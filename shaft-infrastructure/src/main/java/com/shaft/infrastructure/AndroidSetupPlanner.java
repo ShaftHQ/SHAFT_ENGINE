@@ -10,11 +10,11 @@ import java.util.Set;
 
 /** Release-coupled planner for the managed Appium and Android emulator toolchain. */
 public final class AndroidSetupPlanner {
-    public static final String APPIUM_VERSION = "4.0.0";
+    public static final String APPIUM_VERSION = "4.0.1";
     public static final String INSPECTOR_PLUGIN_VERSION = "2026.11.6";
     public static final String UIAUTOMATOR2_VERSION = "9.3.0";
     public static final String APPIUM_LOCK_SHA256 =
-            "5cd20d0f004b2e9a94a0bec858e65a1f32ced3fca213ade5cf965dedcf7ecda9";
+            "85fa4f5b47722671c5ec4259a27054a3826b174530c10d86e6f76b88efd95abe";
     public static final String COMMAND_LINE_TOOLS_VERSION = "15859902";
     public static final String PLATFORM_TOOLS_VERSION = "37.0.1";
     public static final String EMULATOR_VERSION = "37.2.13";
@@ -30,7 +30,7 @@ public final class AndroidSetupPlanner {
     public static final String ANDROID_SDK_LICENSE = "android-sdk-license";
 
     private static final String APPIUM_SHA256 =
-            "9edb822db5aa25d966e32ceaeba210aa64b25adeb2cd255cc0771b0060abf4ad";
+            "4aab952a46fa1966691b41cc8b2623fb3c2187415e335cbeed08dd5fbd9a52ff";
     private static final String INSPECTOR_SHA256 =
             "731b9edb7fb9f5590cd8452614ecf682b01bda2598138bd9e068b0b87227dcc7";
     private static final String UIAUTOMATOR2_SHA256 =
