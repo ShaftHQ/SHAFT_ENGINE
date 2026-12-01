@@ -254,7 +254,8 @@ public final class PropertyFileManager {
      * @return the effective log file path for retry diagnostics and full-log attachments
      */
     public static String getLogFilePath() {
-        String logFilePath = ConfigFactory.create(Log4j.class, ThreadLocalPropertiesManager.getEffectiveProperties())
+        // LogFilePathConfig, not Log4j: a hot-reload type would leave one OWNER task + config behind per call.
+        String logFilePath = ConfigFactory.create(LogFilePathConfig.class, ThreadLocalPropertiesManager.getEffectiveProperties())
                 .appenderFile_FileName();
         if (logFilePath == null || logFilePath.isBlank() || logFilePath.contains("${")) {
             return System.getProperty(LOG4J_FILE_APPENDER_SYSTEM_PROPERTY, DEFAULT_LOG_FILE_PATH);
