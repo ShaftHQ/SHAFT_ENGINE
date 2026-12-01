@@ -87,7 +87,7 @@ public class PropertyFileManagerInternalUnitTest {
     public void logFilePathConfigReadsTheSameSettingAsLog4j() throws NoSuchMethodException {
         Assert.assertEquals(LogFilePathConfig.class.getAnnotation(Config.Sources.class).value(),
                 Log4j.class.getAnnotation(Config.Sources.class).value());
-        var lookup = LogFilePathConfig.class.getMethod("appenderFile_FileName");
+        var lookup = LogFilePathConfig.class.getMethod("fileName");
         var log4j = Log4j.class.getMethod("appenderFile_FileName");
         Assert.assertEquals(lookup.getAnnotation(Config.Key.class).value(), log4j.getAnnotation(Config.Key.class).value());
         Assert.assertEquals(lookup.getAnnotation(Config.DefaultValue.class).value(),
@@ -95,6 +95,7 @@ public class PropertyFileManagerInternalUnitTest {
     }
 
     @Test(description = "Issue #8225: repeated getLogFilePath calls must not leave OWNER hot-reload tasks behind")
+    @SuppressWarnings("PMD.AvoidAccessibilityAlteration") // OWNER exposes no task count; the test swaps its private scheduler.
     public void getLogFilePathDoesNotScheduleAHotReloadTaskPerCall() throws ReflectiveOperationException {
         // OWNER keeps one hot-reload task (and the config it reloads) per config created from a @HotReload type,
         // on the scheduler of its shared factory. Swap in a scheduler we can count, then put the original back.

@@ -23,5 +23,5 @@ interface LogFilePathConfig extends Config {
      */
     @Key("appender.file.fileName")
     @DefaultValue("target/logs/log4j.log")
-    String appenderFile_FileName();
+    String fileName();
 }

@@ -256,7 +256,7 @@ public final class PropertyFileManager {
     public static String getLogFilePath() {
         // LogFilePathConfig, not Log4j: a hot-reload type would leave one OWNER task + config behind per call.
         String logFilePath = ConfigFactory.create(LogFilePathConfig.class, ThreadLocalPropertiesManager.getEffectiveProperties())
-                .appenderFile_FileName();
+                .fileName();
         if (logFilePath == null || logFilePath.isBlank() || logFilePath.contains("${")) {
             return System.getProperty(LOG4J_FILE_APPENDER_SYSTEM_PROPERTY, DEFAULT_LOG_FILE_PATH);
         }
