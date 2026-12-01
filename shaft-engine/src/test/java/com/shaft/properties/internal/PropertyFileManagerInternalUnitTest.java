@@ -1,6 +1,7 @@
 package com.shaft.properties.internal;
 
 import org.aeonbits.owner.Config;
+import org.aeonbits.owner.ConfigFactory;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
@@ -87,11 +88,30 @@ public class PropertyFileManagerInternalUnitTest {
     public void logFilePathConfigReadsTheSameSettingAsLog4j() throws NoSuchMethodException {
         Assert.assertEquals(LogFilePathConfig.class.getAnnotation(Config.Sources.class).value(),
                 Log4j.class.getAnnotation(Config.Sources.class).value());
+        // Log4j inherits its load policy (MERGE) from EngineProperties; OWNER's default would be FIRST.
+        Assert.assertEquals(LogFilePathConfig.class.getAnnotation(Config.LoadPolicy.class).value(),
+                EngineProperties.class.getAnnotation(Config.LoadPolicy.class).value());
         var lookup = LogFilePathConfig.class.getMethod("fileName");
         var log4j = Log4j.class.getMethod("appenderFile_FileName");
         Assert.assertEquals(lookup.getAnnotation(Config.Key.class).value(), log4j.getAnnotation(Config.Key.class).value());
         Assert.assertEquals(lookup.getAnnotation(Config.DefaultValue.class).value(),
                 log4j.getAnnotation(Config.DefaultValue.class).value());
+    }
+
+    @Test(description = "Issue #8225: the log-path lookup resolves the same value as Log4j.appenderFile_FileName, including from the properties files")
+    public void logFilePathConfigResolvesTheSameValueAsLog4j() {
+        // With no system property set, the value must come from the same properties files that Log4j merges.
+        String key = "appender.file.fileName";
+        String saved = System.getProperty(key);
+        System.clearProperty(key);
+        try {
+            Assert.assertEquals(ConfigFactory.create(LogFilePathConfig.class).fileName(),
+                    ConfigFactory.create(Log4j.class).appenderFile_FileName());
+        } finally {
+            if (saved != null) {
+                System.setProperty(key, saved);
+            }
+        }
     }
 
     @Test(description = "Issue #8225: repeated getLogFilePath calls must not leave OWNER hot-reload tasks behind")

@@ -1,6 +1,7 @@
 package com.shaft.properties.internal;
 
 import org.aeonbits.owner.Config;
+import org.aeonbits.owner.Config.LoadPolicy;
 import org.aeonbits.owner.Config.Sources;
 
 /**
@@ -13,6 +14,7 @@ import org.aeonbits.owner.Config.Sources;
  * config on every call, and it runs for each retry-diagnostics log line, so a {@link Log4j}-typed lookup
  * leaked two configs per log line after the first retry.
  */
+@LoadPolicy(Config.LoadType.MERGE) // same as EngineProperties, which Log4j inherits
 @Sources({"system:properties", "file:src/main/resources/properties/log4j2.properties", "file:src/main/resources/properties/default/log4j2.properties", "classpath:log4j2.properties"})
 interface LogFilePathConfig extends Config {
 
