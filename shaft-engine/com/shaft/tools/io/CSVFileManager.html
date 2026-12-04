@@ -266,7 +266,10 @@ file path</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>[]&gt;</span>&nbsp;<span class="element-name">getRows</span>()</div>
 <div class="block">Retrieves all rows from the CSV file as a list of string arrays.
-Each row is represented as an array of strings.</div>
+Each row is represented as an array of strings.
+
+<p>The underlying CSV parser is a one-shot iterable, so the parsed rows are
+cached on first read and returned on subsequent calls.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>a list of string arrays, where each array represents a row in the CSV file.</dd>
