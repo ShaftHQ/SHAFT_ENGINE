@@ -65,9 +65,15 @@ public class CSVFileManager {
      * Retrieves all rows from the CSV file as a list of string arrays.
      * Each row is represented as an array of strings.
      *
+     * <p>The underlying CSV parser is a one-shot iterable, so the parsed rows are
+     * cached on first read and returned on subsequent calls.
+     *
      * @return a list of string arrays, where each array represents a row in the CSV file.
      */
     public List<String[]> getRows() {
+        if (rows != null) {
+            return rows;
+        }
         rows = new ArrayList<>();
         try {
             for (CSVRecord record : RowRecords) {
@@ -179,9 +185,9 @@ public class CSVFileManager {
      */
     public List<String> getSpecificColumnData(int ColumnIndex) {
         try {
-            return getColumnsWithData().get(getSpecificColumnName(ColumnIndex - 1));
+            return getColumnsWithData().get(getSpecificColumnName(ColumnIndex));
         } catch (Exception e) {
-            ReportManager.logDiscrete("Could not retrieve data for column: " + getSpecificColumnName(ColumnIndex - 1) + ". " + e.getMessage(), Level.ERROR);
+            ReportManager.logDiscrete("Could not retrieve data for column: " + getSpecificColumnName(ColumnIndex) + ". " + e.getMessage(), Level.ERROR);
             return Collections.emptyList();
         }
     }
@@ -215,9 +221,9 @@ public class CSVFileManager {
         try {
             String[] row = getRows().get(RowNum);
             List<String> columns = getColumns();
-            return row[columns.indexOf(getSpecificColumnName(ColumnIndex - 1))];
+            return row[columns.indexOf(getSpecificColumnName(ColumnIndex))];
         } catch (Exception e) {
-            ReportManager.logDiscrete("Could not retrieve cell data for Row: " + RowNum + ", Column: " + getSpecificColumnName(ColumnIndex - 1) + ". " + e.getMessage(), Level.ERROR);
+            ReportManager.logDiscrete("Could not retrieve cell data for Row: " + RowNum + ", Column: " + getSpecificColumnName(ColumnIndex) + ". " + e.getMessage(), Level.ERROR);
             return null;
         }
     }
@@ -295,7 +301,7 @@ public class CSVFileManager {
     public double getMaxCellValue(String columnName) {
         try {
             List<String> columnData = getColumnsWithData().get(columnName);
-            double max = Double.MIN_VALUE;
+            double max = Double.NEGATIVE_INFINITY;
             for (String value : columnData) {
                 double num = Double.parseDouble(value);
                 if (num > max) {
@@ -319,7 +325,7 @@ public class CSVFileManager {
     public double getMaxCellValue(int columnIndex) {
         try {
             List<String> columnData = getColumnsWithData().get(getColumns().get(columnIndex));
-            double max = Double.MIN_VALUE;
+            double max = Double.NEGATIVE_INFINITY;
             for (String value : columnData) {
                 double num = Double.parseDouble(value);
                 if (num > max) {
