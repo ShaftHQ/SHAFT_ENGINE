@@ -19,7 +19,7 @@ final class SeleniumGridSetupPlanner {
      * An older grid release shipped Edge 152, so a new DevTools session was a no-op
      * and network interception failed before the image assertion.
      */
-    static final String IMAGE_TAG = "4.53.0-20261120";
+    static final String IMAGE_TAG = "4.54.0-20261124";
     static final String PROJECT = "shaft-selenium-grid";
     static final int DEFAULT_PORT = 4444;
     static final int DEFAULT_CHROME = 1;
