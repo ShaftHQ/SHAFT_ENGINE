@@ -54,7 +54,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <surefireArgLine>--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow -Xshare:off -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8</surefireArgLine>
-        <mockito.version>5.24.0</mockito.version>
+        <mockito.version>5.25.0</mockito.version>
         <archunit.version>1.5.1</archunit.version>
         <mockitoAgentArgLine>-javaagent:"${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar"</mockitoAgentArgLine>
         <!-- quarantine (#7005): known-flaky tests with an owner issue; run nightly by quarantine-nightly.yml. -->
@@ -91,7 +91,7 @@
         <jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
         <playwright.version>1.65.1</playwright.version>
         <slf4j.version>2.0.20</slf4j.version>
-        <grpc.version>1.85.1</grpc.version>
+        <grpc.version>1.86.0</grpc.version>
         <protobuf.version>4.36.2</protobuf.version>
         <google.auth.library.version>1.58.0</google.auth.library.version>
         <kotlin.version>2.4.21</kotlin.version>
@@ -112,10 +112,10 @@
         <antlr.runtime.version>3.5.3</antlr.runtime.version>
         <commons.compress.version>1.28.0</commons.compress.version>
         <bouncycastle.version>1.87</bouncycastle.version>
-        <littleproxy.version>2.9.1</littleproxy.version>
+        <littleproxy.version>2.11.0</littleproxy.version>
         <ant.version>1.10.18</ant.version>
         <poi.version>6.0.0</poi.version>
-        <axe.selenium.version>4.14.0</axe.selenium.version>
+        <axe.selenium.version>4.14.1</axe.selenium.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <guava.version>33.8.0-jre</guava.version>
         <commons.lang3.version>3.22.0</commons.lang3.version>
@@ -1138,7 +1138,7 @@
                     <plugin>
                         <groupId>com.github.siom79.japicmp</groupId>
                         <artifactId>japicmp-maven-plugin</artifactId>
-                        <version>0.27.0</version>
+                        <version>0.28.0</version>
                         <configuration>
                             <oldVersion>
                                 <file>

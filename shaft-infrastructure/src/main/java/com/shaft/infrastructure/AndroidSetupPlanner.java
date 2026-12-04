@@ -12,9 +12,9 @@ import java.util.Set;
 public final class AndroidSetupPlanner {
     public static final String APPIUM_VERSION = "4.0.0";
     public static final String INSPECTOR_PLUGIN_VERSION = "2026.11.6";
-    public static final String UIAUTOMATOR2_VERSION = "9.3.0";
+    public static final String UIAUTOMATOR2_VERSION = "10.4.0";
     public static final String APPIUM_LOCK_SHA256 =
-            "5cd20d0f004b2e9a94a0bec858e65a1f32ced3fca213ade5cf965dedcf7ecda9";
+            "9e1efc5b42072dd752c4cb92bf882078d512250f57a6e098001efbf60a82ea8c";
     public static final String COMMAND_LINE_TOOLS_VERSION = "15859902";
     public static final String PLATFORM_TOOLS_VERSION = "37.0.1";
     public static final String EMULATOR_VERSION = "37.2.13";
@@ -34,7 +34,7 @@ public final class AndroidSetupPlanner {
     private static final String INSPECTOR_SHA256 =
             "731b9edb7fb9f5590cd8452614ecf682b01bda2598138bd9e068b0b87227dcc7";
     private static final String UIAUTOMATOR2_SHA256 =
-            "6b5057123105ed5c7c7c5678e35d97e20714b981b3c8e055140ef8c68403dbf7";
+            "c41f97df48e9bb44000adfed67facb46e4751544c366dd18e08b2521faca7d7a";
 
     private AndroidSetupPlanner() { }
 

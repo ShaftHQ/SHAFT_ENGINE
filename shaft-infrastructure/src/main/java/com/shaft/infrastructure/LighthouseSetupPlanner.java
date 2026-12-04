@@ -8,7 +8,7 @@ import java.util.Set;
 public final class LighthouseSetupPlanner {
     public static final String LIGHTHOUSE_VERSION = "13.6.0";
     public static final String LIGHTHOUSE_LOCK_SHA256 =
-            "7c0b254ac290c460096173e31a5d756e6cb22993fbbcf998a8e2a39d2804be2f";
+            "033d090fe1e515bc485f5e64fb31cdac7cf7f2defefd83db7c6a1463d7253b7e";
     static final String LIGHTHOUSE_SHA256 =
             "214d7c83d25de829b0f0b6dad48c9fe8d994e1e76a51788a9a1d6911bc45ddaa";
 
