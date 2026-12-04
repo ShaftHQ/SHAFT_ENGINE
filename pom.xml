@@ -126,7 +126,7 @@
         <httpclient.version>4.5.14</httpclient.version>
         <httpclient5.version>5.6.5</httpclient5.version>
         <httpcore5.version>5.5</httpcore5.version>
-        <rest.assured.version>6.3.0</rest.assured.version>
+        <rest.assured.version>7.0.0</rest.assured.version>
         <!-- REST Assured 6.3.0 and openapi-request-validator-core 3.0.0 still call
              SchemaRegistry.getSchema(com.fasterxml.jackson.databind.JsonNode). networknt 3.x
              removed that overload (Atlassian #21/#37; PR #24 unmerged). Keep 2.0.8 until
