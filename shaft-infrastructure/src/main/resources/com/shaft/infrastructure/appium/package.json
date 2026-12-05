@@ -5,7 +5,7 @@
   "dependencies": {
     "appium": "4.0.0",
     "appium-inspector-plugin": "2026.11.6",
-    "appium-uiautomator2-driver": "10.4.0"
+    "appium-uiautomator2-driver": "10.4.2"
   },
   "overrides": {
     "body-parser": "2.4.0",
