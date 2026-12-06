@@ -89,7 +89,7 @@
              still pulls 1.18.14. Manage 1.18.17 for dependencyConvergence. -->
         <byte.buddy.version>1.18.17</byte.buddy.version>
         <jetbrains.annotations.version>26.1.0</jetbrains.annotations.version>
-        <playwright.version>1.65.1</playwright.version>
+        <playwright.version>1.65.2</playwright.version>
         <slf4j.version>2.0.20</slf4j.version>
         <grpc.version>1.86.0</grpc.version>
         <protobuf.version>4.36.2</protobuf.version>
