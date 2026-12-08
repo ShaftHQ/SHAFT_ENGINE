@@ -457,3 +457,9 @@ class FlutterEmulatorAppiumPathTest(unittest.TestCase):
                     break
             self.assertIsNotNone(resolved)
             self.assertEqual(fake_appium.resolve(), resolved.resolve())
+
+    def test_local_flutter_emulator_job_pins_lts_node_for_appium_pin_compatibility(self) -> None:
+        workflow = yaml.safe_load(LOCAL_WORKFLOW.read_text(encoding="utf-8"))
+        steps = workflow["jobs"]["Ubuntu_Flutter_Emulator_Local"]["steps"]
+        setup_step = next(s for s in steps if s.get("uses") == "./.github/actions/setup-test-env")
+        self.assertEqual("lts/*", setup_step["with"]["node-version"])

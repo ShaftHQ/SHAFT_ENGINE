@@ -337,6 +337,28 @@ def normalize_check_run(run: dict) -> dict:
     }
 
 
+def _require_hex_sha(value: object, context: str) -> str:
+    """Validate that a resolved Git commit identifier is exactly 40 hex characters (#8199)."""
+    text = value.strip() if isinstance(value, str) else ""
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", text):
+        raise CheckWatchError(f"expected 40-char commit SHA for {context}, got {value!r}")
+    return text.lower()
+
+
+def resolve_merge_commit_sha(gh_executable: str, root: Path, repo: str, pr: int) -> str:
+    """Resolve and validate the 40-hex mergeCommit.oid for a merged PR (#8199)."""
+    view = run_gh(
+        gh_executable,
+        ["pr", "view", str(pr), "--repo", repo, "--json", "mergeCommit", "--jq", ".mergeCommit.oid // empty"],
+        root,
+    )
+    if view.returncode != 0:
+        raise CheckWatchError(
+            f"cannot resolve merge commit SHA for PR {pr}: {view.stderr.strip() or view.stdout.strip()}"
+        )
+    return _require_hex_sha(view.stdout.strip(), f"PR #{pr} mergeCommit.oid")
+
+
 def poll_via_check_runs_api(gh_executable: str, root: Path, repo: str, pr: int) -> list[dict]:
     """Fall back to the check-runs REST API when `gh pr checks --json` is unsupported."""
     view = run_gh(gh_executable, ["pr", "view", str(pr), "--repo", repo, "--json", "headRefOid"], root)
@@ -345,7 +367,7 @@ def poll_via_check_runs_api(gh_executable: str, root: Path, repo: str, pr: int) 
             f"cannot resolve head SHA for PR {pr}: {view.stderr.strip() or view.stdout.strip()}"
         )
     try:
-        head_sha = json.loads(view.stdout)["headRefOid"]
+        head_sha = _require_hex_sha(json.loads(view.stdout)["headRefOid"], f"PR #{pr} headRefOid")
     except (json.JSONDecodeError, KeyError) as error:
         raise CheckWatchError(f"unexpected `gh pr view` output: {error}") from error
 

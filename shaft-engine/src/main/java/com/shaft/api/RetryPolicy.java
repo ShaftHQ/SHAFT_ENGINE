@@ -13,6 +13,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
+import io.restassured.response.Response;
+
 /**
  * Opt-in retry policy for {@link RequestBuilder#perform()}.
  *
@@ -31,6 +33,7 @@ public final class RetryPolicy {
     private BackoffType backoffType = BackoffType.FIXED;
     private Duration initialDelay = Duration.ZERO;
     private Duration maxDelay = Duration.ZERO;
+    private boolean respectRetryAfter = true;
 
     private RetryPolicy(Set<Integer> retryStatusCodes, boolean retryNetworkFailures) {
         this.retryStatusCodes = new LinkedHashSet<>(retryStatusCodes);
@@ -134,6 +137,17 @@ public final class RetryPolicy {
         return this;
     }
 
+    /**
+     * Controls whether HTTP 429/503 {@code Retry-After} headers override computed backoff delays.
+     *
+     * @param enabled {@code true} (default) to honor numeric {@code Retry-After} headers bounded by {@code maxDelay}
+     * @return this retry policy
+     */
+    public RetryPolicy respectRetryAfter(boolean enabled) {
+        this.respectRetryAfter = enabled;
+        return this;
+    }
+
     int maxAttempts() {
         return maxAttempts;
     }
@@ -151,12 +165,35 @@ public final class RetryPolicy {
     }
 
     Duration delayBeforeAttempt(int nextAttempt) {
+        return delayBeforeAttempt(nextAttempt, null);
+    }
+
+    Duration delayBeforeAttempt(int nextAttempt, Response response) {
+        if (respectRetryAfter && response != null
+                && (response.getStatusCode() == 429 || response.getStatusCode() == 503)) {
+            Duration retryAfter = parseRetryAfterSeconds(response.getHeader("Retry-After"));
+            if (retryAfter != null) {
+                return (!maxDelay.isZero() && retryAfter.compareTo(maxDelay) > 0) ? maxDelay : retryAfter;
+            }
+        }
         Duration calculatedDelay = switch (backoffType) {
             case FIXED -> initialDelay;
             case EXPONENTIAL -> exponentialDelay(nextAttempt);
             case JITTERED -> jitteredDelay(exponentialDelay(nextAttempt));
         };
         return calculatedDelay.compareTo(maxDelay) > 0 ? maxDelay : calculatedDelay;
+    }
+
+    private static Duration parseRetryAfterSeconds(String headerValue) {
+        if (headerValue == null || headerValue.isBlank()) {
+            return null;
+        }
+        try {
+            long seconds = Long.parseLong(headerValue.trim());
+            return seconds >= 0 ? Duration.ofSeconds(seconds) : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     private static boolean isIdempotent(RestActions.RequestType requestType) {

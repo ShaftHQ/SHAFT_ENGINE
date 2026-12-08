@@ -439,7 +439,31 @@ public class ReportManagerHelper {
                 + className + "." + testMethodName + "'");
     }
 
+    private static final java.util.regex.Pattern ANSI_ESCAPE_PATTERN = java.util.regex.Pattern.compile("\\u001B\\[[0-9;]*m");
+
+    static boolean isNoColor() {
+        String noColorEnv = System.getenv("NO_COLOR");
+        return (noColorEnv != null && !noColorEnv.isBlank()) || Boolean.getBoolean("shaft.noColor");
+    }
+
+    static String stripAnsi(String value) {
+        return value == null ? "" : ANSI_ESCAPE_PATTERN.matcher(value).replaceAll("");
+    }
+
+    static String consoleVerbosityMode() {
+        try {
+            String raw = SHAFT.Properties.reporting == null ? null : SHAFT.Properties.reporting.consoleVerbosity();
+            return raw == null || raw.isBlank() ? "standard" : raw.trim().toLowerCase(Locale.ROOT);
+        } catch (RuntimeException ignored) {
+            return "standard";
+        }
+    }
+
     public static String prepareExecutionSummaryMessage(String total, String passed, String failed, String skipped) {
+        return prepareExecutionSummaryMessage(total, passed, failed, skipped, isNoColor());
+    }
+
+    public static String prepareExecutionSummaryMessage(String total, String passed, String failed, String skipped, boolean noColor) {
         String summary = "Test Execution Summary Results" + "\n"
                 + "Total: " + total
                 + "  ·  " + ANSI_GREEN + "✓ Passed: " + passed + ANSI_FG_DEFAULT
@@ -451,11 +475,96 @@ public class ReportManagerHelper {
             summary += "\n⭐ Enjoyed a clean run? Star SHAFT on GitHub: "
                     + ANSI_UNDERLINE + "https://github.com/ShaftHQ/SHAFT_ENGINE" + ANSI_UNDERLINE_OFF;
         }
-        return summary;
+        return noColor ? stripAnsi(summary) : summary;
+    }
+
+    /**
+     * Builds a bounded, {@code NO_COLOR}-aware End-of-Run Triage Digest surfacing root causes,
+     * rerun commands, report location, and self-healed locator patches.
+     */
+    public static String prepareEndOfRunTriageDigest(
+            List<ExecutionSummaryReport.CaseSummaryRecord> cases,
+            List<ExecutionSummaryReport.HealedLocatorRecord> heals,
+            String summaryLatestHtmlPath,
+            boolean noColor) {
+        List<ExecutionSummaryReport.CaseSummaryRecord> failures = cases == null ? List.of()
+                : cases.stream().filter(c -> "FAILED".equalsIgnoreCase(c.status())).toList();
+        List<ExecutionSummaryReport.HealedLocatorRecord> healedList = heals == null ? List.of() : heals;
+        if (failures.isEmpty() && healedList.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        appendFailureDigest(sb, failures, summaryLatestHtmlPath);
+        appendHealedDigest(sb, healedList);
+        String raw = sb.toString();
+        return noColor ? stripAnsi(raw) : raw;
+    }
+
+    private static void appendFailureDigest(
+            StringBuilder sb, List<ExecutionSummaryReport.CaseSummaryRecord> failures, String summaryLatestHtmlPath) {
+        if (failures.isEmpty()) {
+            return;
+        }
+        sb.append("End-of-Run Triage Digest")
+                .append(" (showing up to 5 of ").append(failures.size()).append(" failed)");
+        failures.stream().limit(5).forEach(fail -> appendSingleFailure(sb, fail));
+        if (summaryLatestHtmlPath != null && !summaryLatestHtmlPath.isBlank()) {
+            sb.append("\nReport: ").append(summaryLatestHtmlPath);
+        }
+    }
+
+    private static void appendSingleFailure(StringBuilder sb, ExecutionSummaryReport.CaseSummaryRecord fail) {
+        sb.append("\n• [").append(fail.doctorCauseCategory()).append("] ")
+                .append(fail.suite()).append('.').append(fail.displayName());
+        if (!fail.failureHeadline().isBlank()) {
+            String headline = fail.failureHeadline().length() > 140
+                    ? fail.failureHeadline().substring(0, 137) + "..."
+                    : fail.failureHeadline();
+            sb.append("\n  Cause: ").append(headline);
+        }
+        if (!fail.expectedVsActualDiff().isBlank()) {
+            sb.append("\n  Diff:  ").append(fail.expectedVsActualDiff());
+        }
+        if (!fail.rerunCommand().isBlank()) {
+            sb.append("\n  Rerun: ").append(fail.rerunCommand());
+        }
+    }
+
+    private static void appendHealedDigest(
+            StringBuilder sb, List<ExecutionSummaryReport.HealedLocatorRecord> healedList) {
+        if (healedList.isEmpty()) {
+            return;
+        }
+        if (!sb.isEmpty()) {
+            sb.append("\n");
+        }
+        sb.append("Healed Locators (Action Recommended): ").append(healedList.size());
+        healedList.stream().limit(5).forEach(h -> {
+            String site = h.sourceLocation().isBlank() ? "locator site" : h.sourceLocation();
+            sb.append("\n• [HEALED] ").append(site)
+                    .append(": ").append(h.originalLocator())
+                    .append(" -> ").append(h.healedLocator());
+        });
     }
 
     public static void logExecutionSummary(String total, String passed, String failed, String skipped) {
         createImportantReportEntry(prepareExecutionSummaryMessage(total, passed, failed, skipped));
+        String latestPath = "";
+        try {
+            if (SHAFT.Properties.paths != null && SHAFT.Properties.paths.executionSummaryReport() != null) {
+                latestPath = Path.of(SHAFT.Properties.paths.executionSummaryReport(), "latest.html").toAbsolutePath().normalize().toUri().toString();
+            }
+        } catch (RuntimeException ignored) {
+            latestPath = "";
+        }
+        String triageDigest = prepareEndOfRunTriageDigest(
+                ExecutionSummaryReport.getCaseRecordsSnapshot(),
+                ExecutionSummaryReport.getHealedLocatorsSnapshot(),
+                latestPath,
+                isNoColor());
+        if (!triageDigest.isBlank()) {
+            createImportantReportEntry(triageDigest, "0".equals(failed == null ? "" : failed.trim()) ? Level.WARN : Level.ERROR);
+        }
         if ("0".equals(total == null ? "" : total.trim())) {
             // A zero-test run is almost always a silent Surefire provider mismatch, not a real
             // empty suite: SHAFT ships the JUnit Platform, so a bare consumer pom auto-detects
@@ -813,7 +922,9 @@ public class ReportManagerHelper {
             if (logger == null && com.shaft.properties.internal.Properties.isInitialized()) {
                 initializeLogger();
             }
-            if (logger != null) {
+            boolean emitToConsole = !"minimal".equals(consoleVerbosityMode())
+                    || (loglevel != null && loglevel.isMoreSpecificThan(Level.WARN));
+            if (emitToConsole && logger != null) {
                 logger.log(loglevel, normalizedLogText);
             }
             createDebugCompanionLogEntry(normalizedLogText, loglevel);
@@ -831,7 +942,7 @@ public class ReportManagerHelper {
                 if (logger == null && com.shaft.properties.internal.Properties.isInitialized()) {
                     initializeLogger();
                 }
-                if (logger != null) {
+                if (logger != null && !"minimal".equals(consoleVerbosityMode())) {
                     logger.log(Level.INFO, normalizedLogText);
                 }
                 createDebugCompanionLogEntry(normalizedLogText, Level.INFO);
@@ -873,20 +984,23 @@ public class ReportManagerHelper {
         if (SHAFT.Properties.reporting != null && SHAFT.Properties.reporting.disableLogging()) {
             return;
         }
-        var color = switch (loglevel.name()) {
+        boolean noColor = isNoColor();
+        String color = noColor ? "" : switch (loglevel.name()) {
             case "WARN" -> ANSI_BOLD_YELLOW;
             case "ERROR" -> ANSI_BOLD_RED;
             default -> ANSI_BOLD_CYAN;
         };
+        String reset = noColor ? "" : ANSI_RESET;
+        String rawBody = noColor ? stripAnsi(logText.trim()) : logText.trim();
 
         String log = System.lineSeparator() +
                 color +
                 createSeparator('═') +
-                addSpacing(logText.trim()) +
+                addSpacing(rawBody) +
                 color +
                 createSeparator('═') +
                 System.lineSeparator() +
-                ANSI_RESET;
+                reset;
 
         ReportContext.append(log);
         if (logger == null) {

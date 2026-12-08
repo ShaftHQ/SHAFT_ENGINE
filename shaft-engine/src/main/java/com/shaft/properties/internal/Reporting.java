@@ -100,6 +100,28 @@ public interface Reporting extends EngineProperties<Reporting> {
     boolean openExecutionSummaryReportAfterExecution();
 
     /**
+     * Console output verbosity tier for engine and step logs.
+     *
+     * <p>Default: {@code standard}. Possible values: {@code minimal}, {@code standard}, {@code verbose}.
+     *
+     * @return the configured value of {@code consoleVerbosity}
+     */
+    @Key("consoleVerbosity")
+    @DefaultValue("standard")
+    String consoleVerbosity();
+
+    /**
+     * Append generated Markdown execution summary to {@code $GITHUB_STEP_SUMMARY} when available.
+     *
+     * <p>Default: {@code false}. Possible values: true, false.
+     *
+     * @return the configured value of {@code appendGithubStepSummary}
+     */
+    @Key("appendGithubStepSummary")
+    @DefaultValue("false")
+    boolean appendGithubStepSummary();
+
+    /**
      * Disable all logging output.
      *
      * <p>Default: {@code false}. Possible values: true, false.
@@ -540,6 +562,29 @@ public interface Reporting extends EngineProperties<Reporting> {
          */
         public SetProperty openExecutionSummaryReportAfterExecution(boolean value) {
             setProperty("openExecutionSummaryReportAfterExecution", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code consoleVerbosity} property at runtime ({@code minimal},
+         * {@code standard}, or {@code verbose}).
+         *
+         * @param value the new value of {@code consoleVerbosity}
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty consoleVerbosity(String value) {
+            setProperty("consoleVerbosity", value);
+            return this;
+        }
+
+        /**
+         * Overrides the {@code appendGithubStepSummary} property at runtime.
+         *
+         * @param value the new value of {@code appendGithubStepSummary}
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty appendGithubStepSummary(boolean value) {
+            setProperty("appendGithubStepSummary", String.valueOf(value));
             return this;
         }
 

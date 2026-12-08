@@ -457,6 +457,17 @@ class BuildRetryScriptTest(unittest.TestCase):
         completed, _ = self._run(command, attempts=2)
         self.assertIn("429", completed.stdout + completed.stderr)
 
+    def test_an_http_status_429_on_central_transfer_is_retried(self):
+        msg = (
+            "[ERROR] Failed to read artifact descriptor for org.apache.maven.plugins:maven-jar-plugin:jar:3.5.1: "
+            "Could not transfer artifact org.apache.maven.plugins:maven-jar-plugin:pom:3.5.1 from/to central "
+            "(https://repo.maven.apache.org/maven2): status code: 429, reason phrase: HTTP Status: 429"
+        )
+        command = self._fake_command(output=msg, fail_times=1)
+        completed, attempts = self._run(command, attempts=2)
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+        self.assertEqual(2, attempts)
+
 
 if __name__ == "__main__":
     unittest.main()

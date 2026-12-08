@@ -30,6 +30,8 @@ Use when reporting SHAFT execution to engineers with reconciled counts, coverage
 Return provenance, reconciled results, coverage, clusters, defects, stability,
 gate status, risks, evidence links, and owned next actions.
 
+When triaging an executed suite locally or in CI, inspect `execution-summary.json` (and `execution-summary.md` / `latest.html`) and run offline `shaft-cli triage --json` first before scanning raw `allure-results` or parsing single-file Allure HTML.
+
 ## Execution class
 
 - `historyId` and `testCaseId` include platform, and language when language is a separate cohort, before the report is built. The same platform and language keep both ids. A parameter that already includes platform is not counted again. A shared display name across platforms or languages is a broken report, not a retry. Do not fix this by editing the generated HTML.

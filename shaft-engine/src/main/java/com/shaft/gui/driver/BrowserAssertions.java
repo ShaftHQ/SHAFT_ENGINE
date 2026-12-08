@@ -135,4 +135,53 @@ public interface BrowserAssertions {
     default ValidationsExecutor matchesScreenshot(VisualComparisonOptions options) {
         throw new UnsupportedOperationException("matchesScreenshot is not supported by this browser assertions implementation.");
     }
+
+    /**
+     * Asserts or verifies that the current page has zero WCAG accessibility violations.
+     *
+     * @return this {@link BrowserAssertions} instance for fluent chaining
+     */
+    default BrowserAssertions isAccessible() {
+        return isAccessible(new String[0]);
+    }
+
+    /**
+     * Asserts or verifies that the current page has zero violations for the requested WCAG tags.
+     *
+     * @param wcagTags axe-core WCAG rule tags (e.g. {@code "wcag2a"}, {@code "wcag2aa"})
+     * @return this {@link BrowserAssertions} instance for fluent chaining
+     */
+    default BrowserAssertions isAccessible(String... wcagTags) {
+        throw unsupported("isAccessible");
+    }
+
+    /**
+     * Asserts or verifies that W3C First Contentful Paint timing is at most {@code maxMillis} milliseconds.
+     *
+     * @param maxMillis inclusive upper bound in milliseconds
+     * @return this {@link BrowserAssertions} instance for fluent chaining
+     */
+    default BrowserAssertions firstContentfulPaintUnder(long maxMillis) {
+        throw unsupported("firstContentfulPaintUnder");
+    }
+
+    /**
+     * Asserts or verifies that W3C {@code domInteractive} timing is at most {@code maxMillis} milliseconds.
+     *
+     * @param maxMillis inclusive upper bound in milliseconds
+     * @return this {@link BrowserAssertions} instance for fluent chaining
+     */
+    default BrowserAssertions domInteractiveUnder(long maxMillis) {
+        throw unsupported("domInteractiveUnder");
+    }
+
+    /**
+     * Asserts or verifies that W3C {@code responseEnd} navigation timing is at most {@code maxMillis} milliseconds.
+     *
+     * @param maxMillis inclusive upper bound in milliseconds
+     * @return this {@link BrowserAssertions} instance for fluent chaining
+     */
+    default BrowserAssertions responseEndUnder(long maxMillis) {
+        throw unsupported("responseEndUnder");
+    }
 }

@@ -1,0 +1,123 @@
+package com.shaft.commandline.command;
+
+import com.shaft.commandline.ShaftCli;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import picocli.CommandLine;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+class TriageCommandTest {
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void emptyDirectoryReportsNoDataWithoutStartingMcp() {
+        StringWriter out = new StringWriter();
+        int exit = new CommandLine(new ShaftCli())
+                .setOut(new PrintWriter(out, true))
+                .execute("triage", "--dir", tempDir.toString(), "--json");
+        Assertions.assertEquals(0, exit);
+        JsonNode root = JsonMapper.builder().build().readTree(out.toString());
+        Assertions.assertEquals("NO_DATA", root.path("status").asText());
+        Assertions.assertEquals(0, root.path("counts").path("total").asInt());
+    }
+
+    @Test
+    void clustersFailuresHealedLocatorsAndBatchRerunFromExecutionSummaryJson() throws Exception {
+        Path reportDir = Files.createDirectories(tempDir.resolve("executionSummaryReport"));
+        Files.writeString(reportDir.resolve("execution-summary.json"), """
+                {
+                  "schemaVersion": "2.0",
+                  "summary": { "total": 3, "passed": 1, "failed": 2, "skipped": 0, "healedCount": 1 },
+                  "cases": [
+                    {
+                      "suite": "CheckoutSuite",
+                      "className": "com.example.CheckoutTest",
+                      "methodName": "payFailOne",
+                      "displayName": "payFailOne",
+                      "status": "FAILED",
+                      "doctorCauseCategory": "LOCATOR_NOT_FOUND",
+                      "failureHeadline": "NoSuchElementException: Unable to locate pay-btn"
+                    },
+                    {
+                      "suite": "CheckoutSuite",
+                      "className": "com.example.CheckoutTest",
+                      "methodName": "payFailTwo",
+                      "displayName": "payFailTwo",
+                      "status": "FAILED",
+                      "doctorCauseCategory": "LOCATOR_NOT_FOUND",
+                      "failureHeadline": "NoSuchElementException: Unable to locate pay-btn"
+                    }
+                  ],
+                  "healedLocators": [
+                    {
+                      "sourceLocation": "PayPage.java:18",
+                      "originalLocator": "By.id: old-pay",
+                      "healedLocator": "By.cssSelector: [data-testid='pay']",
+                      "confidence": 0.96,
+                      "javaPatchDiff": "- By.id: old-pay\\n+ By.cssSelector: [data-testid='pay']"
+                    }
+                  ]
+                }
+                """, StandardCharsets.UTF_8);
+
+        StringWriter out = new StringWriter();
+        int exit = new CommandLine(new ShaftCli())
+                .setOut(new PrintWriter(out, true))
+                .execute("triage", "--dir", tempDir.toString(), "--json");
+        Assertions.assertEquals(0, exit);
+
+        JsonNode root = JsonMapper.builder().build().readTree(out.toString());
+        Assertions.assertEquals("FAIL", root.path("status").asText());
+        Assertions.assertEquals(3, root.path("counts").path("total").asInt());
+        Assertions.assertEquals(1, root.path("clusters").size());
+        Assertions.assertEquals("LOCATOR_NOT_FOUND", root.path("clusters").get(0).path("cause").asText());
+        Assertions.assertEquals(2, root.path("clusters").get(0).path("impacted").asInt());
+        Assertions.assertEquals(1, root.path("healedLocators").size());
+        Assertions.assertTrue(root.path("healedLocators").get(0).path("javaPatchDiff").asText().contains("By.cssSelector"));
+        Assertions.assertTrue(root.path("batchRerun").asText().contains("com.example.CheckoutTest#payFailOne"));
+        Assertions.assertTrue(root.path("batchRerun").asText().contains("com.example.CheckoutTest#payFailTwo"));
+
+        StringWriter humanOut = new StringWriter();
+        int humanExit = new CommandLine(new ShaftCli())
+                .setOut(new PrintWriter(humanOut, true))
+                .execute("triage", "--dir", tempDir.toString());
+        Assertions.assertEquals(0, humanExit);
+        Assertions.assertTrue(humanOut.toString().contains("+ By.cssSelector: [data-testid='pay']"));
+    }
+
+    @Test
+    void clustersAllureResultsOfflineWhenExecutionSummaryIsAbsent() throws Exception {
+        Path allureDir = Files.createDirectories(tempDir.resolve("allure-results"));
+        Files.writeString(allureDir.resolve("a-result.json"), """
+                {
+                  "uuid": "a1",
+                  "historyId": "h1",
+                  "name": "com.example.ApiTest.timeoutCheck",
+                  "fullName": "com.example.ApiTest.timeoutCheck",
+                  "status": "failed",
+                  "statusDetails": { "message": "TimeoutException: 504 Gateway Timeout" }
+                }
+                """, StandardCharsets.UTF_8);
+
+        StringWriter out = new StringWriter();
+        int exit = new CommandLine(new ShaftCli())
+                .setOut(new PrintWriter(out, true))
+                .execute("triage", "--dir", tempDir.toString(), "--json");
+        Assertions.assertEquals(0, exit);
+
+        JsonNode root = JsonMapper.builder().build().readTree(out.toString());
+        Assertions.assertEquals("FAIL", root.path("status").asText());
+        Assertions.assertEquals(1, root.path("clusters").size());
+        Assertions.assertEquals("TIMEOUT_NETWORK_5XX", root.path("clusters").get(0).path("cause").asText());
+    }
+}

@@ -20,6 +20,11 @@ public class JunitListenerHelper {
         testName.set(testIdentifier.getDisplayName());
     }
 
+    /** Clears the current JUnit test name from the executing thread. */
+    public static void clearTestName() {
+        testName.remove();
+    }
+
     /**
      * Logs test metadata into SHAFT reporting when the identifier is a test node.
      *

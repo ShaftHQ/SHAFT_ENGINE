@@ -34,6 +34,12 @@ REQUIRED_QUEUE_CHECKS = frozenset({
 GREEN_CONCLUSIONS = frozenset({"success", "skipped"})
 RETRY_BUDGET = 2
 GRACE_SECONDS = 20 * 60
+HELD_DEPENDENCY_TOKENS = (
+    "com.networknt:json-schema-validator",
+    "io.rest-assured:rest-assured",
+    "io.rest-assured:json-schema-validator",
+)
+DEFAULT_ZERO_CHECK_RETRIGGER_CAP = 2
 
 
 @dataclass(frozen=True)
@@ -262,6 +268,41 @@ def dependabot_enqueue_decision(pull: Mapping[str, Any]) -> str:
     return "enqueue"
 
 
+def dependabot_zero_check_retrigger_candidates(
+    pulls: Sequence[Mapping[str, Any]],
+    *,
+    max_retriggers: int = DEFAULT_ZERO_CHECK_RETRIGGER_CAP,
+) -> list[int]:
+    """Select up to N mergeable, unheld Dependabot PRs that have zero check runs."""
+    selected: list[int] = []
+    limit = max(0, int(max_retriggers))
+    ordered = sorted(
+        (pull for pull in pulls if isinstance(pull, Mapping) and isinstance(pull.get("number"), int)),
+        key=lambda item: int(item["number"]),
+    )
+    for pull in ordered:
+        if len(selected) >= limit:
+            break
+        if pull.get("isDraft") is True:
+            continue
+        if pull.get("mergeable") != "MERGEABLE" or pull.get("mergeStateStatus") == "DIRTY":
+            continue
+        labels = pull.get("labels") or []
+        if any(
+            str((label.get("name") if isinstance(label, Mapping) else label) or "") == HOLD_LABEL
+            for label in labels
+        ):
+            continue
+        title = str(pull.get("title") or "").lower()
+        if any(token in title for token in HELD_DEPENDENCY_TOKENS):
+            continue
+        rollup = pull.get("statusCheckRollup")
+        if rollup is not None and (not isinstance(rollup, list) or len(rollup) > 0):
+            continue
+        selected.append(int(pull["number"]))
+    return selected
+
+
 def _epoch(value: object) -> int | None:
     if not isinstance(value, str) or not value:
         return None
@@ -399,7 +440,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     decide = sub.add_parser("enqueue-decision", help="print enqueue or skip:<reason>")
     decide.add_argument("--pr-json", required=True)
 
+    zero_checks = sub.add_parser(
+        "select-zero-checks",
+        help="print up to --max PR numbers for mergeable unheld Dependabot PRs with zero checks",
+    )
+    zero_checks.add_argument("--prs-json", required=True)
+    zero_checks.add_argument("--max", type=int, default=DEFAULT_ZERO_CHECK_RETRIGGER_CAP)
+
     args = parser.parse_args(argv)
+    if args.command == "select-zero-checks":
+        payload = _read_json(args.prs_json)
+        if not isinstance(payload, list):
+            print("api_error\tPR list JSON is not an array", file=sys.stderr)
+            return 1
+        for number in dependabot_zero_check_retrigger_candidates(payload, max_retriggers=args.max):
+            print(number)
+        return 0
     document = _read_json(args.queue_json if args.command != "enqueue-decision" else args.pr_json)
     if not isinstance(document, Mapping):
         print("api_error\tinventory JSON is not an object", file=sys.stderr)

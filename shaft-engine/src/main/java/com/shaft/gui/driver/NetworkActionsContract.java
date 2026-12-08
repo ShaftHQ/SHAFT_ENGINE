@@ -1,9 +1,12 @@
 package com.shaft.gui.driver;
 
 import com.shaft.gui.browser.NetworkInterceptionRequestBuilder;
+import org.openqa.selenium.remote.http.Contents;
 import org.openqa.selenium.remote.http.HttpRequest;
 import org.openqa.selenium.remote.http.HttpResponse;
 
+import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
@@ -93,4 +96,29 @@ public interface NetworkActionsContract {
      * @throws UnsupportedOperationException when resource blocking is unavailable for the live session
      */
     NetworkActionsContract block(String... urlPatterns);
+
+    /**
+     * Convenience overload mocking requests whose URI contains {@code urlContains}.
+     */
+    default NetworkActionsContract mockResponse(String urlContains, int statusCode, String body) {
+        String match = Objects.requireNonNull(urlContains, "urlContains");
+        String payload = body == null ? "" : body;
+        return mock(
+                request -> request != null && request.getUri() != null && request.getUri().contains(match),
+                new HttpResponse().setStatus(statusCode).setContent(Contents.utf8String(payload)));
+    }
+
+    /**
+     * Fluent alias for {@link #block(String...)}.
+     */
+    default NetworkActionsContract blockUrls(String... urlPatterns) {
+        return block(urlPatterns);
+    }
+
+    /**
+     * Returns an immutable snapshot of captured BiDi network transactions for the current session.
+     */
+    default List<NetworkTransaction> capturedTransactions() {
+        return List.of();
+    }
 }

@@ -133,6 +133,12 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
         return new NetworkActions(this);
     }
 
+    /** Returns an immutable snapshot of BiDi network transactions captured for this driver session. */
+    public List<com.shaft.gui.driver.NetworkTransaction> capturedNetworkTransactions() {
+        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
+        return com.shaft.gui.browser.internal.BidiNetworkActivitySource.snapshotTransactions(driver);
+    }
+
     @Override
     public DialogActions dialog() {
         return new DialogActions(this);

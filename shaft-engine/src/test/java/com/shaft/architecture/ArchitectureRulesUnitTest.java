@@ -154,4 +154,25 @@ public class ArchitectureRulesUnitTest {
     public void productionCodeNeverDependsOnTests() {
         productionDoesNotDependOnTestPackages().check(production);
     }
+
+    @Test
+    public void everyThreadLocalDeclaringClassHasRemoveCall() {
+        List<String> offenders = new ArrayList<>();
+        for (JavaClass javaClass : production) {
+            boolean declaresThreadLocal = javaClass.getAllFields().stream()
+                    .filter(field -> field.getOwner().equals(javaClass))
+                    .anyMatch(field -> field.getRawType().isEquivalentTo(ThreadLocal.class));
+            if (!declaresThreadLocal) {
+                continue;
+            }
+            boolean callsRemove = javaClass.getMethodCallsFromSelf().stream()
+                    .anyMatch(call -> call.getTarget().getOwner().isEquivalentTo(ThreadLocal.class)
+                            && "remove".equals(call.getTarget().getName()));
+            if (!callsRemove) {
+                offenders.add(javaClass.getName());
+            }
+        }
+        Assert.assertTrue(offenders.isEmpty(),
+                "Classes declaring ThreadLocal fields must invoke ThreadLocal.remove(): " + offenders);
+    }
 }

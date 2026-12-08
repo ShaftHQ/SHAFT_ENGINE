@@ -127,6 +127,12 @@ updates:
       # REST Assured 6.3.0 and openapi-request-validator-core 3.0.0 still call SchemaRegistry.getSchema(com.fasterxml.jackson.databind.JsonNode).
       - dependency-name: "com.networknt:json-schema-validator"
         update-types: ["version-update:semver-major"]
+      # #7423: REST Assured 7.x aligns json-schema-validator to 7.0.0 (networknt 3.x),
+      # breaking openapi-request-validator-core 3.0.0 and moving path classes to *-gpath.
+      - dependency-name: "io.rest-assured:rest-assured"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "io.rest-assured:json-schema-validator"
+        update-types: ["version-update:semver-major"]
     groups:
       # Google API / gRPC / protobuf artifacts pin each other's upper bounds, so a
       # lone bump fails RequireUpperBoundDeps (e.g. kms-v1 needing common-protos).

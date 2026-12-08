@@ -952,13 +952,13 @@ def main() -> int:
         inputs = (args.pair_results, args.native_bindings, args.resolution, args.execution_revision, args.out)
         if any(item is None for item in inputs):
             raise ValueError("pair collection inputs are required")
-        receipt = collect_pair_jobs(manifest, planned, json.loads(args.pair_results.read_text()), native_bindings=json.loads(args.native_bindings.read_text()), private_resolution=json.loads(args.resolution.read_text()), execution_revision=args.execution_revision, repository=args.repository, run=_run)
+        receipt = collect_pair_jobs(manifest, planned, json.loads(args.pair_results.read_text(encoding="utf-8")), native_bindings=json.loads(args.native_bindings.read_text(encoding="utf-8")), private_resolution=json.loads(args.resolution.read_text(encoding="utf-8")), execution_revision=args.execution_revision, repository=args.repository, run=_run)
         args.out.write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         return 0
     inputs = (args.control, args.chaos_engine, args.control_lock, args.chaos_engine_lock, args.native_bindings, args.resolution, args.execution_revision, args.out)
     if any(item is None for item in inputs):
         raise ValueError("collection inputs are required")
-    receipt = collect(manifest, planned, json.loads(args.control.read_text()), json.loads(args.chaos_engine.read_text()), control_lock=json.loads(args.control_lock.read_text()), candidate_lock=json.loads(args.chaos_engine_lock.read_text()), native_bindings=json.loads(args.native_bindings.read_text()), private_resolution=json.loads(args.resolution.read_text()), execution_revision=args.execution_revision, repository=args.repository, run=_run)
+    receipt = collect(manifest, planned, json.loads(args.control.read_text(encoding="utf-8")), json.loads(args.chaos_engine.read_text(encoding="utf-8")), control_lock=json.loads(args.control_lock.read_text(encoding="utf-8")), candidate_lock=json.loads(args.chaos_engine_lock.read_text(encoding="utf-8")), native_bindings=json.loads(args.native_bindings.read_text(encoding="utf-8")), private_resolution=json.loads(args.resolution.read_text(encoding="utf-8")), execution_revision=args.execution_revision, repository=args.repository, run=_run)
     args.out.write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     return 0
 

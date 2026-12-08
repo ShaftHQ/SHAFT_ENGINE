@@ -123,6 +123,16 @@ public class BrowserSteps {
      * Closes the current browser window.
      */
     public void closeCurrentWindow() {
-        driver.get().quit();
+        try {
+            driver.get().quit();
+        } finally {
+            driver.remove();
+        }
+    }
+
+    /** Clears the thread-local driver holder after a Cucumber scenario completes. */
+    @io.cucumber.java.After(order = Integer.MIN_VALUE)
+    public void cleanupThreadLocalDriver() {
+        driver.remove();
     }
 }

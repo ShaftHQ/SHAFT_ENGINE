@@ -1034,6 +1034,11 @@ def build_install_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="After the file merge, probe the codex or claude binary. Off by default so a missing CLI does not fail install.",
     )
+    parser.add_argument(
+        "--ensure-up-to-date",
+        action="store_true",
+        help="Check existing receipt and components offline; exit 0 with no changes when current, or upgrade atomically.",
+    )
     for target, _ in TARGET_CHOICES:
         parser.add_argument(f"--{target}", action="store_true", dest=target.replace("-", "_"))
     parser.add_argument(
@@ -1066,6 +1071,19 @@ def normalize_install_namespace(args: argparse.Namespace) -> argparse.Namespace:
     args.client = selected[0] if selected else None
     args.install_mcp = args.client is not None
     has_component_selector = args.install_mcp or args.install_shaft_cli or args.install_shaft_skills
+    if not has_component_selector and getattr(args, "ensure_up_to_date", False):
+        existing_receipt = read_receipt() or {}
+        receipt_client = normalize_client(existing_receipt.get("client"))
+        if receipt_client:
+            selected.append(receipt_client)
+            args.client = receipt_client
+            args.install_mcp = True
+        components = existing_receipt.get("components") or {}
+        args.install_shaft_cli = "shaft-cli" in components
+        args.install_shaft_skills = (
+            ("shaft-skills" in components or not existing_receipt) and not args.skip_shaft_skills
+        )
+        has_component_selector = args.install_mcp or args.install_shaft_cli or args.install_shaft_skills
     if not has_component_selector:
         if not sys.stdin.isatty():
             fail("Pass a component selector when running non-interactively.", 2)
@@ -3087,7 +3105,62 @@ def activation_hint(client: str) -> str:
     return _ACTIVATION_HINTS.get(client, "Start a fresh client session, then use the shaft-mcp tools.")
 
 
+def _evaluate_up_to_date(
+    args: argparse.Namespace, current_directory: Path
+) -> tuple[bool, dict[str, Any] | None, dict[str, Any] | None, str]:
+    """Check offline whether requested components already match a healthy receipt."""
+    receipt = read_receipt()
+    if receipt is None:
+        return False, None, None, "no install receipt"
+    requested_version = (getattr(args, "version", None) or "LATEST").strip()
+    if requested_version and requested_version != "LATEST":
+        if str(receipt.get("version") or "") != requested_version:
+            return False, receipt, None, "version mismatch"
+    report = doctor_report(agent_summary=False)
+    if report.get("status") != "healthy":
+        return False, receipt, report, "doctor reported recovery-required"
+    components = report.get("components") or {}
+    if getattr(args, "install_mcp", False):
+        if (components.get("shaft-mcp") or {}).get("status") != "healthy":
+            return False, receipt, report, "shaft-mcp unhealthy"
+        if args.client and args.client != "intellij-plugin":
+            host_comp = components.get("host-config") or {}
+            receipt_host = (receipt.get("components") or {}).get("host-config") or {}
+            if host_comp.get("status") != "healthy" or receipt_host.get("client") != args.client:
+                return False, receipt, report, f"host-config drift for {args.client}"
+    if getattr(args, "install_shaft_cli", False):
+        if (components.get("shaft-cli") or {}).get("status") != "healthy":
+            return False, receipt, report, "shaft-cli unhealthy"
+    if should_install_shaft_skills(args, current_directory):
+        if (components.get("shaft-skills") or {}).get("status") != "healthy":
+            return False, receipt, report, "shaft-skills missing"
+        for target in shaft_skills_targets(current_directory, args.client):
+            if not is_shaft_skills_source(target):
+                return False, receipt, report, f"skills target out of date: {target}"
+    return True, receipt, report, "up-to-date"
+
+
 def install(args: argparse.Namespace) -> None:
+    current_directory = Path.cwd().resolve()
+    ensure_mode = bool(getattr(args, "ensure_up_to_date", False))
+    if ensure_mode:
+        is_current, existing_receipt, report, reason = _evaluate_up_to_date(args, current_directory)
+        if is_current and existing_receipt is not None and report is not None:
+            payload = {
+                "brand": BRAND_NAME,
+                "upToDate": True,
+                "action": "noop",
+                "reason": reason,
+                "version": existing_receipt.get("version"),
+                "client": args.client or existing_receipt.get("client"),
+                "receipt": str(receipt_path()),
+                "components": report.get("components") or {},
+            }
+            if args.json:
+                print(json.dumps(payload, separators=(",", ":")))
+            else:
+                log(f"{BRAND_NAME} agentic tools are already up to date ({payload['version'] or 'skills'}).")
+            return
     banner()
     dry_run = bool(getattr(args, "dry_run", False))
     if dry_run:
@@ -3186,6 +3259,9 @@ def install(args: argparse.Namespace) -> None:
         prune_installed_versions(version, getattr(args, "keep_versions", DEFAULT_KEPT_VERSIONS))
     result["brand"] = BRAND_NAME
     result["receipt"] = str(receipt_file)
+    if ensure_mode:
+        result["upToDate"] = False
+        result["action"] = "updated"
     print_install_summary(args, result, version, java, args_file, skills_installed, skills_path,
                           validation_script_dir, shaft_cli_launcher, receipt, receipt_file)
 

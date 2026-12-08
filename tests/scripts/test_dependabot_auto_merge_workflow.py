@@ -89,6 +89,16 @@ class DependabotAutoMergeWorkflowTest(unittest.TestCase):
                 msg=f"gh call missing repo scope: {line}",
             )
 
+    def test_zero_check_heal_job_is_throttled_and_keeps_schedule_diagnose_readonly(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+        diagnose, rest = text.split("  enqueue:", 1)
+        self.assertNotIn("secrets.BOT_TOKEN", diagnose)
+        self.assertIn("heal-zero-checks:", rest)
+        self.assertIn("select-zero-checks", rest)
+        self.assertIn("--max 2", rest)
+        self.assertIn("gh pr close", rest)
+        self.assertIn("gh pr reopen", rest)
+
 
 if __name__ == "__main__":
     unittest.main()

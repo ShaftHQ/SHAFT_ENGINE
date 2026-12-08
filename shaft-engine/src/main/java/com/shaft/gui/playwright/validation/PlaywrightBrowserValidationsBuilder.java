@@ -11,8 +11,10 @@ import com.shaft.gui.playwright.internal.PlaywrightSession;
 import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
 import com.shaft.validation.ValidationEnums;
 import com.shaft.validation.VisualComparisonOptions;
+import com.shaft.validation.accessibility.AccessibilityHelper;
 import com.shaft.validation.internal.NativeValidationsBuilder;
 import com.shaft.validation.internal.ValidationsExecutor;
+import com.shaft.validation.internal.WebDriverBrowserValidationsBuilder;
 
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -180,6 +182,54 @@ public class PlaywrightBrowserValidationsBuilder implements BrowserAssertions {
             builder.mask(playwrightOptions.getPlaywrightMaskLocators().toArray(new Locator[0]));
         }
         return builder.perform();
+    }
+
+    @Override
+    public BrowserAssertions isAccessible() {
+        return isAccessible(new String[0]);
+    }
+
+    @Override
+    public BrowserAssertions isAccessible(String... wcagTags) {
+        AccessibilityHelper.AccessibilityConfig config = new AccessibilityHelper.AccessibilityConfig();
+        if (wcagTags != null && wcagTags.length > 0) {
+            config.setTags(java.util.Arrays.asList(wcagTags));
+        }
+        boolean passed = AccessibilityHelper
+                .analyzePlaywrightPageAccessibilityAndSave(session.page(), "CurrentPage", config, false)
+                .getViolationsCount() == 0;
+        WebDriverBrowserValidationsBuilder.assertAccessibilityOutcome(
+                validationCategory, reportMessageBuilder, wcagTags, passed);
+        return this;
+    }
+
+    @Override
+    public BrowserAssertions firstContentfulPaintUnder(long maxMillis) {
+        return assertTimingUnder("first-contentful-paint",
+                "() => { const p = performance.getEntriesByType('paint').find(e => e.name === 'first-contentful-paint'); return p ? Math.round(p.startTime) : -1; }",
+                maxMillis);
+    }
+
+    @Override
+    public BrowserAssertions domInteractiveUnder(long maxMillis) {
+        return assertTimingUnder("domInteractive",
+                "() => { const n = performance.getEntriesByType('navigation')[0]; return n ? Math.round(n.domInteractive) : -1; }",
+                maxMillis);
+    }
+
+    @Override
+    public BrowserAssertions responseEndUnder(long maxMillis) {
+        return assertTimingUnder("responseEnd",
+                "() => { const n = performance.getEntriesByType('navigation')[0]; return n ? Math.round(n.responseEnd) : -1; }",
+                maxMillis);
+    }
+
+    private BrowserAssertions assertTimingUnder(String metricName, String pageFn, long maxMillis) {
+        Object raw = session.page().evaluate(pageFn);
+        long measured = raw instanceof Number number ? number.longValue() : -1L;
+        WebDriverBrowserValidationsBuilder.assertTimingMetricUnder(
+                validationCategory, reportMessageBuilder, metricName, measured, maxMillis);
+        return this;
     }
 
     private NativeValidationsBuilder builder(String browserAttribute) {

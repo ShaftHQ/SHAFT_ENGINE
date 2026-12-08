@@ -3,6 +3,7 @@ package com.shaft.cli;
 import com.shaft.tools.io.internal.CheckpointStatus;
 import com.jcraft.jsch.*;
 import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.Poller;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -1272,14 +1273,9 @@ public class TerminalActions implements AutoCloseable {
     }
 
     private void awaitChannelClosed(BooleanSupplier channelClosed, long deadline) {
-        while (!channelClosed.getAsBoolean() && System.currentTimeMillis() < deadline) {
-            try {
-                Thread.sleep(50);
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-                return;
-            }
-        }
+        long remaining = Math.max(0L, deadline - System.currentTimeMillis());
+        Duration interval = Duration.ofMillis(50);
+        Poller.await(Duration.ofMillis(remaining), interval, 1.0, interval, channelClosed::getAsBoolean);
     }
 
     private static String mergeRemoteCommandOutput(String stdout, String stderr) {

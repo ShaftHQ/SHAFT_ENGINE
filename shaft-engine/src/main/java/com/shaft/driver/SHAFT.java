@@ -959,6 +959,16 @@ public class SHAFT {
         }
 
         /**
+         * Builds a fluent GraphQL request targeting {@code endpoint}.
+         *
+         * @param endpoint relative GraphQL endpoint path (e.g. {@code "/graphql"})
+         * @return a {@link com.shaft.api.GraphQlRequestBuilder}
+         */
+        public com.shaft.api.GraphQlRequestBuilder graphql(String endpoint) {
+            return new com.shaft.api.GraphQlRequestBuilder(this, endpoint);
+        }
+
+        /**
          * Builds a PATCH request for the specified service endpoint.
          *
          * @param serviceName the endpoint path (appended to the base URI)
@@ -1247,6 +1257,16 @@ public class SHAFT {
          */
         public <T> T getResponseAs(TypeReference<T> typeReference) {
             return RestActions.getResponseAs(session.getResponse(), typeReference);
+        }
+
+        /** Convenience alias for {@link #getResponseAs(Class)}. */
+        public <T> T getBodyAs(Class<T> responseType) {
+            return getResponseAs(responseType);
+        }
+
+        /** Convenience alias for {@link #getResponseAs(TypeReference)}. */
+        public <T> T getBodyAs(TypeReference<T> typeReference) {
+            return getResponseAs(typeReference);
         }
 
         /**
@@ -1598,6 +1618,40 @@ public class SHAFT {
          */
         public DB(String customConnectionString) {
             super(customConnectionString);
+        }
+
+        /**
+         * Creates a new database helper backed by a JDBC URL and optional credentials.
+         *
+         * @param jdbcUrl  JDBC URL
+         * @param username optional username
+         * @param password optional password
+         */
+        public DB(String jdbcUrl, String username, String password) {
+            super(jdbcUrl, username, password);
+        }
+
+        /**
+         * Creates a new database helper backed by an existing {@link javax.sql.DataSource}.
+         *
+         * @param dataSource JDBC data source
+         */
+        public DB(javax.sql.DataSource dataSource) {
+            super(dataSource);
+        }
+
+        /**
+         * Factory method creating a database helper from an arbitrary JDBC URL and optional credentials.
+         */
+        public static DB fromJdbcUrl(String jdbcUrl, String username, String password) {
+            return new DB(jdbcUrl, username, password);
+        }
+
+        /**
+         * Factory method creating a database helper backed by an existing {@link javax.sql.DataSource}.
+         */
+        public static DB fromDataSource(javax.sql.DataSource dataSource) {
+            return new DB(dataSource);
         }
 
         /**

@@ -39,7 +39,8 @@ definition for MCP hosts it did not configure.
 ## Boundary
 
 - If the task is exploratory, already owns an MCP connection, needs direct schema-guided calls, or must keep live state without managing a CLI daemon, route to [MCP](mcp.md).
-- Three-stage CLI families (#5943): `shaft-cli design` (Design), `shaft-cli capture` + offline `shaft-cli codegen` (Automation), `shaft-cli report` + `shaft-cli doctor` (Reporting). Healing belongs to Reporting (Stage 3), not record/codegen.
+- Three-stage CLI families (#5943): `shaft-cli design` (Design), `shaft-cli capture` + offline `shaft-cli codegen` (Automation), `shaft-cli report` + `shaft-cli doctor` + offline `shaft-cli triage` (Reporting). Healing belongs to Reporting (Stage 3), not record/codegen.
+- Use offline `shaft-cli triage --json` to inspect `execution-summary.json`, `allure-results`, failure clusters, healed-locator patch diffs, and copyable `mvn test -Dtest=...` rerun selectors without starting `shaft-mcp`.
 
 ## CLI usage (#6909)
 

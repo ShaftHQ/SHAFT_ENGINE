@@ -131,6 +131,7 @@ IGNORED_DIRECTORIES = {
     "allure-report",
     "allure-results",
     "build",
+    "execution-summary",
     "graphify-out",
     "node_modules",
     "target",

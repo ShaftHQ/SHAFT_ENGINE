@@ -22,6 +22,7 @@ import org.junit.jupiter.api.extension.LifecycleMethodExecutionExceptionHandler;
 import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
 import org.junit.platform.engine.DiscoverySelector;
 import org.junit.platform.engine.discovery.DiscoverySelectors;
+import org.junit.platform.launcher.EngineFilter;
 import org.junit.platform.launcher.LauncherDiscoveryRequest;
 import org.junit.platform.launcher.core.LauncherConfig;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
@@ -31,7 +32,9 @@ import org.junit.platform.launcher.listeners.TestExecutionSummary;
 import org.opentest4j.TestAbortedException;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -235,9 +238,23 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback, Befo
     private static LauncherDiscoveryRequest retryRequest(DiscoverySelector selector) {
         return LauncherDiscoveryRequestBuilder.request()
                 .selectors(selector)
+                .filters(EngineFilter.includeEngines("junit-jupiter"))
                 .configurationParameter("junit.jupiter.extensions.autodetection.enabled", "true")
                 .configurationParameter("junit.jupiter.execution.parallel.enabled", "false")
                 .build();
+    }
+
+    private static LauncherDiscoveryRequest scopeToJupiterIfUnfiltered(LauncherDiscoveryRequest request) {
+        if (request == null || !request.getEngineFilters().isEmpty()) {
+            return request;
+        }
+        List<EngineFilter> jupiterOnly = List.of(EngineFilter.includeEngines("junit-jupiter"));
+        return (LauncherDiscoveryRequest) Proxy.newProxyInstance(
+                LauncherDiscoveryRequest.class.getClassLoader(),
+                new Class<?>[]{LauncherDiscoveryRequest.class},
+                (proxy, method, args) -> "getEngineFilters".equals(method.getName())
+                        ? jupiterOnly
+                        : method.invoke(request, args));
     }
 
     private static TestExecutionSummary executeRetryRequest(LauncherDiscoveryRequest request, String operationName)
@@ -250,6 +267,7 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback, Befo
     // of waiting out the real one.
     static TestExecutionSummary executeRetryRequest(LauncherDiscoveryRequest request, String operationName,
                                                       Duration timeout) throws Exception {
+        LauncherDiscoveryRequest scopedRequest = scopeToJupiterIfUnfiltered(request);
         ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
             Thread thread = new Thread(runnable, "shaft-junit-retry");
             thread.setDaemon(false);
@@ -260,7 +278,7 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback, Befo
             LauncherFactory.create(LauncherConfig.builder()
                     .enableLauncherSessionListenerAutoRegistration(false)
                     .enableTestExecutionListenerAutoRegistration(false)
-                    .build()).execute(request, summaryListener);
+                    .build()).execute(scopedRequest, summaryListener);
             return summaryListener.getSummary();
         });
         try {

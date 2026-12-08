@@ -146,3 +146,43 @@ jobs:
               exit 1
               ;;
           esac
+
+  heal-zero-checks:
+    name: Retrigger stuck zero-check Dependabot PRs
+    needs: diagnose
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout default branch for selection filter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Throttled retrigger of mergeable zero-check Dependabot PRs
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
+          export GH_REPO="$repo"
+          if [ -z "${BOT_TOKEN:-}" ]; then
+            echo "::notice::BOT_TOKEN is unset; skipping zero-check Dependabot retrigger."
+          else
+            export GH_TOKEN="${BOT_TOKEN}"
+            tmp="$(mktemp)"
+            trap 'rm -f "$tmp"' EXIT
+            gh pr list -R "$repo" --author 'app/dependabot' --state open --limit 50 \
+              --json number,title,isDraft,mergeable,mergeStateStatus,labels,statusCheckRollup \
+              >"$tmp"
+            targets="$(python3 scripts/ci/merge_queue_awaiting_checks_heal.py select-zero-checks --prs-json "$tmp" --max 2)"
+            for pr in $targets; do
+              echo "Retriggering PR Gate checks for zero-check Dependabot PR #${pr} (#8219)"
+              gh pr close "$pr" -R "$repo" \
+                --comment "Retriggering \`PR Gate\` on conflict-free zero-check Dependabot PR (#8219)."
+              gh pr reopen "$pr" -R "$repo"
+            done
+          fi

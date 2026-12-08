@@ -33,6 +33,8 @@ Use when investigating consistently failed SHAFT results through evidence, contr
 Return classification, timeline, hypotheses tested, root cause or unknowns,
 confidence, affected owner, corrective action, and verification check.
 
+Start Stage-3 triage from `execution-summary.json` or offline `shaft-cli triage --json` (which deduplicates failure signatures, proposes healed-locator diffs, and emits focused `mvn test -Dtest=...` rerun selectors) before opening raw Allure JSON or failure trace bundles.
+
 ## Execution class
 
 - When an upstream issue already tracks the failure, do not work around it. Leave the test failed or blocked with that issue id.

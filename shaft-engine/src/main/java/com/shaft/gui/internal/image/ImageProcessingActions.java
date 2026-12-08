@@ -578,6 +578,11 @@ public class ImageProcessingActions {
         return currentAiFolderPath;
     }
 
+    /** Clears the thread-local AI element identification folder cache. */
+    public static void clearAiFolderPath() {
+        aiFolderPath.remove();
+    }
+
     @SuppressWarnings("unused")
     public enum VisualValidationEngine {
         EXACT_SHUTTERBUG,

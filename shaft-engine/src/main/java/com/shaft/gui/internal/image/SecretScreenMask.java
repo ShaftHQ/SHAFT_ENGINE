@@ -142,7 +142,10 @@ public final class SecretScreenMask {
     public static void clear() {
         SECRET_ELEMENTS.get().clear();
         SECRET_LOCATORS.get().clear();
-        VIDEO_WARNED.set(Boolean.FALSE);
+        SECRET_ELEMENTS.remove();
+        SECRET_LOCATORS.remove();
+        DEPTH.remove();
+        VIDEO_WARNED.remove();
     }
 
     /**
@@ -184,6 +187,9 @@ public final class SecretScreenMask {
             return viewportCoordinates ? paintOver(driver, elements, capture.get()) : new byte[0];
         } finally {
             depth[0]--;
+            if (depth[0] <= 0) {
+                DEPTH.remove();
+            }
         }
     }
 

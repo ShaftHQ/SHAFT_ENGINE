@@ -798,7 +798,7 @@ def _ce_module_path(root: Path, relative: str) -> Path | None:
     Prefer a legacy ``chaos-engine/`` source tree, else the installed overlay
     ``.chaos-engine/`` (the harness installer ships these gate modules).
     """
-    for base in ("chaos-engine", ".chaos-engine"):
+    for base in ("chaos-engine", ".chaos-engine", ".chaos-engine/runtime"):
         path = root / base / relative
         if path.is_file():
             return path

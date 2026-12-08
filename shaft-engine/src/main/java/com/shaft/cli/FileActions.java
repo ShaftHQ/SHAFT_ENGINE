@@ -4,6 +4,7 @@ import com.shaft.tools.io.internal.CheckpointStatus;
 import com.google.common.hash.Hashing;
 import com.shaft.driver.SHAFT;
 import com.shaft.tools.internal.support.JavaHelper;
+import com.shaft.tools.internal.support.Poller;
 import com.shaft.tools.io.PdfFileManager;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
@@ -19,6 +20,7 @@ import java.net.JarURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.nio.file.*;
+import java.time.Duration;
 import java.util.*;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -475,23 +477,21 @@ public class FileActions {
      * @return true if the file exists, false if it doesn't
      */
     public boolean doesFileExist(String fileFolderName, String fileName, int numberOfRetries) {
-        boolean doesFileExit = false;
-        int i = 0;
-        while (i < numberOfRetries) {
+        if (numberOfRetries <= 0) {
+            passAction("File Path: \"" + fileFolderName + fileName + "\"");
+            return false;
+        }
+        File target = new File(fileFolderName + fileName).getAbsoluteFile();
+        Duration pollInterval = Duration.ofMillis(500);
+        Duration timeout = pollInterval.multipliedBy(Math.max(0, numberOfRetries - 1));
+        boolean doesFileExit = Poller.await(timeout, pollInterval, 1.0, pollInterval, () -> {
             try {
-                doesFileExit = (new File(fileFolderName + fileName)).getAbsoluteFile().exists();
+                return target.exists();
             } catch (Exception rootCauseException) {
                 ReportManagerHelper.logDiscrete(rootCauseException);
+                return false;
             }
-            if (Boolean.FALSE.equals(doesFileExit)) {
-                try {
-                    Thread.sleep(500);
-                } catch (Exception rootCauseException) {
-                    ReportManagerHelper.logDiscrete(rootCauseException);
-                }
-            }
-            i++;
-        }
+        });
         passAction("File Path: \"" + fileFolderName + fileName + "\"");
         return doesFileExit;
     }

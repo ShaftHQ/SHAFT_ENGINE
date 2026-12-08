@@ -16,6 +16,7 @@ from scripts.agents.issue_filing import (
     create_issue,
     has_generic_spec_kit_stamp,
     prepare_issue_plan,
+    prepend_non_binding_reference_header,
     receipt_digest,
     reconcile_labels,
     rewrite_body_spec_kit,
@@ -314,6 +315,18 @@ class IssueFilingTest(unittest.TestCase):
         receipt = validate_issue_plan(item, TAXONOMY)
         self.assertEqual("block", receipt["decision"])
         self.assertTrue(any("Deliver the stated acceptance" in reason for reason in receipt["reasons"]))
+
+    def test_prepend_non_binding_reference_header_is_idempotent(self):
+        item = planned()
+        once = rewrite_body_spec_kit(
+            item["body"],
+            title=item["title"],
+            acceptance=item["acceptanceCriteria"],
+            non_binding_reference=True,
+        )
+        twice = prepend_non_binding_reference_header(once, version_anchor="10.4.20261127")
+        self.assertTrue(once.startswith("> **Note to Implementing Agent (Non-Binding Reference):**"))
+        self.assertEqual(1, twice.count("Non-Binding Reference"))
 
 
 def _first_fr(body: str) -> str:

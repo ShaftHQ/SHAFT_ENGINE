@@ -72,5 +72,7 @@ public class AssertionStepsCucumberTestsCoverageUnitTest {
         Field driverField = AssertionSteps.class.getDeclaredField("driver");
         driverField.setAccessible(true);
         Assert.assertNotNull(driverField.get(nullDriverAssertionSteps));
+        assertionSteps.clearDriver();
+        Assert.assertNull(threadLocalDriver.get());
     }
 }
