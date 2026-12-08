@@ -243,6 +243,62 @@ class UpgradeToModularShaftTests(unittest.TestCase):
         self.assertIn("aspectjweaver", upgrade.child_text(plugin, "argLine"))
         self.assertIn("com.shaft.listeners.TestNGListener", upgrade.ET.tostring(profile, encoding="unicode"))
 
+    def test_transform_keeps_newer_surefire_profile_activation_and_user_plugins(self):
+        pom = """<project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>demo</groupId>
+            <artifactId>demo</artifactId>
+            <version>1.0.0</version>
+            <properties>
+                <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
+                <shaft.version>10.4.20261121</shaft.version>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>io.github.shafthq</groupId>
+                    <artifactId>shaft-engine</artifactId>
+                </dependency>
+            </dependencies>
+            <profiles>
+                <profile>
+                    <id>testng</id>
+                    <activation>
+                        <property>
+                            <name>!skipTestngProfile</name>
+                        </property>
+                    </activation>
+                    <build>
+                        <plugins>
+                            <!-- user-owned exec step -->
+                            <plugin>
+                                <groupId>org.codehaus.mojo</groupId>
+                                <artifactId>exec-maven-plugin</artifactId>
+                            </plugin>
+                        </plugins>
+                    </build>
+                </profile>
+            </profiles>
+        </project>"""
+
+        transformed = upgrade.transform_pom_bytes(pom.encode(), "10.4.20261127", ())
+        root = upgrade.parse_xml(transformed)
+        properties = upgrade.direct_child(root, "properties")
+        profiles = [
+            profile
+            for profile in upgrade.direct_child(root, "profiles")
+            if upgrade.local_name(profile.tag) == "profile"
+        ]
+        profile_xml = upgrade.ET.tostring(profiles[0], encoding="unicode")
+
+        self.assertEqual(upgrade.child_text(properties, "maven-surefire-plugin.version"), "3.5.6")
+        self.assertEqual(len(profiles), 1)
+        self.assertIn("!skipTestngProfile", profile_xml)
+        self.assertNotIn("activeByDefault", profile_xml)
+        self.assertIn("exec-maven-plugin", profile_xml)
+        self.assertIn("user-owned exec step", profile_xml)
+        self.assertIn("com.shaft.listeners.TestNGListener", profile_xml)
+        self.assertTrue(upgrade.has_generator_execution_profile(root))
+
     def test_transform_adds_generator_style_junit_execution_profile(self):
         pom = """<project xmlns="http://maven.apache.org/POM/4.0.0">
             <modelVersion>4.0.0</modelVersion>
