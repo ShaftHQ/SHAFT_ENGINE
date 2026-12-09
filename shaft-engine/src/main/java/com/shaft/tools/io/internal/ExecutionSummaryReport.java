@@ -390,8 +390,8 @@ public class ExecutionSummaryReport {
         return report;
     }
 
-    static String buildSummaryJson(RunCounts counts, long p50Ms, long p95Ms, String htmlFileName,
-                                   List<CaseSummaryRecord> cases, List<HealedLocatorRecord> heals) {
+    private static String buildSummaryJson(RunCounts counts, long p50Ms, long p95Ms, String htmlFileName,
+                                           List<CaseSummaryRecord> cases, List<HealedLocatorRecord> heals) {
         int passed = counts.passed();
         int failed = counts.failed();
         int skipped = counts.skipped();
