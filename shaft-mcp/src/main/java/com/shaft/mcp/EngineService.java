@@ -201,6 +201,7 @@ public class EngineService {
      *                      parameters; only read when {@code engine} is a mobile engine; unset fields
      *                      resolve from {@code SHAFT.Properties} exactly as those tools did
      */
+    @SuppressWarnings("PMD.ExcessiveParameterList") // MCP @Tool parameters define the flat JSON tool schema.
     @Tool(name = "driver_initialize", description = "launches a web, Playwright, mobile, or desktop session with explicit headless/headed and multi-session support")
     public void initializeDriver(
             @ToolParam(required = false, description = "browser to launch on the WEB engine; blank/omitted "

@@ -32,24 +32,23 @@ final class McpSessionRegistry {
     private static final ConcurrentHashMap<String, McpSessionContext> SESSIONS = new ConcurrentHashMap<>();
     private static final ThreadLocal<String> ACTIVE_SESSION_ID = new ThreadLocal<>();
     private static final AtomicReference<String> DEFAULT_SELECTED_SESSION_ID = new AtomicReference<>(DEFAULT_SESSION_ID);
-    private static final ScheduledExecutorService REAPER = startReaper();
 
     static {
         SESSIONS.putIfAbsent(DEFAULT_SESSION_ID, new McpSessionContext(DEFAULT_SESSION_ID, false, DEFAULT_IDLE_TTL));
+        startReaper();
     }
 
     private McpSessionRegistry() {
     }
 
     @SuppressWarnings("FutureReturnValueIgnored")
-    private static ScheduledExecutorService startReaper() {
+    private static void startReaper() {
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "shaft-mcp-session-reaper");
             thread.setDaemon(true);
             return thread;
         });
         executor.scheduleAtFixedRate(McpSessionRegistry::pruneExpired, 60, 60, TimeUnit.SECONDS);
-        return executor;
     }
 
     /** Returns the session bound to the current execution scope, or {@value #DEFAULT_SESSION_ID}. */

@@ -143,6 +143,11 @@ public class TerminalFileMcpService {
         if (!exists) {
             return Map.of("passed", false, "condition", cond, "path", target.toString(), "reason", "File does not exist");
         }
+        return assertExistingFileContent(target, cond, condition, expected);
+    }
+
+    private static Map<String, Object> assertExistingFileContent(
+            Path target, String cond, String rawCondition, String expected) {
         try {
             String exp = expected == null ? "" : expected;
             return switch (cond) {
@@ -160,7 +165,7 @@ public class TerminalFileMcpService {
                     yield Map.of("passed", exp.equalsIgnoreCase(actual), "condition", cond,
                             "path", target.toString(), "actualChecksum", actual);
                 }
-                default -> throw new IllegalArgumentException("Unsupported file_assert condition: " + condition);
+                default -> throw new IllegalArgumentException("Unsupported file_assert condition: " + rawCondition);
             };
         } catch (IOException ex) {
             throw new IllegalStateException("file_assert failed: " + ex.getMessage(), ex);

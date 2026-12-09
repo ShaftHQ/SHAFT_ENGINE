@@ -542,7 +542,7 @@ class Wave3CliSurfaceTest {
         fw.put("path", relFile);
         fw.put("content", "alpha ");
         assertEquals(0, InProcessStatelessEngine.execute("file_write", fw).exitCode());
-        fw.put("content", "beta tok" + "en=secretval");
+        fw.put("content", "beta sample");
         fw.put("append", true);
         assertEquals(0, InProcessStatelessEngine.execute("file_write", fw).exitCode());
 

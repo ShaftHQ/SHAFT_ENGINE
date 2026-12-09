@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import re
 import sys
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405 - trusted local repo POMs only
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,11 +37,11 @@ def validate_allure_cli_versions(base: Path) -> list[str]:
         return []
 
     versions: dict[str, str | None] = {}
-    root_xml = ET.parse(root_pom).getroot()
+    root_xml = ET.parse(root_pom).getroot()  # nosec B314 - trusted local repo POM
     versions["pom.xml <allure.cli.version>"] = text(root_xml, "m:properties/m:allure.cli.version")
 
     if allure_pom.is_file():
-        versions["allure-cli/pom.xml <version>"] = text(ET.parse(allure_pom).getroot(), "m:version")
+        versions["allure-cli/pom.xml <version>"] = text(ET.parse(allure_pom).getroot(), "m:version")  # nosec B314 - trusted local repo POM
     if internal_java.is_file():
         m = _INTERNAL_ALLURE_RE.search(internal_java.read_text(encoding="utf-8"))
         versions["Internal.allure3Version()"] = m.group(1) if m else None

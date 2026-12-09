@@ -228,7 +228,7 @@ class Wave2SurfaceServicesTest {
         MobileService mobile = new MobileService(engine, McpWorkspacePolicy.of(tempDir));
         boolean escapeBlocked = false;
         try {
-            mobile.filePushPull("android", null, "push", "/etc/passwd", "/sdcard/p");
+            mobile.filePushPull("android", null, "push", "/etc/passwd", "/data/local/tmp/p");
         } catch (IllegalArgumentException expected) {
             escapeBlocked = true;
         }
@@ -357,10 +357,10 @@ class Wave2SurfaceServicesTest {
         org.mockito.Mockito.when(mockConn.getMetaData()).thenReturn(dbMeta);
         org.mockito.Mockito.when(dbMeta.getDatabaseProductName()).thenReturn("MockSQL");
         org.mockito.Mockito.when(dbMeta.getTables(null, null, "%", new String[]{"TABLE", "VIEW"})).thenReturn(tablesRs);
-        org.mockito.Mockito.when(tablesRs.next()).thenReturn(true, false);
+        stubResultSetNext(tablesRs, true, false);
         org.mockito.Mockito.when(tablesRs.getString("TABLE_NAME")).thenReturn("USERS");
         org.mockito.Mockito.when(dbMeta.getColumns(null, null, "USERS", "%")).thenReturn(colsRs);
-        org.mockito.Mockito.when(colsRs.next()).thenReturn(true, false);
+        stubResultSetNext(colsRs, true, false);
         org.mockito.Mockito.when(colsRs.getString("COLUMN_NAME")).thenReturn("NAME");
         org.mockito.Mockito.when(colsRs.getString("TYPE_NAME")).thenReturn("VARCHAR");
         org.mockito.Mockito.when(colsRs.getInt("NULLABLE")).thenReturn(java.sql.DatabaseMetaData.columnNullable);
@@ -371,7 +371,7 @@ class Wave2SurfaceServicesTest {
         org.mockito.Mockito.when(mockRs.getMetaData()).thenReturn(mockMeta);
         org.mockito.Mockito.when(mockMeta.getColumnCount()).thenReturn(1);
         org.mockito.Mockito.when(mockMeta.getColumnLabel(1)).thenReturn("NAME");
-        org.mockito.Mockito.when(mockRs.next()).thenReturn(true, false, true, false, true, false);
+        stubResultSetNext(mockRs, true, false, true, false, true, false);
         org.mockito.Mockito.when(mockRs.getObject(1)).thenReturn("Alice");
 
         java.sql.Driver mockDriver = new java.sql.Driver() {
@@ -863,18 +863,6 @@ class Wave2SurfaceServicesTest {
                     throw new IllegalStateException("no Xvfb");
                 }
             });
-            DesktopMcpService xvfbDesktop = new DesktopMcpService(wp, new McpProcessRunner() {
-                @Override public ProcessResult run(List<String> cmd, Path cwd, Map<String, String> env, Duration t) {
-                    if (!cmd.isEmpty() && "import".equals(cmd.get(0))) {
-                        try { java.nio.file.Files.write(Path.of(cmd.get(cmd.size() - 1)), pngA); } catch (Exception ignored) {}
-                        return new ProcessResult(0, "", "", false);
-                    }
-                    return new ProcessResult(0, "", "", false);
-                }
-                @Override public Process start(List<String> cmd, Path cwd, Map<String, String> env) {
-                    return org.mockito.Mockito.mock(Process.class);
-                }
-            });
             Path unusedPng = tempDir.resolve("tmp.png");
             java.nio.file.Files.write(unusedPng, pngA);
             assertTrue(java.nio.file.Files.exists(unusedPng));
@@ -954,10 +942,10 @@ class Wave2SurfaceServicesTest {
             // McpMobileLifecycleHelper remaining push/pull/biometric/logStream/exception branches
             McpMobileLifecycleHelper throwHelper = new McpMobileLifecycleHelper(new McpProcessRunner() {
                 @Override public ProcessResult run(List<String> cmd, Path cwd, Map<String, String> env, Duration t) {
-                    throw new RuntimeException("runner err");
+                    throw new IllegalStateException("runner err");
                 }
                 @Override public Process start(List<String> cmd, Path cwd, Map<String, String> env) {
-                    throw new RuntimeException("spawn err");
+                    throw new IllegalStateException("spawn err");
                 }
             }, tempDir);
             assertFalse((Boolean) throwHelper.filePushPull("Android", null, "push", "a", "b").get("successful"));
@@ -981,7 +969,7 @@ class Wave2SurfaceServicesTest {
             org.mockito.Mockito.when(dbStmt2.executeUpdate()).thenThrow(new java.sql.SQLException("constraint"));
             org.mockito.Mockito.when(emptyRs.getMetaData()).thenReturn(meta2);
             org.mockito.Mockito.when(meta2.getColumnCount()).thenReturn(0);
-            org.mockito.Mockito.when(emptyRs.next()).thenReturn(false);
+            stubResultSetNext(emptyRs, false);
             java.sql.Driver errDbDriver = new java.sql.Driver() {
                 @Override public java.sql.Connection connect(String u, java.util.Properties p) { return u != null && u.startsWith("jdbc:shafterrcov:") ? dbConn2 : null; }
                 @Override public boolean acceptsURL(String u) { return u != null && u.startsWith("jdbc:shafterrcov:"); }
@@ -1295,5 +1283,10 @@ class Wave2SurfaceServicesTest {
             } catch (Exception ignored) {
             }
         }
+    }
+
+    @SuppressWarnings("PMD.CheckResultSet")
+    private static void stubResultSetNext(java.sql.ResultSet rs, Boolean first, Boolean... rest) throws java.sql.SQLException {
+        org.mockito.Mockito.when(rs.next()).thenReturn(first, rest);
     }
 }

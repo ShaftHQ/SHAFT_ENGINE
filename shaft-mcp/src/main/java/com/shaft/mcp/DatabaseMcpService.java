@@ -30,6 +30,7 @@ public class DatabaseMcpService {
     private static final int MAX_ROWS = 500;
 
     /** Opens a named JDBC connection inside the active MCP session. */
+    @SuppressWarnings("PMD.ExcessiveParameterList") // MCP @Tool parameters define the flat JSON tool schema.
     @Tool(name = "db_connect", description = "opens a named JDBC connection inside the active session (PostgreSQL, MySQL, MSSQL, Oracle, DB2, SQLite, H2, or JDBC URL)")
     public Map<String, Object> connect(
             @ToolParam(required = false, description = "database dialect e.g. POSTGRES_SQL, MY_SQL, H2, SQLITE") String dialect,
