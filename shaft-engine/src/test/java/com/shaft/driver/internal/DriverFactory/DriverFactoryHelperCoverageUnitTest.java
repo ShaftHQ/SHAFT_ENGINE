@@ -1287,6 +1287,36 @@ public class DriverFactoryHelperCoverageUnitTest {
         }
     }
 
+    @Test
+    public void createNewLocalDriverInstanceRecoversFromSafariConnectionTimeout() throws Exception {
+        DriverFactoryHelper helper = new DriverFactoryHelper();
+        OptionsManager mockedOptionsManager = org.mockito.Mockito.mock(OptionsManager.class);
+        org.mockito.Mockito.when(mockedOptionsManager.getSfOptions())
+                .thenThrow(new SessionNotCreatedException(
+                        "Could not create a session: The session timed out while connecting to a Safari instance."))
+                .thenReturn(new SafariOptions());
+
+        Field optionsManagerField = DriverFactoryHelper.class.getDeclaredField("optionsManager");
+        optionsManagerField.setAccessible(true);
+        optionsManagerField.set(helper, mockedOptionsManager);
+
+        Method createNewLocalDriverInstance = DriverFactoryHelper.class.getDeclaredMethod(
+                "createNewLocalDriverInstance", com.shaft.driver.DriverFactory.DriverType.class, int.class);
+        createNewLocalDriverInstance.setAccessible(true);
+
+        try (MockedConstruction<TerminalActions> ignoredTerminal = org.mockito.Mockito.mockConstruction(TerminalActions.class);
+             MockedConstruction<SafariDriver> ignoredSafari = org.mockito.Mockito.mockConstruction(SafariDriver.class)) {
+            createNewLocalDriverInstance.invoke(helper, com.shaft.driver.DriverFactory.DriverType.SAFARI, 0);
+
+            SHAFT.Validations.assertThat().object(helper.getDriver()).isNotNull().perform();
+            org.mockito.Mockito.verify(mockedOptionsManager, org.mockito.Mockito.times(2)).getSfOptions();
+            SHAFT.Validations.assertThat().object(ignoredSafari.constructed().size()).isEqualTo(1).perform();
+            org.mockito.Mockito.verify(ignoredTerminal.constructed().get(0))
+                    .performTerminalCommands(org.mockito.ArgumentMatchers.argThat(cmds ->
+                            cmds.contains("pkill -x safaridriver") && cmds.contains("pkill -x Safari")));
+        }
+    }
+
     private static class TestableDriverFactoryHelper extends DriverFactoryHelper {
         private com.shaft.driver.DriverFactory.DriverType capturedDriverType;
         private MutableCapabilities capturedCustomDriverOptions;

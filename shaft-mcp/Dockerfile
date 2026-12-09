@@ -19,6 +19,7 @@ RUN mvn --batch-mode --no-transfer-progress -pl shaft-mcp -am install -DskipTest
 FROM eclipse-temurin:25-jre@sha256:78f1f183913482ef390c2722f46c3f0ce76ada341d69590e7c482ec943ee72d5
 
 # Retry across Ubuntu mirror sync / 404 races (#8270, #8273).
+# hadolint ignore=DL3008
 RUN set -eux; \
     for attempt in 1 2 3; do \
         rm -rf /var/lib/apt/lists/*; \
