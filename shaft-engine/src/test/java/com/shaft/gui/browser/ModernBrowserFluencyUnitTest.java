@@ -2,8 +2,6 @@ package com.shaft.gui.browser;
 
 import com.microsoft.playwright.Page;
 import com.shaft.gui.browser.internal.BidiNetworkActivitySource;
-import com.shaft.gui.capabilities.AutomationCapabilities;
-import com.shaft.gui.capabilities.AutomationFeature;
 import com.shaft.gui.driver.NetworkTransaction;
 import com.shaft.gui.playwright.internal.PlaywrightSession;
 import com.shaft.gui.playwright.validation.PlaywrightBrowserValidationsBuilder;
@@ -86,5 +84,25 @@ class ModernBrowserFluencyUnitTest {
 
         Mockito.when(page.evaluate(ArgumentMatchers.anyString())).thenReturn(-1);
         Assertions.assertThrows(AssertionError.class, () -> pwBuilder.firstContentfulPaintUnder(500));
+
+        com.shaft.gui.driver.NetworkActionsContract minimalContract = new com.shaft.gui.driver.NetworkActionsContract() {
+            @Override public com.shaft.gui.driver.BrowserActionsContract and() { return null; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract mock(java.util.function.Predicate<org.openqa.selenium.remote.http.HttpRequest> p, org.openqa.selenium.remote.http.HttpResponse r) { return this; }
+            @Override public NetworkInterceptionRequestBuilder<? extends com.shaft.gui.driver.BrowserActionsContract> interceptRequest() { return null; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract intercept(java.util.function.Predicate<org.openqa.selenium.remote.http.HttpRequest> p, org.openqa.selenium.remote.http.HttpResponse r) { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract clear() { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract startContractRecording(String c, String... u) { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract assertContract(String c, String... u) { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract verifyContract(String c, String... u) { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract replayContract(String c) { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract routeFromHar(String h) { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract offline() { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract online() { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract throttle(long l, long d, long u) { return this; }
+            @Override public com.shaft.gui.driver.NetworkActionsContract block(String... u) { return this; }
+        };
+        Assertions.assertSame(minimalContract, minimalContract.mockResponse("/a", 200, null));
+        Assertions.assertSame(minimalContract, minimalContract.blockUrls("*.png"));
+        Assertions.assertTrue(minimalContract.capturedTransactions().isEmpty());
     }
 }

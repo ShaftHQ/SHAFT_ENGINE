@@ -63,5 +63,9 @@ class PollerUnitTest {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> Poller.await(
                 Duration.ofMillis(-1), Duration.ofMillis(1), 1.0, Duration.ofMillis(1), () -> true));
         assertTrue(error.getMessage().contains("non-negative"));
+        assertTrue(Poller.await(Duration.ofMillis(10), Duration.ofMillis(1), 1.0, Duration.ofMillis(5), () -> true));
+        assertTrue(Poller.sleepBounded(null));
+        assertTrue(Poller.sleepBounded(Duration.ZERO));
+        assertTrue(Poller.sleepBounded(Duration.ofMillis(1)));
     }
 }

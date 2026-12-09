@@ -21,9 +21,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -52,6 +49,12 @@ public class ExecutionSummaryReport {
             .build();
     private static final Pattern EXPECTED_BUT_FOUND_PATTERN = Pattern.compile(
             "(?is)(?:expected\\s*[:<]*\\s*([^\\n\\r>]+)[>]?\\s*but\\s*(?:found|was)\\s*[:<]*\\s*([^\\n\\r>]+)[>]?)");
+    private static final List<Map.Entry<String, List<String>>> CAUSE_KEYWORD_RULES = List.of(
+            Map.entry("LOCATOR_NOT_FOUND", List.of("nosuchelementexception", "unable to locate", "locator")),
+            Map.entry("TIMEOUT_NETWORK_5XX", List.of("timeout", "timed out", "502", "503", "504", "429", "http status:")),
+            Map.entry("ASSERTION_MISMATCH", List.of("assertionerror", "expected", "validation", "assert")),
+            Map.entry("DRIVER_SESSION_CRASH", List.of("nosuchsession", "sessionnotcreated", "webdriverexception", "target closed", "crash")),
+            Map.entry("ENVIRONMENT_CONFIG", List.of("illegalstateexception", "configuration", "properties", "environment", "permission denied")));
 
     /**
      * Structured per-test telemetry rendered into Execution Summary v2 HTML, JSON, and Markdown.
@@ -234,15 +237,16 @@ public class ExecutionSummaryReport {
         var fileActionsSession = FileActions.getInstance(true);
         fileActionsSession.createFolder(folderPath);
 
+        RunCounts counts = new RunCounts(passed, failed, skipped, startTime, endTime);
+        LatencyAndCauses telemetry = new LatencyAndCauses(p50Ms, p95Ms, rendered.causes, rendered.healedCasesCount);
+
         String reportFileName = "ExecutionSummaryReport_" + FILENAME_FORMATTER.format(Instant.ofEpochMilli(System.currentTimeMillis())) + ".html";
-        String htmlContent = createReportMessage(
-                passed, failed, skipped, startTime, endTime,
-                rendered.detailsBuilder, p50Ms, p95Ms, rendered.causes, rendered.healedCasesCount, healsSnapshot, snapshot);
+        String htmlContent = createReportMessage(counts, rendered.detailsBuilder, telemetry, healsSnapshot, snapshot);
 
         fileActionsSession.writeToFile(folderPath, reportFileName, htmlContent);
         fileActionsSession.writeToFile(folderPath, "latest.html", htmlContent);
         fileActionsSession.writeToFile(folderPath, "execution-summary.json",
-                buildSummaryJson(passed, failed, skipped, startTime, endTime, p50Ms, p95Ms, reportFileName, snapshot, healsSnapshot));
+                buildSummaryJson(counts, p50Ms, p95Ms, reportFileName, snapshot, healsSnapshot));
 
         String mdContent = buildSummaryMarkdown(passed, failed, skipped, startTime, endTime, p50Ms, p95Ms, snapshot, healsSnapshot);
         fileActionsSession.writeToFile(folderPath, "execution-summary.md", mdContent);
@@ -305,17 +309,23 @@ public class ExecutionSummaryReport {
                 issueCell);
     }
 
-    private static String createReportMessage(int passed, int failed, int skipped,
-                                              long startTime, long endTime,
+    private record RunCounts(int passed, int failed, int skipped, long startTime, long endTime) {}
+
+    private record LatencyAndCauses(long p50Ms, long p95Ms, Set<String> causes, long healedCasesCount) {}
+
+    private static String createReportMessage(RunCounts counts,
                                               StringBuilder detailsBuilder,
-                                              long p50Ms, long p95Ms,
-                                              Set<String> causes,
-                                              long healedCasesCount,
+                                              LatencyAndCauses telemetry,
                                               List<HealedLocatorRecord> healsSnapshot,
                                               List<CaseSummaryRecord> cases) {
+        int passed = counts.passed();
+        int failed = counts.failed();
+        int skipped = counts.skipped();
+        long startTime = counts.startTime();
+        long endTime = counts.endTime();
         float total = passed + failed + skipped;
         StringBuilder causeOptions = new StringBuilder();
-        for (String cause : causes) {
+        for (String cause : telemetry.causes()) {
             String escaped = ReportHtmlTheme.escapeHtml(cause);
             causeOptions.append("<option value=\"").append(escaped).append("\">").append(escaped).append("</option>");
         }
@@ -331,8 +341,8 @@ public class ExecutionSummaryReport {
                 .replace("${START_TIME}", TIME_FORMATTER.format(Instant.ofEpochMilli(startTime)))
                 .replace("${END_TIME}", TIME_FORMATTER.format(Instant.ofEpochMilli(endTime)))
                 .replace("${TOTAL_TIME}", ReportManagerHelper.getExecutionDuration(startTime, endTime))
-                .replace("${DURATION_P50}", formatDurationMs(p50Ms))
-                .replace("${DURATION_P95}", formatDurationMs(p95Ms))
+                .replace("${DURATION_P50}", formatDurationMs(telemetry.p50Ms()))
+                .replace("${DURATION_P95}", formatDurationMs(telemetry.p95Ms()))
                 .replace("${CASES_TOTAL}", String.valueOf((int) total))
                 .replace("${CASES_PASSED}", String.valueOf(passed))
                 .replace("${CASES_FAILED}", String.valueOf(failed))
@@ -344,7 +354,7 @@ public class ExecutionSummaryReport {
                 .replace("${OPEN_ISSUES_PASSED}", String.valueOf(ReportManagerHelper.getOpenIssuesForPassedTestsCounter()))
                 .replace("${OPEN_ISSUES_FAILED}", String.valueOf(ReportManagerHelper.getOpenIssuesForFailedTestsCounters()))
                 .replace("${HEALED_COUNT}", String.valueOf(healsSnapshot.size()))
-                .replace("${HEALED_CASE_COUNT}", String.valueOf(healedCasesCount))
+                .replace("${HEALED_CASE_COUNT}", String.valueOf(telemetry.healedCasesCount()))
                 .replace("${HEALED_ACTION_LABEL}", healedActionLabel)
                 .replace("${ALLURE_LINK_HTML}", allureLinkHtml)
                 .replace("${BATCH_RERUN_HTML}", batchRerun)
@@ -380,9 +390,13 @@ public class ExecutionSummaryReport {
         return report;
     }
 
-    static String buildSummaryJson(int passed, int failed, int skipped, long startTime, long endTime,
-                                   long p50Ms, long p95Ms, String htmlFileName,
+    static String buildSummaryJson(RunCounts counts, long p50Ms, long p95Ms, String htmlFileName,
                                    List<CaseSummaryRecord> cases, List<HealedLocatorRecord> heals) {
+        int passed = counts.passed();
+        int failed = counts.failed();
+        int skipped = counts.skipped();
+        long startTime = counts.startTime();
+        long endTime = counts.endTime();
         int total = passed + failed + skipped;
         int valPassed = passedValidations.get();
         int valFailed = failedValidations.get();
@@ -627,13 +641,6 @@ public class ExecutionSummaryReport {
             // Never fail report generation because of optional CI step summary I/O.
         }
     }
-
-    private static final List<Map.Entry<String, List<String>>> CAUSE_KEYWORD_RULES = List.of(
-            Map.entry("LOCATOR_NOT_FOUND", List.of("nosuchelementexception", "unable to locate", "locator")),
-            Map.entry("TIMEOUT_NETWORK_5XX", List.of("timeout", "timed out", "502", "503", "504", "429", "http status:")),
-            Map.entry("ASSERTION_MISMATCH", List.of("assertionerror", "expected", "validation", "assert")),
-            Map.entry("DRIVER_SESSION_CRASH", List.of("nosuchsession", "sessionnotcreated", "webdriverexception", "target closed", "crash")),
-            Map.entry("ENVIRONMENT_CONFIG", List.of("illegalstateexception", "configuration", "properties", "environment", "permission denied")));
 
     static String classifyFailureCategory(String normalizedStatus, String errorMessage) {
         if (!"FAILED".equalsIgnoreCase(normalizedStatus) && !"RETRIED_PASSED".equalsIgnoreCase(normalizedStatus)) {

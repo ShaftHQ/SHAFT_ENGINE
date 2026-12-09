@@ -42,6 +42,11 @@ public final class TriageCommand implements Callable<Integer> {
     private static final ObjectMapper JSON = JsonMapper.builder()
             .enable(SerializationFeature.INDENT_OUTPUT)
             .build();
+    private static final List<Map.Entry<String, List<String>>> ERROR_CAUSE_RULES = List.of(
+            Map.entry("LOCATOR_NOT_FOUND", List.of("nosuchelement", "unable to locate", "locator")),
+            Map.entry("TIMEOUT_NETWORK_5XX", List.of("timeout", "timed out", "502", "503", "504", "429")),
+            Map.entry("ASSERTION_MISMATCH", List.of("assert", "expected")),
+            Map.entry("DRIVER_SESSION_CRASH", List.of("nosuchsession", "webdriverexception", "crash")));
 
     @Option(names = {"-d", "--dir", "--target"},
             description = "Target directory containing execution-summary.json, allure-results, or shaft-heal reports. Defaults to target.")
@@ -90,12 +95,6 @@ public final class TriageCommand implements Callable<Integer> {
         out.flush();
         return 0;
     }
-
-    private static final List<Map.Entry<String, List<String>>> ERROR_CAUSE_RULES = List.of(
-            Map.entry("LOCATOR_NOT_FOUND", List.of("nosuchelement", "unable to locate", "locator")),
-            Map.entry("TIMEOUT_NETWORK_5XX", List.of("timeout", "timed out", "502", "503", "504", "429")),
-            Map.entry("ASSERTION_MISMATCH", List.of("assert", "expected")),
-            Map.entry("DRIVER_SESSION_CRASH", List.of("nosuchsession", "webdriverexception", "crash")));
 
     private static TriagePayload buildPayload(
             Path base,

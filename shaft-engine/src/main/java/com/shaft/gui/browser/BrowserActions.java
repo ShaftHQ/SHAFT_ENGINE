@@ -14,6 +14,7 @@ import com.shaft.gui.browser.internal.BrowserNetworkInterceptor;
 import com.shaft.gui.browser.internal.BrowserNetworkInterceptionRule;
 import com.shaft.gui.browser.internal.BrowserStorageStateManager;
 import com.shaft.gui.browser.internal.BidiConsoleLogSource;
+import com.shaft.gui.browser.internal.BidiNetworkActivitySource;
 import com.shaft.gui.browser.internal.BidiPermissionState;
 import com.shaft.gui.browser.internal.BrowserEmulationManager;
 import com.shaft.gui.browser.internal.PermissionOrigin;
@@ -23,6 +24,7 @@ import com.shaft.gui.browser.internal.ScrollSweepPlanner;
 import com.shaft.gui.capabilities.AutomationBackend;
 import com.shaft.gui.capabilities.internal.AutomationCapabilityResolver;
 import com.shaft.gui.driver.BrowserConsoleMessage;
+import com.shaft.gui.driver.NetworkTransaction;
 import com.shaft.gui.internal.image.ScreenshotManager;
 import com.shaft.gui.internal.locator.LocatorBuilder;
 import com.shaft.gui.internal.locator.ShadowLocatorBuilder;
@@ -134,9 +136,9 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
     }
 
     /** Returns an immutable snapshot of BiDi network transactions captured for this driver session. */
-    public List<com.shaft.gui.driver.NetworkTransaction> capturedNetworkTransactions() {
+    public List<NetworkTransaction> capturedNetworkTransactions() {
         WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        return com.shaft.gui.browser.internal.BidiNetworkActivitySource.snapshotTransactions(driver);
+        return BidiNetworkActivitySource.snapshotTransactions(driver);
     }
 
     @Override

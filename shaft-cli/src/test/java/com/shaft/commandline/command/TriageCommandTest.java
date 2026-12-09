@@ -122,7 +122,7 @@ class TriageCommandTest {
     }
 
     @Test
-    void handlesEmptyTargetAndInvalidMaxClustersGracefully(@org.junit.jupiter.api.io.TempDir Path emptyDir) {
+    void handlesEmptyTargetAndInvalidMaxClustersGracefully(@TempDir Path emptyDir) {
         StringWriter err = new StringWriter();
         int badExit = new CommandLine(new ShaftCli())
                 .setErr(new PrintWriter(err, true))
@@ -139,7 +139,7 @@ class TriageCommandTest {
     }
 
     @Test
-    void aggregatesHealReportsWithoutExecutionSummaryAndClassifiesCauses(@org.junit.jupiter.api.io.TempDir Path dir) throws Exception {
+    void aggregatesHealReportsWithoutExecutionSummaryAndClassifiesCauses(@TempDir Path dir) throws Exception {
         Path allureDir = Files.createDirectories(dir.resolve("allureResults"));
         Files.writeString(allureDir.resolve("b-result.json"), """
                 {"uuid":"b1","historyId":"hb1","name":"com.ex.A.crash","fullName":"com.ex.A.crash","status":"failed","statusDetails":{"message":"NoSuchSessionException: crashed"}}

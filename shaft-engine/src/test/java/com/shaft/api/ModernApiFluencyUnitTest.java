@@ -137,4 +137,26 @@ class ModernApiFluencyUnitTest {
         api.get("/headers").perform();
         Assertions.assertFalse(api.getResponseJSONValue("accept").contains("text/event-stream"));
     }
+
+    @Test
+    void retryPolicyHandlesInvalidAndNegativeRetryAfterAndJitteredBackoff() {
+        RetryPolicy policy = RetryPolicy.transientFailures()
+                .maxAttempts(3)
+                .jitteredBackoff(Duration.ofMillis(2), Duration.ofMillis(10))
+                .respectRetryAfter(true);
+        io.restassured.response.Response badHeader = org.mockito.Mockito.mock(io.restassured.response.Response.class);
+        org.mockito.Mockito.when(badHeader.getStatusCode()).thenReturn(503);
+        org.mockito.Mockito.when(badHeader.getHeader("Retry-After")).thenReturn("not-a-number");
+        Assertions.assertTrue(policy.delayBeforeAttempt(2, badHeader).toMillis() <= 10L);
+
+        io.restassured.response.Response negHeader = org.mockito.Mockito.mock(io.restassured.response.Response.class);
+        org.mockito.Mockito.when(negHeader.getStatusCode()).thenReturn(429);
+        org.mockito.Mockito.when(negHeader.getHeader("Retry-After")).thenReturn("-5");
+        Assertions.assertTrue(policy.delayBeforeAttempt(2, negHeader).toMillis() <= 10L);
+
+        io.restassured.response.Response validHeader = org.mockito.Mockito.mock(io.restassured.response.Response.class);
+        org.mockito.Mockito.when(validHeader.getStatusCode()).thenReturn(503);
+        org.mockito.Mockito.when(validHeader.getHeader("Retry-After")).thenReturn("2");
+        Assertions.assertEquals(Duration.ofMillis(10), policy.delayBeforeAttempt(1, validHeader));
+    }
 }

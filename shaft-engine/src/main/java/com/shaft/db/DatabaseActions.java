@@ -9,8 +9,6 @@ import com.shaft.tools.io.internal.ReportManagerHelper;
 import javax.sql.DataSource;
 import javax.sql.rowset.CachedRowSet;
 import javax.sql.rowset.RowSetProvider;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.RecordComponent;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -21,6 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executors;
+import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -45,7 +44,9 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SuppressWarnings("unused")
 public class DatabaseActions {
-    private static final JsonMapper DB_MAPPER = JsonMapper.builder().build();
+    private static final JsonMapper DB_MAPPER = JsonMapper.builder()
+            .enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES)
+            .build();
     private final ThreadLocal<ResultSet> resultSetThreadLocal = new ThreadLocal<>();
     private final ThreadLocal<Integer> rowCountThreadLocal = new ThreadLocal<>();
     private DatabaseType dbType;
@@ -678,7 +679,7 @@ public class DatabaseActions {
             return Optional.empty();
         }
         Object rawValue = firstRow.values().iterator().next();
-        return Optional.ofNullable(coerceValue(rawValue, type));
+        return Optional.ofNullable(rawValue == null ? null : DB_MAPPER.convertValue(rawValue, type));
     }
 
     private PreparedStatement prepareStatement(Connection connection, String sql, Object... params) throws SQLException {
@@ -697,51 +698,7 @@ public class DatabaseActions {
     }
 
     private static <T> T mapRow(Map<String, Object> row, Class<T> type) {
-        if (type.isRecord()) {
-            RecordComponent[] components = type.getRecordComponents();
-            Map<String, Object> normalizedRow = new LinkedHashMap<>();
-            row.forEach((key, value) -> normalizedRow.put(key.toLowerCase(Locale.ROOT), value));
-            Object[] args = new Object[components.length];
-            Class<?>[] paramTypes = new Class<?>[components.length];
-            for (int i = 0; i < components.length; i++) {
-                paramTypes[i] = components[i].getType();
-                String componentName = components[i].getName().toLowerCase(Locale.ROOT);
-                Object raw = row.containsKey(components[i].getName())
-                        ? row.get(components[i].getName())
-                        : normalizedRow.get(componentName);
-                args[i] = coerceValue(raw, paramTypes[i]);
-            }
-            try {
-                Constructor<T> ctor = type.getDeclaredConstructor(paramTypes);
-                ctor.setAccessible(true);
-                return ctor.newInstance(args);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalArgumentException("Failed to instantiate record " + type.getName() + " from row", e);
-            }
-        }
         return DB_MAPPER.convertValue(row, type);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> T coerceValue(Object raw, Class<T> targetType) {
-        if (raw == null || targetType.isInstance(raw)) {
-            return (T) raw;
-        }
-        if (targetType == String.class) {
-            return (T) String.valueOf(raw);
-        }
-        if (raw instanceof Number number) {
-            if (targetType == int.class || targetType == Integer.class) {
-                return (T) Integer.valueOf(number.intValue());
-            }
-            if (targetType == long.class || targetType == Long.class) {
-                return (T) Long.valueOf(number.longValue());
-            }
-            if (targetType == double.class || targetType == Double.class) {
-                return (T) Double.valueOf(number.doubleValue());
-            }
-        }
-        return DB_MAPPER.convertValue(raw, targetType);
     }
 
     private Connection createConnection() throws SQLException {

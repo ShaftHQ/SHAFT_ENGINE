@@ -73,6 +73,7 @@ public class ReportManagerHelper {
     private static final String ANSI_FG_DEFAULT = "\033[39m";
     private static final String ANSI_BOLD_CYAN = "\033[1;36m";
     private static final String ANSI_BOLD_YELLOW = "\033[1;33m";
+    private static final java.util.regex.Pattern ANSI_ESCAPE_PATTERN = java.util.regex.Pattern.compile("\\u001B\\[[0-9;]*m");
     private static final String ANSI_BOLD_RED = "\033[1;31m";
     private static final AtomicReference<String> issuesLog = new AtomicReference<>("");
     private static final AtomicInteger issueCounter = new AtomicInteger(1);
@@ -438,8 +439,6 @@ public class ReportManagerHelper {
         createImportantReportEntry("⚙ Starting " + JavaHelper.convertToSentenceCase(configurationMethodType).toLowerCase() + " configuration\n'"
                 + className + "." + testMethodName + "'");
     }
-
-    private static final java.util.regex.Pattern ANSI_ESCAPE_PATTERN = java.util.regex.Pattern.compile("\\u001B\\[[0-9;]*m");
 
     static boolean isNoColor() {
         String noColorEnv = System.getenv("NO_COLOR");

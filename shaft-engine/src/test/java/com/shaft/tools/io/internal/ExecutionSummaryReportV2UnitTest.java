@@ -157,5 +157,16 @@ class ExecutionSummaryReportV2UnitTest {
         SHAFT.Properties.reporting.set().consoleVerbosity("minimal");
         Assertions.assertEquals("minimal", ReportManagerHelper.consoleVerbosityMode());
         ReportManagerHelper.createLogEntry("minimal-mode-entry", Level.INFO);
+
+        SHAFT.Properties.reporting.set().consoleVerbosity("standard");
+        ExecutionSummaryReport.reset();
+        ExecutionSummaryReport.recordHealedLocator("Ignored.java:1", "", "", 0.5);
+        ExecutionSummaryReport.casesDetailsIncrement(null);
+        ExecutionSummaryReport.recordCaseStart("com.example.Suite", "slowCase");
+        ExecutionSummaryReport.casesDetailsIncrement("T1", "Suite", "slowCase", "", "", "RETRIED_PASSED", "");
+        ExecutionSummaryReport.casesDetailsIncrement(new ExecutionSummaryReport.CaseSummaryRecord(
+                "T2", "Suite", "com.example.Suite", "minCase", "minCase", "PASSED",
+                70_000L, "", "", "", "", "NONE", List.of("Step 1"), "data:text/html,bad", 0, ""));
+        ExecutionSummaryReport.generateExecutionSummaryReport(2, 0, 0, System.currentTimeMillis() - 75_000L, System.currentTimeMillis());
     }
 }

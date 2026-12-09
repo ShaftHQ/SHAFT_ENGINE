@@ -13,7 +13,6 @@ import shutil
 import subprocess  # nosec B404 - fixed argv calls for git/mvn, no shell.
 import sys
 import urllib.request
-import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,10 +29,9 @@ REQUIRED_ASSET_PATHS = (
 
 def read_playwright_version(pom_path: Path = POM_PATH) -> str:
     """Read <playwright.version> from root pom.xml."""
-    root = ET.fromstring(pom_path.read_text(encoding="utf-8"))  # nosec B314 - local repo pom.xml
-    for elem in root.iter():
-        if elem.tag.endswith("playwright.version") and elem.text and elem.text.strip():
-            return elem.text.strip()
+    match = re.search(r"<playwright\.version>\s*([^<\s]+)\s*</playwright\.version>", pom_path.read_text(encoding="utf-8"))
+    if match:
+        return match.group(1).strip()
     raise RuntimeError(f"<playwright.version> not found in {pom_path}")
 
 
@@ -158,11 +156,7 @@ def sync_origin(
     notice_text: str | None = None,
     check_only: bool = False,
 ) -> bool:
-    """Sync or verify playwright-trace-viewer-origin.json and Playwright licenses.
-
-    Returns True when on-disk files already match the computed provenance in check mode,
-    or after writing updated files cleanly.
-    """
+    """Sync or verify playwright-trace-viewer-origin.json and Playwright licenses."""
     target_version = version or read_playwright_version(pom_path)
     jar_path = driver_jar or resolve_driver_jar(target_version)
     driver_ver, assets = read_driver_assets(jar_path)

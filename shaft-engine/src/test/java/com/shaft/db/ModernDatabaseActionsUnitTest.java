@@ -44,7 +44,7 @@ class ModernDatabaseActionsUnitTest {
         Mockito.when(metaData.getColumnCount()).thenReturn(2);
         Mockito.when(metaData.getColumnLabel(1)).thenReturn("id");
         Mockito.when(metaData.getColumnLabel(2)).thenReturn("email");
-        Mockito.when(resultSet.next()).thenReturn(true, false);
+        Mockito.doReturn(true, false).when(resultSet).next();
         Mockito.when(resultSet.getObject(1)).thenReturn(9);
         Mockito.when(resultSet.getObject(2)).thenReturn("qa@shaft.dev");
 
@@ -67,7 +67,7 @@ class ModernDatabaseActionsUnitTest {
         };
         Mockito.doThrow(new SQLFeatureNotSupportedException("setNetworkTimeout unsupported"))
                 .when(connection).setNetworkTimeout(Mockito.any(), Mockito.anyInt());
-        Mockito.when(resultSet.next()).thenReturn(true, false);
+        Mockito.doReturn(true, false).when(resultSet).next();
         Mockito.when(resultSet.getObject(1)).thenReturn("Lin");
         DriverManager.registerDriver(fakeEmbeddedDriver);
         try {
@@ -76,14 +76,14 @@ class ModernDatabaseActionsUnitTest {
             Assertions.assertEquals("Lin", h2Typed.queryForScalar("SELECT id, email FROM accounts WHERE id = ?", String.class).orElse(""));
             SHAFT.DB sqliteTyped = SHAFT.DB.getInstance(
                     DatabaseActions.DatabaseType.SQLITE, null, null, "app.db", null, null);
-            Mockito.when(resultSet.next()).thenReturn(true, false);
+            Mockito.doReturn(true, false).when(resultSet).next();
             Mockito.when(resultSet.getObject(1)).thenReturn("Ada");
             Assertions.assertEquals("Ada", sqliteTyped.queryForScalar("SELECT id, email FROM accounts WHERE id = ?", String.class).orElse(""));
         } finally {
             DriverManager.deregisterDriver(fakeEmbeddedDriver);
         }
 
-        Mockito.when(resultSet.next()).thenReturn(true, false);
+        Mockito.doReturn(true, false).when(resultSet).next();
         Mockito.when(resultSet.getObject(1)).thenReturn(9);
         Mockito.when(resultSet.getObject(2)).thenReturn("qa@shaft.dev");
 
@@ -94,7 +94,7 @@ class ModernDatabaseActionsUnitTest {
         Mockito.verify(statement).setObject(1, 9);
         Assertions.assertEquals(List.of(new AccountRow(9, "qa@shaft.dev")), rows);
 
-        Mockito.when(resultSet.next()).thenReturn(true, false);
+        Mockito.doReturn(true, false).when(resultSet).next();
         Mockito.when(resultSet.getObject(1)).thenReturn(9L);
         Optional<Long> scalar = db.queryForScalar(
                 "SELECT id, email FROM accounts WHERE id = ?", Long.class, 9);
@@ -105,7 +105,7 @@ class ModernDatabaseActionsUnitTest {
         int updated = db.execute("UPDATE accounts SET active = ? WHERE id = ?", true, 9);
         Assertions.assertEquals(1, updated);
 
-        Mockito.when(resultSet.next()).thenReturn(true, false);
+        Mockito.doReturn(true, false).when(resultSet).next();
         Mockito.when(resultSet.getObject(1)).thenReturn(9);
         Mockito.when(resultSet.getObject(2)).thenReturn("qa@shaft.dev");
         List<Map<String, Object>> mapRows = db.queryForMapList("SELECT id, email FROM accounts WHERE id = ?", 9);
