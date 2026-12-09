@@ -83,5 +83,8 @@ class ModernBrowserFluencyUnitTest {
 
         Mockito.verify(page, Mockito.times(3)).evaluate(ArgumentMatchers.anyString());
         Mockito.verify(page, Mockito.times(2)).evaluate(ArgumentMatchers.anyString(), ArgumentMatchers.any());
+
+        Mockito.when(page.evaluate(ArgumentMatchers.anyString())).thenReturn(-1);
+        Assertions.assertThrows(AssertionError.class, () -> pwBuilder.firstContentfulPaintUnder(500));
     }
 }

@@ -106,6 +106,11 @@ public class GuiValidationContractTest {
         assertBrowserDefaultMethod("consoleMessageCountValue");
         assertBrowserDefaultMethod("consoleErrorCountValue");
         assertBrowserDefaultMethod("featureSupportedValue", AutomationFeature.class);
+        assertBrowserDefaultMethod(BrowserAssertions.class, "isAccessible");
+        assertBrowserDefaultMethod(BrowserAssertions.class, "isAccessible", String[].class);
+        assertBrowserDefaultMethod(BrowserAssertions.class, "firstContentfulPaintUnder", long.class);
+        assertBrowserDefaultMethod(BrowserAssertions.class, "domInteractiveUnder", long.class);
+        assertBrowserDefaultMethod(BrowserAssertions.class, "responseEndUnder", long.class);
         Assert.assertEquals(publicDescriptors(BrowserAssertions.class), Set.of(
                 "alertText[]->com.shaft.validation.internal.NativeValidationsBuilder",
                 "attribute[java.lang.String]->com.shaft.validation.internal.NativeValidationsBuilder",
@@ -113,12 +118,17 @@ public class GuiValidationContractTest {
                 "consoleErrorCountValue[]->com.shaft.validation.internal.NativeValidationsBuilder",
                 "consoleMessageCountValue[]->com.shaft.validation.internal.NativeValidationsBuilder",
                 "dialogPresentValue[]->com.shaft.validation.internal.NativeValidationsBuilder",
+                "domInteractiveUnder[long]->com.shaft.gui.driver.BrowserAssertions",
                 "downloadCountValue[]->com.shaft.validation.internal.NativeValidationsBuilder",
                 "featureSupportedValue[com.shaft.gui.capabilities.AutomationFeature]->com.shaft.validation.internal.NativeValidationsBuilder",
+                "firstContentfulPaintUnder[long]->com.shaft.gui.driver.BrowserAssertions",
+                "isAccessible[]->com.shaft.gui.driver.BrowserAssertions",
+                "isAccessible[[Ljava.lang.String;]->com.shaft.gui.driver.BrowserAssertions",
                 "matchesScreenshot[]->com.shaft.validation.internal.ValidationsExecutor",
                 "matchesScreenshot[com.shaft.validation.VisualComparisonOptions]->com.shaft.validation.internal.ValidationsExecutor",
                 "networkObservationCountValue[]->com.shaft.validation.internal.NativeValidationsBuilder",
                 "pageSourceValue[]->com.shaft.validation.internal.NativeValidationsBuilder",
+                "responseEndUnder[long]->com.shaft.gui.driver.BrowserAssertions",
                 "text[]->com.shaft.validation.internal.NativeValidationsBuilder",
                 "title[]->com.shaft.validation.internal.NativeValidationsBuilder",
                 "url[]->com.shaft.validation.internal.NativeValidationsBuilder",
@@ -628,6 +638,10 @@ public class GuiValidationContractTest {
     }
 
     private static void assertBrowserDefaultMethod(String name, Class<?>... parameterTypes) {
+        assertBrowserDefaultMethod(com.shaft.validation.internal.NativeValidationsBuilder.class, name, parameterTypes);
+    }
+
+    private static void assertBrowserDefaultMethod(Class<?> expectedReturnType, String name, Class<?>... parameterTypes) {
         Method method;
         try {
             method = BrowserAssertions.class.getMethod(name, parameterTypes);
@@ -636,7 +650,7 @@ public class GuiValidationContractTest {
             return;
         }
         Assert.assertTrue(method.isDefault(), "BrowserAssertions." + name + " must be a default method.");
-        Assert.assertEquals(method.getReturnType(), com.shaft.validation.internal.NativeValidationsBuilder.class);
+        Assert.assertEquals(method.getReturnType(), expectedReturnType);
     }
 
     private static void assertMobileRootDefault(Class<?> owner, Class<?> mobileAssertions) throws Exception {

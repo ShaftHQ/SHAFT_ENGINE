@@ -10,10 +10,12 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 import io.restassured.response.Response;
+import javax.annotation.Nullable;
 
 /**
  * Opt-in retry policy for {@link RequestBuilder#perform()}.
@@ -168,12 +170,13 @@ public final class RetryPolicy {
         return delayBeforeAttempt(nextAttempt, null);
     }
 
-    Duration delayBeforeAttempt(int nextAttempt, Response response) {
+    Duration delayBeforeAttempt(int nextAttempt, @Nullable Response response) {
         if (respectRetryAfter && response != null
                 && (response.getStatusCode() == 429 || response.getStatusCode() == 503)) {
-            Duration retryAfter = parseRetryAfterSeconds(response.getHeader("Retry-After"));
-            if (retryAfter != null) {
-                return (!maxDelay.isZero() && retryAfter.compareTo(maxDelay) > 0) ? maxDelay : retryAfter;
+            Optional<Duration> retryAfter = parseRetryAfterSeconds(response.getHeader("Retry-After"));
+            if (retryAfter.isPresent()) {
+                Duration parsed = retryAfter.get();
+                return (!maxDelay.isZero() && parsed.compareTo(maxDelay) > 0) ? maxDelay : parsed;
             }
         }
         Duration calculatedDelay = switch (backoffType) {
@@ -184,15 +187,15 @@ public final class RetryPolicy {
         return calculatedDelay.compareTo(maxDelay) > 0 ? maxDelay : calculatedDelay;
     }
 
-    private static Duration parseRetryAfterSeconds(String headerValue) {
+    private static Optional<Duration> parseRetryAfterSeconds(@Nullable String headerValue) {
         if (headerValue == null || headerValue.isBlank()) {
-            return null;
+            return Optional.empty();
         }
         try {
             long seconds = Long.parseLong(headerValue.trim());
-            return seconds >= 0 ? Duration.ofSeconds(seconds) : null;
+            return seconds >= 0 ? Optional.of(Duration.ofSeconds(seconds)) : Optional.empty();
         } catch (NumberFormatException ignored) {
-            return null;
+            return Optional.empty();
         }
     }
 

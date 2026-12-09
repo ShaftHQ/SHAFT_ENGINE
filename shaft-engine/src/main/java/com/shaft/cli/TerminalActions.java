@@ -1275,7 +1275,7 @@ public class TerminalActions implements AutoCloseable {
     private void awaitChannelClosed(BooleanSupplier channelClosed, long deadline) {
         long remaining = Math.max(0L, deadline - System.currentTimeMillis());
         Duration interval = Duration.ofMillis(50);
-        Poller.await(Duration.ofMillis(remaining), interval, 1.0, interval, channelClosed::getAsBoolean);
+        Poller.await(Duration.ofMillis(remaining), interval, 1.0, interval, channelClosed);
     }
 
     private static String mergeRemoteCommandOutput(String stdout, String stderr) {

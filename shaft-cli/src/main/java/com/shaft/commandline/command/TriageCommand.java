@@ -26,6 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
 
@@ -55,7 +56,7 @@ public final class TriageCommand implements Callable<Integer> {
     private int maxClusters = 10;
 
     @Spec
-    private CommandSpec spec;
+    private CommandSpec spec = CommandSpec.create();
 
     @Override
     public Integer call() {
@@ -65,19 +66,19 @@ public final class TriageCommand implements Callable<Integer> {
             return 2;
         }
         Path base = (targetDir == null ? Path.of("target") : targetDir).toAbsolutePath().normalize();
-        Path summaryJsonPath = resolveSummaryJson(base);
-        Path allureResultsDir = resolveAllureResults(base);
-        Path doctorJsonPath = resolveDoctorJson(base);
-        Path healReportsDir = resolveExistingDir(base.resolve("shaft-heal").resolve("reports"), base.resolve("reports"));
-        Path healProposalsDir = resolveExistingDir(base.resolve("shaft-heal").resolve("proposals"), base.resolve("proposals"));
+        Optional<Path> summaryJsonPath = resolveSummaryJson(base);
+        Optional<Path> allureResultsDir = resolveAllureResults(base);
+        Optional<Path> doctorJsonPath = resolveDoctorJson(base);
+        Optional<Path> healReportsDir = resolveExistingDir(base.resolve("shaft-heal").resolve("reports"), base.resolve("reports"));
+        Optional<Path> healProposalsDir = resolveExistingDir(base.resolve("shaft-heal").resolve("proposals"), base.resolve("proposals"));
 
-        JsonNode summaryNode = readJsonIfPresent(summaryJsonPath);
-        ErrorClusterModels.ClusterTable clusters = allureResultsDir != null
-                ? UniqueErrorClusterer.cluster(allureResultsDir, doctorJsonPath)
-                : null;
-        HealInsightModels.HealInsightsTable healTable = healReportsDir != null
-                ? HealInsightsAggregator.aggregate(healReportsDir, healProposalsDir)
-                : null;
+        Optional<JsonNode> summaryNode = summaryJsonPath.flatMap(TriageCommand::readJsonIfPresent);
+        Optional<ErrorClusterModels.ClusterTable> clusters = allureResultsDir
+                .map(dir -> UniqueErrorClusterer.cluster(dir, doctorJsonPath.orElse(base.resolve("doctor-report.json"))));
+        Optional<HealInsightModels.HealInsightsTable> healTable = healReportsDir
+                .map(reportsDir -> healProposalsDir
+                        .map(pd -> HealInsightsAggregator.aggregate(reportsDir, pd))
+                        .orElseGet(() -> HealInsightsAggregator.aggregate(reportsDir)));
 
         TriagePayload payload = buildPayload(base, summaryNode, clusters, healTable, maxClusters);
         PrintWriter out = spec.commandLine().getOut();
@@ -98,14 +99,14 @@ public final class TriageCommand implements Callable<Integer> {
 
     private static TriagePayload buildPayload(
             Path base,
-            JsonNode summaryNode,
-            ErrorClusterModels.ClusterTable clusters,
-            HealInsightModels.HealInsightsTable healTable,
+            Optional<JsonNode> summaryNode,
+            Optional<ErrorClusterModels.ClusterTable> clusters,
+            Optional<HealInsightModels.HealInsightsTable> healTable,
             int maxClusters) {
         TriageAccumulator acc = new TriageAccumulator();
-        collectFromSummary(summaryNode, acc);
-        collectFromAllure(clusters, acc);
-        collectFromHeals(healTable, acc);
+        summaryNode.ifPresent(node -> collectFromSummary(node, acc));
+        clusters.ifPresent(table -> collectFromAllure(table, acc));
+        healTable.ifPresent(table -> collectFromHeals(table, acc));
         List<TriageCluster> ranked = rankClusters(acc.clusterAcc, maxClusters);
         String status = resolvePayloadStatus(summaryNode, clusters, acc, ranked);
         String batchRerun = acc.rerunSelectors.isEmpty() ? "" : "mvn test -Dtest=" + String.join(",", acc.rerunSelectors);
@@ -113,7 +114,7 @@ public final class TriageCommand implements Callable<Integer> {
     }
 
     private static void collectFromSummary(JsonNode summaryNode, TriageAccumulator acc) {
-        if (summaryNode == null || !summaryNode.isObject()) {
+        if (!summaryNode.isObject()) {
             return;
         }
         JsonNode sum = summaryNode.path("summary");
@@ -146,7 +147,7 @@ public final class TriageCommand implements Callable<Integer> {
     }
 
     private static void collectFromAllure(ErrorClusterModels.ClusterTable clusters, TriageAccumulator acc) {
-        if (clusters == null || clusters.empty() || !acc.clusterAcc.isEmpty()) {
+        if (clusters.empty() || !acc.clusterAcc.isEmpty()) {
             return;
         }
         for (ErrorClusterModels.ErrorCluster cluster : clusters.clusters()) {
@@ -165,7 +166,7 @@ public final class TriageCommand implements Callable<Integer> {
     }
 
     private static void collectFromHeals(HealInsightModels.HealInsightsTable healTable, TriageAccumulator acc) {
-        if (healTable == null || healTable.empty()) {
+        if (healTable.empty()) {
             return;
         }
         for (HealInsightModels.HealInsight insight : healTable.insights()) {
@@ -200,11 +201,13 @@ public final class TriageCommand implements Callable<Integer> {
     }
 
     private static String resolvePayloadStatus(
-            JsonNode summaryNode,
-            ErrorClusterModels.ClusterTable clusters,
+            Optional<JsonNode> summaryNode,
+            Optional<ErrorClusterModels.ClusterTable> clusters,
             TriageAccumulator acc,
             List<TriageCluster> ranked) {
-        if (summaryNode == null && (clusters == null || clusters.empty()) && acc.healedProposals.isEmpty()) {
+        if (summaryNode.isEmpty()
+                && clusters.map(ErrorClusterModels.ClusterTable::empty).orElse(true)
+                && acc.healedProposals.isEmpty()) {
             return "NO_DATA";
         }
         return (acc.failed > 0 || !ranked.isEmpty()) ? "FAIL" : "PASS";
@@ -281,9 +284,7 @@ public final class TriageCommand implements Callable<Integer> {
                 sb.append("  - ").append(h.site.isBlank() ? "locator" : h.site)
                         .append(": ").append(h.original).append(" -> ").append(h.healed).append(System.lineSeparator());
                 if (!h.patch.isBlank()) {
-                    for (String line : h.patch.split("\\R")) {
-                        sb.append("      ").append(line).append(System.lineSeparator());
-                    }
+                    h.patch.lines().forEach(line -> sb.append("      ").append(line).append(System.lineSeparator()));
                 }
             }
         }
@@ -295,43 +296,43 @@ public final class TriageCommand implements Callable<Integer> {
         return sb.toString();
     }
 
-    private static Path resolveSummaryJson(Path base) {
+    private static Optional<Path> resolveSummaryJson(Path base) {
         List<Path> candidates = List.of(
                 base.resolve("executionSummaryReport").resolve("execution-summary.json"),
                 base.resolve("execution-summary.json"),
                 base.resolve("execution-summary").resolve("execution-summary.json"));
         for (Path p : candidates) {
             if (Files.isRegularFile(p)) {
-                return p;
+                return Optional.of(p);
             }
         }
-        return null;
+        return Optional.empty();
     }
 
-    private static Path resolveAllureResults(Path base) {
+    private static Optional<Path> resolveAllureResults(Path base) {
         return resolveExistingDir(base.resolve("allure-results"), base.resolve("allureResults"));
     }
 
-    private static Path resolveDoctorJson(Path base) {
+    private static Optional<Path> resolveDoctorJson(Path base) {
         Path p = base.resolve("doctor-report.json");
-        return Files.isRegularFile(p) ? p : null;
+        return Files.isRegularFile(p) ? Optional.of(p) : Optional.empty();
     }
 
-    private static Path resolveExistingDir(Path primary, Path fallback) {
+    private static Optional<Path> resolveExistingDir(Path primary, Path fallback) {
         if (Files.isDirectory(primary)) {
-            return primary;
+            return Optional.of(primary);
         }
-        return Files.isDirectory(fallback) ? fallback : null;
+        return Files.isDirectory(fallback) ? Optional.of(fallback) : Optional.empty();
     }
 
-    private static JsonNode readJsonIfPresent(Path file) {
-        if (file == null || !Files.isRegularFile(file)) {
-            return null;
+    private static Optional<JsonNode> readJsonIfPresent(Path file) {
+        if (!Files.isRegularFile(file)) {
+            return Optional.empty();
         }
         try {
-            return JSON.readTree(Files.readString(file, StandardCharsets.UTF_8));
+            return Optional.ofNullable(JSON.readTree(Files.readString(file, StandardCharsets.UTF_8)));
         } catch (IOException | RuntimeException ignored) {
-            return null;
+            return Optional.empty();
         }
     }
 

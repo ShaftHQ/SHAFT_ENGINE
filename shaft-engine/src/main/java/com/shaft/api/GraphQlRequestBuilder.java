@@ -5,6 +5,7 @@ import io.restassured.http.ContentType;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import javax.annotation.Nullable;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -18,9 +19,11 @@ public final class GraphQlRequestBuilder {
     private final SHAFT.API api;
     private final String endpoint;
     private final Map<String, String> headers = new LinkedHashMap<>();
-    private String query;
+    private String query = "";
+    @Nullable
     private Object variables;
-    private String operationName;
+    private String operationName = "";
+    @Nullable
     private RetryPolicy retryPolicy;
 
     /**

@@ -95,9 +95,12 @@ class ModernApiFluencyUnitTest {
                 .query("query GetUser($id: Int!) { user(id: $id) { id name } }")
                 .variables(Map.of("id", 42))
                 .operationName("GetUser")
+                .addHeader("X-GraphQL-Test", "1")
+                .withRetry(RetryPolicy.transientFailures().maxAttempts(1))
                 .assertNoGraphQlErrors();
         Assertions.assertEquals("42", api.getResponseJSONValue("data.user.id"));
 
+        Assertions.assertThrows(IllegalStateException.class, () -> api.graphql("/graphql").perform());
         AssertionError error = Assertions.assertThrows(AssertionError.class, () -> api.graphql("/graphql")
                 .query("query { fail }")
                 .assertNoGraphQlErrors());
@@ -125,10 +128,11 @@ class ModernApiFluencyUnitTest {
     void performStreamParsesServerSentEvents() {
         // assert-justified: JUnit assertions verify exact SSE event count, parsed fields, and header isolation.
         SHAFT.API api = new SHAFT.API(baseUrl);
-        List<SseEvent> events = api.get("/events").performStream(10);
+        List<SseEvent> events = api.get("/events").performStream();
         Assertions.assertEquals(2, events.size());
         Assertions.assertEquals(new SseEvent("1", "token", "hello", 1500L), events.get(0));
         Assertions.assertEquals(new SseEvent("2", "message", "line1\nline2", 1500L), events.get(1));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> api.get("/events").performStream(0));
 
         api.get("/headers").perform();
         Assertions.assertFalse(api.getResponseJSONValue("accept").contains("text/event-stream"));
