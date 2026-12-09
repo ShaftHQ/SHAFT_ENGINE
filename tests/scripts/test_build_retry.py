@@ -136,6 +136,8 @@ class BuildRetryScriptTest(unittest.TestCase):
 
     def _run(self, command: str, *, attempts: int = 3, pause: int = 0, path_prefix: str | None = None):
         env = os.environ | {"HOME": "."}
+        env.pop("BASH_ENV", None)
+        env.pop("ENV", None)
         if path_prefix is not None:
             env["PATH"] = path_prefix + os.pathsep + env.get("PATH", "")
         completed = subprocess.run(  # nosec B603 - fixed bash invocation in a temp dir.
@@ -467,6 +469,22 @@ class BuildRetryScriptTest(unittest.TestCase):
         completed, attempts = self._run(command, attempts=2)
         self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
         self.assertEqual(2, attempts)
+
+    def test_exported_bash_env_does_not_break_hermetic_runs(self):
+        startup = self.workspace / "bash_env_cd.sh"
+        startup.write_text("cd /nonexistent_dir_or_tmp 2>/dev/null || cd /\n", encoding="utf-8", newline="\n")
+        command = self._fake_command(output="", fail_times=0)
+        original = os.environ.get("BASH_ENV")
+        os.environ["BASH_ENV"] = str(startup)
+        try:
+            completed, attempts = self._run(command)
+        finally:
+            if original is None:
+                os.environ.pop("BASH_ENV", None)
+            else:
+                os.environ["BASH_ENV"] = original
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+        self.assertEqual(1, attempts)
 
 
 if __name__ == "__main__":

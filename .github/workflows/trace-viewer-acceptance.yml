@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 env:
-  ALLURE3_CLI_VERSION: "3.20.1"
+  ALLURE3_CLI_VERSION: "3.33.0"
   ALLURE2_CLI_VERSION: "2.46.1"
 
 concurrency:

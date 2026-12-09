@@ -875,6 +875,7 @@
                                 <jacoco-agent.destfile>target/jacoco.exec</jacoco-agent.destfile>
                                 <alwaysLogDiscreetly>true</alwaysLogDiscreetly>
                                 <log4j2.disableAnsi>true</log4j2.disableAnsi>
+                                <servicesFolderPath>${project.build.directory}/test-services/META-INF/services/</servicesFolderPath>
                             </systemPropertyVariables>
                             <!-- testFailureIgnore=true lets Maven complete the test phase even when tests fail,
                                  which allows JaCoCo to generate its coverage report afterward.
@@ -1091,6 +1092,7 @@
                                 <jacoco-agent.destfile>target/jacoco.exec</jacoco-agent.destfile>
                                 <alwaysLogDiscreetly>true</alwaysLogDiscreetly>
                                 <log4j2.disableAnsi>true</log4j2.disableAnsi>
+                                <servicesFolderPath>${project.build.directory}/test-services/META-INF/services/</servicesFolderPath>
                             </systemPropertyVariables>
                             <!-- testFailureIgnore=true lets Maven complete the test phase even when tests fail,
                                  which allows JaCoCo to generate its coverage report afterward.

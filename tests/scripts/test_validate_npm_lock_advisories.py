@@ -62,6 +62,12 @@ def _write_pin_and_repair(root: Path) -> None:
         json.dumps({"packages": {"node_modules/shell-quote": {"version": "1.11.0"}}}),
         encoding="utf-8",
     )
+    allure_pin = root / "scripts/ci/npm-pins/allure-3.33.0"
+    allure_pin.mkdir(parents=True)
+    (allure_pin / "package-lock.json").write_text(
+        json.dumps({"packages": {"node_modules/allure": {"version": "3.33.0"}}}),
+        encoding="utf-8",
+    )
     (root / "scripts/ci").mkdir(parents=True, exist_ok=True)
     (root / "scripts/ci/repair_bundled_shell_quote.js").write_text("// fixture\n", encoding="utf-8")
 

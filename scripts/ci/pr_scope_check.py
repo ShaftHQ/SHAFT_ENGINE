@@ -31,29 +31,94 @@ SCOPE_COMMENT_RE = re.compile(
 SCOPE_SECTION_RE = re.compile(
     r"(?ims)^##\s+Scope\s*\n(.*?)(?=^##\s|\Z)",
 )
+BRACE_GLOB_RE = re.compile(r"\{[^{}]*,[^{}]*\}")
+BACKTICK_TOKEN_RE = re.compile(r"`([^`]+)`")
 
 
-def parse_scope_prefixes(body: str) -> list[str]:
-    """Return normalized path prefixes declared in the PR body."""
+def _split_bullet_items(raw_item: str) -> tuple[list[str], list[str]]:
+    """Parse one ``## Scope`` bullet into clean path prefixes or diagnostic errors."""
+    text = raw_item.strip()
+    if not text or text.lower().startswith("see "):
+        return [], []
+    # Drop trailing gloss after em-dash / en-dash / hyphen / colon.
+    head = re.split(r"\s+[—\-–:]\s+", text, maxsplit=1)[0].strip()
+    if not head:
+        return [], []
+
+    errors: list[str] = []
+    if BRACE_GLOB_RE.search(head):
+        errors.append(
+            f"unsupported brace expansion in scope bullet {head!r}: "
+            "use one literal path or directory prefix per bullet (no `{a,b}`)"
+        )
+        return [], errors
+
+    # Check if bullet has comma-separated backticked paths (or plain comma-separated paths).
+    backticked = [m.strip() for m in BACKTICK_TOKEN_RE.findall(head) if m.strip()]
+    if backticked and "," in head:
+        outside = BACKTICK_TOKEN_RE.sub("", head).replace(",", "").strip()
+        if not outside:
+            candidates = backticked
+        else:
+            candidates = [part.strip().strip("`") for part in head.split(",") if part.strip()]
+    elif "," in head:
+        candidates = [part.strip().strip("`") for part in head.split(",") if part.strip()]
+    else:
+        candidates = [head.strip("`").strip()]
+
+    prefixes: list[str] = []
+    for candidate in candidates:
+        if not candidate:
+            continue
+        if BRACE_GLOB_RE.search(candidate):
+            errors.append(
+                f"unsupported brace expansion in scope token {candidate!r}: "
+                "use one literal path or directory prefix per bullet (no `{a,b}`)"
+            )
+            continue
+        if any(ch in candidate for ch in ("*", "?", "[")) and not candidate.startswith("*."):
+            errors.append(
+                f"unsupported glob wildcard in scope token {candidate!r}: "
+                "use literal file paths, directory prefixes ending with '/', or '*.ext'"
+            )
+            continue
+        if " " in candidate:
+            errors.append(
+                f"malformed scope token {candidate!r} contains spaces: "
+                "put one literal path/prefix per bullet or separate with commas"
+            )
+            continue
+        prefixes.append(candidate)
+    return prefixes, errors
+
+
+def parse_scope_details(body: str) -> tuple[list[str], list[str]]:
+    """Return (normalized path prefixes, syntax diagnostic errors) from the PR body."""
     text = body or ""
     found: list[str] = []
+    syntax_errors: list[str] = []
     for match in SCOPE_COMMENT_RE.finditer(text):
         raw = match.group(1)
         for part in re.split(r"[\s,]+", raw.strip()):
             part = part.strip().strip("`")
-            if part:
+            if not part:
+                continue
+            if BRACE_GLOB_RE.search(part):
+                syntax_errors.append(
+                    f"unsupported brace expansion in chaos-engine:scope {part!r}: "
+                    "use literal paths or directory prefixes (no `{a,b}`)"
+                )
+            else:
                 found.append(part)
     section = SCOPE_SECTION_RE.search(text)
     if section:
         for line in section.group(1).splitlines():
             stripped = line.strip()
             if stripped.startswith(("-", "*", "•")):
-                item = stripped.lstrip("-*• ").strip().strip("`")
-                # Drop trailing gloss after em-dash / colon.
-                item = re.split(r"\s+[—\-–:]\s+", item, maxsplit=1)[0].strip()
-                if item and not item.lower().startswith("see "):
-                    found.append(item)
-    # Dedupe preserving order.
+                item = stripped.lstrip("-*• ").strip()
+                prefixes, item_errors = _split_bullet_items(item)
+                found.extend(prefixes)
+                syntax_errors.extend(item_errors)
     out: list[str] = []
     seen: set[str] = set()
     for item in found:
@@ -61,7 +126,13 @@ def parse_scope_prefixes(body: str) -> list[str]:
         if key not in seen:
             seen.add(key)
             out.append(item)
-    return out
+    return out, syntax_errors
+
+
+def parse_scope_prefixes(body: str) -> list[str]:
+    """Return normalized path prefixes declared in the PR body."""
+    prefixes, _errors = parse_scope_details(body)
+    return prefixes
 
 
 def path_in_scope(path: str, prefixes: list[str]) -> bool:
@@ -86,7 +157,15 @@ def out_of_scope_paths(changed: list[str], prefixes: list[str]) -> list[str]:
 
 
 def evaluate(body: str, changed: list[str]) -> dict:
-    prefixes = parse_scope_prefixes(body)
+    prefixes, syntax_errors = parse_scope_details(body)
+    if syntax_errors:
+        return {
+            "ok": False,
+            "hits": [f"invalid-scope:{err}" for err in syntax_errors],
+            "prefixes": prefixes,
+            "out_of_scope": [],
+            "error": "; ".join(syntax_errors),
+        }
     outsiders = out_of_scope_paths(changed, prefixes)
     if outsiders == ["__missing_scope_declaration__"]:
         return {
@@ -103,7 +182,6 @@ def evaluate(body: str, changed: list[str]) -> dict:
         "out_of_scope": outsiders,
         "error": None if not outsiders else "diff paths outside stated scope",
     }
-
 
 
 def is_agentic_pr(pr: dict | None) -> bool:
@@ -140,6 +218,7 @@ def pr_scope_failures(
     hits = result.get("hits") or []
     error = result.get("error") or "pr scope check failed"
     return [f"pr-scope (H-PR-SCOPE): {error}"] + [f"pr-scope: {h}" for h in hits]
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])

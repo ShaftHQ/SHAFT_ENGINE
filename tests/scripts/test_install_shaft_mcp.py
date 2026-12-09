@@ -32,10 +32,10 @@ def _overlay_or_repo(relative) -> Path:
     """Read a manifest path from the repo, or the harness overlay after #8057.
 
     ``Path.relative_to`` stringifies with backslashes on Windows. The manifest
-    keys use forward slashes, so normalize before the ``chaos-engine/`` remap.
+    keys use forward slashes, so normalize before resolving against ``REPO_ROOT``.
     """
-    path = REPO_ROOT / relative
     text = str(relative).replace("\\", "/")
+    path = REPO_ROOT / text
     if path.is_file() or not text.startswith("chaos-engine/"):
         return path
     return REPO_ROOT / ".chaos-engine" / text[len("chaos-engine/") :]
@@ -527,10 +527,22 @@ class InstallShaftMcpTest(unittest.TestCase):
         self.assertIn("scripts/ci/validate_agent_ownership.py", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
         self.assertIn("scripts/ci/agent_ownership.json", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
 
-    def test_agent_validation_script_files_includes_chaos_engine_dependencies(self):
+    def test_agent_validation_script_files_excludes_retired_chaos_engine_files_and_exists_in_repo(self):
         self.assertNotIn("README.md", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
-        self.assertIn("chaos-engine/dependencies.json", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
+        for retired in (
+            "chaos-engine/dependencies.json",
+            "chaos-engine/hooks/kernel.py",
+            "chaos-engine/hooks/lifecycle.py",
+            "chaos-engine/hooks/reflection.py",
+        ):
+            self.assertNotIn(retired, MODULE.AGENT_VALIDATION_SCRIPT_FILES)
         self.assertIn("chaos-engine/README.md", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
+        missing = [
+            relative
+            for relative in MODULE.AGENT_VALIDATION_SCRIPT_FILES
+            if not (REPO_ROOT / relative).is_file()
+        ]
+        self.assertEqual([], missing)
 
     def test_agent_validation_manifest_ships_every_module_the_validator_imports(self):
         # Same class of defect as issue #3363 bug 9, one level up: the manifest
@@ -551,8 +563,8 @@ class InstallShaftMcpTest(unittest.TestCase):
         )
 
     def test_overlay_or_repo_maps_windows_chaos_engine_separators(self):
-        found = _overlay_or_repo("chaos-engine\\dependencies.json")
-        self.assertEqual(found, REPO_ROOT / ".chaos-engine" / "dependencies.json")
+        found = _overlay_or_repo("chaos-engine\\README.md")
+        self.assertEqual(found, REPO_ROOT / "chaos-engine" / "README.md")
         self.assertTrue(found.is_file(), found)
         owned = _overlay_or_repo(Path("scripts") / "ci" / "agent_ownership.json")
         self.assertEqual(owned, REPO_ROOT / "scripts" / "ci" / "agent_ownership.json")

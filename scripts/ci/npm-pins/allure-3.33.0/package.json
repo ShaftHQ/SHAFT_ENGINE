@@ -1,0 +1,14 @@
+{
+  "name": "shaft-npm-pin",
+  "private": true,
+  "dependencies": {
+    "allure": "3.33.0"
+  },
+  "overrides": {
+    "adm-zip": "0.6.1",
+    "dompurify": "3.4.17",
+    "minimatch": "11.0.5",
+    "glob": "14.0.4",
+    "shell-quote": "1.11.0"
+  }
+}
