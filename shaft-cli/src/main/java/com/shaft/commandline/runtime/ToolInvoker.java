@@ -6,34 +6,49 @@ import com.shaft.commandline.util.Json;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runs a single tool call end-to-end: routes the connection, parses arguments, renders the result,
- * and returns a process exit code. This is the shared path behind {@code call} and every curated alias.
+ * Shared execution path behind {@code call} and every curated CLI surface: supports zero-boot
+ * in-process stateless execution, named daemon HTTP sessions, auto-session startup, compact
+ * envelopes, and deterministic exit codes (0 pass, 1 fail, 2 usage/guardrail, 3 env, 4 heal).
  */
 public final class ToolInvoker {
+    private static final int COMPACT_MAX_INLINE_CHARS = 1600;
 
     private ToolInvoker() {
         throw new IllegalStateException("Utility class");
     }
 
-    /**
-     * @param connector       the connection provider
-     * @param toolName        the MCP tool name
-     * @param options         the shared tool options ({@code --json}, {@code --args}, {@code --stdio-ok})
-     * @param keyValues       repeated {@code key=value} argument tokens
-     * @param requiresSession whether the tool needs live browser/device state
-     * @param out             standard output writer
-     * @param err             standard error writer
-     * @return the process exit code (0 success, 1 tool/transport error)
-     */
     public static int invoke(McpConnector connector, String toolName, ToolOptions options,
                              List<String> keyValues, boolean requiresSession, PrintWriter out, PrintWriter err) {
         ObjectNode arguments = ArgumentParser.parse(options.argsJson, keyValues);
-        try (McpClient client = connector.connect(requiresSession, options.stdioOk)) {
-            if (options.json) {
+        if (options.sessionName != null && !options.sessionName.isBlank() && !arguments.has("sessionId")) {
+            arguments.put("sessionId", options.sessionName.trim());
+        }
+        if (options.stateless && !arguments.has("stateless")) {
+            arguments.put("stateless", true);
+        }
+        if (options.headed) {
+            arguments.put("headless", false);
+        } else if (options.headless != null && !arguments.has("headless")) {
+            arguments.put("headless", options.headless);
+        }
+
+        if (shouldRunInProcess(connector, toolName, options, requiresSession)) {
+            InProcessStatelessEngine.ExecutionResult res = InProcessStatelessEngine.execute(toolName, arguments);
+            renderPayload(res.payload(), options, res.exitCode() == 0 ? out : err);
+            return res.exitCode();
+        }
+
+        try (McpClient client = openClient(connector, requiresSession, options)) {
+            if (options.json && !options.compact && !options.refsOnly) {
                 JsonNode raw = client.callToolRaw(toolName, arguments);
                 out.println(Json.MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(raw));
                 out.flush();
@@ -41,13 +56,88 @@ public final class ToolInvoker {
             }
             CallToolResult result = client.callTool(toolName, arguments);
             if (result.isError()) {
-                err.println(result.text());
+                err.println(renderText(result.text(), options));
                 err.flush();
                 return 1;
             }
-            out.println(result.text());
+            out.println(renderText(result.text(), options));
             out.flush();
             return 0;
+        }
+    }
+
+    private static boolean shouldRunInProcess(
+            McpConnector connector, String toolName, ToolOptions options, boolean requiresSession) {
+        if (!InProcessStatelessEngine.supports(toolName)) {
+            return false;
+        }
+        if (options.stateless) {
+            return true;
+        }
+        if (options.stdioOk || requiresSession) {
+            return false;
+        }
+        return connector instanceof ConnectionFactory cf && !cf.hasLiveSession(options.sessionName);
+    }
+
+    private static McpClient openClient(McpConnector connector, boolean requiresSession, ToolOptions options) {
+        if (connector instanceof ConnectionFactory cf) {
+            Boolean headless = options.headed ? Boolean.FALSE : options.headless;
+            return cf.connect(requiresSession, options.stdioOk, options.sessionName, options.autoSession, null, headless);
+        }
+        return connector.connect(requiresSession, options.stdioOk);
+    }
+
+    private static void renderPayload(ObjectNode payload, ToolOptions options, PrintWriter writer) {
+        String rendered = options.compact
+                ? compactEnvelope(payload)
+                : Json.MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(payload);
+        writer.println(rendered);
+        writer.flush();
+    }
+
+    private static String renderText(String text, ToolOptions options) {
+        String raw = text == null ? "" : text;
+        if (options.refsOnly) {
+            return extractRefLines(raw);
+        }
+        if (options.compact && raw.length() > COMPACT_MAX_INLINE_CHARS) {
+            Path saved = persistLargePayload(raw);
+            return raw.substring(0, COMPACT_MAX_INLINE_CHARS)
+                    + "\n... [truncated " + raw.length() + " chars; full output saved to " + saved + "]";
+        }
+        return raw;
+    }
+
+    private static String compactEnvelope(ObjectNode payload) {
+        String pretty = Json.MAPPER.writeValueAsString(payload);
+        if (pretty.length() <= COMPACT_MAX_INLINE_CHARS) {
+            return pretty;
+        }
+        Path saved = persistLargePayload(pretty);
+        return pretty.substring(0, COMPACT_MAX_INLINE_CHARS) + " ... [full=" + saved + "]";
+    }
+
+    private static String extractRefLines(String raw) {
+        List<String> lines = new ArrayList<>();
+        for (String line : raw.split("\\R")) {
+            String trimmed = line.trim();
+            if (trimmed.contains("@e")) {
+                lines.add(trimmed);
+            }
+        }
+        return lines.isEmpty() ? raw : String.join("\n", lines);
+    }
+
+    private static Path persistLargePayload(String raw) {
+        try {
+            Path dir = Path.of(System.getProperty("user.home"), ".shaft", "tmp");
+            Files.createDirectories(dir);
+            Path out = Files.createTempFile(dir, "cli-payload-", ".txt");
+            Files.writeString(out, raw, StandardCharsets.UTF_8);
+            return out;
+        } catch (IOException ignored) {
+            return Path.of("(temp-save-unavailable)");
         }
     }
 }

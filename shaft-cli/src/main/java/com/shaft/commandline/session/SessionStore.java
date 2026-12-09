@@ -8,6 +8,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -40,6 +41,63 @@ public final class SessionStore {
      */
     public Path path() {
         return baseDir.resolve(FILE_NAME);
+    }
+
+    /** Returns a named session store while keeping "default" at cli-session.json. */
+    public SessionStore forName(String sessionName) {
+        if (sessionName == null || sessionName.isBlank() || "default".equalsIgnoreCase(sessionName.trim())) {
+            return this;
+        }
+        String sanitized = sessionName.trim().replaceAll("[^A-Za-z0-9._-]", "-");
+        return new SessionStore(baseDir.resolve("sessions").resolve(sanitized));
+    }
+
+    public Path rootDir() {
+        return baseDir;
+    }
+
+    public List<String> listSessionNames() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        if (Files.isRegularFile(path())) {
+            names.add("default");
+        }
+        Path sessionsRoot = baseDir.resolve("sessions");
+        if (Files.isDirectory(sessionsRoot)) {
+            try (var stream = Files.list(sessionsRoot)) {
+                stream.filter(Files::isDirectory)
+                        .filter(dir -> Files.isRegularFile(dir.resolve(FILE_NAME)))
+                        .map(dir -> dir.getFileName().toString())
+                        .sorted()
+                        .forEach(names::add);
+            } catch (IOException ignored) {
+                // Best-effort enumeration.
+            }
+        }
+        return names;
+    }
+
+    public String currentSessionName() {
+        Path marker = baseDir.resolve("current-session");
+        if (!Files.isRegularFile(marker)) {
+            return "default";
+        }
+        try {
+            String value = Files.readString(marker, java.nio.charset.StandardCharsets.UTF_8).trim();
+            return value.isEmpty() ? "default" : value;
+        } catch (IOException ignored) {
+            return "default";
+        }
+    }
+
+    public void setCurrentSessionName(String sessionName) {
+        String target = (sessionName == null || sessionName.isBlank()) ? "default" : sessionName.trim();
+        try {
+            Files.createDirectories(baseDir);
+            Files.writeString(baseDir.resolve("current-session"), target + System.lineSeparator(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            throw new McpException("Could not save active session selection: " + exception.getMessage(), exception);
+        }
     }
 
     /**

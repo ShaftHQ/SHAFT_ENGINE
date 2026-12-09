@@ -44,15 +44,33 @@ public final class ConnectionFactory implements McpConnector {
      */
     @Override
     public McpClient connect(boolean requiresSession, boolean stdioOk) {
-        Optional<SessionInfo> live = sessionManager.liveSession();
+        return connect(requiresSession, stdioOk, null, false, null, null);
+    }
+
+    public McpClient connect(
+            boolean requiresSession,
+            boolean stdioOk,
+            String sessionName,
+            boolean autoSession,
+            String toolsets,
+            Boolean headless) {
+        Optional<SessionInfo> live = sessionManager.liveSession(sessionName);
         if (live.isPresent()) {
             return new HttpMcpClient(URI.create("http://127.0.0.1:" + live.get().port() + "/mcp"));
         }
+        if (autoSession) {
+            SessionInfo started = sessionManager.start(sessionName, toolsets, headless, null);
+            return new HttpMcpClient(URI.create("http://127.0.0.1:" + started.port() + "/mcp"));
+        }
         if (requiresSession && !stdioOk) {
             throw new McpException("This command needs a live shaft-mcp session so browser/device "
-                    + "state persists across calls. Start one with `shaft-cli session start`, or pass "
-                    + "--stdio-ok to run a throwaway one-shot server (state is discarded on exit).");
+                    + "state persists across calls. Start one with `shaft-cli session start`, "
+                    + "pass --auto-session, or pass --stdio-ok to run a throwaway one-shot server (state is discarded on exit).");
         }
         return StdioMcpClient.spawn(locator.locate().baseCommand());
+    }
+
+    public boolean hasLiveSession(String sessionName) {
+        return sessionManager.liveSession(sessionName).isPresent();
     }
 }

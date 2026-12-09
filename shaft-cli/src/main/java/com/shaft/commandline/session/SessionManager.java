@@ -65,10 +65,16 @@ public final class SessionManager {
      *                       does not become ready within the readiness timeout
      */
     public SessionInfo start() {
-        Optional<SessionInfo> existing = liveSession();
+        return start("default", null, null, null);
+    }
+
+    public SessionInfo start(String sessionName, String toolsets, Boolean headless, Duration idleTtl) {
+        SessionStore targetStore = store.forName(sessionName);
+        String resolvedName = (sessionName == null || sessionName.isBlank()) ? "default" : sessionName.trim();
+        Optional<SessionInfo> existing = liveSession(resolvedName);
         if (existing.isPresent()) {
-            throw new McpException("a shaft-cli session is already running on port "
-                    + existing.get().port() + "; run `shaft-cli session stop` first");
+            throw new McpException("a shaft-cli session '" + resolvedName + "' is already running on port "
+                    + existing.get().port() + "; run `shaft-cli session stop --name " + resolvedName + "` first");
         }
 
         int port = FreePort.find();
@@ -76,6 +82,16 @@ public final class SessionManager {
         List<String> command = new ArrayList<>(spec.baseCommand());
         command.add("--spring.profiles.active=http");
         command.add("--server.port=" + port);
+        if (toolsets != null && !toolsets.isBlank()) {
+            command.add("--shaft.mcp.toolsets=" + toolsets.trim());
+        }
+        if (headless != null) {
+            command.add("--DheadlessExecution=" + headless);
+            command.add("--headlessExecution=" + headless);
+        }
+        if (idleTtl != null && !idleTtl.isZero() && !idleTtl.isNegative()) {
+            command.add("--shaft.mcp.idleTtlSeconds=" + idleTtl.toSeconds());
+        }
 
         Path logFile = logFile(port);
         Process process = launch(command, logFile);
@@ -83,18 +99,19 @@ public final class SessionManager {
         waitForReadiness(process, port, logFile);
 
         SessionInfo info = new SessionInfo(port, process.pid(), spec.jarPath(), Instant.now().toString());
-        store.save(info);
+        targetStore.save(info);
+        if (!"default".equals(resolvedName)) {
+            store.setCurrentSessionName(resolvedName);
+        }
         return info;
     }
 
-    /**
-     * Reports whether the persisted session's process is still alive. Does not probe the daemon
-     * over HTTP, so this is cheap and deterministic.
-     *
-     * @return the current session status
-     */
     public SessionStatus status() {
-        Optional<SessionInfo> info = store.load();
+        return status(store.currentSessionName());
+    }
+
+    public SessionStatus status(String sessionName) {
+        Optional<SessionInfo> info = store.forName(sessionName).load();
         if (info.isEmpty()) {
             return new SessionStatus(false, null);
         }
@@ -102,31 +119,71 @@ public final class SessionManager {
         return new SessionStatus(running, info.get());
     }
 
-    /**
-     * Stops the persisted session's process, if any, and clears the session file.
-     *
-     * @return {@code true} if a session file was present, regardless of whether the process was
-     *         still alive
-     */
     public boolean stop() {
-        Optional<SessionInfo> info = store.load();
+        return stop(store.currentSessionName());
+    }
+
+    public boolean stop(String sessionName) {
+        SessionStore targetStore = store.forName(sessionName);
+        Optional<SessionInfo> info = targetStore.load();
         if (info.isEmpty()) {
             return false;
         }
         try {
             ProcessHandle.of(info.get().pid()).ifPresent(SessionManager::terminate);
         } finally {
-            store.clear();
+            targetStore.clear();
         }
         return true;
     }
 
-    /**
-     * @return the persisted session, only if its process is still alive; used by the routing
-     *         layer to decide between the HTTP daemon and a fresh stdio child
-     */
+    public List<NamedSessionStatus> list() {
+        String active = store.currentSessionName();
+        List<NamedSessionStatus> out = new ArrayList<>();
+        for (String name : store.listSessionNames()) {
+            SessionStatus st = status(name);
+            out.add(new NamedSessionStatus(name, name.equals(active), st.running(), st.info()));
+        }
+        return out;
+    }
+
+    public void use(String sessionName) {
+        if (sessionName == null || sessionName.isBlank()) {
+            throw new McpException("Session name must not be blank.");
+        }
+        store.setCurrentSessionName(sessionName.trim());
+    }
+
+    public int prune() {
+        int removed = 0;
+        for (String name : store.listSessionNames()) {
+            SessionStatus st = status(name);
+            if (!st.running()) {
+                store.forName(name).clear();
+                removed++;
+            }
+        }
+        return removed;
+    }
+
     public Optional<SessionInfo> liveSession() {
-        return store.load().filter(info -> ProcessHandle.of(info.pid()).map(ProcessHandle::isAlive).orElse(false));
+        return liveSession(store.currentSessionName());
+    }
+
+    public Optional<SessionInfo> liveSession(String sessionName) {
+        String resolved = (sessionName == null || sessionName.isBlank()) ? store.currentSessionName() : sessionName.trim();
+        Optional<SessionInfo> exact = store.forName(resolved).load()
+                .filter(info -> ProcessHandle.of(info.pid()).map(ProcessHandle::isAlive).orElse(false));
+        if (exact.isPresent()) {
+            return exact;
+        }
+        if (!"default".equals(resolved) && (sessionName == null || sessionName.isBlank())) {
+            return store.load().filter(info -> ProcessHandle.of(info.pid()).map(ProcessHandle::isAlive).orElse(false));
+        }
+        return Optional.empty();
+    }
+
+    public record NamedSessionStatus(String name, boolean active, boolean running, SessionInfo info) {
     }
 
     private static void terminate(ProcessHandle handle) {
