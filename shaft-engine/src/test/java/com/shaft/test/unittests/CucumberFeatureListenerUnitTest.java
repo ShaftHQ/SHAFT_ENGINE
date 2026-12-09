@@ -19,11 +19,11 @@ import java.util.List;
 public class CucumberFeatureListenerUnitTest {
     @Test
     public void constructorsAndEventPublisherRegistrationShouldWork() throws Exception {
-        // The loaded adapter must be the official 3.1.1 jar, not an unpack into target/classes
+        // The loaded adapter must be the official Maven Central jar, not an unpack into target/classes
         // and not the retired io.github.shafthq republication.
         URL source = AllureCucumber8Jvm.class.getProtectionDomain().getCodeSource().getLocation();
         String location = source.toString();
-        Assert.assertTrue(location.contains("allure-cucumber8-jvm-3.1.1.jar"), location);
+        Assert.assertTrue(location.contains("/io/qameta/allure/allure-cucumber8-jvm/") && location.endsWith(".jar"), location);
         Assert.assertFalse(location.contains("io/github/shafthq"), location);
         Assert.assertFalse(location.contains("target/classes"), location);
         Assert.assertFalse(Files.exists(Path.of("src/main/java/io/qameta/allure/cucumber8jvm/AllureCucumber8Jvm.java")));

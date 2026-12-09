@@ -10,18 +10,18 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 
 /**
- * allure-java 3.1.1 skips JUnit Platform reporting for the Cucumber engine when
+ * allure-java 3.x skips JUnit Platform reporting for the Cucumber engine when
  * {@code allure-cucumber8-jvm} is on the classpath (allure-java#1499 / SHAFT #7758).
  */
 public class AllureCucumber8JunitPlatformExclusionTest {
     @Test
     public void junitPlatformSkipsCucumberEngineWhenCucumber8AdapterIsPresent() throws Exception {
         String cucumberJar = AllureCucumber8Jvm.class.getProtectionDomain().getCodeSource().getLocation().toString();
-        Assert.assertTrue(cucumberJar.contains("allure-cucumber8-jvm-3.1.1.jar"), cucumberJar);
+        Assert.assertTrue(cucumberJar.contains("/io/qameta/allure/allure-cucumber8-jvm/") && cucumberJar.endsWith(".jar"), cucumberJar);
         Assert.assertFalse(cucumberJar.contains("io/github/shafthq"), cucumberJar);
 
         String junitPlatformJar = AllureJunitPlatform.class.getProtectionDomain().getCodeSource().getLocation().toString();
-        Assert.assertTrue(junitPlatformJar.contains("allure-junit-platform-3.1.1.jar"), junitPlatformJar);
+        Assert.assertTrue(junitPlatformJar.contains("/io/qameta/allure/allure-junit-platform/") && junitPlatformJar.endsWith(".jar"), junitPlatformJar);
 
         Method skip = AllureJunitPlatform.class.getDeclaredMethod("shouldSkipCucumberEngine", String.class);
         skip.setAccessible(true);
@@ -29,12 +29,12 @@ public class AllureCucumber8JunitPlatformExclusionTest {
         Assert.assertEquals(Boolean.FALSE, skip.invoke(null, "junit-jupiter"));
 
         String testNgJar = AllureTestNg.class.getProtectionDomain().getCodeSource().getLocation().toString();
-        Assert.assertTrue(testNgJar.contains("allure-testng-3.1.1.jar"), testNgJar);
+        Assert.assertTrue(testNgJar.contains("/io/qameta/allure/allure-testng/") && testNgJar.endsWith(".jar"), testNgJar);
         try (var bytecode = AllureTestNg.class.getResourceAsStream("AllureTestNg.class")) {
             Assert.assertNotNull(bytecode);
             String testNgBytecode = new String(bytecode.readAllBytes(), StandardCharsets.ISO_8859_1);
             Assert.assertTrue(testNgBytecode.contains("io.qameta.allure.cucumber8jvm.AllureCucumber8Jvm"),
-                    "allure-testng 3.1.1 must probe the Cucumber 8 adapter before reporting");
+                    "allure-testng 3.x must probe the Cucumber 8 adapter before reporting");
         }
     }
 }
