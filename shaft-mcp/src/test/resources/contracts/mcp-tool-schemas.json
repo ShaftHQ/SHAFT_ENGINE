@@ -877,6 +877,33 @@
     "required" : [ ],
     "type" : "object"
   },
+  "capture_hybrid_bundle" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "apiTransactionsJson" : {
+        "description" : "optional API capture transactions JSON array",
+        "type" : "string"
+      },
+      "backendStepsJson" : {
+        "description" : "optional DB/CLI steps JSON array",
+        "type" : "string"
+      },
+      "outputPath" : {
+        "description" : "workspace output path (default target/shaft-capture/capture-bundle.json)",
+        "type" : "string"
+      },
+      "replayProven" : {
+        "description" : "true only when replayed end-to-end with 0 failures",
+        "type" : "boolean"
+      },
+      "uiRecordingPath" : {
+        "description" : "optional UI capture JSON path",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "capture_pick_locator" : {
     "additionalProperties" : false,
     "properties" : {
@@ -1179,6 +1206,35 @@
       }
     },
     "required" : [ "repositoryPath", "maxResults" ],
+    "type" : "object"
+  },
+  "codegen_fullstack" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "framework" : {
+        "type" : "string"
+      },
+      "packageName" : {
+        "description" : "package name e.g. tests.e2e",
+        "type" : "string"
+      },
+      "surface" : {
+        "description" : "surface focus: web, mobile, api, db, desktop, or hybrid",
+        "type" : "string"
+      },
+      "targetUrl" : {
+        "description" : "optional target URL or API base URL",
+        "type" : "string"
+      },
+      "testName" : {
+        "type" : "string"
+      },
+      "workspaceRoot" : {
+        "description" : "workspace root scanned by McpJavaTargetScanner for existing POM/API classes",
+        "type" : "string"
+      }
+    },
+    "required" : [ "testName", "framework" ],
     "type" : "object"
   },
   "db_assert_query" : {
@@ -1835,6 +1891,17 @@
     "required" : [ "action", "signature" ],
     "type" : "object"
   },
+  "doctor_env_preflight" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "surface" : {
+        "description" : "surface filter: all (default), web, mobile, db, desktop, ai",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "doctor_managed_local_ai_status" : {
     "additionalProperties" : false,
     "properties" : { },
@@ -2268,6 +2335,25 @@
     "required" : [ "locatorStrategy", "locatorValue" ],
     "type" : "object"
   },
+  "element_inspect" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "deltaOnly" : {
+        "description" : "return unchanged delta flag when DOM hash matches previous snapshot",
+        "type" : "boolean"
+      },
+      "sessionId" : {
+        "description" : "optional named MCP session ID",
+        "type" : "string"
+      },
+      "setOfMarkOverlay" : {
+        "description" : "capture numbered Set-of-Mark overlay PNG inside target/shaft-inspect/",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "element_is_displayed" : {
     "additionalProperties" : false,
     "properties" : {
@@ -2473,6 +2559,62 @@
     "required" : [ "locatorValue" ],
     "type" : "object"
   },
+  "explore_copilot_step" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "type" : "string"
+      },
+      "assertion" : {
+        "description" : "observed state URL/screen or assertion outcome",
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      },
+      "surface" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "target ref (@eN) or locator/endpoint",
+        "type" : "string"
+      }
+    },
+    "required" : [ "surface", "action" ],
+    "type" : "object"
+  },
+  "explore_state_graph" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "executionMode" : {
+        "description" : "execution mode: HEADLESS (default) or HEADED",
+        "enum" : [ "HEADED", "HEADLESS" ],
+        "type" : "string"
+      },
+      "goal" : {
+        "description" : "exploration goal",
+        "type" : "string"
+      },
+      "maxDepth" : {
+        "description" : "breadth-first depth 1..3 (default 2)",
+        "type" : "integer"
+      },
+      "maxPages" : {
+        "description" : "maximum visited views 1..50 (default 10)",
+        "type" : "integer"
+      },
+      "outputPath" : {
+        "description" : "workspace output path (default target/shaft-explore/explore-bundle.json)",
+        "type" : "string"
+      },
+      "targetUrl" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "targetUrl" ],
+    "type" : "object"
+  },
   "file_assert" : {
     "additionalProperties" : false,
     "properties" : {
@@ -2530,6 +2672,42 @@
     "additionalProperties" : false,
     "properties" : { },
     "required" : [ ],
+    "type" : "object"
+  },
+  "healer_heal_target" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "applyPatch" : {
+        "description" : "true to apply patch in workspace ONLY when RECOVERED with 1/1 match",
+        "type" : "boolean"
+      },
+      "failingLocator" : {
+        "type" : "string"
+      },
+      "lineNumber" : {
+        "description" : "exact failing line number (default 1)",
+        "type" : "integer"
+      },
+      "liveSourceOrSnapshot" : {
+        "type" : "string"
+      },
+      "oldLine" : {
+        "description" : "exact old source line to replace",
+        "type" : "string"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "targetHint" : {
+        "description" : "optional candidate text or label hint",
+        "type" : "string"
+      },
+      "targetSourcePath" : {
+        "description" : "workspace-relative Java test/POM path for unified diff",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "failingLocator", "liveSourceOrSnapshot" ],
     "type" : "object"
   },
   "healer_run_failed_test" : {

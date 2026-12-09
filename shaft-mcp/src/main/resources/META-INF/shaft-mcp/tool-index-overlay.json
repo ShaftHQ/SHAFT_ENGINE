@@ -251,6 +251,10 @@
       "mutation": true,
       "sensitive": false
     },
+    "capture_hybrid_bundle": {
+      "mutation": true,
+      "sensitive": true
+    },
     "capture_pick_locator": {
       "mutation": false,
       "sensitive": false
@@ -322,6 +326,10 @@
       }
     },
     "capture_target_candidates": {
+      "mutation": false,
+      "sensitive": false
+    },
+    "codegen_fullstack": {
       "mutation": false,
       "sensitive": false
     },
@@ -544,6 +552,10 @@
         "label memory"
       ]
     },
+    "doctor_env_preflight": {
+      "mutation": false,
+      "sensitive": false
+    },
     "doctor_managed_local_ai_status": {
       "cliCommand": "doctor local-ai-status",
       "intentKeywords": [
@@ -675,6 +687,10 @@
       "mutation": true,
       "sensitive": false
     },
+    "element_inspect": {
+      "mutation": false,
+      "sensitive": true
+    },
     "element_is_displayed": {
       "mutation": false,
       "sensitive": false
@@ -733,6 +749,14 @@
       "mutation": false,
       "sensitive": false
     },
+    "explore_copilot_step": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "explore_state_graph": {
+      "mutation": true,
+      "sensitive": true
+    },
     "file_assert": {
       "mutation": false,
       "sensitive": true
@@ -749,6 +773,10 @@
       "mutation": true,
       "sensitive": false,
       "slashAlias": "report"
+    },
+    "healer_heal_target": {
+      "mutation": true,
+      "sensitive": true
     },
     "healer_run_failed_test": {
       "mutation": true,

@@ -72,7 +72,7 @@ class ShaftMcpApplicationTests {
 
         Set<String> expected = expectedTools();
         assertEquals(expected, toolNames);
-        assertEquals(181, toolNames.size(), "the Wave 2 multi-surface MCP expansion exposes 181 tools; "
+        assertEquals(188, toolNames.size(), "the Wave 4 agentic revamp exposes 188 tools; "
                 + "update the manifest fixture deliberately, never silently");
         assertTrue(toolNames.contains("design_ingest"));
         assertTrue(toolNames.contains("design_analyze"));
@@ -616,7 +616,7 @@ class ShaftMcpApplicationTests {
     @Test
     void exposedToolDescriptionsAreShortAndSchemasOmitTheDialectUrl() throws Exception {
         List<McpToolsets.ToolView> views = exposedViews();
-        assertEquals(181, views.size());
+        assertEquals(188, views.size());
         int closedSchemas = 0;
         ObjectMapper mapper = new ObjectMapper();
         for (McpToolsets.ToolView view : views) {
@@ -634,19 +634,19 @@ class ShaftMcpApplicationTests {
                         view.name() + " additionalProperties changed: " + additionalProperties);
             }
         }
-        assertEquals(180, closedSchemas);
+        assertEquals(187, closedSchemas);
     }
 
     @Test
     void defaultToolsetStaysCompleteAndANamedSubsetShrinksTheToolsList() {
         Map<String, List<ToolCallback>> grouped = groupedServices();
-        assertEquals(180, McpToolsets.filter(null, grouped).size());
-        assertEquals(180, McpToolsets.filter("", grouped).size());
-        assertEquals(180, McpToolsets.filter("all", grouped).size());
+        assertEquals(187, McpToolsets.filter(null, grouped).size());
+        assertEquals(187, McpToolsets.filter("", grouped).size());
+        assertEquals(187, McpToolsets.filter("all", grouped).size());
 
         List<McpToolsets.ToolView> exposed = exposedViews();
         int defaultBytes = McpToolsets.compactToolsListBytes(exposed);
-        assertTrue(defaultBytes <= 115_000, "compact tools/list is " + defaultBytes + " bytes");
+        assertTrue(defaultBytes <= 125_000, "compact tools/list is " + defaultBytes + " bytes");
 
         List<ToolCallback> apiDbSubset = McpToolsets.filter("api-db", grouped);
         assertEquals(12, apiDbSubset.size());
@@ -657,7 +657,7 @@ class ShaftMcpApplicationTests {
         assertTrue(apiDbBytes <= 12 * 1024, "api-db preset tools/list is " + apiDbBytes + " bytes");
 
         List<ToolCallback> subset = McpToolsets.filter("browser,element,engine", grouped);
-        assertEquals(54, subset.size());
+        assertEquals(55, subset.size());
         Set<String> names = subset.stream()
                 .map(callback -> callback.getToolDefinition().name())
                 .collect(Collectors.toSet());

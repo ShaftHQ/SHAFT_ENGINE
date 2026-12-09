@@ -27,6 +27,8 @@ public final class ExploreCommand implements Callable<Integer> {
             "aria", "browser_aria_snapshot",
             "a11y", "browser_accessibility_audit",
             "plan", "test_plan_explore",
+            "graph", "explore_state_graph",
+            "copilot", "explore_copilot_step",
             "tree", "desktop_inspect_tree",
             "windows", "desktop_windows");
 

@@ -284,6 +284,12 @@
       "deprecated": false
     },
     {
+      "name": "capture_hybrid_bundle",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "capture_pick_locator",
       "mutation": false,
       "sensitive": false,
@@ -344,6 +350,12 @@
     },
     {
       "name": "capture_target_candidates",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "codegen_fullstack",
       "mutation": false,
       "sensitive": false,
       "deprecated": false
@@ -529,6 +541,12 @@
       "deprecated": false
     },
     {
+      "name": "doctor_env_preflight",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "doctor_managed_local_ai_status",
       "mutation": false,
       "sensitive": false,
@@ -649,6 +667,12 @@
       "deprecated": false
     },
     {
+      "name": "element_inspect",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "element_is_displayed",
       "mutation": false,
       "sensitive": false,
@@ -721,6 +745,18 @@
       "deprecated": false
     },
     {
+      "name": "explore_copilot_step",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "explore_state_graph",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "file_assert",
       "mutation": false,
       "sensitive": true,
@@ -742,6 +778,12 @@
       "name": "generate_test_report",
       "mutation": true,
       "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "healer_heal_target",
+      "mutation": true,
+      "sensitive": true,
       "deprecated": false
     },
     {

@@ -1,6 +1,6 @@
 # CLI cache
 
-Do not run `--help` for ordinary discovery. Do not paste the 181-tool catalog into prompts. Names and summaries: [shaft-mcp-tools.md](shaft-mcp-tools.md).
+Do not run `--help` for ordinary discovery. Do not paste the 188-tool catalog into prompts. Names and summaries: [shaft-mcp-tools.md](shaft-mcp-tools.md).
 
 ## Command forms
 

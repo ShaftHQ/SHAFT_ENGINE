@@ -46,7 +46,8 @@ public final class ElementCommand implements Callable<Integer> {
             Map.entry("table", "element_get_table_rows"),
             Map.entry("screenshot", "element_capture_screenshot"),
             Map.entry("visual-assert", "element_visual_assert"),
-            Map.entry("wait", "element_wait_until"));
+            Map.entry("wait", "element_wait_until"),
+            Map.entry("inspect", "element_inspect"));
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "Element action verb")
     private String action;

@@ -43,8 +43,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
@@ -1650,6 +1652,64 @@ public class CaptureService {
             warnings.add("Playwright Capture generation did not complete successfully.");
         }
         return List.copyOf(warnings);
+    }
+
+    @Tool(name = "capture_hybrid_bundle",
+            description = "builds a monotonic UI+API+DB+CLI capture timeline bundle with REPLAY_PROVEN verification status")
+    public Map<String, Object> buildHybridBundle(
+            @ToolParam(required = false, description = "optional UI capture JSON path") String uiRecordingPath,
+            @ToolParam(required = false, description = "optional API capture transactions JSON array") String apiTransactionsJson,
+            @ToolParam(required = false, description = "optional DB/CLI steps JSON array") String backendStepsJson,
+            @ToolParam(required = false, description = "workspace output path (default target/shaft-capture/capture-bundle.json)") String outputPath,
+            @ToolParam(required = false, description = "true only when replayed end-to-end with 0 failures") Boolean replayProven) {
+        Path dest = workspacePolicy.output(
+                (outputPath == null || outputPath.isBlank()) ? "target/shaft-capture/capture-bundle.json" : outputPath,
+                "hybrid capture bundle output");
+        List<Object> timeline = new ArrayList<>();
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        if (uiRecordingPath != null && !uiRecordingPath.isBlank()) {
+            Path uiPath = workspacePolicy.existing(uiRecordingPath, "UI capture recording");
+            try {
+                var uiTree = mapper.readTree(Files.readString(uiPath, java.nio.charset.StandardCharsets.UTF_8));
+                var events = uiTree.has("events") ? uiTree.get("events") : uiTree.path("actions");
+                if (events.isArray()) {
+                    events.forEach(timeline::add);
+                }
+            } catch (IOException ex) {
+                throw new IllegalArgumentException("Unable to read UI recording file.", ex);
+            }
+        }
+        appendJsonArray(mapper, apiTransactionsJson, timeline);
+        appendJsonArray(mapper, backendStepsJson, timeline);
+
+        boolean verified = Boolean.TRUE.equals(replayProven);
+        Map<String, Object> bundle = new LinkedHashMap<>();
+        bundle.put("schemaVersion", "2.0");
+        bundle.put("status", verified ? "REPLAY_PROVEN" : "UNCONFIRMED");
+        bundle.put("successful", verified);
+        bundle.put("eventCount", timeline.size());
+        bundle.put("timeline", timeline);
+        try {
+            if (dest.getParent() != null) {
+                Files.createDirectories(dest.getParent());
+            }
+            Files.writeString(dest, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(bundle),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not write capture-bundle.json", ex);
+        }
+        bundle.put("bundlePath", dest.toString());
+        return bundle;
+    }
+
+    private static void appendJsonArray(tools.jackson.databind.ObjectMapper mapper, String rawJson, List<Object> out) {
+        if (rawJson == null || rawJson.isBlank()) {
+            return;
+        }
+        var node = mapper.readTree(rawJson);
+        if (node.isArray()) {
+            node.forEach(out::add);
+        }
     }
 
     /**

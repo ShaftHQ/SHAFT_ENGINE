@@ -26,6 +26,7 @@ public final class HealerCommand implements Callable<Integer> {
     private static final Map<String, String> ACTIONS = Map.of(
             "run", "healer_run_failed_test",
             "verify", "verify_run_focused",
+            "target", "healer_heal_target",
             "propose", "doctor_propose_healed_locator",
             "advisory", "doctor_propose_advisory_locator",
             "suggest", "doctor_suggest_fix",

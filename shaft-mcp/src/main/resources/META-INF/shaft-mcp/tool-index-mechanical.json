@@ -996,6 +996,36 @@
       "description" : "whether to request optional AI enrichment preview"
     } ]
   }, {
+    "name" : "capture_hybrid_bundle",
+    "service" : "CaptureService",
+    "description" : "builds a monotonic UI+API+DB+CLI capture timeline bundle with REPLAY_PROVEN verification status",
+    "params" : [ {
+      "name" : "apiTransactionsJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional API capture transactions JSON array"
+    }, {
+      "name" : "backendStepsJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional DB/CLI steps JSON array"
+    }, {
+      "name" : "outputPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace output path (default target/shaft-capture/capture-bundle.json)"
+    }, {
+      "name" : "replayProven",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "true only when replayed end-to-end with 0 failures"
+    }, {
+      "name" : "uiRecordingPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional UI capture JSON path"
+    } ]
+  }, {
     "name" : "capture_pick_locator",
     "service" : "CaptureService",
     "description" : "ranks caller-supplied locator candidates for a picked element and returns a copy-paste SHAFT.GUI.Locator snippet",
@@ -1154,6 +1184,41 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "codegen_fullstack",
+    "service" : "TestAutomationService",
+    "description" : "generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs and checked against GeneratedCodeGuardrails",
+    "params" : [ {
+      "name" : "framework",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "packageName",
+      "type" : "string",
+      "required" : false,
+      "description" : "package name e.g. tests.e2e"
+    }, {
+      "name" : "surface",
+      "type" : "string",
+      "required" : false,
+      "description" : "surface focus: web, mobile, api, db, desktop, or hybrid"
+    }, {
+      "name" : "targetUrl",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional target URL or API base URL"
+    }, {
+      "name" : "testName",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "workspaceRoot",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace root scanned by McpJavaTargetScanner for existing POM/API classes"
     } ]
   }, {
     "name" : "db_assert_query",
@@ -1956,6 +2021,16 @@
       "description" : null
     } ]
   }, {
+    "name" : "doctor_env_preflight",
+    "service" : "DoctorService",
+    "description" : "runs 6-surface preflight diagnostics across JDK/AppCDS, Web/Playwright, Android/iOS emulators, JDBC, Desktop A11y/Xvfb, and Allure CLI",
+    "params" : [ {
+      "name" : "surface",
+      "type" : "string",
+      "required" : false,
+      "description" : "surface filter: all (default), web, mobile, db, desktop, ai"
+    } ]
+  }, {
     "name" : "doctor_managed_local_ai_status",
     "service" : "DoctorService",
     "description" : "returns read-only managed local AI configuration, eligibility, cache health, runtime and model diagnostics",
@@ -2396,6 +2471,26 @@
       "description" : null
     } ]
   }, {
+    "name" : "element_inspect",
+    "service" : "ElementService",
+    "description" : "inspects live DOM, Shadow/iframe, Native XML, or Desktop tree into @e1..@eN refs, 3-tier SHAFT locators, and optional Set-of-Mark overlays",
+    "params" : [ {
+      "name" : "deltaOnly",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "return unchanged delta flag when DOM hash matches previous snapshot"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional named MCP session ID"
+    }, {
+      "name" : "setOfMarkOverlay",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "capture numbered Set-of-Mark overlay PNG inside target/shaft-inspect/"
+    } ]
+  }, {
     "name" : "element_is_displayed",
     "service" : "ElementService",
     "description" : "checks if an element is displayed; dispatches to the active engine",
@@ -2631,6 +2726,71 @@
       "description" : "timeout in seconds (default 15)"
     } ]
   }, {
+    "name" : "explore_copilot_step",
+    "service" : "PlannerService",
+    "description" : "records a headed human-and-agent exploration transition step with assertions into the exploration bundle",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "assertion",
+      "type" : "string",
+      "required" : false,
+      "description" : "observed state URL/screen or assertion outcome"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    }, {
+      "name" : "surface",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "target ref (@eN) or locator/endpoint"
+    } ]
+  }, {
+    "name" : "explore_state_graph",
+    "service" : "PlannerService",
+    "description" : "runs deterministic multi-surface state-graph exploration capturing routes, forms, console/network anomalies, and WCAG counts",
+    "params" : [ {
+      "name" : "executionMode",
+      "type" : "string",
+      "required" : false,
+      "description" : "execution mode: HEADLESS (default) or HEADED"
+    }, {
+      "name" : "goal",
+      "type" : "string",
+      "required" : false,
+      "description" : "exploration goal"
+    }, {
+      "name" : "maxDepth",
+      "type" : "integer",
+      "required" : false,
+      "description" : "breadth-first depth 1..3 (default 2)"
+    }, {
+      "name" : "maxPages",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum visited views 1..50 (default 10)"
+    }, {
+      "name" : "outputPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace output path (default target/shaft-explore/explore-bundle.json)"
+    }, {
+      "name" : "targetUrl",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
     "name" : "file_assert",
     "service" : "TerminalFileMcpService",
     "description" : "asserts exists, not_exists, contains, matches_regex, or checksum_equals on a governed workspace file",
@@ -2696,9 +2856,54 @@
     "description" : "generates a test report for the current session",
     "params" : [ ]
   }, {
+    "name" : "healer_heal_target",
+    "service" : "HealerService",
+    "description" : "proposes verified 3-tier SHAFT locator repairs and unified diffs across Web, Android, iOS, Desktop, API, and DB targets",
+    "params" : [ {
+      "name" : "applyPatch",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "true to apply patch in workspace ONLY when RECOVERED with 1/1 match"
+    }, {
+      "name" : "failingLocator",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "lineNumber",
+      "type" : "integer",
+      "required" : false,
+      "description" : "exact failing line number (default 1)"
+    }, {
+      "name" : "liveSourceOrSnapshot",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "oldLine",
+      "type" : "string",
+      "required" : false,
+      "description" : "exact old source line to replace"
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "targetHint",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional candidate text or label hint"
+    }, {
+      "name" : "targetSourcePath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative Java test/POM path for unified diff"
+    } ]
+  }, {
     "name" : "healer_run_failed_test",
     "service" : "HealerService",
-    "description" : "reruns a failing SHAFT test, reads fresh Allure evidence, and returns review-only fixes; backend web or playwright",
+    "description" : "reruns a failing SHAFT test across web, playwright, android, ios, desktop, api, or db and returns evidence-backed fixes",
     "params" : [ {
       "name" : "allowLocalAi",
       "type" : "boolean",

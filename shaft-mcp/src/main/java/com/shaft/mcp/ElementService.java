@@ -851,6 +851,85 @@ public class ElementService {
         return java.util.Map.of("activeEngine", engine.name(), "condition", mode, "satisfied", true);
     }
 
+    @Tool(name = "element_inspect", description = "inspects live DOM, Shadow/iframe, Native XML, or Desktop tree into @e1..@eN refs, 3-tier SHAFT locators, and optional Set-of-Mark overlays")
+    public java.util.Map<String, Object> inspectElements(
+            @ToolParam(required = false, description = "capture numbered Set-of-Mark overlay PNG inside target/shaft-inspect/") Boolean setOfMarkOverlay,
+            @ToolParam(required = false, description = "return unchanged delta flag when DOM hash matches previous snapshot") Boolean deltaOnly,
+            @ToolParam(required = false, description = "optional named MCP session ID") String sessionId) {
+        return McpSessionRegistry.runInScope(sessionId, false, () -> {
+            McpSessionContext session = McpSessionRegistry.currentSession();
+            ActiveEngine engine = session.activeEngine();
+            McpElementInspector.InspectionBundle bundle;
+            if (engine == ActiveEngine.MOBILE_NATIVE) {
+                String xml = getDriver().browser().getPageSource();
+                String plat = com.shaft.driver.SHAFT.Properties.mobile.platformName();
+                bundle = McpElementInspector.inspectNativeXml(xml, plat);
+            } else if (engine == ActiveEngine.PLAYWRIGHT) {
+                String html = playwrightService.pageSourceForInspection();
+                bundle = McpElementInspector.inspectHtmlDom(html, "main");
+            } else if (engine == ActiveEngine.DESKTOP) {
+                return java.util.Map.of(
+                        "sessionId", session.sessionId,
+                        "surface", "DESKTOP",
+                        "cachedRefs", session.elementRefCount(),
+                        "snapshot", session.lastAriaSnapshotText());
+            } else {
+                String html = getDriver().browser().getPageSource();
+                bundle = McpElementInspector.inspectHtmlDom(html, safeCurrentFrame());
+            }
+
+            boolean unchanged = Boolean.TRUE.equals(deltaOnly)
+                    && bundle.snapshotHash().equals(session.lastAriaSnapshotHash());
+            session.replaceElementRefs(bundle.refEntries(), bundle.snapshotHash(), bundle.compactSummary());
+            if (unchanged) {
+                return java.util.Map.of(
+                        "sessionId", session.sessionId,
+                        "surface", bundle.surface(),
+                        "unchanged", true,
+                        "snapshotHash", bundle.snapshotHash(),
+                        "refCount", bundle.nodes().size());
+            }
+
+            String overlayPath = "";
+            if (Boolean.TRUE.equals(setOfMarkOverlay) && engine != ActiveEngine.MOBILE_NATIVE) {
+                try {
+                    byte[] rawPng = engine == ActiveEngine.PLAYWRIGHT
+                            ? playwrightService.captureFullPagePng()
+                            : ((org.openqa.selenium.TakesScreenshot) getDriver().getDriver())
+                            .getScreenshotAs(org.openqa.selenium.OutputType.BYTES);
+                    List<McpElementInspector.MarkBox> boxes = new java.util.ArrayList<>();
+                    int step = 0;
+                    for (McpElementInspector.InspectedNode node : bundle.nodes()) {
+                        if (step >= 25) {
+                            break;
+                        }
+                        boxes.add(new McpElementInspector.MarkBox(node.ref(), 24, 24 + step * 28, 180, 22));
+                        step++;
+                    }
+                    byte[] annotated = McpElementInspector.renderSetOfMarkOverlay(rawPng, boxes);
+                    java.nio.file.Path dest = McpWorkspacePolicy.current()
+                            .output("target/shaft-inspect/som-" + bundle.snapshotHash().substring(0, 8) + ".png",
+                                    "Set-of-Mark screenshot");
+                    if (dest.getParent() != null) {
+                        java.nio.file.Files.createDirectories(dest.getParent());
+                    }
+                    java.nio.file.Files.write(dest, annotated);
+                    overlayPath = dest.toString();
+                } catch (Exception ignored) {
+                    // Best-effort overlay capture when live display supports screenshots.
+                }
+            }
+            return java.util.Map.of(
+                    "sessionId", session.sessionId,
+                    "surface", bundle.surface(),
+                    "unchanged", false,
+                    "snapshotHash", bundle.snapshotHash(),
+                    "refCount", bundle.nodes().size(),
+                    "overlayPath", overlayPath,
+                    "snapshot", bundle.compactSummary());
+        });
+    }
+
     private String safeCurrentFrame() {
         try {
             String frame = getDriver().element().getCurrentFrame();

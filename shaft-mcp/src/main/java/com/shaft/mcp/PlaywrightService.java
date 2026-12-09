@@ -693,6 +693,14 @@ public class PlaywrightService {
                 code, false);
     }
 
+    byte[] captureFullPagePng() {
+        return getDriver().getDriver().screenshot(new Page.ScreenshotOptions());
+    }
+
+    String pageSourceForInspection() {
+        return getDriver().browser().getPageSource();
+    }
+
     private SHAFT.GUI.Playwright getDriver() {
         SHAFT.GUI.Playwright current = McpSessionRegistry.currentSession().playwrightDriver();
         if (current != null) {

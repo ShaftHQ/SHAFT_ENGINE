@@ -28,6 +28,7 @@ public final class ProjectCommand implements Callable<Integer> {
             "init-agents", "shaft_project_init_agents",
             "guardrails", "test_code_guardrails_check",
             "scenarios", "test_automation_scenarios",
+            "codegen-v2", "codegen_fullstack",
             "verify", "verify_run_focused");
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "create | upgrade | init-agents | guardrails | scenarios | verify")
