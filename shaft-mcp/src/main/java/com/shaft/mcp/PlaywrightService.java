@@ -29,7 +29,7 @@ public class PlaywrightService {
     private static final Logger logger = LoggerFactory.getLogger(PlaywrightService.class);
     private final McpWorkspacePolicy workspacePolicy;
     private final McpPlaywrightRecordingService recorder;
-    private SHAFT.GUI.Playwright driver;
+    private volatile SHAFT.GUI.Playwright testDriverOverride;
 
     /**
      * Creates the default Playwright MCP service.
@@ -45,7 +45,7 @@ public class PlaywrightService {
 
     /** Package-private test seam: tests inject a mocked driver because initialize() launches a real browser. */
     void setDriverForTesting(SHAFT.GUI.Playwright driver) {
-        this.driver = driver;
+        this.testDriverOverride = driver;
     }
 
     /**
@@ -89,7 +89,9 @@ public class PlaywrightService {
             SHAFT.Properties.playwright.set().browserName(browser.trim());
         }
         quit();
-        driver = new SHAFT.GUI.Playwright();
+        McpSessionContext session = McpSessionRegistry.currentSession();
+        session.setExecutionMode(headless ? ExecutionMode.HEADLESS : ExecutionMode.HEADED);
+        session.setPlaywrightDriver(new SHAFT.GUI.Playwright());
         EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         logger.info("Playwright driver initialized (browser length: {}, headless: {})",
                 browser == null ? 0 : browser.length(), headless);
@@ -99,9 +101,18 @@ public class PlaywrightService {
      * Quits the active SHAFT Playwright session.
      */
     public void quit() {
-        if (driver != null) {
-            driver.quit();
-            driver = null;
+        SHAFT.GUI.Playwright override = this.testDriverOverride;
+        this.testDriverOverride = null;
+        if (override != null) {
+            override.quit();
+        }
+        McpSessionContext session = McpSessionRegistry.currentSession();
+        SHAFT.GUI.Playwright current = session.playwrightDriver();
+        if (current != null) {
+            if (current != override) {
+                current.quit();
+            }
+            session.setPlaywrightDriver(null);
         }
         EngineService.setActiveEngine(ActiveEngine.NONE);
     }
@@ -586,6 +597,81 @@ public class PlaywrightService {
         return locator(locatorStrategy, locatorValue).isChecked();
     }
 
+    void select(locatorStrategy locatorStrategy, String locatorValue, String valueOrVisibleText) {
+        getDriver().element().select(getLocator(locatorStrategy, locatorValue), valueOrVisibleText);
+    }
+
+    String readText(locatorStrategy locatorStrategy, String locatorValue) {
+        return locator(locatorStrategy, locatorValue).innerText();
+    }
+
+    String readAttribute(locatorStrategy locatorStrategy, String locatorValue, String name) {
+        return locator(locatorStrategy, locatorValue).getAttribute(name);
+    }
+
+    String readCssValue(locatorStrategy locatorStrategy, String locatorValue, String propertyName) {
+        Object result = locator(locatorStrategy, locatorValue)
+                .evaluate("(el, prop) => getComputedStyle(el).getPropertyValue(prop)", propertyName);
+        return result == null ? "" : String.valueOf(result);
+    }
+
+    String readDomProperty(locatorStrategy locatorStrategy, String locatorValue, String propertyName) {
+        Object result = locator(locatorStrategy, locatorValue)
+                .evaluate("(el, prop) => el[prop]", propertyName);
+        return result == null ? "" : String.valueOf(result);
+    }
+
+    void scrollIntoView(locatorStrategy locatorStrategy, String locatorValue) {
+        getDriver().element().scrollToElement(getLocator(locatorStrategy, locatorValue));
+    }
+
+    void rightClick(locatorStrategy locatorStrategy, String locatorValue) {
+        locator(locatorStrategy, locatorValue).click(
+                new com.microsoft.playwright.Locator.ClickOptions()
+                        .setButton(com.microsoft.playwright.options.MouseButton.RIGHT));
+    }
+
+    void pressKeys(locatorStrategy locatorStrategy, String locatorValue, String keys) {
+        if (locatorStrategy != null && locatorValue != null && !locatorValue.isBlank()) {
+            locator(locatorStrategy, locatorValue).press(keys);
+        } else {
+            getDriver().getDriver().keyboard().press(keys);
+        }
+    }
+
+    void switchFrame(String action, locatorStrategy locatorStrategy, String locatorValue) {
+        String normalized = action == null ? "default" : action.trim().toLowerCase(java.util.Locale.ROOT);
+        switch (normalized) {
+            case "iframe", "enter", "child" ->
+                    getDriver().element().switchToIframe(getLocator(locatorStrategy, locatorValue));
+            case "parent" -> getDriver().element().switchToParentFrame();
+            default -> getDriver().element().switchToDefaultContent();
+        }
+    }
+
+    List<Map<String, String>> tableRows(locatorStrategy locatorStrategy, String locatorValue) {
+        return getDriver().element().getTableRowsData(getLocator(locatorStrategy, locatorValue));
+    }
+
+    byte[] elementScreenshot(locatorStrategy locatorStrategy, String locatorValue) {
+        return locator(locatorStrategy, locatorValue).screenshot();
+    }
+
+    boolean waitUntil(locatorStrategy locatorStrategy, String locatorValue, String condition, int timeoutSeconds) {
+        com.microsoft.playwright.Locator.WaitForOptions options =
+                new com.microsoft.playwright.Locator.WaitForOptions()
+                        .setTimeout(Math.max(1, timeoutSeconds) * 1000.0);
+        String cond = condition == null ? "visible" : condition.trim().toLowerCase(java.util.Locale.ROOT);
+        options.setState(switch (cond) {
+            case "hidden", "invisible" -> com.microsoft.playwright.options.WaitForSelectorState.HIDDEN;
+            case "attached", "present" -> com.microsoft.playwright.options.WaitForSelectorState.ATTACHED;
+            case "detached" -> com.microsoft.playwright.options.WaitForSelectorState.DETACHED;
+            default -> com.microsoft.playwright.options.WaitForSelectorState.VISIBLE;
+        });
+        locator(locatorStrategy, locatorValue).waitFor(options);
+        return true;
+    }
+
     /**
      * Drags an element by an offset using SHAFT Playwright. Package-private engine-dispatch seam used
      * by {@link ElementService#dragAndDrop} when {@code offsetX}/{@code offsetY} are supplied instead
@@ -608,10 +694,14 @@ public class PlaywrightService {
     }
 
     private SHAFT.GUI.Playwright getDriver() {
-        if (driver == null) {
-            throw new IllegalStateException("No active Playwright browser session");
+        SHAFT.GUI.Playwright current = McpSessionRegistry.currentSession().playwrightDriver();
+        if (current != null) {
+            return current;
         }
-        return driver;
+        if (testDriverOverride != null) {
+            return testDriverOverride;
+        }
+        throw new IllegalStateException("No active Playwright browser session");
     }
 
     private void executeRecorded(McpMobileRecordedAction action) {

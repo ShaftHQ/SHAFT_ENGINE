@@ -93,7 +93,11 @@ public class ShaftMcpApplication {
             AutobotService autobotService,
             PlannerService plannerService,
             InfrastructureMcpService infrastructureMcpService,
-            DesignService designService) {
+            DesignService designService,
+            ApiMcpService apiMcpService,
+            DatabaseMcpService databaseMcpService,
+            DesktopMcpService desktopMcpService,
+            TerminalFileMcpService terminalFileMcpService) {
         return McpToolsets.exposeCallbacks(selectedToolsets(), McpToolsets.groupServices(List.of(
                 engineService,
                 browserService,
@@ -110,7 +114,11 @@ public class ShaftMcpApplication {
                 autobotService,
                 plannerService,
                 infrastructureMcpService,
-                designService)));
+                designService,
+                apiMcpService,
+                databaseMcpService,
+                desktopMcpService,
+                terminalFileMcpService)));
 	}
 
     private String selectedToolsets() {

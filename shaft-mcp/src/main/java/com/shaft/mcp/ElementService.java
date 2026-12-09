@@ -97,7 +97,7 @@ public class ElementService {
                     playwrightService.dispatchClick(locatorStrategy, locatorValue, resolvedMode));
             case MOBILE_NATIVE, MOBILE_WEB -> fromDispatchResult(engine,
                     mobileService.dispatchClick(locatorStrategy, locatorValue, resolvedMode));
-            case WEB, NONE -> {
+            case WEB, NONE, DESKTOP -> {
                 webClick(locatorStrategy, locatorValue, resolvedMode);
                 yield new ElementActionResult(engine.name(), false, null, List.of());
             }
@@ -186,7 +186,7 @@ public class ElementService {
                     : playwrightService.type(locatorStrategy, locatorValue, text));
             case MOBILE_NATIVE, MOBILE_WEB -> fromDispatchResult(engine,
                     mobileService.dispatchType(locatorStrategy, locatorValue, text, resolvedAppend));
-            case WEB, NONE -> {
+            case WEB, NONE, DESKTOP -> {
                 webType(locatorStrategy, locatorValue, text, resolvedAppend);
                 yield new ElementActionResult(engine.name(), false, null, List.of());
             }
@@ -263,7 +263,7 @@ public class ElementService {
         return switch (engine) {
             case PLAYWRIGHT -> fromDispatchResult(engine, playwrightService.clear(locatorStrategy, locatorValue));
             case MOBILE_NATIVE, MOBILE_WEB -> fromDispatchResult(engine, mobileService.clear(locatorStrategy, locatorValue));
-            case WEB, NONE -> {
+            case WEB, NONE, DESKTOP -> {
                 withLocator(locatorStrategy, locatorValue, "clear", locator -> getDriver().element().clear(locator));
                 yield new ElementActionResult(engine.name(), false, null, List.of());
             }
@@ -591,14 +591,315 @@ public class ElementService {
     public ElementQueryResult isSelected(locatorStrategy locatorStrategy, String locatorValue) {
         ActiveEngine engine = EngineService.activeEngine();
         try {
+            McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
             boolean selected = engine == ActiveEngine.PLAYWRIGHT
-                    ? playwrightService.isSelected(locatorStrategy, locatorValue)
-                    : getDriver().element().get().isSelected(getLocator(locatorStrategy, locatorValue));
+                    ? playwrightService.isSelected(resolved.strategy(), resolved.value())
+                    : getDriver().element().get().isSelected(resolved.by());
             logger.info("Element selected state retrieved: {}", selected);
             return new ElementQueryResult(engine.name(), selected);
         } catch (Exception exception) {
             logger.error("Failed to check selected state (locator redacted)", exception);
             throw exception;
+        }
+    }
+
+    @Tool(name = "element_select", description = "selects a dropdown option by visible text or value on the active engine")
+    public ElementActionResult select(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue,
+            String valueOrVisibleText) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        if (engine == ActiveEngine.PLAYWRIGHT) {
+            playwrightService.select(resolved.strategy(), resolved.value(), valueOrVisibleText);
+        } else {
+            getDriver().element().select(resolved.by(), valueOrVisibleText);
+        }
+        return new ElementActionResult(engine.name(), false, null, List.of());
+    }
+
+    @Tool(name = "element_get_text", description = "reads visible text from an element and returns it with secret masking on logs")
+    public java.util.Map<String, Object> readElementText(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        String text = engine == ActiveEngine.PLAYWRIGHT
+                ? playwrightService.readText(resolved.strategy(), resolved.value())
+                : getDriver().element().get().text(resolved.by());
+        return java.util.Map.of("activeEngine", engine.name(), "text", text == null ? "" : text);
+    }
+
+    @Tool(name = "element_get_attribute", description = "reads a DOM or native attribute value from the located element")
+    public java.util.Map<String, Object> readElementAttribute(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue,
+            String attributeName) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        String value = engine == ActiveEngine.PLAYWRIGHT
+                ? playwrightService.readAttribute(resolved.strategy(), resolved.value(), attributeName)
+                : getDriver().element().get().domAttribute(resolved.by(), attributeName);
+        return java.util.Map.of("activeEngine", engine.name(), "attribute", attributeName, "value", value == null ? "" : value);
+    }
+
+    @Tool(name = "element_get_css_value", description = "reads a computed CSS style property from the located element")
+    public java.util.Map<String, Object> readElementCssValue(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue,
+            String cssPropertyName) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        String value = engine == ActiveEngine.PLAYWRIGHT
+                ? playwrightService.readCssValue(resolved.strategy(), resolved.value(), cssPropertyName)
+                : getDriver().element().get().cssValue(resolved.by(), cssPropertyName);
+        return java.util.Map.of("activeEngine", engine.name(), "property", cssPropertyName, "value", value == null ? "" : value);
+    }
+
+    @Tool(name = "element_get_dom_property", description = "reads a live DOM JavaScript property value from the located element")
+    public java.util.Map<String, Object> readElementDomProperty(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue,
+            String domPropertyName) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        String value = engine == ActiveEngine.PLAYWRIGHT
+                ? playwrightService.readDomProperty(resolved.strategy(), resolved.value(), domPropertyName)
+                : getDriver().element().get().domProperty(resolved.by(), domPropertyName);
+        return java.util.Map.of("activeEngine", engine.name(), "property", domPropertyName, "value", value == null ? "" : value);
+    }
+
+    @Tool(name = "element_scroll_into_view", description = "scrolls the located element into the visible viewport")
+    public ElementActionResult scrollIntoView(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        if (engine == ActiveEngine.PLAYWRIGHT) {
+            playwrightService.scrollIntoView(resolved.strategy(), resolved.value());
+        } else {
+            getDriver().element().scrollToElement(resolved.by());
+        }
+        return new ElementActionResult(engine.name(), false, null, List.of());
+    }
+
+    @Tool(name = "element_right_click", description = "performs a context right-click on the located element")
+    public ElementActionResult rightClick(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        if (engine == ActiveEngine.PLAYWRIGHT) {
+            playwrightService.rightClick(resolved.strategy(), resolved.value());
+        } else {
+            WebDriver raw = getDriver().getDriver();
+            WebElement target = raw.findElement(resolved.by());
+            new org.openqa.selenium.interactions.Actions(raw).contextClick(target).perform();
+        }
+        return new ElementActionResult(engine.name(), false, null, List.of());
+    }
+
+    @Tool(name = "element_press_keys", description = "sends keyboard keys (for example ENTER, TAB, ESCAPE, or shortcuts) to an element or active focus")
+    public ElementActionResult pressKeys(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            @ToolParam(required = false) String locatorValue,
+            String keys) {
+        ActiveEngine engine = EngineService.activeEngine();
+        if (engine == ActiveEngine.PLAYWRIGHT) {
+            if (locatorStrategy != null || (locatorValue != null && !locatorValue.isBlank())) {
+                McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+                playwrightService.pressKeys(resolved.strategy(), resolved.value(), keys);
+            } else {
+                playwrightService.pressKeys(null, null, keys);
+            }
+            return new ElementActionResult(engine.name(), false, null, List.of());
+        }
+        CharSequence seleniumKeys = resolveSeleniumKey(keys);
+        if (locatorStrategy != null || (locatorValue != null && !locatorValue.isBlank())) {
+            McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+            getDriver().getDriver().findElement(resolved.by()).sendKeys(seleniumKeys);
+        } else {
+            new org.openqa.selenium.interactions.Actions(getDriver().getDriver()).sendKeys(seleniumKeys).perform();
+        }
+        return new ElementActionResult(engine.name(), false, null, List.of());
+    }
+
+    @Tool(name = "element_switch_frame", description = "switches frame context: action is iframe (default), parent, or default")
+    public java.util.Map<String, Object> switchFrame(
+            @ToolParam(required = false, description = "iframe, parent, or default (top-level)") String action,
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            @ToolParam(required = false) String locatorValue) {
+        ActiveEngine engine = EngineService.activeEngine();
+        String mode = action == null || action.isBlank() ? "default" : action.trim().toLowerCase(java.util.Locale.ROOT);
+        if (engine == ActiveEngine.PLAYWRIGHT) {
+            McpElementRefResolver.ResolvedLocator resolved = "iframe".equals(mode)
+                    ? McpElementRefResolver.resolve(locatorStrategy, locatorValue)
+                    : null;
+            playwrightService.switchFrame(mode,
+                    resolved == null ? null : resolved.strategy(),
+                    resolved == null ? null : resolved.value());
+            return java.util.Map.of("activeEngine", engine.name(), "action", mode);
+        }
+        switch (mode) {
+            case "iframe", "enter", "child" -> {
+                McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+                getDriver().element().switchToIframe(resolved.by());
+            }
+            case "parent" -> getDriver().element().switchToParentFrame();
+            default -> getDriver().element().switchToDefaultContent();
+        }
+        return java.util.Map.of(
+                "activeEngine", engine.name(),
+                "action", mode,
+                "currentFrame", safeCurrentFrame());
+    }
+
+    @Tool(name = "element_get_table_rows", description = "reads an HTML table into a bounded list of header-keyed row maps")
+    public java.util.Map<String, Object> getTableRows(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue,
+            @ToolParam(required = false, description = "maximum rows to return (default 50)") Integer limit) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        List<java.util.Map<String, String>> rows = engine == ActiveEngine.PLAYWRIGHT
+                ? playwrightService.tableRows(resolved.strategy(), resolved.value())
+                : getDriver().element().getTableRowsData(resolved.by());
+        int cap = Math.max(1, Math.min(limit == null ? 50 : limit, 200));
+        List<java.util.Map<String, String>> bounded = rows.size() > cap ? rows.subList(0, cap) : rows;
+        return java.util.Map.of("activeEngine", engine.name(), "totalRows", rows.size(), "rows", bounded);
+    }
+
+    @Tool(name = "element_capture_screenshot", description = "captures a PNG screenshot of the located element and optionally saves it inside the workspace")
+    public java.util.Map<String, Object> captureElementScreenshot(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue,
+            @ToolParam(required = false, description = "optional workspace-relative PNG output path") String outputPath) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        byte[] png = engine == ActiveEngine.PLAYWRIGHT
+                ? playwrightService.elementScreenshot(resolved.strategy(), resolved.value())
+                : getDriver().getDriver().findElement(resolved.by()).getScreenshotAs(org.openqa.selenium.OutputType.BYTES);
+        String savedPath = "";
+        if (outputPath != null && !outputPath.isBlank()) {
+            java.nio.file.Path dest = McpWorkspacePolicy.current().output(outputPath, "element screenshot path");
+            try {
+                if (dest.getParent() != null) {
+                    java.nio.file.Files.createDirectories(dest.getParent());
+                }
+                java.nio.file.Files.write(dest, png);
+                savedPath = dest.toString();
+            } catch (java.io.IOException e) {
+                throw new IllegalArgumentException("Failed to write element screenshot to workspace path.", e);
+            }
+        }
+        return java.util.Map.of(
+                "activeEngine", engine.name(),
+                "bytes", png.length,
+                "savedPath", savedPath,
+                "base64Png", java.util.Base64.getEncoder().encodeToString(png));
+    }
+
+    @Tool(name = "element_visual_assert", description = "compares a live element PNG against a workspace reference image using byte and pixel similarity metrics")
+    public java.util.Map<String, Object> visualAssertElement(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue,
+            String referenceImagePath,
+            @ToolParam(required = false, description = "minimum pixel similarity ratio 0.0..1.0 (default 0.98)") Double minSimilarity) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        byte[] actualPng = engine == ActiveEngine.PLAYWRIGHT
+                ? playwrightService.elementScreenshot(resolved.strategy(), resolved.value())
+                : getDriver().getDriver().findElement(resolved.by()).getScreenshotAs(org.openqa.selenium.OutputType.BYTES);
+        java.nio.file.Path refPath = McpWorkspacePolicy.current().existing(referenceImagePath, "reference screenshot path");
+        try {
+            byte[] expectedPng = java.nio.file.Files.readAllBytes(refPath);
+            double threshold = minSimilarity == null ? 0.98 : Math.max(0.0, Math.min(1.0, minSimilarity));
+            double similarity = computeImageSimilarity(expectedPng, actualPng);
+            return java.util.Map.of(
+                    "activeEngine", engine.name(),
+                    "passed", similarity >= threshold,
+                    "similarity", similarity,
+                    "threshold", threshold,
+                    "referencePath", refPath.toString());
+        } catch (java.io.IOException e) {
+            throw new IllegalArgumentException("Could not read reference image from workspace.", e);
+        }
+    }
+
+    @Tool(name = "element_wait_until", description = "waits until an element reaches visible, hidden, enabled, or present state within timeoutSeconds")
+    public java.util.Map<String, Object> waitUntil(
+            @ToolParam(required = false) locatorStrategy locatorStrategy,
+            String locatorValue,
+            @ToolParam(required = false, description = "visible (default), hidden, enabled, or present") String condition,
+            @ToolParam(required = false, description = "timeout in seconds (default 15)") Integer timeoutSeconds) {
+        ActiveEngine engine = EngineService.activeEngine();
+        McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+        int timeout = Math.max(1, Math.min(timeoutSeconds == null ? 15 : timeoutSeconds, 120));
+        String mode = condition == null || condition.isBlank() ? "visible" : condition.trim().toLowerCase(java.util.Locale.ROOT);
+        if (engine == ActiveEngine.PLAYWRIGHT) {
+            boolean met = playwrightService.waitUntil(resolved.strategy(), resolved.value(), mode, timeout);
+            return java.util.Map.of("activeEngine", engine.name(), "condition", mode, "satisfied", met);
+        }
+        org.openqa.selenium.support.ui.WebDriverWait wait =
+                new org.openqa.selenium.support.ui.WebDriverWait(getDriver().getDriver(), java.time.Duration.ofSeconds(timeout));
+        switch (mode) {
+            case "hidden", "invisible" -> wait.until(org.openqa.selenium.support.ui.ExpectedConditions.invisibilityOfElementLocated(resolved.by()));
+            case "enabled", "clickable" -> wait.until(org.openqa.selenium.support.ui.ExpectedConditions.elementToBeClickable(resolved.by()));
+            case "present", "attached" -> wait.until(org.openqa.selenium.support.ui.ExpectedConditions.presenceOfElementLocated(resolved.by()));
+            default -> wait.until(org.openqa.selenium.support.ui.ExpectedConditions.visibilityOfElementLocated(resolved.by()));
+        }
+        return java.util.Map.of("activeEngine", engine.name(), "condition", mode, "satisfied", true);
+    }
+
+    private String safeCurrentFrame() {
+        try {
+            String frame = getDriver().element().getCurrentFrame();
+            return frame == null ? "" : frame;
+        } catch (RuntimeException ignored) {
+            return "";
+        }
+    }
+
+    private static CharSequence resolveSeleniumKey(String keys) {
+        if (keys == null || keys.isBlank()) {
+            return "";
+        }
+        String trimmed = keys.trim().toUpperCase(java.util.Locale.ROOT);
+        try {
+            return org.openqa.selenium.Keys.valueOf(trimmed);
+        } catch (IllegalArgumentException ignored) {
+            return keys;
+        }
+    }
+
+    private static double computeImageSimilarity(byte[] expectedPng, byte[] actualPng) {
+        if (java.util.Arrays.equals(expectedPng, actualPng)) {
+            return 1.0;
+        }
+        try {
+            java.awt.image.BufferedImage expected = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(expectedPng));
+            java.awt.image.BufferedImage actual = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(actualPng));
+            if (expected == null || actual == null) {
+                return 0.0;
+            }
+            if (expected.getWidth() != actual.getWidth() || expected.getHeight() != actual.getHeight()) {
+                return 0.0;
+            }
+            long total = (long) expected.getWidth() * expected.getHeight();
+            if (total == 0) {
+                return 1.0;
+            }
+            long matching = 0;
+            for (int y = 0; y < expected.getHeight(); y++) {
+                for (int x = 0; x < expected.getWidth(); x++) {
+                    if (expected.getRGB(x, y) == actual.getRGB(x, y)) {
+                        matching++;
+                    }
+                }
+            }
+            return (double) matching / (double) total;
+        } catch (java.io.IOException e) {
+            return 0.0;
         }
     }
 
@@ -608,9 +909,10 @@ public class ElementService {
             String operation,
             LocatorOperation locatorOperation) {
         try {
-            locatorOperation.execute(getLocator(locatorStrategy, locatorValue));
+            McpElementRefResolver.ResolvedLocator resolved = McpElementRefResolver.resolve(locatorStrategy, locatorValue);
+            locatorOperation.execute(resolved.by());
             logger.info("Element operation completed (operation: {}, strategy: {}, locator length: {})",
-                    operation, locatorStrategy, safeLength(locatorValue));
+                    operation, resolved.strategy(), safeLength(resolved.value()));
         } catch (Exception exception) {
             logger.error("Element operation failed (operation: {}, locator redacted)", operation, exception);
             throw exception;

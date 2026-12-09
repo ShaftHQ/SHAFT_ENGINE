@@ -159,7 +159,7 @@ public class CaptureService {
                     playwrightService.recordStart(outputPath, sessionGoal, false), null);
             case MOBILE_NATIVE, MOBILE_WEB -> new McpCaptureUnionStatus(engine, null, null,
                     mobileService.recordStart(outputPath, sessionGoal, false));
-            case WEB, NONE -> {
+            case WEB, NONE, DESKTOP -> {
                 CaptureCodegenStartRequest request = codegenOptions != null ? codegenOptions : new CaptureCodegenStartRequest();
                 if (codegenOptions == null) {
                     request.targetUrl = targetUrl;
@@ -348,7 +348,7 @@ public class CaptureService {
             case PLAYWRIGHT -> new McpCaptureUnionStatus(engine, null, playwrightService.recordStatus(), null);
             case MOBILE_NATIVE, MOBILE_WEB ->
                     new McpCaptureUnionStatus(engine, null, null, mobileService.recordStatus());
-            case WEB, NONE -> new McpCaptureUnionStatus(ActiveEngine.WEB, webStatus(), null, null);
+            case WEB, NONE, DESKTOP -> new McpCaptureUnionStatus(ActiveEngine.WEB, webStatus(), null, null);
         };
     }
 
@@ -459,7 +459,7 @@ public class CaptureService {
             case PLAYWRIGHT -> new McpCaptureUnionStatus(engine, null, playwrightService.recordStop(discard), null);
             case MOBILE_NATIVE, MOBILE_WEB ->
                     new McpCaptureUnionStatus(engine, null, null, mobileService.recordStop(discard));
-            case WEB, NONE -> new McpCaptureUnionStatus(ActiveEngine.WEB, manager.stop(discard), null, null);
+            case WEB, NONE, DESKTOP -> new McpCaptureUnionStatus(ActiveEngine.WEB, manager.stop(discard), null, null);
         };
     }
 
@@ -483,7 +483,7 @@ public class CaptureService {
         return switch (engine) {
             case PLAYWRIGHT -> playwrightService.stepDelete(stepId);
             case MOBILE_NATIVE, MOBILE_WEB -> mobileService.stepDelete(stepId);
-            case WEB, NONE -> throw noStepEditorFor(engine, "capture_step_delete");
+            case WEB, NONE, DESKTOP -> throw noStepEditorFor(engine, "capture_step_delete");
         };
     }
 
@@ -506,7 +506,7 @@ public class CaptureService {
         return switch (engine) {
             case PLAYWRIGHT -> playwrightService.stepReorder(stepId, direction);
             case MOBILE_NATIVE, MOBILE_WEB -> mobileService.stepReorder(stepId, direction);
-            case WEB, NONE -> throw noStepEditorFor(engine, "capture_step_reorder");
+            case WEB, NONE, DESKTOP -> throw noStepEditorFor(engine, "capture_step_reorder");
         };
     }
 
@@ -1431,7 +1431,7 @@ public class CaptureService {
             requested = switch (EngineService.activeEngine()) {
                 case PLAYWRIGHT -> CodegenTarget.PLAYWRIGHT;
                 case MOBILE_NATIVE, MOBILE_WEB -> CodegenTarget.MOBILE;
-                case WEB, NONE -> CodegenTarget.WEB;
+                case WEB, NONE, DESKTOP -> CodegenTarget.WEB;
             };
         }
         return requested == CodegenTarget.PLAYWRIGHT && looksLikeStepRecording(sessionPath)

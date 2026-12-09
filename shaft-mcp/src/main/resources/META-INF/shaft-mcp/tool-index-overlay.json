@@ -1,6 +1,30 @@
 {
   "schemaVersion": "1.0",
   "tools": {
+    "api_assert_schema": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "api_compare_json": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "api_graphql": {
+      "mutation": true,
+      "sensitive": true
+    },
+    "api_grpc_unary": {
+      "mutation": true,
+      "sensitive": true
+    },
+    "api_request": {
+      "mutation": true,
+      "sensitive": true
+    },
+    "api_sse_sample": {
+      "mutation": false,
+      "sensitive": true
+    },
     "autobot_local_agent_clients": {
       "mutation": false,
       "sensitive": false,
@@ -17,6 +41,10 @@
       "mutation": false,
       "sensitive": true
     },
+    "autobot_provider_models": {
+      "mutation": false,
+      "sensitive": false
+    },
     "autobot_provider_status": {
       "mutation": false,
       "sensitive": false,
@@ -28,10 +56,6 @@
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
     },
-    "autobot_provider_models": {
-      "mutation": false,
-      "sensitive": false
-    },
     "browser_accessibility_audit": {
       "mutation": false,
       "sensitive": true
@@ -40,7 +64,19 @@
       "mutation": false,
       "sensitive": true
     },
+    "browser_console_logs": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "browser_cookies": {
+      "mutation": true,
+      "sensitive": true
+    },
     "browser_delete_cookies": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "browser_emulate": {
       "mutation": true,
       "sensitive": false
     },
@@ -63,6 +99,14 @@
         "request": {},
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
+    },
+    "browser_handle_alert": {
+      "mutation": true,
+      "sensitive": true
+    },
+    "browser_lighthouse_audit": {
+      "mutation": true,
+      "sensitive": false
     },
     "browser_navigate": {
       "cliCommand": "browser navigate",
@@ -120,6 +164,10 @@
     "browser_storage_state_save": {
       "mutation": true,
       "sensitive": true
+    },
+    "browser_tabs": {
+      "mutation": true,
+      "sensitive": false
     },
     "browser_take_screenshot": {
       "cliCommand": "browser screenshot",
@@ -277,16 +325,29 @@
       "mutation": false,
       "sensitive": false
     },
-    "design_ingest": {
+    "db_assert_query": {
       "mutation": false,
-      "sensitive": true,
-      "cliCommand": "design ingest",
-      "intentKeywords": [
-        "ingest user story",
-        "paste acceptance criteria",
-        "design ingest",
-        "turn this story into a pack"
-      ]
+      "sensitive": true
+    },
+    "db_connect": {
+      "mutation": true,
+      "sensitive": true
+    },
+    "db_disconnect": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "db_execute": {
+      "mutation": true,
+      "sensitive": true
+    },
+    "db_inspect_schema": {
+      "mutation": false,
+      "sensitive": false
+    },
+    "db_query": {
+      "mutation": false,
+      "sensitive": true
     },
     "design_analyze": {
       "mutation": false,
@@ -297,39 +358,6 @@
         "gap register",
         "design analyze",
         "requirements analysis"
-      ]
-    },
-    "design_gherkin_draft": {
-      "mutation": false,
-      "sensitive": true,
-      "cliCommand": "design gherkin",
-      "intentKeywords": [
-        "draft gherkin",
-        "generate gherkin",
-        "design gherkin",
-        "feature scenario"
-      ]
-    },
-    "design_examples": {
-      "mutation": false,
-      "sensitive": true,
-      "cliCommand": "design examples",
-      "intentKeywords": [
-        "scenario outline",
-        "examples table",
-        "design examples",
-        "boundary partitions"
-      ]
-    },
-    "design_lexicon": {
-      "mutation": true,
-      "sensitive": true,
-      "cliCommand": "design lexicon",
-      "intentKeywords": [
-        "ubiquitous language",
-        "reuse login phrase",
-        "design lexicon",
-        "step catalog"
       ]
     },
     "design_coverage": {
@@ -343,15 +371,15 @@
         "requirement traceability"
       ]
     },
-    "design_lint": {
+    "design_examples": {
       "mutation": false,
       "sensitive": true,
-      "cliCommand": "design lint",
+      "cliCommand": "design examples",
       "intentKeywords": [
-        "lint gherkin",
-        "xpath smell",
-        "design lint",
-        "declarative gherkin"
+        "scenario outline",
+        "examples table",
+        "design examples",
+        "boundary partitions"
       ]
     },
     "design_gap_map": {
@@ -365,6 +393,56 @@
         "design gap map"
       ]
     },
+    "design_gherkin_draft": {
+      "mutation": false,
+      "sensitive": true,
+      "cliCommand": "design gherkin",
+      "intentKeywords": [
+        "draft gherkin",
+        "generate gherkin",
+        "design gherkin",
+        "feature scenario"
+      ]
+    },
+    "design_handoff": {
+      "cliCommand": "design handoff",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    "design_ingest": {
+      "mutation": false,
+      "sensitive": true,
+      "cliCommand": "design ingest",
+      "intentKeywords": [
+        "ingest user story",
+        "paste acceptance criteria",
+        "design ingest",
+        "turn this story into a pack"
+      ]
+    },
+    "design_lexicon": {
+      "mutation": true,
+      "sensitive": true,
+      "cliCommand": "design lexicon",
+      "intentKeywords": [
+        "ubiquitous language",
+        "reuse login phrase",
+        "design lexicon",
+        "step catalog"
+      ]
+    },
+    "design_lint": {
+      "mutation": false,
+      "sensitive": true,
+      "cliCommand": "design lint",
+      "intentKeywords": [
+        "lint gherkin",
+        "xpath smell",
+        "design lint",
+        "declarative gherkin"
+      ]
+    },
     "design_readiness": {
       "mutation": false,
       "sensitive": true,
@@ -375,6 +453,42 @@
         "example mapping gate",
         "handoff allowed"
       ]
+    },
+    "desktop_click": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "desktop_hotkey": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "desktop_inspect_tree": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "desktop_ocr_read": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "desktop_screenshot": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "desktop_session_start": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "desktop_type": {
+      "mutation": true,
+      "sensitive": true
+    },
+    "desktop_visual_click": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "desktop_windows": {
+      "mutation": false,
+      "sensitive": false
     },
     "doctor_analyze_failed_allure": {
       "example": {
@@ -414,6 +528,21 @@
       "cliCommand": "doctor analyze",
       "mutation": false,
       "sensitive": false
+    },
+    "doctor_cause_label": {
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false,
+      "cliCommand": "doctor cause-label",
+      "intentKeywords": [
+        "confirm defect label",
+        "confirmed cause",
+        "defect label",
+        "cause label",
+        "PRODUCT TEST ENVIRONMENT LOCATOR TIMING",
+        "doctor cause-label",
+        "label memory"
+      ]
     },
     "doctor_managed_local_ai_status": {
       "cliCommand": "doctor local-ai-status",
@@ -477,6 +606,18 @@
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
     },
+    "driver_session_manage": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "driver_switch_display_mode": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "element_capture_screenshot": {
+      "mutation": false,
+      "sensitive": true
+    },
     "element_clear": {
       "mutation": true,
       "sensitive": false,
@@ -495,9 +636,39 @@
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
     },
+    "element_count": {
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
     "element_drag_and_drop": {
       "mutation": true,
       "sensitive": false
+    },
+    "element_get_attribute": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "element_get_css_value": {
+      "mutation": false,
+      "sensitive": false
+    },
+    "element_get_dom_property": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "element_get_table_rows": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "element_get_text": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "element_highlight": {
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
     },
     "element_hover": {
       "cliCommand": "element hover",
@@ -516,6 +687,26 @@
       "mutation": false,
       "sensitive": false
     },
+    "element_press_keys": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "element_right_click": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "element_scroll_into_view": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "element_select": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "element_switch_frame": {
+      "mutation": true,
+      "sensitive": false
+    },
     "element_type": {
       "cliCommand": "element type",
       "mutation": true,
@@ -531,6 +722,26 @@
       }
     },
     "element_upload_file": {
+      "mutation": true,
+      "sensitive": true
+    },
+    "element_visual_assert": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "element_wait_until": {
+      "mutation": false,
+      "sensitive": false
+    },
+    "file_assert": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "file_read": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "file_write": {
       "mutation": true,
       "sensitive": true
     },
@@ -573,6 +784,26 @@
       "mutation": true,
       "sensitive": false
     },
+    "mobile_biometric_match": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "mobile_emulator_list": {
+      "mutation": false,
+      "sensitive": false
+    },
+    "mobile_emulator_start": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "mobile_emulator_stop": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "mobile_file_push_pull": {
+      "mutation": true,
+      "sensitive": true
+    },
     "mobile_get_accessibility_tree": {
       "mutation": false,
       "sensitive": true
@@ -603,11 +834,35 @@
       "mutation": true,
       "sensitive": false
     },
+    "mobile_install_app": {
+      "mutation": true,
+      "sensitive": false
+    },
     "mobile_keyboard_key": {
       "mutation": true,
       "sensitive": false
     },
+    "mobile_log_stream": {
+      "mutation": false,
+      "sensitive": true
+    },
+    "mobile_open_deep_link": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "mobile_reset_app": {
+      "mutation": true,
+      "sensitive": false
+    },
     "mobile_rotate": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "mobile_set_geolocation": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "mobile_set_permissions": {
       "mutation": true,
       "sensitive": false
     },
@@ -639,8 +894,199 @@
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
     },
+    "mobile_uninstall_app": {
+      "mutation": true,
+      "sensitive": false
+    },
+    "report_clusters": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "report clusters",
+      "intentKeywords": [
+        "unique errors",
+        "error clusters",
+        "signature clusters",
+        "impacted tests",
+        "report clusters",
+        "unique-error clustering",
+        "historical-signature"
+      ]
+    },
+    "report_flake": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "report flake",
+      "intentKeywords": [
+        "flake table",
+        "retry-hidden",
+        "flaky transitions",
+        "dual flake",
+        "report flake",
+        "flaky tests",
+        "transition count"
+      ]
+    },
+    "report_heal": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "report heal",
+      "intentKeywords": [
+        "heal insights",
+        "healing decision",
+        "persist-on-pass",
+        "review gate",
+        "recovered heal",
+        "ambiguous heal",
+        "report heal",
+        "locator patch review"
+      ]
+    },
+    "report_history": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "report history",
+      "intentKeywords": [
+        "cross-run allure history",
+        "allure history",
+        "history.jsonl",
+        "flaky across launches",
+        "report history",
+        "show test history"
+      ]
+    },
     "report_merge_shards": {
       "mutation": true,
+      "sensitive": false
+    },
+    "report_mute": {
+      "mutation": true,
+      "sensitive": false,
+      "cliCommand": "report mute",
+      "intentKeywords": [
+        "mute flake",
+        "quarantine test",
+        "local mute",
+        "unmute test",
+        "recover mute",
+        "report mute",
+        "mute list"
+      ]
+    },
+    "report_open": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "report open",
+      "intentKeywords": [
+        "open allure",
+        "open report",
+        "allure html",
+        "report open",
+        "generate_test_report cta",
+        "reporting canvas",
+        "open allure report"
+      ]
+    },
+    "report_smart_tags": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "report tags",
+      "intentKeywords": [
+        "smart tags",
+        "new failure",
+        "always failing",
+        "regressed",
+        "fixed test",
+        "report tags",
+        "duration anomaly",
+        "test stability tags"
+      ]
+    },
+    "report_summary": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "report summary",
+      "intentKeywords": [
+        "report summary",
+        "engineer summary",
+        "stakeholder summary",
+        "reconciled counts",
+        "execution reporting",
+        "stakeholder reporting",
+        "copy summary"
+      ]
+    },
+    "setup_catalog": {
+      "intentKeywords": [
+        "setup catalog",
+        "setup profiles",
+        "available infrastructure"
+      ],
+      "mutation": false,
+      "sensitive": false
+    },
+    "setup_doctor": {
+      "intentKeywords": [
+        "diagnose setup",
+        "setup doctor",
+        "infrastructure prerequisites"
+      ],
+      "mutation": false,
+      "sensitive": false
+    },
+    "setup_install": {
+      "intentKeywords": [
+        "install approved setup",
+        "apply setup plan"
+      ],
+      "mutation": true,
+      "sensitive": false
+    },
+    "setup_logs": {
+      "intentKeywords": [
+        "setup logs",
+        "infrastructure logs"
+      ],
+      "mutation": false,
+      "sensitive": true
+    },
+    "setup_plan": {
+      "intentKeywords": [
+        "create setup plan",
+        "plan infrastructure install"
+      ],
+      "mutation": false,
+      "sensitive": false
+    },
+    "setup_start": {
+      "intentKeywords": [
+        "start setup service",
+        "start managed infrastructure"
+      ],
+      "mutation": true,
+      "sensitive": false
+    },
+    "setup_status": {
+      "intentKeywords": [
+        "setup status",
+        "infrastructure readiness"
+      ],
+      "mutation": false,
+      "sensitive": false
+    },
+    "setup_stop": {
+      "intentKeywords": [
+        "stop setup service",
+        "stop managed infrastructure"
+      ],
+      "mutation": true,
+      "sensitive": false
+    },
+    "setup_verify": {
+      "intentKeywords": [
+        "verify setup",
+        "verify infrastructure"
+      ],
+      "mutation": false,
       "sensitive": false
     },
     "shaft_coding_partner_diff": {
@@ -760,79 +1206,9 @@
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
     },
-    "setup_catalog": {
-      "intentKeywords": [
-        "setup catalog",
-        "setup profiles",
-        "available infrastructure"
-      ],
-      "mutation": false,
-      "sensitive": false
-    },
-    "setup_doctor": {
-      "intentKeywords": [
-        "diagnose setup",
-        "setup doctor",
-        "infrastructure prerequisites"
-      ],
-      "mutation": false,
-      "sensitive": false
-    },
-    "setup_install": {
-      "intentKeywords": [
-        "install approved setup",
-        "apply setup plan"
-      ],
+    "terminal_exec": {
       "mutation": true,
-      "sensitive": false
-    },
-    "setup_logs": {
-      "intentKeywords": [
-        "setup logs",
-        "infrastructure logs"
-      ],
-      "mutation": false,
       "sensitive": true
-    },
-    "setup_plan": {
-      "intentKeywords": [
-        "create setup plan",
-        "plan infrastructure install"
-      ],
-      "mutation": false,
-      "sensitive": false
-    },
-    "setup_start": {
-      "intentKeywords": [
-        "start setup service",
-        "start managed infrastructure"
-      ],
-      "mutation": true,
-      "sensitive": false
-    },
-    "setup_status": {
-      "intentKeywords": [
-        "setup status",
-        "infrastructure readiness"
-      ],
-      "mutation": false,
-      "sensitive": false
-    },
-    "setup_stop": {
-      "intentKeywords": [
-        "stop setup service",
-        "stop managed infrastructure"
-      ],
-      "mutation": true,
-      "sensitive": false
-    },
-    "setup_verify": {
-      "intentKeywords": [
-        "verify setup",
-        "verify infrastructure"
-      ],
-      "mutation": false,
-      "sensitive": false
     },
     "test_automation_scenarios": {
       "intentKeywords": [
@@ -884,6 +1260,10 @@
       "sensitive": true,
       "slashAlias": "explore"
     },
+    "tools_search": {
+      "mutation": false,
+      "sensitive": false
+    },
     "trace_latest": {
       "mutation": false,
       "sensitive": false,
@@ -921,150 +1301,6 @@
         },
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
-    },
-    "design_handoff": {
-      "cliCommand": "design handoff",
-      "mutation": false,
-      "sensitive": true,
-      "deprecated": false
-    },
-    "report_history": {
-      "mutation": false,
-      "sensitive": false,
-      "cliCommand": "report history",
-      "intentKeywords": [
-        "cross-run allure history",
-        "allure history",
-        "history.jsonl",
-        "flaky across launches",
-        "report history",
-        "show test history"
-      ]
-    },
-    "report_flake": {
-      "mutation": false,
-      "sensitive": false,
-      "cliCommand": "report flake",
-      "intentKeywords": [
-        "flake table",
-        "retry-hidden",
-        "flaky transitions",
-        "dual flake",
-        "report flake",
-        "flaky tests",
-        "transition count"
-      ]
-    },
-    "report_smart_tags": {
-      "mutation": false,
-      "sensitive": false,
-      "cliCommand": "report tags",
-      "intentKeywords": [
-        "smart tags",
-        "new failure",
-        "always failing",
-        "regressed",
-        "fixed test",
-        "report tags",
-        "duration anomaly",
-        "test stability tags"
-      ]
-    },
-    "report_clusters": {
-      "mutation": false,
-      "sensitive": false,
-      "cliCommand": "report clusters",
-      "intentKeywords": [
-        "unique errors",
-        "error clusters",
-        "signature clusters",
-        "impacted tests",
-        "report clusters",
-        "unique-error clustering",
-        "historical-signature"
-      ]
-    },
-    "doctor_cause_label": {
-      "mutation": true,
-      "sensitive": false,
-      "deprecated": false,
-      "cliCommand": "doctor cause-label",
-      "intentKeywords": [
-        "confirm defect label",
-        "confirmed cause",
-        "defect label",
-        "cause label",
-        "PRODUCT TEST ENVIRONMENT LOCATOR TIMING",
-        "doctor cause-label",
-        "label memory"
-      ]
-    },
-    "report_heal": {
-      "mutation": false,
-      "sensitive": false,
-      "cliCommand": "report heal",
-      "intentKeywords": [
-        "heal insights",
-        "healing decision",
-        "persist-on-pass",
-        "review gate",
-        "recovered heal",
-        "ambiguous heal",
-        "report heal",
-        "locator patch review"
-      ]
-    },
-    "report_mute": {
-      "mutation": true,
-      "sensitive": false,
-      "cliCommand": "report mute",
-      "intentKeywords": [
-        "mute flake",
-        "quarantine test",
-        "local mute",
-        "unmute test",
-        "recover mute",
-        "report mute",
-        "mute list"
-      ]
-    },
-    "report_open": {
-      "mutation": false,
-      "sensitive": false,
-      "cliCommand": "report open",
-      "intentKeywords": [
-        "open allure",
-        "open report",
-        "allure html",
-        "report open",
-        "generate_test_report cta",
-        "reporting canvas",
-        "open allure report"
-      ]
-    },
-    "report_summary": {
-      "mutation": false,
-      "sensitive": false,
-      "cliCommand": "report summary",
-      "intentKeywords": [
-        "report summary",
-        "engineer summary",
-        "stakeholder summary",
-        "reconciled counts",
-        "execution reporting",
-        "stakeholder reporting",
-        "copy summary"
-      ]
-    },
-    "element_count": {
-      "mutation": false,
-      "sensitive": false,
-      "deprecated": false
-    },
-    "element_highlight": {
-      "mutation": false,
-      "sensitive": false,
-      "deprecated": false
     }
   }
 }

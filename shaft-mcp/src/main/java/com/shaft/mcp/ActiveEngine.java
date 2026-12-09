@@ -21,5 +21,7 @@ public enum ActiveEngine {
      */
     MOBILE_WEB,
     /** A SHAFT Playwright session, initialized by {@code driver_initialize} with {@code engine=playwright}. */
-    PLAYWRIGHT
+    PLAYWRIGHT,
+    /** A desktop native/Xvfb/SikuliX/OCR session, initialized by {@code driver_initialize} or {@code desktop_session_start}. */
+    DESKTOP
 }

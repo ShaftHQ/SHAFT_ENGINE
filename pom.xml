@@ -99,7 +99,7 @@
         <!-- Dependency Versions -->
         <log4j2.version>2.26.1</log4j2.version>
         <testng.version>7.12.0</testng.version>
-        <appium.version>11.0.0</appium.version>
+        <appium.version>11.1.0</appium.version>
         <browserstack.sdk.version>1.84.0</browserstack.sdk.version>
         <webdrivermanager.version>6.4.0</webdrivermanager.version>
         <aspectj.version>1.9.27</aspectj.version>
@@ -509,6 +509,11 @@
             <dependency>
                 <groupId>io.appium</groupId>
                 <artifactId>java-client</artifactId>
+                <version>${appium.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.appium</groupId>
+                <artifactId>java-client-selenium-bridge</artifactId>
                 <version>${appium.version}</version>
             </dependency>
             <dependency>

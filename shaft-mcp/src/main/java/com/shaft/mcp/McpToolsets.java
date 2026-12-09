@@ -52,10 +52,23 @@ final class McpToolsets {
             new ServiceGroup("autobot", AutobotService.class, List.of("autobot")),
             new ServiceGroup("planner", PlannerService.class, List.of("planner")),
             new ServiceGroup("infrastructure", InfrastructureMcpService.class, List.of("infrastructure", "setup")),
-            new ServiceGroup("design", DesignService.class, List.of("design")));
+            new ServiceGroup("design", DesignService.class, List.of("design")),
+            new ServiceGroup("api", ApiMcpService.class, List.of("api")),
+            new ServiceGroup("db", DatabaseMcpService.class, List.of("db", "database")),
+            new ServiceGroup("desktop", DesktopMcpService.class, List.of("desktop")),
+            new ServiceGroup("cli", TerminalFileMcpService.class, List.of("cli", "terminal", "file")));
+    private static final Map<String, List<String>> PRESETS = Map.of(
+            "web", List.of("engine", "browser", "element"),
+            "mobile", List.of("engine", "mobile", "element"),
+            "api-db", List.of("api", "db"),
+            "desktop", List.of("engine", "desktop"),
+            "cli-file", List.of("cli"),
+            "triage", List.of("doctor", "trace", "healer"),
+            "authoring", List.of("capture", "planner", "coding-partner", "design",
+                    "test-automation", "project", "guide"));
     private static final Map<String, String> ALIASES = aliases();
     private static final Map<String, String> MCP_TOOL_SERVICES = mcpToolServices();
-    private static final String VALID_GROUPS = String.join(", ", new TreeMap<>(ALIASES).keySet());
+    private static final String VALID_GROUPS = validGroupSummary();
 
     private McpToolsets() {
     }
@@ -207,6 +220,11 @@ final class McpToolsets {
             if (entry.isEmpty()) {
                 continue;
             }
+            List<String> presetGroups = PRESETS.get(entry);
+            if (presetGroups != null) {
+                selected.addAll(presetGroups);
+                continue;
+            }
             String key = ALIASES.get(entry);
             if (key == null) {
                 unknown.add(entry);
@@ -222,6 +240,24 @@ final class McpToolsets {
             return serviceKeys();
         }
         return selected;
+    }
+
+    static Map<String, Class<?>> registeredServiceTypes() {
+        Map<String, Class<?>> types = new LinkedHashMap<>();
+        for (ServiceGroup group : GROUPS) {
+            types.put(group.key(), group.type());
+        }
+        return Map.copyOf(types);
+    }
+
+    static Map<String, List<String>> presetDefinitions() {
+        return PRESETS;
+    }
+
+    private static String validGroupSummary() {
+        TreeMap<String, String> all = new TreeMap<>(ALIASES);
+        PRESETS.keySet().forEach(p -> all.put(p, p));
+        return String.join(", ", all.keySet());
     }
 
     private static Set<String> serviceKeys() {

@@ -72,11 +72,8 @@ class ShaftMcpApplicationTests {
 
         Set<String> expected = expectedTools();
         assertEquals(expected, toolNames);
-        assertEquals(122, toolNames.size(), "the tool architecture sweep plus unified setup exposes 122 tools "
-                + "(design doc Decision 2, +1 for issue #4194, +1 design_ingest #5947, "
-                + "+1 design_analyze #5948, +1 design_gherkin_draft #5949, +1 design_examples #5950, "
-                + "+1 design_lexicon #5951, +1 design_coverage #5952, +1 design_lint #5953, +1 design_gap_map #5954, +1 design_readiness #5955, +1 design_handoff #5956, +1 report_history #5967, +1 report_flake #5968, +1 report_clusters #5969, +1 doctor_cause_label #5971, +1 report_heal #5972, +1 report_mute #5974, +1 report_smart_tags #5975, +1 report_open #5976, +1 report_summary #5976, +1 element_count #6421, +1 element_highlight #6640); "
-                + "update the manifest fixture deliberately, never this literal");
+        assertEquals(181, toolNames.size(), "the Wave 2 multi-surface MCP expansion exposes 181 tools; "
+                + "update the manifest fixture deliberately, never silently");
         assertTrue(toolNames.contains("design_ingest"));
         assertTrue(toolNames.contains("design_analyze"));
         assertTrue(toolNames.contains("design_gherkin_draft"));
@@ -583,7 +580,7 @@ class ShaftMcpApplicationTests {
         List<String> allowed = new java.util.ArrayList<>();
         engineEnum.forEach(node -> allowed.add(node.asText()));
 
-        assertEquals(List.of("NONE", "WEB", "MOBILE_NATIVE", "MOBILE_WEB", "PLAYWRIGHT"), allowed,
+        assertEquals(List.of("NONE", "WEB", "MOBILE_NATIVE", "MOBILE_WEB", "PLAYWRIGHT", "DESKTOP"), allowed,
                 "driver_initialize's engine enum wire values: " + schema);
     }
 
@@ -619,7 +616,7 @@ class ShaftMcpApplicationTests {
     @Test
     void exposedToolDescriptionsAreShortAndSchemasOmitTheDialectUrl() throws Exception {
         List<McpToolsets.ToolView> views = exposedViews();
-        assertEquals(122, views.size());
+        assertEquals(181, views.size());
         int closedSchemas = 0;
         ObjectMapper mapper = new ObjectMapper();
         for (McpToolsets.ToolView view : views) {
@@ -637,37 +634,43 @@ class ShaftMcpApplicationTests {
                         view.name() + " additionalProperties changed: " + additionalProperties);
             }
         }
-        assertEquals(121, closedSchemas);
+        assertEquals(180, closedSchemas);
     }
 
     @Test
     void defaultToolsetStaysCompleteAndANamedSubsetShrinksTheToolsList() {
         Map<String, List<ToolCallback>> grouped = groupedServices();
-        assertEquals(121, McpToolsets.filter(null, grouped).size());
-        assertEquals(121, McpToolsets.filter("", grouped).size());
-        assertEquals(121, McpToolsets.filter("all", grouped).size());
+        assertEquals(180, McpToolsets.filter(null, grouped).size());
+        assertEquals(180, McpToolsets.filter("", grouped).size());
+        assertEquals(180, McpToolsets.filter("all", grouped).size());
 
         List<McpToolsets.ToolView> exposed = exposedViews();
         int defaultBytes = McpToolsets.compactToolsListBytes(exposed);
-        assertTrue(defaultBytes <= 68_500, "compact tools/list is " + defaultBytes + " bytes");
-        assertTrue(McpToolsets.PRE_8152_COMPACT_TOOLS_LIST_BYTES - defaultBytes >= 11_000,
-                "before=" + McpToolsets.PRE_8152_COMPACT_TOOLS_LIST_BYTES + " after=" + defaultBytes);
+        assertTrue(defaultBytes <= 115_000, "compact tools/list is " + defaultBytes + " bytes");
+
+        List<ToolCallback> apiDbSubset = McpToolsets.filter("api-db", grouped);
+        assertEquals(12, apiDbSubset.size());
+        List<?> specs = context.getBean("toolSpecs", List.class);
+        Object filteredApiDbSpecs = McpToolsets.exposeToolSpecs("api-db", specs);
+        int apiDbBytes = McpToolsets.compactToolsListBytes(
+                McpToolsets.views(apiDbSubset, filteredApiDbSpecs instanceof List<?> list ? list : List.of()));
+        assertTrue(apiDbBytes <= 12 * 1024, "api-db preset tools/list is " + apiDbBytes + " bytes");
 
         List<ToolCallback> subset = McpToolsets.filter("browser,element,engine", grouped);
-        assertEquals(32, subset.size());
+        assertEquals(54, subset.size());
         Set<String> names = subset.stream()
                 .map(callback -> callback.getToolDefinition().name())
                 .collect(Collectors.toSet());
         assertTrue(names.contains("driver_initialize"));
         assertTrue(names.contains("browser_navigate"));
         assertTrue(names.contains("element_click"));
+        assertTrue(names.contains("tools_search"));
         assertFalse(names.contains("capture_start"));
         assertFalse(names.contains("mobile_swipe"));
-        List<?> specs = context.getBean("toolSpecs", List.class);
         Object filteredSpecs = McpToolsets.exposeToolSpecs("browser,element,engine", specs);
         int subsetBytes = McpToolsets.compactToolsListBytes(
                 McpToolsets.views(subset, filteredSpecs instanceof List<?> list ? list : List.of()));
-        assertTrue(subsetBytes <= 20 * 1024, "browser,element,engine tools/list is " + subsetBytes + " bytes");
+        assertTrue(subsetBytes <= 38 * 1024, "browser,element,engine tools/list is " + subsetBytes + " bytes");
     }
 
     @Test
@@ -729,6 +732,10 @@ class ShaftMcpApplicationTests {
                 context.getBean(AutobotService.class),
                 context.getBean(PlannerService.class),
                 context.getBean(InfrastructureMcpService.class),
-                context.getBean(DesignService.class)));
+                context.getBean(DesignService.class),
+                context.getBean(ApiMcpService.class),
+                context.getBean(DatabaseMcpService.class),
+                context.getBean(DesktopMcpService.class),
+                context.getBean(TerminalFileMcpService.class)));
     }
 }
