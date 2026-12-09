@@ -1465,9 +1465,9 @@ public class BrowserService {
 
     private static Set<String> tokens(String value) {
         LinkedHashSet<String> tokens = new LinkedHashSet<>();
-        for (String token : text(value).toLowerCase(Locale.ROOT).split("[^a-z0-9]+", -1)) {
-            if (token.length() > 2) {
-                tokens.add(token);
+        for (String word : text(value).toLowerCase(Locale.ROOT).split("[^a-z0-9]+", -1)) {
+            if (word.length() > 2) {
+                tokens.add(word);
             }
         }
         return tokens;

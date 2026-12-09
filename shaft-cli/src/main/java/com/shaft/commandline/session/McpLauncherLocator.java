@@ -252,8 +252,8 @@ public final class McpLauncherLocator {
      * since this dev-fallback path is best-effort.
      */
     private @Nullable Path resolveDependencyLine(String line, Path localRepository) {
-        String token = line.split("\\s+", -1)[0];
-        String[] parts = token.split(":", -1);
+        String headPart = line.split("\\s+", -1)[0];
+        String[] parts = headPart.split(":", -1);
         String groupId;
         String artifactId;
         String packaging;

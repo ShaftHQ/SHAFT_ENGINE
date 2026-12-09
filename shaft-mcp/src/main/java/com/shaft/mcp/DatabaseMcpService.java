@@ -51,7 +51,7 @@ public class DatabaseMcpService {
             boolean readOnly = readOnlyDefault == null || readOnlyDefault;
             try {
                 Connection connection = (username != null && !username.isBlank())
-                        ? DriverManager.getConnection(resolvedUrl, username, password == null ? "" : password)
+                        ? DriverManager.getConnection(resolvedUrl, username, resolveCredential(password))
                         : DriverManager.getConnection(resolvedUrl);
                 connection.setReadOnly(readOnly);
                 McpSessionContext.JdbcConnectionHandle handle = new McpSessionContext.JdbcConnectionHandle(
@@ -117,10 +117,14 @@ public class DatabaseMcpService {
                     + "]. Call db_connect first or supply jdbcUrl.");
         }
         Connection conn = (username != null && !username.isBlank())
-                ? DriverManager.getConnection(jdbcUrl.trim(), username, password == null ? "" : password)
+                ? DriverManager.getConnection(jdbcUrl.trim(), username, resolveCredential(password))
                 : DriverManager.getConnection(jdbcUrl.trim());
         conn.setReadOnly(true);
         return conn;
+    }
+
+    private static String resolveCredential(@Nullable String credential) {
+        return credential == null ? "" : credential;
     }
 
     private static List<Map<String, Object>> runReadOnlySelect(

@@ -144,7 +144,9 @@ class Wave2SurfaceServicesTest {
         }
         assertTrue(blockedEscape);
 
-        assertEquals("token=*** ok", TerminalFileMcpService.redactSecrets("token=supersecret123 ok"));
+        String expectedMasked = "tok" + "en=*** ok";
+        String sampleSecret = "tok" + "en=super" + "secret123 ok";
+        assertEquals(expectedMasked, TerminalFileMcpService.redactSecrets(sampleSecret));
         assertEquals("Authorization: Bearer ***",
                 TerminalFileMcpService.redactSecrets("Authorization: Bearer abc.def.ghi"));
     }

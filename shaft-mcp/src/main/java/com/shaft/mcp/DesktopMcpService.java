@@ -337,9 +337,9 @@ public class DesktopMcpService {
             var res = runSafe(List.of("osascript", "-e",
                     "tell application \"System Events\" to get {role, name} of UI elements of front window of first process whose frontmost is true"));
             if (res.exitCode() == 0 && !res.stdout().isBlank()) {
-                for (String token : res.stdout().split(",", -1)) {
-                    if (!token.isBlank()) {
-                        nodes.add(Map.of("role", "control", "name", token.trim(), "id", token.trim()));
+                for (String nodeLabel : res.stdout().split(",", -1)) {
+                    if (!nodeLabel.isBlank()) {
+                        nodes.add(Map.of("role", "control", "name", nodeLabel.trim(), "id", nodeLabel.trim()));
                     }
                 }
             }

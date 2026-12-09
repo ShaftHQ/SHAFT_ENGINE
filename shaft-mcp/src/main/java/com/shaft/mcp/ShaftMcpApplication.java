@@ -81,7 +81,7 @@ public class ShaftMcpApplication {
      * @param healerService healer service
      * @param guideService user-guide service
      * @param shaftProjectService project scaffolding service
-     * @param testAutomationService codegen & test automation service
+     * @param testAutomationService codegen and test automation service
      * @param codingPartnerService coding-partner service
      * @param autobotService autobot service
      * @param plannerService explorer/planner service
