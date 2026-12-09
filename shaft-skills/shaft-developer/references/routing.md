@@ -4,10 +4,7 @@ Choose one row from the user's immediate requested output. Load no adjacent
 skill preemptively. For a multi-stage request, finish and verify one output,
 then return here and choose the next row. If no row fits, the result is no skill. Do not load the nearest skill.
 
-| Request with no row | Result |
-| --- | --- |
-| Desktop window, desktop application, or desktop automation | no skill. Do not load `shaft-web-actions`. |
-| CLI of a product under test | no skill. `shaft-cli` is the SHAFT CLI, not that product. |
+Use `shaft-execution-modes` below when deciding between MCP vs `shaft-cli --stateless` vs `shaft-cli --session` or `headed` vs `headless` before starting work.
 
 ## Product stages (Design, Automation, Reporting)
 
@@ -52,6 +49,8 @@ of duplicating their guidance.
 | Compose or correct SHAFT fluent chains | [`shaft-fluent-api`](specialists/web-actions.md#fluent-chains) |
 | Identify, rank, verify, or repair element locators | [`shaft-locator-design`](specialists/locator-design.md) |
 | Use SHAFT browser or element actions | [`shaft-web-actions`](specialists/web-actions.md) |
+| Automate native Windows, macOS, or Linux desktop windows, OCR, or image matching | [`shaft-desktop-automation`](specialists/desktop-automation.md) |
+| Test a CLI product under test, SSH command, or workspace file (PDF/CSV/Excel) | [`shaft-terminal-and-file-testing`](specialists/terminal-and-file-testing.md) |
 | Use SHAFT mobile or touch actions | [`shaft-mobile-actions`](specialists/mobile-actions.md) |
 | Set up or repair local mobile JDK/Appium/SDK/emulator | [`shaft-mobile-env`](specialists/mobile-runtime.md#local-environment) |
 | Configure BrowserStack App Automate native runs | [`shaft-browserstack-native`](specialists/mobile-runtime.md#browserstack-app-automate) |
@@ -73,6 +72,7 @@ of duplicating their guidance.
 | --- | --- |
 | Select or call an interactive, stateful, exploratory SHAFT MCP capability | [`shaft-mcp`](specialists/mcp.md) |
 | Select or run a deterministic one-shot SHAFT CLI command | [`shaft-cli`](specialists/cli.md) |
+| Choose MCP vs CLI, `--stateless` vs `--session`, or `headed` vs `headless` display mode | [`shaft-execution-modes`](specialists/execution-modes.md) |
 
 When the requested output is generated test code from a natural-language web,
 mobile, or API scenario and no persisted recording exists, load

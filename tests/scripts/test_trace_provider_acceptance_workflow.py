@@ -42,7 +42,7 @@ class TraceProviderAcceptanceWorkflowTest(unittest.TestCase):
         self.assertIn("-Dshaft.allure.cli.version=${ALLURE3_CLI_VERSION}", acceptance.split())
         self.assertIn("-Dshaft.allure2.cli.version=${ALLURE2_CLI_VERSION}", acceptance.split())
         self.assertEqual(
-            ["3.20.1", "2.46.1"], [workflow["env"]["ALLURE3_CLI_VERSION"], workflow["env"]["ALLURE2_CLI_VERSION"]]
+            ["3.33.0", "2.46.1"], [workflow["env"]["ALLURE3_CLI_VERSION"], workflow["env"]["ALLURE2_CLI_VERSION"]]
         )
         for trigger in ("pull_request", "push"):
             self.assertIn(

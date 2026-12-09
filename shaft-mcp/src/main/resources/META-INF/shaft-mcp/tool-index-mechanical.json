@@ -1,6 +1,206 @@
 {
   "schemaVersion" : "1.0",
   "tools" : [ {
+    "name" : "api_assert_schema",
+    "service" : "ApiMcpService",
+    "description" : "validates a JSON payload or workspace file against a JSON Schema (Draft 2020-12 / 7 / 4)",
+    "params" : [ {
+      "name" : "payloadJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "raw JSON payload string; omit to read from payloadPath"
+    }, {
+      "name" : "payloadPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative JSON payload file path"
+    }, {
+      "name" : "schemaJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "raw JSON Schema string; omit to read from schemaPath"
+    }, {
+      "name" : "schemaPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative JSON Schema file path"
+    } ]
+  }, {
+    "name" : "api_compare_json",
+    "service" : "ApiMcpService",
+    "description" : "compares actual vs expected JSON (strict or subset containment) and returns structured path mismatches",
+    "params" : [ {
+      "name" : "actualJson",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "expectedJson",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "mode",
+      "type" : "string",
+      "required" : false,
+      "description" : "mode: contains (default) or strict"
+    } ]
+  }, {
+    "name" : "api_graphql",
+    "service" : "ApiMcpService",
+    "description" : "executes a GraphQL query or mutation via SHAFT GraphQlRequestBuilder with optional variables and headers",
+    "params" : [ {
+      "name" : "baseUrl",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "endpoint",
+      "type" : "string",
+      "required" : false,
+      "description" : "GraphQL endpoint path (default /graphql)"
+    }, {
+      "name" : "headersJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON object of headers"
+    }, {
+      "name" : "operationName",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional operation name"
+    }, {
+      "name" : "query",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    }, {
+      "name" : "stateless",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "stateless one-shot scope"
+    }, {
+      "name" : "variablesJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON object of GraphQL variables"
+    } ]
+  }, {
+    "name" : "api_grpc_unary",
+    "service" : "ApiMcpService",
+    "description" : "invokes or probes a gRPC unary endpoint over HTTP/2/gRPC-Web JSON transcode or verifies TCP channel reachability",
+    "params" : [ {
+      "name" : "headersJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON metadata headers"
+    }, {
+      "name" : "methodPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "service/method path e.g. /package.Service/Method"
+    }, {
+      "name" : "requestJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON request payload"
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "api_request",
+    "service" : "ApiMcpService",
+    "description" : "executes a REST API request via SHAFT.API with optional browser auth bridging, session jar, or stateless execution",
+    "params" : [ {
+      "name" : "baseUrl",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "body",
+      "type" : "string",
+      "required" : false,
+      "description" : "request body payload as JSON or text"
+    }, {
+      "name" : "contentType",
+      "type" : "string",
+      "required" : false,
+      "description" : "content type e.g. application/json"
+    }, {
+      "name" : "endpoint",
+      "type" : "string",
+      "required" : false,
+      "description" : "relative endpoint path e.g. /api/users"
+    }, {
+      "name" : "headersJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON object of request headers"
+    }, {
+      "name" : "importBrowserCookies",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "import cookies from active browser session before sending"
+    }, {
+      "name" : "method",
+      "type" : "string",
+      "required" : false,
+      "description" : "HTTP method: GET (default), POST, PUT, PATCH, DELETE, HEAD"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID (defaults to active session)"
+    }, {
+      "name" : "stateless",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "run in a single-shot stateless scope and dispose afterwards"
+    } ]
+  }, {
+    "name" : "api_sse_sample",
+    "service" : "ApiMcpService",
+    "description" : "consumes a bounded Server-Sent Events (SSE) stream via RequestBuilder.performStream() and returns parsed events",
+    "params" : [ {
+      "name" : "baseUrl",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "body",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional request body for POST SSE"
+    }, {
+      "name" : "endpoint",
+      "type" : "string",
+      "required" : false,
+      "description" : "SSE stream path"
+    }, {
+      "name" : "headersJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON headers"
+    }, {
+      "name" : "maxEvents",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum SSE frames to collect (default 20)"
+    }, {
+      "name" : "method",
+      "type" : "string",
+      "required" : false,
+      "description" : "HTTP method GET (default) or POST"
+    } ]
+  }, {
     "name" : "autobot_local_agent_clients",
     "service" : "AutobotService",
     "description" : "lists local SHAFT Autobot CLI clients that do not require SHAFT cloud API keys",
@@ -146,6 +346,46 @@
       "description" : null
     } ]
   }, {
+    "name" : "browser_console_logs",
+    "service" : "BrowserService",
+    "description" : "returns captured browser console messages and page errors, optionally filtered to errors only",
+    "params" : [ {
+      "name" : "clear",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "clear recorded console messages after reading (default false)"
+    }, {
+      "name" : "errorsOnly",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "only return errors/pageerrors when true (default false)"
+    }, {
+      "name" : "limit",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum messages to return (default 100)"
+    } ]
+  }, {
+    "name" : "browser_cookies",
+    "service" : "BrowserService",
+    "description" : "lists, gets, sets, or deletes cookies (with value masking unless explicitly requested) on the active browser",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : false,
+      "description" : "list (default), get, set, or delete"
+    }, {
+      "name" : "name",
+      "type" : "string",
+      "required" : false,
+      "description" : "cookie name for get, set, or delete"
+    }, {
+      "name" : "value",
+      "type" : "string",
+      "required" : false,
+      "description" : "cookie value for set"
+    } ]
+  }, {
     "name" : "browser_delete_cookies",
     "service" : "BrowserService",
     "description" : "deletes a cookie by name, or every cookie when name is omitted; dispatches to the active engine; absorbs browser_delete_cookie/browser_delete_all_cookies",
@@ -154,6 +394,51 @@
       "type" : "string",
       "required" : false,
       "description" : null
+    } ]
+  }, {
+    "name" : "browser_emulate",
+    "service" : "BrowserService",
+    "description" : "emulates viewport, geolocation, timezone, locale, CSS colorScheme/media, or userAgent on the active session",
+    "params" : [ {
+      "name" : "colorScheme",
+      "type" : "string",
+      "required" : false,
+      "description" : "light, dark, or no_preference"
+    }, {
+      "name" : "height",
+      "type" : "integer",
+      "required" : false,
+      "description" : "viewport height in CSS pixels"
+    }, {
+      "name" : "latitude",
+      "type" : "number",
+      "required" : false,
+      "description" : "latitude for geolocation override"
+    }, {
+      "name" : "locale",
+      "type" : "string",
+      "required" : false,
+      "description" : "BCP 47 locale e.g. en-US"
+    }, {
+      "name" : "longitude",
+      "type" : "number",
+      "required" : false,
+      "description" : "longitude for geolocation override"
+    }, {
+      "name" : "timezoneId",
+      "type" : "string",
+      "required" : false,
+      "description" : "IANA timezone ID e.g. UTC or America/New_York"
+    }, {
+      "name" : "userAgent",
+      "type" : "string",
+      "required" : false,
+      "description" : "custom user-agent string"
+    }, {
+      "name" : "width",
+      "type" : "integer",
+      "required" : false,
+      "description" : "viewport width in CSS pixels"
     } ]
   }, {
     "name" : "browser_get_current_url",
@@ -174,6 +459,26 @@
     "name" : "browser_get_title",
     "service" : "BrowserService",
     "description" : "gets current page title; dispatches to the active engine",
+    "params" : [ ]
+  }, {
+    "name" : "browser_handle_alert",
+    "service" : "BrowserService",
+    "description" : "handles a JavaScript alert, confirm, or prompt dialog: accept, dismiss, getText, or type",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "promptText",
+      "type" : "string",
+      "required" : false,
+      "description" : "text to enter for prompt dialogs"
+    } ]
+  }, {
+    "name" : "browser_lighthouse_audit",
+    "service" : "BrowserService",
+    "description" : "generates a Google Lighthouse performance/accessibility/SEO report for the current page",
     "params" : [ ]
   }, {
     "name" : "browser_navigate",
@@ -324,6 +629,21 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "browser_tabs",
+    "service" : "BrowserService",
+    "description" : "lists, opens, switches, or closes browser tabs and windows on the active session",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : false,
+      "description" : "list (default), new, switch, or close"
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "target URL for new tab or handle/index for switch"
     } ]
   }, {
     "name" : "browser_take_screenshot",
@@ -676,6 +996,36 @@
       "description" : "whether to request optional AI enrichment preview"
     } ]
   }, {
+    "name" : "capture_hybrid_bundle",
+    "service" : "CaptureService",
+    "description" : "builds a monotonic UI+API+DB+CLI capture timeline bundle with REPLAY_PROVEN verification status",
+    "params" : [ {
+      "name" : "apiTransactionsJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional API capture transactions JSON array"
+    }, {
+      "name" : "backendStepsJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional DB/CLI steps JSON array"
+    }, {
+      "name" : "outputPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace output path (default target/shaft-capture/capture-bundle.json)"
+    }, {
+      "name" : "replayProven",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "true only when replayed end-to-end with 0 failures"
+    }, {
+      "name" : "uiRecordingPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional UI capture JSON path"
+    } ]
+  }, {
     "name" : "capture_pick_locator",
     "service" : "CaptureService",
     "description" : "ranks caller-supplied locator candidates for a picked element and returns a copy-paste SHAFT.GUI.Locator snippet",
@@ -834,6 +1184,266 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "codegen_fullstack",
+    "service" : "TestAutomationService",
+    "description" : "generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs and checked against GeneratedCodeGuardrails",
+    "params" : [ {
+      "name" : "framework",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "packageName",
+      "type" : "string",
+      "required" : false,
+      "description" : "package name e.g. tests.e2e"
+    }, {
+      "name" : "surface",
+      "type" : "string",
+      "required" : false,
+      "description" : "surface focus: web, mobile, api, db, desktop, or hybrid"
+    }, {
+      "name" : "targetUrl",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional target URL or API base URL"
+    }, {
+      "name" : "testName",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "workspaceRoot",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace root scanned by McpJavaTargetScanner for existing POM/API classes"
+    } ]
+  }, {
+    "name" : "db_assert_query",
+    "service" : "DatabaseMcpService",
+    "description" : "runs a parameterized read-only query and verifies expected rowCount or first-row scalar value",
+    "params" : [ {
+      "name" : "columnName",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional column name for scalar check"
+    }, {
+      "name" : "connectionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "connection alias in session (default 'default')"
+    }, {
+      "name" : "expectedRowCount",
+      "type" : "integer",
+      "required" : false,
+      "description" : "expected exact row count"
+    }, {
+      "name" : "expectedScalar",
+      "type" : "string",
+      "required" : false,
+      "description" : "expected string value in first row/first column (or columnName)"
+    }, {
+      "name" : "jdbcUrl",
+      "type" : "string",
+      "required" : false,
+      "description" : "explicit one-off JDBC URL when stateless"
+    }, {
+      "name" : "paramsJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON array of SQL parameters"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named MCP session ID"
+    }, {
+      "name" : "sql",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "stateless",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "stateless one-shot execution"
+    } ]
+  }, {
+    "name" : "db_connect",
+    "service" : "DatabaseMcpService",
+    "description" : "opens a named JDBC connection inside the active session (PostgreSQL, MySQL, MSSQL, Oracle, DB2, SQLite, H2, or JDBC URL)",
+    "params" : [ {
+      "name" : "connectionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "connection alias inside session (default 'default')"
+    }, {
+      "name" : "databaseName",
+      "type" : "string",
+      "required" : false,
+      "description" : "database name or embedded file/mem name"
+    }, {
+      "name" : "dialect",
+      "type" : "string",
+      "required" : false,
+      "description" : "database dialect e.g. POSTGRES_SQL, MY_SQL, H2, SQLITE"
+    }, {
+      "name" : "host",
+      "type" : "string",
+      "required" : false,
+      "description" : "database host"
+    }, {
+      "name" : "jdbcUrl",
+      "type" : "string",
+      "required" : false,
+      "description" : "explicit JDBC URL (overrides host/port/dbName)"
+    }, {
+      "name" : "password",
+      "type" : "string",
+      "required" : false,
+      "description" : "database password (never logged)"
+    }, {
+      "name" : "port",
+      "type" : "string",
+      "required" : false,
+      "description" : "database port"
+    }, {
+      "name" : "readOnlyDefault",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "default read-only enforcement (default true)"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named MCP session ID"
+    }, {
+      "name" : "username",
+      "type" : "string",
+      "required" : false,
+      "description" : "database username"
+    } ]
+  }, {
+    "name" : "db_disconnect",
+    "service" : "DatabaseMcpService",
+    "description" : "closes a named JDBC connection in the current MCP session",
+    "params" : [ {
+      "name" : "connectionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "connection alias (default 'default')"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named MCP session ID"
+    } ]
+  }, {
+    "name" : "db_execute",
+    "service" : "DatabaseMcpService",
+    "description" : "executes parameterized DML or DDL inside a transaction (requires allowWrite=true; supports rollbackDryRun)",
+    "params" : [ {
+      "name" : "allowWrite",
+      "type" : "boolean",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "connectionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "connection alias in session (default 'default')"
+    }, {
+      "name" : "paramsJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON array of positional SQL parameters"
+    }, {
+      "name" : "rollbackDryRun",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "rollback instead of committing after measuring affected rows"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named MCP session ID"
+    }, {
+      "name" : "sql",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "db_inspect_schema",
+    "service" : "DatabaseMcpService",
+    "description" : "introspects tables and column metadata via JDBC DatabaseMetaData for the active connection",
+    "params" : [ {
+      "name" : "connectionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "connection alias in session (default 'default')"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named MCP session ID"
+    }, {
+      "name" : "tablePattern",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional table name filter (LIKE pattern)"
+    } ]
+  }, {
+    "name" : "db_query",
+    "service" : "DatabaseMcpService",
+    "description" : "executes a parameterized read-only SQL query and returns bounded rows as JSON maps",
+    "params" : [ {
+      "name" : "connectionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "connection alias in session (default 'default')"
+    }, {
+      "name" : "jdbcUrl",
+      "type" : "string",
+      "required" : false,
+      "description" : "explicit one-off JDBC URL when no connection is cached"
+    }, {
+      "name" : "limit",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum rows to return (default 100)"
+    }, {
+      "name" : "paramsJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "JSON array of positional SQL parameters"
+    }, {
+      "name" : "password",
+      "type" : "string",
+      "required" : false,
+      "description" : "password for one-off connection"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named MCP session ID"
+    }, {
+      "name" : "sql",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "stateless",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "stateless one-shot execution"
+    }, {
+      "name" : "username",
+      "type" : "string",
+      "required" : false,
+      "description" : "username for one-off connection"
     } ]
   }, {
     "name" : "design_analyze",
@@ -1156,6 +1766,151 @@
       "description" : null
     } ]
   }, {
+    "name" : "desktop_click",
+    "service" : "DesktopMcpService",
+    "description" : "clicks a desktop target by @eN accessibility ref or explicit screen coordinates x,y",
+    "params" : [ {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "cached @eN element ref or accessibility name"
+    }, {
+      "name" : "x",
+      "type" : "integer",
+      "required" : false,
+      "description" : "optional screen X pixel coordinate"
+    }, {
+      "name" : "y",
+      "type" : "integer",
+      "required" : false,
+      "description" : "optional screen Y pixel coordinate"
+    } ]
+  }, {
+    "name" : "desktop_hotkey",
+    "service" : "DesktopMcpService",
+    "description" : "sends a keyboard chord such as CTRL+C, ALT+F4, or META+SPACE to the active desktop focus",
+    "params" : [ {
+      "name" : "keys",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    } ]
+  }, {
+    "name" : "desktop_inspect_tree",
+    "service" : "DesktopMcpService",
+    "description" : "inspects desktop UI accessibility nodes and assigns compact @e1, @e2 refs in the active session",
+    "params" : [ {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    }, {
+      "name" : "windowTitle",
+      "type" : "string",
+      "required" : false,
+      "description" : "window title filter"
+    } ]
+  }, {
+    "name" : "desktop_ocr_read",
+    "service" : "DesktopMcpService",
+    "description" : "reads visible text from a workspace image or screen capture using shaft-ocr or system Tesseract",
+    "params" : [ {
+      "name" : "imagePath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace image path; omit to OCR a live desktop screenshot"
+    }, {
+      "name" : "language",
+      "type" : "string",
+      "required" : false,
+      "description" : "Tesseract language code (default eng)"
+    } ]
+  }, {
+    "name" : "desktop_screenshot",
+    "service" : "DesktopMcpService",
+    "description" : "captures a desktop PNG screenshot and optionally saves it to the MCP workspace",
+    "params" : [ {
+      "name" : "outputPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional workspace-relative PNG output path"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    } ]
+  }, {
+    "name" : "desktop_session_start",
+    "service" : "DesktopMcpService",
+    "description" : "starts a headed or Xvfb-headless desktop automation session and detects native accessibility backends",
+    "params" : [ {
+      "name" : "applicationOrTitle",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional application path or window title"
+    }, {
+      "name" : "backend",
+      "type" : "string",
+      "required" : false,
+      "description" : "backend: auto (default), windows_uia, macos_mac2, linux_atspi2, xvfb"
+    }, {
+      "name" : "executionMode",
+      "type" : "string",
+      "required" : false,
+      "description" : "HEADED or HEADLESS (default HEADLESS on CI/Linux if Xvfb available)"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    } ]
+  }, {
+    "name" : "desktop_type",
+    "service" : "DesktopMcpService",
+    "description" : "types text into the active desktop window or element",
+    "params" : [ {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    }, {
+      "name" : "text",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "desktop_visual_click",
+    "service" : "DesktopMcpService",
+    "description" : "clicks a desktop UI region matching a workspace template image via SHAFT.SikuliX when installed",
+    "params" : [ {
+      "name" : "templateImagePath",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "desktop_windows",
+    "service" : "DesktopMcpService",
+    "description" : "enumerates open top-level desktop windows across Windows, macOS, or Linux/Xvfb",
+    "params" : [ {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    } ]
+  }, {
     "name" : "doctor_analyze_failed_allure",
     "service" : "DoctorService",
     "description" : "analyzes failed Allure evidence into actions and copy-paste fixes; empty paths use the newest workspace evidence; backend web or playwright",
@@ -1264,6 +2019,16 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "doctor_env_preflight",
+    "service" : "DoctorService",
+    "description" : "runs 6-surface preflight diagnostics across JDK/AppCDS, Web/Playwright, Android/iOS emulators, JDBC, Desktop A11y/Xvfb, and Allure CLI",
+    "params" : [ {
+      "name" : "surface",
+      "type" : "string",
+      "required" : false,
+      "description" : "surface filter: all (default), web, mobile, db, desktop, ai"
     } ]
   }, {
     "name" : "doctor_managed_local_ai_status",
@@ -1378,28 +2143,123 @@
   }, {
     "name" : "driver_initialize",
     "service" : "EngineService",
-    "description" : "launches a web, Playwright, or mobile session; engine is web, playwright, mobile_native, or mobile_web, and mobileOptions carries device setup",
+    "description" : "launches a web, Playwright, mobile, or desktop session with explicit headless/headed and multi-session support",
     "params" : [ {
+      "name" : "bidi",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "enable W3C BiDi when supported (default true)"
+    }, {
+      "name" : "colorScheme",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional CSS color scheme preference (light or dark)"
+    }, {
       "name" : "engine",
       "type" : "string",
       "required" : false,
       "description" : null
+    }, {
+      "name" : "headless",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "explicit headless mode; defaults to configured headlessExecution property"
+    }, {
+      "name" : "locale",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional locale tag such as en-US"
     }, {
       "name" : "mobileOptions",
       "type" : "object",
       "required" : false,
       "description" : null
     }, {
+      "name" : "recordVideo",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "record video frames for this session (default false)"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID (defaults to 'default')"
+    }, {
       "name" : "targetBrowser",
       "type" : "string",
       "required" : false,
       "description" : "browser to launch on the WEB engine; blank/omitted defers to the configured targetBrowserName property (default chrome); PLAYWRIGHT/MOBILE engines resolve their own default independently"
+    }, {
+      "name" : "timezoneId",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional timezone ID such as UTC"
+    }, {
+      "name" : "viewport",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional viewport dimensions such as 1440x900"
     } ]
   }, {
     "name" : "driver_quit",
     "service" : "EngineService",
-    "description" : "closes whichever engine session (web, mobile, or Playwright) is currently active",
+    "description" : "closes whichever engine session (web, mobile, playwright, or desktop) is currently active",
     "params" : [ ]
+  }, {
+    "name" : "driver_session_manage",
+    "service" : "EngineService",
+    "description" : "lists, creates, inspects, closes, or prunes concurrent named MCP automation sessions",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "idleTtlSeconds",
+      "type" : "integer",
+      "required" : false,
+      "description" : "idle TTL in seconds for newly created/updated session"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "target session ID"
+    } ]
+  }, {
+    "name" : "driver_switch_display_mode",
+    "service" : "EngineService",
+    "description" : "switches the active web or Playwright session between HEADED and HEADLESS while preserving URL and storage state",
+    "params" : [ {
+      "name" : "executionMode",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional named session ID"
+    } ]
+  }, {
+    "name" : "element_capture_screenshot",
+    "service" : "ElementService",
+    "description" : "captures a PNG screenshot of the located element and optionally saves it inside the workspace",
+    "params" : [ {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "outputPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional workspace-relative PNG output path"
+    } ]
   }, {
     "name" : "element_clear",
     "service" : "ElementService",
@@ -1486,6 +2346,101 @@
       "description" : null
     } ]
   }, {
+    "name" : "element_get_attribute",
+    "service" : "ElementService",
+    "description" : "reads a DOM or native attribute value from the located element",
+    "params" : [ {
+      "name" : "attributeName",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_get_css_value",
+    "service" : "ElementService",
+    "description" : "reads a computed CSS style property from the located element",
+    "params" : [ {
+      "name" : "cssPropertyName",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_get_dom_property",
+    "service" : "ElementService",
+    "description" : "reads a live DOM JavaScript property value from the located element",
+    "params" : [ {
+      "name" : "domPropertyName",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_get_table_rows",
+    "service" : "ElementService",
+    "description" : "reads an HTML table into a bounded list of header-keyed row maps",
+    "params" : [ {
+      "name" : "limit",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum rows to return (default 50)"
+    }, {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_get_text",
+    "service" : "ElementService",
+    "description" : "reads visible text from an element and returns it with secret masking on logs",
+    "params" : [ {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
     "name" : "element_highlight",
     "service" : "ElementService",
     "description" : "briefly outlines the elements a locator matches on the live page and returns the match count; dispatches to the active engine",
@@ -1514,6 +2469,26 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "element_inspect",
+    "service" : "ElementService",
+    "description" : "inspects live DOM, Shadow/iframe, Native XML, or Desktop tree into @e1..@eN refs, 3-tier SHAFT locators, and optional Set-of-Mark overlays",
+    "params" : [ {
+      "name" : "deltaOnly",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "return unchanged delta flag when DOM hash matches previous snapshot"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional named MCP session ID"
+    }, {
+      "name" : "setOfMarkOverlay",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "capture numbered Set-of-Mark overlay PNG inside target/shaft-inspect/"
     } ]
   }, {
     "name" : "element_is_displayed",
@@ -1558,6 +2533,96 @@
       "name" : "locatorValue",
       "type" : "string",
       "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_press_keys",
+    "service" : "ElementService",
+    "description" : "sends keyboard keys (for example ENTER, TAB, ESCAPE, or shortcuts) to an element or active focus",
+    "params" : [ {
+      "name" : "keys",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_right_click",
+    "service" : "ElementService",
+    "description" : "performs a context right-click on the located element",
+    "params" : [ {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_scroll_into_view",
+    "service" : "ElementService",
+    "description" : "scrolls the located element into the visible viewport",
+    "params" : [ {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_select",
+    "service" : "ElementService",
+    "description" : "selects a dropdown option by visible text or value on the active engine",
+    "params" : [ {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "valueOrVisibleText",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_switch_frame",
+    "service" : "ElementService",
+    "description" : "switches frame context: action is iframe (default), parent, or default",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : false,
+      "description" : "iframe, parent, or default (top-level)"
+    }, {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1611,14 +2676,234 @@
       "description" : null
     } ]
   }, {
+    "name" : "element_visual_assert",
+    "service" : "ElementService",
+    "description" : "compares a live element PNG against a workspace reference image using byte and pixel similarity metrics",
+    "params" : [ {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "minSimilarity",
+      "type" : "number",
+      "required" : false,
+      "description" : "minimum pixel similarity ratio 0.0..1.0 (default 0.98)"
+    }, {
+      "name" : "referenceImagePath",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "element_wait_until",
+    "service" : "ElementService",
+    "description" : "waits until an element reaches visible, hidden, enabled, or present state within timeoutSeconds",
+    "params" : [ {
+      "name" : "condition",
+      "type" : "string",
+      "required" : false,
+      "description" : "visible (default), hidden, enabled, or present"
+    }, {
+      "name" : "locatorStrategy",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "locatorValue",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "timeoutSeconds",
+      "type" : "integer",
+      "required" : false,
+      "description" : "timeout in seconds (default 15)"
+    } ]
+  }, {
+    "name" : "explore_copilot_step",
+    "service" : "PlannerService",
+    "description" : "records a headed human-and-agent exploration transition step with assertions into the exploration bundle",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "assertion",
+      "type" : "string",
+      "required" : false,
+      "description" : "observed state URL/screen or assertion outcome"
+    }, {
+      "name" : "sessionId",
+      "type" : "string",
+      "required" : false,
+      "description" : "named session ID"
+    }, {
+      "name" : "surface",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "target ref (@eN) or locator/endpoint"
+    } ]
+  }, {
+    "name" : "explore_state_graph",
+    "service" : "PlannerService",
+    "description" : "runs deterministic multi-surface state-graph exploration capturing routes, forms, console/network anomalies, and WCAG counts",
+    "params" : [ {
+      "name" : "executionMode",
+      "type" : "string",
+      "required" : false,
+      "description" : "execution mode: HEADLESS (default) or HEADED"
+    }, {
+      "name" : "goal",
+      "type" : "string",
+      "required" : false,
+      "description" : "exploration goal"
+    }, {
+      "name" : "maxDepth",
+      "type" : "integer",
+      "required" : false,
+      "description" : "breadth-first depth 1..3 (default 2)"
+    }, {
+      "name" : "maxPages",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum visited views 1..50 (default 10)"
+    }, {
+      "name" : "outputPath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace output path (default target/shaft-explore/explore-bundle.json)"
+    }, {
+      "name" : "targetUrl",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "file_assert",
+    "service" : "TerminalFileMcpService",
+    "description" : "asserts exists, not_exists, contains, matches_regex, or checksum_equals on a governed workspace file",
+    "params" : [ {
+      "name" : "condition",
+      "type" : "string",
+      "required" : false,
+      "description" : "condition: exists (default), not_exists, contains, matches_regex, checksum_equals"
+    }, {
+      "name" : "expected",
+      "type" : "string",
+      "required" : false,
+      "description" : "expected substring, regex, or SHA-256 hex digest"
+    }, {
+      "name" : "path",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "file_read",
+    "service" : "TerminalFileMcpService",
+    "description" : "reads a workspace text, JSON, CSV, PDF, or SHA-256 checksum via SHAFT FileActions within bounded character limits",
+    "params" : [ {
+      "name" : "maxChars",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum characters to return (default 16000)"
+    }, {
+      "name" : "mode",
+      "type" : "string",
+      "required" : false,
+      "description" : "mode: text (default), pdf, checksum"
+    }, {
+      "name" : "path",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "file_write",
+    "service" : "TerminalFileMcpService",
+    "description" : "writes or appends UTF-8 content to a file inside the governed MCP workspace",
+    "params" : [ {
+      "name" : "append",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "true to append; false/omitted to overwrite"
+    }, {
+      "name" : "content",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "path",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
     "name" : "generate_test_report",
     "service" : "EngineService",
     "description" : "generates a test report for the current session",
     "params" : [ ]
   }, {
+    "name" : "healer_heal_target",
+    "service" : "HealerService",
+    "description" : "proposes verified 3-tier SHAFT locator repairs and unified diffs across Web, Android, iOS, Desktop, API, and DB targets",
+    "params" : [ {
+      "name" : "applyPatch",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "true to apply patch in workspace ONLY when RECOVERED with 1/1 match"
+    }, {
+      "name" : "failingLocator",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "lineNumber",
+      "type" : "integer",
+      "required" : false,
+      "description" : "exact failing line number (default 1)"
+    }, {
+      "name" : "liveSourceOrSnapshot",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "oldLine",
+      "type" : "string",
+      "required" : false,
+      "description" : "exact old source line to replace"
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "targetHint",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional candidate text or label hint"
+    }, {
+      "name" : "targetSourcePath",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative Java test/POM path for unified diff"
+    } ]
+  }, {
     "name" : "healer_run_failed_test",
     "service" : "HealerService",
-    "description" : "reruns a failing SHAFT test, reads fresh Allure evidence, and returns review-only fixes; backend web or playwright",
+    "description" : "reruns a failing SHAFT test across web, playwright, android, ios, desktop, api, or db and returns evidence-backed fixes",
     "params" : [ {
       "name" : "allowLocalAi",
       "type" : "boolean",
@@ -1704,6 +2989,101 @@
       "type" : "integer",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "mobile_biometric_match",
+    "service" : "MobileService",
+    "description" : "simulates a fingerprint or biometric pass/fail match on Android emulator or iOS simulator",
+    "params" : [ {
+      "name" : "fingerId",
+      "type" : "string",
+      "required" : false,
+      "description" : "enrolled finger slot (default 1)"
+    }, {
+      "name" : "match",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "true to succeed match (default), false for failure"
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
+    } ]
+  }, {
+    "name" : "mobile_emulator_list",
+    "service" : "MobileService",
+    "description" : "lists available Android AVDs, connected ADB devices, and available iOS simulators with memory warnings",
+    "params" : [ ]
+  }, {
+    "name" : "mobile_emulator_start",
+    "service" : "MobileService",
+    "description" : "boots an Android AVD (-no-window headless or GUI) or iOS Simulator (simctl boot headless or Simulator.app)",
+    "params" : [ {
+      "name" : "headless",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "headless mode (default true: Android -no-window / iOS simctl boot)"
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "mobile_emulator_stop",
+    "service" : "MobileService",
+    "description" : "stops a running Android emulator or shuts down an iOS simulator",
+    "params" : [ {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "mobile_file_push_pull",
+    "service" : "MobileService",
+    "description" : "pushes a local file to or pulls a file from an Android device or iOS simulator",
+    "params" : [ {
+      "name" : "direction",
+      "type" : "string",
+      "required" : false,
+      "description" : "push (default) or pull"
+    }, {
+      "name" : "localPath",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "remotePath",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
     } ]
   }, {
     "name" : "mobile_get_accessibility_tree",
@@ -1856,6 +3236,26 @@
       "description" : null
     } ]
   }, {
+    "name" : "mobile_install_app",
+    "service" : "MobileService",
+    "description" : "installs an APK, AAB, or iOS simulator .app onto the target emulator or device",
+    "params" : [ {
+      "name" : "appPath",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
+    } ]
+  }, {
     "name" : "mobile_keyboard_key",
     "service" : "MobileService",
     "description" : "sends a native keyboard action such as DONE, SEARCH, GO, NEXT, or SEND",
@@ -1866,6 +3266,71 @@
       "description" : null
     } ]
   }, {
+    "name" : "mobile_log_stream",
+    "service" : "MobileService",
+    "description" : "captures a bounded tail of Android logcat or iOS simulator system logs",
+    "params" : [ {
+      "name" : "lines",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum log lines (default 100)"
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
+    } ]
+  }, {
+    "name" : "mobile_open_deep_link",
+    "service" : "MobileService",
+    "description" : "opens a deep link URI on Android (am start VIEW) or iOS Simulator (simctl openurl)",
+    "params" : [ {
+      "name" : "appId",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional Android package ID"
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
+    }, {
+      "name" : "url",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "mobile_reset_app",
+    "service" : "MobileService",
+    "description" : "resets mobile app state (pm clear on Android or terminate on iOS simulator)",
+    "params" : [ {
+      "name" : "appId",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
+    } ]
+  }, {
     "name" : "mobile_rotate",
     "service" : "MobileService",
     "description" : "rotates the mobile device to PORTRAIT or LANDSCAPE",
@@ -1874,6 +3339,61 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "mobile_set_geolocation",
+    "service" : "MobileService",
+    "description" : "sets mock latitude and longitude on Android emulator or iOS simulator",
+    "params" : [ {
+      "name" : "latitude",
+      "type" : "number",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "longitude",
+      "type" : "number",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
+    } ]
+  }, {
+    "name" : "mobile_set_permissions",
+    "service" : "MobileService",
+    "description" : "grants or revokes a mobile runtime permission on Android or iOS simulator",
+    "params" : [ {
+      "name" : "appId",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "grant",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "true to grant (default), false to revoke"
+    }, {
+      "name" : "permission",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
     } ]
   }, {
     "name" : "mobile_swipe",
@@ -1969,6 +3489,26 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "mobile_uninstall_app",
+    "service" : "MobileService",
+    "description" : "uninstalls an Android package or iOS bundle ID from the target device",
+    "params" : [ {
+      "name" : "appId",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional ADB serial or simulator UDID"
     } ]
   }, {
     "name" : "report_clusters",
@@ -2551,6 +4091,36 @@
       "description" : null
     } ]
   }, {
+    "name" : "terminal_exec",
+    "service" : "TerminalFileMcpService",
+    "description" : "executes a bounded local, Docker, or SSH shell command inside the workspace with automatic secret redaction",
+    "params" : [ {
+      "name" : "command",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "remoteTarget",
+      "type" : "string",
+      "required" : false,
+      "description" : "docker container name or SSH user@host when target is docker/ssh"
+    }, {
+      "name" : "target",
+      "type" : "string",
+      "required" : false,
+      "description" : "target: local (default), docker, or ssh"
+    }, {
+      "name" : "timeoutSeconds",
+      "type" : "integer",
+      "required" : false,
+      "description" : "timeout in seconds (default 30, max 300)"
+    }, {
+      "name" : "workingDir",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative working directory"
+    } ]
+  }, {
     "name" : "test_automation_scenarios",
     "service" : "TestAutomationService",
     "description" : "returns SHAFT MCP scenarios, actions, patterns, guardrails, and done criteria for API, GUI, mobile, capture, Doctor, and CI",
@@ -2609,6 +4179,26 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "tools_search",
+    "service" : "EngineService",
+    "description" : "searches SHAFT MCP tools by keyword or surface (web, mobile, api, db, desktop, cli, triage, authoring)",
+    "params" : [ {
+      "name" : "limit",
+      "type" : "integer",
+      "required" : false,
+      "description" : "maximum results to return (default 20)"
+    }, {
+      "name" : "query",
+      "type" : "string",
+      "required" : false,
+      "description" : "search substring matched against tool name and description"
+    }, {
+      "name" : "surface",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional surface filter: web, mobile, api, db, desktop, cli, capture, doctor, healer, authoring"
     } ]
   }, {
     "name" : "trace_latest",

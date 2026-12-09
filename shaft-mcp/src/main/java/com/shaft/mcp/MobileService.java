@@ -1006,6 +1006,123 @@ public class MobileService {
         return actionResult("activateApp", null, "", Map.of("appId", text(appId)), code, code, false);
     }
 
+    /** Lists available Android AVDs, connected ADB devices, and available iOS simulators. */
+    @Tool(name = "mobile_emulator_list", description = "lists available Android AVDs, connected ADB devices, and available iOS simulators with memory warnings")
+    public Map<String, Object> listEmulators() {
+        return lifecycleHelper().listEmulators();
+    }
+
+    /** Boots an Android AVD or iOS Simulator in headless or headed display mode. */
+    @Tool(name = "mobile_emulator_start", description = "boots an Android AVD (-no-window headless or GUI) or iOS Simulator (simctl boot headless or Simulator.app)")
+    public Map<String, Object> startEmulator(
+            String platform,
+            String target,
+            @ToolParam(required = false, description = "headless mode (default true: Android -no-window / iOS simctl boot)") Boolean headless) {
+        return lifecycleHelper().startEmulator(platform, target, headless == null || headless);
+    }
+
+    /** Stops a running Android emulator or shuts down an iOS simulator. */
+    @Tool(name = "mobile_emulator_stop", description = "stops a running Android emulator or shuts down an iOS simulator")
+    public Map<String, Object> stopEmulator(String platform, String target) {
+        return lifecycleHelper().stopEmulator(platform, target);
+    }
+
+    /** Installs an APK, AAB, or iOS simulator app bundle onto the target emulator or device. */
+    @Tool(name = "mobile_install_app", description = "installs an APK, AAB, or iOS simulator .app onto the target emulator or device")
+    public Map<String, Object> installApp(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            String appPath) {
+        return lifecycleHelper().installApp(platform, target, appPath);
+    }
+
+    /** Uninstalls an Android package or iOS bundle ID from the target device. */
+    @Tool(name = "mobile_uninstall_app", description = "uninstalls an Android package or iOS bundle ID from the target device")
+    public Map<String, Object> uninstallApp(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            String appId) {
+        return lifecycleHelper().uninstallApp(platform, target, appId);
+    }
+
+    /** Resets mobile app state on Android or iOS simulator. */
+    @Tool(name = "mobile_reset_app", description = "resets mobile app state (pm clear on Android or terminate on iOS simulator)")
+    public Map<String, Object> resetApp(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            String appId) {
+        return lifecycleHelper().resetApp(platform, target, appId);
+    }
+
+    /** Opens a deep link URI on Android or iOS Simulator. */
+    @Tool(name = "mobile_open_deep_link", description = "opens a deep link URI on Android (am start VIEW) or iOS Simulator (simctl openurl)")
+    public Map<String, Object> openDeepLink(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            String url,
+            @ToolParam(required = false, description = "optional Android package ID") String appId) {
+        return lifecycleHelper().openDeepLink(platform, target, url, appId);
+    }
+
+    /** Sets mock latitude and longitude on an Android emulator or iOS simulator. */
+    @Tool(name = "mobile_set_geolocation", description = "sets mock latitude and longitude on Android emulator or iOS simulator")
+    public Map<String, Object> setGeolocation(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            double latitude,
+            double longitude) {
+        return lifecycleHelper().setGeolocation(platform, target, latitude, longitude);
+    }
+
+    /** Grants or revokes a mobile runtime permission on Android or iOS simulator. */
+    @Tool(name = "mobile_set_permissions", description = "grants or revokes a mobile runtime permission on Android or iOS simulator")
+    public Map<String, Object> setPermissions(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            String appId,
+            String permission,
+            @ToolParam(required = false, description = "true to grant (default), false to revoke") Boolean grant) {
+        return lifecycleHelper().setPermissions(platform, target, appId, permission, grant == null || grant);
+    }
+
+    /** Simulates a fingerprint or biometric pass/fail match on Android emulator or iOS simulator. */
+    @Tool(name = "mobile_biometric_match", description = "simulates a fingerprint or biometric pass/fail match on Android emulator or iOS simulator")
+    public Map<String, Object> biometricMatch(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            @ToolParam(required = false, description = "true to succeed match (default), false for failure") Boolean match,
+            @ToolParam(required = false, description = "enrolled finger slot (default 1)") String fingerId) {
+        return lifecycleHelper().biometricMatch(platform, target, match == null || match, fingerId);
+    }
+
+    /** Captures a bounded tail of Android logcat or iOS simulator system logs. */
+    @Tool(name = "mobile_log_stream", description = "captures a bounded tail of Android logcat or iOS simulator system logs")
+    public Map<String, Object> logStream(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            @ToolParam(required = false, description = "maximum log lines (default 100)") Integer lines) {
+        return lifecycleHelper().logStream(platform, target, lines == null ? 100 : lines);
+    }
+
+    /** Pushes a local file to or pulls a file from an Android device or iOS simulator. */
+    @Tool(name = "mobile_file_push_pull", description = "pushes a local file to or pulls a file from an Android device or iOS simulator")
+    public Map<String, Object> filePushPull(
+            String platform,
+            @ToolParam(required = false, description = "optional ADB serial or simulator UDID") String target,
+            @ToolParam(required = false, description = "push (default) or pull") String direction,
+            String localPath,
+            String remotePath) {
+        boolean isPull = "pull".equalsIgnoreCase(direction == null ? "" : direction.trim());
+        Path local = isPull
+                ? workspacePolicy.output(localPath, "mobile_file_push_pull local destination")
+                : workspacePolicy.existing(localPath, "mobile_file_push_pull local source");
+        return lifecycleHelper().filePushPull(platform, target, direction, local.toString(), remotePath);
+    }
+
+    private McpMobileLifecycleHelper lifecycleHelper() {
+        return new McpMobileLifecycleHelper(McpProcessRunner.system(), workspacePolicy.root());
+    }
+
     private void replay(McpMobileRecordedAction action) {
         locatorStrategy strategy = action.locatorStrategy().isBlank()
                 ? null

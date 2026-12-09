@@ -457,6 +457,7 @@ final class EvidenceActions implements MobileEvidenceActionsContract {
         return FailureTraceReporter.redactInvocationText(value == null ? "" : value);
     }
 
+    @SuppressWarnings("removal")
     private static boolean supportsLogs(AppiumDriver driver) {
         return driver instanceof ListensToLogcatMessages || driver instanceof ListensToSyslogMessages;
     }

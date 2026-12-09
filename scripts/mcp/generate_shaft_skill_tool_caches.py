@@ -24,11 +24,14 @@ CLI_CACHE = REPO_ROOT / "shaft-skills/shaft-developer/references/cli-cache.md"
 CATALOG_LINK = "[shaft-mcp-tools.md](shaft-mcp-tools.md)"
 # Primary SHAFT_MCP_TOOLSETS key first, then the extra aliases McpToolsets accepts.
 SERVICE_TOOLSETS = {
+    "ApiMcpService": "api",
     "AutobotService": "autobot",
     "BrowserService": "browser",
     "CaptureService": "capture",
     "CodingPartnerService": "coding-partner",
+    "DatabaseMcpService": "db, database",
     "DesignService": "design",
+    "DesktopMcpService": "desktop",
     "DoctorService": "doctor",
     "ElementService": "element",
     "EngineService": "engine",
@@ -38,6 +41,7 @@ SERVICE_TOOLSETS = {
     "MobileService": "mobile",
     "PlannerService": "planner",
     "ShaftProjectService": "project",
+    "TerminalFileMcpService": "cli, terminal, file",
     "TestAutomationService": "test-automation, report",
     "TraceService": "trace",
 }

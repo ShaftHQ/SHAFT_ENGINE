@@ -32,6 +32,8 @@ shaft-developer
 │   ├── shaft-fluent-api — fluent chains
 │   ├── shaft-locator-design — rank and repair locators
 │   ├── shaft-web-actions — browser and element actions
+│   ├── shaft-desktop-automation — native Windows/macOS/Linux windows, OCR, and image matching
+│   ├── shaft-terminal-and-file-testing — product CLI, SSH, and file verification
 │   ├── shaft-mobile-actions — native and touch actions
 │   ├── shaft-mobile-env — local JDK, Appium, SDK, emulator
 │   ├── shaft-android-apk-select — universal or ABI-split APK
@@ -48,7 +50,8 @@ shaft-developer
 │   └── shaft-docs-hygiene — plan, journey, and issue vocabulary
 └── Tool caches (load only when selected)
     ├── shaft-mcp — service-group index; names in shaft-developer/references/shaft-mcp-tools.md; defer JSON schemas
-    └── shaft-cli — curated command forms; do not use --help for discovery
+    ├── shaft-cli — curated command forms; do not use --help for discovery
+    └── shaft-execution-modes — decide MCP vs CLI, stateless vs named session, and headed vs headless display mode
 ```
 
 ## How they relate

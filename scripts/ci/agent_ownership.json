@@ -11,7 +11,7 @@
     },
     "shaft skill routing": {
       "owner": "shaft-skills/shaft-developer/SKILL.md",
-      "terms": ["select exactly one lifecycle implementation or tool specialist", "desktop automation has no skill"]
+      "terms": ["select exactly one lifecycle implementation or tool specialist", "references/routing.md"]
     },
     "CI aggregation": {
       "owner": "scripts/ci/validate_agent_setup.py",

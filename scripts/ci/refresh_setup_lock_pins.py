@@ -248,6 +248,30 @@ def refresh_packages(root: Path, pins: Sequence[PackagePin] = PACKAGE_PINS, *, w
     return drift
 
 
+def check_allure_cli_npm_pin(root: Path) -> list[str]:
+    """Verify scripts/ci/npm-pins/allure-<version>/ aligns with ReportingSetupPlanner.ALLURE_VERSION."""
+    planner = root / _JAVA / "ReportingSetupPlanner.java"
+    if not planner.is_file():
+        return []
+    match = _string_pattern("ALLURE_VERSION").search(planner.read_text(encoding="utf-8"))
+    if match is None:
+        return [f"{PACKAGE_FINGERPRINT}: ALLURE_VERSION not found in {_JAVA}/ReportingSetupPlanner.java"]
+    version = match.group(2)
+    pin_dir = root / "scripts/ci/npm-pins" / f"allure-{version}"
+    pkg = pin_dir / "package.json"
+    lock = pin_dir / "package-lock.json"
+    if not pkg.is_file() or not lock.is_file():
+        return [f"{PACKAGE_FINGERPRINT}: missing scripts/ci/npm-pins/allure-{version}/package.json or package-lock.json"]
+    manifest_ver = _read_json(pkg).get("dependencies", {}).get("allure")
+    lock_ver = _read_json(lock).get("packages", {}).get("node_modules/allure", {}).get("version")
+    errors: list[str] = []
+    if manifest_ver != version:
+        errors.append(f"{PACKAGE_FINGERPRINT}: {pkg.relative_to(root)} allure={manifest_ver!r} != {version!r}")
+    if lock_ver != version:
+        errors.append(f"{PACKAGE_FINGERPRINT}: {lock.relative_to(root)} allure={lock_ver!r} != {version!r}")
+    return errors
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository tree to inspect (default: this repo).")
@@ -269,6 +293,8 @@ def main(argv: Sequence[str] | None = None, pins: Sequence[LockPin] = PINS,
         drift = refresh(arguments.root, pins, write=arguments.write)
         drift += refresh_packages(arguments.root, package_pins, write=arguments.write, fetch=fetch,
                                   verify_artifacts=arguments.verify_artifacts)
+        if pins is PINS and package_pins is PACKAGE_PINS:
+            drift += check_allure_cli_npm_pin(arguments.root)
     except (OSError, PinError, UnicodeDecodeError, ValueError, KeyError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

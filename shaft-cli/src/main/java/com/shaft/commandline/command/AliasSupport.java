@@ -1,17 +1,39 @@
 package com.shaft.commandline.command;
 
+import com.shaft.commandline.runtime.McpConnector;
+import com.shaft.commandline.runtime.ToolInvoker;
+import com.shaft.commandline.runtime.ToolOptions;
+import picocli.CommandLine.Model.CommandSpec;
+
 import java.io.PrintWriter;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Shared helper for the curated alias commands, which are pure {@code action -> tool name} mappings
- * over the generic {@code call} path.
+ * Shared helper for curated alias commands, which map CLI action tokens to canonical MCP tools.
  */
 final class AliasSupport {
 
     private AliasSupport() {
         throw new IllegalStateException("Utility class");
+    }
+
+    static int invokeAction(
+            Map<String, String> actions,
+            String action,
+            String label,
+            McpConnector factory,
+            ToolOptions options,
+            List<String> keyValues,
+            boolean requiresSession,
+            CommandSpec spec) {
+        String tool = resolve(actions, action, label, spec.commandLine().getErr());
+        if (tool == null) {
+            return 2;
+        }
+        return ToolInvoker.invoke(factory, tool, options, keyValues, requiresSession,
+                spec.commandLine().getOut(), spec.commandLine().getErr());
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -9,7 +11,7 @@ import java.util.List;
 public record ElementActionResult(
         String activeEngine,
         boolean recorded,
-        McpCodeBlock codeBlock,
+        @Nullable McpCodeBlock codeBlock,
         List<String> warnings) {
     /**
      * Creates an immutable element action result.

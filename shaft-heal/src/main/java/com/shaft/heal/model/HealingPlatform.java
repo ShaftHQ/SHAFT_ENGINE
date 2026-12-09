@@ -8,14 +8,15 @@ public enum HealingPlatform {
     ANDROID,
     IOS,
     NATIVE,
+    DESKTOP,
     UNKNOWN;
 
     /**
      * Returns whether the platform uses a native accessibility tree.
      *
-     * @return {@code true} for native mobile platforms
+     * @return {@code true} for native mobile/desktop platforms
      */
     public boolean nativePlatform() {
-        return this == ANDROID || this == IOS || this == NATIVE;
+        return this == ANDROID || this == IOS || this == NATIVE || this == DESKTOP;
     }
 }

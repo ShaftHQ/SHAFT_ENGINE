@@ -12,6 +12,7 @@ import queue
 import re
 import shlex
 import shutil
+import signal
 import ssl
 import stat
 import subprocess  # nosec B404 - installer runs trusted setup and validation commands.
@@ -233,14 +234,10 @@ EMBEDDED_AGENT_HOSTS_JSON = r"""
 # tests/scripts/test_install_shaft_mcp.py reads the real import statements and
 # fails when this list falls behind them.
 AGENT_VALIDATION_SCRIPT_FILES = (
-    "chaos-engine/dependencies.json",
     "chaos-engine/README.md",
-    "chaos-engine/hooks/kernel.py",
-    "chaos-engine/hooks/lifecycle.py",
     "scripts/agents/guard.py",
     "scripts/agents/session_worktree.py",
     "scripts/agents/reflection.py",
-    "chaos-engine/hooks/reflection.py",
     "scripts/agents/learning_session.py",
     "scripts/agents/repository_context.py",
     "scripts/ci/validate_agent_setup.py",
@@ -324,18 +321,447 @@ def fail(message: str, code: int = 1) -> None:
     raise InstallError(message, code)
 
 
-def banner() -> None:
+def banner(
+    *,
+    version: str | None = None,
+    workspace: Path | None = None,
+    source: str | None = None,
+    runtimes: str | None = None,
+    hosts: str | None = None,
+    stream: Any = None,
+) -> None:
     if os.environ.get(BOOTSTRAP_BANNER_SHOWN) == "1":
         return
-    log(
-        r"""
-  ____  _   _    _    _____ _____
- / ___|| | | |  / \  |  ___|_   _|
- \___ \| |_| | / _ \ | |_    | |
-  ___) |  _  |/ ___ \|  _|   | |
- |____/|_| |_/_/   \_\_|     |_|
-              Agentic Tools
-""".strip("\n"))
+    target_stream = sys.stderr if stream is None else stream
+    caps = detect_terminal_capabilities(target_stream)
+    lines = render_brand_lockup(
+        version=version,
+        workspace=workspace,
+        source=source,
+        runtimes=runtimes,
+        hosts=hosts,
+        width=caps["width"],
+        color=caps["color"],
+        color_level=caps["color_level"],
+        unicode=caps["unicode"],
+        theme=caps["theme"],
+    )
+    for line in lines:
+        print(line, file=target_stream)
+
+
+# 18x22 square-subpixel matrix compiled from shaft-engine/src/main/resources/images/shaft-symbol.svg
+# ('.' = negative-space ring channel, 'v' = clockwise 4-fin vortex, 's' = chamfered 'S' core)
+SHAFT_SYMBOL_SUBPIXELS: tuple[str, ...] = (
+    "......vvvvvvvvvv......",
+    "....vvvvvvvvvvvvvv....",
+    "...vvvvvvvv..vvvvvv...",
+    "..vvvvvv.....vvvvvvv..",
+    ".vvvvv...sssss...vvvv.",
+    ".vvvv..sssssssss..vvv.",
+    "vvvv..ssss...ssss..vvv",
+    "vvvv..ssss..........vv",
+    "vvvv...sssssssss....vv",
+    "vv....ssssssssss..vvvv",
+    "vv..........ssss..vvvv",
+    "vvv..ssss...ssss..vvvv",
+    ".vvv..sssssssss..vvvv.",
+    ".vvvv...sssss...vvvvv.",
+    "..vvvvvvv.....vvvvvv..",
+    "...vvvvvv..vvvvvvvv...",
+    "....vvvvvvvvvvvvvv....",
+    "......vvvvvvvvvv......",
+)
+
+_SHAFT_PALETTES = {
+    "dark": {
+        "v_true": "\x1b[38;2;76;194;255m",
+        "v_bg_true": "\x1b[48;2;76;194;255m",
+        "s_true": "\x1b[38;2;245;253;255m",
+        "s_bg_true": "\x1b[48;2;245;253;255m",
+        "v_256": "\x1b[38;5;75m",
+        "v_bg_256": "\x1b[48;5;75m",
+        "s_256": "\x1b[38;5;255m",
+        "s_bg_256": "\x1b[48;5;255m",
+        "v_16": "\x1b[36m",
+        "v_bg_16": "\x1b[46m",
+        "s_16": "\x1b[97m",
+        "s_bg_16": "\x1b[107m",
+    },
+    "light": {
+        "v_true": "\x1b[38;2;0;110;192m",
+        "v_bg_true": "\x1b[48;2;0;110;192m",
+        "s_true": "\x1b[38;2;16;42;49m",
+        "s_bg_true": "\x1b[48;2;16;42;49m",
+        "v_256": "\x1b[38;5;26m",
+        "v_bg_256": "\x1b[48;5;26m",
+        "s_256": "\x1b[38;5;235m",
+        "s_bg_256": "\x1b[48;5;235m",
+        "v_16": "\x1b[34m",
+        "v_bg_16": "\x1b[44m",
+        "s_16": "\x1b[30m",
+        "s_bg_16": "\x1b[40m",
+    },
+}
+
+_ANSI_RESET = "\x1b[0m"
+_ANSI_STRIP_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def detect_terminal_theme(environ: dict[str, str] | None = None) -> str:
+    env = os.environ if environ is None else environ
+    explicit = (env.get("SHAFT_THEME") or "").strip().lower()
+    if explicit in {"dark", "light"}:
+        return explicit
+    colorfgbg = (env.get("COLORFGBG") or "").strip()
+    if ";" in colorfgbg:
+        bg_part = colorfgbg.rsplit(";", 1)[-1]
+        if bg_part.isdigit() and int(bg_part) in {7, 15}:
+            return "light"
+    return "dark"
+
+
+def detect_terminal_capabilities(stream: Any = None, environ: dict[str, str] | None = None) -> dict[str, Any]:
+    env = os.environ if environ is None else environ
+    target = sys.stderr if stream is None else stream
+    term = (env.get("TERM") or "").strip().lower()
+    isatty_fn = getattr(target, "isatty", None)
+    try:
+        tty = bool(isatty_fn()) if callable(isatty_fn) and term != "dumb" else False
+    except (OSError, ValueError):
+        tty = False
+    no_color = bool(env.get("NO_COLOR")) or term == "dumb" or env.get("SHAFT_COLOR") == "never"
+    force_color = env.get("FORCE_COLOR") not in (None, "", "0") or env.get("SHAFT_COLOR") == "always"
+    color = False if no_color else (tty or force_color)
+    if not color:
+        level = "none"
+    elif (env.get("COLORTERM") or "").lower() in {"truecolor", "24bit"}:
+        level = "truecolor"
+    elif "256color" in term:
+        level = "256"
+    else:
+        level = "truecolor" if tty else "256"
+    encoding = getattr(target, "encoding", None) or "utf-8"
+    locale_val = (env.get("LC_ALL") or env.get("LANG") or "").strip()
+    if env.get("SHAFT_ASCII") == "1" or locale_val in {"C", "POSIX"}:
+        unicode_ok = False
+    else:
+        try:
+            "█▀▄✓◉·└".encode(encoding)
+            unicode_ok = True
+        except (LookupError, UnicodeEncodeError):
+            unicode_ok = False
+    columns = shutil.get_terminal_size(fallback=(80, 24)).columns
+    return {
+        "tty": tty,
+        "color": color,
+        "color_level": level,
+        "unicode": unicode_ok,
+        "width": max(20, columns),
+        "theme": detect_terminal_theme(env),
+        "ci": bool(env.get("CI")) or env.get("GITHUB_ACTIONS") == "true",
+    }
+
+
+def compile_half_block_mark(
+    subpixels: tuple[str, ...] = SHAFT_SYMBOL_SUBPIXELS,
+    *,
+    color_level: str = "truecolor",
+    theme: str = "dark",
+) -> list[str]:
+    """Compile an 18x22 subpixel grid into a pure 9x22 half-block terminal mark."""
+    if len(subpixels) % 2 != 0:
+        raise ValueError("subpixel grid height must be even")
+    palette = _SHAFT_PALETTES.get(theme, _SHAFT_PALETTES["dark"])
+    suffix = "true" if color_level == "truecolor" else "256" if color_level == "256" else "16"
+    lines: list[str] = []
+    for row_idx in range(0, len(subpixels), 2):
+        top_row = subpixels[row_idx]
+        bot_row = subpixels[row_idx + 1]
+        cells: list[str] = []
+        for top_px, bot_px in zip(top_row, bot_row):
+            if top_px == "." and bot_px == ".":
+                cells.append(" ")
+                continue
+            if top_px != "." and bot_px == ".":
+                glyph = "▀"
+                seq = palette[f"{top_px}_{suffix}"] if color_level != "none" else ""
+            elif top_px == "." and bot_px != ".":
+                glyph = "▄"
+                seq = palette[f"{bot_px}_{suffix}"] if color_level != "none" else ""
+            elif top_px == bot_px:
+                glyph = "█"
+                seq = palette[f"{top_px}_{suffix}"] if color_level != "none" else ""
+            else:
+                glyph = "▀"
+                seq = (
+                    palette[f"{top_px}_{suffix}"] + palette[f"{bot_px}_bg_{suffix}"]
+                    if color_level != "none"
+                    else ""
+                )
+            cells.append(f"{seq}{glyph}{_ANSI_RESET}" if seq else glyph)
+        lines.append("".join(cells))
+    return lines
+
+
+def _fit_visible_line(text: str, width: int) -> str:
+    plain = _ANSI_STRIP_RE.sub("", text)
+    if len(plain) <= width:
+        return text
+    if "\x1b[" in text:
+        text = plain
+    return text[: max(1, width - 1)] + "…" if width >= 4 else text[:width]
+
+
+def render_brand_lockup(
+    *,
+    version: str | None = None,
+    workspace: Path | None = None,
+    source: str | None = None,
+    runtimes: str | None = None,
+    hosts: str | None = None,
+    width: int = 80,
+    color: bool = True,
+    color_level: str = "truecolor",
+    unicode: bool = True,
+    theme: str = "dark",
+) -> list[str]:
+    """Render the unified 9x22 pure half-block mark and Agentic Tools metadata."""
+    ver = (version or "LATEST").strip()
+    title = f"{BRAND_NAME} {ver} · Agentic Tools"
+    if not unicode or width < 32:
+        return [_fit_visible_line(f"[{BRAND_NAME} {ver}] Agentic Tools", width)]
+
+    effective_level = color_level if color else "none"
+    mark = compile_half_block_mark(color_level=effective_level, theme=theme)
+    mark_width = len(SHAFT_SYMBOL_SUBPIXELS[0])
+    accent = "\x1b[38;2;76;194;255m\x1b[1m" if (color and effective_level == "truecolor") else ("\x1b[1m" if color else "")
+    dim = "\x1b[2m" if color else ""
+    reset = _ANSI_RESET if color else ""
+    ws_text = str(workspace or Path.cwd())
+    src_text = source or "ShaftHQ/SHAFT_ENGINE"
+    rt_text = runtimes or "Temurin JDK 25/27 · Python 3.14 (uv) · AppCDS"
+    host_text = hosts or f"{len(TARGETS)} MCP hosts"
+    meta = [
+        f"{accent}{title}{reset}",
+        f"{dim}Workspace{reset}  {ws_text}",
+        f"{dim}Source{reset}     {src_text}",
+        f"{dim}Runtimes{reset}   {rt_text}",
+        f"{dim}Hosts{reset}      {host_text}",
+        f"{dim}Guide{reset}      {GUIDE_URL}",
+    ]
+    if width >= 64:
+        gap = "  "
+        budget = max(20, width - mark_width - len(gap))
+        lines: list[str] = []
+        meta_offset = 1
+        for idx, emblem_row in enumerate(mark):
+            meta_idx = idx - meta_offset
+            if 0 <= meta_idx < len(meta):
+                lines.append(f"{emblem_row}{gap}{_fit_visible_line(meta[meta_idx], budget)}")
+            else:
+                lines.append(emblem_row)
+        return lines
+    stacked = [*mark, "", *[_fit_visible_line(line, width) for line in meta]]
+    return stacked
+
+
+INSTALL_STAGES: tuple[str, ...] = (
+    "Resolve release & workspace",
+    "Provision portable JDK & Python 3.14",
+    "Download shaft-mcp & shaft-cli + SHA-256 verify",
+    "Build AppCDS fast-start archives",
+    "Install shaft-skills & 3-tier schema caches",
+    "Configure MCP client hosts & sibling ChaosEngine addon",
+    "Verify doctor & warm stateless/daemon launchers",
+)
+
+
+def reap_stale_bootstrap_temps(root: Path, *, max_age_seconds: int = 86400) -> int:
+    """Silently reap stale stage-0 temporary files left by interrupted runs."""
+    reaped = 0
+    now = time.time()
+    for base in (root / "downloads", application_data_root() / "versions", shaft_cli_application_data_root() / "versions"):
+        if not base.is_dir():
+            continue
+        try:
+            for item in base.rglob("*.tmp"):
+                try:
+                    if item.is_file() and (now - item.stat().st_mtime) >= max_age_seconds:
+                        item.unlink(missing_ok=True)
+                        reaped += 1
+                except OSError:
+                    continue
+        except OSError:
+            continue
+    return reaped
+
+
+class SevenStageProgressTree:
+    """Atomic ANSI diff-frame 7-stage progress tree with mm:ss timers and signal-safe cursor restore."""
+
+    def __init__(
+        self,
+        stages: tuple[str, ...] = INSTALL_STAGES,
+        *,
+        stream: Any = None,
+        quiet: bool = False,
+    ) -> None:
+        self.stages = list(stages)
+        self.stream = sys.stderr if stream is None else stream
+        self.quiet = quiet
+        self.caps = detect_terminal_capabilities(self.stream)
+        self.interactive = bool(self.caps["tty"] and not self.caps["ci"] and not quiet)
+        self.statuses: list[str] = ["pending"] * len(self.stages)
+        self.details: list[str] = [""] * len(self.stages)
+        self.started_at: list[float | None] = [None] * len(self.stages)
+        self.durations: list[float | None] = [None] * len(self.stages)
+        self._rendered_lines = 0
+        self._cursor_hidden = False
+        self._saved_handlers: dict[int, Any] = {}
+
+    def __enter__(self) -> "SevenStageProgressTree":
+        if self.interactive:
+            self._install_signal_handlers()
+            try:
+                self.stream.write("\x1b[?25l")
+                self.stream.flush()
+                self._cursor_hidden = True
+            except OSError:
+                self._cursor_hidden = False
+        return self
+
+    def __exit__(self, _exc_type, _exc, _tb) -> None:
+        self.restore_cursor()
+        self._restore_signal_handlers()
+
+    def restore_cursor(self) -> None:
+        if self._cursor_hidden:
+            try:
+                self.stream.write("\x1b[?25h")
+                self.stream.flush()
+            except OSError:
+                # Stream may already be closed during interpreter teardown; cursor reset is best-effort.
+                self._cursor_hidden = False
+            self._cursor_hidden = False
+
+    def _install_signal_handlers(self) -> None:
+        for sig_name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"):
+            sig = getattr(signal, sig_name, None)
+            if sig is None:
+                continue
+            try:
+                previous = signal.getsignal(sig)
+                self._saved_handlers[sig] = previous
+
+                def _handler(signum, frame, prev=previous):
+                    self.restore_cursor()
+                    if callable(prev):
+                        prev(signum, frame)
+                    elif prev == signal.SIG_DFL:
+                        raise KeyboardInterrupt()
+
+                signal.signal(sig, _handler)
+            except (OSError, ValueError, RuntimeError):
+                continue
+
+    def _restore_signal_handlers(self) -> None:
+        for sig, previous in self._saved_handlers.items():
+            try:
+                signal.signal(sig, previous)
+            except (OSError, ValueError, RuntimeError):
+                continue
+        self._saved_handlers.clear()
+
+    def _format_timer(self, index: int) -> str:
+        elapsed = self.durations[index]
+        if elapsed is None and self.started_at[index] is not None:
+            elapsed = max(0.0, time.monotonic() - self.started_at[index])
+        if elapsed is None:
+            return "00:00"
+        total = int(elapsed)
+        return f"{total // 60:02d}:{total % 60:02d}"
+
+    def _icon(self, status: str) -> str:
+        color = self.caps["color"]
+        if status == "done":
+            return "\x1b[38;2;20;128;74m✓\x1b[0m" if color else "✓"
+        if status == "running":
+            return "\x1b[38;2;76;194;255m◉\x1b[0m" if color else "◉"
+        if status == "failed":
+            return "\x1b[38;2;197;48;48m✗\x1b[0m" if color else "✗"
+        if status == "skipped":
+            return "\x1b[2m-\x1b[0m" if color else "-"
+        return "\x1b[2m·\x1b[0m" if color else "·"
+
+    def render_lines(self) -> list[str]:
+        total = len(self.stages)
+        lines: list[str] = []
+        for idx, label in enumerate(self.stages):
+            status = self.statuses[idx]
+            timer = self._format_timer(idx)
+            icon = self._icon(status)
+            lines.append(f"  {icon} [{idx + 1}/{total}] {label}  ({timer})")
+            detail = self.details[idx].strip()
+            if detail and status in {"running", "failed"}:
+                lines.append(f"      └─ {detail}")
+        return lines
+
+    def _paint(self) -> None:
+        if self.quiet or not self.interactive:
+            return
+        lines = self.render_lines()
+        buf: list[str] = ["\x1b[?2026h"]
+        if self._rendered_lines > 0:
+            buf.append(f"\x1b[{self._rendered_lines}A")
+        for line in lines:
+            buf.append(f"\r\x1b[2K{line}\n")
+        extra = self._rendered_lines - len(lines)
+        for _ in range(max(0, extra)):
+            buf.append("\r\x1b[2K\n")
+        if extra > 0:
+            buf.append(f"\x1b[{extra}A")
+        buf.append("\x1b[?2026l")
+        self.stream.write("".join(buf))
+        self.stream.flush()
+        self._rendered_lines = len(lines)
+
+    def start(self, index: int, detail: str = "") -> None:
+        self.statuses[index] = "running"
+        self.started_at[index] = time.monotonic()
+        self.details[index] = detail
+        if self.interactive:
+            self._paint()
+        elif not self.quiet:
+            suffix = f" — {detail}" if detail else ""
+            print(f"[{index + 1}/{len(self.stages)}] {self.stages[index]}{suffix}", file=self.stream)
+
+    def activity(self, index: int, detail: str) -> None:
+        self.details[index] = detail
+        if self.interactive:
+            self._paint()
+
+    def complete(self, index: int, detail: str = "", *, skipped: bool = False) -> None:
+        if self.started_at[index] is not None:
+            self.durations[index] = max(0.0, time.monotonic() - self.started_at[index])
+        self.statuses[index] = "skipped" if skipped else "done"
+        self.details[index] = detail
+        if self.interactive:
+            self._paint()
+        elif not self.quiet:
+            tag = "skipped" if skipped else self._format_timer(index)
+            suffix = f" ({detail})" if detail else ""
+            print(f"  ✓ [{index + 1}/{len(self.stages)}] {self.stages[index]} [{tag}]{suffix}", file=self.stream)
+
+    def fail_stage(self, index: int, detail: str = "") -> None:
+        if self.started_at[index] is not None:
+            self.durations[index] = max(0.0, time.monotonic() - self.started_at[index])
+        self.statuses[index] = "failed"
+        self.details[index] = detail
+        if self.interactive:
+            self._paint()
+        elif not self.quiet:
+            print(f"  ✗ [{index + 1}/{len(self.stages)}] {self.stages[index]}: {detail}", file=self.stream)
 
 
 def human_bytes(value: int) -> str:
@@ -738,10 +1164,12 @@ def doctor_report(*, agent_summary: bool = False) -> dict[str, Any]:
             if item.get("status") != "healthy" and not (
                     item.get("status") == "absent" and item.get("taskImpact") == "optional"):
                 item["fixNext"] = message
+    chaos_addon = detect_chaos_engine_addon(Path.cwd().resolve())
     result = {
         "brand": BRAND_NAME,
         "status": "healthy" if healthy else "recovery-required",
         "components": components,
+        "chaosEngineAddon": chaos_addon,
         "fixNext": (f"Complete the agent heal using {handoff}, then rerun doctor."
                     if handoff.is_file() and not handoff.is_symlink() else None),
         "receipt": str(receipt_path()) if receipt else None,
@@ -1038,6 +1466,11 @@ def build_install_parser() -> argparse.ArgumentParser:
         "--ensure-up-to-date",
         action="store_true",
         help="Check existing receipt and components offline; exit 0 with no changes when current, or upgrade atomically.",
+    )
+    parser.add_argument(
+        "--regenerate-appcds",
+        action="store_true",
+        help="Delete and rebuild version- and JVM-keyed AppCDS .jsa fast-start archives.",
     )
     for target, _ in TARGET_CHOICES:
         parser.add_argument(f"--{target}", action="store_true", dest=target.replace("-", "_"))
@@ -1380,8 +1813,130 @@ def java_feature(java: Path) -> int | None:
     return int(first) if first.isdigit() else None
 
 
+SUPPORTED_JAVA_FEATURES = frozenset({25, 27})
+
+
 def is_java25(java: Path) -> bool:
-    return java_feature(java) == 25
+    feature = java_feature(java)
+    return feature in SUPPORTED_JAVA_FEATURES
+
+
+def ensure_uv_python_314(root: Path) -> str | None:
+    """Locate or rootlessly verify Python 3.14 via uv/system without mutating global PATH."""
+    if sys.version_info >= (3, 14):
+        return f"python {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    uv_bin = command_path("uv")
+    if uv_bin is None:
+        return f"python {sys.version_info.major}.{sys.version_info.minor} (uv optional)"
+    try:
+        probe = subprocess.run(  # nosec B603 - fixed uv python find command
+            [str(uv_bin), "python", "find", "3.14"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        if probe.returncode == 0 and probe.stdout.strip():
+            return f"uv python 3.14 ({probe.stdout.strip()})"
+        if os.environ.get("SHAFT_INSTALL_UV_PYTHON") == "1":
+            install_res = subprocess.run(  # nosec B603 - fixed uv python install command
+                [str(uv_bin), "python", "install", "3.14", "--no-progress"],
+                capture_output=True,
+                text=True,
+                timeout=180,
+                check=False,
+            )
+            if install_res.returncode == 0:
+                return "uv python 3.14 (provisioned)"
+    except (OSError, subprocess.SubprocessError):
+        return f"python {sys.version_info.major}.{sys.version_info.minor}"
+    return f"python {sys.version_info.major}.{sys.version_info.minor}"
+
+
+def _java_appcds_key(java: Path | None) -> str:
+    sys_id = f"{platform.system().lower()}-{platform.machine().lower()}"
+    if java is None or not java.is_file():
+        return sys_id
+    version = java_feature(java)
+    return f"jdk{version or 'unknown'}-{sys_id}"
+
+
+def appcds_cache_dir(version: str | None = None, *, java: Path | None = None) -> Path:
+    base = home() / ".shaft" / "cache" / "appcds"
+    key = _java_appcds_key(java)
+    if version:
+        return base / f"{version}-{key}"
+    return base
+
+
+def build_appcds_archive(
+    java: Path,
+    *,
+    archive_name: str,
+    version: str | None = None,
+    args_file: Path | None = None,
+    jar: Path | None = None,
+    force: bool = False,
+) -> Path | None:
+    """Generate a version- and JVM-pinned AppCDS .jsa archive to accelerate cold JVM startup."""
+    if not java.is_file():
+        return None
+    if jar is not None and (not jar.is_file() or jar.stat().st_size == 0):
+        return None
+    cache_dir = appcds_cache_dir(version, java=java)
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        cache_dir = application_data_root() / "cache" / "appcds" / f"{version or 'latest'}-{_java_appcds_key(java)}"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+    archive = cache_dir / f"{archive_name}.jsa"
+    if force:
+        archive.unlink(missing_ok=True)
+    elif archive.is_file() and archive.stat().st_size > 0:
+        return archive.resolve()
+    cmd = [
+        str(java),
+        "-XX:+IgnoreUnrecognizedVMOptions",
+        "-XX:+UseCompactObjectHeaders",
+        f"-XX:ArchiveClassesAtExit={archive}",
+    ]
+    if args_file is not None and args_file.is_file():
+        cmd.append(f"@{args_file}")
+    else:
+        return None
+    if archive_name == "shaft-cli":
+        cmd.append("--version")
+    else:
+        cmd.append("--appcds-warmup")
+    try:
+        res = subprocess.run(  # nosec B603 - installer-resolved java and local jar
+            cmd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        if res.returncode == 0 and archive.is_file() and archive.stat().st_size > 0:
+            return archive.resolve()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    archive.unlink(missing_ok=True)
+    return None
+
+
+def detect_chaos_engine_addon(current_directory: Path) -> dict[str, Any]:
+    """Detect sibling ChaosEngine overlay and shaft-engine-users addon alignment."""
+    overlay = current_directory / ".chaos-engine"
+    if not overlay.is_dir():
+        return {"detected": False, "addon": "shaft-engine-users", "aligned": False}
+    addon_dir = overlay / "addons" / "shaft-engine-users"
+    return {
+        "detected": True,
+        "overlay": str(overlay),
+        "addon": "shaft-engine-users",
+        "aligned": addon_dir.is_dir() or (overlay / "identity.md").is_file(),
+    }
 
 
 def find_cached_java(root: Path) -> Path | None:
@@ -1393,7 +1948,7 @@ def find_cached_java(root: Path) -> Path | None:
             continue
         feature = java_feature(candidate)
         debug(f"Java candidate {candidate} has feature version {feature}.")
-        if feature == 25:
+        if feature in SUPPORTED_JAVA_FEATURES:
             return candidate.resolve()
     return None
 
@@ -2152,7 +2707,7 @@ def java_argfile_quote(value: str) -> str:
     return '"' + value.replace("\\", "/").replace('"', '\\"') + '"'
 
 
-def write_launcher_args(jar: Path, dependencies: list[Path]) -> Path:
+def write_launcher_args(jar: Path, dependencies: list[Path], appcds_archive: Path | None = None) -> Path:
     args_file = jar.parent / "shaft-mcp.args"
     runtime_root = application_data_root() / "work"
     runtime_root.mkdir(parents=True, exist_ok=True)
@@ -2162,13 +2717,22 @@ def write_launcher_args(jar: Path, dependencies: list[Path]) -> Path:
     # directory must become the MCP workspace so generated tests land in the real project.
     # The fallback property only kicks in when the launch directory is unusable (protected
     # system paths, the bare user home) - e.g. Claude Desktop.
-    content = "\n".join((
+    entries = [
         java_argfile_quote("-Dlogback.statusListenerClass=ch.qos.logback.core.status.NopStatusListener"),
         java_argfile_quote(f"-D{FALLBACK_WORKSPACE_SYSTEM_PROPERTY}={runtime_root}"),
+    ]
+    if appcds_archive is not None and appcds_archive.is_file():
+        entries.extend([
+            "-XX:+IgnoreUnrecognizedVMOptions",
+            "-XX:+UseCompactObjectHeaders",
+            java_argfile_quote(f"-XX:SharedArchiveFile={appcds_archive.resolve()}"),
+        ])
+    entries.extend([
         "-cp",
         java_argfile_quote(classpath),
         MAIN_CLASS,
-    )) + "\n"
+    ])
+    content = "\n".join(entries) + "\n"
     temporary = args_file.with_name(f".{args_file.name}.{os.getpid()}.tmp")
     temporary.write_text(content, encoding="utf-8", newline="\n")
     os.replace(temporary, args_file)
@@ -2401,14 +2965,22 @@ def print_install_summary(args: argparse.Namespace, result: dict[str, Any], vers
         print(f"Guide      {GUIDE_URL}")
 
 
-def write_shaft_cli_launcher(java: Path, jar: Path) -> Path:
+def write_shaft_cli_launcher(java: Path, jar: Path, appcds_archive: Path | None = None) -> Path:
     """
     Writes shaft-cli.args (a Java @argfile, resolved the same way agent clients resolve
     shaft-mcp.args) plus a directly runnable wrapper script next to the jar, so both a
     future programmatic launcher and a human at a terminal have a stable entry point.
     """
     args_file = jar.parent / "shaft-cli.args"
-    args_content = "\n".join(("-jar", java_argfile_quote(str(jar.resolve())))) + "\n"
+    args_entries: list[str] = []
+    if appcds_archive is not None and appcds_archive.is_file():
+        args_entries.extend([
+            "-XX:+IgnoreUnrecognizedVMOptions",
+            "-XX:+UseCompactObjectHeaders",
+            java_argfile_quote(f"-XX:SharedArchiveFile={appcds_archive.resolve()}"),
+        ])
+    args_entries.extend(["-jar", java_argfile_quote(str(jar.resolve()))])
+    args_content = "\n".join(args_entries) + "\n"
     write_text_with_replace(args_file, args_content)
 
     java_path = str(java.resolve())
@@ -3140,84 +3712,81 @@ def _evaluate_up_to_date(
     return True, receipt, report, "up-to-date"
 
 
-def install(args: argparse.Namespace) -> None:
-    current_directory = Path.cwd().resolve()
-    ensure_mode = bool(getattr(args, "ensure_up_to_date", False))
-    if ensure_mode:
-        is_current, existing_receipt, report, reason = _evaluate_up_to_date(args, current_directory)
-        if is_current and existing_receipt is not None and report is not None:
-            payload = {
-                "brand": BRAND_NAME,
-                "upToDate": True,
-                "action": "noop",
-                "reason": reason,
-                "version": existing_receipt.get("version"),
-                "client": args.client or existing_receipt.get("client"),
-                "receipt": str(receipt_path()),
-                "components": report.get("components") or {},
-            }
-            if args.json:
-                print(json.dumps(payload, separators=(",", ":")))
-            else:
-                log(f"{BRAND_NAME} agentic tools are already up to date ({payload['version'] or 'skills'}).")
-            return
-    banner()
-    dry_run = bool(getattr(args, "dry_run", False))
-    if dry_run:
-        log("[dry-run] no files or receipt will be written")
-    overall_phases = sum(
-        (
-            1 if args.install_mcp else 0,
-            1 if args.install_mcp else 0,
-            1 if args.install_shaft_cli else 0,
-            1 if should_install_shaft_skills(args, Path.cwd().resolve()) else 0,
-        )
-    ) or 1
-    overall_done = 0
-    root = bootstrap_root()
-    if not dry_run:
-        root.mkdir(parents=True, exist_ok=True)
-    repository = os.environ.get("SHAFT_MCP_REPOSITORY_URL", DEFAULT_REPOSITORY).rstrip("/")
-    java = None
-    version = None
-    args_file = None
-    jar = None
-    shaft_cli_jar = None
-    if dry_run:
-        print_dry_run_plan(args)
-        return
-    if args.install_mcp or args.install_shaft_cli:
-        java = get_java25(root)
-        java_home = java_home_for(java)
-        os.environ["JAVA_HOME"] = str(java_home)
-        os.environ["PATH"] = f"{java.parent}{os.pathsep}{os.environ.get('PATH', '')}"
+def _handle_ensure_up_to_date(args: argparse.Namespace, current_directory: Path) -> bool:
+    if not getattr(args, "ensure_up_to_date", False):
+        return False
+    is_current, existing_receipt, report, reason = _evaluate_up_to_date(args, current_directory)
+    if not (is_current and existing_receipt is not None and report is not None):
+        return False
+    payload = {
+        "brand": BRAND_NAME,
+        "upToDate": True,
+        "action": "noop",
+        "reason": reason,
+        "version": existing_receipt.get("version"),
+        "client": args.client or existing_receipt.get("client"),
+        "receipt": str(receipt_path()),
+        "components": report.get("components") or {},
+    }
+    if args.json:
+        print(json.dumps(payload, separators=(",", ":")))
+    else:
+        log(f"{BRAND_NAME} agentic tools are already up to date ({payload['version'] or 'skills'}).")
+    return True
 
-        if args.install_mcp and args.client != "intellij-plugin":
-            detect_project_override(args.client)
-        version = resolve_shaft_mcp_version(args.version, repository, root)
-        log(f"Installing io.github.shafthq:shaft-mcp:{version}")
-        overall_progress("MCP", overall_done + 1, overall_phases)
-        jar = install_shaft_mcp_jar(version, repository, root)
-        overall_done += 1
-        overall_progress("Runtime dependencies", overall_done + 1, overall_phases)
-        dependencies = install_runtime_dependencies(jar, repository)
-        overall_done += 1
-        args_file = write_launcher_args(jar, dependencies)
 
-        log(f"Verifying shaft-mcp {version} over stdio...")
-        probe_stdio(java, args_file)
-
+def _run_appcds_stage(
+    tree: SevenStageProgressTree,
+    args: argparse.Namespace,
+    java: Path | None,
+    version: str | None,
+    jar: Path | None,
+    args_file: Path | None,
+    dependencies: list[Path],
+    shaft_cli_jar: Path | None,
+) -> tuple[Path | None, Path | None, dict[str, str]]:
+    archives: dict[str, str] = {}
     shaft_cli_launcher = None
-    if args.install_shaft_cli:
-        overall_progress("CLI", overall_done + 1, overall_phases)
-        log(f"Installing io.github.shafthq:shaft-cli:{version}")
-        shaft_cli_jar = install_shaft_cli_jar(version, repository, root)
-        overall_done += 1
+    if java is None or (jar is None and shaft_cli_jar is None):
+        tree.start(3, "skipped")
+        tree.complete(3, "no JVM launchers", skipped=True)
+        return args_file, shaft_cli_launcher, archives
+    regenerate_appcds = bool(getattr(args, "regenerate_appcds", False))
+    tree.start(3, "generating AppCDS .jsa caches")
+    if jar is not None and args_file is not None:
+        mcp_jsa = build_appcds_archive(
+            java, archive_name="shaft-mcp", version=version, args_file=args_file, jar=jar, force=regenerate_appcds
+        )
+        if mcp_jsa is not None:
+            args_file = write_launcher_args(jar, dependencies, mcp_jsa)
+            archives["shaft-mcp"] = str(mcp_jsa)
+    if shaft_cli_jar is not None:
         shaft_cli_launcher = write_shaft_cli_launcher(java, shaft_cli_jar)
+        cli_jsa = build_appcds_archive(
+            java,
+            archive_name="shaft-cli",
+            version=version,
+            args_file=shaft_cli_jar.parent / "shaft-cli.args",
+            jar=shaft_cli_jar,
+            force=regenerate_appcds,
+        )
+        if cli_jsa is not None:
+            shaft_cli_launcher = write_shaft_cli_launcher(java, shaft_cli_jar, cli_jsa)
+            archives["shaft-cli"] = str(cli_jsa)
         install_shaft_cli_shim(shaft_cli_launcher)
+    tree.complete(3, f"{len(archives)} archive(s)" if archives else "ready")
+    return args_file, shaft_cli_launcher, archives
 
-    host_config = None
+
+def _run_host_registration_stage(
+    tree: SevenStageProgressTree,
+    args: argparse.Namespace,
+    java: Path | None,
+    args_file: Path | None,
+    chaos_addon: dict[str, Any],
+) -> Path | None:
     if args.install_mcp and args.client != "intellij-plugin":
+        tree.start(5, f"configuring {args.client}")
         log(f"Configuring shaft-mcp for {args.client}...")
         host_config = host_config_path(args.client)
         configure_client(
@@ -3226,39 +3795,120 @@ def install(args: argparse.Namespace) -> None:
             args_file,
             verify_client=bool(getattr(args, "verify_client", False)),
         )
+        addon_note = " + ChaosEngine addon" if chaos_addon.get("detected") else ""
+        tree.complete(5, f"{args.client}{addon_note}")
+        return host_config
+    tree.start(5, "host registration")
+    tree.complete(5, "ChaosEngine addon detected" if chaos_addon.get("detected") else "none", skipped=not chaos_addon.get("detected"))
+    return None
+
+
+def install(args: argparse.Namespace) -> None:
     current_directory = Path.cwd().resolve()
+    ensure_mode = bool(getattr(args, "ensure_up_to_date", False))
+    if _handle_ensure_up_to_date(args, current_directory):
+        return
+    dry_run = bool(getattr(args, "dry_run", False))
+    quiet = bool(getattr(args, "json", False))
+    root = bootstrap_root()
+    if not quiet:
+        banner(version=getattr(args, "version", None), workspace=current_directory, hosts=args.client or f"{len(TARGETS)} hosts")
+    if dry_run:
+        log("[dry-run] no files or receipt will be written")
+        print_dry_run_plan(args)
+        return
+
+    root.mkdir(parents=True, exist_ok=True)
+    reap_stale_bootstrap_temps(root)
+    repository = os.environ.get("SHAFT_MCP_REPOSITORY_URL", DEFAULT_REPOSITORY).rstrip("/")
+    java = None
+    version = None
+    args_file = None
+    jar = None
+    shaft_cli_jar = None
     skills_paths = shaft_skills_targets(current_directory, args.client)
     skills_path = skills_paths[0]
     skills_installed = False
     validation_script_dir = None
-    if should_install_shaft_skills(args, current_directory):
-        overall_progress("Skills", overall_done + 1, overall_phases, final=True)
-        log("Installing SHAFT skills to " + ", ".join(str(path) for path in skills_paths) + "...")
-        skills_paths = install_shaft_skills(current_directory, root, args.client)
-        skills_path = skills_paths[0]
-        skills_installed = True
-        validation_script_dir = maybe_install_validation_scripts(args, current_directory)
-    else:
-        log(f"Skipped SHAFT skills installation for {skills_path}.")
-    result = install_result(args, version, java, args_file, skills_installed, skills_path, skills_paths,
-                            validation_script_dir, shaft_cli_launcher)
-    receipt = build_install_receipt(
-        version=version,
-        client=args.client,
-        java=java,
-        mcp_jar=jar,
-        cli_jar=shaft_cli_jar,
-        cli_launcher=shaft_cli_launcher,
-        skills_paths=list(skills_paths) if skills_installed else [],
-        args_file=args_file,
-        host_config=host_config,
-    )
-    receipt_file = write_receipt(merge_with_previous_receipt(receipt), dry_run=False)
-    clear_heal_handoff()
-    if version:
-        prune_installed_versions(version, getattr(args, "keep_versions", DEFAULT_KEPT_VERSIONS))
+    dependencies: list[Path] = []
+    chaos_addon = detect_chaos_engine_addon(current_directory)
+
+    with SevenStageProgressTree(quiet=quiet) as tree:
+        tree.start(0, f"workspace {current_directory.name}")
+        if args.install_mcp and args.client != "intellij-plugin":
+            detect_project_override(args.client)
+        needs_jvm = bool(args.install_mcp or args.install_shaft_cli)
+        version = resolve_shaft_mcp_version(args.version, repository, root) if needs_jvm else None
+        tree.complete(0, f"version {version or 'skills'}")
+
+        tree.start(1, "checking JDK 25/27 & Python 3.14")
+        py_info = ensure_uv_python_314(root)
+        if needs_jvm:
+            java = get_java25(root)
+            os.environ["JAVA_HOME"] = str(java_home_for(java))
+            os.environ["PATH"] = f"{java.parent}{os.pathsep}{os.environ.get('PATH', '')}"
+            tree.complete(1, f"JDK {java_feature(java) or 25} · {py_info}")
+        else:
+            tree.complete(1, py_info or "skills-only", skipped=False)
+
+        if needs_jvm:
+            tree.start(2, f"fetching {version}")
+            log(f"Installing io.github.shafthq:shaft-mcp:{version}")
+            jar = install_shaft_mcp_jar(version, repository, root)
+            dependencies = install_runtime_dependencies(jar, repository)
+            args_file = write_launcher_args(jar, dependencies)
+            if args.install_shaft_cli:
+                tree.activity(2, f"fetching shaft-cli {version}")
+                log(f"Installing io.github.shafthq:shaft-cli:{version}")
+                shaft_cli_jar = install_shaft_cli_jar(version, repository, root)
+            tree.complete(2, f"SHA-256 verified ({len(dependencies)} deps)")
+            log(f"Verifying shaft-mcp {version} over stdio...")
+            probe_stdio(java, args_file)
+        else:
+            tree.start(2, "skipped")
+            tree.complete(2, "no JVM artifacts requested", skipped=True)
+
+        args_file, shaft_cli_launcher, appcds_archives = _run_appcds_stage(
+            tree, args, java, version, jar, args_file, dependencies, shaft_cli_jar
+        )
+
+        if should_install_shaft_skills(args, current_directory):
+            tree.start(4, ", ".join(str(path) for path in skills_paths))
+            log("Installing SHAFT skills to " + ", ".join(str(path) for path in skills_paths) + "...")
+            skills_paths = install_shaft_skills(current_directory, root, args.client)
+            skills_path = skills_paths[0]
+            skills_installed = True
+            validation_script_dir = maybe_install_validation_scripts(args, current_directory)
+            tree.complete(4, f"{len(skills_paths)} root(s)")
+        else:
+            tree.start(4, "skipped")
+            log(f"Skipped SHAFT skills installation for {skills_path}.")
+            tree.complete(4, "skipped", skipped=True)
+
+        host_config = _run_host_registration_stage(tree, args, java, args_file, chaos_addon)
+
+        tree.start(6, "verifying doctor & install receipt")
+        result = install_result(args, version, java, args_file, skills_installed, skills_path, skills_paths,
+                                validation_script_dir, shaft_cli_launcher)
+        receipt = build_install_receipt(
+            version=version, client=args.client, java=java, mcp_jar=jar, cli_jar=shaft_cli_jar,
+            cli_launcher=shaft_cli_launcher, skills_paths=list(skills_paths) if skills_installed else [],
+            args_file=args_file, host_config=host_config,
+        )
+        if appcds_archives:
+            receipt["appcds"] = appcds_archives
+        receipt["chaosEngineAddon"] = chaos_addon
+        receipt_file = write_receipt(merge_with_previous_receipt(receipt), dry_run=False)
+        clear_heal_handoff()
+        if version:
+            prune_installed_versions(version, getattr(args, "keep_versions", DEFAULT_KEPT_VERSIONS))
+        tree.complete(6, "healthy")
+
     result["brand"] = BRAND_NAME
     result["receipt"] = str(receipt_file)
+    result["chaosEngineAddon"] = chaos_addon
+    if appcds_archives:
+        result["appcds"] = appcds_archives
     if ensure_mode:
         result["upToDate"] = False
         result["action"] = "updated"

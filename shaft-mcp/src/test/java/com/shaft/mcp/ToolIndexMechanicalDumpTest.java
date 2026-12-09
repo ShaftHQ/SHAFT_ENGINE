@@ -72,6 +72,14 @@ class ToolIndexMechanicalDumpTest {
     private InfrastructureMcpService infrastructureMcpService;
     @Autowired
     private DesignService designService;
+    @Autowired
+    private ApiMcpService apiMcpService;
+    @Autowired
+    private DatabaseMcpService databaseMcpService;
+    @Autowired
+    private DesktopMcpService desktopMcpService;
+    @Autowired
+    private TerminalFileMcpService terminalFileMcpService;
 
     @Test
     void liveToolSchemasMatchCheckedInMechanicalIndex() throws IOException {
@@ -79,7 +87,8 @@ class ToolIndexMechanicalDumpTest {
                 List.of(engineService, browserService, elementService, mobileService, captureService,
                         doctorService, traceService, healerService, guideService, shaftProjectService,
                         testAutomationService, codingPartnerService, autobotService, plannerService,
-                        infrastructureMcpService, designService),
+                        infrastructureMcpService, designService,
+                        apiMcpService, databaseMcpService, desktopMcpService, terminalFileMcpService),
                 annotationScannedToolSpecs());
 
         ObjectMapper mapper = new ObjectMapper();

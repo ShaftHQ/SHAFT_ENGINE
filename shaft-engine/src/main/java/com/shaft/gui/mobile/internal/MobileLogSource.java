@@ -24,6 +24,7 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 /** Session-keyed bounded Appium logcat/syslog callback storage. */
+@SuppressWarnings("removal")
 public final class MobileLogSource {
     private static final int MAX_ENTRIES = 1_000;
     private static final String STOP_BROADCAST = "mobile: stopLogsBroadcast";

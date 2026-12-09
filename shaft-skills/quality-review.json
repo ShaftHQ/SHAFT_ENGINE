@@ -28,6 +28,8 @@
     "shaft-developer/references/specialists/cli.md",
     "shaft-developer/references/specialists/database-testing.md",
     "shaft-developer/references/specialists/defect-reporting.md",
+    "shaft-developer/references/specialists/desktop-automation.md",
+    "shaft-developer/references/specialists/execution-modes.md",
     "shaft-developer/references/specialists/execution-reporting.md",
     "shaft-developer/references/specialists/failure-analysis.md",
     "shaft-developer/references/specialists/flaky-test-analysis.md",
@@ -43,6 +45,7 @@
     "shaft-developer/references/specialists/requirements-analysis.md",
     "shaft-developer/references/specialists/shaft-docs-hygiene.md",
     "shaft-developer/references/specialists/stakeholder-reporting.md",
+    "shaft-developer/references/specialists/terminal-and-file-testing.md",
     "shaft-developer/references/specialists/test-case-design.md",
     "shaft-developer/references/specialists/test-completion.md",
     "shaft-developer/references/specialists/test-data-design.md",
@@ -223,6 +226,21 @@
       "notes": "Confirmed product finding language is distinct, but the listing description is oversized.",
       "reference": "defect-reporting.md"
     },
+    "shaft-desktop-automation": {
+      "scores": {
+        "trigger_precision": 5,
+        "sibling_overlap": 4,
+        "dependency_depth": 5,
+        "reference_freshness": 5,
+        "runnable_evidence": 4,
+        "context_cost": 4
+      },
+      "confusion_with": [
+        "shaft-web-actions"
+      ],
+      "notes": "Native desktop windows, OS dialogs, image matching, and OCR separate desktop from web actions.",
+      "reference": "desktop-automation.md"
+    },
     "shaft-docs-hygiene": {
       "scores": {
         "trigger_precision": 5,
@@ -238,6 +256,22 @@
       ],
       "notes": "SoT trio, three-status vocabulary, and hours math are docs process, not cycle closure reports.",
       "reference": "shaft-docs-hygiene.md"
+    },
+    "shaft-execution-modes": {
+      "scores": {
+        "trigger_precision": 5,
+        "sibling_overlap": 4,
+        "dependency_depth": 5,
+        "reference_freshness": 5,
+        "runnable_evidence": 4,
+        "context_cost": 5
+      },
+      "confusion_with": [
+        "shaft-mcp",
+        "shaft-cli"
+      ],
+      "notes": "Deciding MCP vs CLI, stateless vs named daemon session, and headed vs headless precedes surface action execution.",
+      "reference": "execution-modes.md"
     },
     "shaft-execution-reporting": {
       "scores": {
@@ -607,6 +641,21 @@
       ],
       "notes": "Approved live-flow capture and privacy-safe evidence separate recording from generation.",
       "reference": "test-recording.md"
+    },
+    "shaft-terminal-and-file-testing": {
+      "scores": {
+        "trigger_precision": 5,
+        "sibling_overlap": 4,
+        "dependency_depth": 5,
+        "reference_freshness": 5,
+        "runnable_evidence": 5,
+        "context_cost": 4
+      },
+      "confusion_with": [
+        "shaft-cli"
+      ],
+      "notes": "Testing a product CLI, SSH remote command, or workspace file contract is distinct from running SHAFT's own CLI.",
+      "reference": "terminal-and-file-testing.md"
     },
     "shaft-web-actions": {
       "scores": {

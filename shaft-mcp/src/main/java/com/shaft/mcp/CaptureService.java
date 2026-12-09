@@ -43,8 +43,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
@@ -159,7 +161,7 @@ public class CaptureService {
                     playwrightService.recordStart(outputPath, sessionGoal, false), null);
             case MOBILE_NATIVE, MOBILE_WEB -> new McpCaptureUnionStatus(engine, null, null,
                     mobileService.recordStart(outputPath, sessionGoal, false));
-            case WEB, NONE -> {
+            case WEB, NONE, DESKTOP -> {
                 CaptureCodegenStartRequest request = codegenOptions != null ? codegenOptions : new CaptureCodegenStartRequest();
                 if (codegenOptions == null) {
                     request.targetUrl = targetUrl;
@@ -348,7 +350,7 @@ public class CaptureService {
             case PLAYWRIGHT -> new McpCaptureUnionStatus(engine, null, playwrightService.recordStatus(), null);
             case MOBILE_NATIVE, MOBILE_WEB ->
                     new McpCaptureUnionStatus(engine, null, null, mobileService.recordStatus());
-            case WEB, NONE -> new McpCaptureUnionStatus(ActiveEngine.WEB, webStatus(), null, null);
+            case WEB, NONE, DESKTOP -> new McpCaptureUnionStatus(ActiveEngine.WEB, webStatus(), null, null);
         };
     }
 
@@ -459,7 +461,7 @@ public class CaptureService {
             case PLAYWRIGHT -> new McpCaptureUnionStatus(engine, null, playwrightService.recordStop(discard), null);
             case MOBILE_NATIVE, MOBILE_WEB ->
                     new McpCaptureUnionStatus(engine, null, null, mobileService.recordStop(discard));
-            case WEB, NONE -> new McpCaptureUnionStatus(ActiveEngine.WEB, manager.stop(discard), null, null);
+            case WEB, NONE, DESKTOP -> new McpCaptureUnionStatus(ActiveEngine.WEB, manager.stop(discard), null, null);
         };
     }
 
@@ -483,7 +485,7 @@ public class CaptureService {
         return switch (engine) {
             case PLAYWRIGHT -> playwrightService.stepDelete(stepId);
             case MOBILE_NATIVE, MOBILE_WEB -> mobileService.stepDelete(stepId);
-            case WEB, NONE -> throw noStepEditorFor(engine, "capture_step_delete");
+            case WEB, NONE, DESKTOP -> throw noStepEditorFor(engine, "capture_step_delete");
         };
     }
 
@@ -506,7 +508,7 @@ public class CaptureService {
         return switch (engine) {
             case PLAYWRIGHT -> playwrightService.stepReorder(stepId, direction);
             case MOBILE_NATIVE, MOBILE_WEB -> mobileService.stepReorder(stepId, direction);
-            case WEB, NONE -> throw noStepEditorFor(engine, "capture_step_reorder");
+            case WEB, NONE, DESKTOP -> throw noStepEditorFor(engine, "capture_step_reorder");
         };
     }
 
@@ -1431,7 +1433,7 @@ public class CaptureService {
             requested = switch (EngineService.activeEngine()) {
                 case PLAYWRIGHT -> CodegenTarget.PLAYWRIGHT;
                 case MOBILE_NATIVE, MOBILE_WEB -> CodegenTarget.MOBILE;
-                case WEB, NONE -> CodegenTarget.WEB;
+                case WEB, NONE, DESKTOP -> CodegenTarget.WEB;
             };
         }
         return requested == CodegenTarget.PLAYWRIGHT && looksLikeStepRecording(sessionPath)
@@ -1650,6 +1652,64 @@ public class CaptureService {
             warnings.add("Playwright Capture generation did not complete successfully.");
         }
         return List.copyOf(warnings);
+    }
+
+    /** Builds a monotonic UI+API+DB+CLI capture timeline bundle with optional replay-proven status. */
+    @Tool(name = "capture_hybrid_bundle", description = "builds a monotonic UI+API+DB+CLI capture timeline bundle with REPLAY_PROVEN verification status")
+    public Map<String, Object> buildHybridBundle(
+            @ToolParam(required = false, description = "optional UI capture JSON path") String uiRecordingPath,
+            @ToolParam(required = false, description = "optional API capture transactions JSON array") String apiTransactionsJson,
+            @ToolParam(required = false, description = "optional DB/CLI steps JSON array") String backendStepsJson,
+            @ToolParam(required = false, description = "workspace output path (default target/shaft-capture/capture-bundle.json)") String outputPath,
+            @ToolParam(required = false, description = "true only when replayed end-to-end with 0 failures") Boolean replayProven) {
+        Path dest = workspacePolicy.output(
+                (outputPath == null || outputPath.isBlank()) ? "target/shaft-capture/capture-bundle.json" : outputPath,
+                "hybrid capture bundle output");
+        List<Object> timeline = new ArrayList<>();
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        if (uiRecordingPath != null && !uiRecordingPath.isBlank()) {
+            Path uiPath = workspacePolicy.existing(uiRecordingPath, "UI capture recording");
+            try {
+                var uiTree = mapper.readTree(Files.readString(uiPath, java.nio.charset.StandardCharsets.UTF_8));
+                var events = uiTree.has("events") ? uiTree.get("events") : uiTree.path("actions");
+                if (events.isArray()) {
+                    events.forEach(timeline::add);
+                }
+            } catch (IOException ex) {
+                throw new IllegalArgumentException("Unable to read UI recording file.", ex);
+            }
+        }
+        appendJsonArray(mapper, apiTransactionsJson, timeline);
+        appendJsonArray(mapper, backendStepsJson, timeline);
+
+        boolean verified = Boolean.TRUE.equals(replayProven);
+        Map<String, Object> bundle = new LinkedHashMap<>();
+        bundle.put("schemaVersion", "2.0");
+        bundle.put("status", verified ? "REPLAY_PROVEN" : "UNCONFIRMED");
+        bundle.put("successful", verified);
+        bundle.put("eventCount", timeline.size());
+        bundle.put("timeline", timeline);
+        try {
+            if (dest.getParent() != null) {
+                Files.createDirectories(dest.getParent());
+            }
+            Files.writeString(dest, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(bundle),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not write capture-bundle.json", ex);
+        }
+        bundle.put("bundlePath", dest.toString());
+        return bundle;
+    }
+
+    private static void appendJsonArray(tools.jackson.databind.ObjectMapper mapper, String rawJson, List<Object> out) {
+        if (rawJson == null || rawJson.isBlank()) {
+            return;
+        }
+        var node = mapper.readTree(rawJson);
+        if (node.isArray()) {
+            node.forEach(out::add);
+        }
     }
 
     /**

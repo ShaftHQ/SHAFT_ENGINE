@@ -191,6 +191,7 @@ CHECKS = {
         "plugins",
         (
             "tests.scripts.test_shaft_skill_quality",
+            "tests.scripts.test_shaft_skill_tool_caches_ci",
             "tests.scripts.test_execution_class_skills",
         ),
     ),
@@ -223,6 +224,7 @@ CHECKS = {
             "tests.scripts.test_guard_split",
             "tests.scripts.test_docs_links_lychee_log",
             "tests.scripts.test_verify_user_guide_dispatch",
+            "tests.scripts.test_pr_scope_check",
         ),
     ),
     "setup-aggregator-contract": Check(

@@ -563,4 +563,38 @@ public class ThreadLocalPropertiesTest {
         Assert.assertNotEquals(otherThreadApp, testAppUrl,
                 "Other thread should NOT see the current thread's thread-local mobile_app override");
     }
+
+    @Test(description = "ThreadLocalPropertiesManager.snapshot/restore and PlaywrightSessionManager.detachSession/bindSession isolate thread state")
+    public void testSnapshotRestoreAndPlaywrightSessionDetachBind() {
+        ThreadLocalPropertiesManager.clear();
+        Assert.assertTrue(ThreadLocalPropertiesManager.snapshot().isEmpty(),
+                "Empty thread-local map should snapshot as empty Properties");
+
+        ThreadLocalPropertiesManager.setProperty("shaft.test.snap", "v1");
+        java.util.Properties snap = ThreadLocalPropertiesManager.snapshot();
+        Assert.assertEquals(snap.getProperty("shaft.test.snap"), "v1");
+
+        ThreadLocalPropertiesManager.clear();
+        ThreadLocalPropertiesManager.restore(null);
+        Assert.assertTrue(ThreadLocalPropertiesManager.snapshot().isEmpty());
+
+        ThreadLocalPropertiesManager.restore(new java.util.Properties());
+        Assert.assertTrue(ThreadLocalPropertiesManager.snapshot().isEmpty());
+
+        ThreadLocalPropertiesManager.restore(snap);
+        Assert.assertEquals(ThreadLocalPropertiesManager.snapshot().getProperty("shaft.test.snap"), "v1");
+        ThreadLocalPropertiesManager.clear();
+
+        com.shaft.gui.playwright.internal.PlaywrightSession prev = com.shaft.gui.playwright.internal.PlaywrightSessionManager.detachSession();
+        com.shaft.gui.playwright.internal.PlaywrightSession fakeSession = mock(com.shaft.gui.playwright.internal.PlaywrightSession.class);
+        try {
+            com.shaft.gui.playwright.internal.PlaywrightSessionManager.bindSession(fakeSession);
+            Assert.assertSame(com.shaft.gui.playwright.internal.PlaywrightSessionManager.detachSession(), fakeSession);
+            Assert.assertTrue(com.shaft.gui.playwright.internal.PlaywrightSessionManager.currentSession() == null);
+            com.shaft.gui.playwright.internal.PlaywrightSessionManager.bindSession(null);
+            Assert.assertFalse(com.shaft.gui.playwright.internal.PlaywrightSessionManager.currentSession() != null);
+        } finally {
+            com.shaft.gui.playwright.internal.PlaywrightSessionManager.bindSession(prev);
+        }
+    }
 }

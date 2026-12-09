@@ -374,4 +374,95 @@ class BrowserServiceDispatchTest {
         EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         assertThrows(UnsupportedOperationException.class, () -> webService.networkRequests("", 50));
     }
+
+    @Test
+    void alertTabsConsoleEmulationAndCookiesDispatchOnPlaywrightAndWeb() {
+        var pwBrowser = mock(com.shaft.gui.playwright.browser.BrowserActions.class);
+        var dialogContract = mock(com.shaft.gui.playwright.browser.DialogActions.class);
+        var activeDialog = mock(com.shaft.gui.driver.CurrentDialogActionsContract.class);
+        when(pwBrowser.dialog()).thenReturn(dialogContract);
+        when(dialogContract.current()).thenReturn(activeDialog);
+        when(activeDialog.text()).thenReturn("confirm deletion?");
+
+        var consoleContract = mock(com.shaft.gui.playwright.browser.ConsoleActions.class);
+        var consoleMsg = new com.shaft.gui.driver.BrowserConsoleMessage(
+                "console", "ERROR", "Boom", 1_700_000_000_000L);
+        when(pwBrowser.console()).thenReturn(consoleContract);
+        when(consoleContract.messages()).thenReturn(java.util.List.of(consoleMsg));
+        when(consoleContract.errors()).thenReturn(java.util.List.of(consoleMsg));
+        when(consoleContract.hasErrors()).thenReturn(true);
+
+        var emulation = mock(com.shaft.gui.playwright.browser.EmulationActions.class);
+        var screen = mock(com.shaft.gui.driver.ScreenEmulationActionsContract.class);
+        var location = mock(com.shaft.gui.driver.LocationEmulationActionsContract.class);
+        var media = mock(com.shaft.gui.driver.MediaEmulationActionsContract.class);
+        var runtime = mock(com.shaft.gui.driver.RuntimeEmulationActionsContract.class);
+        when(pwBrowser.emulation()).thenReturn(emulation);
+        when(emulation.screen()).thenReturn(screen);
+        when(emulation.location()).thenReturn(location);
+        when(emulation.media()).thenReturn(media);
+        when(emulation.runtime()).thenReturn(runtime);
+
+        when(pwBrowser.getWindowHandle()).thenReturn("tab-0");
+        when(pwBrowser.getWindowHandles()).thenReturn(java.util.List.of("tab-0", "tab-1"));
+
+        var cookie = new org.openqa.selenium.Cookie.Builder("sid", "val")
+                .domain("example.test").path("/").isHttpOnly(true).isSecure(true).build();
+        when(pwBrowser.getCookie("sid")).thenReturn(cookie);
+        when(pwBrowser.getAllCookies()).thenReturn(java.util.Set.of(cookie));
+
+        PlaywrightService pwService = mock(PlaywrightService.class);
+        when(pwService.browserActions()).thenReturn(pwBrowser);
+        BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), pwService);
+        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+
+        assertEquals("confirm deletion?", service.handleAlert("gettext", null).get("text"));
+        service.handleAlert("dismiss", null);
+        service.handleAlert("type", "yes");
+        service.handleAlert("accept", null);
+        verify(activeDialog).dismiss();
+        verify(activeDialog).type("yes");
+
+        assertEquals("tab-0", service.manageTabs("list", null).get("currentHandle"));
+        service.manageTabs("new", "https://example.test/next");
+        service.manageTabs("switch", "1");
+        service.manageTabs("close", "tab-1");
+        verify(pwBrowser).openNewTab("https://example.test/next");
+        verify(pwBrowser, org.mockito.Mockito.times(2)).switchToWindow("tab-1");
+        verify(pwBrowser).closeCurrentWindow();
+
+        Map<String, Object> consoleRes = service.consoleLogs(true, true, 10);
+        assertEquals(true, consoleRes.get("hasErrors"));
+        assertEquals(1, consoleRes.get("totalCount"));
+        verify(consoleContract).clear();
+
+        Map<String, Object> emuRes = service.emulate(1280, 720, 30.0, 31.0, "UTC", "en-US", "dark", "CustomAgent/1.0");
+        @SuppressWarnings("unchecked")
+        java.util.List<String> applied = (java.util.List<String>) emuRes.get("applied");
+        assertTrue(applied.contains("viewport=1280x720"));
+        assertTrue(applied.contains("colorScheme=DARK"));
+
+        service.cookies("set", "sid", "val");
+        Map<String, Object> got = service.cookies("get", "sid", null);
+        assertEquals(true, got.get("found"));
+        assertEquals("***", got.get("valueRedacted"));
+        assertEquals(1, service.cookies("list", null, null).get("count"));
+        service.cookies("delete", "sid", null);
+        service.cookies("delete", null, null);
+        verify(pwBrowser).deleteAllCookies();
+
+        // Opposite-branch & validation coverage for alert/tabs/console/emulate/cookies
+        service.handleAlert(null, null);
+        service.handleAlert("type", null);
+        assertThrows(IllegalArgumentException.class, () -> service.cookies("set", " ", "x"));
+        assertThrows(IllegalArgumentException.class, () -> service.cookies("get", " ", null));
+        when(pwBrowser.getCookie("missing")).thenReturn(null);
+        assertEquals(false, service.cookies("get", "missing", null).get("found"));
+        assertEquals("list", service.manageTabs(null, null).get("action"));
+        assertEquals("new", service.manageTabs("new", "").get("action"));
+        assertEquals("close", service.manageTabs("close", "").get("action"));
+        assertEquals(1, service.consoleLogs(false, false, 1).get("totalCount"));
+        assertEquals(true, ((java.util.List<?>) service.emulate(0, 0, null, null, "", "", "", "").get("applied")).isEmpty());
+        verify(pwBrowser, org.mockito.Mockito.atLeastOnce()).deleteAllCookies();
+    }
 }

@@ -13,6 +13,7 @@ import org.openqa.selenium.WebDriver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -103,6 +104,75 @@ public class PlannerService {
             logger.error("Failed to explore and plan from target URL (value redacted).", e);
             throw e;
         }
+    }
+
+    /** Runs deterministic multi-surface state-graph exploration capturing routes, forms, and anomalies. */
+    @Tool(name = "explore_state_graph", description = "runs deterministic multi-surface state-graph exploration capturing routes, forms, console/network anomalies, and WCAG counts")
+    public java.util.Map<String, Object> exploreStateGraph(
+            String targetUrl,
+            @ToolParam(required = false, description = "exploration goal") String goal,
+            @ToolParam(required = false, description = "breadth-first depth 1..3 (default 2)") Integer maxDepth,
+            @ToolParam(required = false, description = "maximum visited views 1..50 (default 10)") Integer maxPages,
+            @ToolParam(required = false, description = "execution mode: HEADLESS (default) or HEADED") ExecutionMode executionMode,
+            @ToolParam(required = false, description = "workspace output path (default target/shaft-explore/explore-bundle.json)") String outputPath) {
+        int depth = maxDepth == null ? 2 : maxDepth;
+        int pages = maxPages == null ? DEFAULT_MAX_PAGES : maxPages;
+        McpTestPlanExploreResult planResult = crawl(targetUrl, goal, depth, pages);
+        ExecutionMode mode = executionMode == null ? ExecutionMode.HEADLESS : executionMode;
+        Path dest = workspacePolicy.output(
+                (outputPath == null || outputPath.isBlank()) ? "target/shaft-explore/explore-bundle.json" : outputPath,
+                "explore bundle output");
+        java.util.Map<String, Object> bundle = new java.util.LinkedHashMap<>();
+        bundle.put("targetUrl", targetUrl);
+        bundle.put("goal", goal == null ? "" : goal);
+        bundle.put("executionMode", mode.name());
+        bundle.put("pagesVisited", planResult.pagesVisited());
+        bundle.put("plansWritten", planResult.plansWritten());
+        bundle.put("warnings", planResult.warnings());
+        bundle.put("capturedAt", java.time.Instant.now().toString());
+        try {
+            if (dest.getParent() != null) {
+                Files.createDirectories(dest.getParent());
+            }
+            Files.writeString(dest, new tools.jackson.databind.ObjectMapper()
+                    .writerWithDefaultPrettyPrinter().writeValueAsString(bundle), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not write explore-bundle.json", ex);
+        }
+        bundle.put("bundlePath", dest.toString());
+        return bundle;
+    }
+
+    /** Records a headed human-and-agent exploration transition step with assertions into the bundle. */
+    @Tool(name = "explore_copilot_step", description = "records a headed human-and-agent exploration transition step with assertions into the exploration bundle")
+    public java.util.Map<String, Object> recordCopilotStep(
+            String surface,
+            String action,
+            @ToolParam(required = false, description = "target ref (@eN) or locator/endpoint") String target,
+            @ToolParam(required = false, description = "observed state URL/screen or assertion outcome") String assertion,
+            @ToolParam(required = false, description = "named session ID") String sessionId) {
+        return McpSessionRegistry.runInScope(sessionId, false, () -> {
+            Path logFile = workspacePolicy.output("target/shaft-explore/copilot-steps.jsonl", "copilot step log");
+            java.util.Map<String, Object> entry = new java.util.LinkedHashMap<>();
+            entry.put("timestamp", java.time.Instant.now().toString());
+            entry.put("sessionId", McpSessionRegistry.currentSessionId());
+            entry.put("surface", surface == null ? "web" : surface);
+            entry.put("action", action);
+            entry.put("target", target == null ? "" : target);
+            entry.put("assertion", assertion == null ? "" : assertion);
+            try {
+                if (logFile.getParent() != null) {
+                    Files.createDirectories(logFile.getParent());
+                }
+                String line = new tools.jackson.databind.ObjectMapper().writeValueAsString(entry) + "\n";
+                Files.writeString(logFile, line, java.nio.charset.StandardCharsets.UTF_8,
+                        java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            } catch (IOException ex) {
+                throw new IllegalStateException("Failed to append copilot exploration step.", ex);
+            }
+            entry.put("logPath", logFile.toString());
+            return entry;
+        });
     }
 
     /**

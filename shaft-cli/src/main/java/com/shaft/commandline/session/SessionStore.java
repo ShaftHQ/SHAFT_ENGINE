@@ -3,11 +3,14 @@ package com.shaft.commandline.session;
 import com.shaft.commandline.mcp.McpException;
 import com.shaft.commandline.util.Json;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -40,6 +43,75 @@ public final class SessionStore {
      */
     public Path path() {
         return baseDir.resolve(FILE_NAME);
+    }
+
+    /** Returns a named session store while keeping "default" at cli-session.json. */
+    public SessionStore forName(@Nullable String sessionName) {
+        if (sessionName == null || sessionName.isBlank() || "default".equalsIgnoreCase(sessionName.trim())) {
+            return this;
+        }
+        String sanitized = sessionName.trim().replaceAll("[^A-Za-z0-9._-]", "-");
+        if (".".equals(sanitized) || "..".equals(sanitized) || sanitized.contains("..")) {
+            throw new IllegalArgumentException("Invalid session name: " + sessionName);
+        }
+        Path sessionsRoot = baseDir.resolve("sessions").normalize();
+        Path target = sessionsRoot.resolve(sanitized).normalize();
+        if (!target.startsWith(sessionsRoot) || target.equals(sessionsRoot)) {
+            throw new IllegalArgumentException("Invalid session name: " + sessionName);
+        }
+        return new SessionStore(target);
+    }
+
+    /** Returns the base directory storing persisted session files. */
+    public Path rootDir() {
+        return baseDir;
+    }
+
+    /** Lists all persisted session names under this store. */
+    public List<String> listSessionNames() {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        if (Files.isRegularFile(path())) {
+            names.add("default");
+        }
+        Path sessionsRoot = baseDir.resolve("sessions");
+        if (Files.isDirectory(sessionsRoot)) {
+            try (var stream = Files.list(sessionsRoot)) {
+                stream.filter(Files::isDirectory)
+                        .filter(dir -> Files.isRegularFile(dir.resolve(FILE_NAME)))
+                        .map(dir -> dir.getFileName().toString())
+                        .sorted()
+                        .forEach(names::add);
+            } catch (IOException ignored) {
+                // Best-effort enumeration.
+            }
+        }
+        return names;
+    }
+
+    /** Returns the active selected session name (defaults to {@code "default"}). */
+    public String currentSessionName() {
+        Path marker = baseDir.resolve("current-session");
+        if (!Files.isRegularFile(marker)) {
+            return "default";
+        }
+        try {
+            String value = Files.readString(marker, java.nio.charset.StandardCharsets.UTF_8).trim();
+            return value.isEmpty() ? "default" : value;
+        } catch (IOException ignored) {
+            return "default";
+        }
+    }
+
+    /** Persists the active selected session name. */
+    public void setCurrentSessionName(String sessionName) {
+        String target = (sessionName == null || sessionName.isBlank()) ? "default" : sessionName.trim();
+        try {
+            Files.createDirectories(baseDir);
+            Files.writeString(baseDir.resolve("current-session"), target + System.lineSeparator(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            throw new McpException("Could not save active session selection: " + exception.getMessage(), exception);
+        }
     }
 
     /**

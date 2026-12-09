@@ -1,16 +1,26 @@
 package com.shaft.commandline;
 
+import com.shaft.commandline.command.ApiCommand;
 import com.shaft.commandline.command.BrowserCommand;
 import com.shaft.commandline.command.CallCommand;
 import com.shaft.commandline.command.CaptureCommand;
 import com.shaft.commandline.command.CodegenCommand;
+import com.shaft.commandline.command.CompletionCommand;
+import com.shaft.commandline.command.DbCommand;
 import com.shaft.commandline.command.DesignCommand;
+import com.shaft.commandline.command.DesktopCommand;
 import com.shaft.commandline.command.DoctorCommand;
-import com.shaft.commandline.command.ReportCommand;
 import com.shaft.commandline.command.ElementCommand;
+import com.shaft.commandline.command.ExploreCommand;
+import com.shaft.commandline.command.FileCommand;
 import com.shaft.commandline.command.GuideCommand;
+import com.shaft.commandline.command.HealerCommand;
+import com.shaft.commandline.command.MobileCommand;
+import com.shaft.commandline.command.ProjectCommand;
+import com.shaft.commandline.command.ReportCommand;
 import com.shaft.commandline.command.SessionCommand;
 import com.shaft.commandline.command.SetupCommand;
+import com.shaft.commandline.command.TerminalCommand;
 import com.shaft.commandline.command.ToolsCommand;
 import com.shaft.commandline.command.TriageCommand;
 import picocli.CommandLine;
@@ -37,13 +47,23 @@ import java.nio.charset.StandardCharsets;
                 SetupCommand.class,
                 BrowserCommand.class,
                 ElementCommand.class,
+                MobileCommand.class,
+                ApiCommand.class,
+                DbCommand.class,
+                DesktopCommand.class,
+                TerminalCommand.class,
+                FileCommand.class,
+                ExploreCommand.class,
                 CaptureCommand.class,
                 CodegenCommand.class,
+                HealerCommand.class,
+                ProjectCommand.class,
                 GuideCommand.class,
                 DesignCommand.class,
                 DoctorCommand.class,
                 ReportCommand.class,
                 TriageCommand.class,
+                CompletionCommand.class,
                 CommandLine.HelpCommand.class})
 public final class ShaftCli {
 

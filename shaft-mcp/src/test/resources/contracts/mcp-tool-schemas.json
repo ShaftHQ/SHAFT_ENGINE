@@ -1,4 +1,175 @@
 {
+  "api_assert_schema" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "payloadJson" : {
+        "description" : "raw JSON payload string; omit to read from payloadPath",
+        "type" : "string"
+      },
+      "payloadPath" : {
+        "description" : "workspace-relative JSON payload file path",
+        "type" : "string"
+      },
+      "schemaJson" : {
+        "description" : "raw JSON Schema string; omit to read from schemaPath",
+        "type" : "string"
+      },
+      "schemaPath" : {
+        "description" : "workspace-relative JSON Schema file path",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "api_compare_json" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "actualJson" : {
+        "type" : "string"
+      },
+      "expectedJson" : {
+        "type" : "string"
+      },
+      "mode" : {
+        "description" : "mode: contains (default) or strict",
+        "type" : "string"
+      }
+    },
+    "required" : [ "expectedJson", "actualJson" ],
+    "type" : "object"
+  },
+  "api_graphql" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "baseUrl" : {
+        "type" : "string"
+      },
+      "endpoint" : {
+        "description" : "GraphQL endpoint path (default /graphql)",
+        "type" : "string"
+      },
+      "headersJson" : {
+        "description" : "JSON object of headers",
+        "type" : "string"
+      },
+      "operationName" : {
+        "description" : "optional operation name",
+        "type" : "string"
+      },
+      "query" : {
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      },
+      "stateless" : {
+        "description" : "stateless one-shot scope",
+        "type" : "boolean"
+      },
+      "variablesJson" : {
+        "description" : "JSON object of GraphQL variables",
+        "type" : "string"
+      }
+    },
+    "required" : [ "baseUrl", "query" ],
+    "type" : "object"
+  },
+  "api_grpc_unary" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "headersJson" : {
+        "description" : "JSON metadata headers",
+        "type" : "string"
+      },
+      "methodPath" : {
+        "description" : "service/method path e.g. /package.Service/Method",
+        "type" : "string"
+      },
+      "requestJson" : {
+        "description" : "JSON request payload",
+        "type" : "string"
+      },
+      "target" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "target" ],
+    "type" : "object"
+  },
+  "api_request" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "baseUrl" : {
+        "type" : "string"
+      },
+      "body" : {
+        "description" : "request body payload as JSON or text",
+        "type" : "string"
+      },
+      "contentType" : {
+        "description" : "content type e.g. application/json",
+        "type" : "string"
+      },
+      "endpoint" : {
+        "description" : "relative endpoint path e.g. /api/users",
+        "type" : "string"
+      },
+      "headersJson" : {
+        "description" : "JSON object of request headers",
+        "type" : "string"
+      },
+      "importBrowserCookies" : {
+        "description" : "import cookies from active browser session before sending",
+        "type" : "boolean"
+      },
+      "method" : {
+        "description" : "HTTP method: GET (default), POST, PUT, PATCH, DELETE, HEAD",
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named session ID (defaults to active session)",
+        "type" : "string"
+      },
+      "stateless" : {
+        "description" : "run in a single-shot stateless scope and dispose afterwards",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "baseUrl" ],
+    "type" : "object"
+  },
+  "api_sse_sample" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "baseUrl" : {
+        "type" : "string"
+      },
+      "body" : {
+        "description" : "optional request body for POST SSE",
+        "type" : "string"
+      },
+      "endpoint" : {
+        "description" : "SSE stream path",
+        "type" : "string"
+      },
+      "headersJson" : {
+        "description" : "JSON headers",
+        "type" : "string"
+      },
+      "maxEvents" : {
+        "description" : "maximum SSE frames to collect (default 20)",
+        "type" : "integer"
+      },
+      "method" : {
+        "description" : "HTTP method GET (default) or POST",
+        "type" : "string"
+      }
+    },
+    "required" : [ "baseUrl" ],
+    "type" : "object"
+  },
   "autobot_local_agent_clients" : {
     "additionalProperties" : false,
     "properties" : { },
@@ -120,11 +291,88 @@
     "required" : [ "locatorStrategy", "locatorValue" ],
     "type" : "object"
   },
+  "browser_console_logs" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "clear" : {
+        "description" : "clear recorded console messages after reading (default false)",
+        "type" : "boolean"
+      },
+      "errorsOnly" : {
+        "description" : "only return errors/pageerrors when true (default false)",
+        "type" : "boolean"
+      },
+      "limit" : {
+        "description" : "maximum messages to return (default 100)",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "browser_cookies" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "description" : "list (default), get, set, or delete",
+        "type" : "string"
+      },
+      "name" : {
+        "description" : "cookie name for get, set, or delete",
+        "type" : "string"
+      },
+      "value" : {
+        "description" : "cookie value for set",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "browser_delete_cookies" : {
     "additionalProperties" : false,
     "properties" : {
       "name" : {
         "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "browser_emulate" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "colorScheme" : {
+        "description" : "light, dark, or no_preference",
+        "type" : "string"
+      },
+      "height" : {
+        "description" : "viewport height in CSS pixels",
+        "type" : "integer"
+      },
+      "latitude" : {
+        "description" : "latitude for geolocation override",
+        "type" : "number"
+      },
+      "locale" : {
+        "description" : "BCP 47 locale e.g. en-US",
+        "type" : "string"
+      },
+      "longitude" : {
+        "description" : "longitude for geolocation override",
+        "type" : "number"
+      },
+      "timezoneId" : {
+        "description" : "IANA timezone ID e.g. UTC or America/New_York",
+        "type" : "string"
+      },
+      "userAgent" : {
+        "description" : "custom user-agent string",
+        "type" : "string"
+      },
+      "width" : {
+        "description" : "viewport width in CSS pixels",
+        "type" : "integer"
       }
     },
     "required" : [ ],
@@ -147,6 +395,26 @@
     "type" : "object"
   },
   "browser_get_title" : {
+    "additionalProperties" : false,
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "browser_handle_alert" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "type" : "string"
+      },
+      "promptText" : {
+        "description" : "text to enter for prompt dialogs",
+        "type" : "string"
+      }
+    },
+    "required" : [ "action" ],
+    "type" : "object"
+  },
+  "browser_lighthouse_audit" : {
     "additionalProperties" : false,
     "properties" : { },
     "required" : [ ],
@@ -278,6 +546,21 @@
       }
     },
     "required" : [ "filePath" ],
+    "type" : "object"
+  },
+  "browser_tabs" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "description" : "list (default), new, switch, or close",
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "target URL for new tab or handle/index for switch",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
     "type" : "object"
   },
   "browser_take_screenshot" : {
@@ -594,6 +877,33 @@
     "required" : [ ],
     "type" : "object"
   },
+  "capture_hybrid_bundle" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "apiTransactionsJson" : {
+        "description" : "optional API capture transactions JSON array",
+        "type" : "string"
+      },
+      "backendStepsJson" : {
+        "description" : "optional DB/CLI steps JSON array",
+        "type" : "string"
+      },
+      "outputPath" : {
+        "description" : "workspace output path (default target/shaft-capture/capture-bundle.json)",
+        "type" : "string"
+      },
+      "replayProven" : {
+        "description" : "true only when replayed end-to-end with 0 failures",
+        "type" : "boolean"
+      },
+      "uiRecordingPath" : {
+        "description" : "optional UI capture JSON path",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "capture_pick_locator" : {
     "additionalProperties" : false,
     "properties" : {
@@ -898,6 +1208,229 @@
     "required" : [ "repositoryPath", "maxResults" ],
     "type" : "object"
   },
+  "codegen_fullstack" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "framework" : {
+        "type" : "string"
+      },
+      "packageName" : {
+        "description" : "package name e.g. tests.e2e",
+        "type" : "string"
+      },
+      "surface" : {
+        "description" : "surface focus: web, mobile, api, db, desktop, or hybrid",
+        "type" : "string"
+      },
+      "targetUrl" : {
+        "description" : "optional target URL or API base URL",
+        "type" : "string"
+      },
+      "testName" : {
+        "type" : "string"
+      },
+      "workspaceRoot" : {
+        "description" : "workspace root scanned by McpJavaTargetScanner for existing POM/API classes",
+        "type" : "string"
+      }
+    },
+    "required" : [ "testName", "framework" ],
+    "type" : "object"
+  },
+  "db_assert_query" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "columnName" : {
+        "description" : "optional column name for scalar check",
+        "type" : "string"
+      },
+      "connectionId" : {
+        "description" : "connection alias in session (default 'default')",
+        "type" : "string"
+      },
+      "expectedRowCount" : {
+        "description" : "expected exact row count",
+        "type" : "integer"
+      },
+      "expectedScalar" : {
+        "description" : "expected string value in first row/first column (or columnName)",
+        "type" : "string"
+      },
+      "jdbcUrl" : {
+        "description" : "explicit one-off JDBC URL when stateless",
+        "type" : "string"
+      },
+      "paramsJson" : {
+        "description" : "JSON array of SQL parameters",
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named MCP session ID",
+        "type" : "string"
+      },
+      "sql" : {
+        "type" : "string"
+      },
+      "stateless" : {
+        "description" : "stateless one-shot execution",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ "sql" ],
+    "type" : "object"
+  },
+  "db_connect" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "connectionId" : {
+        "description" : "connection alias inside session (default 'default')",
+        "type" : "string"
+      },
+      "databaseName" : {
+        "description" : "database name or embedded file/mem name",
+        "type" : "string"
+      },
+      "dialect" : {
+        "description" : "database dialect e.g. POSTGRES_SQL, MY_SQL, H2, SQLITE",
+        "type" : "string"
+      },
+      "host" : {
+        "description" : "database host",
+        "type" : "string"
+      },
+      "jdbcUrl" : {
+        "description" : "explicit JDBC URL (overrides host/port/dbName)",
+        "type" : "string"
+      },
+      "password" : {
+        "description" : "database password (never logged)",
+        "type" : "string"
+      },
+      "port" : {
+        "description" : "database port",
+        "type" : "string"
+      },
+      "readOnlyDefault" : {
+        "description" : "default read-only enforcement (default true)",
+        "type" : "boolean"
+      },
+      "sessionId" : {
+        "description" : "named MCP session ID",
+        "type" : "string"
+      },
+      "username" : {
+        "description" : "database username",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "db_disconnect" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "connectionId" : {
+        "description" : "connection alias (default 'default')",
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named MCP session ID",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "db_execute" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "allowWrite" : {
+        "type" : "boolean"
+      },
+      "connectionId" : {
+        "description" : "connection alias in session (default 'default')",
+        "type" : "string"
+      },
+      "paramsJson" : {
+        "description" : "JSON array of positional SQL parameters",
+        "type" : "string"
+      },
+      "rollbackDryRun" : {
+        "description" : "rollback instead of committing after measuring affected rows",
+        "type" : "boolean"
+      },
+      "sessionId" : {
+        "description" : "named MCP session ID",
+        "type" : "string"
+      },
+      "sql" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "sql", "allowWrite" ],
+    "type" : "object"
+  },
+  "db_inspect_schema" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "connectionId" : {
+        "description" : "connection alias in session (default 'default')",
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named MCP session ID",
+        "type" : "string"
+      },
+      "tablePattern" : {
+        "description" : "optional table name filter (LIKE pattern)",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "db_query" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "connectionId" : {
+        "description" : "connection alias in session (default 'default')",
+        "type" : "string"
+      },
+      "jdbcUrl" : {
+        "description" : "explicit one-off JDBC URL when no connection is cached",
+        "type" : "string"
+      },
+      "limit" : {
+        "description" : "maximum rows to return (default 100)",
+        "type" : "integer"
+      },
+      "paramsJson" : {
+        "description" : "JSON array of positional SQL parameters",
+        "type" : "string"
+      },
+      "password" : {
+        "description" : "password for one-off connection",
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named MCP session ID",
+        "type" : "string"
+      },
+      "sql" : {
+        "type" : "string"
+      },
+      "stateless" : {
+        "description" : "stateless one-shot execution",
+        "type" : "boolean"
+      },
+      "username" : {
+        "description" : "username for one-off connection",
+        "type" : "string"
+      }
+    },
+    "required" : [ "sql" ],
+    "type" : "object"
+  },
   "design_analyze" : {
     "additionalProperties" : false,
     "properties" : {
@@ -1130,6 +1663,147 @@
     "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds", "gherkin", "coverageWaived", "lintWaived", "accept", "acceptedGherkinSnapshot" ],
     "type" : "object"
   },
+  "desktop_click" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "cached @eN element ref or accessibility name",
+        "type" : "string"
+      },
+      "x" : {
+        "description" : "optional screen X pixel coordinate",
+        "type" : "integer"
+      },
+      "y" : {
+        "description" : "optional screen Y pixel coordinate",
+        "type" : "integer"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "desktop_hotkey" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "keys" : {
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "keys" ],
+    "type" : "object"
+  },
+  "desktop_inspect_tree" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      },
+      "windowTitle" : {
+        "description" : "window title filter",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "desktop_ocr_read" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "imagePath" : {
+        "description" : "workspace image path; omit to OCR a live desktop screenshot",
+        "type" : "string"
+      },
+      "language" : {
+        "description" : "Tesseract language code (default eng)",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "desktop_screenshot" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "outputPath" : {
+        "description" : "optional workspace-relative PNG output path",
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "desktop_session_start" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "applicationOrTitle" : {
+        "description" : "optional application path or window title",
+        "type" : "string"
+      },
+      "backend" : {
+        "description" : "backend: auto (default), windows_uia, macos_mac2, linux_atspi2, xvfb",
+        "type" : "string"
+      },
+      "executionMode" : {
+        "description" : "HEADED or HEADLESS (default HEADLESS on CI/Linux if Xvfb available)",
+        "enum" : [ "HEADED", "HEADLESS" ],
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "desktop_type" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      },
+      "text" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "text" ],
+    "type" : "object"
+  },
+  "desktop_visual_click" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "templateImagePath" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "templateImagePath" ],
+    "type" : "object"
+  },
+  "desktop_windows" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "doctor_analyze_failed_allure" : {
     "additionalProperties" : false,
     "properties" : {
@@ -1215,6 +1889,17 @@
       }
     },
     "required" : [ "action", "signature" ],
+    "type" : "object"
+  },
+  "doctor_env_preflight" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "surface" : {
+        "description" : "surface filter: all (default), web, mobile, db, desktop, ai",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
     "type" : "object"
   },
   "doctor_managed_local_ai_status" : {
@@ -1304,8 +1989,24 @@
   "driver_initialize" : {
     "additionalProperties" : false,
     "properties" : {
+      "bidi" : {
+        "description" : "enable W3C BiDi when supported (default true)",
+        "type" : "boolean"
+      },
+      "colorScheme" : {
+        "description" : "optional CSS color scheme preference (light or dark)",
+        "type" : "string"
+      },
       "engine" : {
-        "enum" : [ "NONE", "WEB", "MOBILE_NATIVE", "MOBILE_WEB", "PLAYWRIGHT" ],
+        "enum" : [ "NONE", "WEB", "MOBILE_NATIVE", "MOBILE_WEB", "PLAYWRIGHT", "DESKTOP" ],
+        "type" : "string"
+      },
+      "headless" : {
+        "description" : "explicit headless mode; defaults to configured headlessExecution property",
+        "type" : "boolean"
+      },
+      "locale" : {
+        "description" : "optional locale tag such as en-US",
         "type" : "string"
       },
       "mobileOptions" : {
@@ -1368,9 +2069,25 @@
         },
         "type" : "object"
       },
+      "recordVideo" : {
+        "description" : "record video frames for this session (default false)",
+        "type" : "boolean"
+      },
+      "sessionId" : {
+        "description" : "named session ID (defaults to 'default')",
+        "type" : "string"
+      },
       "targetBrowser" : {
         "description" : "browser to launch on the WEB engine; blank/omitted defers to the configured targetBrowserName property (default chrome); PLAYWRIGHT/MOBILE engines resolve their own default independently",
         "enum" : [ "CHROME", "FIREFOX", "SAFARI", "EDGE" ],
+        "type" : "string"
+      },
+      "timezoneId" : {
+        "description" : "optional timezone ID such as UTC",
+        "type" : "string"
+      },
+      "viewport" : {
+        "description" : "optional viewport dimensions such as 1440x900",
         "type" : "string"
       }
     },
@@ -1381,6 +2098,57 @@
     "additionalProperties" : false,
     "properties" : { },
     "required" : [ ],
+    "type" : "object"
+  },
+  "driver_session_manage" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "type" : "string"
+      },
+      "idleTtlSeconds" : {
+        "description" : "idle TTL in seconds for newly created/updated session",
+        "type" : "integer"
+      },
+      "sessionId" : {
+        "description" : "target session ID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "action" ],
+    "type" : "object"
+  },
+  "driver_switch_display_mode" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "executionMode" : {
+        "enum" : [ "HEADED", "HEADLESS" ],
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "optional named session ID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "executionMode" ],
+    "type" : "object"
+  },
+  "element_capture_screenshot" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      },
+      "outputPath" : {
+        "description" : "optional workspace-relative PNG output path",
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue" ],
     "type" : "object"
   },
   "element_clear" : {
@@ -1456,6 +2224,89 @@
     "required" : [ "sourceLocatorStrategy", "sourceLocatorValue" ],
     "type" : "object"
   },
+  "element_get_attribute" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "attributeName" : {
+        "type" : "string"
+      },
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue", "attributeName" ],
+    "type" : "object"
+  },
+  "element_get_css_value" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "cssPropertyName" : {
+        "type" : "string"
+      },
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue", "cssPropertyName" ],
+    "type" : "object"
+  },
+  "element_get_dom_property" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "domPropertyName" : {
+        "type" : "string"
+      },
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue", "domPropertyName" ],
+    "type" : "object"
+  },
+  "element_get_table_rows" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "limit" : {
+        "description" : "maximum rows to return (default 50)",
+        "type" : "integer"
+      },
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue" ],
+    "type" : "object"
+  },
+  "element_get_text" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue" ],
+    "type" : "object"
+  },
   "element_highlight" : {
     "additionalProperties" : false,
     "properties" : {
@@ -1482,6 +2333,25 @@
       }
     },
     "required" : [ "locatorStrategy", "locatorValue" ],
+    "type" : "object"
+  },
+  "element_inspect" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "deltaOnly" : {
+        "description" : "return unchanged delta flag when DOM hash matches previous snapshot",
+        "type" : "boolean"
+      },
+      "sessionId" : {
+        "description" : "optional named MCP session ID",
+        "type" : "string"
+      },
+      "setOfMarkOverlay" : {
+        "description" : "capture numbered Set-of-Mark overlay PNG inside target/shaft-inspect/",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ ],
     "type" : "object"
   },
   "element_is_displayed" : {
@@ -1526,6 +2396,86 @@
     "required" : [ "locatorStrategy", "locatorValue" ],
     "type" : "object"
   },
+  "element_press_keys" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "keys" : {
+        "type" : "string"
+      },
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "keys" ],
+    "type" : "object"
+  },
+  "element_right_click" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue" ],
+    "type" : "object"
+  },
+  "element_scroll_into_view" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue" ],
+    "type" : "object"
+  },
+  "element_select" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      },
+      "valueOrVisibleText" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue", "valueOrVisibleText" ],
+    "type" : "object"
+  },
+  "element_switch_frame" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "description" : "iframe, parent, or default (top-level)",
+        "type" : "string"
+      },
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "element_type" : {
     "additionalProperties" : false,
     "properties" : {
@@ -1566,10 +2516,198 @@
     "required" : [ "locatorStrategy", "locatorValue", "filePath" ],
     "type" : "object"
   },
+  "element_visual_assert" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      },
+      "minSimilarity" : {
+        "description" : "minimum pixel similarity ratio 0.0..1.0 (default 0.98)",
+        "type" : "number"
+      },
+      "referenceImagePath" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "locatorValue", "referenceImagePath" ],
+    "type" : "object"
+  },
+  "element_wait_until" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "condition" : {
+        "description" : "visible (default), hidden, enabled, or present",
+        "type" : "string"
+      },
+      "locatorStrategy" : {
+        "enum" : [ "ID", "CSSSELECTOR", "CSS", "SELECTOR", "XPATH", "NAME", "TAGNAME", "CLASSNAME", "ACCESSIBILITY_ID", "ANDROID_UIAUTOMATOR", "IOS_PREDICATE", "IOS_CLASS_CHAIN", "SHAFT_LOCATOR" ],
+        "type" : "string"
+      },
+      "locatorValue" : {
+        "type" : "string"
+      },
+      "timeoutSeconds" : {
+        "description" : "timeout in seconds (default 15)",
+        "type" : "integer"
+      }
+    },
+    "required" : [ "locatorValue" ],
+    "type" : "object"
+  },
+  "explore_copilot_step" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "type" : "string"
+      },
+      "assertion" : {
+        "description" : "observed state URL/screen or assertion outcome",
+        "type" : "string"
+      },
+      "sessionId" : {
+        "description" : "named session ID",
+        "type" : "string"
+      },
+      "surface" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "target ref (@eN) or locator/endpoint",
+        "type" : "string"
+      }
+    },
+    "required" : [ "surface", "action" ],
+    "type" : "object"
+  },
+  "explore_state_graph" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "executionMode" : {
+        "description" : "execution mode: HEADLESS (default) or HEADED",
+        "enum" : [ "HEADED", "HEADLESS" ],
+        "type" : "string"
+      },
+      "goal" : {
+        "description" : "exploration goal",
+        "type" : "string"
+      },
+      "maxDepth" : {
+        "description" : "breadth-first depth 1..3 (default 2)",
+        "type" : "integer"
+      },
+      "maxPages" : {
+        "description" : "maximum visited views 1..50 (default 10)",
+        "type" : "integer"
+      },
+      "outputPath" : {
+        "description" : "workspace output path (default target/shaft-explore/explore-bundle.json)",
+        "type" : "string"
+      },
+      "targetUrl" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "targetUrl" ],
+    "type" : "object"
+  },
+  "file_assert" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "condition" : {
+        "description" : "condition: exists (default), not_exists, contains, matches_regex, checksum_equals",
+        "type" : "string"
+      },
+      "expected" : {
+        "description" : "expected substring, regex, or SHA-256 hex digest",
+        "type" : "string"
+      },
+      "path" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "path" ],
+    "type" : "object"
+  },
+  "file_read" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "maxChars" : {
+        "description" : "maximum characters to return (default 16000)",
+        "type" : "integer"
+      },
+      "mode" : {
+        "description" : "mode: text (default), pdf, checksum",
+        "type" : "string"
+      },
+      "path" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "path" ],
+    "type" : "object"
+  },
+  "file_write" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "append" : {
+        "description" : "true to append; false/omitted to overwrite",
+        "type" : "boolean"
+      },
+      "content" : {
+        "type" : "string"
+      },
+      "path" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "path", "content" ],
+    "type" : "object"
+  },
   "generate_test_report" : {
     "additionalProperties" : false,
     "properties" : { },
     "required" : [ ],
+    "type" : "object"
+  },
+  "healer_heal_target" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "applyPatch" : {
+        "description" : "true to apply patch in workspace ONLY when RECOVERED with 1/1 match",
+        "type" : "boolean"
+      },
+      "failingLocator" : {
+        "type" : "string"
+      },
+      "lineNumber" : {
+        "description" : "exact failing line number (default 1)",
+        "type" : "integer"
+      },
+      "liveSourceOrSnapshot" : {
+        "type" : "string"
+      },
+      "oldLine" : {
+        "description" : "exact old source line to replace",
+        "type" : "string"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "targetHint" : {
+        "description" : "optional candidate text or label hint",
+        "type" : "string"
+      },
+      "targetSourcePath" : {
+        "description" : "workspace-relative Java test/POM path for unified diff",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "failingLocator", "liveSourceOrSnapshot" ],
     "type" : "object"
   },
   "healer_run_failed_test" : {
@@ -1642,6 +2780,88 @@
       }
     },
     "required" : [ "seconds" ],
+    "type" : "object"
+  },
+  "mobile_biometric_match" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "fingerId" : {
+        "description" : "enrolled finger slot (default 1)",
+        "type" : "string"
+      },
+      "match" : {
+        "description" : "true to succeed match (default), false for failure",
+        "type" : "boolean"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform" ],
+    "type" : "object"
+  },
+  "mobile_emulator_list" : {
+    "additionalProperties" : false,
+    "properties" : { },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "mobile_emulator_start" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "headless" : {
+        "description" : "headless mode (default true: Android -no-window / iOS simctl boot)",
+        "type" : "boolean"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "target" ],
+    "type" : "object"
+  },
+  "mobile_emulator_stop" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "target" ],
+    "type" : "object"
+  },
+  "mobile_file_push_pull" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "direction" : {
+        "description" : "push (default) or pull",
+        "type" : "string"
+      },
+      "localPath" : {
+        "type" : "string"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "remotePath" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "localPath", "remotePath" ],
     "type" : "object"
   },
   "mobile_get_accessibility_tree" : {
@@ -1757,6 +2977,23 @@
     "required" : [ "discard" ],
     "type" : "object"
   },
+  "mobile_install_app" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "appPath" : {
+        "type" : "string"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "appPath" ],
+    "type" : "object"
+  },
   "mobile_keyboard_key" : {
     "additionalProperties" : false,
     "properties" : {
@@ -1767,6 +3004,62 @@
     "required" : [ "key" ],
     "type" : "object"
   },
+  "mobile_log_stream" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "lines" : {
+        "description" : "maximum log lines (default 100)",
+        "type" : "integer"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform" ],
+    "type" : "object"
+  },
+  "mobile_open_deep_link" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "appId" : {
+        "description" : "optional Android package ID",
+        "type" : "string"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      },
+      "url" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "url" ],
+    "type" : "object"
+  },
+  "mobile_reset_app" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "appId" : {
+        "type" : "string"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "appId" ],
+    "type" : "object"
+  },
   "mobile_rotate" : {
     "additionalProperties" : false,
     "properties" : {
@@ -1775,6 +3068,50 @@
       }
     },
     "required" : [ "orientation" ],
+    "type" : "object"
+  },
+  "mobile_set_geolocation" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "latitude" : {
+        "type" : "number"
+      },
+      "longitude" : {
+        "type" : "number"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "latitude", "longitude" ],
+    "type" : "object"
+  },
+  "mobile_set_permissions" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "appId" : {
+        "type" : "string"
+      },
+      "grant" : {
+        "description" : "true to grant (default), false to revoke",
+        "type" : "boolean"
+      },
+      "permission" : {
+        "type" : "string"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "appId", "permission" ],
     "type" : "object"
   },
   "mobile_swipe" : {
@@ -1849,6 +3186,23 @@
       }
     },
     "required" : [ "platformName" ],
+    "type" : "object"
+  },
+  "mobile_uninstall_app" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "appId" : {
+        "type" : "string"
+      },
+      "platform" : {
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "optional ADB serial or simulator UDID",
+        "type" : "string"
+      }
+    },
+    "required" : [ "platform", "appId" ],
     "type" : "object"
   },
   "report_clusters" : {
@@ -2703,6 +4057,32 @@
     "required" : [ "projectRoot", "upgradeType", "dryRun", "approve", "shaftVersion", "compileCommand", "compileTimeout", "skipBaselineCompile", "allowAiRepair" ],
     "type" : "object"
   },
+  "terminal_exec" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "command" : {
+        "type" : "string"
+      },
+      "remoteTarget" : {
+        "description" : "docker container name or SSH user@host when target is docker/ssh",
+        "type" : "string"
+      },
+      "target" : {
+        "description" : "target: local (default), docker, or ssh",
+        "type" : "string"
+      },
+      "timeoutSeconds" : {
+        "description" : "timeout in seconds (default 30, max 300)",
+        "type" : "integer"
+      },
+      "workingDir" : {
+        "description" : "workspace-relative working directory",
+        "type" : "string"
+      }
+    },
+    "required" : [ "command" ],
+    "type" : "object"
+  },
   "test_automation_scenarios" : {
     "additionalProperties" : false,
     "properties" : {
@@ -2749,6 +4129,25 @@
       }
     },
     "required" : [ "targetUrl", "goal", "maxDepth", "maxPages" ],
+    "type" : "object"
+  },
+  "tools_search" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "limit" : {
+        "description" : "maximum results to return (default 20)",
+        "type" : "integer"
+      },
+      "query" : {
+        "description" : "search substring matched against tool name and description",
+        "type" : "string"
+      },
+      "surface" : {
+        "description" : "optional surface filter: web, mobile, api, db, desktop, cli, capture, doctor, healer, authoring",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
     "type" : "object"
   },
   "trace_latest" : {

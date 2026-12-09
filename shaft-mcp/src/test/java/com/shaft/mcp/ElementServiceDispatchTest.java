@@ -447,6 +447,98 @@ class ElementServiceDispatchTest {
         assertEquals("PLAYWRIGHT", pw.activeEngine());
     }
 
+    @Test
+    void wave2WebElementActionsDispatchCleanly() {
+        Actions element = mock(Actions.class);
+        var getInfo = mock(Actions.GetElementInformation.class);
+        when(element.get()).thenReturn(getInfo);
+        when(getInfo.text(any(By.class))).thenReturn("Submit");
+        when(getInfo.domAttribute(any(By.class), org.mockito.ArgumentMatchers.eq("href"))).thenReturn("/go");
+        when(getInfo.cssValue(any(By.class), org.mockito.ArgumentMatchers.eq("color"))).thenReturn("rgb(0, 0, 0)");
+        when(getInfo.domProperty(any(By.class), org.mockito.ArgumentMatchers.eq("value"))).thenReturn("42");
+        when(element.getTableRowsData(any(By.class))).thenReturn(java.util.List.of(java.util.Map.of("Col", "Val")));
+
+        SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
+        ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
+        EngineService.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+            service.select(locatorStrategy.ID, "country", "Egypt");
+            assertEquals("Submit", service.readElementText(locatorStrategy.ID, "btn").get("text"));
+            assertEquals("/go", service.readElementAttribute(locatorStrategy.ID, "lnk", "href").get("value"));
+            assertEquals("rgb(0, 0, 0)", service.readElementCssValue(locatorStrategy.ID, "lnk", "color").get("value"));
+            assertEquals("42", service.readElementDomProperty(locatorStrategy.ID, "inp", "value").get("value"));
+            service.scrollIntoView(locatorStrategy.ID, "btn");
+            service.switchFrame("iframe", locatorStrategy.ID, "f1");
+            service.switchFrame("parent", null, null);
+            assertEquals("WEB", service.switchFrame("default", null, null).get("activeEngine"));
+            var tableRes = service.getTableRows(locatorStrategy.ID, "tbl", 5);
+            assertTrue(Integer.valueOf(1).equals(tableRes.get("totalRows")));
+
+            when(getInfo.text(any(By.class))).thenReturn(null);
+            when(getInfo.domAttribute(any(By.class), org.mockito.ArgumentMatchers.eq("href"))).thenReturn(null);
+            when(getInfo.cssValue(any(By.class), org.mockito.ArgumentMatchers.eq("color"))).thenReturn(null);
+            when(getInfo.domProperty(any(By.class), org.mockito.ArgumentMatchers.eq("value"))).thenReturn(null);
+            when(element.getTableRowsData(any(By.class))).thenReturn(java.util.List.of(java.util.Map.of("A", "1"), java.util.Map.of("A", "2")));
+            assertEquals("", service.readElementText(locatorStrategy.ID, "btn").get("text"));
+            assertEquals("", service.readElementAttribute(locatorStrategy.ID, "lnk", "href").get("value"));
+            assertEquals("", service.readElementCssValue(locatorStrategy.ID, "lnk", "color").get("value"));
+            assertEquals("", service.readElementDomProperty(locatorStrategy.ID, "inp", "value").get("value"));
+            assertEquals(2, service.getTableRows(locatorStrategy.ID, "tbl", null).get("totalRows"));
+
+            org.openqa.selenium.WebDriver rawWeb = mock(org.openqa.selenium.WebDriver.class);
+            org.openqa.selenium.WebElement visibleEl = mock(org.openqa.selenium.WebElement.class);
+            when(shaftDriver.getDriver()).thenReturn(rawWeb);
+            when(rawWeb.findElement(any(By.class))).thenReturn(visibleEl);
+            when(visibleEl.isDisplayed()).thenReturn(true);
+            when(visibleEl.isEnabled()).thenReturn(true);
+            assertEquals(true, service.waitUntil(locatorStrategy.ID, "btn", "visible", 1).get("satisfied"));
+            assertEquals(true, service.waitUntil(locatorStrategy.ID, "btn", "enabled", 1).get("satisfied"));
+            assertEquals(true, service.waitUntil(locatorStrategy.ID, "btn", "present", 1).get("satisfied"));
+        }
+    }
+
+    @Test
+    void wave2PlaywrightElementActionsDispatchAndCompareScreenshots() throws Exception {
+        PlaywrightService pw = mock(PlaywrightService.class);
+        when(pw.readText(locatorStrategy.ID, "btn")).thenReturn("PW Submit");
+        when(pw.readAttribute(locatorStrategy.ID, "lnk", "href")).thenReturn("/pw");
+        when(pw.readCssValue(locatorStrategy.ID, "lnk", "color")).thenReturn("red");
+        when(pw.readDomProperty(locatorStrategy.ID, "inp", "value")).thenReturn("99");
+        when(pw.tableRows(locatorStrategy.ID, "tbl")).thenReturn(java.util.List.of(java.util.Map.of("A", "B")));
+        when(pw.elementScreenshot(locatorStrategy.ID, "btn")).thenReturn(new byte[]{5, 6, 7, 8});
+
+        ElementService pwEl = new ElementService(pw, mock(MobileService.class));
+        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        pwEl.select(locatorStrategy.ID, "country", "DE");
+        assertEquals("PW Submit", pwEl.readElementText(locatorStrategy.ID, "btn").get("text"));
+        assertEquals("/pw", pwEl.readElementAttribute(locatorStrategy.ID, "lnk", "href").get("value"));
+        assertEquals("red", pwEl.readElementCssValue(locatorStrategy.ID, "lnk", "color").get("value"));
+        assertEquals("99", pwEl.readElementDomProperty(locatorStrategy.ID, "inp", "value").get("value"));
+        pwEl.scrollIntoView(locatorStrategy.ID, "btn");
+        pwEl.rightClick(locatorStrategy.ID, "btn");
+        pwEl.pressKeys(locatorStrategy.ID, "btn", "ENTER");
+        pwEl.pressKeys(null, null, "TAB");
+        assertEquals("iframe", pwEl.switchFrame("iframe", locatorStrategy.ID, "f1").get("action"));
+        assertEquals(1, pwEl.getTableRows(locatorStrategy.ID, "tbl", 5).get("totalRows"));
+
+        java.nio.file.Files.write(temp.resolve("ref.png"), new byte[]{5, 6, 7, 8});
+        String prevRootProp = System.getProperty(McpRuntimePaths.WORKSPACE_SYSTEM_PROPERTY);
+        System.setProperty(McpRuntimePaths.WORKSPACE_SYSTEM_PROPERTY, temp.toString());
+        try {
+            var shotRes = pwEl.captureElementScreenshot(locatorStrategy.ID, "btn", "shot.png");
+            assertTrue(Integer.valueOf(4).equals(shotRes.get("bytes")));
+            var visRes = pwEl.visualAssertElement(locatorStrategy.ID, "btn", "ref.png", 0.99);
+            assertTrue(Boolean.TRUE.equals(visRes.get("passed")));
+        } finally {
+            if (prevRootProp == null) {
+                System.clearProperty(McpRuntimePaths.WORKSPACE_SYSTEM_PROPERTY);
+            } else {
+                System.setProperty(McpRuntimePaths.WORKSPACE_SYSTEM_PROPERTY, prevRootProp);
+            }
+        }
+    }
+
     private static SHAFT.GUI.WebDriver mockShaftDriver(Actions element, TouchActions touch) {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.element()).thenReturn(element);

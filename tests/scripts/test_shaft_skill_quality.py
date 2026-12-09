@@ -254,6 +254,7 @@ class ShaftSkillQualityTest(unittest.TestCase):
         self.assertEqual(
             (
                 "tests.scripts.test_shaft_skill_quality",
+                "tests.scripts.test_shaft_skill_tool_caches_ci",
                 "tests.scripts.test_execution_class_skills",
             ),
             quality.modules,
@@ -436,14 +437,14 @@ class ShaftSkillsOptimization7858Test(unittest.TestCase):
     def test_mcp_cache_is_a_service_group_index(self):
         cache = MCP_CACHE.read_text(encoding="utf-8")
         rows = re.findall(r"(?m)^\| ([A-Za-z]+Service) \| ([a-z][a-z0-9, -]*) \| (\d+) \|$", cache)
-        self.assertEqual(16, len(rows))
+        self.assertEqual(20, len(rows))
         self.assertIn("SHAFT_MCP_TOOLSETS=<groups>", cache)
         self.assertIn("](shaft-mcp-tools.md)", cache)
         self.assertIn("shaft-cli tools describe <tool> [--json]", cache)
         self.assertNotIn("`browser_navigate`", cache)
         size = len(cache.encode("utf-8"))
         self.assertGreaterEqual(size, 400)
-        self.assertLessEqual(size, 900)
+        self.assertLessEqual(size, 1500)
 
     def test_cli_cache_recovers_a_catalog_command_without_help_discovery(self):
         reference = (

@@ -1,0 +1,2999 @@
+{
+  "digestSha256": "f3c323f7b81499953bbff3e80dfd425cb997717f396c0d1abbd2a3b4fb5615f5",
+  "presets": {
+    "api-db": [
+      "api",
+      "db"
+    ],
+    "authoring": [
+      "capture",
+      "planner",
+      "coding-partner",
+      "design",
+      "test-automation",
+      "project",
+      "guide"
+    ],
+    "cli-file": [
+      "cli"
+    ],
+    "desktop": [
+      "engine",
+      "desktop"
+    ],
+    "mobile": [
+      "engine",
+      "mobile",
+      "element"
+    ],
+    "triage": [
+      "doctor",
+      "trace",
+      "healer"
+    ],
+    "web": [
+      "engine",
+      "browser",
+      "element"
+    ]
+  },
+  "schemaVersion": "2.0",
+  "serviceCount": 20,
+  "services": {
+    "ApiMcpService": {
+      "tools": [
+        "api_assert_schema",
+        "api_compare_json",
+        "api_graphql",
+        "api_grpc_unary",
+        "api_request",
+        "api_sse_sample"
+      ],
+      "toolset": "api"
+    },
+    "AutobotService": {
+      "tools": [
+        "autobot_local_agent_clients",
+        "autobot_local_agent_run",
+        "autobot_provider_chat",
+        "autobot_provider_models",
+        "autobot_provider_status"
+      ],
+      "toolset": "autobot"
+    },
+    "BrowserService": {
+      "tools": [
+        "browser_accessibility_audit",
+        "browser_aria_snapshot",
+        "browser_console_logs",
+        "browser_cookies",
+        "browser_delete_cookies",
+        "browser_emulate",
+        "browser_get_current_url",
+        "browser_get_page_dom",
+        "browser_get_title",
+        "browser_handle_alert",
+        "browser_lighthouse_audit",
+        "browser_navigate",
+        "browser_navigate_back",
+        "browser_navigate_forward",
+        "browser_network_requests",
+        "browser_open_intent",
+        "browser_refresh",
+        "browser_route",
+        "browser_set_window_size",
+        "browser_storage_state_load",
+        "browser_storage_state_save",
+        "browser_tabs",
+        "browser_take_screenshot",
+        "browser_unroute"
+      ],
+      "toolset": "browser"
+    },
+    "CaptureService": {
+      "tools": [
+        "capture_api_generate",
+        "capture_api_response_leaves",
+        "capture_api_start",
+        "capture_api_status",
+        "capture_api_stop",
+        "capture_api_transactions",
+        "capture_backend_comparison",
+        "capture_checkpoint",
+        "capture_code_blocks",
+        "capture_codegen_features",
+        "capture_evidence_pack",
+        "capture_generate_replay",
+        "capture_hybrid_bundle",
+        "capture_pick_locator",
+        "capture_record_at_target_code_blocks",
+        "capture_set_mode",
+        "capture_start",
+        "capture_status",
+        "capture_step_delete",
+        "capture_step_reorder",
+        "capture_stop",
+        "capture_target_candidates"
+      ],
+      "toolset": "capture"
+    },
+    "CodingPartnerService": {
+      "tools": [
+        "shaft_coding_partner_diff",
+        "shaft_coding_partner_plan"
+      ],
+      "toolset": "coding-partner"
+    },
+    "DatabaseMcpService": {
+      "tools": [
+        "db_assert_query",
+        "db_connect",
+        "db_disconnect",
+        "db_execute",
+        "db_inspect_schema",
+        "db_query"
+      ],
+      "toolset": "db, database"
+    },
+    "DesignService": {
+      "tools": [
+        "design_analyze",
+        "design_coverage",
+        "design_examples",
+        "design_gap_map",
+        "design_gherkin_draft",
+        "design_handoff",
+        "design_ingest",
+        "design_lexicon",
+        "design_lint",
+        "design_readiness"
+      ],
+      "toolset": "design"
+    },
+    "DesktopMcpService": {
+      "tools": [
+        "desktop_click",
+        "desktop_hotkey",
+        "desktop_inspect_tree",
+        "desktop_ocr_read",
+        "desktop_screenshot",
+        "desktop_session_start",
+        "desktop_type",
+        "desktop_visual_click",
+        "desktop_windows"
+      ],
+      "toolset": "desktop"
+    },
+    "DoctorService": {
+      "tools": [
+        "doctor_analyze_failed_allure",
+        "doctor_cause_label",
+        "doctor_env_preflight",
+        "doctor_managed_local_ai_status",
+        "doctor_propose_advisory_locator",
+        "doctor_propose_healed_locator",
+        "doctor_suggest_fix"
+      ],
+      "toolset": "doctor"
+    },
+    "ElementService": {
+      "tools": [
+        "element_capture_screenshot",
+        "element_clear",
+        "element_click",
+        "element_count",
+        "element_drag_and_drop",
+        "element_get_attribute",
+        "element_get_css_value",
+        "element_get_dom_property",
+        "element_get_table_rows",
+        "element_get_text",
+        "element_highlight",
+        "element_hover",
+        "element_inspect",
+        "element_is_displayed",
+        "element_is_enabled",
+        "element_is_selected",
+        "element_press_keys",
+        "element_right_click",
+        "element_scroll_into_view",
+        "element_select",
+        "element_switch_frame",
+        "element_type",
+        "element_upload_file",
+        "element_visual_assert",
+        "element_wait_until"
+      ],
+      "toolset": "element"
+    },
+    "EngineService": {
+      "tools": [
+        "driver_initialize",
+        "driver_quit",
+        "driver_session_manage",
+        "driver_switch_display_mode",
+        "generate_test_report",
+        "tools_search"
+      ],
+      "toolset": "engine"
+    },
+    "GuideService": {
+      "tools": [
+        "shaft_guide_search"
+      ],
+      "toolset": "guide"
+    },
+    "HealerService": {
+      "tools": [
+        "healer_heal_target",
+        "healer_run_failed_test",
+        "verify_run_focused"
+      ],
+      "toolset": "healer, heal"
+    },
+    "InfrastructureMcpService": {
+      "tools": [
+        "setup_catalog",
+        "setup_doctor",
+        "setup_install",
+        "setup_logs",
+        "setup_plan",
+        "setup_start",
+        "setup_status",
+        "setup_stop",
+        "setup_verify"
+      ],
+      "toolset": "infrastructure, setup"
+    },
+    "MobileService": {
+      "tools": [
+        "mobile_activate_app",
+        "mobile_background_app",
+        "mobile_biometric_match",
+        "mobile_emulator_list",
+        "mobile_emulator_start",
+        "mobile_emulator_stop",
+        "mobile_file_push_pull",
+        "mobile_get_accessibility_tree",
+        "mobile_get_contexts",
+        "mobile_hide_keyboard",
+        "mobile_inspector_record_start",
+        "mobile_inspector_record_status",
+        "mobile_inspector_record_stop",
+        "mobile_install_app",
+        "mobile_keyboard_key",
+        "mobile_log_stream",
+        "mobile_open_deep_link",
+        "mobile_reset_app",
+        "mobile_rotate",
+        "mobile_set_geolocation",
+        "mobile_set_permissions",
+        "mobile_swipe",
+        "mobile_switch_context",
+        "mobile_tap_coordinates",
+        "mobile_toolchain_status",
+        "mobile_uninstall_app"
+      ],
+      "toolset": "mobile"
+    },
+    "PlannerService": {
+      "tools": [
+        "explore_copilot_step",
+        "explore_state_graph",
+        "test_plan_explore"
+      ],
+      "toolset": "planner"
+    },
+    "ShaftProjectService": {
+      "tools": [
+        "shaft_project_create",
+        "shaft_project_init_agents",
+        "shaft_project_upgrade"
+      ],
+      "toolset": "project"
+    },
+    "TerminalFileMcpService": {
+      "tools": [
+        "file_assert",
+        "file_read",
+        "file_write",
+        "terminal_exec"
+      ],
+      "toolset": "cli, terminal, file"
+    },
+    "TestAutomationService": {
+      "tools": [
+        "codegen_fullstack",
+        "test_automation_scenarios",
+        "test_code_guardrails_check"
+      ],
+      "toolset": "test-automation, report"
+    },
+    "TraceService": {
+      "tools": [
+        "doctor_analyze_trace",
+        "report_clusters",
+        "report_flake",
+        "report_heal",
+        "report_history",
+        "report_merge_shards",
+        "report_mute",
+        "report_open",
+        "report_smart_tags",
+        "report_summary",
+        "trace_latest",
+        "trace_open_viewer",
+        "trace_read",
+        "trace_summarize"
+      ],
+      "toolset": "trace"
+    }
+  },
+  "sourceSchemaSha256": "20910fe685b4c3084b08a7ed2aec8d2c27e7adbb3ae6378944b466b7275c7468",
+  "tier3DeltaProtocol": {
+    "elementRefPrefix": "@e",
+    "etagHeader": "x-shaft-snapshot-etag",
+    "unchangedField": "unchanged"
+  },
+  "toolCount": 188,
+  "tools": [
+    {
+      "name": "api_assert_schema",
+      "params": [
+        "payloadJson",
+        "payloadPath",
+        "schemaJson",
+        "schemaPath"
+      ],
+      "required": [],
+      "service": "ApiMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "api_compare_json",
+      "params": [
+        "actualJson",
+        "expectedJson",
+        "mode"
+      ],
+      "required": [
+        "actualJson",
+        "expectedJson"
+      ],
+      "service": "ApiMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "api_graphql",
+      "params": [
+        "baseUrl",
+        "endpoint",
+        "headersJson",
+        "operationName",
+        "query",
+        "sessionId",
+        "stateless",
+        "variablesJson"
+      ],
+      "required": [
+        "baseUrl",
+        "query"
+      ],
+      "service": "ApiMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "api_grpc_unary",
+      "params": [
+        "headersJson",
+        "methodPath",
+        "requestJson",
+        "target"
+      ],
+      "required": [
+        "target"
+      ],
+      "service": "ApiMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "api_request",
+      "params": [
+        "baseUrl",
+        "body",
+        "contentType",
+        "endpoint",
+        "headersJson",
+        "importBrowserCookies",
+        "method",
+        "sessionId",
+        "stateless"
+      ],
+      "required": [
+        "baseUrl"
+      ],
+      "service": "ApiMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "api_sse_sample",
+      "params": [
+        "baseUrl",
+        "body",
+        "endpoint",
+        "headersJson",
+        "maxEvents",
+        "method"
+      ],
+      "required": [
+        "baseUrl"
+      ],
+      "service": "ApiMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "autobot_local_agent_clients",
+      "params": [],
+      "required": [],
+      "service": "AutobotService",
+      "statelessHint": false
+    },
+    {
+      "name": "autobot_local_agent_run",
+      "params": [
+        "allowSourceMutation",
+        "client",
+        "command",
+        "environment",
+        "mode",
+        "prompt",
+        "timeoutSeconds",
+        "workingDirectory"
+      ],
+      "required": [
+        "allowSourceMutation",
+        "client",
+        "command",
+        "environment",
+        "mode",
+        "prompt",
+        "timeoutSeconds",
+        "workingDirectory"
+      ],
+      "service": "AutobotService",
+      "statelessHint": false
+    },
+    {
+      "name": "autobot_provider_chat",
+      "params": [
+        "allowSourceMutation",
+        "mode",
+        "model",
+        "prompt",
+        "provider",
+        "timeoutSeconds",
+        "workingDirectory"
+      ],
+      "required": [
+        "allowSourceMutation",
+        "mode",
+        "model",
+        "prompt",
+        "provider",
+        "timeoutSeconds",
+        "workingDirectory"
+      ],
+      "service": "AutobotService",
+      "statelessHint": false
+    },
+    {
+      "name": "autobot_provider_models",
+      "params": [
+        "model",
+        "provider"
+      ],
+      "required": [
+        "model",
+        "provider"
+      ],
+      "service": "AutobotService",
+      "statelessHint": false
+    },
+    {
+      "name": "autobot_provider_status",
+      "params": [
+        "model",
+        "provider"
+      ],
+      "required": [
+        "model",
+        "provider"
+      ],
+      "service": "AutobotService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_accessibility_audit",
+      "params": [
+        "wcagTags"
+      ],
+      "required": [
+        "wcagTags"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_aria_snapshot",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_console_logs",
+      "params": [
+        "clear",
+        "errorsOnly",
+        "limit"
+      ],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_cookies",
+      "params": [
+        "action",
+        "name",
+        "value"
+      ],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_delete_cookies",
+      "params": [
+        "name"
+      ],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_emulate",
+      "params": [
+        "colorScheme",
+        "height",
+        "latitude",
+        "locale",
+        "longitude",
+        "timezoneId",
+        "userAgent",
+        "width"
+      ],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_get_current_url",
+      "params": [],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_get_page_dom",
+      "params": [
+        "maxCharacters"
+      ],
+      "required": [
+        "maxCharacters"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_get_title",
+      "params": [],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_handle_alert",
+      "params": [
+        "action",
+        "promptText"
+      ],
+      "required": [
+        "action"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_lighthouse_audit",
+      "params": [],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_navigate",
+      "params": [
+        "newWindow",
+        "targetUrl"
+      ],
+      "required": [
+        "targetUrl"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_navigate_back",
+      "params": [],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_navigate_forward",
+      "params": [],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_network_requests",
+      "params": [
+        "id",
+        "limit",
+        "urlFilter"
+      ],
+      "required": [
+        "limit",
+        "urlFilter"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_open_intent",
+      "params": [
+        "maxCharacters",
+        "maxElements",
+        "targetUrl",
+        "userIntent"
+      ],
+      "required": [
+        "maxCharacters",
+        "maxElements",
+        "targetUrl",
+        "userIntent"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_refresh",
+      "params": [],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_route",
+      "params": [
+        "method",
+        "responseBody",
+        "responseHeaders",
+        "responseStatus",
+        "url",
+        "urlGlob"
+      ],
+      "required": [
+        "method",
+        "responseBody",
+        "responseHeaders",
+        "responseStatus",
+        "url",
+        "urlGlob"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_set_window_size",
+      "params": [
+        "height",
+        "mode",
+        "width"
+      ],
+      "required": [
+        "height",
+        "width"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_storage_state_load",
+      "params": [
+        "filePath"
+      ],
+      "required": [
+        "filePath"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_storage_state_save",
+      "params": [
+        "filePath"
+      ],
+      "required": [
+        "filePath"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_tabs",
+      "params": [
+        "action",
+        "target"
+      ],
+      "required": [],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_take_screenshot",
+      "params": [
+        "includeBase64",
+        "outputPath"
+      ],
+      "required": [
+        "includeBase64",
+        "outputPath"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "browser_unroute",
+      "params": [
+        "routeId"
+      ],
+      "required": [
+        "routeId"
+      ],
+      "service": "BrowserService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_api_generate",
+      "params": [
+        "className",
+        "excludedTransactionIds",
+        "openApiSpecPath",
+        "outputDirectory",
+        "overwrite",
+        "packageName",
+        "pinnedJsonPaths",
+        "replay",
+        "sessionPath",
+        "style",
+        "validationDepth"
+      ],
+      "required": [
+        "className",
+        "excludedTransactionIds",
+        "openApiSpecPath",
+        "outputDirectory",
+        "overwrite",
+        "packageName",
+        "pinnedJsonPaths",
+        "replay",
+        "sessionPath",
+        "style",
+        "validationDepth"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_api_response_leaves",
+      "params": [
+        "excludedTransactionIds",
+        "sessionPath"
+      ],
+      "required": [
+        "excludedTransactionIds",
+        "sessionPath"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_api_start",
+      "params": [
+        "browser",
+        "headless",
+        "mobileDeviceLabel",
+        "mobilePlatform",
+        "networkOptions",
+        "outputPath",
+        "targetUrl"
+      ],
+      "required": [
+        "browser",
+        "headless",
+        "networkOptions",
+        "targetUrl"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_api_status",
+      "params": [],
+      "required": [],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_api_stop",
+      "params": [
+        "discard"
+      ],
+      "required": [
+        "discard"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_api_transactions",
+      "params": [
+        "excludePattern",
+        "includeAssets"
+      ],
+      "required": [
+        "excludePattern",
+        "includeAssets"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_backend_comparison",
+      "params": [
+        "className",
+        "driverVariableName",
+        "outputDirectory",
+        "overwrite",
+        "packageName",
+        "sessionPath"
+      ],
+      "required": [
+        "className",
+        "driverVariableName",
+        "outputDirectory",
+        "overwrite",
+        "packageName",
+        "sessionPath"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_checkpoint",
+      "params": [
+        "description",
+        "kind"
+      ],
+      "required": [
+        "description",
+        "kind"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_code_blocks",
+      "params": [
+        "backend",
+        "className",
+        "driverVariableName",
+        "outputDirectory",
+        "overwrite",
+        "packageName",
+        "sessionPath"
+      ],
+      "required": [],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_codegen_features",
+      "params": [],
+      "required": [],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_evidence_pack",
+      "params": [
+        "reportPath",
+        "reviewPath",
+        "screenshotPaths",
+        "sourcePath"
+      ],
+      "required": [
+        "reportPath",
+        "reviewPath",
+        "screenshotPaths",
+        "sourcePath"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_generate_replay",
+      "params": [
+        "allowLocalAi",
+        "allowRemoteAi",
+        "backend",
+        "className",
+        "driverVariableName",
+        "outputDirectory",
+        "overwrite",
+        "packageName",
+        "replay",
+        "sessionPath",
+        "useAi"
+      ],
+      "required": [],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_hybrid_bundle",
+      "params": [
+        "apiTransactionsJson",
+        "backendStepsJson",
+        "outputPath",
+        "replayProven",
+        "uiRecordingPath"
+      ],
+      "required": [],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_pick_locator",
+      "params": [
+        "candidates"
+      ],
+      "required": [
+        "candidates"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_record_at_target_code_blocks",
+      "params": [
+        "backend",
+        "className",
+        "driverVariableName",
+        "insertAfter",
+        "outputDirectory",
+        "overwrite",
+        "packageName",
+        "sessionPath",
+        "targetSourcePath"
+      ],
+      "required": [
+        "insertAfter",
+        "targetSourcePath"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_set_mode",
+      "params": [
+        "mode"
+      ],
+      "required": [
+        "mode"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_start",
+      "params": [
+        "browser",
+        "codegenOptions",
+        "headless",
+        "outputPath",
+        "sessionGoal",
+        "targetUrl"
+      ],
+      "required": [],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_status",
+      "params": [],
+      "required": [],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_step_delete",
+      "params": [
+        "stepId"
+      ],
+      "required": [
+        "stepId"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_step_reorder",
+      "params": [
+        "direction",
+        "stepId"
+      ],
+      "required": [
+        "direction",
+        "stepId"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_stop",
+      "params": [
+        "discard"
+      ],
+      "required": [
+        "discard"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "capture_target_candidates",
+      "params": [
+        "maxResults",
+        "repositoryPath"
+      ],
+      "required": [
+        "maxResults",
+        "repositoryPath"
+      ],
+      "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "codegen_fullstack",
+      "params": [
+        "framework",
+        "packageName",
+        "surface",
+        "targetUrl",
+        "testName",
+        "workspaceRoot"
+      ],
+      "required": [
+        "framework",
+        "testName"
+      ],
+      "service": "TestAutomationService",
+      "statelessHint": false
+    },
+    {
+      "name": "db_assert_query",
+      "params": [
+        "columnName",
+        "connectionId",
+        "expectedRowCount",
+        "expectedScalar",
+        "jdbcUrl",
+        "paramsJson",
+        "sessionId",
+        "sql",
+        "stateless"
+      ],
+      "required": [
+        "sql"
+      ],
+      "service": "DatabaseMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "db_connect",
+      "params": [
+        "connectionId",
+        "databaseName",
+        "dialect",
+        "host",
+        "jdbcUrl",
+        "password",
+        "port",
+        "readOnlyDefault",
+        "sessionId",
+        "username"
+      ],
+      "required": [],
+      "service": "DatabaseMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "db_disconnect",
+      "params": [
+        "connectionId",
+        "sessionId"
+      ],
+      "required": [],
+      "service": "DatabaseMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "db_execute",
+      "params": [
+        "allowWrite",
+        "connectionId",
+        "paramsJson",
+        "rollbackDryRun",
+        "sessionId",
+        "sql"
+      ],
+      "required": [
+        "allowWrite",
+        "sql"
+      ],
+      "service": "DatabaseMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "db_inspect_schema",
+      "params": [
+        "connectionId",
+        "sessionId",
+        "tablePattern"
+      ],
+      "required": [],
+      "service": "DatabaseMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "db_query",
+      "params": [
+        "connectionId",
+        "jdbcUrl",
+        "limit",
+        "paramsJson",
+        "password",
+        "sessionId",
+        "sql",
+        "stateless",
+        "username"
+      ],
+      "required": [
+        "sql"
+      ],
+      "service": "DatabaseMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "design_analyze",
+      "params": [
+        "acceptedGapIds",
+        "filePath",
+        "sourceUrl",
+        "text"
+      ],
+      "required": [
+        "acceptedGapIds",
+        "filePath",
+        "sourceUrl",
+        "text"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_coverage",
+      "params": [
+        "acceptedGapIds",
+        "filePath",
+        "gherkin",
+        "sourceUrl",
+        "text",
+        "waived"
+      ],
+      "required": [
+        "acceptedGapIds",
+        "filePath",
+        "gherkin",
+        "sourceUrl",
+        "text",
+        "waived"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_examples",
+      "params": [
+        "acceptedGapIds",
+        "droppedExampleIds",
+        "filePath",
+        "sourceUrl",
+        "text"
+      ],
+      "required": [
+        "acceptedGapIds",
+        "droppedExampleIds",
+        "filePath",
+        "sourceUrl",
+        "text"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_gap_map",
+      "params": [
+        "acceptedGapIds",
+        "filePath",
+        "gherkin",
+        "sourceUrl",
+        "text"
+      ],
+      "required": [
+        "acceptedGapIds",
+        "filePath",
+        "gherkin",
+        "sourceUrl",
+        "text"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_gherkin_draft",
+      "params": [
+        "acceptedGapIds",
+        "filePath",
+        "sourceUrl",
+        "text"
+      ],
+      "required": [
+        "acceptedGapIds",
+        "filePath",
+        "sourceUrl",
+        "text"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_handoff",
+      "params": [
+        "accept",
+        "acceptedGapIds",
+        "acceptedGherkinSnapshot",
+        "coverageWaived",
+        "filePath",
+        "gherkin",
+        "lintWaived",
+        "sourceUrl",
+        "text"
+      ],
+      "required": [
+        "accept",
+        "acceptedGapIds",
+        "acceptedGherkinSnapshot",
+        "coverageWaived",
+        "filePath",
+        "gherkin",
+        "lintWaived",
+        "sourceUrl",
+        "text"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_ingest",
+      "params": [
+        "filePath",
+        "sourceUrl",
+        "text"
+      ],
+      "required": [
+        "filePath",
+        "sourceUrl",
+        "text"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_lexicon",
+      "params": [
+        "action",
+        "phrase",
+        "query"
+      ],
+      "required": [
+        "action",
+        "phrase",
+        "query"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_lint",
+      "params": [
+        "acceptedGapIds",
+        "filePath",
+        "gherkin",
+        "sourceUrl",
+        "text",
+        "waived"
+      ],
+      "required": [
+        "acceptedGapIds",
+        "filePath",
+        "gherkin",
+        "sourceUrl",
+        "text",
+        "waived"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "design_readiness",
+      "params": [
+        "accept",
+        "acceptedGapIds",
+        "acceptedGherkinSnapshot",
+        "coverageWaived",
+        "filePath",
+        "gherkin",
+        "lintWaived",
+        "sourceUrl",
+        "text"
+      ],
+      "required": [
+        "accept",
+        "acceptedGapIds",
+        "acceptedGherkinSnapshot",
+        "coverageWaived",
+        "filePath",
+        "gherkin",
+        "lintWaived",
+        "sourceUrl",
+        "text"
+      ],
+      "service": "DesignService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_click",
+      "params": [
+        "sessionId",
+        "target",
+        "x",
+        "y"
+      ],
+      "required": [],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_hotkey",
+      "params": [
+        "keys",
+        "sessionId"
+      ],
+      "required": [
+        "keys"
+      ],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_inspect_tree",
+      "params": [
+        "sessionId",
+        "windowTitle"
+      ],
+      "required": [],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_ocr_read",
+      "params": [
+        "imagePath",
+        "language"
+      ],
+      "required": [],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_screenshot",
+      "params": [
+        "outputPath",
+        "sessionId"
+      ],
+      "required": [],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_session_start",
+      "params": [
+        "applicationOrTitle",
+        "backend",
+        "executionMode",
+        "sessionId"
+      ],
+      "required": [],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_type",
+      "params": [
+        "sessionId",
+        "text"
+      ],
+      "required": [
+        "text"
+      ],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_visual_click",
+      "params": [
+        "templateImagePath"
+      ],
+      "required": [
+        "templateImagePath"
+      ],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "desktop_windows",
+      "params": [
+        "sessionId"
+      ],
+      "required": [],
+      "service": "DesktopMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "doctor_analyze_failed_allure",
+      "params": [
+        "allowLocalAi",
+        "allowRemoteAi",
+        "allowedSourcePaths",
+        "allureResultPaths",
+        "backend",
+        "driverVariableName",
+        "historicalBundlePaths",
+        "includePageSnapshots",
+        "includeScreenshots",
+        "minimumAllureResults",
+        "outputDirectory",
+        "repositoryRoot",
+        "useAi"
+      ],
+      "required": [
+        "allowLocalAi",
+        "allowRemoteAi",
+        "allowedSourcePaths",
+        "allureResultPaths",
+        "driverVariableName",
+        "historicalBundlePaths",
+        "includePageSnapshots",
+        "includeScreenshots",
+        "minimumAllureResults",
+        "outputDirectory",
+        "repositoryRoot",
+        "useAi"
+      ],
+      "service": "DoctorService",
+      "statelessHint": false
+    },
+    {
+      "name": "doctor_analyze_trace",
+      "params": [
+        "backend",
+        "tracePath"
+      ],
+      "required": [
+        "backend",
+        "tracePath"
+      ],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "doctor_cause_label",
+      "params": [
+        "action",
+        "causeCategory",
+        "evidencePath",
+        "signature"
+      ],
+      "required": [
+        "action",
+        "signature"
+      ],
+      "service": "DoctorService",
+      "statelessHint": false
+    },
+    {
+      "name": "doctor_env_preflight",
+      "params": [
+        "surface"
+      ],
+      "required": [],
+      "service": "DoctorService",
+      "statelessHint": false
+    },
+    {
+      "name": "doctor_managed_local_ai_status",
+      "params": [],
+      "required": [],
+      "service": "DoctorService",
+      "statelessHint": false
+    },
+    {
+      "name": "doctor_propose_advisory_locator",
+      "params": [
+        "healingReportPath",
+        "outputDirectory",
+        "repositoryRoot",
+        "sourcePatchConsent",
+        "sourcePath"
+      ],
+      "required": [
+        "healingReportPath",
+        "outputDirectory",
+        "repositoryRoot",
+        "sourcePatchConsent",
+        "sourcePath"
+      ],
+      "service": "DoctorService",
+      "statelessHint": false
+    },
+    {
+      "name": "doctor_propose_healed_locator",
+      "params": [
+        "healingReportPath",
+        "outputDirectory",
+        "repositoryRoot",
+        "sourcePatchConsent",
+        "sourcePath"
+      ],
+      "required": [
+        "healingReportPath",
+        "outputDirectory",
+        "repositoryRoot",
+        "sourcePatchConsent",
+        "sourcePath"
+      ],
+      "service": "DoctorService",
+      "statelessHint": false
+    },
+    {
+      "name": "doctor_suggest_fix",
+      "params": [
+        "allowLocalAi",
+        "allowRemoteAi",
+        "allowedSourcePaths",
+        "backend",
+        "driverVariableName",
+        "jsonReportPath",
+        "repositoryRoot",
+        "useAi"
+      ],
+      "required": [
+        "allowLocalAi",
+        "allowRemoteAi",
+        "allowedSourcePaths",
+        "driverVariableName",
+        "jsonReportPath",
+        "repositoryRoot",
+        "useAi"
+      ],
+      "service": "DoctorService",
+      "statelessHint": false
+    },
+    {
+      "name": "driver_initialize",
+      "params": [
+        "bidi",
+        "colorScheme",
+        "engine",
+        "headless",
+        "locale",
+        "mobileOptions",
+        "recordVideo",
+        "sessionId",
+        "targetBrowser",
+        "timezoneId",
+        "viewport"
+      ],
+      "required": [],
+      "service": "EngineService",
+      "statelessHint": false
+    },
+    {
+      "name": "driver_quit",
+      "params": [],
+      "required": [],
+      "service": "EngineService",
+      "statelessHint": false
+    },
+    {
+      "name": "driver_session_manage",
+      "params": [
+        "action",
+        "idleTtlSeconds",
+        "sessionId"
+      ],
+      "required": [
+        "action"
+      ],
+      "service": "EngineService",
+      "statelessHint": false
+    },
+    {
+      "name": "driver_switch_display_mode",
+      "params": [
+        "executionMode",
+        "sessionId"
+      ],
+      "required": [
+        "executionMode"
+      ],
+      "service": "EngineService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_capture_screenshot",
+      "params": [
+        "locatorStrategy",
+        "locatorValue",
+        "outputPath"
+      ],
+      "required": [
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_clear",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_click",
+      "params": [
+        "locatorStrategy",
+        "locatorValue",
+        "mode"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_count",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_drag_and_drop",
+      "params": [
+        "offsetX",
+        "offsetY",
+        "sourceLocatorStrategy",
+        "sourceLocatorValue",
+        "targetLocatorStrategy",
+        "targetLocatorValue"
+      ],
+      "required": [
+        "sourceLocatorStrategy",
+        "sourceLocatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_get_attribute",
+      "params": [
+        "attributeName",
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "attributeName",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_get_css_value",
+      "params": [
+        "cssPropertyName",
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "cssPropertyName",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_get_dom_property",
+      "params": [
+        "domPropertyName",
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "domPropertyName",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_get_table_rows",
+      "params": [
+        "limit",
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_get_text",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_highlight",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_hover",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_inspect",
+      "params": [
+        "deltaOnly",
+        "sessionId",
+        "setOfMarkOverlay"
+      ],
+      "required": [],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_is_displayed",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_is_enabled",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_is_selected",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_press_keys",
+      "params": [
+        "keys",
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "keys"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_right_click",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_scroll_into_view",
+      "params": [
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_select",
+      "params": [
+        "locatorStrategy",
+        "locatorValue",
+        "valueOrVisibleText"
+      ],
+      "required": [
+        "locatorValue",
+        "valueOrVisibleText"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_switch_frame",
+      "params": [
+        "action",
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_type",
+      "params": [
+        "append",
+        "clear",
+        "locatorStrategy",
+        "locatorValue",
+        "text"
+      ],
+      "required": [
+        "locatorStrategy",
+        "locatorValue",
+        "text"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_upload_file",
+      "params": [
+        "filePath",
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "required": [
+        "filePath",
+        "locatorStrategy",
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_visual_assert",
+      "params": [
+        "locatorStrategy",
+        "locatorValue",
+        "minSimilarity",
+        "referenceImagePath"
+      ],
+      "required": [
+        "locatorValue",
+        "referenceImagePath"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "element_wait_until",
+      "params": [
+        "condition",
+        "locatorStrategy",
+        "locatorValue",
+        "timeoutSeconds"
+      ],
+      "required": [
+        "locatorValue"
+      ],
+      "service": "ElementService",
+      "statelessHint": false
+    },
+    {
+      "name": "explore_copilot_step",
+      "params": [
+        "action",
+        "assertion",
+        "sessionId",
+        "surface",
+        "target"
+      ],
+      "required": [
+        "action",
+        "surface"
+      ],
+      "service": "PlannerService",
+      "statelessHint": false
+    },
+    {
+      "name": "explore_state_graph",
+      "params": [
+        "executionMode",
+        "goal",
+        "maxDepth",
+        "maxPages",
+        "outputPath",
+        "targetUrl"
+      ],
+      "required": [
+        "targetUrl"
+      ],
+      "service": "PlannerService",
+      "statelessHint": false
+    },
+    {
+      "name": "file_assert",
+      "params": [
+        "condition",
+        "expected",
+        "path"
+      ],
+      "required": [
+        "path"
+      ],
+      "service": "TerminalFileMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "file_read",
+      "params": [
+        "maxChars",
+        "mode",
+        "path"
+      ],
+      "required": [
+        "path"
+      ],
+      "service": "TerminalFileMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "file_write",
+      "params": [
+        "append",
+        "content",
+        "path"
+      ],
+      "required": [
+        "content",
+        "path"
+      ],
+      "service": "TerminalFileMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "generate_test_report",
+      "params": [],
+      "required": [],
+      "service": "EngineService",
+      "statelessHint": false
+    },
+    {
+      "name": "healer_heal_target",
+      "params": [
+        "applyPatch",
+        "failingLocator",
+        "lineNumber",
+        "liveSourceOrSnapshot",
+        "oldLine",
+        "platform",
+        "targetHint",
+        "targetSourcePath"
+      ],
+      "required": [
+        "failingLocator",
+        "liveSourceOrSnapshot",
+        "platform"
+      ],
+      "service": "HealerService",
+      "statelessHint": false
+    },
+    {
+      "name": "healer_run_failed_test",
+      "params": [
+        "allowLocalAi",
+        "allowRemoteAi",
+        "allowedSourcePaths",
+        "backend",
+        "driverVariableName",
+        "includePageSnapshots",
+        "includeScreenshots",
+        "maxAttempts",
+        "networkValidationApproved",
+        "outputDirectory",
+        "repositoryRoot",
+        "testCommand",
+        "useConfiguredAi"
+      ],
+      "required": [
+        "allowLocalAi",
+        "allowRemoteAi",
+        "allowedSourcePaths",
+        "driverVariableName",
+        "includePageSnapshots",
+        "includeScreenshots",
+        "maxAttempts",
+        "networkValidationApproved",
+        "outputDirectory",
+        "repositoryRoot",
+        "testCommand",
+        "useConfiguredAi"
+      ],
+      "service": "HealerService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_activate_app",
+      "params": [
+        "appId"
+      ],
+      "required": [
+        "appId"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_background_app",
+      "params": [
+        "seconds"
+      ],
+      "required": [
+        "seconds"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_biometric_match",
+      "params": [
+        "fingerId",
+        "match",
+        "platform",
+        "target"
+      ],
+      "required": [
+        "platform"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_emulator_list",
+      "params": [],
+      "required": [],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_emulator_start",
+      "params": [
+        "headless",
+        "platform",
+        "target"
+      ],
+      "required": [
+        "platform",
+        "target"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_emulator_stop",
+      "params": [
+        "platform",
+        "target"
+      ],
+      "required": [
+        "platform",
+        "target"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_file_push_pull",
+      "params": [
+        "direction",
+        "localPath",
+        "platform",
+        "remotePath",
+        "target"
+      ],
+      "required": [
+        "localPath",
+        "platform",
+        "remotePath"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_get_accessibility_tree",
+      "params": [
+        "maxCharacters"
+      ],
+      "required": [
+        "maxCharacters"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_get_contexts",
+      "params": [
+        "maxCharacters"
+      ],
+      "required": [
+        "maxCharacters"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_hide_keyboard",
+      "params": [],
+      "required": [],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_inspector_record_start",
+      "params": [
+        "androidAbi",
+        "androidApiLevel",
+        "androidCores",
+        "androidDeviceProfile",
+        "androidImageTag",
+        "androidRamMb",
+        "app",
+        "appActivity",
+        "appPackage",
+        "bundleId",
+        "deviceName",
+        "includeSensitiveValues",
+        "openInspector",
+        "outputPath",
+        "platformName",
+        "platformVersion",
+        "provisionAndroidEmulator",
+        "selectedAndroidAvdName",
+        "udid"
+      ],
+      "required": [
+        "androidAbi",
+        "androidApiLevel",
+        "androidCores",
+        "androidDeviceProfile",
+        "androidImageTag",
+        "androidRamMb",
+        "app",
+        "appActivity",
+        "appPackage",
+        "bundleId",
+        "deviceName",
+        "includeSensitiveValues",
+        "openInspector",
+        "outputPath",
+        "platformName",
+        "platformVersion",
+        "provisionAndroidEmulator",
+        "selectedAndroidAvdName",
+        "udid"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_inspector_record_status",
+      "params": [
+        "action",
+        "checkpointName"
+      ],
+      "required": [],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_inspector_record_stop",
+      "params": [
+        "discard"
+      ],
+      "required": [
+        "discard"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_install_app",
+      "params": [
+        "appPath",
+        "platform",
+        "target"
+      ],
+      "required": [
+        "appPath",
+        "platform"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_keyboard_key",
+      "params": [
+        "key"
+      ],
+      "required": [
+        "key"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_log_stream",
+      "params": [
+        "lines",
+        "platform",
+        "target"
+      ],
+      "required": [
+        "platform"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_open_deep_link",
+      "params": [
+        "appId",
+        "platform",
+        "target",
+        "url"
+      ],
+      "required": [
+        "platform",
+        "url"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_reset_app",
+      "params": [
+        "appId",
+        "platform",
+        "target"
+      ],
+      "required": [
+        "appId",
+        "platform"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_rotate",
+      "params": [
+        "orientation"
+      ],
+      "required": [
+        "orientation"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_set_geolocation",
+      "params": [
+        "latitude",
+        "longitude",
+        "platform",
+        "target"
+      ],
+      "required": [
+        "latitude",
+        "longitude",
+        "platform"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_set_permissions",
+      "params": [
+        "appId",
+        "grant",
+        "permission",
+        "platform",
+        "target"
+      ],
+      "required": [
+        "appId",
+        "permission",
+        "platform"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_swipe",
+      "params": [
+        "direction",
+        "endX",
+        "endY",
+        "locatorStrategy",
+        "locatorValue",
+        "movement",
+        "offsetX",
+        "offsetY",
+        "startX",
+        "startY",
+        "text"
+      ],
+      "required": [],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_switch_context",
+      "params": [
+        "contextName"
+      ],
+      "required": [
+        "contextName"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_tap_coordinates",
+      "params": [
+        "x",
+        "y"
+      ],
+      "required": [
+        "x",
+        "y"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_toolchain_status",
+      "params": [
+        "platformName"
+      ],
+      "required": [
+        "platformName"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "mobile_uninstall_app",
+      "params": [
+        "appId",
+        "platform",
+        "target"
+      ],
+      "required": [
+        "appId",
+        "platform"
+      ],
+      "service": "MobileService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_clusters",
+      "params": [
+        "allureResultsPath",
+        "doctorReportPath"
+      ],
+      "required": [],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_flake",
+      "params": [
+        "allureResultsPath",
+        "doctorReportPath",
+        "historyPath",
+        "limitPerHistoryId",
+        "transitionThreshold"
+      ],
+      "required": [],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_heal",
+      "params": [
+        "proposalsPath",
+        "reportsPath"
+      ],
+      "required": [],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_history",
+      "params": [
+        "allureResultsPath",
+        "doctorReportPath",
+        "historyPath",
+        "limitPerHistoryId"
+      ],
+      "required": [],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_merge_shards",
+      "params": [
+        "outputDirectory",
+        "shardBlobPaths"
+      ],
+      "required": [
+        "outputDirectory",
+        "shardBlobPaths"
+      ],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_mute",
+      "params": [
+        "action",
+        "muteStorePath",
+        "passed",
+        "reason",
+        "recoverAfterPasses",
+        "testId",
+        "writeSurefireExcludes"
+      ],
+      "required": [],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_open",
+      "params": [
+        "allureResultsPath",
+        "openInBrowser",
+        "reportPath"
+      ],
+      "required": [],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_smart_tags",
+      "params": [
+        "allureResultsPath",
+        "doctorReportPath",
+        "flakyTransitionThreshold",
+        "historyPath",
+        "limitPerHistoryId"
+      ],
+      "required": [],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "report_summary",
+      "params": [
+        "allureResultsPath",
+        "doctorReportPath",
+        "healProposalsPath",
+        "healReportsPath",
+        "historyPath",
+        "reportPath"
+      ],
+      "required": [],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_catalog",
+      "params": [],
+      "required": [],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_doctor",
+      "params": [
+        "request"
+      ],
+      "required": [
+        "request"
+      ],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_install",
+      "params": [
+        "acceptedLicenses",
+        "approvedDigest",
+        "planJson",
+        "request"
+      ],
+      "required": [
+        "approvedDigest",
+        "planJson",
+        "request"
+      ],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_logs",
+      "params": [
+        "profile",
+        "request"
+      ],
+      "required": [],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_plan",
+      "params": [
+        "request"
+      ],
+      "required": [
+        "request"
+      ],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_start",
+      "params": [
+        "acceptedLicenses",
+        "approvedDigest",
+        "planJson",
+        "profile",
+        "request"
+      ],
+      "required": [],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_status",
+      "params": [
+        "request"
+      ],
+      "required": [
+        "request"
+      ],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_stop",
+      "params": [
+        "acceptedLicenses",
+        "approvedDigest",
+        "planJson",
+        "profile",
+        "request"
+      ],
+      "required": [],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "setup_verify",
+      "params": [
+        "request"
+      ],
+      "required": [
+        "request"
+      ],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "shaft_coding_partner_diff",
+      "params": [
+        "codeBlocks",
+        "insertionAnchor",
+        "repositoryPath",
+        "targetSourcePath"
+      ],
+      "required": [
+        "codeBlocks",
+        "insertionAnchor",
+        "repositoryPath",
+        "targetSourcePath"
+      ],
+      "service": "CodingPartnerService",
+      "statelessHint": false
+    },
+    {
+      "name": "shaft_coding_partner_plan",
+      "params": [
+        "artifactPaths",
+        "backend",
+        "currentSourcePath",
+        "intent",
+        "maxResults",
+        "repositoryPath",
+        "selectedText"
+      ],
+      "required": [
+        "artifactPaths",
+        "backend",
+        "currentSourcePath",
+        "intent",
+        "maxResults",
+        "repositoryPath",
+        "selectedText"
+      ],
+      "service": "CodingPartnerService",
+      "statelessHint": false
+    },
+    {
+      "name": "shaft_guide_search",
+      "params": [
+        "maxResults",
+        "query"
+      ],
+      "required": [
+        "maxResults",
+        "query"
+      ],
+      "service": "GuideService",
+      "statelessHint": false
+    },
+    {
+      "name": "shaft_project_create",
+      "params": [
+        "artifactId",
+        "groupId",
+        "includeDependabot",
+        "includeGithubActions",
+        "optionalModules",
+        "outputDirectory",
+        "overwrite",
+        "platform",
+        "runner",
+        "shaftVersion",
+        "version"
+      ],
+      "required": [
+        "artifactId",
+        "groupId",
+        "includeDependabot",
+        "includeGithubActions",
+        "optionalModules",
+        "outputDirectory",
+        "overwrite",
+        "platform",
+        "runner",
+        "shaftVersion",
+        "version"
+      ],
+      "service": "ShaftProjectService",
+      "statelessHint": false
+    },
+    {
+      "name": "shaft_project_init_agents",
+      "params": [
+        "loop",
+        "overwrite",
+        "targetDirectory"
+      ],
+      "required": [
+        "loop",
+        "overwrite",
+        "targetDirectory"
+      ],
+      "service": "ShaftProjectService",
+      "statelessHint": false
+    },
+    {
+      "name": "shaft_project_upgrade",
+      "params": [
+        "allowAiRepair",
+        "approve",
+        "compileCommand",
+        "compileTimeout",
+        "dryRun",
+        "projectRoot",
+        "shaftVersion",
+        "skipBaselineCompile",
+        "upgradeType"
+      ],
+      "required": [
+        "allowAiRepair",
+        "approve",
+        "compileCommand",
+        "compileTimeout",
+        "dryRun",
+        "projectRoot",
+        "shaftVersion",
+        "skipBaselineCompile",
+        "upgradeType"
+      ],
+      "service": "ShaftProjectService",
+      "statelessHint": false
+    },
+    {
+      "name": "terminal_exec",
+      "params": [
+        "command",
+        "remoteTarget",
+        "target",
+        "timeoutSeconds",
+        "workingDir"
+      ],
+      "required": [
+        "command"
+      ],
+      "service": "TerminalFileMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "test_automation_scenarios",
+      "params": [
+        "area",
+        "intent",
+        "maxResults"
+      ],
+      "required": [
+        "area",
+        "intent",
+        "maxResults"
+      ],
+      "service": "TestAutomationService",
+      "statelessHint": false
+    },
+    {
+      "name": "test_code_guardrails_check",
+      "params": [
+        "code",
+        "language"
+      ],
+      "required": [
+        "code",
+        "language"
+      ],
+      "service": "TestAutomationService",
+      "statelessHint": false
+    },
+    {
+      "name": "test_plan_explore",
+      "params": [
+        "goal",
+        "maxDepth",
+        "maxPages",
+        "targetUrl"
+      ],
+      "required": [
+        "goal",
+        "maxDepth",
+        "maxPages",
+        "targetUrl"
+      ],
+      "service": "PlannerService",
+      "statelessHint": false
+    },
+    {
+      "name": "tools_search",
+      "params": [
+        "limit",
+        "query",
+        "surface"
+      ],
+      "required": [],
+      "service": "EngineService",
+      "statelessHint": true
+    },
+    {
+      "name": "trace_latest",
+      "params": [
+        "maxResults"
+      ],
+      "required": [
+        "maxResults"
+      ],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "trace_open_viewer",
+      "params": [
+        "tracePath"
+      ],
+      "required": [
+        "tracePath"
+      ],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "trace_read",
+      "params": [
+        "maxCharacters",
+        "tracePath"
+      ],
+      "required": [
+        "maxCharacters",
+        "tracePath"
+      ],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "trace_summarize",
+      "params": [
+        "tracePath"
+      ],
+      "required": [
+        "tracePath"
+      ],
+      "service": "TraceService",
+      "statelessHint": false
+    },
+    {
+      "name": "verify_run_focused",
+      "params": [
+        "command",
+        "networkValidationApproved",
+        "repositoryRoot"
+      ],
+      "required": [
+        "command",
+        "networkValidationApproved",
+        "repositoryRoot"
+      ],
+      "service": "HealerService",
+      "statelessHint": false
+    }
+  ]
+}

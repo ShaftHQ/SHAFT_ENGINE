@@ -6,22 +6,28 @@ import com.shaft.commandline.session.SessionManager;
 import com.shaft.commandline.session.SessionStatus;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.Option;
+import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
 
 import java.io.PrintWriter;
+import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.Callable;
 
 /**
- * Manages the persistent shaft-mcp daemon that backs session mode. With no subcommand it prints help.
+ * Manages named persistent shaft-mcp daemons backing session mode. With no subcommand it prints help.
  */
 @Command(mixinStandardHelpOptions = true,
-        
         name = "session",
-        description = "Manage the shaft-mcp daemon session (start | status | stop).",
+        description = "Manage named shaft-mcp daemon sessions (start | list | use | status | stop | prune).",
         subcommands = {
                 SessionCommand.Start.class,
+                SessionCommand.ListCmd.class,
+                SessionCommand.Use.class,
                 SessionCommand.Status.class,
-                SessionCommand.Stop.class})
+                SessionCommand.Stop.class,
+                SessionCommand.Prune.class})
 public final class SessionCommand implements Callable<Integer> {
 
     @Spec
@@ -43,6 +49,21 @@ public final class SessionCommand implements Callable<Integer> {
         @Spec
         private CommandSpec spec;
 
+        @Option(names = "--name", description = "Session name (default: default).")
+        private String sessionName = "default";
+
+        @Option(names = "--toolsets", description = "Comma-separated SHAFT_MCP_TOOLSETS groups or presets.")
+        private String toolsets;
+
+        @Option(names = "--headless", description = "Launch browser/emulator/desktop session headlessly.")
+        private Boolean headless;
+
+        @Option(names = "--headed", description = "Launch browser/emulator/desktop session with GUI visible.")
+        private boolean headed;
+
+        @Option(names = "--idle-ttl", description = "Idle timeout such as 30m or 600s.")
+        private String idleTtl;
+
         private final SessionManager manager;
 
         /** Uses the real session manager. */
@@ -60,8 +81,12 @@ public final class SessionCommand implements Callable<Integer> {
             PrintWriter out = spec.commandLine().getOut();
             PrintWriter err = spec.commandLine().getErr();
             try {
-                SessionInfo info = manager.start();
-                out.println("shaft-cli session started on port " + info.port() + " (pid " + info.pid() + ").");
+                Boolean resolvedHeadless = headed ? Boolean.FALSE : headless;
+                Duration ttl = parseDuration(idleTtl);
+                SessionInfo info = isDefaultStart(sessionName, toolsets, resolvedHeadless, ttl)
+                        ? manager.start()
+                        : manager.start(sessionName, toolsets, resolvedHeadless, ttl);
+                out.println("shaft-cli session '" + sessionName + "' started on port " + info.port() + " (pid " + info.pid() + ").");
                 out.flush();
                 return 0;
             } catch (McpException exception) {
@@ -69,6 +94,30 @@ public final class SessionCommand implements Callable<Integer> {
                 err.flush();
                 return 1;
             }
+        }
+
+        private static boolean isDefaultStart(String name, String toolsets, Boolean headless, Duration ttl) {
+            return (name == null || name.isBlank() || "default".equals(name))
+                    && (toolsets == null || toolsets.isBlank())
+                    && headless == null
+                    && ttl == null;
+        }
+
+        private static Duration parseDuration(String raw) {
+            if (raw == null || raw.isBlank()) {
+                return null;
+            }
+            String text = raw.trim().toLowerCase(java.util.Locale.ROOT);
+            if (text.endsWith("m")) {
+                return Duration.ofMinutes(Long.parseLong(text.substring(0, text.length() - 1)));
+            }
+            if (text.endsWith("s")) {
+                return Duration.ofSeconds(Long.parseLong(text.substring(0, text.length() - 1)));
+            }
+            if (text.endsWith("h")) {
+                return Duration.ofHours(Long.parseLong(text.substring(0, text.length() - 1)));
+            }
+            return Duration.ofSeconds(Long.parseLong(text));
         }
     }
 
@@ -81,6 +130,9 @@ public final class SessionCommand implements Callable<Integer> {
 
         @Spec
         private CommandSpec spec;
+
+        @Option(names = "--name", description = "Named session to inspect (default: active session).")
+        private String sessionName;
 
         private final SessionManager manager;
 
@@ -97,7 +149,9 @@ public final class SessionCommand implements Callable<Integer> {
         @Override
         public Integer call() {
             PrintWriter out = spec.commandLine().getOut();
-            SessionStatus status = manager.status();
+            SessionStatus status = (sessionName == null || sessionName.isBlank())
+                    ? manager.status()
+                    : manager.status(sessionName);
             if (status.info() == null) {
                 out.println("No shaft-cli session recorded.");
                 out.flush();
@@ -121,6 +175,9 @@ public final class SessionCommand implements Callable<Integer> {
         @Spec
         private CommandSpec spec;
 
+        @Option(names = "--name", description = "Named session to stop (default: active session).")
+        private String sessionName;
+
         private final SessionManager manager;
 
         /** Uses the real session manager. */
@@ -136,8 +193,69 @@ public final class SessionCommand implements Callable<Integer> {
         @Override
         public Integer call() {
             PrintWriter out = spec.commandLine().getOut();
-            boolean stopped = manager.stop();
+            boolean stopped = (sessionName == null || sessionName.isBlank())
+                    ? manager.stop()
+                    : manager.stop(sessionName);
             out.println(stopped ? "shaft-cli session stopped." : "No shaft-cli session to stop.");
+            out.flush();
+            return 0;
+        }
+    }
+
+    @Command(mixinStandardHelpOptions = true, name = "list", description = "List recorded named sessions and live status.")
+    public static final class ListCmd implements Callable<Integer> {
+        @Spec
+        private CommandSpec spec;
+
+        @Override
+        public Integer call() {
+            PrintWriter out = spec.commandLine().getOut();
+            List<SessionManager.NamedSessionStatus> entries = new SessionManager().list();
+            if (entries.isEmpty()) {
+                out.println("No shaft-cli sessions recorded.");
+            } else {
+                for (SessionManager.NamedSessionStatus entry : entries) {
+                    out.printf("%s %-16s pid=%s port=%s running=%s%n",
+                            entry.active() ? "*" : " ",
+                            entry.name(),
+                            entry.info() == null ? "-" : entry.info().pid(),
+                            entry.info() == null ? "-" : entry.info().port(),
+                            entry.running());
+                }
+            }
+            out.flush();
+            return 0;
+        }
+    }
+
+    @Command(mixinStandardHelpOptions = true, name = "use", description = "Switch the default target session name.")
+    public static final class Use implements Callable<Integer> {
+        @Parameters(index = "0", paramLabel = "NAME", description = "Session name to activate.")
+        private String name;
+
+        @Spec
+        private CommandSpec spec;
+
+        @Override
+        public Integer call() {
+            new SessionManager().use(name);
+            PrintWriter out = spec.commandLine().getOut();
+            out.println("Active shaft-cli session set to '" + name + "'.");
+            out.flush();
+            return 0;
+        }
+    }
+
+    @Command(mixinStandardHelpOptions = true, name = "prune", description = "Remove stale dead session records.")
+    public static final class Prune implements Callable<Integer> {
+        @Spec
+        private CommandSpec spec;
+
+        @Override
+        public Integer call() {
+            int pruned = new SessionManager().prune();
+            PrintWriter out = spec.commandLine().getOut();
+            out.println("Pruned " + pruned + " stale session(s).");
             out.flush();
             return 0;
         }
