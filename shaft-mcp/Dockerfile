@@ -4,7 +4,8 @@ FROM maven:3.9.11-eclipse-temurin-25@sha256:407c4423cec0cf2981055bc2c6c0dc211d96
 # The contract is that python3 exists before Maven. An apt revision pin would fail the
 # image when that revision leaves the base archive, which is not a missing interpreter.
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get install -y --no-install-recommends python3 \
+RUN printf 'Acquire::Retries "5";\n' > /etc/apt/apt.conf.d/80-retries \
+    && apt-get update && apt-get install -y --no-install-recommends python3 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /build
@@ -17,15 +18,24 @@ RUN mvn --batch-mode --no-transfer-progress -pl shaft-mcp -am install -DskipTest
 
 FROM eclipse-temurin:25-jre@sha256:78f1f183913482ef390c2722f46c3f0ce76ada341d69590e7c482ec943ee72d5
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates gnupg wget \
-    && wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub \
-        | gpg --dearmor -o /usr/share/keyrings/googlechrome-linux-keyring.gpg \
-    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/googlechrome-linux-keyring.gpg] http://dl.google.com/linux/chrome/deb/ stable main" \
-        > /etc/apt/sources.list.d/google.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends google-chrome-stable \
-    && rm -rf /var/lib/apt/lists/*
+# Retry across Ubuntu mirror sync / 404 races (#8270, #8273).
+RUN set -eux; \
+    for attempt in 1 2 3; do \
+        rm -rf /var/lib/apt/lists/*; \
+        if apt-get -o Acquire::Retries=5 update \
+            && apt-get -o Acquire::Retries=5 install -y --no-install-recommends ca-certificates gnupg wget \
+            && wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub \
+                | gpg --dearmor --yes -o /usr/share/keyrings/googlechrome-linux-keyring.gpg \
+            && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/googlechrome-linux-keyring.gpg] http://dl.google.com/linux/chrome/deb/ stable main" \
+                > /etc/apt/sources.list.d/google.list \
+            && apt-get -o Acquire::Retries=5 update \
+            && apt-get -o Acquire::Retries=5 install -y --no-install-recommends google-chrome-stable; then \
+            break; \
+        fi; \
+        if [ "$attempt" -eq 3 ]; then exit 1; fi; \
+        sleep 10; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
 
 LABEL io.modelcontextprotocol.server.name="io.github.ShaftHQ/shaft-mcp" \
       org.opencontainers.image.source="https://github.com/ShaftHQ/SHAFT_ENGINE" \

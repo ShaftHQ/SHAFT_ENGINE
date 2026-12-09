@@ -176,6 +176,20 @@ class ProviderConformanceTest {
         assertFalse(response.fallbackReason().contains("test-credential"));
     }
 
+    // assert-justified: JUnit static Assertions (assertEquals/assertTrue/assertFalse) verify HTTP 400 fallback reason and credential non-leakage.
+    @Test
+    void http400IncludesSafeStatusCodeWithoutLeakingProviderBody() throws Exception {
+        server = server(exchange -> respond(exchange, 400, "{\"error\":\"do-not-transmit\"}"));
+        configure("gemini", server.getAddress().getPort());
+
+        AiResponse response = execute("gemini", request("gemini", Duration.ofSeconds(1)));
+
+        assertEquals(AiResponseStatus.ERROR, response.status());
+        assertTrue(response.fallbackReason().contains("(HTTP 400)"));
+        assertFalse(response.fallbackReason().contains("do-not-transmit"));
+        assertFalse(response.fallbackReason().contains("test-credential"));
+    }
+
     @Test
     void serviceLoaderDiscoversAllDirectProviders() {
         var ids = new AiProviderRegistry().serviceProviders().stream().map(AiProvider::id).toList();

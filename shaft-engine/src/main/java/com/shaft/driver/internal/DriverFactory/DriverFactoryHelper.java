@@ -1084,128 +1084,135 @@ public class DriverFactoryHelper {
     }
 
     private void createNewLocalDriverInstance(DriverType driverType, int retryAttempts) {
-        String targetPlatform = Properties.platform.targetPlatform().toLowerCase();
-        String initialLog = "Starting local WebDriver session: \"" + targetPlatform + " | " + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\"";
-        if (SHAFT.Properties.web.headlessExecution()) {
-            initialLog = initialLog + ", headless";
-        }
-        initialLog = initialLog.replace(targetPlatform, JavaHelper.convertToSentenceCase(targetPlatform));
+        String initialLog = formatLocalDriverStartLog(driverType);
         ReportManager.logDiscrete(initialLog + ".");
         var localDriverFailures = new ArrayList<Throwable>();
         var initializationStartTime = System.currentTimeMillis();
         var safariPairingRecoveryUsed = false;
-        for (int attempt = 0; attempt <= retryAttempts; attempt++) {
+        int maxAttempts = retryAttempts;
+        for (int attempt = 0; attempt <= maxAttempts; attempt++) {
             try {
                 ReportManager.logDiscrete(WEB_DRIVER_MANAGER_MESSAGE);
-                runWithLocalDriverInitializationLock(() -> {
-                    switch (driverType) {
-                        case FIREFOX -> setDriver(new FirefoxDriver(optionsManager.getFfOptions()));
-                        case IE -> setDriver(new InternetExplorerDriver(optionsManager.getIeOptions()));
-                        case CHROME -> {
-                            setDriver(new ChromeDriver(optionsManager.getChOptions()));
-                            disableCacheEdgeAndChrome();
-                        }
-                        case EDGE -> {
-                            // Fix for Microsoft Edge CDN migration from msedgedriver.azureedge.net to msedgedriver.microsoft.com
-                            // This ensures Selenium Manager uses the correct download URL for EdgeDriver.
-                            ThreadLocalPropertiesManager.setGlobalProperty("SE_DRIVER_MIRROR_URL", "https://msedgedriver.microsoft.com");
-                            setDriver(new EdgeDriver(optionsManager.getEdOptions()));
-                            disableCacheEdgeAndChrome();
-                        }
-                        case SAFARI -> setDriver(new SafariDriver(optionsManager.getSfOptions()));
-                        default ->
-                                failAction("Unsupported Driver Type \"" + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\".");
-                    }
-                });
-                String successMessage = initialLog.replace("Starting local WebDriver session", "Started local WebDriver session") + ".";
-                successMessage = successMessage + " (attempt " + (attempt + 1) + "/" + (retryAttempts + 1) + ", elapsed " + (System.currentTimeMillis() - initializationStartTime) + "ms).";
-                List<Object> launchScreenshot = captureLaunchScreenshot();
-                if (launchScreenshot != null) {
-                    ReportManagerHelper.log(successMessage, List.of(launchScreenshot), CheckpointStatus.PASS);
-                } else {
-                    ReportManager.log(successMessage);
-                }
+                runWithLocalDriverInitializationLock(() -> startLocalDriverByType(driverType));
+                reportLocalDriverStartSuccess(initialLog, attempt, maxAttempts, initializationStartTime);
                 return;
             } catch (Exception exception) {
                 localDriverFailures.add(exception);
-                String message = exception.getMessage();
-                boolean shouldRetry = attempt < retryAttempts;
-                if (message != null && message.contains("cannot create default profile directory")) {
-                    // this exception happens when the profile directory is not correct, very specific case
-                    // should fail immediately
-                    shouldRetry = false;
-                } else if (message != null && message.contains("DevToolsActivePort file doesn't exist")) {
-                    // this exception was observed with `Windows_Edge_Local` pipeline to happen randomly
-                    // suggested fix as per titus fortner: https://bugs.chromium.org/p/chromedriver/issues/detail?id=4403#c35
-                    applyRemoteDebuggingPipeFallback(driverType);
-                } else if (message != null && message.contains("Failed to initialize BiDi Mapper")) {
-                    // this exception happens in some corner cases where the capabilities are not compatible with BiDi mode
-                    // should force disable BiDi and try again
-                    SHAFT.Properties.platform.set().enableBiDi(false);
-                    applyBiDiDisabledFallback(driverType);
-                } else if (message != null && message.contains("The Safari instance is already paired")) {
-                    // Local Safari/macOS. safaridriver allows one session system-wide.
-                    // Current safaridriver says "already paired with a different session";
-                    // older builds said "another WebDriver session" (#1548, nightly #6277).
-                    // Killing the stale pairing is useless unless construction is retried,
-                    // including when the caller already spent its retry budget.
-                    // shouldRetry is captured before this branch, so the extra attempt
-                    // has to be granted here or the loop exits on the pairing error.
-                    if (!safariPairingRecoveryUsed) {
-                        safariPairingRecoveryUsed = true;
-                        shouldRetry = true;
-                        if (attempt >= retryAttempts) {
-                            retryAttempts = attempt + 1;
-                        }
-                    }
-                    try {
-                        SHAFT.CLI.terminal().performTerminalCommands(Arrays.asList(
-                                "osascript -e 'quit app \"Safari\"'", "osascript -e 'quit app \"SafariDriver\"'",
-                                "pkill -x Safari", "pkill -x SafariDriver",
-                                "killall Safari", "killall SafariDriver"));
-                    } catch (Throwable throwable) {
-                        ReportManagerHelper.logDiscrete(throwable, Level.DEBUG);
-                    }
-                } else if (isCausedBy(exception, java.util.concurrent.TimeoutException.class)
-                        || (message != null && message.contains("java.util.concurrent.TimeoutException"))) {
-                    // this happens in case an auto closable BiDi session was left hanging
-                    // the default timeout is around 30 seconds, so this grace period gives the socket cleanup a chance
-                    // before the next retry.
-                    if (shouldRetry) {
-                        try {
-                            Thread.sleep(localDriverBiDiTimeoutGraceMs);
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                            ReportManagerHelper.logDiscrete(e, Level.DEBUG);
-                        }
-                    }
+                boolean safariRecovery = isSafariSessionRecoveryError(driverType, exception.getMessage());
+                boolean shouldRetry = attempt < maxAttempts;
+                if (safariRecovery && !safariPairingRecoveryUsed) {
+                    safariPairingRecoveryUsed = true;
+                    shouldRetry = true;
+                    maxAttempts = Math.max(maxAttempts, attempt + 1);
                 }
-                // attempting blind fix by trying to quit existing driver if any
-                try {
-                    if (driver != null) {
-                        driver.quit();
-                    }
-                } catch (Throwable throwable) {
-                    ReportManagerHelper.logDiscrete(throwable, Level.DEBUG);
-                } finally {
-                    setDriver(null);
-                }
+                shouldRetry = applyLocalDriverFailureRecovery(driverType, exception, shouldRetry);
+                quitAndClearLocalDriver();
                 if (!shouldRetry) {
                     var failure = createSessionInitializationFailure(
-                            "local",
-                            initializationStartTime,
-                            exception,
-                            localDriverFailures,
-                            null);
+                            "local", initializationStartTime, exception, localDriverFailures, null);
                     failAction("Failed to create new Browser Session", failure);
                 }
-                try {
-                    Thread.sleep(localDriverInitializationRetryDelayMs);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    ReportManagerHelper.logDiscrete(e, Level.DEBUG);
-                }
+                sleepQuietly(localDriverInitializationRetryDelayMs);
             }
+        }
+    }
+
+    private static String formatLocalDriverStartLog(DriverType driverType) {
+        String targetPlatform = Properties.platform.targetPlatform().toLowerCase();
+        String initialLog = "Starting local WebDriver session: \"" + targetPlatform + " | "
+                + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\"";
+        if (SHAFT.Properties.web.headlessExecution()) {
+            initialLog = initialLog + ", headless";
+        }
+        return initialLog.replace(targetPlatform, JavaHelper.convertToSentenceCase(targetPlatform));
+    }
+
+    private void startLocalDriverByType(DriverType driverType) {
+        switch (driverType) {
+            case FIREFOX -> setDriver(new FirefoxDriver(optionsManager.getFfOptions()));
+            case IE -> setDriver(new InternetExplorerDriver(optionsManager.getIeOptions()));
+            case CHROME -> {
+                setDriver(new ChromeDriver(optionsManager.getChOptions()));
+                disableCacheEdgeAndChrome();
+            }
+            case EDGE -> {
+                // Fix for Microsoft Edge CDN migration from msedgedriver.azureedge.net to msedgedriver.microsoft.com
+                // This ensures Selenium Manager uses the correct download URL for EdgeDriver.
+                ThreadLocalPropertiesManager.setGlobalProperty("SE_DRIVER_MIRROR_URL", "https://msedgedriver.microsoft.com");
+                setDriver(new EdgeDriver(optionsManager.getEdOptions()));
+                disableCacheEdgeAndChrome();
+            }
+            case SAFARI -> setDriver(new SafariDriver(optionsManager.getSfOptions()));
+            default -> failAction("Unsupported Driver Type \"" + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\".");
+        }
+    }
+
+    private void reportLocalDriverStartSuccess(String initialLog, int attempt, int maxAttempts, long startTimeMs) {
+        String successMessage = initialLog.replace("Starting local WebDriver session", "Started local WebDriver session")
+                + ". (attempt " + (attempt + 1) + "/" + (maxAttempts + 1)
+                + ", elapsed " + (System.currentTimeMillis() - startTimeMs) + "ms).";
+        List<Object> launchScreenshot = captureLaunchScreenshot();
+        if (launchScreenshot != null) {
+            ReportManagerHelper.log(successMessage, List.of(launchScreenshot), CheckpointStatus.PASS);
+        } else {
+            ReportManager.log(successMessage);
+        }
+    }
+
+    private static boolean isSafariSessionRecoveryError(DriverType driverType, String message) {
+        return driverType == DriverType.SAFARI && message != null
+                && (message.contains("The Safari instance is already paired")
+                || message.contains("The session timed out while connecting to a Safari instance"));
+    }
+
+    private boolean applyLocalDriverFailureRecovery(DriverType driverType, Exception exception, boolean shouldRetry) {
+        String message = exception.getMessage();
+        if (message != null && message.contains("cannot create default profile directory")) {
+            return false;
+        }
+        if (message != null && message.contains("DevToolsActivePort file doesn't exist")) {
+            applyRemoteDebuggingPipeFallback(driverType);
+        } else if (message != null && message.contains("Failed to initialize BiDi Mapper")) {
+            SHAFT.Properties.platform.set().enableBiDi(false);
+            applyBiDiDisabledFallback(driverType);
+        } else if (isSafariSessionRecoveryError(driverType, message)) {
+            killStaleSafariProcesses();
+        } else if (shouldRetry && (isCausedBy(exception, java.util.concurrent.TimeoutException.class)
+                || (message != null && message.contains("java.util.concurrent.TimeoutException")))) {
+            sleepQuietly(localDriverBiDiTimeoutGraceMs);
+        }
+        return shouldRetry;
+    }
+
+    private static void killStaleSafariProcesses() {
+        try {
+            SHAFT.CLI.terminal().performTerminalCommands(Arrays.asList(
+                    "osascript -e 'quit app \"Safari\"'", "osascript -e 'quit app \"safaridriver\"'",
+                    "pkill -x Safari", "pkill -x safaridriver",
+                    "killall Safari", "killall safaridriver"));
+        } catch (Throwable throwable) {
+            ReportManagerHelper.logDiscrete(throwable, Level.DEBUG);
+        }
+    }
+
+    private void quitAndClearLocalDriver() {
+        try {
+            if (driver != null) {
+                driver.quit();
+            }
+        } catch (Throwable throwable) {
+            ReportManagerHelper.logDiscrete(throwable, Level.DEBUG);
+        } finally {
+            setDriver(null);
+        }
+    }
+
+    private static void sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            ReportManagerHelper.logDiscrete(e, Level.DEBUG);
         }
     }
 

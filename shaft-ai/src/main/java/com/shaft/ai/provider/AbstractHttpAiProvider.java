@@ -133,7 +133,7 @@ public abstract class AbstractHttpAiProvider implements AiProvider {
             AiResponseStatus failureStatus = status(response.statusCode());
             if (failureStatus != null) {
                 return AiResponse.failure(failureStatus, id(), configuration.model(),
-                        safeHttpReason(failureStatus), duration, request.deterministicFallback());
+                        safeHttpReason(failureStatus, response.statusCode()), duration, request.deterministicFallback());
             }
             JsonNode responseBody = JSON.readTree(response.body());
             JsonNode structuredPayload = parseStructuredPayload(responseBody);
@@ -262,13 +262,13 @@ public abstract class AbstractHttpAiProvider implements AiProvider {
         return AiResponseStatus.ERROR;
     }
 
-    private static String safeHttpReason(AiResponseStatus status) {
+    private static String safeHttpReason(AiResponseStatus status, int statusCode) {
         return switch (status) {
-            case AUTHENTICATION_FAILED -> "Provider authentication failed.";
-            case RATE_LIMITED -> "Provider rate limit was reached.";
-            case TIMEOUT -> "Provider request timed out.";
-            case PROVIDER_UNAVAILABLE -> "Provider is unavailable.";
-            default -> "Provider rejected the request.";
+            case AUTHENTICATION_FAILED -> "Provider authentication failed (HTTP " + statusCode + ").";
+            case RATE_LIMITED -> "Provider rate limit was reached (HTTP " + statusCode + ").";
+            case TIMEOUT -> "Provider request timed out (HTTP " + statusCode + ").";
+            case PROVIDER_UNAVAILABLE -> "Provider is unavailable (HTTP " + statusCode + ").";
+            default -> "Provider rejected the request (HTTP " + statusCode + ").";
         };
     }
 }

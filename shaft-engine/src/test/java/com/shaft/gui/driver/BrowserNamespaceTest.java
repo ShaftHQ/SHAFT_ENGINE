@@ -50,13 +50,16 @@ public class BrowserNamespaceTest {
         Assert.assertEquals(selenium.getReturnType().getSimpleName(), "NetworkActions");
         Assert.assertEquals(playwright.getReturnType().getSimpleName(), "NetworkActions");
 
-        Set<String> methods = Arrays.stream(NetworkActionsContract.class.getDeclaredMethods())
+        List<Method> contractMethods = Arrays.stream(NetworkActionsContract.class.getDeclaredMethods())
+                .filter(method -> !method.isSynthetic())
+                .toList();
+        Set<String> methods = contractMethods.stream()
                 .map(Method::getName)
                 .collect(Collectors.toSet());
         Assert.assertEquals(methods, Set.of("and", "mock", "interceptRequest", "intercept", "clear",
                 "startContractRecording", "assertContract", "verifyContract", "replayContract", "routeFromHar",
-                "offline", "online", "throttle", "block"));
-        Assert.assertEquals(NetworkActionsContract.class.getDeclaredMethods().length, 14);
+                "offline", "online", "throttle", "block", "mockResponse", "blockUrls", "capturedTransactions"));
+        Assert.assertEquals(contractMethods.size(), 17);
         Assert.assertEquals(NetworkActionsContract.class
                 .getDeclaredMethod("throttle", long.class, long.class, long.class).getReturnType(),
                 NetworkActionsContract.class);
