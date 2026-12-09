@@ -62,6 +62,7 @@
 <li><a href="#grpc(io.grpc.Channel)" tabindex="0">grpc(Channel)</a></li>
 <li><a href="#get(java.lang.String)" tabindex="0">get(String)</a></li>
 <li><a href="#post(java.lang.String)" tabindex="0">post(String)</a></li>
+<li><a href="#graphql(java.lang.String)" tabindex="0">graphql(String)</a></li>
 <li><a href="#patch(java.lang.String)" tabindex="0">patch(String)</a></li>
 <li><a href="#delete(java.lang.String)" tabindex="0">delete(String)</a></li>
 <li><a href="#put(java.lang.String)" tabindex="0">put(String)</a></li>
@@ -85,6 +86,8 @@
 <li><a href="#getResponseAs(java.lang.Class)" tabindex="0">getResponseAs(Class)</a></li>
 <li><a href="#getResponseAsList(java.lang.Class)" tabindex="0">getResponseAsList(Class)</a></li>
 <li><a href="#getResponseAs(com.fasterxml.jackson.core.type.TypeReference)" tabindex="0">getResponseAs(TypeReference)</a></li>
+<li><a href="#getBodyAs(java.lang.Class)" tabindex="0">getBodyAs(Class)</a></li>
+<li><a href="#getBodyAs(com.fasterxml.jackson.core.type.TypeReference)" tabindex="0">getBodyAs(TypeReference)</a></li>
 <li><a href="#getResponseStatusCode()" tabindex="0">getResponseStatusCode()</a></li>
 <li><a href="#getResponseTime()" tabindex="0">getResponseTime()</a></li>
 <li><a href="#getResponseJSONValue(java.lang.String)" tabindex="0">getResponseJSONValue(String)</a></li>
@@ -211,6 +214,16 @@ in this session.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a GET request for the specified service endpoint.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;T&gt;&nbsp;T</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getBodyAs(com.fasterxml.jackson.core.type.TypeReference)" class="member-name-link">getBodyAs</a><wbr>(com.fasterxml.jackson.core.type.TypeReference&lt;T&gt;&nbsp;typeReference)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Convenience alias for <a href="#getResponseAs(com.fasterxml.jackson.core.type.TypeReference)"><code>getResponseAs(TypeReference)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>&lt;T&gt;&nbsp;T</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getBodyAs(java.lang.Class)" class="member-name-link">getBodyAs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;T&gt;&nbsp;responseType)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Convenience alias for <a href="#getResponseAs(java.lang.Class)"><code>getResponseAs(Class)</code></a>.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, io.restassured.http.Cookie&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCookies()" class="member-name-link">getCookies</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -281,79 +294,84 @@ in this session.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Extracts a list of values from the most recent XML response using an XPath expression.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../api/GrpcActions.html" title="class in com.shaft.api">GrpcActions</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#grpc(io.grpc.Channel)" class="member-name-link">grpc</a><wbr>(io.grpc.Channel&nbsp;channel)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Starts a stub-free gRPC client on a caller-managed channel (TLS, in-process).</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/GraphQlRequestBuilder.html" title="class in com.shaft.api">GraphQlRequestBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#graphql(java.lang.String)" class="member-name-link">graphql</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;endpoint)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Builds a fluent GraphQL request targeting <code>endpoint</code>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../api/GrpcActions.html" title="class in com.shaft.api">GrpcActions</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#grpc(java.lang.String)" class="member-name-link">grpc</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;target)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#grpc(io.grpc.Channel)" class="member-name-link">grpc</a><wbr>(io.grpc.Channel&nbsp;channel)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Starts a stub-free gRPC client on a caller-managed channel (TLS, in-process).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="../api/GrpcActions.html" title="class in com.shaft.api">GrpcActions</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#grpc(java.lang.String)" class="member-name-link">grpc</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;target)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Starts a stub-free gRPC client for unary calls with JSON requests and responses.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#head(java.lang.String)" class="member-name-link">head</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#head(java.lang.String)" class="member-name-link">head</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a HEAD request for the specified service endpoint.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="SHAFT.API.html" title="class in com.shaft.driver">SHAFT.API</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importCookiesFrom(com.shaft.gui.driver.BrowserActionsContract)" class="member-name-link">importCookiesFrom</a><wbr>(<a href="../gui/driver/BrowserActionsContract.html" title="interface in com.shaft.gui.driver">BrowserActionsContract</a>&nbsp;browserActions)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="SHAFT.API.html" title="class in com.shaft.driver">SHAFT.API</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importCookiesFrom(com.shaft.gui.driver.BrowserActionsContract)" class="member-name-link">importCookiesFrom</a><wbr>(<a href="../gui/driver/BrowserActionsContract.html" title="interface in com.shaft.gui.driver">BrowserActionsContract</a>&nbsp;browserActions)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Imports all browser cookies into this API session.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="SHAFT.API.html" title="class in com.shaft.driver">SHAFT.API</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importCookiesFrom(com.shaft.gui.driver.BrowserActionsContract,java.lang.String,java.lang.String)" class="member-name-link">importCookiesFrom</a><wbr>(<a href="../gui/driver/BrowserActionsContract.html" title="interface in com.shaft.gui.driver">BrowserActionsContract</a>&nbsp;browserActions,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="SHAFT.API.html" title="class in com.shaft.driver">SHAFT.API</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importCookiesFrom(com.shaft.gui.driver.BrowserActionsContract,java.lang.String,java.lang.String)" class="member-name-link">importCookiesFrom</a><wbr>(<a href="../gui/driver/BrowserActionsContract.html" title="interface in com.shaft.gui.driver">BrowserActionsContract</a>&nbsp;browserActions,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domainFilter,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pathFilter)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Imports browser cookies that match the optional domain and path filters into this API session.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#options(java.lang.String)" class="member-name-link">options</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#options(java.lang.String)" class="member-name-link">options</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds an OPTIONS request for the specified service endpoint, typically
 used to inspect the allowed methods (CORS/preflight) an endpoint exposes.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#patch(java.lang.String)" class="member-name-link">patch</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#patch(java.lang.String)" class="member-name-link">patch</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a PATCH request for the specified service endpoint.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#post(java.lang.String)" class="member-name-link">post</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#post(java.lang.String)" class="member-name-link">post</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a POST request for the specified service endpoint.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#put(java.lang.String)" class="member-name-link">put</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#put(java.lang.String)" class="member-name-link">put</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a PUT request for the specified service endpoint.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sendGraphQlRequest(java.lang.String,java.lang.String)" class="member-name-link">sendGraphQlRequest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sendGraphQlRequest(java.lang.String,java.lang.String)" class="member-name-link">sendGraphQlRequest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a GraphQL POST request with a JSON body containing only the
 supplied query.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sendGraphQlRequest(java.lang.String,java.lang.String,java.lang.Object)" class="member-name-link">sendGraphQlRequest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sendGraphQlRequest(java.lang.String,java.lang.String,java.lang.Object)" class="member-name-link">sendGraphQlRequest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;variables)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a GraphQL POST request with query and variables.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sendGraphQlRequest(java.lang.String,java.lang.String,java.lang.Object,java.lang.String)" class="member-name-link">sendGraphQlRequest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sendGraphQlRequest(java.lang.String,java.lang.String,java.lang.Object,java.lang.String)" class="member-name-link">sendGraphQlRequest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;serviceName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;variables,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;fragment)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a GraphQL POST request with query, variables, and fragment.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../validation/internal/RestValidationsBuilder.html" title="class in com.shaft.validation.internal">RestValidationsBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifyThatResponse()" class="member-name-link">verifyThatResponse</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../validation/internal/RestValidationsBuilder.html" title="class in com.shaft.validation.internal">RestValidationsBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifyThatResponse()" class="member-name-link">verifyThatResponse</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Starts building a soft verification against the last API response.</div>
 </div>
 </div>
@@ -498,6 +516,21 @@ file produced by <code>driver.browser().saveStorageState(String)</code>).</div>
 <dd><code>serviceName</code> - the endpoint path (appended to the base URI)</dd>
 <dt>Returns:</dt>
 <dd>a <a href="../api/RequestBuilder.html" title="class in com.shaft.api"><code>RequestBuilder</code></a> for further request configuration</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="graphql(java.lang.String)">
+<h3>graphql</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../api/GraphQlRequestBuilder.html" title="class in com.shaft.api">GraphQlRequestBuilder</a></span>&nbsp;<span class="element-name">graphql</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;endpoint)</span></div>
+<div class="block">Builds a fluent GraphQL request targeting <code>endpoint</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>endpoint</code> - relative GraphQL endpoint path (e.g. <code>"/graphql"</code>)</dd>
+<dt>Returns:</dt>
+<dd>a <a href="../api/GraphQlRequestBuilder.html" title="class in com.shaft.api"><code>GraphQlRequestBuilder</code></a></dd>
 </dl>
 </div>
 </section>
@@ -876,6 +909,24 @@ in this session.</div>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - if the response body is empty or the response is not JSON</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - if the response body cannot be mapped to <code>typeReference</code></dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getBodyAs(java.lang.Class)">
+<h3>getBodyAs</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="type-parameters">&lt;T&gt;</span>&nbsp;<span class="return-type">T</span>&nbsp;<span class="element-name">getBodyAs</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Class.html" title="class or interface in java.lang" class="external-link">Class</a>&lt;T&gt;&nbsp;responseType)</span></div>
+<div class="block">Convenience alias for <a href="#getResponseAs(java.lang.Class)"><code>getResponseAs(Class)</code></a>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getBodyAs(com.fasterxml.jackson.core.type.TypeReference)">
+<h3>getBodyAs</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="type-parameters">&lt;T&gt;</span>&nbsp;<span class="return-type">T</span>&nbsp;<span class="element-name">getBodyAs</span><wbr><span class="parameters">(com.fasterxml.jackson.core.type.TypeReference&lt;T&gt;&nbsp;typeReference)</span></div>
+<div class="block">Convenience alias for <a href="#getResponseAs(com.fasterxml.jackson.core.type.TypeReference)"><code>getResponseAs(TypeReference)</code></a>.</div>
 </div>
 </section>
 </li>

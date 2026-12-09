@@ -71,6 +71,8 @@
 <li><a href="#withRetry(com.shaft.api.RetryPolicy)" tabindex="0">withRetry(RetryPolicy)</a></li>
 <li><a href="#perform()" tabindex="0">perform()</a></li>
 <li><a href="#performRequest()" tabindex="0">performRequest()</a></li>
+<li><a href="#performStream()" tabindex="0">performStream()</a></li>
+<li><a href="#performStream(int)" tabindex="0">performStream(int)</a></li>
 </ol>
 </li>
 </ol>
@@ -163,6 +165,16 @@
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">use <a href="#perform()"><code>perform()</code></a> instead.</div>
 </div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SseEvent.html" title="class in com.shaft.api">SseEvent</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#performStream()" class="member-name-link">performStream</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Executes the request and parses a <code>text/event-stream</code> (SSE) response up to 1,000 events.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="SseEvent.html" title="class in com.shaft.api">SseEvent</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#performStream(int)" class="member-name-link">performStream</a><wbr>(int&nbsp;maxEvents)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Executes the request and parses up to <code>maxEvents</code> Server-Sent Events frames.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RequestBuilder.html" title="class in com.shaft.api">RequestBuilder</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setAuthentication(java.lang.String,java.lang.String,com.shaft.api.RequestBuilder.AuthenticationType)" class="member-name-link">setAuthentication</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;username,
@@ -613,6 +625,34 @@ status code or inspecting the <code>Location</code> header of the redirect.</div
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the current <a href="../driver/SHAFT.API.html" title="class in com.shaft.driver"><code>SHAFT.API</code></a> session for response inspection and assertions</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="performStream()">
+<h3>performStream</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="SseEvent.html" title="class in com.shaft.api">SseEvent</a>&gt;</span>&nbsp;<span class="element-name">performStream</span>()</div>
+<div class="block">Executes the request and parses a <code>text/event-stream</code> (SSE) response up to 1,000 events.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>immutable list of parsed <a href="SseEvent.html" title="class in com.shaft.api"><code>SseEvent</code></a> entries</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="performStream(int)">
+<h3>performStream</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="SseEvent.html" title="class in com.shaft.api">SseEvent</a>&gt;</span>&nbsp;<span class="element-name">performStream</span><wbr><span class="parameters">(int&nbsp;maxEvents)</span></div>
+<div class="block">Executes the request and parses up to <code>maxEvents</code> Server-Sent Events frames.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>maxEvents</code> - maximum number of events to collect (must be positive)</dd>
+<dt>Returns:</dt>
+<dd>immutable list of parsed <a href="SseEvent.html" title="class in com.shaft.api"><code>SseEvent</code></a> entries</dd>
 </dl>
 </div>
 </section>

@@ -55,6 +55,7 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#setTestName(org.junit.platform.launcher.TestIdentifier)" tabindex="0">setTestName(TestIdentifier)</a></li>
+<li><a href="#clearTestName()" tabindex="0">clearTestName()</a></li>
 <li><a href="#logTestInformation(org.junit.platform.launcher.TestIdentifier)" tabindex="0">logTestInformation(TestIdentifier)</a></li>
 </ol>
 </li>
@@ -103,13 +104,18 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#logTestInformation(org.junit.platform.launcher.TestIdentifier)" class="member-name-link">logTestInformation</a><wbr>(org.junit.platform.launcher.TestIdentifier&nbsp;testIdentifier)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#clearTestName()" class="member-name-link">clearTestName</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Logs test metadata into SHAFT reporting when the identifier is a test node.</div>
+<div class="block">Clears the current JUnit test name from the executing thread.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#setTestName(org.junit.platform.launcher.TestIdentifier)" class="member-name-link">setTestName</a><wbr>(org.junit.platform.launcher.TestIdentifier&nbsp;testIdentifier)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#logTestInformation(org.junit.platform.launcher.TestIdentifier)" class="member-name-link">logTestInformation</a><wbr>(org.junit.platform.launcher.TestIdentifier&nbsp;testIdentifier)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Logs test metadata into SHAFT reporting when the identifier is a test node.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#setTestName(org.junit.platform.launcher.TestIdentifier)" class="member-name-link">setTestName</a><wbr>(org.junit.platform.launcher.TestIdentifier&nbsp;testIdentifier)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Stores the current JUnit test name for the active thread.</div>
 </div>
 </div>
@@ -155,6 +161,15 @@
 <dt>Parameters:</dt>
 <dd><code>testIdentifier</code> - current JUnit test identifier</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="clearTestName()">
+<h3>clearTestName</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">clearTestName</span>()</div>
+<div class="block">Clears the current JUnit test name from the executing thread.</div>
 </div>
 </section>
 </li>

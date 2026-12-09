@@ -56,6 +56,8 @@
 <li><a href="#openLighthouseReportWhileExecution()" tabindex="0">openLighthouseReportWhileExecution()</a></li>
 <li><a href="#cleanSummaryReportsDirectoryBeforeExecution()" tabindex="0">cleanSummaryReportsDirectoryBeforeExecution()</a></li>
 <li><a href="#openExecutionSummaryReportAfterExecution()" tabindex="0">openExecutionSummaryReportAfterExecution()</a></li>
+<li><a href="#consoleVerbosity()" tabindex="0">consoleVerbosity()</a></li>
+<li><a href="#appendGithubStepSummary()" tabindex="0">appendGithubStepSummary()</a></li>
 <li><a href="#disableLogging()" tabindex="0">disableLogging()</a></li>
 <li><a href="#attachFullLog()" tabindex="0">attachFullLog()</a></li>
 <li><a href="#attachFailureEvidence()" tabindex="0">attachFailureEvidence()</a></li>
@@ -151,31 +153,41 @@ Controls report generation options, verbosity, and output format settings.
 <div class="block">Always log discreetly without detailed output.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#attachFailureEvidence()" class="member-name-link">attachFailureEvidence</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#appendGithubStepSummary()" class="member-name-link">appendGithubStepSummary</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Append generated Markdown execution summary to <code>$GITHUB_STEP_SUMMARY</code> when available.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#attachFailureEvidence()" class="member-name-link">attachFailureEvidence</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Attach one redacted "Failure evidence" JSON (at most 256 KB) when an element action fails: locator,
 match counts per frame, nearest candidates, URL, title, and screenshot reference.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#attachFullLog()" class="member-name-link">attachFullLog</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#attachFullLog()" class="member-name-link">attachFullLog</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Attach a streamed, deduplicated snapshot of the full engine log to the Allure report after test
 execution without deleting the live log file.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#captureElementName()" class="member-name-link">captureElementName</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#captureElementName()" class="member-name-link">captureElementName</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Capture element name in reports for better readability.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#captureWebDriverLogs()" class="member-name-link">captureWebDriverLogs</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#captureWebDriverLogs()" class="member-name-link">captureWebDriverLogs</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Capture WebDriver logs for debugging purposes.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cleanSummaryReportsDirectoryBeforeExecution()" class="member-name-link">cleanSummaryReportsDirectoryBeforeExecution</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cleanSummaryReportsDirectoryBeforeExecution()" class="member-name-link">cleanSummaryReportsDirectoryBeforeExecution</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Clean summary reports directory before execution.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consoleVerbosity()" class="member-name-link">consoleVerbosity</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Console output verbosity tier for engine and step logs.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#debugMode()" class="member-name-link">debugMode</a>()</code></div>
@@ -467,6 +479,40 @@ retryMaximumNumberOfAttempts &gt; 0, otherwise failure).</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the configured value of <code>openExecutionSummaryReportAfterExecution</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consoleVerbosity()">
+<h3>consoleVerbosity</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("consoleVerbosity")
+@DefaultValue("standard")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">consoleVerbosity</span>()</div>
+<div class="block">Console output verbosity tier for engine and step logs.
+
+<p>Default: <code>standard</code>. Possible values: <code>minimal</code>, <code>standard</code>, <code>verbose</code>.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the configured value of <code>consoleVerbosity</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="appendGithubStepSummary()">
+<h3>appendGithubStepSummary</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("appendGithubStepSummary")
+@DefaultValue("false")
+</span><span class="return-type">boolean</span>&nbsp;<span class="element-name">appendGithubStepSummary</span>()</div>
+<div class="block">Append generated Markdown execution summary to <code>$GITHUB_STEP_SUMMARY</code> when available.
+
+<p>Default: <code>false</code>. Possible values: true, false.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the configured value of <code>appendGithubStepSummary</code></dd>
 </dl>
 </div>
 </section>

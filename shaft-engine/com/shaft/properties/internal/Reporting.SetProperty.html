@@ -63,6 +63,8 @@
 <li><a href="#debugMode(boolean)" tabindex="0">debugMode(boolean)</a></li>
 <li><a href="#openLighthouseReportWhileExecution(boolean)" tabindex="0">openLighthouseReportWhileExecution(boolean)</a></li>
 <li><a href="#openExecutionSummaryReportAfterExecution(boolean)" tabindex="0">openExecutionSummaryReportAfterExecution(boolean)</a></li>
+<li><a href="#consoleVerbosity(java.lang.String)" tabindex="0">consoleVerbosity(String)</a></li>
+<li><a href="#appendGithubStepSummary(boolean)" tabindex="0">appendGithubStepSummary(boolean)</a></li>
 <li><a href="#disableLogging(boolean)" tabindex="0">disableLogging(boolean)</a></li>
 <li><a href="#attachFullLog(boolean)" tabindex="0">attachFullLog(boolean)</a></li>
 <li><a href="#attachFailureEvidence(boolean)" tabindex="0">attachFailureEvidence(boolean)</a></li>
@@ -152,24 +154,35 @@ implements <a href="EngineProperties.SetProperty.html" title="interface in com.s
 <div class="block">Overrides the <code>alwaysLogDiscreetly</code> property at runtime.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attachFailureEvidence(boolean)" class="member-name-link">attachFailureEvidence</a><wbr>(boolean&nbsp;value)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#appendGithubStepSummary(boolean)" class="member-name-link">appendGithubStepSummary</a><wbr>(boolean&nbsp;value)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>appendGithubStepSummary</code> property at runtime.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attachFailureEvidence(boolean)" class="member-name-link">attachFailureEvidence</a><wbr>(boolean&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Overrides the <code>attachFailureEvidence</code> property at runtime.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attachFullLog(boolean)" class="member-name-link">attachFullLog</a><wbr>(boolean&nbsp;value)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#attachFullLog(boolean)" class="member-name-link">attachFullLog</a><wbr>(boolean&nbsp;value)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Overrides the <code>attachFullLog</code> property at runtime.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#captureElementName(boolean)" class="member-name-link">captureElementName</a><wbr>(boolean&nbsp;value)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#captureElementName(boolean)" class="member-name-link">captureElementName</a><wbr>(boolean&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Overrides the <code>captureElementName</code> property at runtime.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#captureWebDriverLogs(boolean)" class="member-name-link">captureWebDriverLogs</a><wbr>(boolean&nbsp;value)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#captureWebDriverLogs(boolean)" class="member-name-link">captureWebDriverLogs</a><wbr>(boolean&nbsp;value)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Overrides the <code>captureWebDriverLogs</code> property at runtime.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consoleVerbosity(java.lang.String)" class="member-name-link">consoleVerbosity</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>consoleVerbosity</code> property at runtime (<code>minimal</code>,
+<code>standard</code>, or <code>verbose</code>).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#debugMode(boolean)" class="member-name-link">debugMode</a><wbr>(boolean&nbsp;value)</code></div>
@@ -487,6 +500,37 @@ execution summary report after test execution.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>value</code> - the new value of <code>openExecutionSummaryReportAfterExecution</code></dd>
+<dt>Returns:</dt>
+<dd>this <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal"><code>Reporting.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consoleVerbosity(java.lang.String)">
+<h3>consoleVerbosity</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></span>&nbsp;<span class="element-name">consoleVerbosity</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</span></div>
+<div class="block">Overrides the <code>consoleVerbosity</code> property at runtime (<code>minimal</code>,
+<code>standard</code>, or <code>verbose</code>).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - the new value of <code>consoleVerbosity</code></dd>
+<dt>Returns:</dt>
+<dd>this <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal"><code>Reporting.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="appendGithubStepSummary(boolean)">
+<h3>appendGithubStepSummary</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></span>&nbsp;<span class="element-name">appendGithubStepSummary</span><wbr><span class="parameters">(boolean&nbsp;value)</span></div>
+<div class="block">Overrides the <code>appendGithubStepSummary</code> property at runtime.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - the new value of <code>appendGithubStepSummary</code></dd>
 <dt>Returns:</dt>
 <dd>this <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal"><code>Reporting.SetProperty</code></a> instance for chaining</dd>
 </dl>

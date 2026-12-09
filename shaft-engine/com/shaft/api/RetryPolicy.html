@@ -55,6 +55,7 @@
 <li><a href="#fixedBackoff(java.time.Duration)" tabindex="0">fixedBackoff(Duration)</a></li>
 <li><a href="#exponentialBackoff(java.time.Duration,java.time.Duration)" tabindex="0">exponentialBackoff(Duration, Duration)</a></li>
 <li><a href="#jitteredBackoff(java.time.Duration,java.time.Duration)" tabindex="0">jitteredBackoff(Duration, Duration)</a></li>
+<li><a href="#respectRetryAfter(boolean)" tabindex="0">respectRetryAfter(boolean)</a></li>
 </ol>
 </li>
 </ol>
@@ -120,14 +121,19 @@ exponential delay.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sets the total number of attempts, including the first request.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="RetryPolicy.html" title="class in com.shaft.api">RetryPolicy</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#statusCodes(int...)" class="member-name-link">statusCodes</a><wbr>(int...&nbsp;statusCodes)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Retries the supplied HTTP status codes.</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RetryPolicy.html" title="class in com.shaft.api">RetryPolicy</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#respectRetryAfter(boolean)" class="member-name-link">respectRetryAfter</a><wbr>(boolean&nbsp;enabled)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Controls whether HTTP 429/503 <code>Retry-After</code> headers override computed backoff delays.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="RetryPolicy.html" title="class in com.shaft.api">RetryPolicy</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#transientFailures()" class="member-name-link">transientFailures</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#statusCodes(int...)" class="member-name-link">statusCodes</a><wbr>(int...&nbsp;statusCodes)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Retries the supplied HTTP status codes.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="RetryPolicy.html" title="class in com.shaft.api">RetryPolicy</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#transientFailures()" class="member-name-link">transientFailures</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Retries transient network failures and common transient HTTP statuses:
 408, 429, 500, 502, 503, and 504.</div>
 </div>
@@ -251,6 +257,21 @@ exponential delay.</div>
 <dt>Parameters:</dt>
 <dd><code>initialDelay</code> - maximum delay before the first retry</dd>
 <dd><code>maxDelay</code> - upper delay bound</dd>
+<dt>Returns:</dt>
+<dd>this retry policy</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="respectRetryAfter(boolean)">
+<h3>respectRetryAfter</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RetryPolicy.html" title="class in com.shaft.api">RetryPolicy</a></span>&nbsp;<span class="element-name">respectRetryAfter</span><wbr><span class="parameters">(boolean&nbsp;enabled)</span></div>
+<div class="block">Controls whether HTTP 429/503 <code>Retry-After</code> headers override computed backoff delays.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>enabled</code> - <code>true</code> (default) to honor numeric <code>Retry-After</code> headers bounded by <code>maxDelay</code></dd>
 <dt>Returns:</dt>
 <dd>this retry policy</dd>
 </dl>

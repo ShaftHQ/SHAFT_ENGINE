@@ -55,7 +55,13 @@
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#reset()" tabindex="0">reset()</a></li>
+<li><a href="#recordCaseStart(java.lang.String,java.lang.String)" tabindex="0">recordCaseStart(String, String)</a></li>
+<li><a href="#recordHealedLocator(java.lang.String,java.lang.String,java.lang.String,double)" tabindex="0">recordHealedLocator(String, String, String, double)</a></li>
 <li><a href="#casesDetailsIncrement(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">casesDetailsIncrement(String, String, String, String, String, String, String)</a></li>
+<li><a href="#casesDetailsIncrement(com.shaft.tools.io.internal.ExecutionSummaryReport.CaseSummaryRecord)" tabindex="0">casesDetailsIncrement(ExecutionSummaryReport.CaseSummaryRecord)</a></li>
+<li><a href="#getCaseRecordsSnapshot()" tabindex="0">getCaseRecordsSnapshot()</a></li>
+<li><a href="#getHealedLocatorsSnapshot()" tabindex="0">getHealedLocatorsSnapshot()</a></li>
 <li><a href="#validationsIncrement(com.shaft.tools.io.internal.CheckpointStatus)" tabindex="0">validationsIncrement(CheckpointStatus)</a></li>
 <li><a href="#generateExecutionSummaryReport(int,int,int,long,long)" tabindex="0">generateExecutionSummaryReport(int, int, int, long, long)</a></li>
 </ol>
@@ -88,6 +94,16 @@
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ExecutionSummaryReport.CaseSummaryRecord.html" class="type-name-link" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Structured per-test telemetry rendered into Execution Summary v2 HTML, JSON, and Markdown.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ExecutionSummaryReport.HealedLocatorRecord.html" class="type-name-link" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.HealedLocatorRecord</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Captured self-healed locator entry surfaced for proactive test maintenance.</div>
+</div>
 <div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ExecutionSummaryReport.Status.html" class="type-name-link" title="enum class in com.shaft.tools.io.internal">ExecutionSummaryReport.Status</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
@@ -122,21 +138,53 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#casesDetailsIncrement(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">casesDetailsIncrement</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tmsLink,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#casesDetailsIncrement(com.shaft.tools.io.internal.ExecutionSummaryReport.CaseSummaryRecord)" class="member-name-link">casesDetailsIncrement</a><wbr>(<a href="ExecutionSummaryReport.CaseSummaryRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a>&nbsp;record)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Structured v2 overload recording full forensics alongside the legacy row structure.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#casesDetailsIncrement(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">casesDetailsIncrement</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tmsLink,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;caseSuite,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;caseName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;caseDescription,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errorMessage,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;status,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;issue)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#generateExecutionSummaryReport(int,int,int,long,long)" class="member-name-link">generateExecutionSummaryReport</a><wbr>(int&nbsp;passed,
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Legacy 7-arg test case recorder retained for 100% listener and unit-test compatibility.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#generateExecutionSummaryReport(int,int,int,long,long)" class="member-name-link">generateExecutionSummaryReport</a><wbr>(int&nbsp;passed,
  int&nbsp;failed,
  int&nbsp;skipped,
  long&nbsp;startTime,
  long&nbsp;endTime)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ExecutionSummaryReport.CaseSummaryRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#getCaseRecordsSnapshot()" class="member-name-link">getCaseRecordsSnapshot</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ExecutionSummaryReport.HealedLocatorRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.HealedLocatorRecord</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#getHealedLocatorsSnapshot()" class="member-name-link">getHealedLocatorsSnapshot</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recordCaseStart(java.lang.String,java.lang.String)" class="member-name-link">recordCaseStart</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;methodName)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Records the wall-clock start of a test method so case latency can be computed without listener API breaks.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recordHealedLocator(java.lang.String,java.lang.String,java.lang.String,double)" class="member-name-link">recordHealedLocator</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourceLocation,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;originalLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healedLocator,
+ double&nbsp;confidence)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Records a successful self-healing recovery event for inclusion in HTML/Markdown/JSON/CLI summaries.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#reset()" class="member-name-link">reset</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Resets in-memory report telemetry between isolated executions or unit-test fixtures.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#validationsIncrement(com.shaft.tools.io.internal.CheckpointStatus)" class="member-name-link">validationsIncrement</a><wbr>(<a href="CheckpointStatus.html" title="enum class in com.shaft.tools.io.internal">CheckpointStatus</a>&nbsp;status)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
@@ -174,6 +222,37 @@
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="reset()">
+<h3>reset</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">reset</span>()</div>
+<div class="block">Resets in-memory report telemetry between isolated executions or unit-test fixtures.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="recordCaseStart(java.lang.String,java.lang.String)">
+<h3>recordCaseStart</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">recordCaseStart</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;methodName)</span></div>
+<div class="block">Records the wall-clock start of a test method so case latency can be computed without listener API breaks.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="recordHealedLocator(java.lang.String,java.lang.String,java.lang.String,double)">
+<h3>recordHealedLocator</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">recordHealedLocator</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourceLocation,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;originalLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healedLocator,
+ double&nbsp;confidence)</span></div>
+<div class="block">Records a successful self-healing recovery event for inclusion in HTML/Markdown/JSON/CLI summaries.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="casesDetailsIncrement(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
 <h3>casesDetailsIncrement</h3>
 <div class="horizontal-scroll">
@@ -184,6 +263,32 @@
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;errorMessage,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;status,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;issue)</span></div>
+<div class="block">Legacy 7-arg test case recorder retained for 100% listener and unit-test compatibility.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="casesDetailsIncrement(com.shaft.tools.io.internal.ExecutionSummaryReport.CaseSummaryRecord)">
+<h3>casesDetailsIncrement</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">casesDetailsIncrement</span><wbr><span class="parameters">(<a href="ExecutionSummaryReport.CaseSummaryRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a>&nbsp;record)</span></div>
+<div class="block">Structured v2 overload recording full forensics alongside the legacy row structure.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getCaseRecordsSnapshot()">
+<h3>getCaseRecordsSnapshot</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ExecutionSummaryReport.CaseSummaryRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a>&gt;</span>&nbsp;<span class="element-name">getCaseRecordsSnapshot</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getHealedLocatorsSnapshot()">
+<h3>getHealedLocatorsSnapshot</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ExecutionSummaryReport.HealedLocatorRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.HealedLocatorRecord</a>&gt;</span>&nbsp;<span class="element-name">getHealedLocatorsSnapshot</span>()</div>
 </div>
 </section>
 </li>

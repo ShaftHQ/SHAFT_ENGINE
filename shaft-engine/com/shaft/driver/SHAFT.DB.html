@@ -52,11 +52,15 @@
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(java.lang.String)" tabindex="0">DB(String)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">DB(String, String, String)</a></li>
+<li><a href="#%3Cinit%3E(javax.sql.DataSource)" tabindex="0">DB(DataSource)</a></li>
 <li><a href="#%3Cinit%3E(com.shaft.db.DatabaseActions.DatabaseType,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">DB(DatabaseActions.DatabaseType, String, String, String, String, String)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#fromJdbcUrl(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">fromJdbcUrl(String, String, String)</a></li>
+<li><a href="#fromDataSource(javax.sql.DataSource)" tabindex="0">fromDataSource(DataSource)</a></li>
 <li><a href="#getInstance(com.shaft.db.DatabaseActions.DatabaseType,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">getInstance(DatabaseActions.DatabaseType, String, String, String, String, String)</a></li>
 <li><a href="#getInstance(java.lang.String)" tabindex="0">getInstance(String)</a></li>
 <li><a href="#getResult(java.sql.ResultSet)" tabindex="0">getResult(ResultSet)</a></li>
@@ -135,6 +139,16 @@ ResultSet rs = db.executeSelectQuery("SELECT * FROM users");
 <div class="col-last odd-row-color">
 <div class="block">Creates a new database connection using a custom JDBC connection string.</div>
 </div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">DB</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jdbcUrl,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;username,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</code></div>
+<div class="col-last even-row-color">
+<div class="block">Creates a new database helper backed by a JDBC URL and optional credentials.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(javax.sql.DataSource)" class="member-name-link">DB</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/javax/sql/DataSource.html" title="class or interface in javax.sql" class="external-link">DataSource</a>&nbsp;dataSource)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">Creates a new database helper backed by an existing <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/javax/sql/DataSource.html" title="class or interface in javax.sql" class="external-link"><code>DataSource</code></a>.</div>
+</div>
 </div>
 </section>
 </li>
@@ -149,6 +163,18 @@ ResultSet rs = db.executeSelectQuery("SELECT * FROM users");
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="SHAFT.DB.html" title="class in com.shaft.driver">SHAFT.DB</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#fromDataSource(javax.sql.DataSource)" class="member-name-link">fromDataSource</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/javax/sql/DataSource.html" title="class or interface in javax.sql" class="external-link">DataSource</a>&nbsp;dataSource)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Factory method creating a database helper backed by an existing <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/javax/sql/DataSource.html" title="class or interface in javax.sql" class="external-link"><code>DataSource</code></a>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="SHAFT.DB.html" title="class in com.shaft.driver">SHAFT.DB</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#fromJdbcUrl(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">fromJdbcUrl</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jdbcUrl,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;username,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Factory method creating a database helper from an arbitrary JDBC URL and optional credentials.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#getColumn(java.sql.ResultSet,java.lang.String)" class="member-name-link">getColumn</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/java/sql/ResultSet.html" title="class or interface in java.sql" class="external-link">ResultSet</a>&nbsp;resultSet,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;columnName)</code></div>
@@ -192,7 +218,7 @@ ResultSet rs = db.executeSelectQuery("SELECT * FROM users");
 </div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-com.shaft.db.DatabaseActions">Methods inherited from class&nbsp;<a href="../db/DatabaseActions.html#method-summary" title="class in com.shaft.db">DatabaseActions</a></h3>
-<code><a href="../db/DatabaseActions.html#cleanup()" title="cleanup()">cleanup</a>, <a href="../db/DatabaseActions.html#executeDDLStatement(java.lang.String)" title="executeDDLStatement(String)">executeDDLStatement</a>, <a href="../db/DatabaseActions.html#executeDeleteQuery(java.lang.String)" title="executeDeleteQuery(String)">executeDeleteQuery</a>, <a href="../db/DatabaseActions.html#executeInsertQuery(java.lang.String)" title="executeInsertQuery(String)">executeInsertQuery</a>, <a href="../db/DatabaseActions.html#executeSelectQuery(java.lang.String)" title="executeSelectQuery(String)">executeSelectQuery</a>, <a href="../db/DatabaseActions.html#executeUpdateQuery(java.lang.String)" title="executeUpdateQuery(String)">executeUpdateQuery</a>, <a href="../db/DatabaseActions.html#getColumn(java.lang.String)" title="getColumn(String)">getColumn</a>, <a href="../db/DatabaseActions.html#getResult()" title="getResult()">getResult</a>, <a href="../db/DatabaseActions.html#getRow(java.lang.String,java.lang.String)" title="getRow(String, String)">getRow</a>, <a href="../db/DatabaseActions.html#getRowCount()" title="getRowCount()">getRowCount</a></code></div>
+<code><a href="../db/DatabaseActions.html#cleanup()" title="cleanup()">cleanup</a>, <a href="../db/DatabaseActions.html#execute(java.lang.String,java.lang.Object...)" title="execute(String, Object...)">execute</a>, <a href="../db/DatabaseActions.html#executeDDLStatement(java.lang.String)" title="executeDDLStatement(String)">executeDDLStatement</a>, <a href="../db/DatabaseActions.html#executeDeleteQuery(java.lang.String)" title="executeDeleteQuery(String)">executeDeleteQuery</a>, <a href="../db/DatabaseActions.html#executeInsertQuery(java.lang.String)" title="executeInsertQuery(String)">executeInsertQuery</a>, <a href="../db/DatabaseActions.html#executeSelectQuery(java.lang.String)" title="executeSelectQuery(String)">executeSelectQuery</a>, <a href="../db/DatabaseActions.html#executeUpdateQuery(java.lang.String)" title="executeUpdateQuery(String)">executeUpdateQuery</a>, <a href="../db/DatabaseActions.html#getColumn(java.lang.String)" title="getColumn(String)">getColumn</a>, <a href="../db/DatabaseActions.html#getResult()" title="getResult()">getResult</a>, <a href="../db/DatabaseActions.html#getRow(java.lang.String,java.lang.String)" title="getRow(String, String)">getRow</a>, <a href="../db/DatabaseActions.html#getRowCount()" title="getRowCount()">getRowCount</a>, <a href="../db/DatabaseActions.html#queryForList(java.lang.String,java.lang.Class,java.lang.Object...)" title="queryForList(String, Class, Object...)">queryForList</a>, <a href="../db/DatabaseActions.html#queryForMapList(java.lang.String,java.lang.Object...)" title="queryForMapList(String, Object...)">queryForMapList</a>, <a href="../db/DatabaseActions.html#queryForScalar(java.lang.String,java.lang.Class,java.lang.Object...)" title="queryForScalar(String, Class, Object...)">queryForScalar</a>, <a href="../db/DatabaseActions.html#select(java.lang.String,java.lang.Object...)" title="select(String, Object...)">select</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
@@ -216,6 +242,36 @@ ResultSet rs = db.executeSelectQuery("SELECT * FROM users");
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>customConnectionString</code> - a full JDBC connection URL</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(java.lang.String,java.lang.String,java.lang.String)">
+<h3>DB</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DB</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jdbcUrl,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;username,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</span></div>
+<div class="block">Creates a new database helper backed by a JDBC URL and optional credentials.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>jdbcUrl</code> - JDBC URL</dd>
+<dd><code>username</code> - optional username</dd>
+<dd><code>password</code> - optional password</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(javax.sql.DataSource)">
+<h3>DB</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DB</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/javax/sql/DataSource.html" title="class or interface in javax.sql" class="external-link">DataSource</a>&nbsp;dataSource)</span></div>
+<div class="block">Creates a new database helper backed by an existing <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/javax/sql/DataSource.html" title="class or interface in javax.sql" class="external-link"><code>DataSource</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>dataSource</code> - JDBC data source</dd>
 </dl>
 </div>
 </section>
@@ -251,6 +307,26 @@ ResultSet rs = db.executeSelectQuery("SELECT * FROM users");
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="fromJdbcUrl(java.lang.String,java.lang.String,java.lang.String)">
+<h3>fromJdbcUrl</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="SHAFT.DB.html" title="class in com.shaft.driver">SHAFT.DB</a></span>&nbsp;<span class="element-name">fromJdbcUrl</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jdbcUrl,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;username,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</span></div>
+<div class="block">Factory method creating a database helper from an arbitrary JDBC URL and optional credentials.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="fromDataSource(javax.sql.DataSource)">
+<h3>fromDataSource</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="SHAFT.DB.html" title="class in com.shaft.driver">SHAFT.DB</a></span>&nbsp;<span class="element-name">fromDataSource</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/javax/sql/DataSource.html" title="class or interface in javax.sql" class="external-link">DataSource</a>&nbsp;dataSource)</span></div>
+<div class="block">Factory method creating a database helper backed by an existing <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.sql/javax/sql/DataSource.html" title="class or interface in javax.sql" class="external-link"><code>DataSource</code></a>.</div>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="getInstance(com.shaft.db.DatabaseActions.DatabaseType,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
 <h3>getInstance</h3>

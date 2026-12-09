@@ -72,6 +72,8 @@
 <li><a href="#logScenarioInformation(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">logScenarioInformation(String, String, String)</a></li>
 <li><a href="#logConfigurationMethodInformation(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">logConfigurationMethodInformation(String, String, String)</a></li>
 <li><a href="#prepareExecutionSummaryMessage(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">prepareExecutionSummaryMessage(String, String, String, String)</a></li>
+<li><a href="#prepareExecutionSummaryMessage(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean)" tabindex="0">prepareExecutionSummaryMessage(String, String, String, String, boolean)</a></li>
+<li><a href="#prepareEndOfRunTriageDigest(java.util.List,java.util.List,java.lang.String,boolean)" tabindex="0">prepareEndOfRunTriageDigest(List, List, String, boolean)</a></li>
 <li><a href="#logExecutionSummary(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">logExecutionSummary(String, String, String, String)</a></li>
 <li><a href="#logFinishedTestInformation(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">logFinishedTestInformation(String, String, String, String)</a></li>
 <li><a href="#logFinishedTestInformation(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Throwable)" tabindex="0">logFinishedTestInformation(String, String, String, String, Throwable)</a></li>
@@ -314,10 +316,26 @@ log entry.</div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#openExecutionSummaryReportAfterExecution()" class="member-name-link">openExecutionSummaryReportAfterExecution</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#prepareExecutionSummaryMessage(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">prepareExecutionSummaryMessage</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;total,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#prepareEndOfRunTriageDigest(java.util.List,java.util.List,java.lang.String,boolean)" class="member-name-link">prepareEndOfRunTriageDigest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ExecutionSummaryReport.CaseSummaryRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a>&gt;&nbsp;cases,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ExecutionSummaryReport.HealedLocatorRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.HealedLocatorRecord</a>&gt;&nbsp;heals,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;summaryLatestHtmlPath,
+ boolean&nbsp;noColor)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Builds a bounded, <code>NO_COLOR</code>-aware End-of-Run Triage Digest surfacing root causes,
+rerun commands, report location, and self-healed locator patches.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#prepareExecutionSummaryMessage(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">prepareExecutionSummaryMessage</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;total,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;passed,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;failed,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;skipped)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#prepareExecutionSummaryMessage(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean)" class="member-name-link">prepareExecutionSummaryMessage</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;total,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;passed,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;failed,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;skipped,
+ boolean&nbsp;noColor)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#prepareIssuesLog()" class="member-name-link">prepareIssuesLog</a>()</code></div>
@@ -615,6 +633,31 @@ rendering as a zero-duration entry.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;passed,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;failed,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;skipped)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="prepareExecutionSummaryMessage(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean)">
+<h3>prepareExecutionSummaryMessage</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">prepareExecutionSummaryMessage</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;total,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;passed,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;failed,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;skipped,
+ boolean&nbsp;noColor)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="prepareEndOfRunTriageDigest(java.util.List,java.util.List,java.lang.String,boolean)">
+<h3>prepareEndOfRunTriageDigest</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">prepareEndOfRunTriageDigest</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ExecutionSummaryReport.CaseSummaryRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a>&gt;&nbsp;cases,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ExecutionSummaryReport.HealedLocatorRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.HealedLocatorRecord</a>&gt;&nbsp;heals,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;summaryLatestHtmlPath,
+ boolean&nbsp;noColor)</span></div>
+<div class="block">Builds a bounded, <code>NO_COLOR</code>-aware End-of-Run Triage Digest surfacing root causes,
+rerun commands, report location, and self-healed locator patches.</div>
 </div>
 </section>
 </li>

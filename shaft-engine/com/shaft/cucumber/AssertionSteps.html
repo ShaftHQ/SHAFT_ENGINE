@@ -84,6 +84,7 @@
 <li><a href="#assertElementDoesNotMatchContentEyes(java.lang.String,java.lang.String)" tabindex="0">assertElementDoesNotMatchContentEyes(String, String)</a></li>
 <li><a href="#assertElementMatchesLayoutEyes(java.lang.String,java.lang.String)" tabindex="0">assertElementMatchesLayoutEyes(String, String)</a></li>
 <li><a href="#assertElementDoesNotMatchLayoutEyes(java.lang.String,java.lang.String)" tabindex="0">assertElementDoesNotMatchLayoutEyes(String, String)</a></li>
+<li><a href="#clearDriver()" tabindex="0">clearDriver()</a></li>
 </ol>
 </li>
 </ol>
@@ -353,6 +354,11 @@ doesn't match it if AssertionType is NEGATIVE.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Asserts that the current image of the target element matches the expected reference image using the desired VisualValidationEngine if AssertionType is POSITIVE, or
 doesn't match it if AssertionType is NEGATIVE.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#clearDriver()" class="member-name-link">clearDriver</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Clears the thread-local driver reference retained by this steps instance.</div>
 </div>
 </div>
 </div>
@@ -944,6 +950,15 @@ doesn't match it if AssertionType is NEGATIVE. Supports OpenCV natively, and App
 <dd><code>locatorType</code> - can be {id, tagname, classname, name, linktext, partiallinktext, cssselector, xpath}</dd>
 <dd><code>locatorValue</code> - the value/expression of the desired element locator</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="clearDriver()">
+<h3>clearDriver</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">clearDriver</span>()</div>
+<div class="block">Clears the thread-local driver reference retained by this steps instance.</div>
 </div>
 </section>
 </li>

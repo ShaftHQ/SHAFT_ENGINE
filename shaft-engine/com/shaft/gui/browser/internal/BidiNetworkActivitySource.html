@@ -49,6 +49,7 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#closeAndRemove(org.openqa.selenium.WebDriver)" tabindex="0">closeAndRemove(WebDriver)</a></li>
+<li><a href="#snapshotTransactions(org.openqa.selenium.WebDriver)" tabindex="0">snapshotTransactions(WebDriver)</a></li>
 <li><a href="#close()" tabindex="0">close()</a></li>
 </ol>
 </li>
@@ -144,6 +145,11 @@ and marks the source unhealthy.</div>
 <div class="block">Closes and removes the cached <a href="BidiNetworkActivitySource.html" title="class in com.shaft.gui.browser.internal"><code>BidiNetworkActivitySource</code></a> for <code>driver</code>, if one
 exists.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../driver/NetworkTransaction.html" title="class in com.shaft.gui.driver">NetworkTransaction</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#snapshotTransactions(org.openqa.selenium.WebDriver)" class="member-name-link">snapshotTransactions</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns an immutable snapshot of completed/failed BiDi network transactions captured for <code>driver</code>.</div>
+</div>
 </div>
 </div>
 </div>
@@ -173,6 +179,21 @@ for <code>driver</code> (no-op).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>driver</code> - the WebDriver session being torn down</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="snapshotTransactions(org.openqa.selenium.WebDriver)">
+<h3>snapshotTransactions</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../driver/NetworkTransaction.html" title="class in com.shaft.gui.driver">NetworkTransaction</a>&gt;</span>&nbsp;<span class="element-name">snapshotTransactions</span><wbr><span class="parameters">(org.openqa.selenium.WebDriver&nbsp;driver)</span></div>
+<div class="block">Returns an immutable snapshot of completed/failed BiDi network transactions captured for <code>driver</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>driver</code> - the active WebDriver session</dd>
+<dt>Returns:</dt>
+<dd>recorded transactions, or an empty list when BiDi telemetry is inactive</dd>
 </dl>
 </div>
 </section>

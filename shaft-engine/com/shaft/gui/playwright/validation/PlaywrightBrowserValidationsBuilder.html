@@ -72,6 +72,11 @@
 <li><a href="#featureSupportedValue(com.shaft.gui.capabilities.AutomationFeature)" tabindex="0">featureSupportedValue(AutomationFeature)</a></li>
 <li><a href="#matchesScreenshot()" tabindex="0">matchesScreenshot()</a></li>
 <li><a href="#matchesScreenshot(com.shaft.validation.VisualComparisonOptions)" tabindex="0">matchesScreenshot(VisualComparisonOptions)</a></li>
+<li><a href="#isAccessible()" tabindex="0">isAccessible()</a></li>
+<li><a href="#isAccessible(java.lang.String...)" tabindex="0">isAccessible(String...)</a></li>
+<li><a href="#firstContentfulPaintUnder(long)" tabindex="0">firstContentfulPaintUnder(long)</a></li>
+<li><a href="#domInteractiveUnder(long)" tabindex="0">domInteractiveUnder(long)</a></li>
+<li><a href="#responseEndUnder(long)" tabindex="0">responseEndUnder(long)</a></li>
 </ol>
 </li>
 </ol>
@@ -156,15 +161,35 @@ Playwright session.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Starts an assertion against whether a current or observed browser dialog is present.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#downloadCountValue()" class="member-name-link">downloadCountValue</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#domInteractiveUnder(long)" class="member-name-link">domInteractiveUnder</a><wbr>(long&nbsp;maxMillis)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Starts an assertion against the number of completed or observed downloads.</div>
+<div class="block">Asserts or verifies that W3C <code>domInteractive</code> timing is at most <code>maxMillis</code> milliseconds.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#featureSupportedValue(com.shaft.gui.capabilities.AutomationFeature)" class="member-name-link">featureSupportedValue</a><wbr>(<a href="../../capabilities/AutomationFeature.html" title="enum class in com.shaft.gui.capabilities">AutomationFeature</a>&nbsp;feature)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#downloadCountValue()" class="member-name-link">downloadCountValue</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Starts an assertion against the number of completed or observed downloads.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#featureSupportedValue(com.shaft.gui.capabilities.AutomationFeature)" class="member-name-link">featureSupportedValue</a><wbr>(<a href="../../capabilities/AutomationFeature.html" title="enum class in com.shaft.gui.capabilities">AutomationFeature</a>&nbsp;feature)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Starts an assertion against support proven for one feature by the current live session.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#firstContentfulPaintUnder(long)" class="member-name-link">firstContentfulPaintUnder</a><wbr>(long&nbsp;maxMillis)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Asserts or verifies that W3C First Contentful Paint timing is at most <code>maxMillis</code> milliseconds.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isAccessible()" class="member-name-link">isAccessible</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Asserts or verifies that the current page has zero WCAG accessibility violations.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isAccessible(java.lang.String...)" class="member-name-link">isAccessible</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;wcagTags)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Asserts or verifies that the current page has zero violations for the requested WCAG tags.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#matchesScreenshot()" class="member-name-link">matchesScreenshot</a>()</code></div>
@@ -187,34 +212,39 @@ diff-budget/mask options (see <a href="../../../validation/VisualComparisonOptio
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Validates the source of the current page.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#text()" class="member-name-link">text</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#responseEndUnder(long)" class="member-name-link">responseEndUnder</a><wbr>(long&nbsp;maxMillis)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Asserts or verifies that W3C <code>responseEnd</code> navigation timing is at most <code>maxMillis</code> milliseconds.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#text()" class="member-name-link">text</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Validates the visible text of the current page.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#title()" class="member-name-link">title</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#title()" class="member-name-link">title</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Validates the current page title.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#url()" class="member-name-link">url</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#url()" class="member-name-link">url</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Validates the current URL.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#windowHandleValue()" class="member-name-link">windowHandleValue</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#windowHandleValue()" class="member-name-link">windowHandleValue</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Validates the handle of the current window.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#windowPositionValue()" class="member-name-link">windowPositionValue</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#windowPositionValue()" class="member-name-link">windowPositionValue</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Validates the position of the current window.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#windowSizeValue()" class="member-name-link">windowSizeValue</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#windowSizeValue()" class="member-name-link">windowSizeValue</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Validates the size of the current window.</div>
 </div>
 </div>
@@ -514,6 +544,94 @@ diff-budget/mask options (see <a href="../../../validation/VisualComparisonOptio
 <dd><code>options</code> - the visual comparison options (diff budgets, masks), or <code>null</code> for defaults</dd>
 <dt>Returns:</dt>
 <dd>a ValidationsExecutor object to optionally set a custom validation message</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="isAccessible()">
+<h3>isAccessible</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></span>&nbsp;<span class="element-name">isAccessible</span>()</div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/BrowserAssertions.html#isAccessible()">BrowserAssertions</a></code></span></div>
+<div class="block">Asserts or verifies that the current page has zero WCAG accessibility violations.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/BrowserAssertions.html#isAccessible()">isAccessible</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></dd>
+<dt>Returns:</dt>
+<dd>this <a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver"><code>BrowserAssertions</code></a> instance for fluent chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="isAccessible(java.lang.String...)">
+<h3>isAccessible</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></span>&nbsp;<span class="element-name">isAccessible</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;wcagTags)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/BrowserAssertions.html#isAccessible(java.lang.String...)">BrowserAssertions</a></code></span></div>
+<div class="block">Asserts or verifies that the current page has zero violations for the requested WCAG tags.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/BrowserAssertions.html#isAccessible(java.lang.String...)">isAccessible</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>wcagTags</code> - axe-core WCAG rule tags (e.g. <code>"wcag2a"</code>, <code>"wcag2aa"</code>)</dd>
+<dt>Returns:</dt>
+<dd>this <a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver"><code>BrowserAssertions</code></a> instance for fluent chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="firstContentfulPaintUnder(long)">
+<h3>firstContentfulPaintUnder</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></span>&nbsp;<span class="element-name">firstContentfulPaintUnder</span><wbr><span class="parameters">(long&nbsp;maxMillis)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/BrowserAssertions.html#firstContentfulPaintUnder(long)">BrowserAssertions</a></code></span></div>
+<div class="block">Asserts or verifies that W3C First Contentful Paint timing is at most <code>maxMillis</code> milliseconds.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/BrowserAssertions.html#firstContentfulPaintUnder(long)">firstContentfulPaintUnder</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>maxMillis</code> - inclusive upper bound in milliseconds</dd>
+<dt>Returns:</dt>
+<dd>this <a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver"><code>BrowserAssertions</code></a> instance for fluent chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="domInteractiveUnder(long)">
+<h3>domInteractiveUnder</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></span>&nbsp;<span class="element-name">domInteractiveUnder</span><wbr><span class="parameters">(long&nbsp;maxMillis)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/BrowserAssertions.html#domInteractiveUnder(long)">BrowserAssertions</a></code></span></div>
+<div class="block">Asserts or verifies that W3C <code>domInteractive</code> timing is at most <code>maxMillis</code> milliseconds.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/BrowserAssertions.html#domInteractiveUnder(long)">domInteractiveUnder</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>maxMillis</code> - inclusive upper bound in milliseconds</dd>
+<dt>Returns:</dt>
+<dd>this <a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver"><code>BrowserAssertions</code></a> instance for fluent chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="responseEndUnder(long)">
+<h3>responseEndUnder</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></span>&nbsp;<span class="element-name">responseEndUnder</span><wbr><span class="parameters">(long&nbsp;maxMillis)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/BrowserAssertions.html#responseEndUnder(long)">BrowserAssertions</a></code></span></div>
+<div class="block">Asserts or verifies that W3C <code>responseEnd</code> navigation timing is at most <code>maxMillis</code> milliseconds.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/BrowserAssertions.html#responseEndUnder(long)">responseEndUnder</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver">BrowserAssertions</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>maxMillis</code> - inclusive upper bound in milliseconds</dd>
+<dt>Returns:</dt>
+<dd>this <a href="../../driver/BrowserAssertions.html" title="interface in com.shaft.gui.driver"><code>BrowserAssertions</code></a> instance for fluent chaining</dd>
 </dl>
 </div>
 </section>
