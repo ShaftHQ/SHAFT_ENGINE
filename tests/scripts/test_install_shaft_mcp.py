@@ -2427,6 +2427,85 @@ class ConsumerInstallerContractTest(unittest.TestCase):
             self.assertEqual("shaft.cmd", filename)
             self.assertIn(str(wrapper), body)
 
+    def test_ensure_up_to_date_is_zero_network_noop_when_healthy_across_hosts(self):
+        canonical_hosts = ("claude", "codex", "copilot", "gemini", "grok", "opencode", "cursor", "antigravity")
+        for host in canonical_hosts:
+            self.assertIn(host, MODULE.TARGETS)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fake_home = root / "home"
+            workspace = root / "project"
+            workspace.mkdir(parents=True)
+            app_root = fake_home / ".shaft"
+            skills_root = workspace / ".agents" / "skills" / "shaft-developer"
+            (skills_root / "references").mkdir(parents=True)
+            (skills_root / "SKILL.md").write_text("# skill\n", encoding="utf-8")
+            (skills_root / "references" / "routing.md").write_text("# routing\n", encoding="utf-8")
+            java = root / "java"
+            java.write_text("#!/bin/sh\n", encoding="utf-8")
+            jar = root / "shaft-mcp.jar"
+            jar.write_bytes(b"mcp")
+            cli_jar = root / "shaft-cli.jar"
+            cli_jar.write_bytes(b"cli")
+            args_file = app_root / "versions" / "1.2.3" / "shaft-mcp.args"
+            args_file.parent.mkdir(parents=True)
+            args_file.write_text("-cp mcp\n", encoding="utf-8")
+            codex_cfg = fake_home / ".codex" / "config.toml"
+            codex_cfg.parent.mkdir(parents=True)
+            codex_cfg.write_text("[mcp_servers.shaft-mcp]\ncommand = 'java'\n", encoding="utf-8")
+            receipt = MODULE.build_install_receipt(
+                version="1.2.3",
+                client="codex",
+                java=java,
+                mcp_jar=jar,
+                cli_jar=cli_jar,
+                cli_launcher=None,
+                skills_paths=[workspace / ".agents" / "skills"],
+                args_file=args_file,
+                host_config=codex_cfg,
+            )
+            fake_doctor = {
+                "status": "healthy",
+                "components": {
+                    "java": {"status": "healthy"},
+                    "shaft-mcp": {"status": "healthy"},
+                    "shaft-cli": {"status": "healthy"},
+                    "shaft-skills": {"status": "healthy"},
+                    "host-config": {"status": "healthy", "client": "codex"},
+                },
+            }
+            stdout = io.StringIO()
+            old_cwd = Path.cwd()
+            os.chdir(workspace)
+            try:
+                with mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
+                     mock.patch.object(MODULE, "doctor_report", return_value=fake_doctor), \
+                     mock.patch.object(MODULE, "download_file", side_effect=AssertionError("network must not run")), \
+                     mock.patch.object(MODULE, "resolve_shaft_mcp_version", side_effect=AssertionError("network must not run")), \
+                     contextlib.redirect_stdout(stdout):
+                    MODULE.write_receipt(receipt)
+                    code = MODULE.main(["--ensure-up-to-date", "--client", "codex", "--version", "1.2.3", "--install-shaft-cli", "--install-shaft-skills", "--json"])
+            finally:
+                os.chdir(old_cwd)
+            self.assertEqual(0, code)
+            parsed = json.loads(stdout.getvalue())
+            self.assertTrue(parsed["upToDate"])
+            self.assertEqual("noop", parsed["action"])
+            self.assertEqual("1.2.3", parsed["version"])
+
+            # Version mismatch triggers evaluation -> upgrade path (not noop).
+            old_cwd = Path.cwd()
+            os.chdir(workspace)
+            try:
+                with mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
+                     mock.patch.object(MODULE, "doctor_report", return_value=fake_doctor):
+                    args = MODULE.parse_args(["--ensure-up-to-date", "--client", "codex", "--version", "1.2.4"])
+                    is_current, _, _, reason = MODULE._evaluate_up_to_date(args, workspace)
+            finally:
+                os.chdir(old_cwd)
+            self.assertFalse(is_current)
+            self.assertEqual("version mismatch", reason)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -102,8 +102,8 @@ ALLURE2_RUNTIME_API_MARKERS = (
     "getLifecycle().updateTestCase(",
 )
 GENERATOR_ASPECTJ_VERSION = "1.9.25.1"
-GENERATOR_SUREFIRE_PLUGIN_VERSION = "3.5.5"
-GENERATOR_SUREFIRE_TESTNG_VERSION = "3.5.5"
+GENERATOR_SUREFIRE_PLUGIN_VERSION = "3.5.6"
+GENERATOR_SUREFIRE_TESTNG_VERSION = "3.5.6"
 DEFAULT_SUREFIRE_ARG_LINE = (
     "-XX:+IgnoreUnrecognizedVMOptions --enable-native-access=ALL-UNNAMED "
     "--sun-misc-unsafe-memory-access=allow -Xshare:off -Dfile.encoding=UTF-8 "
@@ -1344,14 +1344,43 @@ def set_shaft_version_property(root: ET.Element, namespace: str, version: str) -
     set_text_child(properties, namespace, "shaft.version", version)
 
 
+def numeric_version_key(version: str) -> tuple[int, ...] | None:
+    """Return the leading numeric components of a version, or None when it has none."""
+    match = re.match(r"\d+(?:\.\d+)*", version.strip())
+    if match is None:
+        return None
+    return tuple(int(part) for part in match.group(0).split("."))
+
+
+def is_at_least_version(actual: str, minimum: str) -> bool:
+    """Return whether a numeric version is the same as or newer than the minimum."""
+    actual_key = numeric_version_key(actual)
+    minimum_key = numeric_version_key(minimum)
+    if actual_key is None or minimum_key is None:
+        return actual.strip() == minimum.strip()
+    width = max(len(actual_key), len(minimum_key))
+    return actual_key + (0,) * (width - len(actual_key)) >= minimum_key + (0,) * (width - len(minimum_key))
+
+
+def ensure_min_version_property(properties: ET.Element, namespace: str, name: str, minimum: str) -> None:
+    """Set a version property unless the project already pins the same or a newer version."""
+    if is_at_least_version(child_text(properties, name), minimum):
+        return
+    set_text_child(properties, namespace, name, minimum)
+
+
 def set_generator_properties(root: ET.Element, namespace: str, version: str, runner: str) -> None:
     """Add generated-project execution properties required for Allure AspectJ steps."""
     set_shaft_version_property(root, namespace, version)
     properties = ensure_project_child(root, namespace, "properties")
-    set_text_child(properties, namespace, "aspectjweaver.version", GENERATOR_ASPECTJ_VERSION)
+    ensure_min_version_property(properties, namespace, "aspectjweaver.version", GENERATOR_ASPECTJ_VERSION)
     if runner == "testng":
-        set_text_child(properties, namespace, "surefire-testng.version", GENERATOR_SUREFIRE_TESTNG_VERSION)
-    set_text_child(properties, namespace, "maven-surefire-plugin.version", GENERATOR_SUREFIRE_PLUGIN_VERSION)
+        ensure_min_version_property(
+            properties, namespace, "surefire-testng.version", GENERATOR_SUREFIRE_TESTNG_VERSION
+        )
+    ensure_min_version_property(
+        properties, namespace, "maven-surefire-plugin.version", GENERATOR_SUREFIRE_PLUGIN_VERSION
+    )
     set_text_child(properties, namespace, "surefireArgLine", DEFAULT_SUREFIRE_ARG_LINE)
 
 
@@ -1467,12 +1496,39 @@ def create_surefire_profile(namespace: str, runner: str) -> ET.Element:
 
 
 def ensure_generator_profile(root: ET.Element, namespace: str, runner: str) -> None:
-    """Replace runner execution profile with generated-project Surefire profile."""
+    """Add the generated-project Surefire profile, preserving user activation and sibling plugins."""
     profiles = ensure_project_child(root, namespace, "profiles")
+    existing = None
     for profile in list(profiles):
-        if local_name(profile.tag) == "profile" and child_text(profile, "id") in {"testng", "junit"}:
+        if local_name(profile.tag) != "profile" or child_text(profile, "id") not in {"testng", "junit"}:
+            continue
+        if existing is None and child_text(profile, "id") == runner:
+            existing = profile
+        else:
             profiles.remove(profile)
-    profiles.append(create_surefire_profile(namespace, runner))
+    generated = create_surefire_profile(namespace, runner)
+    if existing is None:
+        profiles.append(generated)
+        return
+    if direct_child(existing, "activation") is None:
+        id_elem = direct_child(existing, "id")
+        insert_at = list(existing).index(id_elem) + 1 if id_elem is not None else 0
+        activation = direct_child(generated, "activation")
+        if activation is not None:
+            existing.insert(insert_at, activation)
+    build = direct_child(existing, "build")
+    if build is None:
+        build = ET.SubElement(existing, qualified(namespace, "build"))
+    plugins = direct_child(build, "plugins")
+    if plugins is None:
+        plugins = ET.SubElement(build, qualified(namespace, "plugins"))
+    generated_surefire = direct_child(direct_child(direct_child(generated, "build"), "plugins"), "plugin")
+    for index, plugin in enumerate(list(plugins)):
+        if local_name(plugin.tag) == "plugin" and child_text(plugin, "artifactId") == MAVEN_SUREFIRE_PLUGIN:
+            plugins.remove(plugin)
+            plugins.insert(index, generated_surefire)
+            return
+    plugins.append(generated_surefire)
 
 
 
@@ -1569,9 +1625,11 @@ def has_generator_execution_profile(root: ET.Element) -> bool:
     properties = direct_child(root, "properties")
     if properties is None:
         return False
-    if child_text(properties, "aspectjweaver.version") != GENERATOR_ASPECTJ_VERSION:
+    if not is_at_least_version(child_text(properties, "aspectjweaver.version"), GENERATOR_ASPECTJ_VERSION):
         return False
-    if child_text(properties, "maven-surefire-plugin.version") != GENERATOR_SUREFIRE_PLUGIN_VERSION:
+    if not is_at_least_version(
+        child_text(properties, "maven-surefire-plugin.version"), GENERATOR_SUREFIRE_PLUGIN_VERSION
+    ):
         return False
     if direct_child(properties, "surefireArgLine") is None:
         return False

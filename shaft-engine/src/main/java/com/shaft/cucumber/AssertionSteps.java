@@ -553,4 +553,9 @@ public class AssertionSteps {
                 .withCustomReportMessage("I Assert that the element found by " + locatorForReport(locatorType, locatorValue) + ", does not match the expected reference image")
                 .perform();
     }
+
+    /** Clears the thread-local driver reference retained by this steps instance. */
+    public void clearDriver() {
+        driver.remove();
+    }
 }

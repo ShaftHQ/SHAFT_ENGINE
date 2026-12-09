@@ -13,7 +13,7 @@
   "distribution": {
     "id": "repository",
     "forbiddenTokens": [],
-    "runtimeFiles": ["hooks/kernel.py", "hooks/launch.js", "hooks/lifecycle.py", "hooks/matchers.json"],
+    "runtimeFiles": ["hooks/kernel.py", "hooks/launch.js", "hooks/launch.py", "hooks/lifecycle.py", "hooks/matchers.json"],
     "components": {
       "core": {"owner": "installer", "scope": "project", "lifecycle": "receipt-owned", "taskImpact": "required"},
       "skills": {"owner": "installer", "scope": "project", "lifecycle": "receipt-owned", "taskImpact": "required"},

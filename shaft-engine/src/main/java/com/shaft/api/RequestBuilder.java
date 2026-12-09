@@ -4,6 +4,7 @@ import com.shaft.api.internal.ApiSettings;
 import com.shaft.api.internal.OpenApiCoverageReporter;
 import com.shaft.cli.FileActions;
 import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.Poller;
 import com.shaft.tools.io.ReportManager;
 import io.qameta.allure.Step;
 import io.restassured.config.RedirectConfig;
@@ -435,6 +436,123 @@ public class RequestBuilder {
         }
     }
 
+    private String prepareRequestUri() {
+        return session.prepareRequestURL(serviceURI, urlArguments, serviceName);
+    }
+
+    /**
+     * Executes the request and parses a {@code text/event-stream} (SSE) response up to 1,000 events.
+     *
+     * @return immutable list of parsed {@link SseEvent} entries
+     */
+    public List<SseEvent> performStream() {
+        return performStream(1000);
+    }
+
+    /**
+     * Executes the request and parses up to {@code maxEvents} Server-Sent Events frames.
+     *
+     * @param maxEvents maximum number of events to collect (must be positive)
+     * @return immutable list of parsed {@link SseEvent} entries
+     */
+    public List<SseEvent> performStream(int maxEvents) {
+        if (maxEvents <= 0) {
+            throw new IllegalArgumentException("maxEvents must be positive.");
+        }
+        Response response = executeStreamRequest();
+        if (response == null) {
+            return List.of();
+        }
+        try (var stream = response.getBody().asInputStream();
+             var reader = new java.io.BufferedReader(
+                     new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8))) {
+            return parseSseStream(reader, maxEvents);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Failed reading SSE event stream.", e);
+        }
+    }
+
+    private Response executeStreamRequest() {
+        String request = prepareRequestUri();
+        RequestSpecification specs = prepareRequestSpecifications();
+        if (sessionHeaders == null || !sessionHeaders.containsKey("Accept")) {
+            specs.header("Accept", "text/event-stream");
+        }
+        if (authenticationType != null) {
+            setupAuthentication(specs);
+        }
+        Response response = sendRequestWithRetry(request, specs, RetryState.forPolicy(retryPolicy));
+        if (response != null && targetStatusCode > 0 && response.getStatusCode() != targetStatusCode) {
+            throw new AssertionError("Invalid stream response status code; Expected "
+                    + targetStatusCode + " but found " + response.getStatusCode() + ".");
+        }
+        return response;
+    }
+
+    static List<SseEvent> parseSseStream(java.io.BufferedReader reader, int maxEvents) throws java.io.IOException {
+        List<SseEvent> events = new ArrayList<>();
+        SseParseState state = new SseParseState();
+        String line;
+        while ((line = reader.readLine()) != null && events.size() < maxEvents) {
+            if (line.isEmpty()) {
+                state.flushInto(events);
+                continue;
+            }
+            if (!line.startsWith(":")) {
+                state.acceptLine(line);
+            }
+        }
+        if (events.size() < maxEvents) {
+            state.flushInto(events);
+        }
+        return List.copyOf(events);
+    }
+
+    private static final class SseParseState {
+        private String id = "";
+        private String eventName = "message";
+        private final StringBuilder data = new StringBuilder();
+        private long retryMs = -1L;
+
+        void flushInto(List<SseEvent> events) {
+            if (data.length() == 0) {
+                return;
+            }
+            events.add(new SseEvent(id, eventName, data.toString(), retryMs));
+            data.setLength(0);
+            eventName = "message";
+        }
+
+        void acceptLine(String line) {
+            int colon = line.indexOf(':');
+            String field = colon >= 0 ? line.substring(0, colon) : line;
+            String value = colon >= 0 ? line.substring(colon + 1) : "";
+            value = value.startsWith(" ") ? value.substring(1) : value;
+            switch (field) {
+                case "id" -> id = value;
+                case "event" -> eventName = value.isEmpty() ? "message" : value;
+                case "data" -> appendData(value);
+                case "retry" -> parseRetry(value);
+                default -> { }
+            }
+        }
+
+        private void appendData(String value) {
+            if (data.length() > 0) {
+                data.append('\n');
+            }
+            data.append(value);
+        }
+
+        private void parseRetry(String value) {
+            try {
+                retryMs = Long.parseLong(value.trim());
+            } catch (NumberFormatException ignored) {
+                // Spec: ignore non-integer retry values.
+            }
+        }
+    }
+
     private Response sendRequest(String request, RequestSpecification specs) {
         if (!isSupportedRequestType()) {
             RestActions.failAction(request);
@@ -457,14 +575,14 @@ public class RequestBuilder {
                 Response response = sendRequest(request, specs);
                 retryState.recordResponse(response);
                 if (shouldRetryResponse(response, attempt)) {
-                    sleepBeforeRetry(attempt + 1, retryState);
+                    sleepBeforeRetry(attempt + 1, retryState, response);
                     continue;
                 }
                 return response;
             } catch (RuntimeException e) {
                 retryState.recordException(e);
                 if (shouldRetryException(e, attempt)) {
-                    sleepBeforeRetry(attempt + 1, retryState);
+                    sleepBeforeRetry(attempt + 1, retryState, null);
                     continue;
                 }
                 throw e;
@@ -483,17 +601,14 @@ public class RequestBuilder {
         return attempt < retryPolicy.maxAttempts() && retryPolicy.shouldRetry(exception);
     }
 
-    private void sleepBeforeRetry(int nextAttempt, RetryState retryState) {
-        Duration delay = retryPolicy.delayBeforeAttempt(nextAttempt);
+    private void sleepBeforeRetry(int nextAttempt, RetryState retryState, Response response) {
+        Duration delay = retryPolicy.delayBeforeAttempt(nextAttempt, response);
         ReportManager.logDiscrete("Retrying API request. " + retryState.reportDetails(), Level.DEBUG);
         if (delay.isZero()) {
             return;
         }
-        try {
-            Thread.sleep(delay.toMillis());
-        } catch (InterruptedException interruptedException) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while waiting to retry API request.", interruptedException);
+        if (!Poller.sleepBounded(delay)) {
+            throw new IllegalStateException("Interrupted while waiting to retry API request.");
         }
     }
 

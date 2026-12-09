@@ -306,7 +306,7 @@ tasks {
         systemProperty("shaft.intellij.mcp.bootstrapRoot",
                 System.getProperty("shaft.intellij.mcp.bootstrapRoot", ""))
         systemProperty("shaft.intellij.liveGeminiModel",
-                System.getProperty("shaft.intellij.liveGeminiModel", "gemini-3.5-flash"))
+                System.getProperty("shaft.intellij.liveGeminiModel", "gemini-2.5-flash"))
         // IntelliJ-instrumented classes carry no source-location attributes, so JaCoCo discards
         // their probes unless no-location classes are explicitly included (JetBrains FAQ fix).
         configure<JacocoTaskExtension> {

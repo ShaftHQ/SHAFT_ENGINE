@@ -11,7 +11,9 @@ import com.shaft.gui.driver.BrowserConsoleMessage;
 import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
 import com.shaft.validation.ValidationEnums;
 import com.shaft.validation.VisualComparisonOptions;
+import com.shaft.validation.accessibility.AccessibilityHelper;
 import org.openqa.selenium.HasDownloads;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.NoAlertPresentException;
 import org.openqa.selenium.WebDriver;
 
@@ -243,6 +245,100 @@ public class WebDriverBrowserValidationsBuilder implements com.shaft.gui.driver.
         return new VisualValidationsBuilder(validationCategory, driver, null, true, reportMessageBuilder)
                 .applyOptions(options)
                 .perform();
+    }
+
+    @Override
+    public com.shaft.gui.driver.BrowserAssertions isAccessible() {
+        return isAccessible(new String[0]);
+    }
+
+    @Override
+    public com.shaft.gui.driver.BrowserAssertions isAccessible(String... wcagTags) {
+        boolean passed = (wcagTags == null || wcagTags.length == 0)
+                ? AccessibilityHelper.isAccessible(driver)
+                : AccessibilityHelper.analyzePageAccessibilityAndSave(
+                        driver,
+                        "CurrentPage",
+                        new AccessibilityHelper.AccessibilityConfig().setTags(java.util.Arrays.asList(wcagTags)),
+                        false)
+                        .getViolationsCount() == 0;
+        assertAccessibilityOutcome(validationCategory, reportMessagePrefix, wcagTags, passed);
+        return this;
+    }
+
+    /** Reports an accessibility assertion/verification result for any browser backend. */
+    public static void assertAccessibilityOutcome(
+            ValidationEnums.ValidationCategory category,
+            CharSequence prefix,
+            String[] wcagTags,
+            boolean passed) {
+        String scope = (wcagTags == null || wcagTags.length == 0)
+                ? "default WCAG criteria"
+                : "WCAG tags [" + String.join(", ", wcagTags) + "]";
+        new ValidationsBuilder(category)
+                .object(passed)
+                .isTrue()
+                .withCustomReportMessage(prefix + "page passes accessibility audit for " + scope)
+                .perform();
+    }
+
+    @Override
+    public com.shaft.gui.driver.BrowserAssertions firstContentfulPaintUnder(long maxMillis) {
+        return assertPaintOrNavTimingUnder("first-contentful-paint",
+                "var p = performance.getEntriesByType('paint').find(function(e){return e.name==='first-contentful-paint';});"
+                        + "return p ? Math.round(p.startTime) : -1;",
+                maxMillis);
+    }
+
+    @Override
+    public com.shaft.gui.driver.BrowserAssertions domInteractiveUnder(long maxMillis) {
+        return assertPaintOrNavTimingUnder("domInteractive",
+                "var n = performance.getEntriesByType('navigation')[0];"
+                        + "return n ? Math.round(n.domInteractive) : -1;",
+                maxMillis);
+    }
+
+    @Override
+    public com.shaft.gui.driver.BrowserAssertions responseEndUnder(long maxMillis) {
+        return assertPaintOrNavTimingUnder("responseEnd",
+                "var n = performance.getEntriesByType('navigation')[0];"
+                        + "return n ? Math.round(n.responseEnd) : -1;",
+                maxMillis);
+    }
+
+    private com.shaft.gui.driver.BrowserAssertions assertPaintOrNavTimingUnder(String metricName, String script, long maxMillis) {
+        assertTimingMetricUnder(validationCategory, reportMessagePrefix, metricName, readPaintOrNavTimingMillis(script), maxMillis);
+        return this;
+    }
+
+    /** Fails clearly if a W3C timing entry was unavailable (&lt; 0), otherwise asserts measuredMillis &lt;= maxMillis. */
+    public static void assertTimingMetricUnder(
+            ValidationEnums.ValidationCategory category,
+            CharSequence prefix,
+            String metricName,
+            long measuredMillis,
+            long maxMillis) {
+        if (measuredMillis < 0) {
+            new ValidationsBuilder(category)
+                    .object(false)
+                    .isTrue()
+                    .withCustomReportMessage(prefix + metricName + " timing entry was unavailable on current page")
+                    .perform();
+            return;
+        }
+        new ValidationsBuilder(category)
+                .number(measuredMillis)
+                .isLessThanOrEquals(maxMillis)
+                .withCustomReportMessage(prefix + metricName + " (" + measuredMillis + " ms) is within " + maxMillis + " ms")
+                .perform();
+    }
+
+    private long readPaintOrNavTimingMillis(String script) {
+        if (!(driver instanceof JavascriptExecutor js)) {
+            throw new UnsupportedOperationException("Performance timing assertions require a JavascriptExecutor WebDriver.");
+        }
+        Object raw = js.executeScript(script);
+        return raw instanceof Number number ? number.longValue() : -1L;
     }
 
 }

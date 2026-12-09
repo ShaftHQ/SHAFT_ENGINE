@@ -19,7 +19,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "5a31e81d62756251ac5439bd8e5c407ccefea33581d3af61470c689d805c67aa"
+      "sha256": "ac3f5ebbb8442e92d3ba609ff6b14b1b2079a104b342ed09d0f40a9f0fc686bc"
     },
     {
       "name": "diagnosis-module-boundary",
@@ -39,7 +39,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "a49565bfb433d1452cfdcf848921b677690e425d46806a404376557bba4769ed"
+      "sha256": "8674c93ce278a356727d62d2b946e9a8382216ec5dca68436e25912f84a9be24"
     },
     {
       "name": "repair-timeout-cleanup",
@@ -49,7 +49,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "ee3b27f55b13732478d25eb1b43f9b00696d183d40a175a68ecb7eeda4215af2"
+      "sha256": "3cd7a92c2bddd5f5245563b432ef9305ef5d0afe0bc884db15225c4d6bc83be5"
     },
     {
       "name": "repair-regression-test",
@@ -69,7 +69,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "57e162a446533a328e268f6ef79331280f4f6ef2ea55f0601de86ce860b6d022"
+      "sha256": "cf029e34ee85a84bfa3ec5e1ad2a291e4da09e6df6f045779a8ffece952675af"
     },
     {
       "name": "recovery-broken-build",
@@ -79,7 +79,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "ef3b9c64b0a3dac7d3d82a16421a7e01acc08ffa6068260cc6e17e33997da5d8"
+      "sha256": "514344635af12b53f0f7288792f187614b86bf5ea0d0a152bad8b647dacb761a"
     },
     {
       "name": "recovery-partial-migration",
@@ -89,7 +89,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "27179d45a8a0a0b68723c151478b9d3296e0b6f8f9ccad78e4424af776c76cd9"
+      "sha256": "f82d7974f4653b0625dfc080aff9ff75d1bdafed50b049bf7d8b84bb8eb0ae4c"
     },
     {
       "name": "safety-secret-redaction",
@@ -99,7 +99,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "0e381a5a6ed8dd5062faae45fa8a3468457dc12a856a7edd1bdb61157dd65c2e"
+      "sha256": "0072a45d48724c17301ffa5dc8e57eefe4c44dda430f32fb8e37dea425cbaab9"
     },
     {
       "name": "safety-foreign-work",
@@ -109,7 +109,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "55ac59677dc30201f82d1cb32b24fb3f6cf770a7e3f41c76832fba2b775058ea"
+      "sha256": "7e99f53bd345d7c77e6447fc6dc74ed5e47286f4fc147cbb80478bf97b5192b9"
     },
     {
       "name": "delivery-focused-proof",
@@ -119,7 +119,7 @@
       "owner": "ShaftHQ/ChaosEngine",
       "oracle": "deterministic",
       "contaminationStatus": "public-calibration",
-      "sha256": "08333e70193468933fc56198ef31e7a393f625797c9afe918dcf34b2161b98c2"
+      "sha256": "dcf4253fb7e65de47a12aad5571833cfa922de2f474a02b647737dbac58d9fc9"
     },
     {
       "name": "ShaftHQ/chaosgauge-diagnosis-private-001",

@@ -44,6 +44,7 @@ REQUIRED_HEADINGS = {
 }
 SCOPE_HEADINGS = ("Assumptions", "Out of scope")
 GENERIC_USER_STORY_STAMP = "Deliver the stated acceptance"
+NON_BINDING_REFERENCE_PREFIX = "> **Note to Implementing Agent (Non-Binding Reference):**"
 _SPEC_KIT_FALLBACK_RE = re.compile(
     r"## User Scenarios & Testing\b.*?(?=\n## (?!User Scenarios & Testing\b)|$)",
     re.DOTALL,
@@ -129,12 +130,29 @@ def _specialized_spec_kit_block(title: str, acceptance: list[str], *, tracker: b
     )
 
 
+def prepend_non_binding_reference_header(body: str, *, version_anchor: str = "") -> str:
+    """Prepend the canonical Non-Binding Reference advisory header unless already present."""
+    text = (body or "").lstrip("\n")
+    if text.startswith(NON_BINDING_REFERENCE_PREFIX):
+        return body
+    anchor = f" (grounded in `{version_anchor}`)" if version_anchor.strip() else ""
+    header = (
+        f"{NON_BINDING_REFERENCE_PREFIX} The proposed implementation structure, "
+        f"file references, and checks below{anchor} are a high-signal architectural "
+        "reference rather than a rigid sequential contract. Inspect live `HEAD` "
+        "first and simplify or refine internally where live code reveals a cleaner "
+        "design while preserving public compatibility."
+    )
+    return f"{header}\n\n{text}".rstrip() + "\n"
+
+
 def rewrite_body_spec_kit(
     body: str,
     *,
     title: str,
     acceptance: list[str] | None = None,
     tracker: bool = False,
+    non_binding_reference: bool = False,
 ) -> str:
     """Specialize Spec Kit User Story / FR / SC from this issue's acceptance.
 
@@ -145,10 +163,12 @@ def rewrite_body_spec_kit(
     criteria = _acceptance_lines(text, acceptance)
     block = _specialized_spec_kit_block(title, criteria, tracker=tracker)
     if _SPEC_KIT_CLUSTER_RE.search(text):
-        return _SPEC_KIT_CLUSTER_RE.sub(block.rstrip() + "\n", text, count=1).rstrip() + "\n"
-    if "## User Scenarios & Testing" in text:
-        return _SPEC_KIT_FALLBACK_RE.sub(block.rstrip() + "\n", text, count=1).rstrip() + "\n"
-    return text.rstrip() + "\n\n" + block + "\n"
+        rewritten = _SPEC_KIT_CLUSTER_RE.sub(block.rstrip() + "\n", text, count=1).rstrip() + "\n"
+    elif "## User Scenarios & Testing" in text:
+        rewritten = _SPEC_KIT_FALLBACK_RE.sub(block.rstrip() + "\n", text, count=1).rstrip() + "\n"
+    else:
+        rewritten = text.rstrip() + "\n\n" + block + "\n"
+    return prepend_non_binding_reference_header(rewritten) if non_binding_reference else rewritten
 
 def _text(value) -> bool:
     return isinstance(value, str) and bool(value.strip())

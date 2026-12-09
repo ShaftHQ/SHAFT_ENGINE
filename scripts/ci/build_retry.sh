@@ -51,7 +51,7 @@ shift
 # (runs 42467112280 and 42472115062, kotlin-compiler-embeddable).
 # Run 42580722341: wrapper "HTTP response code: 504" (gradle-9.3.1-all.zip)
 # is a transfer error; 429/500/502/503 share it. grep -E needs a capturing group.
-RETRYABLE='Could not find artifact [^ ]+ in central|failure was cached in the local repository|status code: 429|status code 504|Gateway Time-out|Could not GET |Could not download |Too Many Requests|Could not transfer artifact|Failed to read artifact descriptor|Connection reset|Connect(ion)? timed out|Read timed out|Premature end of Content-Length|HTTP response code: (429|500|502|503|504)'
+RETRYABLE='Could not find artifact [^ ]+ in central|failure was cached in the local repository|status code: 429|status code 504|Gateway Time-out|Could not GET |Could not download |Too Many Requests|Could not transfer artifact|Failed to read artifact descriptor|Connection reset|Connect(ion)? timed out|Read timed out|Premature end of Content-Length|HTTP response code: (429|500|502|503|504)|HTTP Status: (429|500|502|503|504)'
 
 # group:artifact:packaging:version -> org/group/artifact/version under the local repo.
 version_dir_rel() {

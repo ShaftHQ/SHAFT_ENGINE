@@ -110,6 +110,15 @@ public final class LocatorHealthReporter {
             return;
         }
         statsFor(originalLocator).recordHealingAttempt(accepted, selectedLocator, confidence);
+        if (accepted && selectedLocator != null) {
+            String callerSite = StackWalker.getInstance().walk(frames -> frames
+                    .filter(f -> !f.getClassName().startsWith("com.shaft.") && !f.getClassName().startsWith("java."))
+                    .findFirst()
+                    .map(f -> f.getFileName() + ":" + f.getLineNumber())
+                    .orElse(""));
+            com.shaft.tools.io.internal.ExecutionSummaryReport.recordHealedLocator(
+                    callerSite, String.valueOf(originalLocator), String.valueOf(selectedLocator), confidence);
+        }
     }
 
     /**

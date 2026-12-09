@@ -68,7 +68,10 @@ class PlaywrightTraceViewerAssetsTest {
         String actualDriverVersion = driverVersion();
         Assert.assertTrue(actualDriverVersion.matches("\\d+\\.\\d+\\.\\d+"),
                 "Playwright driver version must be semantic x.y.z: " + actualDriverVersion);
-        Assert.assertEquals(actualDriverVersion, manifestVersion, "Playwright driver version drifted from provenance manifest: driver=" + actualDriverVersion + ", manifest=" + manifestVersion);
+        Assert.assertEquals(actualDriverVersion, manifestVersion,
+                "Playwright driver version drifted from provenance manifest: driver=" + actualDriverVersion
+                        + ", manifest=" + manifestVersion
+                        + ". Run: python3 scripts/maintenance/sync_playwright_trace_viewer_origin.py");
         for (ExpectedAsset asset : assets) {
             Assert.assertTrue(asset.size() > 0, "Manifest asset size must be positive: " + asset.path());
             Assert.assertTrue(asset.sha256().matches("[0-9a-f]{64}"),

@@ -307,4 +307,9 @@ public class ElementSteps {
             return value;
         }
     }
+
+    /** Clears the thread-local driver reference retained by this steps instance. */
+    public void clearDriver() {
+        driver.remove();
+    }
 }

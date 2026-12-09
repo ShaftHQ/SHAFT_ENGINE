@@ -349,6 +349,8 @@ src/main/resources/secrets.properties
 
 # Machine-local installer and Graphify artifacts remain untracked after the
 # installed-harness allowlist above.
+test-output.log
+*-output.log
 .chaos-engine-runtime-pointer.repair-backup-*.json
 .claude/*.graphify-bak
 .claude/skills/graphify/

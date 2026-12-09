@@ -584,12 +584,15 @@ jobs:
           tag: ${{ needs.build_release_and_deliver.outputs.release_version }}
           artifacts: /tmp/agent-plugin-release-assets/*
       - name: Notify User Guide Repository
-        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4
-        with:
-          token: ${{ secrets.BOT_TOKEN }}
-          repository: ShaftHQ/shafthq.github.io
-          event-type: shaft-engine-release
-          client-payload: '{"tag_name": "${{ needs.build_release_and_deliver.outputs.release_version }}", "version": "${{ needs.build_release_and_deliver.outputs.release_version }}", "release_url": "${{ steps.create_release.outputs.html_url }}"}'
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
+          RELEASE_VERSION: ${{ needs.build_release_and_deliver.outputs.release_version }}
+          RELEASE_URL: ${{ steps.create_release.outputs.html_url }}
+        run: |
+          python3 scripts/ci/verify_user_guide_dispatch.py \
+            --repo ShaftHQ/shafthq.github.io \
+            --event-type shaft-engine-release \
+            --payload-json "{\"tag_name\":\"${RELEASE_VERSION}\",\"version\":\"${RELEASE_VERSION}\",\"release_url\":\"${RELEASE_URL}\"}"
       - name: Announce Release on Slack
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

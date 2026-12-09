@@ -37,7 +37,7 @@ public final class ReportHtmlTheme {
                   --shaft-shadow: 0 18px 45px rgba(24, 31, 42, .12);
                 }
                 @media (prefers-color-scheme: dark) {
-                  :root {
+                  :root:not([data-theme="light"]) {
                     --shaft-primary: #4cc2ff;
                     --shaft-primary-rgb: 76, 194, 255;
                     --shaft-deep: #07111f;
@@ -52,6 +52,21 @@ public final class ReportHtmlTheme {
                     --shaft-border: rgba(223, 245, 244, .24);
                     --shaft-shadow: 0 18px 45px rgba(0, 0, 0, .34);
                   }
+                }
+                :root[data-theme="dark"] {
+                  --shaft-primary: #4cc2ff;
+                  --shaft-primary-rgb: 76, 194, 255;
+                  --shaft-deep: #07111f;
+                  --shaft-deep-alt: #102a31;
+                  --shaft-muted: #dff5f4;
+                  --shaft-on-dark: #f5fdff;
+                  --shaft-on-primary: #07111f;
+                  --shaft-bg: #07111f;
+                  --shaft-surface: #102a31;
+                  --shaft-text: #f5fdff;
+                  --shaft-text-muted: #c8d6e7;
+                  --shaft-border: rgba(223, 245, 244, .24);
+                  --shaft-shadow: 0 18px 45px rgba(0, 0, 0, .34);
                 }
                 * { box-sizing: border-box; }
                 html {
@@ -268,6 +283,26 @@ public final class ReportHtmlTheme {
                 .legend-swatch.pass { background: var(--shaft-pass); }
                 .legend-swatch.fail { background: var(--shaft-fail); }
                 .legend-swatch.warn { background: var(--shaft-warn); }
+                .filter-pill {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: 6px;
+                  min-height: 32px;
+                  padding: 4px 12px;
+                  border-radius: 999px;
+                  border: 1px solid var(--shaft-border);
+                  background: var(--shaft-surface);
+                  color: var(--shaft-text);
+                  font-size: 12px;
+                  font-weight: 700;
+                }
+                .filter-pill.active {
+                  background: var(--shaft-primary);
+                  border-color: var(--shaft-primary);
+                  color: var(--shaft-on-primary);
+                }
+                .status-chip.healed { color: var(--shaft-warn); background: rgba(183, 121, 31, .16); border-color: rgba(183, 121, 31, .42); }
+                .copy-btn { min-height: 28px; padding: 4px 10px; font-size: 12px; }
                 @media (max-width: 760px) {
                   .report-header-inner { align-items: flex-start; }
                   .report-main, .report-header { padding-left: 14px; padding-right: 14px; }

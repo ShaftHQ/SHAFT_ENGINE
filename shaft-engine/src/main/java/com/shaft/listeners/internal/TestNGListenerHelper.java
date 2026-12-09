@@ -7,6 +7,7 @@ import com.shaft.gui.internal.image.AnimatedGifManager;
 import com.shaft.gui.internal.locator.LocatorBuilder;
 import com.shaft.gui.internal.video.RecordManager;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
+import com.shaft.tools.io.internal.ExecutionSummaryReport;
 import com.shaft.tools.io.internal.FailureDiagnosticsReporter;
 import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.tools.io.internal.FlakeProfiler;
@@ -463,6 +464,7 @@ public class TestNGListenerHelper {
                 FlakeProfiler.startTest(toTestExecutionInfo(iTestResult));
                 className = ReportManagerHelper.getTestClassName();
                 methodName = ReportManagerHelper.getTestMethodName();
+                ExecutionSummaryReport.recordCaseStart(className, methodName);
                 if (iTestNGMethod.getDescription() != null) {
                     methodDescription = iTestNGMethod.getDescription();
                 }
@@ -488,6 +490,7 @@ public class TestNGListenerHelper {
             if (iTestNGMethod.isTest()) {
                 className = ReportManagerHelper.getTestClassName();
                 methodName = ReportManagerHelper.getTestMethodName();
+                ExecutionSummaryReport.recordCaseStart(className, methodName);
                 if (iTestNGMethod.getDescription() != null) {
                     methodDescription = iTestNGMethod.getDescription();
                 }

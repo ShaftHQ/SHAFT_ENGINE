@@ -218,7 +218,7 @@ public final class UniqueErrorClusterer {
             for (Path file : files) {
                 try {
                     JsonNode result = JSON.readTree(Files.readString(file, StandardCharsets.UTF_8));
-                    EvidenceItem item = allureFailureItem(file, result);
+                    EvidenceItem item = allureFailureItem(root, file, result);
                     if (item != null) {
                         items.add(item);
                     }
@@ -233,7 +233,7 @@ public final class UniqueErrorClusterer {
         return items;
     }
 
-    private static EvidenceItem allureFailureItem(Path file, JsonNode result) {
+    private static EvidenceItem allureFailureItem(Path root, Path file, JsonNode result) {
         String status = result.path("status").asText("").toLowerCase(Locale.ROOT);
         if (!FAILURE_STATUSES.contains(status)) {
             return null;
@@ -280,7 +280,8 @@ public final class UniqueErrorClusterer {
                 false,
                 false,
                 Map.copyOf(attributes),
-                new EvidenceProvenance("allure-result-json", file.toString(), digest));
+                new EvidenceProvenance("allure-result-json",
+                        root.relativize(file).toString().replace('\\', '/'), digest));
     }
 
     private static List<EvidenceItem> readDoctorEvidence(Path doctorJson, List<String> warnings) {

@@ -1,6 +1,7 @@
 package com.shaft.gui.browser.internal;
 
 import com.shaft.driver.SHAFT;
+import com.shaft.gui.driver.NetworkTransaction;
 import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import org.apache.logging.log4j.Level;
@@ -22,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -110,6 +112,7 @@ public class BidiNetworkActivitySource implements AutoCloseable {
     private final ConcurrentHashMap<String, Long> inFlightStartNanos = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, TraceRequest> traceRequests = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, EarlyCompletion> earlyCompletions = new ConcurrentHashMap<>();
+    private final ConcurrentLinkedDeque<NetworkTransaction> recentTransactions = new ConcurrentLinkedDeque<>();
     private final AtomicLong activitySequence = new AtomicLong();
     private final AtomicBoolean healthy = new AtomicBoolean(false);
     private final LongSupplier nanoTimeSource;
@@ -188,6 +191,24 @@ public class BidiNetworkActivitySource implements AutoCloseable {
         if (source != null) {
             source.close();
         }
+    }
+
+    /**
+     * Returns an immutable snapshot of completed/failed BiDi network transactions captured for {@code driver}.
+     *
+     * @param driver the active WebDriver session
+     * @return recorded transactions, or an empty list when BiDi telemetry is inactive
+     */
+    public static List<NetworkTransaction> snapshotTransactions(WebDriver driver) {
+        if (driver == null) {
+            return List.of();
+        }
+        BidiNetworkActivitySource source = CACHE.get(driver);
+        return source == null ? List.of() : source.snapshotTransactions();
+    }
+
+    List<NetworkTransaction> snapshotTransactions() {
+        return List.copyOf(recentTransactions);
     }
 
     private void attach(WebDriver driver) {
@@ -501,13 +522,22 @@ public class BidiNetworkActivitySource implements AutoCloseable {
         if (responseHeaders.truncated()) {
             warnMetadataLimit(request.owner());
         }
+        String methodText = completeText(request.method(), request.methodContext());
+        String urlText = completeText(request.url(), request.urlContext());
+        int statusCode = response == null ? 0 : response.getStatus();
+        long elapsedMs = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(elapsed);
+        boolean isFailed = failureReason != null && !failureReason.isEmpty();
+        recentTransactions.addLast(new NetworkTransaction("", urlText, methodText, statusCode, elapsedMs, isFailed, safe(failureReason)));
+        while (recentTransactions.size() > TRACE_REQUEST_LIMIT) {
+            recentTransactions.pollFirst();
+        }
         BrowserObservabilityRecorder.recordNetwork(request.owner(),
                 new BrowserObservabilityRecorder.NetworkObservation(
-                        completeText(request.method(), request.methodContext()),
-                        completeText(request.url(), request.urlContext()), response == null ? 0 : response.getStatus(),
+                        methodText,
+                        urlText, statusCode,
                         completeHeaders(request.requestHeaders(), request.requestHeaderContexts()),
                         completeHeaders(responseHeaders.values(), responseHeaders.contexts()),
-                        java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(elapsed), request.requestSize(),
+                        elapsedMs, request.requestSize(),
                         responseSize, failureReason, "", requestBodyPreview), "bidi");
     }
 
@@ -691,6 +721,7 @@ public class BidiNetworkActivitySource implements AutoCloseable {
             traceRequests.clear();
             earlyCompletions.clear();
             inFlightStartNanos.clear();
+            recentTransactions.clear();
         }
         ExecutorService toStop = bodyWorker;
         if (toStop != null) {

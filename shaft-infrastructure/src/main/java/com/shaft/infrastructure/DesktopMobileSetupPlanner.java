@@ -20,12 +20,12 @@ final class DesktopMobileSetupPlanner {
     private static final Pattern WINDOWS_SPEC = Pattern.compile(
             "wad=" + Pattern.quote(WINAPPDRIVER_VERSION) + ",appiumPort=([0-9]+)");
     static final String IOS_LOCK_SHA256 =
-            "sha256:cd75b7eb0b93b21071ca80299eccc1464a2f794d4efdb82393089750d8b8ab87";
+            "sha256:9b2420d66f1ae4242fe142cabfe7e2c316d73f276949ad1bf0f4091482c68e98";
     static final String WINDOWS_LOCK_SHA256 =
-            "sha256:8488e59cf3cdcdb55adf6e78f613ab358c4f19b98cf6c100595b95799957fc7a";
+            "sha256:33f23955c535928f8e6e7bb449f9302e621b092f65825fe09c0a4cf4a435fdde";
 
     private static final String APPIUM_SHA256 =
-            "9edb822db5aa25d966e32ceaeba210aa64b25adeb2cd255cc0771b0060abf4ad";
+            "7db80d25a2247b276ca8304bcb20659d909c0d74ce9526aedd0d828342e74966";
     private static final String INSPECTOR_SHA256 =
             "731b9edb7fb9f5590cd8452614ecf682b01bda2598138bd9e068b0b87227dcc7";
     private static final String XCUITEST_SHA256 =

@@ -16,6 +16,7 @@ prints nothing (exit 0) while suppressed. Stdlib only; same on every host.
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
 import os
 import time
@@ -52,11 +53,13 @@ def read_lease(root: Path, pr: int) -> dict | None:
 
 
 def pid_alive(pid: int) -> bool:
-    """Best-effort liveness probe for the watch process."""
+    """Best-effort liveness probe for the watch process across POSIX and Windows."""
     if pid <= 0:
         return False
     if os.name == "nt":
-        return True
+        return _win32_pid_alive(pid)
+    if _posix_pid_is_zombie(pid):
+        return False
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -66,6 +69,40 @@ def pid_alive(pid: int) -> bool:
     except OSError:
         return False
     return True
+
+
+def _win32_pid_alive(pid: int) -> bool:
+    """Probe Windows process liveness via OpenProcess/GetExitCodeProcess (STILL_ACTIVE == 259)."""
+    process_query_limited_information = 0x1000
+    still_active = 259
+    error_access_denied = 5
+    try:
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    except AttributeError:
+        return False
+    handle = kernel32.OpenProcess(process_query_limited_information, False, int(pid))
+    if not handle:
+        return ctypes.get_last_error() == error_access_denied or kernel32.GetLastError() == error_access_denied
+    try:
+        exit_code = ctypes.c_ulong(0)
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+            return False
+        return int(exit_code.value) == still_active
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _posix_pid_is_zombie(pid: int) -> bool:
+    """Return True when Linux /proc/<pid>/stat reports a zombie ('Z') process."""
+    stat_path = Path(f"/proc/{pid}/stat")
+    try:
+        raw = stat_path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    rparen = raw.rfind(")")
+    if rparen < 0 or rparen + 2 >= len(raw):
+        return False
+    return raw[rparen + 2 : rparen + 3] == "Z"
 
 
 def lease_is_live(lease: dict | None, *, now: float | None = None, alive=pid_alive) -> bool:

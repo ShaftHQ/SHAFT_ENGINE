@@ -1074,6 +1074,9 @@ RETIRED_LEAN_SENTENCES = frozenset({
     "- An in-tree copy is not a resolved upstream adapter, even when its unit test passes.",
     # #8057: INSTALL.md moved to the harness; the line now links it (same command).
     "- Install or upgrade (`chaos-engine/INSTALL.md`): `irm https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/chaos-engine/install.ps1 | iex`.",
+    # #8218: Repaired stale blob/main/{INSTALL.md,references/cleanup-scopes.md} links to docs/install.md and harness/references/cleanup-scopes.md.
+    "Cleanup scope: [cleanup-scopes](https://github.com/ShaftHQ/chaosengine-harness/blob/main/references/cleanup-scopes.md).",
+    "- Install or upgrade ([INSTALL.md](https://github.com/ShaftHQ/chaosengine-harness/blob/main/INSTALL.md)): `irm https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/chaos-engine/install.ps1 | iex`.",
 })
 
 
@@ -1175,6 +1178,47 @@ def _lean_implement_texts(root: Path) -> tuple[dict[str, str], dict[str, str]]:
     return before, after
 
 
+def validate_root_build_logs(root: Path = ROOT) -> list[dict[str, str]]:
+    """Reject tracked root build output logs and require gitignore coverage."""
+    errors: list[dict[str, str]] = []
+    gitignore = root / ".gitignore"
+    gitignore_lines = (
+        {line.strip() for line in gitignore.read_text(encoding="utf-8").splitlines()}
+        if gitignore.is_file()
+        else set()
+    )
+    for required in ("test-output.log", "*-output.log"):
+        if required not in gitignore_lines:
+            errors.append(
+                issue(
+                    "root-build-logs",
+                    ".gitignore",
+                    f"Missing root build-log ignore rule: {required}",
+                )
+            )
+    git = shutil.which("git")
+    if git is not None:
+        tracked = subprocess.run(  # nosec B603 - fixed git ls-files check.
+            [git, "ls-files", "--", "test-output.log", "*-output.log"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        if tracked.returncode == 0:
+            for path in tracked.stdout.splitlines():
+                if path.strip():
+                    errors.append(
+                        issue(
+                            "root-build-logs",
+                            path.strip(),
+                            "Generated root build output log must not be tracked in git.",
+                        )
+                    )
+    return errors
+
+
 def validate_repository(
     root: Path = ROOT, *, run_external: bool = True
 ) -> tuple[list[dict[str, str]], dict]:
@@ -1183,6 +1227,7 @@ def validate_repository(
     try:
         errors = [
         *validate_guidance(root),
+        *validate_root_build_logs(root),
         *[issue("semantic-owner", "scripts/ci/agent_ownership.json", message)
           for message in validate_ownership(root)],
         *[

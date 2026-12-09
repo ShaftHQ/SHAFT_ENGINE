@@ -9,3 +9,6 @@ contact_links:
   - name: 💼 Slack Community
     url: https://join.slack.com/t/shaft-engine/shared_invite/zt-oii5i2gg-0ZGnih_Y34NjK7QqDn01Dw
     about: Join our Slack workspace for real-time support and discussions.
+  - name: ⚙️ ChaosEngine Harness & Installer Issues
+    url: https://github.com/ShaftHQ/chaosengine-harness/issues/new
+    about: Report ChaosEngine installer, hooks, or harness bugs directly in ShaftHQ/chaosengine-harness.

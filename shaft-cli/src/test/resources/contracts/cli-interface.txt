@@ -291,3 +291,9 @@ shaft-cli tools describe
   option -V,--version arity=0
   option -h,--help arity=0
   param 0 TOOL arity=1 required
+shaft-cli triage
+  option --json arity=0
+  option --max-clusters arity=1
+  option -V,--version arity=0
+  option -d,--dir,--target arity=1
+  option -h,--help arity=0

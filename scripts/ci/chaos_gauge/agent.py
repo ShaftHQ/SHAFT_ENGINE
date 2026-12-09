@@ -83,7 +83,7 @@ required = [
     project / '.agents/skills/chaos-engine/SKILL.md',
     project / '.chaos-engine-hosts.json',
 ]
-receipt = json.loads((project / '.chaos-engine-hosts.json').read_text())
+receipt = json.loads((project / '.chaos-engine-hosts.json').read_text(encoding="utf-8"))
 if manifest['source']['commit'] != commit or receipt.get('coreCommit') != commit:
     raise RuntimeError('ChaosEngine receipt does not match treatment commit')
 if dependency_status.get('status') != 'healthy':

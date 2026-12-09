@@ -30,7 +30,22 @@ class AssistantGeminiLiveE2ETest {
     private static final String LIVE_CANARY_PROMPT = "In a SHAFT Java web test, what is the exact Java class name "
             + "used to create a SHAFT WebDriver instance? Put only " + LIVE_EXPECTED_TOKEN
             + " in the JSON answer field and leave codeBlocks empty.";
-    private static final Set<String> RETRYABLE_STATUSES = Set.of("PROVIDER_UNAVAILABLE", "RATE_LIMITED");
+    private static final Set<String> RETRYABLE_STATUSES = Set.of("PROVIDER_UNAVAILABLE", "RATE_LIMITED", "ERROR");
+
+    static boolean shouldRetryWithFallback(String status, String model, String fallbackModel) {
+        return RETRYABLE_STATUSES.contains(status)
+                && !fallbackModel.isBlank()
+                && !fallbackModel.equals(model);
+    }
+
+    @Test
+    void shouldRetryWithFallbackCoversRejectedAndTransientStatuses() {
+        assertTrue(shouldRetryWithFallback("ERROR", "gemini-3.5-flash", "gemini-2.5-flash"));
+        assertTrue(shouldRetryWithFallback("PROVIDER_UNAVAILABLE", "gemini-2.5-flash", "gemini-flash-latest"));
+        assertTrue(shouldRetryWithFallback("RATE_LIMITED", "gemini-2.5-flash", "gemini-flash-latest"));
+        assertEquals(false, shouldRetryWithFallback("SUCCESS", "gemini-2.5-flash", "gemini-flash-latest"));
+        assertEquals(false, shouldRetryWithFallback("ERROR", "gemini-2.5-flash", "gemini-2.5-flash"));
+    }
 
     @Test
     void livePluginMcpGeminiPromptReturnsExpectedProviderResponse() throws Exception {
@@ -42,10 +57,10 @@ class AssistantGeminiLiveE2ETest {
         String commandLine = System.getProperty("shaft.intellij.liveMcpCommand", "").trim();
         Assumptions.assumeTrue(!commandLine.isBlank(),
                 "Set -Dshaft.intellij.liveMcpCommand to a SHAFT MCP stdio command.");
-        // Primary flash is periodically load-shed by Google with 503 "high demand"
-        // (PROVIDER_UNAVAILABLE). Override either model when live verification needs it.
-        String model = System.getProperty("shaft.intellij.liveGeminiModel", "gemini-3.5-flash").trim();
-        String fallbackModel = System.getProperty("shaft.intellij.liveGeminiFallbackModel", "gemini-2.5-flash").trim();
+        // Primary flash is periodically load-shed or rejected when preview aliases rotate.
+        // Default live canary to stable gemini-2.5-flash with gemini-flash-latest fallback.
+        String model = System.getProperty("shaft.intellij.liveGeminiModel", "gemini-2.5-flash").trim();
+        String fallbackModel = System.getProperty("shaft.intellij.liveGeminiFallbackModel", "gemini-flash-latest").trim();
 
         Path workspace = Path.of(System.getProperty("shaft.intellij.workspaceRoot", ".."))
                 .toAbsolutePath()
@@ -64,9 +79,7 @@ class AssistantGeminiLiveE2ETest {
         String status = first.get("status").getAsString();
         JsonObject response = first;
         String usedModel = model;
-        if (RETRYABLE_STATUSES.contains(status)
-                && !fallbackModel.isBlank()
-                && !fallbackModel.equals(model)) {
+        if (shouldRetryWithFallback(status, model, fallbackModel)) {
             response = invokeLiveGemini(command, workspace, apiKey, fallbackModel);
             usedModel = fallbackModel;
         }

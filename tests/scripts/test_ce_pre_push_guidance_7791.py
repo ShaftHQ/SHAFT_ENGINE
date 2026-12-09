@@ -29,8 +29,6 @@ README_ID = (
 JAVA = "shaft-engine/src/main/java/com/shaft/driver/SHAFT.java"
 GATED = (
     "tests.scripts.test_ce_pre_push_guidance_7791",
-    "tests.scripts.test_ce_harness_retrieve_7792",
-    "tests.scripts.test_ce_enhancement_disposition_7793",
 )
 
 class GuidanceContractSelectionTest(unittest.TestCase):

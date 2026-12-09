@@ -416,13 +416,12 @@ class ClassifierTest(unittest.TestCase):
         self.assertIn("tests.scripts.test_validate_agent_setup", plan.test_modules)
 
     def test_playbook_selects_the_delivery_cycle_module(self) -> None:
-        plan = classify_paths(["tests/scripts/test_delivery_cycle.py"])
-        self.assertIn("tests.scripts.test_delivery_cycle", plan.test_modules)
+        plan = classify_paths(["shaft-skills/ce-pack/references/playbooks/agentic-pdca-loop.md"])
+        self.assertIn("tests.scripts.test_agent_harness_portability", plan.test_modules)
 
     def test_lean_implement_files_select_the_unique_sentence_module(self) -> None:
         module = "tests.scripts.test_chaos_engine_token_economy_6173"
         for path in (
-            "tests/scripts/test_repeat_reminder.py",
             "shaft-skills/ce-pack/profile.json",
             "shaft-skills/ce-pack/entrypoint.md",
             "scripts/ci/harness_pr_gate.py",
@@ -624,7 +623,7 @@ class WaiverTest(unittest.TestCase):
                             {
                                 "protected-security": ["scripts/agents/guard.py"],
                                 "lifecycle-contract": ["scripts/agents/guard.py"],
-                                "host-contract": ["tests/scripts/test_mcp_chrome_devtools_opt_in.py"],
+                                "host-contract": ["tests/scripts/test_chaos_engine_hosts.py"],
                             }[check_id]
                         ).checks
                         if check.id == check_id
@@ -935,44 +934,6 @@ class OutputAndWorkflowTest(unittest.TestCase):
         self.assertIn("tests.scripts.test_guard_lifecycle", deterministic)
         self.assertIn("tests.scripts.test_harness_pr_gate", deterministic)
 
-    def test_omniroute_portability_is_registered_in_focused_path_gate(self) -> None:
-        plan = classify_paths(["tests/scripts/test_omniroute_portability.py"])
-        pr_gate = (ROOT / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
-
-        self.assertIn("guidance", plan.surfaces)
-        self.assertIn("tests.scripts.test_omniroute_portability", plan.test_modules)
-        self.assertIn("'tests/scripts/test_omniroute_portability.py'", pr_gate)
-
-    def test_every_omniroute_module_and_its_owners_bind_to_behavioral_proof(self) -> None:
-        behavioral = "tests.scripts.test_omniroute"
-        paths = (
-            "CLAUDE.md",
-            ".agents/skills/README.md",
-            "tests/scripts/test_omniroute.py",
-            "tests/scripts/test_omniroute_workflow_contract.py",
-            "tests/scripts/test_omniroute_orchestrator_docs.py",
-            "tests/scripts/test_omniroute_tdd_pdca.py",
-            "tests/scripts/test_omniroute_portability.py",
-        )
-
-        for path in paths:
-            with self.subTest(path=path):
-                plan = classify_paths([path])
-                self.assertIn("guidance", plan.surfaces)
-                self.assertIn(behavioral, plan.test_modules)
-
-    def test_pr_filter_self_binds_every_omniroute_test_module(self) -> None:
-        pr_gate = (ROOT / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
-
-        for name in (
-            "test_omniroute.py",
-            "test_omniroute_workflow_contract.py",
-            "test_omniroute_orchestrator_docs.py",
-            "test_omniroute_tdd_pdca.py",
-            "test_omniroute_portability.py",
-        ):
-            self.assertIn(f"'tests/scripts/{name}'", pr_gate)
-
     def test_flutter_emulator_path_scripts_bind_visual_ocr_and_agent_guidance(self) -> None:
         # #7530 / #7540 D1+D2: PATH contract scripts must both select the
         # visual-ocr-workflow harness surface and start Agent Guidance Gate.
@@ -1207,10 +1168,7 @@ class WeeklyOnlyModulesOnPrGateTest(unittest.TestCase):
             ("scripts/ci/chaos-engine-upstream.txt", "self-improve-overlay-contract"),
             ("shaft-skills/ce-pack/references/product-track.md", "self-improve-overlay-contract"),
             ("shaft-skills/ce-pack/references/routing.md", "self-improve-overlay-contract"),
-            ("tests/scripts/test_upstream_ticket_consent.py", "self-improve-overlay-contract"),
             ("AGENTS.md", "self-improve-overlay-contract"),
-            ("scripts/ci/chaos-engine-upstream.txt", "upstream-ticket-contract"),
-            ("tests/scripts/test_upstream_ticket_consent.py", "upstream-ticket-contract"),
         ):
             with self.subTest(path=path):
                 self.assertIn(check_id, {check.id for check in classify_paths([path]).checks})

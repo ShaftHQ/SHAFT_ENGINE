@@ -46,6 +46,7 @@ public final class ExecutionLifecycleHelper {
      * @param runType current execution runner
      */
     public static void engineSetup(ProjectStructureManager.RunType runType) {
+        ExecutionSummaryReport.reset();
         LocatorHealthReporter.reset();
         FlakeProfiler.reset();
         BrowserPerformanceExecutionReport.reset();
@@ -59,6 +60,7 @@ public final class ExecutionLifecycleHelper {
      */
     public static void logTestInformation(TestExecutionInfo info) {
         if (info != null) {
+            ExecutionSummaryReport.recordCaseStart(valueOrBlank(info.className()), valueOrBlank(info.methodName()));
             FlakeProfiler.startTest(info);
             ReportManagerHelper.logTestInformation(
                     valueOrBlank(info.className()),

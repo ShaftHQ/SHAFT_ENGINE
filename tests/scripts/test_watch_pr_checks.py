@@ -887,6 +887,29 @@ class QuietUnattendedWatchTest(unittest.TestCase):
         watcher = (root / "scripts/agents/watch_pr_checks.py").read_text(encoding="utf-8")
         self.assertNotIn("pr merge", watcher)
 
+    def test_resolve_merge_commit_sha_passes_json_and_rejects_empty_or_non_hex(self):
+        sha = "a" * 40
+        calls = []
+
+        def fake_run(gh_exe, argv, root):
+            calls.append(argv)
+            return subprocess.CompletedProcess(argv, 0, stdout=sha + "\n", stderr="")
+
+        with unittest.mock.patch.object(watch_pr_checks, "run_gh", side_effect=fake_run):
+            resolved = watch_pr_checks.resolve_merge_commit_sha("gh", Path("."), "ShaftHQ/SHAFT_ENGINE", 123)
+        self.assertEqual(sha, resolved)
+        self.assertIn("--json", calls[0])
+        self.assertIn("mergeCommit", calls[0])
+
+        for bad in ("", "null", "abc123", "z" * 40):
+            with unittest.mock.patch.object(
+                watch_pr_checks,
+                "run_gh",
+                return_value=subprocess.CompletedProcess(["gh"], 0, stdout=bad, stderr=""),
+            ):
+                with self.assertRaises(watch_pr_checks.CheckWatchError):
+                    watch_pr_checks.resolve_merge_commit_sha("gh", Path("."), "ShaftHQ/SHAFT_ENGINE", 123)
+
 
 if __name__ == "__main__":
     unittest.main()

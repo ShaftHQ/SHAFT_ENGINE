@@ -332,6 +332,26 @@ class DiagnoseCliTest(unittest.TestCase):
         self.assertIn("missing_required_check", ran.stdout)
         self.assertNotIn("mutate=true", ran.stdout)
 
+    def test_select_zero_checks_skips_held_dirty_checked_and_caps_per_tick(self) -> None:
+        pulls = [
+            {"number": 8201, "title": "bump a", "isDraft": False, "mergeable": "CONFLICTING", "mergeStateStatus": "DIRTY", "labels": [], "statusCheckRollup": []},
+            {"number": 8202, "title": "bump io.rest-assured:rest-assured", "isDraft": False, "mergeable": "MERGEABLE", "mergeStateStatus": "BLOCKED", "labels": [], "statusCheckRollup": []},
+            {"number": 8203, "title": "bump held", "isDraft": False, "mergeable": "MERGEABLE", "mergeStateStatus": "BLOCKED", "labels": [{"name": "dependabot-hold"}], "statusCheckRollup": []},
+            {"number": 8204, "title": "bump already checked", "isDraft": False, "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "labels": [], "statusCheckRollup": [{"name": "PR Gate"}]},
+            {"number": 8205, "title": "bump ok1", "isDraft": False, "mergeable": "MERGEABLE", "mergeStateStatus": "BLOCKED", "labels": [], "statusCheckRollup": []},
+            {"number": 8206, "title": "bump ok2", "isDraft": False, "mergeable": "MERGEABLE", "mergeStateStatus": "BLOCKED", "labels": [], "statusCheckRollup": None},
+            {"number": 8207, "title": "bump ok3", "isDraft": False, "mergeable": "MERGEABLE", "mergeStateStatus": "BLOCKED", "labels": [], "statusCheckRollup": []},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = Path(tmp) / "prs.json"
+            prs.write_text(json.dumps(pulls), encoding="utf-8")
+            ran = subprocess.run(  # nosec B603 - repository script, fixed argv
+                [sys.executable, str(HEAL), "select-zero-checks", "--prs-json", str(prs), "--max", "2"],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(0, ran.returncode, ran.stdout + ran.stderr)
+        self.assertEqual(["8205", "8206"], ran.stdout.strip().splitlines())
+
 
 if __name__ == "__main__":
     unittest.main()

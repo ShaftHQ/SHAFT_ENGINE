@@ -12,6 +12,7 @@ import com.shaft.commandline.command.GuideCommand;
 import com.shaft.commandline.command.SessionCommand;
 import com.shaft.commandline.command.SetupCommand;
 import com.shaft.commandline.command.ToolsCommand;
+import com.shaft.commandline.command.TriageCommand;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 
@@ -42,6 +43,7 @@ import java.nio.charset.StandardCharsets;
                 DesignCommand.class,
                 DoctorCommand.class,
                 ReportCommand.class,
+                TriageCommand.class,
                 CommandLine.HelpCommand.class})
 public final class ShaftCli {
 

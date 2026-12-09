@@ -3,6 +3,7 @@ package com.shaft.cli;
 import com.jcraft.jsch.ChannelShell;
 import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
+import com.shaft.tools.internal.support.Poller;
 import com.shaft.tools.io.ReportManager;
 
 import java.io.IOException;
@@ -189,11 +190,8 @@ public final class SshShellSession implements AutoCloseable {
     }
 
     private void sleepBriefly() {
-        try {
-            Thread.sleep(50);
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            parent.failShellAction("SSH shell read", exception);
+        if (!Poller.sleepBounded(Duration.ofMillis(50))) {
+            parent.failShellAction("SSH shell read", new InterruptedException("Interrupted during SSH shell polling"));
         }
     }
 

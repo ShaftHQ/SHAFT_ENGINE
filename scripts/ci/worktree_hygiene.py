@@ -60,7 +60,7 @@ _NEVER_TOUCH_CANARY = Path("ROG_backup")
 
 def delete_guard_dir(root: Path) -> Path | None:
     """Directory that ships ``delete_guard.py`` under ``root``, or None."""
-    for base in ("chaos-engine", ".chaos-engine"):
+    for base in ("chaos-engine", ".chaos-engine", ".chaos-engine/runtime"):
         if (root / base / "delete_guard.py").is_file():
             return root / base
     return None

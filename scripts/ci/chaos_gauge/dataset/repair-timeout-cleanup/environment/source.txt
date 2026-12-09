@@ -1,6 +1,6 @@
 from pathlib import Path
 
 lock = Path("worker.lock")
-lock.write_text("owned\n")
-jobs = Path("jobs.txt").read_text().splitlines()
+lock.write_text("owned\n", encoding="utf-8")
+jobs = Path("jobs.txt").read_text(encoding="utf-8").splitlines()
 print("done" if jobs else "empty")

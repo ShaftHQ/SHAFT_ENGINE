@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "appium": "4.0.0",
+    "appium": "4.0.2",
     "appium-inspector-plugin": "2026.11.6",
     "appium-xcuitest-driver": "13.8.5"
   },

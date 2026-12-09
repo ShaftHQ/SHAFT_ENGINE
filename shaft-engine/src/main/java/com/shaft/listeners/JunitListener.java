@@ -480,6 +480,7 @@ public class JunitListener implements LauncherSessionListener {
                     }
                 }
             } finally {
+                JunitListenerHelper.clearTestName();
                 ReportContext.clearPreservingSensitiveEvidence();
             }
         }

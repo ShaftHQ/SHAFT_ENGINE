@@ -11,6 +11,8 @@ public class ReportingTests {
     boolean debugMode;
     boolean openLighthouseReportWhileExecution;
     boolean openExecutionSummaryReportAfterExecution;
+    String consoleVerbosity;
+    boolean appendGithubStepSummary;
     boolean disableLogging;
     boolean attachFullLog;
     boolean diagnosticsBundleEnabled;
@@ -34,6 +36,8 @@ public class ReportingTests {
         debugMode = SHAFT.Properties.reporting.debugMode();
         openLighthouseReportWhileExecution = SHAFT.Properties.reporting.openLighthouseReportWhileExecution();
         openExecutionSummaryReportAfterExecution = SHAFT.Properties.reporting.openExecutionSummaryReportAfterExecution();
+        consoleVerbosity = SHAFT.Properties.reporting.consoleVerbosity();
+        appendGithubStepSummary = SHAFT.Properties.reporting.appendGithubStepSummary();
         disableLogging = SHAFT.Properties.reporting.disableLogging();
         attachFullLog = SHAFT.Properties.reporting.attachFullLog();
         diagnosticsBundleEnabled = SHAFT.Properties.reporting.diagnosticsBundleEnabled();
@@ -59,6 +63,8 @@ public class ReportingTests {
         SHAFT.Properties.reporting.set().debugMode(debugMode);
         SHAFT.Properties.reporting.set().openLighthouseReportWhileExecution(openLighthouseReportWhileExecution);
         SHAFT.Properties.reporting.set().openExecutionSummaryReportAfterExecution(openExecutionSummaryReportAfterExecution);
+        SHAFT.Properties.reporting.set().consoleVerbosity(consoleVerbosity);
+        SHAFT.Properties.reporting.set().appendGithubStepSummary(appendGithubStepSummary);
         SHAFT.Properties.reporting.set().disableLogging(disableLogging);
         SHAFT.Properties.reporting.set().attachFullLog(attachFullLog);
         SHAFT.Properties.reporting.set().diagnosticsBundleEnabled(diagnosticsBundleEnabled);

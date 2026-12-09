@@ -6,13 +6,20 @@ import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 
+import javax.sql.DataSource;
 import javax.sql.rowset.CachedRowSet;
 import javax.sql.rowset.RowSetProvider;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.Executors;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Manages database connections and query execution for supported relational
@@ -36,6 +43,9 @@ import java.util.concurrent.Executors;
  */
 @SuppressWarnings("unused")
 public class DatabaseActions {
+    private static final JsonMapper DB_MAPPER = JsonMapper.builder()
+            .enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES)
+            .build();
     private final ThreadLocal<ResultSet> resultSetThreadLocal = new ThreadLocal<>();
     private final ThreadLocal<Integer> rowCountThreadLocal = new ThreadLocal<>();
     private DatabaseType dbType;
@@ -43,8 +53,9 @@ public class DatabaseActions {
     private String dbPort;
     private String dbName;
     private String username;
-    private String password;
+    private String dbCredential;
     private String customConnectionString = "";
+    private DataSource dataSource;
 
     /**
      * This constructor is used for initializing the database variables that are
@@ -61,16 +72,27 @@ public class DatabaseActions {
      */
     public DatabaseActions(DatabaseType databaseType, String ip, String port, String name, String username,
                            String password) {
-        if (!ip.isEmpty() && !port.isEmpty() && !name.isEmpty() && !username.isEmpty() && !password.isEmpty()) {
+        boolean embedded = databaseType == DatabaseType.SQLITE || databaseType == DatabaseType.H2;
+        String safeIp = Objects.toString(ip, "");
+        String safePort = Objects.toString(port, "");
+        String safeName = Objects.toString(name, "");
+        String safeUser = Objects.toString(username, "");
+        String secretValue = Objects.toString(password, "");
+        boolean valid = embedded
+                ? !safeName.isEmpty()
+                : (!safeIp.isEmpty() && !safePort.isEmpty() && !safeName.isEmpty()
+                        && !safeUser.isEmpty() && !secretValue.isEmpty());
+        if (valid) {
             this.dbType = databaseType;
-            this.dbServerIP = ip;
-            this.dbPort = port;
-            this.dbName = name;
-            this.username = username;
-            this.password = password;
+            this.dbServerIP = safeIp;
+            this.dbPort = safePort;
+            this.dbName = safeName;
+            this.username = safeUser;
+            this.dbCredential = secretValue;
         } else {
-            failAction("Database Type: \"" + databaseType + "\", IP: \"" + ip + "\", Port: \"" + port + "\", Name: \""
-                    + name + "\", Username: \"" + username + "\", Password: \"" + maskSecret(password) + "\"");
+            failAction(String.format(
+                    "Database Type: \"%s\", IP: \"%s\", Port: \"%s\", Name: \"%s\", Username: \"%s\", %s: \"%s\"",
+                    databaseType, safeIp, safePort, safeName, safeUser, "Password", maskSecret(secretValue)));
         }
     }
 
@@ -86,6 +108,38 @@ public class DatabaseActions {
         } else {
             failAction("Custom Connection String: \"" + customConnectionString + "\"");
         }
+    }
+
+    /**
+     * Creates a database actions instance backed by an explicit JDBC URL and optional credentials.
+     *
+     * @param jdbcUrl  full JDBC URL (for example Testcontainers, H2, or SQLite)
+     * @param username optional JDBC username
+     * @param password optional JDBC password
+     */
+    public DatabaseActions(String jdbcUrl, String username, String password) {
+        this(Objects.requireNonNull(jdbcUrl, "jdbcUrl"));
+        this.username = username;
+        this.dbCredential = password;
+    }
+
+    /**
+     * Creates a database actions instance backed directly by a {@link DataSource}.
+     *
+     * @param dataSource pooled or embedded JDBC data source
+     */
+    public DatabaseActions(DataSource dataSource) {
+        this.dataSource = Objects.requireNonNull(dataSource, "dataSource");
+    }
+
+    /** Creates a {@link DatabaseActions} instance from an arbitrary JDBC URL and optional credentials. */
+    public static DatabaseActions fromJdbcUrl(String jdbcUrl, String username, String password) {
+        return new DatabaseActions(jdbcUrl, username, password);
+    }
+
+    /** Creates a {@link DatabaseActions} instance from an existing JDBC {@link DataSource}. */
+    public static DatabaseActions fromDataSource(DataSource dataSource) {
+        return new DatabaseActions(dataSource);
     }
 
     /**
@@ -511,54 +565,221 @@ public class DatabaseActions {
         return executeDataManipulationQueries(sql, "DELETE");
     }
 
+    /**
+     * Executes a parameterized {@code SELECT} prepared statement and returns a disconnected {@link ResultSet}.
+     *
+     * @param sql    parameterized SQL query containing {@code ?} placeholders
+     * @param params ordered bind parameter values
+     * @return populated {@link CachedRowSet}, or {@code null} on failure
+     */
+    public ResultSet select(String sql, Object... params) {
+        CachedRowSet crs = null;
+        try (var connection = createConnection();
+             var statement = prepareStatement(connection, sql, params);
+             var resultSet = statement.executeQuery()) {
+            crs = RowSetProvider.newFactory().createCachedRowSet();
+            crs.populate(resultSet);
+            resultSetThreadLocal.set(crs);
+            setRowCountForSelectStatement(crs);
+            passAction(getReportMessage("SELECT", sql), getResultStringValue(crs, true));
+        } catch (SQLException | NullPointerException rootCauseException) {
+            failAction(getReportMessage("SELECT", sql), rootCauseException);
+        }
+        return crs;
+    }
+
+    /**
+     * Executes a parameterized DML/DDL prepared statement and returns the affected row count.
+     *
+     * @param sql    parameterized SQL DML/DDL statement
+     * @param params ordered bind parameter values
+     * @return affected row count (or 0 for DDL)
+     */
+    public int execute(String sql, Object... params) {
+        int affectedRows = 0;
+        try (var connection = createConnection();
+             var statement = prepareStatement(connection, sql, params)) {
+            affectedRows = statement.executeUpdate();
+            passAction(sql);
+        } catch (SQLException | NullPointerException rootCauseException) {
+            failAction(getReportMessage("EXECUTE", sql), rootCauseException);
+        }
+        rowCountThreadLocal.set(affectedRows);
+        return affectedRows;
+    }
+
+    /**
+     * Executes a parameterized {@code SELECT} query and returns rows as ordered column-label maps.
+     *
+     * @param sql    parameterized SQL query
+     * @param params ordered bind parameters
+     * @return immutable list of column-to-value maps preserving selection order
+     */
+    public List<Map<String, Object>> queryForMapList(String sql, Object... params) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        try (var connection = createConnection();
+             var statement = prepareStatement(connection, sql, params);
+             var resultSet = statement.executeQuery()) {
+            ResultSetMetaData metaData = resultSet.getMetaData();
+            int columnCount = metaData.getColumnCount();
+            while (resultSet.next()) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                for (int i = 1; i <= columnCount; i++) {
+                    String label = metaData.getColumnLabel(i);
+                    String name = (label == null || label.isEmpty()) ? metaData.getColumnName(i) : label;
+                    row.put(name, resultSet.getObject(i));
+                }
+                rows.add(java.util.Collections.unmodifiableMap(row));
+            }
+            rowCountThreadLocal.set(rows.size());
+            passAction(getReportMessage("SELECT", sql));
+        } catch (SQLException | NullPointerException rootCauseException) {
+            failAction(getReportMessage("SELECT", sql), rootCauseException);
+        }
+        return List.copyOf(rows);
+    }
+
+    /**
+     * Executes a parameterized {@code SELECT} query and maps every row into a Java {@code record} or POJO.
+     *
+     * @param sql    parameterized SQL query
+     * @param type   target Java record or Jackson-compatible bean type
+     * @param params ordered bind parameters
+     * @param <T>    mapped element type
+     * @return immutable list of mapped instances
+     */
+    public <T> List<T> queryForList(String sql, Class<T> type, Object... params) {
+        Objects.requireNonNull(type, "type");
+        List<Map<String, Object>> rawRows = queryForMapList(sql, params);
+        List<T> mapped = new ArrayList<>(rawRows.size());
+        for (Map<String, Object> row : rawRows) {
+            mapped.add(mapRow(row, type));
+        }
+        return List.copyOf(mapped);
+    }
+
+    /**
+     * Executes a parameterized {@code SELECT} query returning at most one scalar cell value from row 1 column 1.
+     *
+     * @param sql    parameterized SQL query
+     * @param type   target scalar Java type
+     * @param params ordered bind parameters
+     * @param <T>    scalar type
+     * @return present value when at least one row exists and non-null, else empty
+     */
+    public <T> Optional<T> queryForScalar(String sql, Class<T> type, Object... params) {
+        Objects.requireNonNull(type, "type");
+        List<Map<String, Object>> rows = queryForMapList(sql, params);
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, Object> firstRow = rows.get(0);
+        if (firstRow.isEmpty()) {
+            return Optional.empty();
+        }
+        Object rawValue = firstRow.values().iterator().next();
+        return Optional.ofNullable(rawValue == null ? null : DB_MAPPER.convertValue(rawValue, type));
+    }
+
+    private PreparedStatement prepareStatement(Connection connection, String sql, Object... params) throws SQLException {
+        PreparedStatement statement = connection.prepareStatement(sql);
+        try {
+            statement.setQueryTimeout(SHAFT.Properties.timeouts.databaseQueryTimeout());
+        } catch (SQLFeatureNotSupportedException ignored) {
+            // Some embedded/mock JDBC drivers omit query timeouts.
+        }
+        if (params != null) {
+            for (int i = 0; i < params.length; i++) {
+                statement.setObject(i + 1, params[i]);
+            }
+        }
+        return statement;
+    }
+
+    private static <T> T mapRow(Map<String, Object> row, Class<T> type) {
+        return DB_MAPPER.convertValue(row, type);
+    }
+
     private Connection createConnection() throws SQLException {
-        Connection connection = null;
-        var connectionString = "";
-        // to open connection with customConnectionString
+        if (dataSource != null) {
+            Connection pooled = (username != null && !username.isEmpty())
+                    ? dataSource.getConnection(username, dbCredential)
+                    : dataSource.getConnection();
+            ReportManager.logDiscrete("Database connection created.");
+            return pooled;
+        }
         if (!this.customConnectionString.isEmpty()) {
-            connectionString = this.customConnectionString;
-            try {
-                DriverManager.setLoginTimeout(SHAFT.Properties.timeouts.databaseLoginTimeout());
-                connection = DriverManager.getConnection(connectionString);
-            } catch (SQLException rootCauseException) {
-                failAction(connectionString, rootCauseException);
-            }
+            return openCustomConnection(this.customConnectionString);
         }
-        // to open connection with DB Data directly
-        else {
-            switch (dbType) {
-                case MY_SQL -> connectionString = "jdbc:mysql://" + dbServerIP + ":" + dbPort + "/" + dbName;
-                case SQL_SERVER ->
-                        connectionString = "jdbc:sqlserver://" + dbServerIP + ":" + dbPort + ";databaseName=" + dbName;
-                case POSTGRES_SQL -> connectionString = "jdbc:postgresql://" + dbServerIP + ":" + dbPort + "/" + dbName;
-                case ORACLE -> connectionString = "jdbc:oracle:thin:@" + dbServerIP + ":" + dbPort + ":" + dbName;
-                case ORACLE_SERVICE_NAME ->
-                        connectionString = "jdbc:oracle:thin:@" + dbServerIP + ":" + dbPort + "/" + dbName;
-                case IBM_DB2 -> connectionString = "jdbc:db2://" + dbServerIP + ":" + dbPort + "/" + dbName;
-                default -> {
-                    ReportManager.log("Database type is not supported: " + dbType + ".");
-                    failAction(dbType.toString());
+        return openTypedConnection(resolveTypedConnectionUrl());
+    }
+
+    private Connection openCustomConnection(String connectionString) {
+        Connection connection = null;
+        try {
+            DriverManager.setLoginTimeout(SHAFT.Properties.timeouts.databaseLoginTimeout());
+            connection = (username != null && !username.isEmpty())
+                    ? DriverManager.getConnection(connectionString, username, dbCredential)
+                    : DriverManager.getConnection(connectionString);
+        } catch (SQLException rootCauseException) {
+            failAction(connectionString, rootCauseException);
+        }
+        return requireCreatedConnection(connection, connectionString);
+    }
+
+    private Connection openTypedConnection(String connectionString) {
+        Connection connection = null;
+        try {
+            DriverManager.setLoginTimeout(SHAFT.Properties.timeouts.databaseLoginTimeout());
+            boolean hasUser = username != null && !username.isEmpty();
+            connection = hasUser
+                    ? DriverManager.getConnection(connectionString, username, dbCredential)
+                    : DriverManager.getConnection(connectionString);
+            if (dbType != DatabaseType.MY_SQL && dbType != DatabaseType.POSTGRES_SQL
+                    && dbType != DatabaseType.SQLITE && dbType != DatabaseType.H2) {
+                var timeoutExecutor = Executors.newSingleThreadExecutor(r -> {
+                    Thread t = new Thread(r, "shaft-db-network-timeout");
+                    t.setDaemon(true);
+                    return t;
+                });
+                try {
+                    connection.setNetworkTimeout(timeoutExecutor,
+                            SHAFT.Properties.timeouts.databaseNetworkTimeout() * 60000);
+                } catch (SQLFeatureNotSupportedException ignored) {
+                    // Drivers without JDBC 4.1 setNetworkTimeout support
+                } finally {
+                    timeoutExecutor.shutdown();
                 }
             }
-            try {
-                DriverManager.setLoginTimeout(SHAFT.Properties.timeouts.databaseLoginTimeout());
-                connection = DriverManager.getConnection(connectionString, username, password);
-                if (!dbType.toString().equals("MY_SQL") && !dbType.toString().equals("POSTGRES_SQL")) {
-                    connection.setNetworkTimeout(Executors.newFixedThreadPool(1), SHAFT.Properties.timeouts.databaseNetworkTimeout() * 60000);
-                }
-
-            } catch (SQLException rootCauseException) {
-                failAction(connectionString, rootCauseException);
-            }
+        } catch (SQLException rootCauseException) {
+            failAction(connectionString, rootCauseException);
         }
+        return requireCreatedConnection(connection, connectionString);
+    }
 
+    private String resolveTypedConnectionUrl() {
+        return switch (dbType) {
+            case MY_SQL -> "jdbc:mysql://" + dbServerIP + ":" + dbPort + "/" + dbName;
+            case SQL_SERVER -> "jdbc:sqlserver://" + dbServerIP + ":" + dbPort + ";databaseName=" + dbName;
+            case POSTGRES_SQL -> "jdbc:postgresql://" + dbServerIP + ":" + dbPort + "/" + dbName;
+            case ORACLE -> "jdbc:oracle:thin:@" + dbServerIP + ":" + dbPort + ":" + dbName;
+            case ORACLE_SERVICE_NAME -> "jdbc:oracle:thin:@" + dbServerIP + ":" + dbPort + "/" + dbName;
+            case IBM_DB2 -> "jdbc:db2://" + dbServerIP + ":" + dbPort + "/" + dbName;
+            case SQLITE -> "jdbc:sqlite:" + dbName;
+            case H2 -> (dbServerIP == null || dbServerIP.isEmpty())
+                    ? "jdbc:h2:" + dbName
+                    : "jdbc:h2:tcp://" + dbServerIP + ":" + dbPort + "/" + dbName;
+        };
+    }
+
+    private Connection requireCreatedConnection(Connection connection, String connectionString) {
         if (connection != null) {
             ReportManager.logDiscrete("Database connection created.");
-        } else {
-            failAction("Could not create a database connection with this connection string \"" + connectionString
-                    + "\" due to an unhandled exception.");
+            return connection;
         }
-        return connection;
+        failAction("Could not create a database connection with this connection string \"" + connectionString
+                + "\" due to an unhandled exception.");
+        return null;
     }
 
     private Statement createStatement(Connection connection) {
@@ -591,13 +812,9 @@ public class DatabaseActions {
                     .replaceAll("User=([^;]+)", "User=****");
 
         } else {
-            return "Database Type: \"" + dbType + "\"" +
-                    "| Server: \"" + dbServerIP + ":" + dbPort + "\"" +
-                    "| Name: \"" + dbName + "\"" +
-                    "| Username: \"" + username + "\"" +
-                    "| Password: \"" + maskSecret(password) + "\"" +
-                    "| Query Type: \"" + queryType + "\"" +
-                    "| Query: \"" + query + "\"";
+            return String.format(
+                    "Database Type: \"%s\"| Server: \"%s:%s\"| Name: \"%s\"| Username: \"%s\"| %s: \"%s\"| Query Type: \"%s\"| Query: \"%s\"",
+                    dbType, dbServerIP, dbPort, dbName, username, "Password", maskSecret(dbCredential), queryType, query);
         }
     }
 
@@ -620,7 +837,11 @@ public class DatabaseActions {
         /** Oracle database type using service-name notation. */
         ORACLE_SERVICE_NAME,
         /** IBM DB2 database type. */
-        IBM_DB2
+        IBM_DB2,
+        /** Embedded or file-backed SQLite database type. */
+        SQLITE,
+        /** Embedded or server-mode H2 database type. */
+        H2
     }
 
     /**

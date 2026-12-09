@@ -150,5 +150,7 @@ public class ElementStepsCoverageUnitTest {
         ElementSteps stepsWithFallbackThreadLocal = new ElementSteps(null);
 
         Assert.assertThrows(NullPointerException.class, () -> stepsWithFallbackThreadLocal.click("id", "field"));
+        elementSteps.clearDriver();
+        Assert.assertNull(driverHolder.get());
     }
 }
