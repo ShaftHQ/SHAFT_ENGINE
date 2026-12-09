@@ -79,7 +79,7 @@
 </li>
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
@@ -100,14 +100,22 @@
 to it over streamable HTTP (so browser/device state persists); otherwise spawn an ephemeral stdio
 child.</div>
 </div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="InProcessStatelessEngine.html" title="class in com.shaft.commandline.runtime">InProcessStatelessEngine</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">In-process direct execution engine for stateless SHAFT CLI commands (api, db, file, terminal,
+tools_search) that bypasses spawning a Spring Boot child JVM for sub-second CLI turnaround.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="InProcessStatelessEngine.ExecutionResult.html" title="class in com.shaft.commandline.runtime">InProcessStatelessEngine.ExecutionResult</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
 <div class="col-first odd-row-color class-summary class-summary-tab1"><a href="McpConnector.html" title="interface in com.shaft.commandline.runtime">McpConnector</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Supplies a connected <a href="../mcp/McpClient.html" title="interface in com.shaft.commandline.mcp"><code>McpClient</code></a> for a command, applying the HTTP-vs-stdio routing rule.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="ToolInvoker.html" title="class in com.shaft.commandline.runtime">ToolInvoker</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Runs a single tool call end-to-end: routes the connection, parses arguments, renders the result,
-and returns a process exit code.</div>
+<div class="block">Shared execution path behind <code>call</code> and every curated CLI surface: supports zero-boot
+in-process stateless execution, named daemon HTTP sessions, auto-session startup, compact
+envelopes, and deterministic exit codes (0 pass, 1 fail, 2 usage/guardrail, 3 env, 4 heal).</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ToolOptions.html" title="class in com.shaft.commandline.runtime">ToolOptions</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">

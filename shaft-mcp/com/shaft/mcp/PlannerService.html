@@ -55,6 +55,8 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#exploreAndPlan(java.lang.String,java.lang.String,int,int)" tabindex="0">exploreAndPlan(String, String, int, int)</a></li>
+<li><a href="#exploreStateGraph(java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer,com.shaft.mcp.ExecutionMode,java.lang.String)" tabindex="0">exploreStateGraph(String, String, Integer, Integer, ExecutionMode, String)</a></li>
+<li><a href="#recordCopilotStep(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">recordCopilotStep(String, String, String, String, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -116,6 +118,25 @@ ranking reuse the same primitives as <a href="BrowserService.html#openForIntent(
 forms, primary navigation actions, and same-origin links, and writes one Markdown test plan
 per discovered flow into <code>specs/</code> inside the MCP workspace.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#exploreStateGraph(java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer,com.shaft.mcp.ExecutionMode,java.lang.String)" class="member-name-link">exploreStateGraph</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;goal,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxDepth,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxPages,
+ <a href="ExecutionMode.html" title="enum class in com.shaft.mcp">ExecutionMode</a>&nbsp;executionMode,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Runs deterministic multi-surface state-graph exploration capturing routes, forms, and anomalies.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#recordCopilotStep(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">recordCopilotStep</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;surface,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;target,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;assertion,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Records a headed human-and-agent exploration transition step with assertions into the bundle.</div>
+</div>
 </div>
 </div>
 </div>
@@ -174,6 +195,45 @@ per discovered flow into <code>specs/</code> inside the MCP workspace.</div>
 <dt>Returns:</dt>
 <dd>pages visited, the plan files written, and any bounded-crawl warnings</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="exploreStateGraph(java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer,com.shaft.mcp.ExecutionMode,java.lang.String)">
+<h3>exploreStateGraph</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="explore_state_graph",
+      description="runs deterministic multi-surface state-graph exploration capturing routes, forms, console/network anomalies, and WCAG counts")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">exploreStateGraph</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+ @ToolParam(required=false,description="exploration goal")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;goal,
+ @ToolParam(required=false,description="breadth-first depth 1..3 (default 2)")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxDepth,
+ @ToolParam(required=false,description="maximum visited views 1..50 (default 10)")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxPages,
+ @ToolParam(required=false,description="execution mode: HEADLESS (default) or HEADED")
+ <a href="ExecutionMode.html" title="enum class in com.shaft.mcp">ExecutionMode</a>&nbsp;executionMode,
+ @ToolParam(required=false,description="workspace output path (default target/shaft-explore/explore-bundle.json)")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath)</span></div>
+<div class="block">Runs deterministic multi-surface state-graph exploration capturing routes, forms, and anomalies.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="recordCopilotStep(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
+<h3>recordCopilotStep</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="explore_copilot_step",
+      description="records a headed human-and-agent exploration transition step with assertions into the exploration bundle")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">recordCopilotStep</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;surface,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+ @ToolParam(required=false,description="target ref (@eN) or locator/endpoint")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;target,
+ @ToolParam(required=false,description="observed state URL/screen or assertion outcome")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;assertion,
+ @ToolParam(required=false,description="named session ID")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionId)</span></div>
+<div class="block">Records a headed human-and-agent exploration transition step with assertions into the bundle.</div>
 </div>
 </section>
 </li>

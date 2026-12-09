@@ -53,6 +53,13 @@
 <li><a href="#json" tabindex="0">json</a></li>
 <li><a href="#argsJson" tabindex="0">argsJson</a></li>
 <li><a href="#stdioOk" tabindex="0">stdioOk</a></li>
+<li><a href="#stateless" tabindex="0">stateless</a></li>
+<li><a href="#compact" tabindex="0">compact</a></li>
+<li><a href="#refsOnly" tabindex="0">refsOnly</a></li>
+<li><a href="#sessionName" tabindex="0">sessionName</a></li>
+<li><a href="#autoSession" tabindex="0">autoSession</a></li>
+<li><a href="#headless" tabindex="0">headless</a></li>
+<li><a href="#headed" tabindex="0">headed</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -75,8 +82,7 @@
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">ToolOptions</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Shared options mixed into every tool-invoking command. Argument positional <code>key=value</code> tokens
-are declared per command (their index differs between <code>call</code> and the curated aliases).</div>
+<div class="block">Shared options mixed into every tool-invoking command.</div>
 </div>
 </section>
 <section class="summary">
@@ -92,19 +98,34 @@ are declared per command (their index differs between <code>call</code> and the 
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#argsJson" class="member-name-link">argsJson</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Tool arguments supplied as a JSON object string.</div>
-</div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>boolean</code></div>
+<div class="col-second odd-row-color"><code><a href="#autoSession" class="member-name-link">autoSession</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>boolean</code></div>
+<div class="col-second even-row-color"><code><a href="#compact" class="member-name-link">compact</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>boolean</code></div>
+<div class="col-second odd-row-color"><code><a href="#headed" class="member-name-link">headed</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a></code></div>
+<div class="col-second even-row-color"><code><a href="#headless" class="member-name-link">headless</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>boolean</code></div>
 <div class="col-second odd-row-color"><code><a href="#json" class="member-name-link">json</a></code></div>
-<div class="col-last odd-row-color">
-<div class="block">Print the raw JSON-RPC <code>result</code> instead of rendered text.</div>
-</div>
+<div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>boolean</code></div>
-<div class="col-second even-row-color"><code><a href="#stdioOk" class="member-name-link">stdioOk</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Allow a throwaway one-shot stdio server when no daemon session is running.</div>
-</div>
+<div class="col-second even-row-color"><code><a href="#refsOnly" class="member-name-link">refsOnly</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#sessionName" class="member-name-link">sessionName</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>boolean</code></div>
+<div class="col-second even-row-color"><code><a href="#stateless" class="member-name-link">stateless</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>boolean</code></div>
+<div class="col-second odd-row-color"><code><a href="#stdioOk" class="member-name-link">stdioOk</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -144,7 +165,6 @@ are declared per command (their index differs between <code>call</code> and the 
 <h3>json</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">json</span></div>
-<div class="block">Print the raw JSON-RPC <code>result</code> instead of rendered text.</div>
 </div>
 </section>
 </li>
@@ -153,7 +173,6 @@ are declared per command (their index differs between <code>call</code> and the 
 <h3>argsJson</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">argsJson</span></div>
-<div class="block">Tool arguments supplied as a JSON object string.</div>
 </div>
 </section>
 </li>
@@ -162,7 +181,62 @@ are declared per command (their index differs between <code>call</code> and the 
 <h3>stdioOk</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">stdioOk</span></div>
-<div class="block">Allow a throwaway one-shot stdio server when no daemon session is running.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="stateless">
+<h3>stateless</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">stateless</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="compact">
+<h3>compact</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">compact</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="refsOnly">
+<h3>refsOnly</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">refsOnly</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="sessionName">
+<h3>sessionName</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">sessionName</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="autoSession">
+<h3>autoSession</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">autoSession</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="headless">
+<h3>headless</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a></span>&nbsp;<span class="element-name">headless</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="headed">
+<h3>headed</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">headed</span></div>
 </div>
 </section>
 </li>

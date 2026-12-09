@@ -66,8 +66,9 @@
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">ToolInvoker</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Runs a single tool call end-to-end: routes the connection, parses arguments, renders the result,
-and returns a process exit code. This is the shared path behind <code>call</code> and every curated alias.</div>
+<div class="block">Shared execution path behind <code>call</code> and every curated CLI surface: supports zero-boot
+in-process stateless execution, named daemon HTTP sessions, auto-session startup, compact
+envelopes, and deterministic exit codes (0 pass, 1 fail, 2 usage/guardrail, 3 env, 4 heal).</div>
 </div>
 </section>
 <section class="summary">
@@ -91,7 +92,9 @@ and returns a process exit code. This is the shared path behind <code>call</code
  boolean&nbsp;requiresSession,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/PrintWriter.html" title="class or interface in java.io" class="external-link">PrintWriter</a>&nbsp;out,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/PrintWriter.html" title="class or interface in java.io" class="external-link">PrintWriter</a>&nbsp;err)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Invokes a SHAFT MCP tool in-process when stateless and supported, or over MCP client transport.</div>
+</div>
 </div>
 </div>
 </div>
@@ -120,18 +123,7 @@ and returns a process exit code. This is the shared path behind <code>call</code
  boolean&nbsp;requiresSession,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/PrintWriter.html" title="class or interface in java.io" class="external-link">PrintWriter</a>&nbsp;out,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/PrintWriter.html" title="class or interface in java.io" class="external-link">PrintWriter</a>&nbsp;err)</span></div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>connector</code> - the connection provider</dd>
-<dd><code>toolName</code> - the MCP tool name</dd>
-<dd><code>options</code> - the shared tool options (<code>--json</code>, <code>--args</code>, <code>--stdio-ok</code>)</dd>
-<dd><code>keyValues</code> - repeated <code>key=value</code> argument tokens</dd>
-<dd><code>requiresSession</code> - whether the tool needs live browser/device state</dd>
-<dd><code>out</code> - standard output writer</dd>
-<dd><code>err</code> - standard error writer</dd>
-<dt>Returns:</dt>
-<dd>the process exit code (0 success, 1 tool/transport error)</dd>
-</dl>
+<div class="block">Invokes a SHAFT MCP tool in-process when stateless and supported, or over MCP client transport.</div>
 </div>
 </section>
 </li>

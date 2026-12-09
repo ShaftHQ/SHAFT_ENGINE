@@ -56,6 +56,8 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#connect(boolean,boolean)" tabindex="0">connect(boolean, boolean)</a></li>
+<li><a href="#connect(boolean,boolean,java.lang.String,boolean,java.lang.String,java.lang.Boolean)" tabindex="0">connect(boolean, boolean, String, boolean, String, Boolean)</a></li>
+<li><a href="#hasLiveSession(java.lang.String)" tabindex="0">hasLiveSession(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -118,6 +120,21 @@ child. Commands that require live state fail fast when no daemon is running unle
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#connect(boolean,boolean)" class="member-name-link">connect</a><wbr>(boolean&nbsp;requiresSession,
  boolean&nbsp;stdioOk)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../mcp/McpClient.html" title="interface in com.shaft.commandline.mcp">McpClient</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#connect(boolean,boolean,java.lang.String,boolean,java.lang.String,java.lang.Boolean)" class="member-name-link">connect</a><wbr>(boolean&nbsp;requiresSession,
+ boolean&nbsp;stdioOk,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionName,
+ boolean&nbsp;autoSession,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;toolsets,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Connects to a live named session or starts/spawns a server when allowed.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hasLiveSession(java.lang.String)" class="member-name-link">hasLiveSession</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionName)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns whether a named daemon session is currently alive.</div>
+</div>
 </div>
 </div>
 </div>
@@ -180,6 +197,46 @@ child. Commands that require live state fail fast when no daemon is running unle
 <dd><code>stdioOk</code> - whether the caller opted in to a throwaway one-shot server</dd>
 <dt>Returns:</dt>
 <dd>a connected MCP client the caller must close</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="connect(boolean,boolean,java.lang.String,boolean,java.lang.String,java.lang.Boolean)">
+<h3>connect</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../mcp/McpClient.html" title="interface in com.shaft.commandline.mcp">McpClient</a></span>&nbsp;<span class="element-name">connect</span><wbr><span class="parameters">(boolean&nbsp;requiresSession,
+ boolean&nbsp;stdioOk,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionName,
+ boolean&nbsp;autoSession,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;toolsets,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless)</span></div>
+<div class="block">Connects to a live named session or starts/spawns a server when allowed.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>requiresSession</code> - whether the command requires persistent live state</dd>
+<dd><code>stdioOk</code> - whether a throwaway stdio server is permitted</dd>
+<dd><code>sessionName</code> - target named session (nullable; defaults to active)</dd>
+<dd><code>autoSession</code> - whether to lazily start the named daemon when absent</dd>
+<dd><code>toolsets</code> - optional comma-separated toolset selector (nullable)</dd>
+<dd><code>headless</code> - optional headless override (nullable)</dd>
+<dt>Returns:</dt>
+<dd>a connected MCP client</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="hasLiveSession(java.lang.String)">
+<h3>hasLiveSession</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">hasLiveSession</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionName)</span></div>
+<div class="block">Returns whether a named daemon session is currently alive.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>sessionName</code> - target session name (nullable; defaults to active)</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> if live</dd>
 </dl>
 </div>
 </section>

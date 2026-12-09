@@ -54,6 +54,8 @@
 <li><a href="#currentBrowser()" tabindex="0">currentBrowser()</a></li>
 <li><a href="#currentBrowserContext()" tabindex="0">currentBrowserContext()</a></li>
 <li><a href="#currentPage()" tabindex="0">currentPage()</a></li>
+<li><a href="#detachSession()" tabindex="0">detachSession()</a></li>
+<li><a href="#bindSession(com.shaft.gui.playwright.internal.PlaywrightSession)" tabindex="0">bindSession(PlaywrightSession)</a></li>
 <li><a href="#clearSession()" tabindex="0">clearSession()</a></li>
 </ol>
 </li>
@@ -89,23 +91,33 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#clearSession()" class="member-name-link">clearSession</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.microsoft.playwright.Browser</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentBrowser()" class="member-name-link">currentBrowser</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#bindSession(com.shaft.gui.playwright.internal.PlaywrightSession)" class="member-name-link">bindSession</a><wbr>(<a href="PlaywrightSession.html" title="class in com.shaft.gui.playwright.internal">PlaywrightSession</a>&nbsp;session)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Rebinds a detached <a href="PlaywrightSession.html" title="class in com.shaft.gui.playwright.internal"><code>PlaywrightSession</code></a> to the current thread (or clears if null).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#clearSession()" class="member-name-link">clearSession</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.microsoft.playwright.BrowserContext</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentBrowserContext()" class="member-name-link">currentBrowserContext</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.microsoft.playwright.Browser</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentBrowser()" class="member-name-link">currentBrowser</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.microsoft.playwright.Page</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentPage()" class="member-name-link">currentPage</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.microsoft.playwright.BrowserContext</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentBrowserContext()" class="member-name-link">currentBrowserContext</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.microsoft.playwright.Playwright</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentPlaywright()" class="member-name-link">currentPlaywright</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.microsoft.playwright.Page</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentPage()" class="member-name-link">currentPage</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.microsoft.playwright.Playwright</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentPlaywright()" class="member-name-link">currentPlaywright</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="PlaywrightSession.html" title="class in com.shaft.gui.playwright.internal">PlaywrightSession</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentSession()" class="member-name-link">currentSession</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="PlaywrightSession.html" title="class in com.shaft.gui.playwright.internal">PlaywrightSession</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#currentSession()" class="member-name-link">currentSession</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#detachSession()" class="member-name-link">detachSession</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Detaches the thread-local Playwright session reference without closing its underlying browser/page.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#hasSession()" class="member-name-link">hasSession</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
@@ -171,6 +183,33 @@
 <h3>currentPage</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">com.microsoft.playwright.Page</span>&nbsp;<span class="element-name">currentPage</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="detachSession()">
+<h3>detachSession</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="PlaywrightSession.html" title="class in com.shaft.gui.playwright.internal">PlaywrightSession</a></span>&nbsp;<span class="element-name">detachSession</span>()</div>
+<div class="block">Detaches the thread-local Playwright session reference without closing its underlying browser/page.
+Useful when pooled worker threads switch between concurrent MCP sessions.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>previously bound session, or null</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="bindSession(com.shaft.gui.playwright.internal.PlaywrightSession)">
+<h3>bindSession</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">bindSession</span><wbr><span class="parameters">(<a href="PlaywrightSession.html" title="class in com.shaft.gui.playwright.internal">PlaywrightSession</a>&nbsp;session)</span></div>
+<div class="block">Rebinds a detached <a href="PlaywrightSession.html" title="class in com.shaft.gui.playwright.internal"><code>PlaywrightSession</code></a> to the current thread (or clears if null).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>session</code> - session to bind, or null to clear</dd>
+</dl>
 </div>
 </section>
 </li>

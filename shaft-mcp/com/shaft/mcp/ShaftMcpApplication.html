@@ -56,6 +56,7 @@
 <ol class="toc-list">
 <li><a href="#main(java.lang.String%5B%5D)" tabindex="0">main(String[])</a></li>
 <li><a href="#shaftTools(com.shaft.mcp.EngineService,com.shaft.mcp.BrowserService,com.shaft.mcp.ElementService,com.shaft.mcp.MobileService,com.shaft.mcp.CaptureService,com.shaft.mcp.DoctorService,com.shaft.mcp.TraceService,com.shaft.mcp.HealerService,com.shaft.mcp.GuideService,com.shaft.mcp.ShaftProjectService,com.shaft.mcp.TestAutomationService,com.shaft.mcp.CodingPartnerService,com.shaft.mcp.AutobotService,com.shaft.mcp.PlannerService,com.shaft.mcp.InfrastructureMcpService,com.shaft.mcp.DesignService)" tabindex="0">shaftTools(EngineService, BrowserService, ElementService, MobileService, CaptureService, DoctorService, TraceService, HealerService, GuideService, ShaftProjectService, TestAutomationService, CodingPartnerService, AutobotService, PlannerService, InfrastructureMcpService, DesignService)</a></li>
+<li><a href="#shaftTools(com.shaft.mcp.EngineService,com.shaft.mcp.BrowserService,com.shaft.mcp.ElementService,com.shaft.mcp.MobileService,com.shaft.mcp.CaptureService,com.shaft.mcp.DoctorService,com.shaft.mcp.TraceService,com.shaft.mcp.HealerService,com.shaft.mcp.GuideService,com.shaft.mcp.ShaftProjectService,com.shaft.mcp.TestAutomationService,com.shaft.mcp.CodingPartnerService,com.shaft.mcp.AutobotService,com.shaft.mcp.PlannerService,com.shaft.mcp.InfrastructureMcpService,com.shaft.mcp.DesignService,com.shaft.mcp.ApiMcpService,com.shaft.mcp.DatabaseMcpService,com.shaft.mcp.DesktopMcpService,com.shaft.mcp.TerminalFileMcpService)" tabindex="0">shaftTools(EngineService, BrowserService, ElementService, MobileService, CaptureService, DoctorService, TraceService, HealerService, GuideService, ShaftProjectService, TestAutomationService, CodingPartnerService, AutobotService, PlannerService, InfrastructureMcpService, DesignService, ApiMcpService, DatabaseMcpService, DesktopMcpService, TerminalFileMcpService)</a></li>
 </ol>
 </li>
 </ol>
@@ -125,7 +126,32 @@
  <a href="InfrastructureMcpService.html" title="class in com.shaft.mcp">InfrastructureMcpService</a>&nbsp;infrastructureMcpService,
  <a href="DesignService.html" title="class in com.shaft.mcp">DesignService</a>&nbsp;designService)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registers the ShaftService tool callbacks.</div>
+<div class="block">Registers the ShaftService tool callbacks (<code>shaft.mcp.toolsets</code> / <code>SHAFT_MCP_TOOLSETS</code>).
+for japicmp while Spring injects the full 19-service <code>@Bean</code> overload below.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;org.springframework.ai.tool.ToolCallback&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#shaftTools(com.shaft.mcp.EngineService,com.shaft.mcp.BrowserService,com.shaft.mcp.ElementService,com.shaft.mcp.MobileService,com.shaft.mcp.CaptureService,com.shaft.mcp.DoctorService,com.shaft.mcp.TraceService,com.shaft.mcp.HealerService,com.shaft.mcp.GuideService,com.shaft.mcp.ShaftProjectService,com.shaft.mcp.TestAutomationService,com.shaft.mcp.CodingPartnerService,com.shaft.mcp.AutobotService,com.shaft.mcp.PlannerService,com.shaft.mcp.InfrastructureMcpService,com.shaft.mcp.DesignService,com.shaft.mcp.ApiMcpService,com.shaft.mcp.DatabaseMcpService,com.shaft.mcp.DesktopMcpService,com.shaft.mcp.TerminalFileMcpService)" class="member-name-link">shaftTools</a><wbr>(<a href="EngineService.html" title="class in com.shaft.mcp">EngineService</a>&nbsp;engineService,
+ <a href="BrowserService.html" title="class in com.shaft.mcp">BrowserService</a>&nbsp;browserService,
+ <a href="ElementService.html" title="class in com.shaft.mcp">ElementService</a>&nbsp;elementService,
+ <a href="MobileService.html" title="class in com.shaft.mcp">MobileService</a>&nbsp;mobileService,
+ <a href="CaptureService.html" title="class in com.shaft.mcp">CaptureService</a>&nbsp;captureService,
+ <a href="DoctorService.html" title="class in com.shaft.mcp">DoctorService</a>&nbsp;doctorService,
+ <a href="TraceService.html" title="class in com.shaft.mcp">TraceService</a>&nbsp;traceService,
+ <a href="HealerService.html" title="class in com.shaft.mcp">HealerService</a>&nbsp;healerService,
+ <a href="GuideService.html" title="class in com.shaft.mcp">GuideService</a>&nbsp;guideService,
+ <a href="ShaftProjectService.html" title="class in com.shaft.mcp">ShaftProjectService</a>&nbsp;shaftProjectService,
+ <a href="TestAutomationService.html" title="class in com.shaft.mcp">TestAutomationService</a>&nbsp;testAutomationService,
+ <a href="CodingPartnerService.html" title="class in com.shaft.mcp">CodingPartnerService</a>&nbsp;codingPartnerService,
+ <a href="AutobotService.html" title="class in com.shaft.mcp">AutobotService</a>&nbsp;autobotService,
+ <a href="PlannerService.html" title="class in com.shaft.mcp">PlannerService</a>&nbsp;plannerService,
+ <a href="InfrastructureMcpService.html" title="class in com.shaft.mcp">InfrastructureMcpService</a>&nbsp;infrastructureMcpService,
+ <a href="DesignService.html" title="class in com.shaft.mcp">DesignService</a>&nbsp;designService,
+ <a href="ApiMcpService.html" title="class in com.shaft.mcp">ApiMcpService</a>&nbsp;apiMcpService,
+ <a href="DatabaseMcpService.html" title="class in com.shaft.mcp">DatabaseMcpService</a>&nbsp;databaseMcpService,
+ <a href="DesktopMcpService.html" title="class in com.shaft.mcp">DesktopMcpService</a>&nbsp;desktopMcpService,
+ <a href="TerminalFileMcpService.html" title="class in com.shaft.mcp">TerminalFileMcpService</a>&nbsp;terminalFileMcpService)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registers all 20 SHAFT MCP service callbacks across the 6 supported surfaces.</div>
 </div>
 </div>
 </div>
@@ -180,6 +206,52 @@
 <section class="detail" id="shaftTools(com.shaft.mcp.EngineService,com.shaft.mcp.BrowserService,com.shaft.mcp.ElementService,com.shaft.mcp.MobileService,com.shaft.mcp.CaptureService,com.shaft.mcp.DoctorService,com.shaft.mcp.TraceService,com.shaft.mcp.HealerService,com.shaft.mcp.GuideService,com.shaft.mcp.ShaftProjectService,com.shaft.mcp.TestAutomationService,com.shaft.mcp.CodingPartnerService,com.shaft.mcp.AutobotService,com.shaft.mcp.PlannerService,com.shaft.mcp.InfrastructureMcpService,com.shaft.mcp.DesignService)">
 <h3>shaftTools</h3>
 <div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.springframework.ai.tool.ToolCallback&gt;</span>&nbsp;<span class="element-name">shaftTools</span><wbr><span class="parameters">(<a href="EngineService.html" title="class in com.shaft.mcp">EngineService</a>&nbsp;engineService,
+ <a href="BrowserService.html" title="class in com.shaft.mcp">BrowserService</a>&nbsp;browserService,
+ <a href="ElementService.html" title="class in com.shaft.mcp">ElementService</a>&nbsp;elementService,
+ <a href="MobileService.html" title="class in com.shaft.mcp">MobileService</a>&nbsp;mobileService,
+ <a href="CaptureService.html" title="class in com.shaft.mcp">CaptureService</a>&nbsp;captureService,
+ <a href="DoctorService.html" title="class in com.shaft.mcp">DoctorService</a>&nbsp;doctorService,
+ <a href="TraceService.html" title="class in com.shaft.mcp">TraceService</a>&nbsp;traceService,
+ <a href="HealerService.html" title="class in com.shaft.mcp">HealerService</a>&nbsp;healerService,
+ <a href="GuideService.html" title="class in com.shaft.mcp">GuideService</a>&nbsp;guideService,
+ <a href="ShaftProjectService.html" title="class in com.shaft.mcp">ShaftProjectService</a>&nbsp;shaftProjectService,
+ <a href="TestAutomationService.html" title="class in com.shaft.mcp">TestAutomationService</a>&nbsp;testAutomationService,
+ <a href="CodingPartnerService.html" title="class in com.shaft.mcp">CodingPartnerService</a>&nbsp;codingPartnerService,
+ <a href="AutobotService.html" title="class in com.shaft.mcp">AutobotService</a>&nbsp;autobotService,
+ <a href="PlannerService.html" title="class in com.shaft.mcp">PlannerService</a>&nbsp;plannerService,
+ <a href="InfrastructureMcpService.html" title="class in com.shaft.mcp">InfrastructureMcpService</a>&nbsp;infrastructureMcpService,
+ <a href="DesignService.html" title="class in com.shaft.mcp">DesignService</a>&nbsp;designService)</span></div>
+<div class="block">Registers the ShaftService tool callbacks (<code>shaft.mcp.toolsets</code> / <code>SHAFT_MCP_TOOLSETS</code>).
+for japicmp while Spring injects the full 19-service <code>@Bean</code> overload below.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>engineService</code> - core engine lifecycle service</dd>
+<dd><code>browserService</code> - browser actions service</dd>
+<dd><code>elementService</code> - element actions service</dd>
+<dd><code>mobileService</code> - mobile actions service</dd>
+<dd><code>captureService</code> - recording/capture service</dd>
+<dd><code>doctorService</code> - diagnostics service</dd>
+<dd><code>traceService</code> - trace/report service</dd>
+<dd><code>healerService</code> - healer service</dd>
+<dd><code>guideService</code> - user-guide service</dd>
+<dd><code>shaftProjectService</code> - project scaffolding service</dd>
+<dd><code>testAutomationService</code> - codegen and test automation service</dd>
+<dd><code>codingPartnerService</code> - coding-partner service</dd>
+<dd><code>autobotService</code> - autobot service</dd>
+<dd><code>plannerService</code> - explorer/planner service</dd>
+<dd><code>infrastructureMcpService</code> - infrastructure provisioning service</dd>
+<dd><code>designService</code> - design-stage service</dd>
+<dt>Returns:</dt>
+<dd>filtered Spring AI tool callbacks across all 20 services</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="shaftTools(com.shaft.mcp.EngineService,com.shaft.mcp.BrowserService,com.shaft.mcp.ElementService,com.shaft.mcp.MobileService,com.shaft.mcp.CaptureService,com.shaft.mcp.DoctorService,com.shaft.mcp.TraceService,com.shaft.mcp.HealerService,com.shaft.mcp.GuideService,com.shaft.mcp.ShaftProjectService,com.shaft.mcp.TestAutomationService,com.shaft.mcp.CodingPartnerService,com.shaft.mcp.AutobotService,com.shaft.mcp.PlannerService,com.shaft.mcp.InfrastructureMcpService,com.shaft.mcp.DesignService,com.shaft.mcp.ApiMcpService,com.shaft.mcp.DatabaseMcpService,com.shaft.mcp.DesktopMcpService,com.shaft.mcp.TerminalFileMcpService)">
+<h3>shaftTools</h3>
+<div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.springframework.ai.tool.ToolCallback&gt;</span>&nbsp;<span class="element-name">shaftTools</span><wbr><span class="parameters">(<a href="EngineService.html" title="class in com.shaft.mcp">EngineService</a>&nbsp;engineService,
  <a href="BrowserService.html" title="class in com.shaft.mcp">BrowserService</a>&nbsp;browserService,
@@ -196,22 +268,15 @@
  <a href="AutobotService.html" title="class in com.shaft.mcp">AutobotService</a>&nbsp;autobotService,
  <a href="PlannerService.html" title="class in com.shaft.mcp">PlannerService</a>&nbsp;plannerService,
  <a href="InfrastructureMcpService.html" title="class in com.shaft.mcp">InfrastructureMcpService</a>&nbsp;infrastructureMcpService,
- <a href="DesignService.html" title="class in com.shaft.mcp">DesignService</a>&nbsp;designService)</span></div>
-<div class="block">Registers the ShaftService tool callbacks. <code>shaft.mcp.toolsets</code>
-(<code>SHAFT_MCP_TOOLSETS</code>) defaults to every service; an unknown group fails closed.
-<a href="PlaywrightService.html" title="class in com.shaft.mcp"><code>PlaywrightService</code></a> and
-<code>NaturalActionService</code>'s former <code>natural_act</code>/<code>mobile_natural_act</code> tools are
-deliberately absent: since commit 4 of the tool architecture sweep (design doc Decision 2),
-every <code>playwright_*</code> tool is absorbed into the unified <code>element_*</code>/<code>browser_*</code>/
-<code>capture_*</code>/<code>doctor_*</code>/<code>healer_*</code> tools (PlaywrightService is still a Spring
-bean, injected directly by those services as a dispatch target -- it registers zero
-<code>@Tool</code> methods of its own), and the two intent-based "smart act" tools were deleted
-outright per an explicit owner mandate (no deprecation shim, no re-export).</div>
+ <a href="DesignService.html" title="class in com.shaft.mcp">DesignService</a>&nbsp;designService,
+ <a href="ApiMcpService.html" title="class in com.shaft.mcp">ApiMcpService</a>&nbsp;apiMcpService,
+ <a href="DatabaseMcpService.html" title="class in com.shaft.mcp">DatabaseMcpService</a>&nbsp;databaseMcpService,
+ <a href="DesktopMcpService.html" title="class in com.shaft.mcp">DesktopMcpService</a>&nbsp;desktopMcpService,
+ <a href="TerminalFileMcpService.html" title="class in com.shaft.mcp">TerminalFileMcpService</a>&nbsp;terminalFileMcpService)</span></div>
+<div class="block">Registers all 20 SHAFT MCP service callbacks across the 6 supported surfaces.</div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>engineService</code> - the ShaftService instance</dd>
 <dt>Returns:</dt>
-<dd>a list of ToolCallback instances</dd>
+<dd>filtered Spring AI tool callbacks</dd>
 </dl>
 </div>
 </section>

@@ -78,7 +78,7 @@
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">ElementActionResult</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;activeEngine, boolean&nbsp;recorded, <a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a>&nbsp;codeBlock, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;warnings)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">ElementActionResult</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;activeEngine, boolean&nbsp;recorded, @Nullable <a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a>&nbsp;codeBlock, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;warnings)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Result returned by unified, engine-dispatching <code>element_*</code> tools. <code>activeEngine</code>
 always echoes which <a href="ActiveEngine.html" title="enum class in com.shaft.mcp"><code>ActiveEngine</code></a> handled the call (design doc amendment A2).</div>
@@ -96,7 +96,7 @@ always echoes which <a href="ActiveEngine.html" title="enum class in com.shaft.m
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,boolean,com.shaft.mcp.McpCodeBlock,java.util.List)" class="member-name-link">ElementActionResult</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;activeEngine,
  boolean&nbsp;recorded,
- <a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a>&nbsp;codeBlock,
+ @Nullable <a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a>&nbsp;codeBlock,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;warnings)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an immutable element action result.</div>
@@ -120,7 +120,7 @@ always echoes which <a href="ActiveEngine.html" title="enum class in com.shaft.m
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <code>activeEngine</code> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a></code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>@Nullable <a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codeBlock()" class="member-name-link">codeBlock</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <code>codeBlock</code> record component.</div>
@@ -173,7 +173,7 @@ always echoes which <a href="ActiveEngine.html" title="enum class in com.shaft.m
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ElementActionResult</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;activeEngine,
  boolean&nbsp;recorded,
- <a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a>&nbsp;codeBlock,
+ @Nullable <a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a>&nbsp;codeBlock,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;warnings)</span></div>
 <div class="block">Creates an immutable element action result.</div>
 </div>
@@ -264,7 +264,7 @@ always echoes which <a href="ActiveEngine.html" title="enum class in com.shaft.m
 <section class="detail" id="codeBlock()">
 <h3>codeBlock</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a></span>&nbsp;<span class="element-name">codeBlock</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@Nullable <a href="McpCodeBlock.html" title="class in com.shaft.mcp">McpCodeBlock</a></span>&nbsp;<span class="element-name">codeBlock</span>()</div>
 <div class="block">Returns the value of the <code>codeBlock</code> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>

@@ -54,9 +54,13 @@
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#initializeDriver(com.shaft.mcp.BrowserType,com.shaft.mcp.ActiveEngine,com.shaft.mcp.McpMobileInitOptions,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String)" tabindex="0">initializeDriver(BrowserType, ActiveEngine, McpMobileInitOptions, Boolean, String, String, String, String, Boolean, Boolean, String)</a></li>
 <li><a href="#initializeDriver(com.shaft.mcp.BrowserType,com.shaft.mcp.ActiveEngine,com.shaft.mcp.McpMobileInitOptions)" tabindex="0">initializeDriver(BrowserType, ActiveEngine, McpMobileInitOptions)</a></li>
 <li><a href="#initializeDriver(com.shaft.mcp.BrowserType)" tabindex="0">initializeDriver(BrowserType)</a></li>
 <li><a href="#quitDriver()" tabindex="0">quitDriver()</a></li>
+<li><a href="#switchDisplayMode(com.shaft.mcp.ExecutionMode,java.lang.String)" tabindex="0">switchDisplayMode(ExecutionMode, String)</a></li>
+<li><a href="#manageSessions(java.lang.String,java.lang.String,java.lang.Integer)" tabindex="0">manageSessions(String, String, Integer)</a></li>
+<li><a href="#searchTools(java.lang.String,java.lang.String,java.lang.Integer)" tabindex="0">searchTools(String, String, Integer)</a></li>
 <li><a href="#generateTestReport()" tabindex="0">generateTestReport()</a></li>
 <li><a href="#getPageSource()" tabindex="0">getPageSource()</a></li>
 </ol>
@@ -119,24 +123,59 @@ Java callers and tests that construct this class without Spring.</div>
 <div class="block">Get the source code of the current page.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#initializeDriver(com.shaft.mcp.BrowserType)" class="member-name-link">initializeDriver</a><wbr>(<a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#initializeDriver(com.shaft.mcp.BrowserType)" class="member-name-link">initializeDriver</a><wbr>(@Nullable <a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Java-caller convenience overload defaulting <code>engine</code> to <a href="ActiveEngine.html#WEB"><code>ActiveEngine.WEB</code></a>; not
 an MCP tool.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#initializeDriver(com.shaft.mcp.BrowserType,com.shaft.mcp.ActiveEngine,com.shaft.mcp.McpMobileInitOptions)" class="member-name-link">initializeDriver</a><wbr>(<a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser,
- <a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a>&nbsp;engine,
- <a href="McpMobileInitOptions.html" title="class in com.shaft.mcp">McpMobileInitOptions</a>&nbsp;mobileOptions)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#initializeDriver(com.shaft.mcp.BrowserType,com.shaft.mcp.ActiveEngine,com.shaft.mcp.McpMobileInitOptions)" class="member-name-link">initializeDriver</a><wbr>(@Nullable <a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser,
+ @Nullable <a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a>&nbsp;engine,
+ @Nullable <a href="McpMobileInitOptions.html" title="class in com.shaft.mcp">McpMobileInitOptions</a>&nbsp;mobileOptions)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java-caller convenience overload matching the 3-argument signature.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#initializeDriver(com.shaft.mcp.BrowserType,com.shaft.mcp.ActiveEngine,com.shaft.mcp.McpMobileInitOptions,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String)" class="member-name-link">initializeDriver</a><wbr>(@Nullable <a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser,
+ @Nullable <a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a>&nbsp;engine,
+ @Nullable <a href="McpMobileInitOptions.html" title="class in com.shaft.mcp">McpMobileInitOptions</a>&nbsp;mobileOptions,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;viewport,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;colorScheme,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;locale,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;timezoneId,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;bidi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;recordVideo,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Initializes the WebDriver for the specified browser type, or another engine session when
 <code>engine</code> selects one.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#manageSessions(java.lang.String,java.lang.String,java.lang.Integer)" class="member-name-link">manageSessions</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;idleTtlSeconds)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Lists, creates, selects, closes, or prunes concurrent named MCP automation sessions.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#quitDriver()" class="member-name-link">quitDriver</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Quits whichever engine session is currently active (web, mobile, or Playwright), closing all
 associated browser windows.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#searchTools(java.lang.String,java.lang.String,java.lang.Integer)" class="member-name-link">searchTools</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;surface,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;limit)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Searches registered SHAFT MCP tools by keyword or surface.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#switchDisplayMode(com.shaft.mcp.ExecutionMode,java.lang.String)" class="member-name-link">switchDisplayMode</a><wbr>(<a href="ExecutionMode.html" title="enum class in com.shaft.mcp">ExecutionMode</a>&nbsp;executionMode,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Switches the active web or Playwright session between HEADED and HEADLESS while preserving URL and storage state.</div>
 </div>
 </div>
 </div>
@@ -174,17 +213,33 @@ Java callers and tests that construct this class without Spring.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="initializeDriver(com.shaft.mcp.BrowserType,com.shaft.mcp.ActiveEngine,com.shaft.mcp.McpMobileInitOptions)">
+<section class="detail" id="initializeDriver(com.shaft.mcp.BrowserType,com.shaft.mcp.ActiveEngine,com.shaft.mcp.McpMobileInitOptions,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String)">
 <h3>initializeDriver</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="driver_initialize",
-      description="launches a web, Playwright, or mobile session; engine is web, playwright, mobile_native, or mobile_web, and mobileOptions carries device setup")
+      description="launches a web, Playwright, mobile, or desktop session with explicit headless/headed and multi-session support")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">initializeDriver</span><wbr><span class="parameters">(@ToolParam(required=false,description="browser to launch on the WEB engine; blank/omitted defers to the configured targetBrowserName property (default chrome); PLAYWRIGHT/MOBILE engines resolve their own default independently")
- <a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser,
+ @Nullable <a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser,
  @ToolParam(required=false)
- <a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a>&nbsp;engine,
+ @Nullable <a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a>&nbsp;engine,
  @ToolParam(required=false)
- <a href="McpMobileInitOptions.html" title="class in com.shaft.mcp">McpMobileInitOptions</a>&nbsp;mobileOptions)</span></div>
+ @Nullable <a href="McpMobileInitOptions.html" title="class in com.shaft.mcp">McpMobileInitOptions</a>&nbsp;mobileOptions,
+ @ToolParam(required=false,description="explicit headless mode; defaults to configured headlessExecution property")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
+ @ToolParam(required=false,description="optional viewport dimensions such as 1440x900")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;viewport,
+ @ToolParam(required=false,description="optional CSS color scheme preference (light or dark)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;colorScheme,
+ @ToolParam(required=false,description="optional locale tag such as en-US")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;locale,
+ @ToolParam(required=false,description="optional timezone ID such as UTC")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;timezoneId,
+ @ToolParam(required=false,description="enable W3C BiDi when supported (default true)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;bidi,
+ @ToolParam(required=false,description="record video frames for this session (default false)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;recordVideo,
+ @ToolParam(required=false,description="named session ID (defaults to 'default')")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionId)</span></div>
 <div class="block">Initializes the WebDriver for the specified browser type, or another engine session when
 <code>engine</code> selects one.</div>
 <dl class="notes">
@@ -204,10 +259,21 @@ Java callers and tests that construct this class without Spring.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="initializeDriver(com.shaft.mcp.BrowserType,com.shaft.mcp.ActiveEngine,com.shaft.mcp.McpMobileInitOptions)">
+<h3>initializeDriver</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">initializeDriver</span><wbr><span class="parameters">(@Nullable <a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser,
+ @Nullable <a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a>&nbsp;engine,
+ @Nullable <a href="McpMobileInitOptions.html" title="class in com.shaft.mcp">McpMobileInitOptions</a>&nbsp;mobileOptions)</span></div>
+<div class="block">Java-caller convenience overload matching the 3-argument signature.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="initializeDriver(com.shaft.mcp.BrowserType)">
 <h3>initializeDriver</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">initializeDriver</span><wbr><span class="parameters">(<a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">initializeDriver</span><wbr><span class="parameters">(@Nullable <a href="BrowserType.html" title="enum class in com.shaft.mcp">BrowserType</a>&nbsp;targetBrowser)</span></div>
 <div class="block">Java-caller convenience overload defaulting <code>engine</code> to <a href="ActiveEngine.html#WEB"><code>ActiveEngine.WEB</code></a>; not
 an MCP tool.</div>
 <dl class="notes">
@@ -222,10 +288,54 @@ an MCP tool.</div>
 <h3>quitDriver</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="driver_quit",
-      description="closes whichever engine session (web, mobile, or Playwright) is currently active")
+      description="closes whichever engine session (web, mobile, playwright, or desktop) is currently active")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">quitDriver</span>()</div>
 <div class="block">Quits whichever engine session is currently active (web, mobile, or Playwright), closing all
 associated browser windows.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="switchDisplayMode(com.shaft.mcp.ExecutionMode,java.lang.String)">
+<h3>switchDisplayMode</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="driver_switch_display_mode",
+      description="switches the active web or Playwright session between HEADED and HEADLESS while preserving URL and storage state")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">switchDisplayMode</span><wbr><span class="parameters">(<a href="ExecutionMode.html" title="enum class in com.shaft.mcp">ExecutionMode</a>&nbsp;executionMode,
+ @ToolParam(required=false,description="optional named session ID")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionId)</span></div>
+<div class="block">Switches the active web or Playwright session between HEADED and HEADLESS while preserving URL and storage state.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="manageSessions(java.lang.String,java.lang.String,java.lang.Integer)">
+<h3>manageSessions</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="driver_session_manage",
+      description="lists, creates, inspects, closes, or prunes concurrent named MCP automation sessions")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">manageSessions</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+ @ToolParam(required=false,description="target session ID")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionId,
+ @ToolParam(required=false,description="idle TTL in seconds for newly created/updated session")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;idleTtlSeconds)</span></div>
+<div class="block">Lists, creates, selects, closes, or prunes concurrent named MCP automation sessions.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="searchTools(java.lang.String,java.lang.String,java.lang.Integer)">
+<h3>searchTools</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="tools_search",
+      description="searches SHAFT MCP tools by keyword or surface (web, mobile, api, db, desktop, cli, triage, authoring)")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">searchTools</span><wbr><span class="parameters">(@ToolParam(required=false,description="search substring matched against tool name and description")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+ @ToolParam(required=false,description="optional surface filter: web, mobile, api, db, desktop, cli, capture, doctor, healer, authoring")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;surface,
+ @ToolParam(required=false,description="maximum results to return (default 20)")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;limit)</span></div>
+<div class="block">Searches registered SHAFT MCP tools by keyword or surface.</div>
 </div>
 </section>
 </li>

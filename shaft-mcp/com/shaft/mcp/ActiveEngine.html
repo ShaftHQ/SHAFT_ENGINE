@@ -55,6 +55,7 @@
 <li><a href="#MOBILE_NATIVE" tabindex="0">MOBILE_NATIVE</a></li>
 <li><a href="#MOBILE_WEB" tabindex="0">MOBILE_WEB</a></li>
 <li><a href="#PLAYWRIGHT" tabindex="0">PLAYWRIGHT</a></li>
+<li><a href="#DESKTOP" tabindex="0">DESKTOP</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -108,26 +109,30 @@ implementation to route to. Every unified tool response echoes this value.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Enum Constant</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code><a href="#MOBILE_NATIVE" class="member-name-link">MOBILE_NATIVE</a></code></div>
+<div class="col-first even-row-color"><code><a href="#DESKTOP" class="member-name-link">DESKTOP</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">A desktop native/Xvfb/SikuliX/OCR session, initialized by <code>driver_initialize</code> or <code>desktop_session_start</code>.</div>
+</div>
+<div class="col-first odd-row-color"><code><a href="#MOBILE_NATIVE" class="member-name-link">MOBILE_NATIVE</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">An Appium native (Android/iOS) session, initialized by <code>driver_initialize</code> with
 <code>engine=mobile_native</code> and an optional nested <code>mobileOptions</code> request.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#MOBILE_WEB" class="member-name-link">MOBILE_WEB</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#MOBILE_WEB" class="member-name-link">MOBILE_WEB</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">A Chrome/Edge mobile web emulation session, initialized by <code>driver_initialize</code> with
 <code>engine=mobile_web</code> and an optional nested <code>mobileOptions</code> request.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#NONE" class="member-name-link">NONE</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#NONE" class="member-name-link">NONE</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">No session initialized yet.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#PLAYWRIGHT" class="member-name-link">PLAYWRIGHT</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#PLAYWRIGHT" class="member-name-link">PLAYWRIGHT</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">A SHAFT Playwright session, initialized by <code>driver_initialize</code> with <code>engine=playwright</code>.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#WEB" class="member-name-link">WEB</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#WEB" class="member-name-link">WEB</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">A plain Selenium/CDP web browser session, initialized by <code>driver_initialize</code> (default engine).</div>
 </div>
 </div>
@@ -219,6 +224,15 @@ the order they are declared.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a></span>&nbsp;<span class="element-name">PLAYWRIGHT</span></div>
 <div class="block">A SHAFT Playwright session, initialized by <code>driver_initialize</code> with <code>engine=playwright</code>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="DESKTOP">
+<h3>DESKTOP</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a></span>&nbsp;<span class="element-name">DESKTOP</span></div>
+<div class="block">A desktop native/Xvfb/SikuliX/OCR session, initialized by <code>driver_initialize</code> or <code>desktop_session_start</code>.</div>
 </div>
 </section>
 </li>
