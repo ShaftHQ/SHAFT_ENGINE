@@ -28,6 +28,7 @@ import java.io.File;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.*;
 import java.util.List;
@@ -327,8 +328,13 @@ public class BrowserActionsHelper {
     public void navigateToNewUrl(WebDriver driver, String initialURL, String targetUrl, String targetUrlAfterRedirection) {
         var internalURL = targetUrl;
         try {
-            if (targetUrl.startsWith(SHAFT.Properties.paths.testData())) {
-                internalURL = new File(targetUrl).toURI().toString();
+            String testDataRoot = SHAFT.Properties.paths.testData();
+            if (testDataRoot != null && !testDataRoot.isBlank() && targetUrl.startsWith(testDataRoot)) {
+                Path basePath = Path.of(testDataRoot).toAbsolutePath().normalize();
+                Path resolved = Path.of(targetUrl).toAbsolutePath().normalize();
+                if (resolved.startsWith(basePath)) {
+                    internalURL = "file:" + resolved.toUri().getRawPath();
+                }
             }
         } catch (Exception exception) {
             ReportManagerHelper.logDiscrete(exception, Level.DEBUG);

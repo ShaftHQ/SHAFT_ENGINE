@@ -241,7 +241,7 @@ public class ExecutionSummaryReport {
         LatencyAndCauses telemetry = new LatencyAndCauses(p50Ms, p95Ms, rendered.causes, rendered.healedCasesCount);
 
         String reportFileName = "ExecutionSummaryReport_" + FILENAME_FORMATTER.format(Instant.ofEpochMilli(System.currentTimeMillis())) + ".html";
-        String htmlContent = createReportMessage(counts, rendered.detailsBuilder, telemetry, healsSnapshot, snapshot);
+        String htmlContent = createReportMessage(counts, rendered.detailsBuilder.toString(), telemetry, healsSnapshot, snapshot);
 
         fileActionsSession.writeToFile(folderPath, reportFileName, htmlContent);
         fileActionsSession.writeToFile(folderPath, "latest.html", htmlContent);
@@ -314,7 +314,7 @@ public class ExecutionSummaryReport {
     private record LatencyAndCauses(long p50Ms, long p95Ms, Set<String> causes, long healedCasesCount) {}
 
     private static String createReportMessage(RunCounts counts,
-                                              StringBuilder detailsBuilder,
+                                              String detailsHtml,
                                               LatencyAndCauses telemetry,
                                               List<HealedLocatorRecord> healsSnapshot,
                                               List<CaseSummaryRecord> cases) {
@@ -324,10 +324,10 @@ public class ExecutionSummaryReport {
         long startTime = counts.startTime();
         long endTime = counts.endTime();
         float total = passed + failed + skipped;
-        StringBuilder causeOptions = new StringBuilder();
+        List<String> causeOptions = new ArrayList<>();
         for (String cause : telemetry.causes()) {
             String escaped = ReportHtmlTheme.escapeHtml(cause);
-            causeOptions.append("<option value=\"").append(escaped).append("\">").append(escaped).append("</option>");
+            causeOptions.add("<option value=\"" + escaped + "\">" + escaped + "</option>");
         }
 
         String batchRerun = buildBatchRerunHtml(cases);
@@ -358,11 +358,11 @@ public class ExecutionSummaryReport {
                 .replace("${HEALED_ACTION_LABEL}", healedActionLabel)
                 .replace("${ALLURE_LINK_HTML}", allureLinkHtml)
                 .replace("${BATCH_RERUN_HTML}", batchRerun)
-                .replace("${CAUSE_OPTIONS}", causeOptions.toString())
+                .replace("${CAUSE_OPTIONS}", String.join("", causeOptions))
                 .replace("${PASSED_DROPDOWN_OPTION}", StatusIcon.PASSED.getValue() + Status.PASSED.name())
                 .replace("${FAILED_DROPDOWN_OPTION}", StatusIcon.FAILED.getValue() + Status.FAILED.name())
                 .replace("${SKIPPED_DROPDOWN_OPTION}", StatusIcon.SKIPPED.getValue() + Status.SKIPPED.name())
-                .replace("${CASES_DETAILS}", detailsBuilder)
+                .replace("${CASES_DETAILS}", detailsHtml)
                 .replace("${HEALED_LOCATORS_SECTION}", buildHealedLocatorsSectionHtml(healsSnapshot));
 
         if (total > 0) {
@@ -531,67 +531,66 @@ public class ExecutionSummaryReport {
         if (!hasDetails) {
             return "";
         }
-        StringBuilder html = new StringBuilder();
-        html.append("<details class=\"forensics-drawer\"><summary>Forensics &amp; Rerun</summary><div class=\"forensics-body\">");
+        List<String> parts = new ArrayList<>();
+        parts.add("<details class=\"forensics-drawer\"><summary>Forensics &amp; Rerun</summary><div class=\"forensics-body\">");
         if (!rec.expectedVsActualDiff().isBlank()) {
-            html.append("<div><strong>Expected vs Actual:</strong> <code>")
-                    .append(ReportHtmlTheme.escapeHtml(rec.expectedVsActualDiff()))
-                    .append("</code></div>");
+            parts.add("<div><strong>Expected vs Actual:</strong> <code>"
+                    + ReportHtmlTheme.escapeHtml(rec.expectedVsActualDiff()) + "</code></div>");
         }
         if (!rec.errorMessage().isBlank()) {
-            html.append("<pre style=\"margin:0;max-height:180px;\">")
-                    .append(ReportHtmlTheme.escapeHtml(truncate(rec.errorMessage(), 1500)))
-                    .append("</pre>");
+            parts.add("<pre style=\"margin:0;max-height:180px;\">"
+                    + ReportHtmlTheme.escapeHtml(truncate(rec.errorMessage(), 1500)) + "</pre>");
         }
         if (!rec.lastActionSteps().isEmpty()) {
-            html.append("<div><strong>Last Steps:</strong><ol class=\"step-list\">");
+            List<String> stepsHtml = new ArrayList<>();
             int limit = Math.min(5, rec.lastActionSteps().size());
             for (int i = 0; i < limit; i++) {
-                html.append("<li>").append(ReportHtmlTheme.escapeHtml(rec.lastActionSteps().get(i))).append("</li>");
+                stepsHtml.add("<li>" + ReportHtmlTheme.escapeHtml(rec.lastActionSteps().get(i)) + "</li>");
             }
-            html.append("</ol></div>");
+            parts.add("<div><strong>Last Steps:</strong><ol class=\"step-list\">"
+                    + String.join("", stepsHtml) + "</ol></div>");
         }
         if (!rec.rerunCommand().isBlank()) {
             String escapedCmd = ReportHtmlTheme.escapeHtml(rec.rerunCommand());
-            html.append("<div class=\"code-inline\"><span>").append(escapedCmd).append("</span>")
-                    .append("<button type=\"button\" class=\"copy-btn\" data-copy=\"").append(escapedCmd)
-                    .append("\" onclick=\"shaftCopy(this.getAttribute('data-copy'), this)\">Copy Rerun</button></div>");
+            parts.add("<div class=\"code-inline\"><span>" + escapedCmd + "</span>"
+                    + "<button type=\"button\" class=\"copy-btn\" data-copy=\"" + escapedCmd
+                    + "\" onclick=\"shaftCopy(this.getAttribute('data-copy'), this)\">Copy Rerun</button></div>");
         }
         if (isSafeHref(rec.traceViewerRelPath())) {
             String safePath = ReportHtmlTheme.escapeHtml(rec.traceViewerRelPath());
-            html.append("<div><a href=\"").append(safePath).append("\" target=\"_blank\" rel=\"noopener\">Open Failure Trace Viewer ↗</a></div>");
+            parts.add("<div><a href=\"" + safePath + "\" target=\"_blank\" rel=\"noopener\">Open Failure Trace Viewer ↗</a></div>");
         }
-        html.append("</div></details>");
-        return html.toString();
+        parts.add("</div></details>");
+        return String.join("", parts);
     }
 
     private static String buildHealedLocatorsSectionHtml(List<HealedLocatorRecord> heals) {
-        StringBuilder html = new StringBuilder();
-        html.append("<section class=\"panel\" id=\"healed-panel\" aria-labelledby=\"healed-heading\">")
-                .append("<h2 id=\"healed-heading\">Healed Locators (Action Recommended)</h2>");
+        List<String> parts = new ArrayList<>();
+        parts.add("<section class=\"panel\" id=\"healed-panel\" aria-labelledby=\"healed-heading\">"
+                + "<h2 id=\"healed-heading\">Healed Locators (Action Recommended)</h2>");
         if (heals.isEmpty()) {
-            html.append("<p class=\"muted\" style=\"margin-top:8px;\">No self-healing overrides triggered in this run.</p></section>");
-            return html.toString();
+            parts.add("<p class=\"muted\" style=\"margin-top:8px;\">No self-healing overrides triggered in this run.</p></section>");
+            return String.join("", parts);
         }
-        html.append("<div class=\"healed-grid\" style=\"margin-top:12px;\">");
+        parts.add("<div class=\"healed-grid\" style=\"margin-top:12px;\">");
         for (HealedLocatorRecord heal : heals) {
             String loc = heal.sourceLocation().isBlank() ? "locator site" : heal.sourceLocation();
             String conf = heal.confidence() >= 0
                     ? String.format(Locale.ROOT, "%.0f%% confidence", heal.confidence() * 100.0)
                     : "confidence recorded";
             String safePatch = ReportHtmlTheme.escapeHtml(heal.javaPatchDiff());
-            html.append("<div class=\"healed-card\">")
-                    .append("<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;\">")
-                    .append("<span class=\"status-chip healed\">HEALED · ").append(ReportHtmlTheme.escapeHtml(conf)).append("</span>")
-                    .append("<span class=\"kpi-sub\">").append(ReportHtmlTheme.escapeHtml(loc)).append("</span>")
-                    .append("<button type=\"button\" class=\"copy-btn\" data-copy=\"").append(safePatch)
-                    .append("\" onclick=\"shaftCopy(this.getAttribute('data-copy'), this)\">Copy Patch</button>")
-                    .append("</div>")
-                    .append("<pre style=\"margin:8px 0 0;\">").append(safePatch).append("</pre>")
-                    .append("</div>");
+            parts.add("<div class=\"healed-card\">"
+                    + "<div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;\">"
+                    + "<span class=\"status-chip healed\">HEALED · " + ReportHtmlTheme.escapeHtml(conf) + "</span>"
+                    + "<span class=\"kpi-sub\">" + ReportHtmlTheme.escapeHtml(loc) + "</span>"
+                    + "<button type=\"button\" class=\"copy-btn\" data-copy=\"" + safePatch
+                    + "\" onclick=\"shaftCopy(this.getAttribute('data-copy'), this)\">Copy Patch</button>"
+                    + "</div>"
+                    + "<pre style=\"margin:8px 0 0;\">" + safePatch + "</pre>"
+                    + "</div>");
         }
-        html.append("</div></section>");
-        return html.toString();
+        parts.add("</div></section>");
+        return String.join("", parts);
     }
 
     private static String buildBatchRerunHtml(List<CaseSummaryRecord> cases) {
@@ -614,16 +613,13 @@ public class ExecutionSummaryReport {
     }
 
     private static String formatCauseBadge(String cause, int healedCount) {
-        StringBuilder out = new StringBuilder();
-        if (cause != null && !cause.isBlank() && !"NONE".equals(cause)) {
-            out.append("<span class=\"status-chip neutral\">").append(ReportHtmlTheme.escapeHtml(cause)).append("</span>");
-        } else {
-            out.append("<span class=\"kpi-sub\">—</span>");
-        }
+        String badge = (cause != null && !cause.isBlank() && !"NONE".equals(cause))
+                ? "<span class=\"status-chip neutral\">" + ReportHtmlTheme.escapeHtml(cause) + "</span>"
+                : "<span class=\"kpi-sub\">—</span>";
         if (healedCount > 0) {
-            out.append(" <span class=\"status-chip healed\">HEALED (").append(healedCount).append(")</span>");
+            return badge + " <span class=\"status-chip healed\">HEALED (" + healedCount + ")</span>";
         }
-        return out.toString();
+        return badge;
     }
 
     private static void appendToGithubStepSummaryIfConfigured(String markdown) {

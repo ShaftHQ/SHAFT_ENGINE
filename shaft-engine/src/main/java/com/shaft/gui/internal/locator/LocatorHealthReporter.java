@@ -190,7 +190,7 @@ public final class LocatorHealthReporter {
                       <section class="panel">
                         <h2>Summary</h2>
                         <div class="metric-grid">
-                          <div class="metric-card"><div class="metric-label">Warnings</div><div class="metric-value"><span class="status-chip %s">%d</span></div></div>
+                          <div class="metric-card"><div class="metric-label">Warnings</div><div class="metric-value"><span class="status-chip {{STATUS}}">{{COUNT}}</span></div></div>
                         </div>
                       </section>
                       <section class="panel">
@@ -198,7 +198,7 @@ public final class LocatorHealthReporter {
                         <div class="table-wrap">
                           <table>
                             <thead><tr><th>Locator</th><th>Score</th><th>Recommendation</th><th>Lookups</th><th>Avg ms</th><th>P95 ms</th><th>Polls</th><th>Timeouts</th><th>Stale</th><th>Multiple</th><th>Slow</th><th>Healing</th></tr></thead>
-                            <tbody>%s</tbody>
+                            <tbody>{{ROWS}}</tbody>
                           </table>
                         </div>
                       </section>
@@ -206,7 +206,10 @@ public final class LocatorHealthReporter {
                   </div>
                 </body>
                 </html>
-                """.formatted(warningCount() == 0 ? "passed" : "warn", warningCount(), rows);
+                """
+                .replace("{{STATUS}}", warningCount() == 0 ? "passed" : "warn")
+                .replace("{{COUNT}}", String.valueOf(warningCount()))
+                .replace("{{ROWS}}", rows);
     }
 
     private static LocatorStats statsFor(By locator) {

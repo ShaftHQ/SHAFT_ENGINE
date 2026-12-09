@@ -5,4 +5,32 @@
         <Method name="jdkMajor"/>
         <Bug pattern="COMMAND_INJECTION"/>
     </Match>
+    <!-- Fluent builders intentionally return or wrap caller-owned session/facade references (#8271). -->
+    <Match>
+        <Class name="com.shaft.api.GraphQlRequestBuilder"/>
+        <Method name="assertNoGraphQlErrors"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.gui.browser.NetworkActions"/>
+        <Method name="and"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.gui.playwright.browser.NetworkActions"/>
+        <Method name="and"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.gui.playwright.browser.BrowserActions"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.gui.playwright.validation.PlaywrightBrowserValidationsBuilder"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.validation.internal.WebDriverBrowserValidationsBuilder"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
 </FindBugsFilter>

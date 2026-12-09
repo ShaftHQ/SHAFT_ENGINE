@@ -1287,6 +1287,81 @@ public class DriverFactoryHelperCoverageUnitTest {
         }
     }
 
+    @Test
+    public void createNewLocalDriverInstanceRecoversFromSafariConnectionTimeout() throws Exception {
+        DriverFactoryHelper helper = new DriverFactoryHelper();
+        OptionsManager mockedOptionsManager = org.mockito.Mockito.mock(OptionsManager.class);
+        org.mockito.Mockito.when(mockedOptionsManager.getSfOptions())
+                .thenThrow(new SessionNotCreatedException(
+                        "Could not create a session: The session timed out while connecting to a Safari instance."))
+                .thenReturn(new SafariOptions());
+
+        Field optionsManagerField = DriverFactoryHelper.class.getDeclaredField("optionsManager");
+        optionsManagerField.setAccessible(true);
+        optionsManagerField.set(helper, mockedOptionsManager);
+
+        Method createNewLocalDriverInstance = DriverFactoryHelper.class.getDeclaredMethod(
+                "createNewLocalDriverInstance", com.shaft.driver.DriverFactory.DriverType.class, int.class);
+        createNewLocalDriverInstance.setAccessible(true);
+
+        try (MockedConstruction<TerminalActions> ignoredTerminal = org.mockito.Mockito.mockConstruction(TerminalActions.class);
+             MockedConstruction<SafariDriver> ignoredSafari = org.mockito.Mockito.mockConstruction(SafariDriver.class)) {
+            createNewLocalDriverInstance.invoke(helper, com.shaft.driver.DriverFactory.DriverType.SAFARI, 0);
+
+            SHAFT.Validations.assertThat().object(helper.getDriver()).isNotNull().perform();
+            org.mockito.Mockito.verify(mockedOptionsManager, org.mockito.Mockito.times(2)).getSfOptions();
+            SHAFT.Validations.assertThat().object(ignoredSafari.constructed().size()).isEqualTo(1).perform();
+            org.mockito.Mockito.verify(ignoredTerminal.constructed().get(0))
+                    .performTerminalCommands(org.mockito.ArgumentMatchers.argThat(cmds ->
+                            cmds.contains("pkill -x safaridriver") && cmds.contains("pkill -x Safari")));
+        }
+    }
+
+    @Test
+    public void localDriverRecoveryHelpersHandleProfileTimeoutQuitAndInterruption() throws Exception {
+        Method recoveryMethod = DriverFactoryHelper.class.getDeclaredMethod(
+                "applyLocalDriverFailureRecovery", com.shaft.driver.DriverFactory.DriverType.class, Exception.class, boolean.class);
+        recoveryMethod.setAccessible(true);
+        Method quitClearMethod = DriverFactoryHelper.class.getDeclaredMethod("quitAndClearLocalDriver");
+        quitClearMethod.setAccessible(true);
+        Method sleepMethod = DriverFactoryHelper.class.getDeclaredMethod("sleepQuietly", long.class);
+        sleepMethod.setAccessible(true);
+
+        DriverFactoryHelper helper = new DriverFactoryHelper();
+        OptionsManager mockedOptions = org.mockito.Mockito.mock(OptionsManager.class);
+        org.mockito.Mockito.when(mockedOptions.getChOptions()).thenReturn(new org.openqa.selenium.chrome.ChromeOptions());
+        Field optionsManagerField = DriverFactoryHelper.class.getDeclaredField("optionsManager");
+        optionsManagerField.setAccessible(true);
+        optionsManagerField.set(helper, mockedOptions);
+
+        org.testng.Assert.assertFalse((boolean) recoveryMethod.invoke(
+                helper, com.shaft.driver.DriverFactory.DriverType.CHROME,
+                new RuntimeException("cannot create default profile directory"), true));
+        org.testng.Assert.assertTrue((boolean) recoveryMethod.invoke(
+                helper, com.shaft.driver.DriverFactory.DriverType.CHROME,
+                new RuntimeException(new java.util.concurrent.TimeoutException("bidi wait")), true));
+        org.testng.Assert.assertTrue((boolean) recoveryMethod.invoke(
+                helper, com.shaft.driver.DriverFactory.DriverType.CHROME,
+                new RuntimeException("DevToolsActivePort file doesn't exist"), true));
+        org.testng.Assert.assertTrue((boolean) recoveryMethod.invoke(
+                helper, com.shaft.driver.DriverFactory.DriverType.CHROME,
+                new RuntimeException("Failed to initialize BiDi Mapper"), true));
+
+        WebDriver failingDriver = org.mockito.Mockito.mock(WebDriver.class);
+        org.mockito.Mockito.doThrow(new RuntimeException("quit failed")).when(failingDriver).quit();
+        helper.setDriver(failingDriver);
+        quitClearMethod.invoke(helper);
+        SHAFT.Validations.assertThat().object(helper.getDriver()).isNull().perform();
+
+        Thread.currentThread().interrupt();
+        try {
+            sleepMethod.invoke(null, 50L);
+            org.testng.Assert.assertTrue(Thread.interrupted());
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
     private static class TestableDriverFactoryHelper extends DriverFactoryHelper {
         private com.shaft.driver.DriverFactory.DriverType capturedDriverType;
         private MutableCapabilities capturedCustomDriverOptions;

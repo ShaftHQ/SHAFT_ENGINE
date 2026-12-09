@@ -178,101 +178,107 @@ class JunitExtensionLifecycleTest {
         when(context.getDisplayName()).thenReturn(displayName);
         return context;
     }
-}
 
-class LauncherRetryFixture {
-    static final AtomicInteger attempts = new AtomicInteger();
-    static final AtomicInteger beforeEachCalls = new AtomicInteger();
-    static final AtomicInteger afterEachCalls = new AtomicInteger();
+    // Non-@Nested static fixtures are invoked explicitly via DiscoverySelectors.selectClass
+    // so full-suite Surefire scans do not execute intentional failure fixtures standalone (#8206).
+    static class LauncherRetryFixture {
+        static final AtomicInteger attempts = new AtomicInteger();
+        static final AtomicInteger beforeEachCalls = new AtomicInteger();
+        static final AtomicInteger afterEachCalls = new AtomicInteger();
 
-    static void reset() {
-        attempts.set(0);
-        beforeEachCalls.set(0);
-        afterEachCalls.set(0);
-    }
-
-    @BeforeEach
-    void setup() {
-        beforeEachCalls.incrementAndGet();
-    }
-
-    @AfterEach
-    void teardown() {
-        afterEachCalls.incrementAndGet();
-    }
-
-    @Test
-    void failsOnceThenPasses() {
-        int currentAttempt = attempts.incrementAndGet();
-        if (currentAttempt == 1) {
-            throw new AssertionError("first attempt");
+        static void reset() {
+            attempts.set(0);
+            beforeEachCalls.set(0);
+            afterEachCalls.set(0);
         }
-        assertEquals(2, currentAttempt);
-        assertEquals(2, beforeEachCalls.get(), "retry should run with a fresh setup call");
-        assertEquals(1, afterEachCalls.get(), "failed attempt teardown should run before retry");
-    }
-}
 
-class ExhaustedLauncherRetryFixture {
-    static final AtomicInteger attempts = new AtomicInteger();
-    static final AtomicInteger beforeEachCalls = new AtomicInteger();
-    static final AtomicInteger afterEachCalls = new AtomicInteger();
+        @BeforeEach
+        void setup() {
+            beforeEachCalls.incrementAndGet();
+        }
 
-    static void reset() {
-        attempts.set(0);
-        beforeEachCalls.set(0);
-        afterEachCalls.set(0);
-    }
+        @AfterEach
+        void teardown() {
+            afterEachCalls.incrementAndGet();
+        }
 
-    @BeforeEach
-    void setup() {
-        beforeEachCalls.incrementAndGet();
-    }
-
-    @AfterEach
-    void teardown() {
-        afterEachCalls.incrementAndGet();
-    }
-
-    @Test
-    void alwaysFails() {
-        int currentAttempt = attempts.incrementAndGet();
-        if (currentAttempt == 2) {
+        // assert-justified: nested launcher fixture invoked via DiscoverySelectors.selectClass; outer test asserts retry summary.
+        @Test
+        void failsOnceThenPasses() {
+            int currentAttempt = attempts.incrementAndGet();
+            if (currentAttempt == 1) {
+                throw new AssertionError("first attempt");
+            }
+            assertEquals(2, currentAttempt);
             assertEquals(2, beforeEachCalls.get(), "retry should run with a fresh setup call");
             assertEquals(1, afterEachCalls.get(), "failed attempt teardown should run before retry");
-            throw new AssertionError("retry attempt");
         }
-        throw new AssertionError("first attempt");
-    }
-}
-
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class OuterSessionStateRetryFixture {
-    static final AtomicInteger attempts = new AtomicInteger();
-
-    static void reset() {
-        attempts.set(0);
     }
 
-    @BeforeAll
-    static void setupClass() {
-        SHAFT.Properties.web.set().baseURL("https://class-session.example");
-    }
+    static class ExhaustedLauncherRetryFixture {
+        static final AtomicInteger attempts = new AtomicInteger();
+        static final AtomicInteger beforeEachCalls = new AtomicInteger();
+        static final AtomicInteger afterEachCalls = new AtomicInteger();
 
-    @Test
-    @Order(1)
-    void failsOnceThenPasses() {
-        int currentAttempt = attempts.incrementAndGet();
-        assertEquals("https://class-session.example", SHAFT.Properties.web.baseURL());
-        if (currentAttempt == 1) {
+        static void reset() {
+            attempts.set(0);
+            beforeEachCalls.set(0);
+            afterEachCalls.set(0);
+        }
+
+        @BeforeEach
+        void setup() {
+            beforeEachCalls.incrementAndGet();
+        }
+
+        @AfterEach
+        void teardown() {
+            afterEachCalls.incrementAndGet();
+        }
+
+        // assert-justified: nested launcher fixture invoked via DiscoverySelectors.selectClass; outer test asserts exhausted retry failure.
+        @Test
+        void alwaysFails() {
+            int currentAttempt = attempts.incrementAndGet();
+            if (currentAttempt == 2) {
+                assertEquals(2, beforeEachCalls.get(), "retry should run with a fresh setup call");
+                assertEquals(1, afterEachCalls.get(), "failed attempt teardown should run before retry");
+                throw new AssertionError("retry attempt");
+            }
             throw new AssertionError("first attempt");
         }
-        assertEquals(2, currentAttempt);
     }
 
-    @Test
-    @Order(2)
-    void classSessionStateSurvivesRetryLifecycle() {
-        assertEquals("https://class-session.example", SHAFT.Properties.web.baseURL());
+    @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+    static class OuterSessionStateRetryFixture {
+        static final AtomicInteger attempts = new AtomicInteger();
+
+        static void reset() {
+            attempts.set(0);
+        }
+
+        @BeforeAll
+        static void setupClass() {
+            SHAFT.Properties.web.set().baseURL("https://class-session.example");
+        }
+
+        // assert-justified: nested launcher fixture invoked via DiscoverySelectors.selectClass; outer test asserts state retention.
+        @Test
+        @Order(1)
+        void failsOnceThenPasses() {
+            int currentAttempt = attempts.incrementAndGet();
+            assertEquals("https://class-session.example", SHAFT.Properties.web.baseURL());
+            if (currentAttempt == 1) {
+                throw new AssertionError("first attempt");
+            }
+            assertEquals(2, currentAttempt);
+        }
+
+        // assert-justified: nested launcher fixture invoked via DiscoverySelectors.selectClass; outer test asserts state retention.
+        @Test
+        @Order(2)
+        void classSessionStateSurvivesRetryLifecycle() {
+            assertEquals("https://class-session.example", SHAFT.Properties.web.baseURL());
+        }
     }
 }
