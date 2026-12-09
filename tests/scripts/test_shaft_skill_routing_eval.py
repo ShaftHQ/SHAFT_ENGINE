@@ -236,11 +236,11 @@ class ShaftSkillRoutingEvalTest(unittest.TestCase):
             if path.name != "journey-coverage-map.md"
         }
         referenced = {row["reference"] for row in review["routing_reviews"].values()}
-        self.assertEqual(len(corpus["cases"]), 37)
+        self.assertEqual(len(corpus["cases"]), 40)
         self.assertEqual({case["expected_skill"] for case in corpus["cases"]}, universe)
-        self.assertEqual(len(universe), 37)
+        self.assertEqual(len(universe), 40)
         self.assertEqual(referenced, domains)
-        self.assertEqual(len(domains), 31)
+        self.assertEqual(len(domains), 34)
 
     def test_generated_drift_is_reported(self):
         with tempfile.TemporaryDirectory() as directory:

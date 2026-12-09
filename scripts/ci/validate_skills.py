@@ -165,7 +165,7 @@ def product_skill_errors(root: Path, budget: dict) -> list[dict[str, str]]:
     found = []
     for path in sorted(skills.rglob("SKILL.md")):
         relative = path.relative_to(skills)
-        if relative.parts and relative.parts[0] in {"ce-pack", "ce-addons"}:
+        if relative.parts and relative.parts[0] in {"ce-pack", "ce-addons", "cache"}:
             continue
         found.append(path)
     expected = skills / "shaft-developer" / "SKILL.md"

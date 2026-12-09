@@ -20,7 +20,7 @@ INVENTORY_FILE = "INVENTORY.md"
 QUALITY_FILE = "QUALITY.md"
 HOSTS_FILE = Path("scripts/mcp/agent_hosts.json")
 ENTRYPOINT = "shaft-developer"
-EXCLUDED_CHILDREN = {"ce-pack", "ce-addons", "references"}
+EXCLUDED_CHILDREN = {"ce-pack", "ce-addons", "references", "cache"}
 DESCRIPTION_CEILING = 180
 LISTING_CEILING = 500
 SUPPORT_REFERENCE = "journey-coverage-map.md"
@@ -351,7 +351,7 @@ def _product_skill_files(root: Path) -> list[Path]:
     found = []
     for path in sorted(skills_root.rglob("SKILL.md")):
         relative = path.relative_to(skills_root)
-        if relative.parts and relative.parts[0] in {"ce-pack", "ce-addons"}:
+        if relative.parts and relative.parts[0] in {"ce-pack", "ce-addons", "cache"}:
             continue
         found.append(path)
     return found

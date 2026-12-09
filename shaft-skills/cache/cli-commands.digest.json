@@ -1,0 +1,376 @@
+{
+  "commandCount": 25,
+  "commands": [
+    {
+      "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff.",
+      "name": "api",
+      "subcommands": [
+        "request",
+        "graphql",
+        "grpc",
+        "sse",
+        "schema-check",
+        "diff"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Browser shortcuts: init | quit | navigate | refresh | back | forward | resize | screenshot | dom | url | title | tabs | alert | console | network | route | unroute | storage-save | storage-load | emulate | cookies | a11y | aria | lighthouse | display-mode.",
+      "name": "browser",
+      "subcommands": [
+        "init",
+        "quit",
+        "navigate",
+        "refresh",
+        "back",
+        "forward",
+        "resize",
+        "screenshot",
+        "dom",
+        "url",
+        "title",
+        "tabs",
+        "alert",
+        "console",
+        "network",
+        "route",
+        "unroute",
+        "storage-save",
+        "storage-load",
+        "emulate",
+        "cookies",
+        "a11y",
+        "aria",
+        "lighthouse",
+        "display-mode"
+      ],
+      "supportsSession": true,
+      "supportsStateless": false
+    },
+    {
+      "description": "Invoke any shaft-mcp tool by name.",
+      "name": "call",
+      "subcommands": [],
+      "supportsSession": true,
+      "supportsStateless": true
+    },
+    {
+      "description": "Capture shortcuts: start | stop | status | code | step-delete | step-reorder. Start auth reuse: loadStoragePath / saveStoragePath / userDataDirectory (CLI --load-storage / --save-storage / --user-data-dir).",
+      "name": "capture",
+      "subcommands": [
+        "start",
+        "stop",
+        "status",
+        "code",
+        "step-delete",
+        "step-reorder"
+      ],
+      "supportsSession": true,
+      "supportsStateless": false
+    },
+    {
+      "description": "Generate SHAFT fluent Java only from a capture recording (deterministic, no MCP session; --target is metadata only).",
+      "name": "codegen",
+      "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Generate shell completion script (bash | zsh | fish | powershell).",
+      "name": "completion",
+      "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Database shortcuts: connect | query | exec | schema | assert | disconnect.",
+      "name": "db",
+      "subcommands": [
+        "connect",
+        "query",
+        "exec",
+        "schema",
+        "assert",
+        "disconnect"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Design shortcuts: ingest | analyze | gherkin | examples | lexicon | coverage | lint | gap-map | readiness | handoff.",
+      "name": "design",
+      "subcommands": [
+        "ingest",
+        "analyze",
+        "gherkin",
+        "examples",
+        "lexicon",
+        "coverage",
+        "lint",
+        "gap-map",
+        "readiness",
+        "handoff"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Desktop shortcuts: start | windows | inspect | click | type | hotkey | ocr | match | screenshot.",
+      "name": "desktop",
+      "subcommands": [
+        "start",
+        "windows",
+        "inspect",
+        "click",
+        "type",
+        "hotkey",
+        "ocr",
+        "match",
+        "screenshot"
+      ],
+      "supportsSession": true,
+      "supportsStateless": false
+    },
+    {
+      "description": "Doctor shortcuts: analyze | suggest | local-ai-status | cause-label.",
+      "name": "doctor",
+      "subcommands": [
+        "analyze",
+        "suggest",
+        "local-ai-status",
+        "cause-label"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Element shortcuts: click | type | clear | hover | upload | drag-and-drop | count | highlight | displayed | enabled | selected | select | text | attr | css | prop | scroll | right-click | press | frame | table | screenshot | visual-assert | wait.",
+      "name": "element",
+      "subcommands": [
+        "click",
+        "type",
+        "clear",
+        "hover",
+        "upload",
+        "drag-and-drop",
+        "count",
+        "highlight",
+        "displayed",
+        "enabled",
+        "selected",
+        "select",
+        "text",
+        "attr",
+        "css",
+        "prop",
+        "scroll",
+        "right-click",
+        "press",
+        "frame",
+        "table",
+        "screenshot",
+        "visual-assert",
+        "wait"
+      ],
+      "supportsSession": true,
+      "supportsStateless": false
+    },
+    {
+      "description": "Exploration shortcuts: intent | aria | a11y | plan | tree | windows.",
+      "name": "explore",
+      "subcommands": [
+        "intent",
+        "aria",
+        "a11y",
+        "plan",
+        "tree",
+        "windows"
+      ],
+      "supportsSession": true,
+      "supportsStateless": false
+    },
+    {
+      "description": "File shortcuts: read | write | assert.",
+      "name": "file",
+      "subcommands": [
+        "read",
+        "write",
+        "assert"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Guide shortcut: search.",
+      "name": "guide",
+      "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Self-healing shortcuts: run | verify | propose | advisory | suggest | cause | trace.",
+      "name": "heal",
+      "subcommands": [
+        "run",
+        "verify",
+        "propose",
+        "advisory",
+        "suggest",
+        "cause",
+        "trace"
+      ],
+      "supportsSession": false,
+      "supportsStateless": false
+    },
+    {
+      "description": "Self-healing shortcuts: run | verify | propose | advisory | suggest | cause | trace.",
+      "name": "healer",
+      "subcommands": [
+        "run",
+        "verify",
+        "propose",
+        "advisory",
+        "suggest",
+        "cause",
+        "trace"
+      ],
+      "supportsSession": false,
+      "supportsStateless": false
+    },
+    {
+      "description": "When no COMMAND is given, the usage help for the main command is displayed. If a COMMAND is specified, the help for that command is shown.",
+      "name": "help",
+      "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": false
+    },
+    {
+      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain.",
+      "name": "mobile",
+      "subcommands": [
+        "emulator-list",
+        "emulator-start",
+        "emulator-stop",
+        "install",
+        "uninstall",
+        "reset",
+        "launch",
+        "background",
+        "contexts",
+        "switch-context",
+        "tree",
+        "tap",
+        "tap-coords",
+        "swipe",
+        "rotate",
+        "hide-keyboard",
+        "key",
+        "deeplink",
+        "geolocation",
+        "permissions",
+        "biometrics",
+        "logs",
+        "file",
+        "toolchain"
+      ],
+      "supportsSession": true,
+      "supportsStateless": false
+    },
+    {
+      "description": "Project shortcuts: create | upgrade | init-agents | guardrails | scenarios | verify.",
+      "name": "project",
+      "subcommands": [
+        "create",
+        "upgrade",
+        "init-agents",
+        "guardrails",
+        "scenarios",
+        "verify"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Reporting shortcuts: generate, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line.",
+      "name": "report",
+      "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Manage named shaft-mcp daemon sessions (start | list | use | status | stop | prune).",
+      "name": "session",
+      "subcommands": [],
+      "supportsSession": true,
+      "supportsStateless": false
+    },
+    {
+      "description": "Plan and manage SHAFT-owned local infrastructure.",
+      "name": "setup",
+      "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Terminal shortcuts: exec | run.",
+      "name": "terminal",
+      "subcommands": [
+        "exec",
+        "run"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "List the tools exposed by shaft-mcp. Filter with --group, print one line per tool with --compact, or run describe <tool> for one tool.",
+      "name": "tools",
+      "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Offline failure triage from execution-summary.json, allure-results, and healing history (no MCP session).",
+      "name": "triage",
+      "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": true
+    }
+  ],
+  "digestSha256": "a1f433a2257e1e82c05160039b76d6a7e9d7439cc85f14ac4a0953f90d55ae59",
+  "displayModes": [
+    "headless",
+    "headed"
+  ],
+  "inProcessStatelessTools": [
+    "api_assert_schema",
+    "api_compare_json",
+    "api_graphql",
+    "api_grpc_unary",
+    "api_request",
+    "api_sse_sample",
+    "db_assert_query",
+    "db_connect",
+    "db_disconnect",
+    "db_execute",
+    "db_inspect_schema",
+    "db_query",
+    "doctor_analyze_failed_allure",
+    "doctor_analyze_trace",
+    "doctor_cause_label",
+    "doctor_env_preflight",
+    "doctor_managed_local_ai_status",
+    "doctor_propose_advisory_locator",
+    "doctor_propose_healed_locator",
+    "doctor_suggest_fix",
+    "file_assert",
+    "file_read",
+    "file_write",
+    "shaft_guide_search",
+    "terminal_exec",
+    "test_code_guardrails_check",
+    "tools_search"
+  ],
+  "schemaVersion": "2.0",
+  "sourceCommandIndexSha256": "5fb82cc181af86457c6ebec64e7287495818b89504ad32293ca15a5c426715b0"
+}

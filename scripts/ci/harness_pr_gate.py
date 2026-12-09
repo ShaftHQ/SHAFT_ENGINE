@@ -191,6 +191,7 @@ CHECKS = {
         "plugins",
         (
             "tests.scripts.test_shaft_skill_quality",
+            "tests.scripts.test_shaft_skill_tool_caches_ci",
             "tests.scripts.test_execution_class_skills",
         ),
     ),
