@@ -106,8 +106,8 @@ public class PlannerService {
         }
     }
 
-    @Tool(name = "explore_state_graph",
-            description = "runs deterministic multi-surface state-graph exploration capturing routes, forms, console/network anomalies, and WCAG counts")
+    /** Runs deterministic multi-surface state-graph exploration capturing routes, forms, and anomalies. */
+    @Tool(name = "explore_state_graph", description = "runs deterministic multi-surface state-graph exploration capturing routes, forms, console/network anomalies, and WCAG counts")
     public java.util.Map<String, Object> exploreStateGraph(
             String targetUrl,
             @ToolParam(required = false, description = "exploration goal") String goal,
@@ -143,8 +143,8 @@ public class PlannerService {
         return bundle;
     }
 
-    @Tool(name = "explore_copilot_step",
-            description = "records a headed human-and-agent exploration transition step with assertions into the exploration bundle")
+    /** Records a headed human-and-agent exploration transition step with assertions into the bundle. */
+    @Tool(name = "explore_copilot_step", description = "records a headed human-and-agent exploration transition step with assertions into the exploration bundle")
     public java.util.Map<String, Object> recordCopilotStep(
             String surface,
             String action,

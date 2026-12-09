@@ -4,6 +4,8 @@ import com.shaft.commandline.mcp.McpException;
 import com.shaft.commandline.util.Json;
 import tools.jackson.databind.node.ObjectNode;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -68,7 +70,16 @@ public final class SessionManager {
         return start("default", null, null, null);
     }
 
-    public SessionInfo start(String sessionName, String toolsets, Boolean headless, Duration idleTtl) {
+    /**
+     * Starts a named MCP session daemon with optional toolsets, headless override, and idle TTL.
+     *
+     * @param sessionName logical session name (nullable; defaults to {@code "default"})
+     * @param toolsets    optional comma-separated toolset selector
+     * @param headless    optional headless override
+     * @param idleTtl     optional idle timeout before reaping
+     * @return live {@link SessionInfo}
+     */
+    public SessionInfo start(@Nullable String sessionName, @Nullable String toolsets, @Nullable Boolean headless, @Nullable Duration idleTtl) {
         SessionStore targetStore = store.forName(sessionName);
         String resolvedName = (sessionName == null || sessionName.isBlank()) ? "default" : sessionName.trim();
         Optional<SessionInfo> existing = liveSession(resolvedName);
@@ -79,6 +90,21 @@ public final class SessionManager {
 
         int port = FreePort.find();
         LaunchSpec spec = locator.locate();
+        List<String> command = buildStartCommand(spec, port, toolsets, headless, idleTtl);
+        Path logFile = logFile(port);
+        Process process = launch(command, logFile);
+        waitForReadiness(process, port, logFile);
+
+        SessionInfo info = new SessionInfo(port, process.pid(), spec.jarPath(), Instant.now().toString());
+        targetStore.save(info);
+        if (!"default".equals(resolvedName)) {
+            store.setCurrentSessionName(resolvedName);
+        }
+        return info;
+    }
+
+    private List<String> buildStartCommand(
+            LaunchSpec spec, int port, @Nullable String toolsets, @Nullable Boolean headless, @Nullable Duration idleTtl) {
         List<String> command = new ArrayList<>(spec.baseCommand());
         if (headless != null) {
             int insertIdx = Math.max(1, command.indexOf("-jar"));
@@ -97,25 +123,16 @@ public final class SessionManager {
         if (idleTtl != null && !idleTtl.isZero() && !idleTtl.isNegative()) {
             command.add("--shaft.mcp.idleTtlSeconds=" + idleTtl.toSeconds());
         }
-
-        Path logFile = logFile(port);
-        Process process = launch(command, logFile);
-
-        waitForReadiness(process, port, logFile);
-
-        SessionInfo info = new SessionInfo(port, process.pid(), spec.jarPath(), Instant.now().toString());
-        targetStore.save(info);
-        if (!"default".equals(resolvedName)) {
-            store.setCurrentSessionName(resolvedName);
-        }
-        return info;
+        return command;
     }
 
+    /** Checks the status of the currently active session. */
     public SessionStatus status() {
         return status(store.currentSessionName());
     }
 
-    public SessionStatus status(String sessionName) {
+    /** Checks the status of the named session. */
+    public SessionStatus status(@Nullable String sessionName) {
         Optional<SessionInfo> info = store.forName(sessionName).load();
         if (info.isEmpty()) {
             return new SessionStatus(false, null);
@@ -124,11 +141,13 @@ public final class SessionManager {
         return new SessionStatus(running, info.get());
     }
 
+    /** Stops the currently active session daemon if running. */
     public boolean stop() {
         return stop(store.currentSessionName());
     }
 
-    public boolean stop(String sessionName) {
+    /** Stops the named session daemon if running and clears its marker. */
+    public boolean stop(@Nullable String sessionName) {
         SessionStore targetStore = store.forName(sessionName);
         Optional<SessionInfo> info = targetStore.load();
         if (info.isEmpty()) {
@@ -142,6 +161,7 @@ public final class SessionManager {
         return true;
     }
 
+    /** Lists all persisted sessions with live status and active-session marker. */
     public List<NamedSessionStatus> list() {
         String active = store.currentSessionName();
         List<NamedSessionStatus> out = new ArrayList<>();
@@ -152,6 +172,7 @@ public final class SessionManager {
         return out;
     }
 
+    /** Selects the named session as active for subsequent CLI invocations. */
     public void use(String sessionName) {
         if (sessionName == null || sessionName.isBlank()) {
             throw new McpException("Session name must not be blank.");
@@ -159,6 +180,7 @@ public final class SessionManager {
         store.setCurrentSessionName(sessionName.trim());
     }
 
+    /** Removes persisted markers whose background daemon processes are no longer alive. */
     public int prune() {
         int removed = 0;
         for (String name : store.listSessionNames()) {
@@ -171,11 +193,13 @@ public final class SessionManager {
         return removed;
     }
 
+    /** Returns live session metadata for the active session, if running. */
     public Optional<SessionInfo> liveSession() {
         return liveSession(store.currentSessionName());
     }
 
-    public Optional<SessionInfo> liveSession(String sessionName) {
+    /** Returns live session metadata for the named session, if running. */
+    public Optional<SessionInfo> liveSession(@Nullable String sessionName) {
         String resolved = (sessionName == null || sessionName.isBlank()) ? store.currentSessionName() : sessionName.trim();
         Optional<SessionInfo> exact = store.forName(resolved).load()
                 .filter(info -> ProcessHandle.of(info.pid()).map(ProcessHandle::isAlive).orElse(false));
@@ -188,7 +212,7 @@ public final class SessionManager {
         return Optional.empty();
     }
 
-    public record NamedSessionStatus(String name, boolean active, boolean running, SessionInfo info) {
+    public record NamedSessionStatus(String name, boolean active, boolean running, @Nullable SessionInfo info) {
     }
 
     private static void terminate(ProcessHandle handle) {

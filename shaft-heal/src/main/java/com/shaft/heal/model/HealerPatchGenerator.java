@@ -16,6 +16,7 @@ public final class HealerPatchGenerator {
         HITTABILITY_BLOCKED
     }
 
+    /** Classifies the healing outcome based on live-tree presence, candidate count, and iOS hittability. */
     public static Outcome classify(
             int candidateMatchCount,
             boolean targetExistsOnLiveTree,
@@ -30,6 +31,7 @@ public final class HealerPatchGenerator {
         return candidateMatchCount == 1 ? Outcome.RECOVERED : Outcome.AMBIGUOUS;
     }
 
+    /** Formats a unified diff snippet for a single-line locator repair proposal. */
     public static String unifiedDiff(
             String relativeFilePath,
             int lineNumber,

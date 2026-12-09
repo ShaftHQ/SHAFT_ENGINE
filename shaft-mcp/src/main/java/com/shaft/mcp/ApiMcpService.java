@@ -11,6 +11,7 @@ import com.shaft.api.SseEvent;
 import com.shaft.driver.SHAFT;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ public class ApiMcpService {
 
     private final McpWorkspacePolicy workspacePolicy;
 
+    /** Creates an {@link ApiMcpService} bound to the active workspace policy. */
     public ApiMcpService() {
         this(McpWorkspacePolicy.current());
     }
@@ -47,6 +49,7 @@ public class ApiMcpService {
         this.workspacePolicy = workspacePolicy;
     }
 
+    /** Executes a REST API request via SHAFT.API with optional browser cookie bridging or stateless scope. */
     @Tool(name = "api_request", description = "executes a REST API request via SHAFT.API with optional browser auth bridging, session jar, or stateless execution")
     public Map<String, Object> request(
             String baseUrl,
@@ -62,36 +65,49 @@ public class ApiMcpService {
             McpSessionContext session = McpSessionRegistry.currentSession();
             SHAFT.API client = resolveClient(session, baseUrl, Boolean.TRUE.equals(importBrowserCookies));
             String resolvedEndpoint = endpoint == null ? "" : endpoint.trim();
-            RestActions.RequestType requestType = parseRequestType(method);
-            RequestBuilder builder = switch (requestType) {
-                case POST -> client.post(resolvedEndpoint);
-                case PUT -> client.put(resolvedEndpoint);
-                case PATCH -> client.patch(resolvedEndpoint);
-                case DELETE -> client.delete(resolvedEndpoint);
-                default -> client.get(resolvedEndpoint);
-            };
-            Map<String, String> headers = new LinkedHashMap<>(session.apiDefaultHeaders());
-            headers.putAll(parseStringMap(headersJson));
-            if (!headers.isEmpty()) {
-                builder.addHeaders(headers);
-            }
-            if (!session.apiCookies().isEmpty()) {
-                builder.addCookies(session.apiCookies());
-            }
-            if (contentType != null && !contentType.isBlank()) {
-                builder.setContentType(contentType.trim());
-            } else if (body != null && !body.isBlank()) {
-                builder.setContentType(ContentType.JSON);
-            }
-            if (body != null && !body.isBlank()) {
-                builder.setRequestBody(body);
-            }
+            RequestBuilder builder = prepareRequestBuilder(client, session, resolvedEndpoint, method, headersJson, body, contentType);
             builder.performRequest();
             Response response = client.getResponse();
             return summarizeResponse(session.sessionId, response);
         });
     }
 
+    private static RequestBuilder prepareRequestBuilder(
+            SHAFT.API client, McpSessionContext session, String resolvedEndpoint,
+            String method, String headersJson, String body, String contentType) {
+        RestActions.RequestType requestType = parseRequestType(method);
+        RequestBuilder builder = switch (requestType) {
+            case POST -> client.post(resolvedEndpoint);
+            case PUT -> client.put(resolvedEndpoint);
+            case PATCH -> client.patch(resolvedEndpoint);
+            case DELETE -> client.delete(resolvedEndpoint);
+            default -> client.get(resolvedEndpoint);
+        };
+        Map<String, String> headers = new LinkedHashMap<>(session.apiDefaultHeaders());
+        headers.putAll(parseStringMap(headersJson));
+        if (!headers.isEmpty()) {
+            builder.addHeaders(headers);
+        }
+        if (!session.apiCookies().isEmpty()) {
+            builder.addCookies(session.apiCookies());
+        }
+        applyBodyAndContentType(builder, body, contentType);
+        return builder;
+    }
+
+    private static void applyBodyAndContentType(RequestBuilder builder, String body, String contentType) {
+        boolean hasBody = body != null && !body.isBlank();
+        if (contentType != null && !contentType.isBlank()) {
+            builder.setContentType(contentType.trim());
+        } else if (hasBody) {
+            builder.setContentType(ContentType.JSON);
+        }
+        if (hasBody) {
+            builder.setRequestBody(body);
+        }
+    }
+
+    /** Executes a GraphQL query or mutation via SHAFT {@link GraphQlRequestBuilder}. */
     @Tool(name = "api_graphql", description = "executes a GraphQL query or mutation via SHAFT GraphQlRequestBuilder with optional variables and headers")
     public Map<String, Object> graphql(
             String baseUrl,
@@ -121,6 +137,7 @@ public class ApiMcpService {
         });
     }
 
+    /** Invokes or probes a gRPC unary endpoint over HTTP/2 transcode or verifies TCP reachability. */
     @Tool(name = "api_grpc_unary", description = "invokes or probes a gRPC unary endpoint over HTTP/2/gRPC-Web JSON transcode or verifies TCP channel reachability")
     public Map<String, Object> grpcUnary(
             String target,
@@ -131,44 +148,60 @@ public class ApiMcpService {
             throw new IllegalArgumentException("gRPC target (host:port or https://host:port) must not be blank.");
         }
         String trimmedTarget = target.trim();
+        java.net.URI uri = parseGrpcUri(trimmedTarget);
+        String hostname = stripIpv6Brackets(uri.getHost());
+        int port = uri.getPort() > 0 ? uri.getPort() : ("http".equalsIgnoreCase(uri.getScheme()) ? 80 : 443);
+        String probeError = probeTcpPort(hostname, port);
+        boolean reachable = probeError == null;
+        return buildGrpcResponse(trimmedTarget, methodPath, requestJson, headersJson, reachable, probeError);
+    }
+
+    private static java.net.URI parseGrpcUri(String trimmedTarget) {
         String withScheme = (trimmedTarget.startsWith("http://") || trimmedTarget.startsWith("https://"))
                 ? trimmedTarget
                 : "https://" + trimmedTarget;
         java.net.URI uri = java.net.URI.create(withScheme);
-        String hostname = uri.getHost();
-        if (hostname == null || hostname.isBlank()) {
+        if (uri.getHost() == null || uri.getHost().isBlank()) {
             throw new IllegalArgumentException("Unable to parse hostname from gRPC target: " + trimmedTarget);
         }
+        return uri;
+    }
+
+    private static String stripIpv6Brackets(String hostname) {
         if (hostname.startsWith("[") && hostname.endsWith("]") && hostname.length() > 2) {
-            hostname = hostname.substring(1, hostname.length() - 1);
+            return hostname.substring(1, hostname.length() - 1);
         }
-        int defaultPort = "http".equalsIgnoreCase(uri.getScheme()) ? 80 : 443;
-        int port = uri.getPort() > 0 ? uri.getPort() : defaultPort;
-        boolean reachable;
-        String probeError = "";
+        return hostname;
+    }
+
+    private static @Nullable String probeTcpPort(String hostname, int port) {
         try (Socket socket = new Socket()) {
             socket.connect(new java.net.InetSocketAddress(hostname, port), 3000);
-            reachable = true;
+            return null;
         } catch (Exception ex) {
-            reachable = false;
-            probeError = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
+            return ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
         }
+    }
+
+    private Map<String, Object> buildGrpcResponse(
+            String trimmedTarget, @Nullable String methodPath, @Nullable String requestJson,
+            @Nullable String headersJson, boolean reachable, @Nullable String probeError) {
+        String resolvedMethod = methodPath == null ? "" : methodPath.trim();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("target", trimmedTarget);
-        out.put("methodPath", methodPath == null ? "" : methodPath.trim());
+        out.put("methodPath", resolvedMethod);
         out.put("channelReachable", reachable);
-        if (!probeError.isBlank()) {
+        if (probeError != null && !probeError.isBlank()) {
             out.put("probeError", probeError);
         }
         if (trimmedTarget.startsWith("http://") || trimmedTarget.startsWith("https://")) {
             SHAFT.API client = new SHAFT.API(trimmedTarget);
-            RequestBuilder req = client.post(methodPath == null ? "" : methodPath.trim())
+            RequestBuilder req = client.post(resolvedMethod)
                     .setContentType(ContentType.JSON)
                     .setRequestBody(requestJson == null || requestJson.isBlank() ? "{}" : requestJson);
             parseStringMap(headersJson).forEach(req::addHeader);
             req.performRequest();
-            Response resp = client.getResponse();
-            out.put("response", summarizeResponse("grpc-http", resp));
+            out.put("response", summarizeResponse("grpc-http", client.getResponse()));
         } else {
             out.put("note", reachable
                     ? "Raw TCP/HTTP2 gRPC socket reachable; supply an HTTP/2/gRPC-JSON transcode URL (https://...) or generated stub for binary protobuf framing."
@@ -177,6 +210,7 @@ public class ApiMcpService {
         return out;
     }
 
+    /** Consumes a bounded Server-Sent Events (SSE) stream and returns parsed event records. */
     @Tool(name = "api_sse_sample", description = "consumes a bounded Server-Sent Events (SSE) stream via RequestBuilder.performStream() and returns parsed events")
     public Map<String, Object> sseSample(
             String baseUrl,
@@ -205,6 +239,7 @@ public class ApiMcpService {
         return Map.of("eventCount", encoded.size(), "events", encoded);
     }
 
+    /** Validates a JSON payload against a JSON Schema (Draft 2020-12 / 7 / 4). */
     @Tool(name = "api_assert_schema", description = "validates a JSON payload or workspace file against a JSON Schema (Draft 2020-12 / 7 / 4)")
     public Map<String, Object> assertSchema(
             @ToolParam(required = false, description = "raw JSON payload string; omit to read from payloadPath") String payloadJson,
@@ -225,6 +260,7 @@ public class ApiMcpService {
         return Map.of("valid", messages.isEmpty(), "errorCount", messages.size(), "errors", messages);
     }
 
+    /** Compares actual vs expected JSON (strict or subset containment) and returns structured mismatches. */
     @Tool(name = "api_compare_json", description = "compares actual vs expected JSON (strict or subset containment) and returns structured path mismatches")
     public Map<String, Object> compareJson(
             String expectedJson,
@@ -281,40 +317,50 @@ public class ApiMcpService {
             return;
         }
         if (expected.isObject()) {
-            if (!actual.isObject()) {
-                diffs.add(path + ": expected object but got " + actual.getNodeType());
-                return;
-            }
-            expected.properties().forEach(entry ->
-                    diffNodes(path + "." + entry.getKey(), entry.getValue(), actual.get(entry.getKey()), strict, diffs));
-            if (strict) {
-                actual.properties().forEach(entry -> {
-                    if (!expected.has(entry.getKey())) {
-                        diffs.add(path + "." + entry.getKey() + ": unexpected extra field");
-                    }
-                });
-            }
+            diffObjectNodes(path, expected, actual, strict, diffs);
             return;
         }
         if (expected.isArray()) {
-            if (!actual.isArray()) {
-                diffs.add(path + ": expected array but got " + actual.getNodeType());
-                return;
-            }
-            if (strict && expected.size() != actual.size()) {
-                diffs.add(path + ": expected size " + expected.size() + " got " + actual.size());
-            }
-            int limit = Math.min(expected.size(), actual.size());
-            for (int i = 0; i < limit; i++) {
-                diffNodes(path + "[" + i + "]", expected.get(i), actual.get(i), strict, diffs);
-            }
-            if (expected.size() > actual.size()) {
-                diffs.add(path + ": missing " + (expected.size() - actual.size()) + " array element(s)");
-            }
+            diffArrayNodes(path, expected, actual, strict, diffs);
             return;
         }
         if (!expected.equals(actual)) {
             diffs.add(path + ": expected " + expected + " got " + actual);
+        }
+    }
+
+    private static void diffObjectNodes(
+            String path, JsonNode expected, JsonNode actual, boolean strict, List<String> diffs) {
+        if (!actual.isObject()) {
+            diffs.add(path + ": expected object but got " + actual.getNodeType());
+            return;
+        }
+        expected.properties().forEach(entry ->
+                diffNodes(path + "." + entry.getKey(), entry.getValue(), actual.get(entry.getKey()), strict, diffs));
+        if (strict) {
+            actual.properties().forEach(entry -> {
+                if (!expected.has(entry.getKey())) {
+                    diffs.add(path + "." + entry.getKey() + ": unexpected extra field");
+                }
+            });
+        }
+    }
+
+    private static void diffArrayNodes(
+            String path, JsonNode expected, JsonNode actual, boolean strict, List<String> diffs) {
+        if (!actual.isArray()) {
+            diffs.add(path + ": expected array but got " + actual.getNodeType());
+            return;
+        }
+        if (strict && expected.size() != actual.size()) {
+            diffs.add(path + ": expected size " + expected.size() + " got " + actual.size());
+        }
+        int limit = Math.min(expected.size(), actual.size());
+        for (int i = 0; i < limit; i++) {
+            diffNodes(path + "[" + i + "]", expected.get(i), actual.get(i), strict, diffs);
+        }
+        if (expected.size() > actual.size()) {
+            diffs.add(path + ": missing " + (expected.size() - actual.size()) + " array element(s)");
         }
     }
 

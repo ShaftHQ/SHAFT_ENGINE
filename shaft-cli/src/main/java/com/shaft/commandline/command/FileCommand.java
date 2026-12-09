@@ -28,23 +28,26 @@ public final class FileCommand implements Callable<Integer> {
             "assert", "file_assert");
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "read | write | assert")
-    private String action;
+    private String action = "";
 
     @Parameters(index = "1..*", paramLabel = "key=value", description = "Arguments as key=value pairs.")
     private List<String> keyValues = new ArrayList<>();
 
     @Mixin
-    private ToolOptions options;
+    private ToolOptions options = new ToolOptions();
 
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
     private final McpConnector factory;
 
+    /** Creates a {@code file} command backed by the default {@link ConnectionFactory}. */
     public FileCommand() {
         this(new ConnectionFactory());
     }
 
+    /** Creates a {@code file} command using a supplied MCP connector. */
     public FileCommand(McpConnector factory) {
         this.factory = factory;
     }

@@ -34,23 +34,26 @@ public final class HealerCommand implements Callable<Integer> {
             "trace", "doctor_analyze_trace");
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "run | verify | propose | advisory | suggest | cause | trace")
-    private String action;
+    private String action = "";
 
     @Parameters(index = "1..*", paramLabel = "key=value", description = "Arguments as key=value pairs.")
     private List<String> keyValues = new ArrayList<>();
 
     @Mixin
-    private ToolOptions options;
+    private ToolOptions options = new ToolOptions();
 
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
     private final McpConnector factory;
 
+    /** Creates a {@code healer} command backed by the default {@link ConnectionFactory}. */
     public HealerCommand() {
         this(new ConnectionFactory());
     }
 
+    /** Creates a {@code healer} command using a supplied MCP connector. */
     public HealerCommand(McpConnector factory) {
         this.factory = factory;
     }

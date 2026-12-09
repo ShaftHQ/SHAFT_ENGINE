@@ -72,45 +72,77 @@ final class McpElementInspector {
         Document doc = Jsoup.parse(pageSourceXml == null ? "" : pageSourceXml, "", org.jsoup.parser.Parser.xmlParser());
         List<InspectedNode> nodes = new ArrayList<>();
         Map<String, McpSessionContext.ElementRefEntry> refEntries = new LinkedHashMap<>();
-        int index = 1;
         boolean isIos = "IOS".equalsIgnoreCase(platform);
+        int index = 1;
         for (Element el : doc.getAllElements()) {
-            if ("#root".equals(el.tagName()) || "hierarchy".equalsIgnoreCase(el.tagName())) {
-                continue;
-            }
             if (index > MAX_REFS) {
                 break;
             }
-            String resourceId = el.attr("resource-id").trim();
-            String contentDesc = el.attr("content-desc").trim();
-            String text = el.attr("text").trim();
-            String iosName = el.attr("name").trim();
-            String iosLabel = el.attr("label").trim();
-            boolean clickable = "true".equalsIgnoreCase(el.attr("clickable")) || el.tagName().contains("Button");
-            if (resourceId.isBlank() && contentDesc.isBlank() && text.isBlank() && iosName.isBlank() && !clickable) {
-                continue;
+            if (appendNativeNode(el, index, isIos, nodes, refEntries)) {
+                index++;
             }
-            String ref = "@e" + index++;
-            String displayName = !contentDesc.isBlank() ? contentDesc
-                    : (!iosLabel.isBlank() ? iosLabel : (!text.isBlank() ? text : iosName));
-            boolean hittable = !isIos || !"false".equalsIgnoreCase(el.attr("hittable"));
-            String strategy = !contentDesc.isBlank() || !iosName.isBlank()
-                    ? locatorStrategy.ACCESSIBILITY_ID.name()
-                    : locatorStrategy.XPATH.name();
-            String val = !contentDesc.isBlank() ? contentDesc
-                    : (!iosName.isBlank() ? iosName : "//" + el.tagName() + (text.isBlank() ? "" : "[@text='" + text + "']"));
-            String shaftLocator = (!contentDesc.isBlank() || !iosName.isBlank())
-                    ? "AppiumBy.accessibilityId(\"" + javaEscape(val) + "\")"
-                    : (!resourceId.isBlank()
-                    ? "AppiumBy.id(\"" + javaEscape(resourceId) + "\")"
-                    : "By.xpath(\"" + javaEscape(val) + "\")");
-
-            nodes.add(new InspectedNode(ref, el.tagName(), displayName, el.tagName(), "NATIVE_APP",
-                    shaftLocator, "", hittable, hittable ? List.of() : List.of("ios_hittable_false")));
-            refEntries.put(ref, new McpSessionContext.ElementRefEntry(
-                    ref, el.tagName(), displayName, "", val, strategy, val));
         }
         return buildBundle(isIos ? "IOS_NATIVE" : "ANDROID_NATIVE", nodes, refEntries);
+    }
+
+    private static boolean appendNativeNode(
+            Element el, int index, boolean isIos,
+            List<InspectedNode> nodes, Map<String, McpSessionContext.ElementRefEntry> refEntries) {
+        if ("#root".equals(el.tagName()) || "hierarchy".equalsIgnoreCase(el.tagName())) {
+            return false;
+        }
+        String resourceId = el.attr("resource-id").trim();
+        String contentDesc = el.attr("content-desc").trim();
+        String text = el.attr("text").trim();
+        String iosName = el.attr("name").trim();
+        String iosLabel = el.attr("label").trim();
+        boolean clickable = "true".equalsIgnoreCase(el.attr("clickable")) || el.tagName().contains("Button");
+        if (resourceId.isBlank() && contentDesc.isBlank() && text.isBlank() && iosName.isBlank() && !clickable) {
+            return false;
+        }
+        String ref = "@e" + index;
+        String displayName = firstNonBlank(contentDesc, iosLabel, text, iosName);
+        boolean hittable = !isIos || !"false".equalsIgnoreCase(el.attr("hittable"));
+        String strategy = (!contentDesc.isBlank() || !iosName.isBlank())
+                ? locatorStrategy.ACCESSIBILITY_ID.name()
+                : locatorStrategy.XPATH.name();
+        String val = resolveNativeValue(el.tagName(), contentDesc, iosName, text);
+        String shaftLocator = buildNativeShaftLocator(contentDesc, iosName, resourceId, val);
+
+        nodes.add(new InspectedNode(ref, el.tagName(), displayName, el.tagName(), "NATIVE_APP",
+                shaftLocator, "", hittable, hittable ? List.of() : List.of("ios_hittable_false")));
+        refEntries.put(ref, new McpSessionContext.ElementRefEntry(
+                ref, el.tagName(), displayName, "", val, strategy, val));
+        return true;
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (v != null && !v.isBlank()) {
+                return v;
+            }
+        }
+        return "";
+    }
+
+    private static String resolveNativeValue(String tagName, String contentDesc, String iosName, String text) {
+        if (!contentDesc.isBlank()) {
+            return contentDesc;
+        }
+        if (!iosName.isBlank()) {
+            return iosName;
+        }
+        return "//" + tagName + (text.isBlank() ? "" : "[@text='" + text + "']");
+    }
+
+    private static String buildNativeShaftLocator(String contentDesc, String iosName, String resourceId, String val) {
+        if (!contentDesc.isBlank() || !iosName.isBlank()) {
+            return "AppiumBy.accessibilityId(\"" + javaEscape(val) + "\")";
+        }
+        if (!resourceId.isBlank()) {
+            return "AppiumBy.id(\"" + javaEscape(resourceId) + "\")";
+        }
+        return "By.xpath(\"" + javaEscape(val) + "\")";
     }
 
     static byte[] renderSetOfMarkOverlay(byte[] pngBytes, List<MarkBox> boxes) throws IOException {

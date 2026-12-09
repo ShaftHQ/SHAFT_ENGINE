@@ -469,7 +469,7 @@ change it:
 | `tests/scripts/test_worktree_hygiene.py` | The worktree survey. |
 | `tests/scripts/test_knowledge_stores.py` | Knowledge-store CLI resolvers. |
 | `tests/scripts/test_resolve_mempalace.py` | MemPalace path resolver. |
-| `tests/scripts/test_shaft_skills_content.py`, `tests/scripts/test_shaft_skill_cli_examples.py` | The published product pack's content and its CLI examples. |
+| `tests/scripts/test_shaft_skills_content.py`, `tests/scripts/test_shaft_skill_cli_examples.py`, `tests/scripts/test_shaft_skill_tool_caches_ci.py` | The published product pack's content, CLI examples, and 3-tier schema/CLI caches. |
 
 `.github/workflows/pr-gate.yml` is what runs them. It is a harness element in
 its own right: the file deciding whether the gate runs at all cannot sit

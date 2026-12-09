@@ -11,6 +11,7 @@ import com.shaft.driver.SHAFT;
 import com.shaft.tools.io.PdfFileManager;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -63,10 +64,12 @@ public final class InProcessStatelessEngine {
     private InProcessStatelessEngine() {
     }
 
+    /** Returns {@code true} if {@code toolName} is supported in-process without booting an MCP server. */
     public static boolean supports(String toolName) {
         return toolName != null && SUPPORTED_TOOLS.contains(toolName);
     }
 
+    /** Executes the given stateless tool in-process using the supplied JSON arguments. */
     public static ExecutionResult execute(String toolName, ObjectNode args) {
         ObjectNode safeArgs = args == null ? Json.newObject() : args;
         return switch (toolName) {
@@ -174,6 +177,24 @@ public final class InProcessStatelessEngine {
 
     private static ExecutionResult dbQuery(ObjectNode args, boolean assertMode) {
         String sql = requireText(args, "sql").trim();
+        ExecutionResult validation = validateReadOnlySql(sql);
+        if (validation != null) {
+            return validation;
+        }
+        String jdbcUrl = resolveJdbcUrl(args);
+        String user = optText(args, "username", "");
+        String pass = optText(args, "password", "");
+        int limit = Math.max(1, Math.min(args.path("limit").asInt(100), 500));
+        try (Connection conn = openJdbcConnection(jdbcUrl, user, pass)) {
+            conn.setReadOnly(true);
+            List<Map<String, Object>> rows = executeReadQuery(conn, sql, optText(args, "paramsJson", ""), limit);
+            return buildDbResult(rows, args, assertMode);
+        } catch (Exception ex) {
+            return ExecutionResult.envError("Database query failed: " + ex.getMessage());
+        }
+    }
+
+    private static @Nullable ExecutionResult validateReadOnlySql(String sql) {
         String stripped = stripSqlCommentsAndLiterals(sql);
         if (stripped.contains(";")) {
             return ExecutionResult.usageError("Stacked SQL statements are rejected in read-only db queries.");
@@ -186,49 +207,56 @@ public final class InProcessStatelessEngine {
         if (upper.matches("(?s).*\\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|MERGE|REPLACE|CALL|EXEC|EXECUTE|GRANT|REVOKE|COPY|VACUUM)\\b.*")) {
             return ExecutionResult.usageError("Write or DDL keywords inside CTE/subquery are rejected in read-only db queries.");
         }
-        String jdbcUrl = resolveJdbcUrl(args);
-        String user = optText(args, "username", "");
-        String pass = optText(args, "password", "");
-        int limit = Math.max(1, Math.min(args.path("limit").asInt(100), 500));
-        try (Connection conn = user.isBlank()
+        return null;
+    }
+
+    private static Connection openJdbcConnection(String jdbcUrl, String user, String pass) throws Exception {
+        return user.isBlank()
                 ? DriverManager.getConnection(jdbcUrl)
-                : DriverManager.getConnection(jdbcUrl, user, pass)) {
-            conn.setReadOnly(true);
-            List<Map<String, Object>> rows = new ArrayList<>();
-            try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-                String paramsJson = optText(args, "paramsJson", "");
-                if (!paramsJson.isBlank()) {
-                    @SuppressWarnings("unchecked")
-                    List<Object> params = Json.MAPPER.readValue(paramsJson, List.class);
-                    for (int i = 0; i < params.size(); i++) {
-                        stmt.setObject(i + 1, params.get(i));
-                    }
-                }
-                stmt.setMaxRows(limit);
-                try (ResultSet rs = stmt.executeQuery()) {
-                    ResultSetMetaData meta = rs.getMetaData();
-                    int cols = meta.getColumnCount();
-                    while (rs.next()) {
-                        Map<String, Object> row = new LinkedHashMap<>();
-                        for (int i = 1; i <= cols; i++) {
-                            row.put(meta.getColumnLabel(i), rs.getObject(i));
-                        }
-                        rows.add(row);
-                    }
+                : DriverManager.getConnection(jdbcUrl, user, pass);
+    }
+
+    private static List<Map<String, Object>> executeReadQuery(
+            Connection conn, String sql, String paramsJson, int limit) throws Exception {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            if (!paramsJson.isBlank()) {
+                @SuppressWarnings("unchecked")
+                List<Object> params = Json.MAPPER.readValue(paramsJson, List.class);
+                for (int i = 0; i < params.size(); i++) {
+                    stmt.setObject(i + 1, params.get(i));
                 }
             }
-            ObjectNode out = Json.newObject();
-            out.put("rowCount", rows.size());
-            out.set("rows", Json.MAPPER.valueToTree(rows));
-            if (assertMode && args.hasNonNull("expectedRowCount")) {
-                int expected = args.path("expectedRowCount").asInt();
-                out.put("passed", rows.size() == expected);
-                return rows.size() == expected ? ExecutionResult.ok(out) : ExecutionResult.assertionFailure(out);
+            stmt.setMaxRows(limit);
+            try (ResultSet rs = stmt.executeQuery()) {
+                collectRows(rs, rows);
             }
-            return ExecutionResult.ok(out);
-        } catch (Exception ex) {
-            return ExecutionResult.envError("Database query failed: " + ex.getMessage());
         }
+        return rows;
+    }
+
+    private static void collectRows(ResultSet rs, List<Map<String, Object>> rows) throws Exception {
+        ResultSetMetaData meta = rs.getMetaData();
+        int cols = meta.getColumnCount();
+        while (rs.next()) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            for (int i = 1; i <= cols; i++) {
+                row.put(meta.getColumnLabel(i), rs.getObject(i));
+            }
+            rows.add(row);
+        }
+    }
+
+    private static ExecutionResult buildDbResult(List<Map<String, Object>> rows, ObjectNode args, boolean assertMode) {
+        ObjectNode out = Json.newObject();
+        out.put("rowCount", rows.size());
+        out.set("rows", Json.MAPPER.valueToTree(rows));
+        if (assertMode && args.hasNonNull("expectedRowCount")) {
+            int expected = args.path("expectedRowCount").asInt();
+            out.put("passed", rows.size() == expected);
+            return rows.size() == expected ? ExecutionResult.ok(out) : ExecutionResult.assertionFailure(out);
+        }
+        return ExecutionResult.ok(out);
     }
 
     private static ExecutionResult fileRead(ObjectNode args) {
@@ -415,43 +443,11 @@ public final class InProcessStatelessEngine {
     }
 
     private static String stripSqlCommentsAndLiterals(String sql) {
-        StringBuilder out = new StringBuilder(sql.length());
-        boolean inSingle = false;
-        boolean inDouble = false;
-        for (int i = 0; i < sql.length(); i++) {
-            char c = sql.charAt(i);
-            char next = i + 1 < sql.length() ? sql.charAt(i + 1) : '\0';
-            if (!inSingle && !inDouble && c == '-' && next == '-') {
-                while (i < sql.length() && sql.charAt(i) != '\n') {
-                    i++;
-                }
-                out.append(' ');
-                continue;
-            }
-            if (!inSingle && !inDouble && c == '/' && next == '*') {
-                i += 2;
-                while (i + 1 < sql.length() && !(sql.charAt(i) == '*' && sql.charAt(i + 1) == '/')) {
-                    i++;
-                }
-                i++;
-                out.append(' ');
-                continue;
-            }
-            if (!inDouble && c == '\'') {
-                inSingle = !inSingle;
-                out.append(' ');
-                continue;
-            }
-            if (!inSingle && c == '"') {
-                inDouble = !inDouble;
-                out.append(' ');
-                continue;
-            }
-            if (!inSingle && !inDouble) {
-                out.append(c);
-            }
-        }
-        return out.toString().replaceAll(";\\s*$", "");
+        String noBlockComments = sql.replaceAll("/\\*.*?\\*/", " ");
+        String noLineComments = noBlockComments.replaceAll("--[^\\r\\n]*", " ");
+        String noSingle = noLineComments.replaceAll("'[^']*'", " ");
+        String noDouble = noSingle.replaceAll("\"[^\"]*\"", " ");
+        return noDouble.replaceAll(";\\s*$", "");
     }
 
     private static void diffNodes(String path, JsonNode expected, JsonNode actual, boolean strict, List<String> diffs) {

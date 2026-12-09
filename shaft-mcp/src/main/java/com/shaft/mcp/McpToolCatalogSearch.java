@@ -28,23 +28,15 @@ final class McpToolCatalogSearch {
         int boundedLimit = Math.max(1, Math.min(limit <= 0 ? 20 : limit, 100));
         List<Map<String, String>> matches = new ArrayList<>();
         for (ToolDescriptor entry : CATALOG) {
-            if (!normalizedSurface.isEmpty() && !"all".equals(normalizedSurface)
-                    && !matchesSurface(entry, normalizedSurface)) {
-                continue;
-            }
-            if (!normalizedQuery.isEmpty()
-                    && !entry.name.toLowerCase(Locale.ROOT).contains(normalizedQuery)
-                    && !entry.description.toLowerCase(Locale.ROOT).contains(normalizedQuery)
-                    && !entry.groupKey.toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
-                continue;
-            }
-            matches.add(Map.of(
-                    "name", entry.name,
-                    "group", entry.groupKey,
-                    "service", entry.serviceClass,
-                    "description", entry.description));
-            if (matches.size() >= boundedLimit) {
-                break;
+            if (matchesFilters(entry, normalizedQuery, normalizedSurface)) {
+                matches.add(Map.of(
+                        "name", entry.name,
+                        "group", entry.groupKey,
+                        "service", entry.serviceClass,
+                        "description", entry.description));
+                if (matches.size() >= boundedLimit) {
+                    break;
+                }
             }
         }
         Map<String, Object> response = new LinkedHashMap<>();
@@ -53,6 +45,18 @@ final class McpToolCatalogSearch {
         response.put("presets", McpToolsets.presetDefinitions());
         response.put("matches", matches);
         return response;
+    }
+
+    private static boolean matchesFilters(ToolDescriptor entry, String normalizedQuery, String normalizedSurface) {
+        if (!normalizedSurface.isEmpty() && !"all".equals(normalizedSurface) && !matchesSurface(entry, normalizedSurface)) {
+            return false;
+        }
+        if (normalizedQuery.isEmpty()) {
+            return true;
+        }
+        return entry.name.toLowerCase(Locale.ROOT).contains(normalizedQuery)
+                || entry.description.toLowerCase(Locale.ROOT).contains(normalizedQuery)
+                || entry.groupKey.toLowerCase(Locale.ROOT).contains(normalizedQuery);
     }
 
     private static boolean matchesSurface(ToolDescriptor entry, String surface) {

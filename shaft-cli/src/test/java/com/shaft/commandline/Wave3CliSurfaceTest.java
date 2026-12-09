@@ -10,6 +10,7 @@ import com.shaft.commandline.command.HealerCommand;
 import com.shaft.commandline.command.MobileCommand;
 import com.shaft.commandline.command.ProjectCommand;
 import com.shaft.commandline.command.TerminalCommand;
+import com.shaft.commandline.runtime.ConnectionFactory;
 import com.shaft.commandline.runtime.InProcessStatelessEngine;
 import com.shaft.commandline.runtime.McpConnector;
 import com.shaft.commandline.runtime.ToolInvoker;
@@ -31,6 +32,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class Wave3CliSurfaceTest {
@@ -75,6 +77,16 @@ class Wave3CliSurfaceTest {
         int pruned = manager.prune();
         assertEquals(1, pruned);
         assertEquals(1, manager.list().size());
+
+        assertEquals(tempDir, root.rootDir());
+        assertEquals("mobile-qa", root.currentSessionName());
+        root.setCurrentSessionName("custom-tab");
+        assertEquals("custom-tab", root.currentSessionName());
+        assertEquals(List.of("mobile-qa"), root.listSessionNames());
+
+        ConnectionFactory realFactory = new ConnectionFactory(manager, new McpLauncherLocator());
+        assertTrue(realFactory.hasLiveSession("mobile-qa"));
+        assertFalse(realFactory.hasLiveSession("missing-session"));
     }
 
     @Test

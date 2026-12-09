@@ -9,9 +9,11 @@ from pathlib import Path
 try:
     from scripts.ci.assemble_shaft_skills_plugin import package_path_for_source
     from scripts.ci.validate_agent_plugins import parse_skill_frontmatter
+    from scripts.ci.validate_skills import NON_SKILL_SUPPORT_DIRS
 except ModuleNotFoundError:  # Direct script execution places scripts/ci on sys.path.
     from assemble_shaft_skills_plugin import package_path_for_source
     from validate_agent_plugins import parse_skill_frontmatter
+    from validate_skills import NON_SKILL_SUPPORT_DIRS
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS_DIRECTORY = "shaft-skills"
@@ -20,7 +22,7 @@ INVENTORY_FILE = "INVENTORY.md"
 QUALITY_FILE = "QUALITY.md"
 HOSTS_FILE = Path("scripts/mcp/agent_hosts.json")
 ENTRYPOINT = "shaft-developer"
-EXCLUDED_CHILDREN = {"ce-pack", "ce-addons", "references", "cache"}
+EXCLUDED_CHILDREN = NON_SKILL_SUPPORT_DIRS
 DESCRIPTION_CEILING = 180
 LISTING_CEILING = 500
 SUPPORT_REFERENCE = "journey-coverage-map.md"
@@ -351,7 +353,7 @@ def _product_skill_files(root: Path) -> list[Path]:
     found = []
     for path in sorted(skills_root.rglob("SKILL.md")):
         relative = path.relative_to(skills_root)
-        if relative.parts and relative.parts[0] in {"ce-pack", "ce-addons", "cache"}:
+        if relative.parts and relative.parts[0] in NON_SKILL_SUPPORT_DIRS:
             continue
         found.append(path)
     return found

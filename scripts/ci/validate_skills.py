@@ -36,6 +36,7 @@ from scripts.ci.validate_agent_guidance import (  # noqa: E402
 SKILLS_ROOT = ".agents/skills"
 # #6177: lint the real skill roots, not only the (empty in source) host map.
 SKILLS_ROOTS = (SKILLS_ROOT, "chaos-engine/skills", "chaos-engine/vendor/*/skills")
+NON_SKILL_SUPPORT_DIRS = frozenset({"references", "ce-pack", "ce-addons", "cache"})
 MIN_DESCRIPTION_CHARS = 20
 # Loose, deliberately broad signal set for "states when to use it" -- this is
 # a MEDIUM-severity hygiene nudge, not a grammar check; see bmad's own
@@ -165,7 +166,7 @@ def product_skill_errors(root: Path, budget: dict) -> list[dict[str, str]]:
     found = []
     for path in sorted(skills.rglob("SKILL.md")):
         relative = path.relative_to(skills)
-        if relative.parts and relative.parts[0] in {"ce-pack", "ce-addons", "cache"}:
+        if relative.parts and relative.parts[0] in NON_SKILL_SUPPORT_DIRS:
             continue
         found.append(path)
     expected = skills / "shaft-developer" / "SKILL.md"

@@ -27,23 +27,26 @@ public final class TerminalCommand implements Callable<Integer> {
             "run", "terminal_exec");
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "exec | run")
-    private String action;
+    private String action = "";
 
     @Parameters(index = "1..*", paramLabel = "key=value", description = "Arguments as key=value pairs.")
     private List<String> keyValues = new ArrayList<>();
 
     @Mixin
-    private ToolOptions options;
+    private ToolOptions options = new ToolOptions();
 
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
     private final McpConnector factory;
 
+    /** Creates a {@code terminal} command backed by the default {@link ConnectionFactory}. */
     public TerminalCommand() {
         this(new ConnectionFactory());
     }
 
+    /** Creates a {@code terminal} command using a supplied MCP connector. */
     public TerminalCommand(McpConnector factory) {
         this.factory = factory;
     }

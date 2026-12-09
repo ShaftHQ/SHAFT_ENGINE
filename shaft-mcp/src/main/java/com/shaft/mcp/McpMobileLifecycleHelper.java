@@ -64,43 +64,10 @@ final class McpMobileLifecycleHelper {
     }
 
     Map<String, Object> listEmulators() {
-        List<String> androidAvds = new ArrayList<>();
-        List<String> runningAndroid = new ArrayList<>();
-        List<String> iosSimulators = new ArrayList<>();
         List<String> diagnostics = new ArrayList<>();
-
-        McpProcessRunner.ProcessResult avdRes = runSafe(List.of(resolveAndroidBinary("emulator"), "-list-avds"), Duration.ofSeconds(10));
-        if (avdRes.exitCode() == 0 && !avdRes.stdout().isBlank()) {
-            for (String line : avdRes.stdout().split("\\R")) {
-                if (!line.isBlank()) {
-                    androidAvds.add(line.trim());
-                }
-            }
-        } else if (!avdRes.stderr().isBlank()) {
-            diagnostics.add("emulator -list-avds: " + firstLine(avdRes.stderr()));
-        }
-
-        McpProcessRunner.ProcessResult adbRes = runSafe(List.of(resolveAndroidBinary("adb"), "devices", "-l"), Duration.ofSeconds(10));
-        if (adbRes.exitCode() == 0 && !adbRes.stdout().isBlank()) {
-            for (String line : adbRes.stdout().split("\\R")) {
-                String trimmed = line.trim();
-                if (!trimmed.isEmpty() && !trimmed.startsWith("List of devices")) {
-                    runningAndroid.add(trimmed);
-                }
-            }
-        }
-
-        if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac")) {
-            McpProcessRunner.ProcessResult simRes = runSafe(List.of("xcrun", "simctl", "list", "devices", "available"), Duration.ofSeconds(10));
-            if (simRes.exitCode() == 0 && !simRes.stdout().isBlank()) {
-                for (String line : simRes.stdout().split("\\R")) {
-                    String trimmed = line.trim();
-                    if (trimmed.contains("(") && trimmed.contains("-")) {
-                        iosSimulators.add(trimmed);
-                    }
-                }
-            }
-        }
+        List<String> androidAvds = collectAndroidAvds(diagnostics);
+        List<String> runningAndroid = collectRunningAndroidDevices();
+        List<String> iosSimulators = collectIosSimulators();
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("androidAvds", androidAvds);
@@ -109,6 +76,42 @@ final class McpMobileLifecycleHelper {
         out.put("memoryWarnings", McpEmulatorMemoryProbe.currentWarnings());
         out.put("diagnostics", diagnostics);
         return out;
+    }
+
+    private List<String> collectAndroidAvds(List<String> diagnostics) {
+        List<String> avds = new ArrayList<>();
+        McpProcessRunner.ProcessResult res = runSafe(List.of(resolveAndroidBinary("emulator"), "-list-avds"), Duration.ofSeconds(10));
+        if (res.exitCode() == 0 && !res.stdout().isBlank()) {
+            res.stdout().lines().filter(l -> !l.isBlank()).map(String::trim).forEach(avds::add);
+        } else if (!res.stderr().isBlank()) {
+            diagnostics.add("emulator -list-avds: " + firstLine(res.stderr()));
+        }
+        return avds;
+    }
+
+    private List<String> collectRunningAndroidDevices() {
+        List<String> devices = new ArrayList<>();
+        McpProcessRunner.ProcessResult res = runSafe(List.of(resolveAndroidBinary("adb"), "devices", "-l"), Duration.ofSeconds(10));
+        if (res.exitCode() == 0 && !res.stdout().isBlank()) {
+            res.stdout().lines().map(String::trim)
+                    .filter(trimmed -> !trimmed.isEmpty() && !trimmed.startsWith("List of devices"))
+                    .forEach(devices::add);
+        }
+        return devices;
+    }
+
+    private List<String> collectIosSimulators() {
+        List<String> simulators = new ArrayList<>();
+        if (!System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac")) {
+            return simulators;
+        }
+        McpProcessRunner.ProcessResult res = runSafe(List.of("xcrun", "simctl", "list", "devices", "available"), Duration.ofSeconds(10));
+        if (res.exitCode() == 0 && !res.stdout().isBlank()) {
+            res.stdout().lines().map(String::trim)
+                    .filter(trimmed -> trimmed.contains("(") && trimmed.contains("-"))
+                    .forEach(simulators::add);
+        }
+        return simulators;
     }
 
     Map<String, Object> startEmulator(String platform, String target, boolean headless) {

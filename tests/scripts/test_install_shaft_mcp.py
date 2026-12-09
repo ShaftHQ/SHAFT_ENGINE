@@ -21,6 +21,8 @@ from unittest import mock
 
 MODULE_PATH = Path(__file__).resolve().parents[2] / "scripts" / "mcp" / "install_shaft_agentic_tools.py"
 REPO_ROOT = MODULE_PATH.parents[2]
+sys.path.insert(0, str(REPO_ROOT))  # noqa: E402 - self-locating under python3 -I (#7197)
+from scripts.ci.validate_skills import NON_SKILL_SUPPORT_DIRS  # noqa: E402
 
 
 def _resolved(paths):
@@ -1212,7 +1214,7 @@ class InstallShaftMcpTest(unittest.TestCase):
         )
         directories = sorted(
             entry for entry in source.iterdir()
-            if entry.is_dir() and entry.name not in {"references", "ce-pack", "ce-addons", "cache"}
+            if entry.is_dir() and entry.name not in NON_SKILL_SUPPORT_DIRS
         )
         self.assertEqual(
             [],
@@ -1945,7 +1947,7 @@ class AgenticToolsInstallerSurfaceTest(unittest.TestCase):
         self.assertNotIn("install-shaft-mcp.sh", one_liner_sh)
 
     def test_brand_symbol_svg_and_9x22_pure_half_block_renderer(self):
-        svg = REPO_ROOT / "docs" / "brand" / "shaft-symbol.svg"
+        svg = REPO_ROOT / "shaft-engine" / "src" / "main" / "resources" / "images" / "shaft-symbol.svg"
         self.assertTrue(svg.is_file(), svg)
         svg_text = svg.read_text(encoding="utf-8")
         self.assertIn("#006ec0", svg_text.lower())
@@ -1955,9 +1957,16 @@ class AgenticToolsInstallerSurfaceTest(unittest.TestCase):
         self.assertEqual(9, len(mark))
         for row in mark:
             self.assertEqual(22, len(row))
-            self.assertTrue(set(row) <= {" ", "▀", "▄", "█"}, row)
+            self.assertLessEqual(set(row), {" ", "▀", "▄", "█"}, row)
             for forbidden in ("▗", "▟", "▞", "▌", "▖", "▘", "▝", "▚", "▛", "▜", "▙"):
                 self.assertNotIn(forbidden, row)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_java = Path(tmp) / "java"
+            fake_java.write_text("#!/bin/sh\n", encoding="utf-8")
+            with mock.patch.object(MODULE, "java_feature", return_value=25):
+                appcds_dir = MODULE.appcds_cache_dir("10.4.20261127", java=fake_java)
+                self.assertIn("10.4.20261127-jdk25-", str(appcds_dir))
 
         wide = MODULE.render_brand_lockup(version="10.4.20261127", width=80, color=True, color_level="truecolor", theme="dark")
         self.assertEqual(9, len(wide))

@@ -39,6 +39,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from scripts.ci.validate_agent_guidance import parse_frontmatter  # noqa: E402
+from scripts.ci.validate_skills import NON_SKILL_SUPPORT_DIRS  # noqa: E402
 
 HUB_SKILL_NAME = "shaft-developer"
 SKILL_NAME_PATTERN = re.compile(r"shaft-[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -472,7 +473,7 @@ def validate_delivery(skills_root: Path, tool_index: dict) -> list[str]:
     canonical_names = {tool["name"] for tool in tool_index.get("tools", []) if tool.get("name")}
     skill_dirs = sorted(
         # `ce-pack` is the repository's ChaosEngine project pack, not a skill (CE-10).
-        path for path in skills_root.iterdir() if path.is_dir() and path.name not in {"references", "ce-pack", "ce-addons", "cache"}
+        path for path in skills_root.iterdir() if path.is_dir() and path.name not in NON_SKILL_SUPPORT_DIRS
     )
     specialist_names = {path.name for path in skill_dirs} - {HUB_SKILL_NAME}
 

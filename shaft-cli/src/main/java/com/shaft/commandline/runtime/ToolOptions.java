@@ -1,5 +1,6 @@
 package com.shaft.commandline.runtime;
 
+import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Option;
 
 /**
@@ -11,7 +12,7 @@ public class ToolOptions {
     public boolean json;
 
     @Option(names = "--args", paramLabel = "JSON", description = "Tool arguments as a JSON object, e.g. --args '{\"url\":\"https://x\"}'.")
-    public String argsJson;
+    public String argsJson = "";
 
     @Option(names = "--stdio-ok", description = "Allow a throwaway one-shot server when no session is running.")
     public boolean stdioOk;
@@ -26,13 +27,13 @@ public class ToolOptions {
     public boolean refsOnly;
 
     @Option(names = "--session", paramLabel = "NAME", description = "Target a named stateful daemon session.")
-    public String sessionName;
+    public String sessionName = "";
 
     @Option(names = "--auto-session", description = "Lazily start the named daemon session if none is running.")
     public boolean autoSession;
 
     @Option(names = "--headless", description = "Execute browser, emulator, or desktop sessions headlessly.")
-    public Boolean headless;
+    public @Nullable Boolean headless;
 
     @Option(names = "--headed", description = "Execute browser, emulator, or desktop sessions with a visible UI.")
     public boolean headed;

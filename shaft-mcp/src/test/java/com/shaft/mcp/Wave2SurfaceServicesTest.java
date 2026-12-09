@@ -14,6 +14,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class Wave2SurfaceServicesTest {
@@ -239,5 +240,105 @@ class Wave2SurfaceServicesTest {
             sshFlagRejected = true;
         }
         assertTrue(sshFlagRejected);
+    }
+
+    @Test
+    void extendedSurfaceToolsExecuteOrFailClosedDeterministically(@TempDir Path tempDir) throws Exception {
+        McpWorkspacePolicy policy = McpWorkspacePolicy.of(tempDir);
+        McpProcessRunner okRunner = new McpProcessRunner() {
+            @Override
+            public ProcessResult run(List<String> command, Path workingDirectory, Map<String, String> environment, Duration timeout) {
+                return new ProcessResult(0, "win-1", "", false);
+            }
+
+            @Override
+            public Process start(List<String> command, Path workingDirectory, Map<String, String> environment) {
+                throw new IllegalStateException("spawn skipped");
+            }
+        };
+
+        // API gRPC probe & SSE streaming against ephemeral loopback server
+        ApiMcpService api = new ApiMcpService(policy);
+        Map<String, Object> grpc = api.grpcUnary("127.0.0.1:1", "/ping.Svc/Echo", "{}", null);
+        assertEquals(false, grpc.get("channelReachable"));
+
+        var sseServer = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        sseServer.createContext("/sse", exchange -> {
+            byte[] payload = "id: 1\nevent: tick\ndata: hello\n\n".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(200, payload.length);
+            try (var os = exchange.getResponseBody()) {
+                os.write(payload);
+            }
+        });
+        sseServer.start();
+        try {
+            Map<String, Object> sse = api.sseSample("http://127.0.0.1:" + sseServer.getAddress().getPort(),
+                    "/sse", "GET", 1, null, null);
+            assertEquals(1, sse.get("eventCount"));
+        } finally {
+            sseServer.stop(0);
+        }
+
+        // Database schema & assertQuery fail-closed validation
+        DatabaseMcpService db = new DatabaseMcpService();
+        assertThrows(IllegalStateException.class, () -> db.inspectSchema(null, null, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> db.assertQuery("DELETE FROM users", null, null, null, null, null, null, null, true));
+
+        // Desktop tools coverage via injected workspace & process runner + default constructor check
+        DesktopMcpService defaultDesktop = new DesktopMcpService();
+        assertFalse(defaultDesktop.listWindows(null).isEmpty());
+        DesktopMcpService desktop = new DesktopMcpService(policy, okRunner);
+        assertEquals(true, desktop.inspectTree(null, null).containsKey("nodeCount"));
+        assertThrows(IllegalArgumentException.class, () -> desktop.clickDesktop("missing", null, null, null));
+        assertTrue(desktop.typeText("abc", null).containsKey("typed"));
+        assertTrue(desktop.sendHotkey("CTRL+C", null).containsKey("dispatched"));
+        Path tpl = tempDir.resolve("tpl.png");
+        java.nio.file.Files.write(tpl, new byte[]{1, 2, 3});
+        assertFalse((Boolean) desktop.visualClick(tpl.toString()).get("clicked"));
+        assertTrue(desktop.ocrRead(tpl.toString(), "eng").containsKey("successful"));
+
+        // EngineService searchTools, switchDisplayMode & generateTestReport
+        EngineService engine = new EngineService();
+        assertTrue((int) engine.searchTools("graphql", "api", 5).get("matchCount") >= 1);
+        assertThrows(IllegalArgumentException.class, () -> switchNullDisplayMode(engine));
+        assertEquals("HEADLESS", engine.switchDisplayMode(ExecutionMode.HEADLESS, null).get("executionMode"));
+        engine.generateTestReport();
+
+        // MobileService lifecycle & permissions surface
+        MobileService mobile = new MobileService(engine, policy);
+        assertTrue(mobile.listEmulators().containsKey("androidAvds"));
+        assertThrows(IllegalArgumentException.class, () -> mobile.startEmulator("android", " ", true));
+        assertThrows(IllegalArgumentException.class, () -> mobile.stopEmulator("android", " "));
+        assertTrue(mobile.uninstallApp("android", null, "com.example.app").containsKey("platform"));
+        assertTrue(mobile.resetApp("android", null, "com.example.app").containsKey("platform"));
+        assertTrue(mobile.setPermissions("android", null, "com.example.app", "android.permission.CAMERA", true).containsKey("platform"));
+        assertTrue(mobile.logStream("android", null, 10).containsKey("platform"));
+
+        // BrowserService & ElementService fail-closed validation when no active browser session is open
+        BrowserService browser = new BrowserService(policy);
+        assertThrows(IllegalStateException.class, () -> browser.handleAlert("accept", null));
+        assertThrows(IllegalStateException.class, () -> browser.manageTabs("list", null));
+        assertThrows(IllegalStateException.class, () -> browser.consoleLogs(true, false, 10));
+        assertThrows(IllegalStateException.class, () -> browser.emulate(1280, 720, null, null, null, null, null, null));
+        assertThrows(IllegalStateException.class, () -> browser.lighthouseAudit());
+
+        ElementService elements = new ElementService();
+        assertThrows(IllegalStateException.class, () -> elements.readElementText(locatorStrategy.ID, "a"));
+        assertThrows(IllegalStateException.class, () -> elements.readElementAttribute(locatorStrategy.ID, "a", "href"));
+        assertThrows(IllegalStateException.class, () -> elements.readElementCssValue(locatorStrategy.ID, "a", "color"));
+        assertThrows(IllegalStateException.class, () -> elements.readElementDomProperty(locatorStrategy.ID, "a", "value"));
+        assertThrows(IllegalStateException.class, () -> elements.rightClick(locatorStrategy.ID, "a"));
+        assertThrows(IllegalStateException.class, () -> elements.pressKeys(locatorStrategy.ID, "a", "ENTER"));
+        assertThrows(IllegalStateException.class, () -> elements.switchFrame("default", null, null));
+        assertThrows(IllegalStateException.class, () -> elements.getTableRows(locatorStrategy.ID, "tbl", 5));
+        assertThrows(IllegalStateException.class, () -> elements.visualAssertElement(locatorStrategy.ID, "a", tpl.toString(), 0.9));
+        assertThrows(IllegalStateException.class, () -> elements.inspectElements(false, false, null));
+    }
+
+    @SuppressWarnings("NullAway")
+    private static void switchNullDisplayMode(EngineService engine) {
+        engine.switchDisplayMode(null, null);
     }
 }

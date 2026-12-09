@@ -1,6 +1,7 @@
 package com.shaft.mcp;
 
 import com.shaft.driver.SHAFT;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ public class DesktopMcpService {
     private final McpWorkspacePolicy workspacePolicy;
     private final McpProcessRunner processRunner;
 
+    /** Creates a {@link DesktopMcpService} using the active workspace policy and system process runner. */
     public DesktopMcpService() {
         this(McpWorkspacePolicy.current(), McpProcessRunner.system());
     }
@@ -44,6 +46,7 @@ public class DesktopMcpService {
         this.processRunner = processRunner;
     }
 
+    /** Starts a headed or Xvfb-headless desktop automation session. */
     @Tool(name = "desktop_session_start", description = "starts a headed or Xvfb-headless desktop automation session and detects native accessibility backends")
     public Map<String, Object> startSession(
             @ToolParam(required = false, description = "HEADED or HEADLESS (default HEADLESS on CI/Linux if Xvfb available)") ExecutionMode executionMode,
@@ -78,6 +81,7 @@ public class DesktopMcpService {
         });
     }
 
+    /** Enumerates open top-level desktop windows across Windows, macOS, or Linux/Xvfb. */
     @Tool(name = "desktop_windows", description = "enumerates open top-level desktop windows across Windows, macOS, or Linux/Xvfb")
     public Map<String, Object> listWindows(
             @ToolParam(required = false, description = "named session ID") String sessionId) {
@@ -88,11 +92,7 @@ public class DesktopMcpService {
             if (os.contains("linux")) {
                 var wm = runSafe(List.of("wmctrl", "-l"));
                 if (wm.exitCode() == 0 && !wm.stdout().isBlank()) {
-                    for (String line : wm.stdout().split("\\R")) {
-                        if (!line.isBlank()) {
-                            windows.add(line.trim());
-                        }
-                    }
+                    wm.stdout().lines().filter(l -> !l.isBlank()).map(String::trim).forEach(windows::add);
                 } else {
                     note = "Install wmctrl or set DISPLAY/Xvfb to enumerate X11 windows.";
                 }
@@ -100,7 +100,7 @@ public class DesktopMcpService {
                 var osa = runSafe(List.of("osascript", "-e",
                         "tell application \"System Events\" to get name of every process whose visible is true"));
                 if (osa.exitCode() == 0 && !osa.stdout().isBlank()) {
-                    for (String part : osa.stdout().split(",")) {
+                    for (String part : osa.stdout().split(",", -1)) {
                         if (!part.isBlank()) {
                             windows.add(part.trim());
                         }
@@ -110,11 +110,7 @@ public class DesktopMcpService {
                 var ps = runSafe(List.of("powershell", "-NoProfile", "-Command",
                         "Get-Process | Where-Object {$_.MainWindowTitle -ne ''} | Select-Object -ExpandProperty MainWindowTitle"));
                 if (ps.exitCode() == 0 && !ps.stdout().isBlank()) {
-                    for (String line : ps.stdout().split("\\R")) {
-                        if (!line.isBlank()) {
-                            windows.add(line.trim());
-                        }
-                    }
+                    ps.stdout().lines().filter(l -> !l.isBlank()).map(String::trim).forEach(windows::add);
                 }
             }
             return Map.of(
@@ -125,6 +121,7 @@ public class DesktopMcpService {
         });
     }
 
+    /** Inspects desktop UI accessibility nodes and binds compact {@code @eN} refs in the session. */
     @Tool(name = "desktop_inspect_tree", description = "inspects desktop UI accessibility nodes and assigns compact @e1, @e2 refs in the active session")
     public Map<String, Object> inspectTree(
             @ToolParam(required = false, description = "window title filter") String windowTitle,
@@ -159,6 +156,7 @@ public class DesktopMcpService {
         });
     }
 
+    /** Clicks a desktop target by cached {@code @eN} ref or screen coordinates. */
     @Tool(name = "desktop_click", description = "clicks a desktop target by @eN accessibility ref or explicit screen coordinates x,y")
     public Map<String, Object> clickDesktop(
             @ToolParam(required = false, description = "cached @eN element ref or accessibility name") String target,
@@ -189,6 +187,7 @@ public class DesktopMcpService {
         });
     }
 
+    /** Types text into the active desktop window or element. */
     @Tool(name = "desktop_type", description = "types text into the active desktop window or element")
     public Map<String, Object> typeText(
             String text,
@@ -211,6 +210,7 @@ public class DesktopMcpService {
         });
     }
 
+    /** Sends a keyboard chord such as {@code CTRL+C} or {@code ALT+F4} to the active desktop focus. */
     @Tool(name = "desktop_hotkey", description = "sends a keyboard chord such as CTRL+C, ALT+F4, or META+SPACE to the active desktop focus")
     public Map<String, Object> sendHotkey(
             String keys,
@@ -239,6 +239,7 @@ public class DesktopMcpService {
         });
     }
 
+    /** Clicks a desktop UI region matching a workspace template image via SHAFT SikuliX. */
     @Tool(name = "desktop_visual_click", description = "clicks a desktop UI region matching a workspace template image via SHAFT.SikuliX when installed")
     public Map<String, Object> visualClick(String templateImagePath) {
         Path path = workspacePolicy.existing(templateImagePath, "SikuliX template image");
@@ -255,6 +256,7 @@ public class DesktopMcpService {
         }
     }
 
+    /** Reads visible text from a workspace image or screen capture using OCR. */
     @Tool(name = "desktop_ocr_read", description = "reads visible text from a workspace image or screen capture using shaft-ocr or system Tesseract")
     public Map<String, Object> ocrRead(
             @ToolParam(required = false, description = "workspace image path; omit to OCR a live desktop screenshot") String imagePath,
@@ -277,6 +279,7 @@ public class DesktopMcpService {
                 "diagnostic", "Add optional shaft-ocr dependency or install tesseract-ocr on PATH.");
     }
 
+    /** Captures a desktop PNG screenshot and optionally saves it inside the MCP workspace. */
     @Tool(name = "desktop_screenshot", description = "captures a desktop PNG screenshot and optionally saves it to the MCP workspace")
     public Map<String, Object> screenshot(
             @ToolParam(required = false, description = "optional workspace-relative PNG output path") String outputPath,
@@ -334,7 +337,7 @@ public class DesktopMcpService {
             var res = runSafe(List.of("osascript", "-e",
                     "tell application \"System Events\" to get {role, name} of UI elements of front window of first process whose frontmost is true"));
             if (res.exitCode() == 0 && !res.stdout().isBlank()) {
-                for (String token : res.stdout().split(",")) {
+                for (String token : res.stdout().split(",", -1)) {
                     if (!token.isBlank()) {
                         nodes.add(Map.of("role", "control", "name", token.trim(), "id", token.trim()));
                     }
@@ -343,13 +346,12 @@ public class DesktopMcpService {
         } else if (os.contains("linux")) {
             var res = runSafe(List.of("wmctrl", "-l"));
             if (res.exitCode() == 0 && !res.stdout().isBlank()) {
-                for (String line : res.stdout().split("\\R")) {
-                    String trimmed = line.trim();
+                res.stdout().lines().map(String::trim).forEach(trimmed -> {
                     if (!trimmed.isEmpty() && (windowTitle == null || windowTitle.isBlank()
                             || trimmed.toLowerCase(Locale.ROOT).contains(windowTitle.toLowerCase(Locale.ROOT)))) {
                         nodes.add(Map.of("role", "window", "name", trimmed, "id", trimmed));
                     }
-                }
+                });
             }
         }
         return nodes;
@@ -380,7 +382,7 @@ public class DesktopMcpService {
         return new byte[0];
     }
 
-    private Path captureTempScreen() {
+    private @Nullable Path captureTempScreen() {
         byte[] bytes = captureDisplayBytes(McpSessionRegistry.currentSession());
         if (bytes.length == 0) {
             return null;
@@ -395,7 +397,7 @@ public class DesktopMcpService {
         }
     }
 
-    private Path captureViaImport(String display) {
+    private @Nullable Path captureViaImport(String display) {
         try {
             Path tmp = Files.createTempFile("shaft-xvfb-", ".png");
             tmp.toFile().deleteOnExit();

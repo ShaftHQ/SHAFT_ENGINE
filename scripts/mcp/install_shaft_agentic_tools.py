@@ -350,7 +350,7 @@ def banner(
         print(line, file=target_stream)
 
 
-# 18x22 square-subpixel matrix compiled from docs/brand/shaft-symbol.svg
+# 18x22 square-subpixel matrix compiled from shaft-engine/src/main/resources/images/shaft-symbol.svg
 # ('.' = negative-space ring channel, 'v' = clockwise 4-fin vortex, 's' = chamfered 'S' core)
 SHAFT_SYMBOL_SUBPIXELS: tuple[str, ...] = (
     "......vvvvvvvvvv......",
@@ -641,7 +641,8 @@ class SevenStageProgressTree:
                 self.stream.write("\x1b[?25h")
                 self.stream.flush()
             except OSError:
-                pass
+                # Stream may already be closed during interpreter teardown; cursor reset is best-effort.
+                self._cursor_hidden = False
             self._cursor_hidden = False
 
     def _install_signal_handlers(self) -> None:
@@ -1856,7 +1857,7 @@ def _java_appcds_key(java: Path | None) -> str:
     sys_id = f"{platform.system().lower()}-{platform.machine().lower()}"
     if java is None or not java.is_file():
         return sys_id
-    version = java_major_version(java)
+    version = java_feature(java)
     return f"jdk{version or 'unknown'}-{sys_id}"
 
 
@@ -3711,36 +3712,107 @@ def _evaluate_up_to_date(
     return True, receipt, report, "up-to-date"
 
 
+def _handle_ensure_up_to_date(args: argparse.Namespace, current_directory: Path) -> bool:
+    if not getattr(args, "ensure_up_to_date", False):
+        return False
+    is_current, existing_receipt, report, reason = _evaluate_up_to_date(args, current_directory)
+    if not (is_current and existing_receipt is not None and report is not None):
+        return False
+    payload = {
+        "brand": BRAND_NAME,
+        "upToDate": True,
+        "action": "noop",
+        "reason": reason,
+        "version": existing_receipt.get("version"),
+        "client": args.client or existing_receipt.get("client"),
+        "receipt": str(receipt_path()),
+        "components": report.get("components") or {},
+    }
+    if args.json:
+        print(json.dumps(payload, separators=(",", ":")))
+    else:
+        log(f"{BRAND_NAME} agentic tools are already up to date ({payload['version'] or 'skills'}).")
+    return True
+
+
+def _run_appcds_stage(
+    tree: SevenStageProgressTree,
+    args: argparse.Namespace,
+    java: Path | None,
+    version: str | None,
+    jar: Path | None,
+    args_file: Path | None,
+    dependencies: list[Path],
+    shaft_cli_jar: Path | None,
+) -> tuple[Path | None, Path | None, dict[str, str]]:
+    archives: dict[str, str] = {}
+    shaft_cli_launcher = None
+    if java is None or (jar is None and shaft_cli_jar is None):
+        tree.start(3, "skipped")
+        tree.complete(3, "no JVM launchers", skipped=True)
+        return args_file, shaft_cli_launcher, archives
+    regenerate_appcds = bool(getattr(args, "regenerate_appcds", False))
+    tree.start(3, "generating AppCDS .jsa caches")
+    if jar is not None and args_file is not None:
+        mcp_jsa = build_appcds_archive(
+            java, archive_name="shaft-mcp", version=version, args_file=args_file, jar=jar, force=regenerate_appcds
+        )
+        if mcp_jsa is not None:
+            args_file = write_launcher_args(jar, dependencies, mcp_jsa)
+            archives["shaft-mcp"] = str(mcp_jsa)
+    if shaft_cli_jar is not None:
+        shaft_cli_launcher = write_shaft_cli_launcher(java, shaft_cli_jar)
+        cli_jsa = build_appcds_archive(
+            java,
+            archive_name="shaft-cli",
+            version=version,
+            args_file=shaft_cli_jar.parent / "shaft-cli.args",
+            jar=shaft_cli_jar,
+            force=regenerate_appcds,
+        )
+        if cli_jsa is not None:
+            shaft_cli_launcher = write_shaft_cli_launcher(java, shaft_cli_jar, cli_jsa)
+            archives["shaft-cli"] = str(cli_jsa)
+        install_shaft_cli_shim(shaft_cli_launcher)
+    tree.complete(3, f"{len(archives)} archive(s)" if archives else "ready")
+    return args_file, shaft_cli_launcher, archives
+
+
+def _run_host_registration_stage(
+    tree: SevenStageProgressTree,
+    args: argparse.Namespace,
+    java: Path | None,
+    args_file: Path | None,
+    chaos_addon: dict[str, Any],
+) -> Path | None:
+    if args.install_mcp and args.client != "intellij-plugin":
+        tree.start(5, f"configuring {args.client}")
+        log(f"Configuring shaft-mcp for {args.client}...")
+        host_config = host_config_path(args.client)
+        configure_client(
+            args.client,
+            java,
+            args_file,
+            verify_client=bool(getattr(args, "verify_client", False)),
+        )
+        addon_note = " + ChaosEngine addon" if chaos_addon.get("detected") else ""
+        tree.complete(5, f"{args.client}{addon_note}")
+        return host_config
+    tree.start(5, "host registration")
+    tree.complete(5, "ChaosEngine addon detected" if chaos_addon.get("detected") else "none", skipped=not chaos_addon.get("detected"))
+    return None
+
+
 def install(args: argparse.Namespace) -> None:
     current_directory = Path.cwd().resolve()
     ensure_mode = bool(getattr(args, "ensure_up_to_date", False))
-    if ensure_mode:
-        is_current, existing_receipt, report, reason = _evaluate_up_to_date(args, current_directory)
-        if is_current and existing_receipt is not None and report is not None:
-            payload = {
-                "brand": BRAND_NAME,
-                "upToDate": True,
-                "action": "noop",
-                "reason": reason,
-                "version": existing_receipt.get("version"),
-                "client": args.client or existing_receipt.get("client"),
-                "receipt": str(receipt_path()),
-                "components": report.get("components") or {},
-            }
-            if args.json:
-                print(json.dumps(payload, separators=(",", ":")))
-            else:
-                log(f"{BRAND_NAME} agentic tools are already up to date ({payload['version'] or 'skills'}).")
-            return
+    if _handle_ensure_up_to_date(args, current_directory):
+        return
     dry_run = bool(getattr(args, "dry_run", False))
     quiet = bool(getattr(args, "json", False))
     root = bootstrap_root()
     if not quiet:
-        banner(
-            version=getattr(args, "version", None),
-            workspace=current_directory,
-            hosts=args.client or f"{len(TARGETS)} hosts",
-        )
+        banner(version=getattr(args, "version", None), workspace=current_directory, hosts=args.client or f"{len(TARGETS)} hosts")
     if dry_run:
         log("[dry-run] no files or receipt will be written")
         print_dry_run_plan(args)
@@ -3754,38 +3826,32 @@ def install(args: argparse.Namespace) -> None:
     args_file = None
     jar = None
     shaft_cli_jar = None
-    shaft_cli_launcher = None
-    host_config = None
     skills_paths = shaft_skills_targets(current_directory, args.client)
     skills_path = skills_paths[0]
     skills_installed = False
     validation_script_dir = None
     dependencies: list[Path] = []
     chaos_addon = detect_chaos_engine_addon(current_directory)
-    appcds_archives: dict[str, str] = {}
 
     with SevenStageProgressTree(quiet=quiet) as tree:
-        # Stage 1/7: Host & workspace preflight
         tree.start(0, f"workspace {current_directory.name}")
         if args.install_mcp and args.client != "intellij-plugin":
             detect_project_override(args.client)
-        version = resolve_shaft_mcp_version(args.version, repository, root) if (args.install_mcp or args.install_shaft_cli) else None
+        needs_jvm = bool(args.install_mcp or args.install_shaft_cli)
+        version = resolve_shaft_mcp_version(args.version, repository, root) if needs_jvm else None
         tree.complete(0, f"version {version or 'skills'}")
 
-        # Stage 2/7: Provision portable JDK 25/27 & Python 3.14
         tree.start(1, "checking JDK 25/27 & Python 3.14")
         py_info = ensure_uv_python_314(root)
-        if args.install_mcp or args.install_shaft_cli:
+        if needs_jvm:
             java = get_java25(root)
-            java_home = java_home_for(java)
-            os.environ["JAVA_HOME"] = str(java_home)
+            os.environ["JAVA_HOME"] = str(java_home_for(java))
             os.environ["PATH"] = f"{java.parent}{os.pathsep}{os.environ.get('PATH', '')}"
             tree.complete(1, f"JDK {java_feature(java) or 25} · {py_info}")
         else:
             tree.complete(1, py_info or "skills-only", skipped=False)
 
-        # Stage 3/7: Download shaft-mcp & shaft-cli + SHA-256 verify
-        if args.install_mcp or args.install_shaft_cli:
+        if needs_jvm:
             tree.start(2, f"fetching {version}")
             log(f"Installing io.github.shafthq:shaft-mcp:{version}")
             jar = install_shaft_mcp_jar(version, repository, root)
@@ -3802,33 +3868,10 @@ def install(args: argparse.Namespace) -> None:
             tree.start(2, "skipped")
             tree.complete(2, "no JVM artifacts requested", skipped=True)
 
-        # Stage 4/7: Build AppCDS fast-start archives
-        regenerate_appcds = bool(getattr(args, "regenerate_appcds", False))
-        if java is not None and (jar is not None or shaft_cli_jar is not None):
-            tree.start(3, "generating AppCDS .jsa caches")
-            if jar is not None and args_file is not None:
-                mcp_jsa = build_appcds_archive(
-                    java, archive_name="shaft-mcp", version=version, args_file=args_file, jar=jar, force=regenerate_appcds
-                )
-                if mcp_jsa is not None:
-                    args_file = write_launcher_args(jar, dependencies, mcp_jsa)
-                    appcds_archives["shaft-mcp"] = str(mcp_jsa)
-            if shaft_cli_jar is not None:
-                shaft_cli_launcher = write_shaft_cli_launcher(java, shaft_cli_jar)
-                cli_args_file = shaft_cli_jar.parent / "shaft-cli.args"
-                cli_jsa = build_appcds_archive(
-                    java, archive_name="shaft-cli", version=version, args_file=cli_args_file, jar=shaft_cli_jar, force=regenerate_appcds
-                )
-                if cli_jsa is not None:
-                    shaft_cli_launcher = write_shaft_cli_launcher(java, shaft_cli_jar, cli_jsa)
-                    appcds_archives["shaft-cli"] = str(cli_jsa)
-                install_shaft_cli_shim(shaft_cli_launcher)
-            tree.complete(3, f"{len(appcds_archives)} archive(s)" if appcds_archives else "ready")
-        else:
-            tree.start(3, "skipped")
-            tree.complete(3, "no JVM launchers", skipped=True)
+        args_file, shaft_cli_launcher, appcds_archives = _run_appcds_stage(
+            tree, args, java, version, jar, args_file, dependencies, shaft_cli_jar
+        )
 
-        # Stage 5/7: Install shaft-skills & 3-tier schema caches
         if should_install_shaft_skills(args, current_directory):
             tree.start(4, ", ".join(str(path) for path in skills_paths))
             log("Installing SHAFT skills to " + ", ".join(str(path) for path in skills_paths) + "...")
@@ -3842,37 +3885,15 @@ def install(args: argparse.Namespace) -> None:
             log(f"Skipped SHAFT skills installation for {skills_path}.")
             tree.complete(4, "skipped", skipped=True)
 
-        # Stage 6/7: Configure MCP client hosts & sibling ChaosEngine addon
-        if args.install_mcp and args.client != "intellij-plugin":
-            tree.start(5, f"configuring {args.client}")
-            log(f"Configuring shaft-mcp for {args.client}...")
-            host_config = host_config_path(args.client)
-            configure_client(
-                args.client,
-                java,
-                args_file,
-                verify_client=bool(getattr(args, "verify_client", False)),
-            )
-            addon_note = " + ChaosEngine addon" if chaos_addon.get("detected") else ""
-            tree.complete(5, f"{args.client}{addon_note}")
-        else:
-            tree.start(5, "host registration")
-            tree.complete(5, "ChaosEngine addon detected" if chaos_addon.get("detected") else "none", skipped=not chaos_addon.get("detected"))
+        host_config = _run_host_registration_stage(tree, args, java, args_file, chaos_addon)
 
-        # Stage 7/7: Verify doctor & warm stateless/daemon launchers
         tree.start(6, "verifying doctor & install receipt")
         result = install_result(args, version, java, args_file, skills_installed, skills_path, skills_paths,
                                 validation_script_dir, shaft_cli_launcher)
         receipt = build_install_receipt(
-            version=version,
-            client=args.client,
-            java=java,
-            mcp_jar=jar,
-            cli_jar=shaft_cli_jar,
-            cli_launcher=shaft_cli_launcher,
-            skills_paths=list(skills_paths) if skills_installed else [],
-            args_file=args_file,
-            host_config=host_config,
+            version=version, client=args.client, java=java, mcp_jar=jar, cli_jar=shaft_cli_jar,
+            cli_launcher=shaft_cli_launcher, skills_paths=list(skills_paths) if skills_installed else [],
+            args_file=args_file, host_config=host_config,
         )
         if appcds_archives:
             receipt["appcds"] = appcds_archives

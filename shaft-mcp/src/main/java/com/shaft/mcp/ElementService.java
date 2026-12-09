@@ -21,6 +21,7 @@ import static com.shaft.mcp.EngineService.getLocator;
  * MCP-safe element actions. Sensitive values are returned only to direct callers and are never logged.
  */
 @Service
+@SuppressWarnings("VariableNameSameAsType")
 public class ElementService {
     private static final Logger logger = LoggerFactory.getLogger(ElementService.class);
     /** Outlines {@code arguments[0]} for two seconds, then restores each element's own outline. */
@@ -603,7 +604,9 @@ public class ElementService {
         }
     }
 
+    /** Selects a dropdown option by visible text or value on the active engine. */
     @Tool(name = "element_select", description = "selects a dropdown option by visible text or value on the active engine")
+    @SuppressWarnings("VariableNameSameAsType")
     public ElementActionResult select(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue,
@@ -618,7 +621,9 @@ public class ElementService {
         return new ElementActionResult(engine.name(), false, null, List.of());
     }
 
+    /** Reads visible text from an element and returns it with secret masking on logs. */
     @Tool(name = "element_get_text", description = "reads visible text from an element and returns it with secret masking on logs")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> readElementText(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue) {
@@ -630,7 +635,9 @@ public class ElementService {
         return java.util.Map.of("activeEngine", engine.name(), "text", text == null ? "" : text);
     }
 
+    /** Reads a DOM or native attribute value from the located element. */
     @Tool(name = "element_get_attribute", description = "reads a DOM or native attribute value from the located element")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> readElementAttribute(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue,
@@ -643,7 +650,9 @@ public class ElementService {
         return java.util.Map.of("activeEngine", engine.name(), "attribute", attributeName, "value", value == null ? "" : value);
     }
 
+    /** Reads a computed CSS style property from the located element. */
     @Tool(name = "element_get_css_value", description = "reads a computed CSS style property from the located element")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> readElementCssValue(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue,
@@ -656,7 +665,9 @@ public class ElementService {
         return java.util.Map.of("activeEngine", engine.name(), "property", cssPropertyName, "value", value == null ? "" : value);
     }
 
+    /** Reads a live DOM JavaScript property value from the located element. */
     @Tool(name = "element_get_dom_property", description = "reads a live DOM JavaScript property value from the located element")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> readElementDomProperty(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue,
@@ -669,7 +680,9 @@ public class ElementService {
         return java.util.Map.of("activeEngine", engine.name(), "property", domPropertyName, "value", value == null ? "" : value);
     }
 
+    /** Scrolls the located element into the visible viewport. */
     @Tool(name = "element_scroll_into_view", description = "scrolls the located element into the visible viewport")
+    @SuppressWarnings("VariableNameSameAsType")
     public ElementActionResult scrollIntoView(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue) {
@@ -683,7 +696,9 @@ public class ElementService {
         return new ElementActionResult(engine.name(), false, null, List.of());
     }
 
+    /** Performs a context right-click on the located element. */
     @Tool(name = "element_right_click", description = "performs a context right-click on the located element")
+    @SuppressWarnings("VariableNameSameAsType")
     public ElementActionResult rightClick(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue) {
@@ -699,7 +714,9 @@ public class ElementService {
         return new ElementActionResult(engine.name(), false, null, List.of());
     }
 
+    /** Sends keyboard keys to the target element or currently focused control. */
     @Tool(name = "element_press_keys", description = "sends keyboard keys (for example ENTER, TAB, ESCAPE, or shortcuts) to an element or active focus")
+    @SuppressWarnings("VariableNameSameAsType")
     public ElementActionResult pressKeys(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             @ToolParam(required = false) String locatorValue,
@@ -724,7 +741,9 @@ public class ElementService {
         return new ElementActionResult(engine.name(), false, null, List.of());
     }
 
+    /** Switches frame context between an iframe element, parent frame, and default top-level content. */
     @Tool(name = "element_switch_frame", description = "switches frame context: action is iframe (default), parent, or default")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> switchFrame(
             @ToolParam(required = false, description = "iframe, parent, or default (top-level)") String action,
             @ToolParam(required = false) locatorStrategy locatorStrategy,
@@ -754,7 +773,9 @@ public class ElementService {
                 "currentFrame", safeCurrentFrame());
     }
 
+    /** Reads an HTML table into a bounded list of header-keyed row maps. */
     @Tool(name = "element_get_table_rows", description = "reads an HTML table into a bounded list of header-keyed row maps")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> getTableRows(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue,
@@ -769,7 +790,9 @@ public class ElementService {
         return java.util.Map.of("activeEngine", engine.name(), "totalRows", rows.size(), "rows", bounded);
     }
 
+    /** Captures a PNG screenshot of the located element and optionally saves it inside the workspace. */
     @Tool(name = "element_capture_screenshot", description = "captures a PNG screenshot of the located element and optionally saves it inside the workspace")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> captureElementScreenshot(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue,
@@ -799,7 +822,9 @@ public class ElementService {
                 "base64Png", java.util.Base64.getEncoder().encodeToString(png));
     }
 
+    /** Compares a live element PNG against a workspace reference image using byte and pixel similarity metrics. */
     @Tool(name = "element_visual_assert", description = "compares a live element PNG against a workspace reference image using byte and pixel similarity metrics")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> visualAssertElement(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue,
@@ -826,7 +851,9 @@ public class ElementService {
         }
     }
 
+    /** Waits until an element reaches visible, hidden, enabled, or present state within timeoutSeconds. */
     @Tool(name = "element_wait_until", description = "waits until an element reaches visible, hidden, enabled, or present state within timeoutSeconds")
+    @SuppressWarnings("VariableNameSameAsType")
     public java.util.Map<String, Object> waitUntil(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             String locatorValue,
@@ -851,6 +878,7 @@ public class ElementService {
         return java.util.Map.of("activeEngine", engine.name(), "condition", mode, "satisfied", true);
     }
 
+    /** Inspects the live DOM, Shadow/iframe, Native XML, or Desktop tree into compact @eN element refs. */
     @Tool(name = "element_inspect", description = "inspects live DOM, Shadow/iframe, Native XML, or Desktop tree into @e1..@eN refs, 3-tier SHAFT locators, and optional Set-of-Mark overlays")
     public java.util.Map<String, Object> inspectElements(
             @ToolParam(required = false, description = "capture numbered Set-of-Mark overlay PNG inside target/shaft-inspect/") Boolean setOfMarkOverlay,
@@ -982,6 +1010,7 @@ public class ElementService {
         }
     }
 
+    @SuppressWarnings("VariableNameSameAsType")
     private static void withLocator(
             locatorStrategy locatorStrategy,
             String locatorValue,

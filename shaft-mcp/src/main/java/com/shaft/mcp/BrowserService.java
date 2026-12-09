@@ -14,6 +14,7 @@ import com.shaft.gui.driver.BrowserActionsContract;
 import com.shaft.gui.internal.locator.Role;
 import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
 import com.shaft.validation.accessibility.AccessibilityHelper;
+import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -754,6 +755,7 @@ public class BrowserService {
         }
     }
 
+    /** Handles a JavaScript alert, confirm, or prompt dialog (accept, dismiss, getText, or type). */
     @Tool(name = "browser_handle_alert", description = "handles a JavaScript alert, confirm, or prompt dialog: accept, dismiss, getText, or type")
     public Map<String, Object> handleAlert(
             String action,
@@ -775,6 +777,7 @@ public class BrowserService {
         return result;
     }
 
+    /** Lists, opens, switches, or closes browser tabs and windows on the active session. */
     @Tool(name = "browser_tabs", description = "lists, opens, switches, or closes browser tabs and windows on the active session")
     public Map<String, Object> manageTabs(
             @ToolParam(required = false, description = "list (default), new, switch, or close") String action,
@@ -817,6 +820,7 @@ public class BrowserService {
         return out;
     }
 
+    /** Returns captured browser console messages and page errors, optionally filtered to errors only. */
     @Tool(name = "browser_console_logs", description = "returns captured browser console messages and page errors, optionally filtered to errors only")
     public Map<String, Object> consoleLogs(
             @ToolParam(required = false, description = "only return errors/pageerrors when true (default false)") Boolean errorsOnly,
@@ -845,6 +849,7 @@ public class BrowserService {
                 "messages", entries);
     }
 
+    /** Emulates viewport, geolocation, timezone, locale, CSS color scheme, or user agent. */
     @Tool(name = "browser_emulate", description = "emulates viewport, geolocation, timezone, locale, CSS colorScheme/media, or userAgent on the active session")
     public Map<String, Object> emulate(
             @ToolParam(required = false, description = "viewport width in CSS pixels") Integer width,
@@ -858,6 +863,14 @@ public class BrowserService {
         BrowserActionsContract browser = activeBrowser();
         var emulation = browser.emulation();
         List<String> applied = new ArrayList<>();
+        applyViewportAndGeo(emulation, width, height, latitude, longitude, applied);
+        applyLocaleAndMedia(emulation, timezoneId, locale, colorScheme, userAgent, applied);
+        return Map.of("activeEngine", EngineService.activeEngine().name(), "applied", applied);
+    }
+
+    private static void applyViewportAndGeo(
+            com.shaft.gui.driver.EmulationActionsContract emulation,
+            Integer width, Integer height, Double latitude, Double longitude, List<String> applied) {
         if (width != null && height != null && width > 0 && height > 0) {
             emulation.screen().viewport(width, height);
             applied.add("viewport=" + width + "x" + height);
@@ -866,6 +879,11 @@ public class BrowserService {
             emulation.location().geolocation(latitude, longitude);
             applied.add("geolocation");
         }
+    }
+
+    private static void applyLocaleAndMedia(
+            com.shaft.gui.driver.EmulationActionsContract emulation,
+            String timezoneId, String locale, String colorScheme, String userAgent, List<String> applied) {
         if (timezoneId != null && !timezoneId.isBlank()) {
             emulation.location().timezone(timezoneId.trim());
             applied.add("timezone=" + timezoneId.trim());
@@ -884,9 +902,9 @@ public class BrowserService {
             emulation.runtime().userAgent(userAgent);
             applied.add("userAgent");
         }
-        return Map.of("activeEngine", EngineService.activeEngine().name(), "applied", applied);
     }
 
+    /** Lists, gets, sets, or deletes cookies (masking values by default) on the active browser. */
     @Tool(name = "browser_cookies", description = "lists, gets, sets, or deletes cookies (with value masking unless explicitly requested) on the active browser")
     public Map<String, Object> cookies(
             @ToolParam(required = false, description = "list (default), get, set, or delete") String action,
@@ -944,6 +962,7 @@ public class BrowserService {
         return out;
     }
 
+    /** Generates a Google Lighthouse audit report for the current page. */
     @Tool(name = "browser_lighthouse_audit", description = "generates a Google Lighthouse performance/accessibility/SEO report for the current page")
     public Map<String, Object> lighthouseAudit() {
         BrowserActionsContract browser = activeBrowser();
@@ -1446,7 +1465,7 @@ public class BrowserService {
 
     private static Set<String> tokens(String value) {
         LinkedHashSet<String> tokens = new LinkedHashSet<>();
-        for (String token : text(value).toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
+        for (String token : text(value).toLowerCase(Locale.ROOT).split("[^a-z0-9]+", -1)) {
             if (token.length() > 2) {
                 tokens.add(token);
             }
@@ -1567,12 +1586,12 @@ public class BrowserService {
         return "";
     }
 
-    private static String trimTo(String value, int maxLength) {
+    private static String trimTo(@Nullable String value, int maxLength) {
         String text = text(value);
         return text.length() <= maxLength ? text : text.substring(0, maxLength);
     }
 
-    private static String text(String value) {
+    private static String text(@Nullable String value) {
         return value == null ? "" : value.trim();
     }
 

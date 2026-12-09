@@ -1,6 +1,7 @@
 package com.shaft.commandline.session;
 
 import com.shaft.commandline.mcp.McpException;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -32,8 +33,8 @@ public final class McpLauncherLocator {
     private static final String RUNTIME_DEPENDENCIES_ENTRY = "META-INF/shaft-mcp/runtime-dependencies.txt";
 
     private final Map<String, String> env;
-    private final Path versionsRootOverride;
-    private final Path devRepoRootOverride;
+    private final @Nullable Path versionsRootOverride;
+    private final @Nullable Path devRepoRootOverride;
 
     /**
      * Creates a locator that uses the real process environment and real per-OS/dev roots.
@@ -52,7 +53,7 @@ public final class McpLauncherLocator {
      * @param devRepoRootOverride   when non-null, used as the working directory basis for the dev
      *                              fallback instead of the real {@code user.dir}
      */
-    McpLauncherLocator(Map<String, String> env, Path versionsRootOverride, Path devRepoRootOverride) {
+    McpLauncherLocator(Map<String, String> env, @Nullable Path versionsRootOverride, @Nullable Path devRepoRootOverride) {
         this.env = env;
         this.versionsRootOverride = versionsRootOverride;
         this.devRepoRootOverride = devRepoRootOverride;
@@ -88,7 +89,7 @@ public final class McpLauncherLocator {
                 + "or build shaft-mcp from a sibling checkout (../shaft-mcp or ./shaft-mcp).");
     }
 
-    private LaunchSpec tryEnvOverride(String javaExe) {
+    private @Nullable LaunchSpec tryEnvOverride(String javaExe) {
         String override = env.get("SHAFT_MCP_JAR");
         if (override == null || override.isBlank()) {
             return null;
@@ -107,7 +108,7 @@ public final class McpLauncherLocator {
         return new LaunchSpec(List.of(javaExe, "-cp", target.toString(), MAIN_CLASS), target.toString());
     }
 
-    private LaunchSpec tryVersionsDirectory(String javaExe) {
+    private @Nullable LaunchSpec tryVersionsDirectory(String javaExe) {
         Path versionsRoot = versionsRootOverride != null ? versionsRootOverride : defaultVersionsRoot();
         if (!Files.isDirectory(versionsRoot)) {
             return null;
@@ -164,7 +165,7 @@ public final class McpLauncherLocator {
         return base.resolve("shafthq").resolve("shaft-mcp");
     }
 
-    private LaunchSpec tryDevFallback(String javaExe) {
+    private @Nullable LaunchSpec tryDevFallback(String javaExe) {
         Path devBase = devRepoRootOverride != null ? devRepoRootOverride : Path.of(System.getProperty("user.dir"));
         List<Path> candidateDirs = List.of(
                 devBase.resolve("..").resolve("shaft-mcp").resolve("target"),
@@ -250,9 +251,9 @@ public final class McpLauncherLocator {
      * and non-jar entries. Malformed lines are skipped rather than failing the whole resolution,
      * since this dev-fallback path is best-effort.
      */
-    private Path resolveDependencyLine(String line, Path localRepository) {
-        String token = line.split("\\s+")[0];
-        String[] parts = token.split(":");
+    private @Nullable Path resolveDependencyLine(String line, Path localRepository) {
+        String token = line.split("\\s+", -1)[0];
+        String[] parts = token.split(":", -1);
         String groupId;
         String artifactId;
         String packaging;

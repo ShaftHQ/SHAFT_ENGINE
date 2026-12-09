@@ -3,6 +3,8 @@ package com.shaft.commandline.session;
 import com.shaft.commandline.mcp.McpException;
 import com.shaft.commandline.util.Json;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -44,7 +46,7 @@ public final class SessionStore {
     }
 
     /** Returns a named session store while keeping "default" at cli-session.json. */
-    public SessionStore forName(String sessionName) {
+    public SessionStore forName(@Nullable String sessionName) {
         if (sessionName == null || sessionName.isBlank() || "default".equalsIgnoreCase(sessionName.trim())) {
             return this;
         }
@@ -60,10 +62,12 @@ public final class SessionStore {
         return new SessionStore(target);
     }
 
+    /** Returns the base directory storing persisted session files. */
     public Path rootDir() {
         return baseDir;
     }
 
+    /** Lists all persisted session names under this store. */
     public List<String> listSessionNames() {
         java.util.List<String> names = new java.util.ArrayList<>();
         if (Files.isRegularFile(path())) {
@@ -84,6 +88,7 @@ public final class SessionStore {
         return names;
     }
 
+    /** Returns the active selected session name (defaults to {@code "default"}). */
     public String currentSessionName() {
         Path marker = baseDir.resolve("current-session");
         if (!Files.isRegularFile(marker)) {
@@ -97,6 +102,7 @@ public final class SessionStore {
         }
     }
 
+    /** Persists the active selected session name. */
     public void setCurrentSessionName(String sessionName) {
         String target = (sessionName == null || sessionName.isBlank()) ? "default" : sessionName.trim();
         try {

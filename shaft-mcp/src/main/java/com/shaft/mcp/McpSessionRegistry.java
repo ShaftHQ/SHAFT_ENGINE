@@ -19,6 +19,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Thread-safe registry of concurrent named MCP sessions plus short-lived single-shot stateless scopes.
@@ -40,6 +41,7 @@ final class McpSessionRegistry {
     private McpSessionRegistry() {
     }
 
+    @SuppressWarnings("FutureReturnValueIgnored")
     private static ScheduledExecutorService startReaper() {
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "shaft-mcp-session-reaper");
@@ -69,7 +71,7 @@ final class McpSessionRegistry {
     }
 
     /** Returns an existing session if present, without creating a new entry. */
-    static McpSessionContext existingSession(String sessionId) {
+    static @Nullable McpSessionContext existingSession(@Nullable String sessionId) {
         return SESSIONS.get(normalizeSessionId(sessionId));
     }
 
@@ -117,14 +119,14 @@ final class McpSessionRegistry {
         return new SessionScope(previous, previousProperties, previousPlaywright, target, false);
     }
 
-    static <T> T runInScope(String sessionId, Boolean stateless, Supplier<T> action) {
+    static <T> T runInScope(@Nullable String sessionId, @Nullable Boolean stateless, Supplier<T> action) {
         Objects.requireNonNull(action, "action");
         try (SessionScope ignored = enterScope(sessionId, stateless)) {
             return action.get();
         }
     }
 
-    static void runInScope(String sessionId, Boolean stateless, Runnable action) {
+    static void runInScope(@Nullable String sessionId, @Nullable Boolean stateless, Runnable action) {
         Objects.requireNonNull(action, "action");
         try (SessionScope ignored = enterScope(sessionId, stateless)) {
             action.run();

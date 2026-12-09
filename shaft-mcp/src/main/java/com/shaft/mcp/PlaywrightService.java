@@ -4,6 +4,7 @@ import com.microsoft.playwright.Page;
 import com.shaft.capture.generate.LocatorPolicy;
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.driver.ShaftLocator;
+import org.jspecify.annotations.Nullable;
 import org.openqa.selenium.By;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,7 +83,7 @@ public class PlaywrightService {
      * @param browser chromium, chrome, firefox, webkit, or safari; blank uses SHAFT defaults
      * @param headless whether to launch headlessly
      */
-    public void initialize(String browser, boolean headless) {
+    public void initialize(@Nullable String browser, boolean headless) {
         EngineService.ensureEngineInitialized();
         SHAFT.Properties.web.set().headlessExecution(headless);
         if (browser != null && !browser.isBlank()) {
@@ -109,7 +110,7 @@ public class PlaywrightService {
         McpSessionContext session = McpSessionRegistry.currentSession();
         SHAFT.GUI.Playwright current = session.playwrightDriver();
         if (current != null) {
-            if (current != override) {
+            if (!java.util.Objects.equals(current, override)) {
                 current.quit();
             }
             session.setPlaywrightDriver(null);

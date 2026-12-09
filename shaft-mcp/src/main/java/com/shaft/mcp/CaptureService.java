@@ -1654,8 +1654,8 @@ public class CaptureService {
         return List.copyOf(warnings);
     }
 
-    @Tool(name = "capture_hybrid_bundle",
-            description = "builds a monotonic UI+API+DB+CLI capture timeline bundle with REPLAY_PROVEN verification status")
+    /** Builds a monotonic UI+API+DB+CLI capture timeline bundle with optional replay-proven status. */
+    @Tool(name = "capture_hybrid_bundle", description = "builds a monotonic UI+API+DB+CLI capture timeline bundle with REPLAY_PROVEN verification status")
     public Map<String, Object> buildHybridBundle(
             @ToolParam(required = false, description = "optional UI capture JSON path") String uiRecordingPath,
             @ToolParam(required = false, description = "optional API capture transactions JSON array") String apiTransactionsJson,

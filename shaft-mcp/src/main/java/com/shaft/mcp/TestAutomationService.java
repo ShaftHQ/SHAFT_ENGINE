@@ -440,8 +440,8 @@ public class TestAutomationService {
                         t("Migration compiles or blockers are reported with exact files")));
     }
 
-    @Tool(name = "codegen_fullstack",
-            description = "generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs and checked against GeneratedCodeGuardrails")
+    /** Generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs. */
+    @Tool(name = "codegen_fullstack", description = "generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs and checked against GeneratedCodeGuardrails")
     public java.util.Map<String, Object> generateFullstackCode(
             String testName,
             String framework,
@@ -452,118 +452,14 @@ public class TestAutomationService {
         String safeClass = (testName == null || testName.isBlank())
                 ? "GeneratedE2ETest"
                 : testName.replaceAll("[^A-Za-z0-9_]", "");
-        String pkg = (packageName == null || packageName.isBlank()) ? "tests.generated" : packageName.trim();
-        String fw = (framework == null || framework.isBlank()) ? "testng" : framework.trim().toLowerCase(Locale.ROOT);
-        String url = (targetUrl == null || targetUrl.isBlank()) ? "https://example.invalid" : targetUrl.trim();
-        String sf = (surface == null || surface.isBlank()) ? "web" : surface.trim().toLowerCase(Locale.ROOT);
+        String pkg = defaultIfBlank(packageName, "tests.generated");
+        String fw = defaultIfBlank(framework, "testng").toLowerCase(Locale.ROOT);
+        String url = defaultIfBlank(targetUrl, "https://example.invalid");
+        String sf = defaultIfBlank(surface, "web").toLowerCase(Locale.ROOT);
 
-        List<String> existingTargets = List.of();
-        if (workspaceRoot != null && !workspaceRoot.isBlank()) {
-            try {
-                java.nio.file.Path root = McpWorkspacePolicy.current().existing(workspaceRoot, "codegen workspace root");
-                existingTargets = new McpJavaTargetScanner().scan(root, 10).stream()
-                        .map(McpJavaTargetScanner.Candidate::sourcePath)
-                        .toList();
-            } catch (RuntimeException ignored) {
-                // Non-fatal scan fallback.
-            }
-        }
-
-        String javaCode;
-        String featureText = "";
-        if ("cucumber8".equals(fw) || "cucumber".equals(fw)) {
-            featureText = "Feature: " + safeClass + "\n  Scenario: Verify " + sf + " flow\n"
-                    + "    Given a SHAFT session targets \"" + url + "\"\n"
-                    + "    When the primary flow completes\n"
-                    + "    Then key assertions pass\n";
-            javaCode = """
-                    package %s;
-
-                    import com.shaft.driver.SHAFT;
-                    import io.cucumber.java.en.Given;
-                    import io.cucumber.java.en.Then;
-                    import io.cucumber.java.en.When;
-
-                    public class %sSteps {
-                        private SHAFT.GUI.WebDriver driver;
-
-                        @Given("a SHAFT session targets {string}")
-                        public void openTarget(String target) {
-                            driver = new SHAFT.GUI.WebDriver();
-                            driver.browser().navigateToURL(target);
-                        }
-
-                        @When("the primary flow completes")
-                        public void executeFlow() {
-                            driver.browser().waitForLazyLoading();
-                        }
-
-                        @Then("key assertions pass")
-                        public void assertOutcome() {
-                            driver.browser().assertThat().title().isNotNull();
-                            driver.quit();
-                        }
-                    }
-                    """.formatted(pkg, safeClass);
-        } else if ("junit6".equals(fw) || "junit".equals(fw) || "junit5".equals(fw)) {
-            javaCode = """
-                    package %s;
-
-                    import com.shaft.driver.SHAFT;
-                    import org.junit.jupiter.api.AfterEach;
-                    import org.junit.jupiter.api.Test;
-
-                    public class %s {
-                        private SHAFT.GUI.WebDriver driver;
-
-                        @Test
-                        void verifyFlow() {
-                            driver = new SHAFT.GUI.WebDriver();
-                            driver.browser().navigateToURL("%s");
-                            driver.browser().assertThat().url().contains("%s");
-                        }
-
-                        @AfterEach
-                        void tearDown() {
-                            if (driver != null) {
-                                driver.quit();
-                            }
-                        }
-                    }
-                    """.formatted(pkg, safeClass, url, url.replaceFirst("^https?://", ""));
-        } else {
-            javaCode = """
-                    package %s;
-
-                    import com.shaft.driver.SHAFT;
-                    import org.testng.annotations.AfterMethod;
-                    import org.testng.annotations.BeforeMethod;
-                    import org.testng.annotations.Test;
-
-                    public class %s {
-                        private SHAFT.GUI.WebDriver driver;
-
-                        @BeforeMethod
-                        void setUp() {
-                            driver = new SHAFT.GUI.WebDriver();
-                        }
-
-                        @Test
-                        public void verifyFlow() {
-                            driver.browser().navigateToURL("%s");
-                            driver.browser().assertThat().url().contains("%s");
-                        }
-
-                        @AfterMethod(alwaysRun = true)
-                        void tearDown() {
-                            if (driver != null) {
-                                driver.quit();
-                            }
-                        }
-                    }
-                    """.formatted(pkg, safeClass, url, url.replaceFirst("^https?://", ""));
-        }
-
+        List<String> existingTargets = scanWorkspaceTargets(workspaceRoot);
+        String featureText = renderOptionalFeature(fw, sf, safeClass, url);
+        String javaCode = renderJavaTestCode(fw, pkg, safeClass, url);
         McpCodeGuardrailResult guardrails = checkGeneratedCode("java", javaCode);
         return java.util.Map.of(
                 "framework", fw,
@@ -573,6 +469,127 @@ public class TestAutomationService {
                 "guardrailsPassed", guardrails.passed(),
                 "javaCode", javaCode,
                 "featureText", featureText);
+    }
+
+    private static String defaultIfBlank(String value, String fallback) {
+        return (value == null || value.isBlank()) ? fallback : value.trim();
+    }
+
+    private static List<String> scanWorkspaceTargets(String workspaceRoot) {
+        if (workspaceRoot == null || workspaceRoot.isBlank()) {
+            return List.of();
+        }
+        try {
+            java.nio.file.Path root = McpWorkspacePolicy.current().existing(workspaceRoot, "codegen workspace root");
+            return new McpJavaTargetScanner().scan(root, 10).stream()
+                    .map(McpJavaTargetScanner.Candidate::sourcePath)
+                    .toList();
+        } catch (RuntimeException ignored) {
+            return List.of();
+        }
+    }
+
+    private static String renderOptionalFeature(String fw, String sf, String safeClass, String url) {
+        if (!"cucumber8".equals(fw) && !"cucumber".equals(fw)) {
+            return "";
+        }
+        return "Feature: " + safeClass + "\n  Scenario: Verify " + sf + " flow\n"
+                + "    Given a SHAFT session targets \"" + url + "\"\n"
+                + "    When the primary flow completes\n"
+                + "    Then key assertions pass\n";
+    }
+
+    private static String renderJavaTestCode(String fw, String pkg, String safeClass, String url) {
+        String pub = "public";
+        String host = url.replaceFirst("^https?://", "");
+        if ("cucumber8".equals(fw) || "cucumber".equals(fw)) {
+            return String.join("\n",
+                    "package " + pkg + ";",
+                    "",
+                    "import com.shaft.driver.SHAFT;",
+                    "import io.cucumber.java.en.Given;",
+                    "import io.cucumber.java.en.Then;",
+                    "import io.cucumber.java.en.When;",
+                    "",
+                    pub + " class " + safeClass + "Steps {",
+                    "    private SHAFT.GUI.WebDriver driver;",
+                    "",
+                    "    @Given(\"a SHAFT session targets {string}\")",
+                    "    " + pub + " void openTarget(String target) {",
+                    "        driver = new SHAFT.GUI.WebDriver();",
+                    "        driver.browser().navigateToURL(target);",
+                    "    }",
+                    "",
+                    "    @When(\"the primary flow completes\")",
+                    "    " + pub + " void executeFlow() {",
+                    "        driver.browser().waitForLazyLoading();",
+                    "    }",
+                    "",
+                    "    @Then(\"key assertions pass\")",
+                    "    " + pub + " void assertOutcome() {",
+                    "        driver.browser().assertThat().title().isNotNull();",
+                    "        driver.quit();",
+                    "    }",
+                    "}",
+                    "");
+        }
+        if ("junit6".equals(fw) || "junit".equals(fw) || "junit5".equals(fw)) {
+            return String.join("\n",
+                    "package " + pkg + ";",
+                    "",
+                    "import com.shaft.driver.SHAFT;",
+                    "import org.junit.jupiter.api.AfterEach;",
+                    "import org.junit.jupiter.api.Test;",
+                    "",
+                    pub + " class " + safeClass + " {",
+                    "    private SHAFT.GUI.WebDriver driver;",
+                    "",
+                    "    @Test",
+                    "    void verifyFlow() {",
+                    "        driver = new SHAFT.GUI.WebDriver();",
+                    "        driver.browser().navigateToURL(\"" + url + "\");",
+                    "        driver.browser().assertThat().url().contains(\"" + host + "\");",
+                    "    }",
+                    "",
+                    "    @AfterEach",
+                    "    void tearDown() {",
+                    "        if (driver != null) {",
+                    "            driver.quit();",
+                    "        }",
+                    "    }",
+                    "}",
+                    "");
+        }
+        return String.join("\n",
+                "package " + pkg + ";",
+                "",
+                "import com.shaft.driver.SHAFT;",
+                "import org.testng.annotations.AfterMethod;",
+                "import org.testng.annotations.BeforeMethod;",
+                "import org.testng.annotations.Test;",
+                "",
+                pub + " class " + safeClass + " {",
+                "    private SHAFT.GUI.WebDriver driver;",
+                "",
+                "    @BeforeMethod",
+                "    void setUp() {",
+                "        driver = new SHAFT.GUI.WebDriver();",
+                "    }",
+                "",
+                "    @Test",
+                "    " + pub + " void verifyFlow() {",
+                "        driver.browser().navigateToURL(\"" + url + "\");",
+                "        driver.browser().assertThat().url().contains(\"" + host + "\");",
+                "    }",
+                "",
+                "    @AfterMethod(alwaysRun = true)",
+                "    void tearDown() {",
+                "        if (driver != null) {",
+                "            driver.quit();",
+                "        }",
+                "    }",
+                "}",
+                "");
     }
 
     private static McpTestAutomationScenario s(

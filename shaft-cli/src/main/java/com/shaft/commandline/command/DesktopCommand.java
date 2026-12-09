@@ -34,23 +34,26 @@ public final class DesktopCommand implements Callable<Integer> {
             "screenshot", "desktop_screenshot");
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "start | windows | inspect | click | type | hotkey | ocr | match | screenshot")
-    private String action;
+    private String action = "";
 
     @Parameters(index = "1..*", paramLabel = "key=value", description = "Arguments as key=value pairs.")
     private List<String> keyValues = new ArrayList<>();
 
     @Mixin
-    private ToolOptions options;
+    private ToolOptions options = new ToolOptions();
 
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
     private final McpConnector factory;
 
+    /** Creates a {@code desktop} command backed by the default {@link ConnectionFactory}. */
     public DesktopCommand() {
         this(new ConnectionFactory());
     }
 
+    /** Creates a {@code desktop} command using a supplied MCP connector. */
     public DesktopCommand(McpConnector factory) {
         this.factory = factory;
     }

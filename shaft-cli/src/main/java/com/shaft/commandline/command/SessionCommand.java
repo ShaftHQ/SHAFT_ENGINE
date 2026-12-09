@@ -83,7 +83,7 @@ public final class SessionCommand implements Callable<Integer> {
             try {
                 Boolean resolvedHeadless = headed ? Boolean.FALSE : headless;
                 Duration ttl = parseDuration(idleTtl);
-                SessionInfo info = (isDefaultStart(sessionName, toolsets, resolvedHeadless, ttl))
+                SessionInfo info = isDefaultStart(sessionName, toolsets, resolvedHeadless, ttl)
                         ? manager.start()
                         : manager.start(sessionName, toolsets, resolvedHeadless, ttl);
                 out.println("shaft-cli session '" + sessionName + "' started on port " + info.port() + " (pid " + info.pid() + ").");

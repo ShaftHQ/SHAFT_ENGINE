@@ -110,8 +110,8 @@ public class HealerService {
                 resolved);
     }
 
-    @Tool(name = "healer_heal_target",
-            description = "proposes verified 3-tier SHAFT locator repairs and unified diffs across Web, Android, iOS, Desktop, API, and DB targets")
+    /** Proposes verified 3-tier SHAFT locator repairs and unified diffs across all surfaces. */
+    @Tool(name = "healer_heal_target", description = "proposes verified 3-tier SHAFT locator repairs and unified diffs across Web, Android, iOS, Desktop, API, and DB targets")
     public java.util.Map<String, Object> healTarget(
             String platform,
             String failingLocator,
@@ -122,53 +122,80 @@ public class HealerService {
             @ToolParam(required = false, description = "optional candidate text or label hint") String targetHint,
             @ToolParam(required = false, description = "true to apply patch in workspace ONLY when RECOVERED with 1/1 match") Boolean applyPatch) {
         com.shaft.heal.model.HealingPlatform resolvedPlatform = parseHealingPlatform(platform);
-        String sourceText = liveSourceOrSnapshot == null ? "" : liveSourceOrSnapshot;
-        McpElementInspector.InspectionBundle bundle = (resolvedPlatform == com.shaft.heal.model.HealingPlatform.ANDROID
-                || resolvedPlatform == com.shaft.heal.model.HealingPlatform.IOS
-                || resolvedPlatform == com.shaft.heal.model.HealingPlatform.DESKTOP)
-                ? McpElementInspector.inspectNativeXml(sourceText, resolvedPlatform.name())
-                : McpElementInspector.inspectHtmlDom(sourceText, "main");
-
-        String hint = (targetHint == null || targetHint.isBlank()) ? failingLocator : targetHint.trim();
-        List<McpElementInspector.InspectedNode> candidates = new ArrayList<>();
-        for (McpElementInspector.InspectedNode node : bundle.nodes()) {
-            String hay = (node.name() + " " + node.selector() + " " + node.recommendedLocator()).toLowerCase(Locale.ROOT);
-            if (hint == null || hint.isBlank() || hay.contains(hint.toLowerCase(Locale.ROOT))) {
-                candidates.add(node);
-            }
-        }
+        McpElementInspector.InspectionBundle bundle = inspectSourceBundle(resolvedPlatform, liveSourceOrSnapshot);
+        List<McpElementInspector.InspectedNode> candidates = filterHealingCandidates(bundle, failingLocator, targetHint);
         boolean hittable = candidates.stream().findFirst().map(McpElementInspector.InspectedNode::hittable).orElse(false);
         com.shaft.heal.model.HealerPatchGenerator.Outcome outcome =
                 com.shaft.heal.model.HealerPatchGenerator.classify(
                         candidates.size(), !candidates.isEmpty(), resolvedPlatform, hittable);
         String recommended = candidates.isEmpty() ? "" : candidates.get(0).recommendedLocator();
-        String newLine = (oldLine != null && !oldLine.isBlank() && !recommended.isBlank() && failingLocator != null)
-                ? oldLine.replace(failingLocator, recommended)
-                : recommended;
+        String newLine = buildReplacementLine(oldLine, failingLocator, recommended);
         String diff = com.shaft.heal.model.HealerPatchGenerator.unifiedDiff(
                 targetSourcePath, lineNumber == null ? 1 : lineNumber, oldLine == null ? failingLocator : oldLine, newLine);
-
-        boolean applied = false;
-        if (Boolean.TRUE.equals(applyPatch)
+        boolean applied = Boolean.TRUE.equals(applyPatch)
                 && outcome == com.shaft.heal.model.HealerPatchGenerator.Outcome.RECOVERED
-                && targetSourcePath != null && !targetSourcePath.isBlank()
-                && oldLine != null && !oldLine.isBlank()) {
-            Path file = workspacePolicy.existing(targetSourcePath, "heal patch target source");
-            try {
-                String content = Files.readString(file, StandardCharsets.UTF_8);
-                if (content.contains(oldLine)) {
-                    Files.writeString(file, content.replaceFirst(java.util.regex.Pattern.quote(oldLine),
-                            java.util.regex.Matcher.quoteReplacement(newLine)), StandardCharsets.UTF_8);
-                    applied = true;
-                }
-            } catch (IOException ex) {
-                throw new IllegalStateException("Failed applying verified healer patch.", ex);
+                && applyPatchToFile(targetSourcePath, oldLine, newLine);
+        return buildHealResponse(resolvedPlatform, outcome, candidates.size(), recommended, hittable, diff, applied);
+    }
+
+    private static McpElementInspector.InspectionBundle inspectSourceBundle(
+            com.shaft.heal.model.HealingPlatform resolvedPlatform, String liveSourceOrSnapshot) {
+        String sourceText = liveSourceOrSnapshot == null ? "" : liveSourceOrSnapshot;
+        boolean nativeTree = resolvedPlatform == com.shaft.heal.model.HealingPlatform.ANDROID
+                || resolvedPlatform == com.shaft.heal.model.HealingPlatform.IOS
+                || resolvedPlatform == com.shaft.heal.model.HealingPlatform.DESKTOP;
+        return nativeTree
+                ? McpElementInspector.inspectNativeXml(sourceText, resolvedPlatform.name())
+                : McpElementInspector.inspectHtmlDom(sourceText, "main");
+    }
+
+    private static List<McpElementInspector.InspectedNode> filterHealingCandidates(
+            McpElementInspector.InspectionBundle bundle, String failingLocator, String targetHint) {
+        String hint = (targetHint == null || targetHint.isBlank()) ? failingLocator : targetHint.trim();
+        String normalizedHint = hint == null ? "" : hint.toLowerCase(Locale.ROOT);
+        List<McpElementInspector.InspectedNode> candidates = new ArrayList<>();
+        for (McpElementInspector.InspectedNode node : bundle.nodes()) {
+            String hay = (node.name() + " " + node.selector() + " " + node.recommendedLocator()).toLowerCase(Locale.ROOT);
+            if (normalizedHint.isBlank() || hay.contains(normalizedHint)) {
+                candidates.add(node);
             }
         }
+        return candidates;
+    }
+
+    private static String buildReplacementLine(String oldLine, String failingLocator, String recommended) {
+        if (oldLine != null && !oldLine.isBlank() && !recommended.isBlank() && failingLocator != null) {
+            return oldLine.replace(failingLocator, recommended);
+        }
+        return recommended;
+    }
+
+    private boolean applyPatchToFile(String targetSourcePath, String oldLine, String newLine) {
+        if (targetSourcePath == null || targetSourcePath.isBlank() || oldLine == null || oldLine.isBlank()) {
+            return false;
+        }
+        Path file = workspacePolicy.existing(targetSourcePath, "heal patch target source");
+        try {
+            String content = Files.readString(file, StandardCharsets.UTF_8);
+            if (!content.contains(oldLine)) {
+                return false;
+            }
+            Files.writeString(file, content.replaceFirst(java.util.regex.Pattern.quote(oldLine),
+                    java.util.regex.Matcher.quoteReplacement(newLine)), StandardCharsets.UTF_8);
+            return true;
+        } catch (IOException ex) {
+            throw new IllegalStateException("Failed applying verified healer patch.", ex);
+        }
+    }
+
+    private static java.util.Map<String, Object> buildHealResponse(
+            com.shaft.heal.model.HealingPlatform resolvedPlatform,
+            com.shaft.heal.model.HealerPatchGenerator.Outcome outcome,
+            int candidateCount, String recommended, boolean hittable, String diff, boolean applied) {
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("platform", resolvedPlatform.name());
         out.put("outcome", outcome.name());
-        out.put("candidateCount", candidates.size());
+        out.put("candidateCount", candidateCount);
         out.put("recommendedLocator", recommended);
         out.put("hittable", hittable);
         out.put("unifiedDiff", diff);

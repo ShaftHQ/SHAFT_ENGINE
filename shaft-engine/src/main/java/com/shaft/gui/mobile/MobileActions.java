@@ -60,6 +60,7 @@ public final class MobileActions implements MobileActionsContract {
     }
 
     @Override
+    @SuppressWarnings("removal")
     public MobileLogActionsContract logs() {
         AppiumDriver liveDriver = driver();
         if (!(liveDriver instanceof ListensToLogcatMessages)

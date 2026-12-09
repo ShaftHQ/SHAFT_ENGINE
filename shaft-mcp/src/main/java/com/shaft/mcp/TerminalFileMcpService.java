@@ -32,6 +32,7 @@ public class TerminalFileMcpService {
     private final McpWorkspacePolicy workspacePolicy;
     private final McpProcessRunner processRunner;
 
+    /** Creates a {@link TerminalFileMcpService} using the active workspace policy and system process runner. */
     public TerminalFileMcpService() {
         this(McpWorkspacePolicy.current(), McpProcessRunner.system());
     }
@@ -41,6 +42,7 @@ public class TerminalFileMcpService {
         this.processRunner = processRunner;
     }
 
+    /** Executes a bounded local, Docker, or SSH shell command inside the workspace with secret redaction. */
     @Tool(name = "terminal_exec", description = "executes a bounded local, Docker, or SSH shell command inside the workspace with automatic secret redaction")
     public Map<String, Object> terminalExec(
             String command,
@@ -66,6 +68,7 @@ public class TerminalFileMcpService {
                 "stderr", trim(redactSecrets(res.stderr()), MAX_OUTPUT_CHARS));
     }
 
+    /** Reads a workspace text, JSON, CSV, PDF, or SHA-256 checksum within bounded character limits. */
     @Tool(name = "file_read", description = "reads a workspace text, JSON, CSV, PDF, or SHA-256 checksum via SHAFT FileActions within bounded character limits")
     public Map<String, Object> fileRead(
             String path,
@@ -96,6 +99,7 @@ public class TerminalFileMcpService {
         }
     }
 
+    /** Writes or appends UTF-8 content to a file inside the governed MCP workspace. */
     @Tool(name = "file_write", description = "writes or appends UTF-8 content to a file inside the governed MCP workspace")
     public Map<String, Object> fileWrite(
             String path,
@@ -119,6 +123,7 @@ public class TerminalFileMcpService {
         }
     }
 
+    /** Asserts exists, not_exists, contains, matches_regex, or checksum_equals on a workspace file. */
     @Tool(name = "file_assert", description = "asserts exists, not_exists, contains, matches_regex, or checksum_equals on a governed workspace file")
     public Map<String, Object> fileAssert(
             String path,

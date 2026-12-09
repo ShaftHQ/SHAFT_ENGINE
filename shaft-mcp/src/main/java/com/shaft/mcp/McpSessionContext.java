@@ -2,6 +2,7 @@ package com.shaft.mcp;
 
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.playwright.internal.PlaywrightSession;
+import org.jspecify.annotations.Nullable;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -28,7 +29,7 @@ final class McpSessionContext implements AutoCloseable {
 
     private volatile ActiveEngine activeEngine = ActiveEngine.NONE;
     private volatile ExecutionMode executionMode = ExecutionMode.HEADLESS;
-    private volatile BrowserType browserType;
+    private volatile @Nullable BrowserType browserType;
     private volatile String viewport = "";
     private volatile String colorScheme = "";
     private volatile String locale = "";
@@ -36,16 +37,16 @@ final class McpSessionContext implements AutoCloseable {
     private volatile boolean bidiEnabled = true;
     private volatile boolean recordVideo = false;
 
-    private volatile SHAFT.GUI.WebDriver webDriver;
-    private volatile SHAFT.GUI.Playwright playwrightDriver;
-    private volatile PlaywrightSession detachedPlaywrightSession;
+    private volatile SHAFT.GUI.@Nullable WebDriver webDriver;
+    private volatile SHAFT.GUI.@Nullable Playwright playwrightDriver;
+    private volatile @Nullable PlaywrightSession detachedPlaywrightSession;
     private final Properties threadLocalProperties = new Properties();
     private volatile String activeDesktopBackend = "";
     private volatile String activeDesktopWindow = "";
     private volatile String xvfbDisplay = "";
-    private volatile Process xvfbProcess;
+    private volatile @Nullable Process xvfbProcess;
 
-    private volatile SHAFT.API apiClient;
+    private volatile SHAFT.@Nullable API apiClient;
     private volatile String apiBaseUrl = "";
     private final Map<String, String> apiDefaultHeaders = new LinkedHashMap<>();
     private final Map<String, String> apiCookies = new LinkedHashMap<>();
@@ -106,11 +107,11 @@ final class McpSessionContext implements AutoCloseable {
         touch();
     }
 
-    BrowserType browserType() {
+    @Nullable BrowserType browserType() {
         return browserType;
     }
 
-    void setBrowserType(BrowserType browserType) {
+    void setBrowserType(@Nullable BrowserType browserType) {
         this.browserType = browserType;
         touch();
     }
@@ -119,7 +120,7 @@ final class McpSessionContext implements AutoCloseable {
         return viewport;
     }
 
-    void setViewport(String viewport) {
+    void setViewport(@Nullable String viewport) {
         this.viewport = viewport == null ? "" : viewport;
     }
 
@@ -127,7 +128,7 @@ final class McpSessionContext implements AutoCloseable {
         return colorScheme;
     }
 
-    void setColorScheme(String colorScheme) {
+    void setColorScheme(@Nullable String colorScheme) {
         this.colorScheme = colorScheme == null ? "" : colorScheme;
     }
 
@@ -135,7 +136,7 @@ final class McpSessionContext implements AutoCloseable {
         return locale;
     }
 
-    void setLocale(String locale) {
+    void setLocale(@Nullable String locale) {
         this.locale = locale == null ? "" : locale;
     }
 
@@ -143,7 +144,7 @@ final class McpSessionContext implements AutoCloseable {
         return timezoneId;
     }
 
-    void setTimezoneId(String timezoneId) {
+    void setTimezoneId(@Nullable String timezoneId) {
         this.timezoneId = timezoneId == null ? "" : timezoneId;
     }
 
@@ -163,29 +164,29 @@ final class McpSessionContext implements AutoCloseable {
         this.recordVideo = recordVideo;
     }
 
-    SHAFT.GUI.WebDriver webDriver() {
+    SHAFT.GUI.@Nullable WebDriver webDriver() {
         return webDriver;
     }
 
-    void setWebDriver(SHAFT.GUI.WebDriver webDriver) {
+    void setWebDriver(SHAFT.GUI.@Nullable WebDriver webDriver) {
         this.webDriver = webDriver;
         touch();
     }
 
-    SHAFT.GUI.Playwright playwrightDriver() {
+    SHAFT.GUI.@Nullable Playwright playwrightDriver() {
         return playwrightDriver;
     }
 
-    void setPlaywrightDriver(SHAFT.GUI.Playwright playwrightDriver) {
+    void setPlaywrightDriver(SHAFT.GUI.@Nullable Playwright playwrightDriver) {
         this.playwrightDriver = playwrightDriver;
         touch();
     }
 
-    PlaywrightSession detachedPlaywrightSession() {
+    @Nullable PlaywrightSession detachedPlaywrightSession() {
         return detachedPlaywrightSession;
     }
 
-    void setDetachedPlaywrightSession(PlaywrightSession session) {
+    void setDetachedPlaywrightSession(@Nullable PlaywrightSession session) {
         this.detachedPlaywrightSession = session;
     }
 
@@ -228,7 +229,7 @@ final class McpSessionContext implements AutoCloseable {
         return xvfbDisplay;
     }
 
-    void setXvfb(String display, Process process) {
+    void setXvfb(@Nullable String display, @Nullable Process process) {
         stopXvfb();
         this.xvfbDisplay = display == null ? "" : display;
         this.xvfbProcess = process;
@@ -244,11 +245,11 @@ final class McpSessionContext implements AutoCloseable {
         }
     }
 
-    SHAFT.API apiClient() {
+    SHAFT.@Nullable API apiClient() {
         return apiClient;
     }
 
-    void setApiClient(SHAFT.API apiClient, String baseUrl) {
+    void setApiClient(SHAFT.@Nullable API apiClient, @Nullable String baseUrl) {
         this.apiClient = apiClient;
         this.apiBaseUrl = baseUrl == null ? "" : baseUrl;
         touch();
@@ -282,18 +283,18 @@ final class McpSessionContext implements AutoCloseable {
 
     void putDbConnection(String connectionId, JdbcConnectionHandle handle) {
         JdbcConnectionHandle previous = dbConnections.put(connectionId, handle);
-        if (previous != null && previous != handle) {
+        if (previous != null && !java.util.Objects.equals(previous, handle)) {
             previous.closeQuietly();
         }
         touch();
     }
 
-    JdbcConnectionHandle dbConnection(String connectionId) {
+    @Nullable JdbcConnectionHandle dbConnection(@Nullable String connectionId) {
         String key = (connectionId == null || connectionId.isBlank()) ? "default" : connectionId.trim();
         return dbConnections.get(key);
     }
 
-    JdbcConnectionHandle removeDbConnection(String connectionId) {
+    @Nullable JdbcConnectionHandle removeDbConnection(@Nullable String connectionId) {
         String key = (connectionId == null || connectionId.isBlank()) ? "default" : connectionId.trim();
         JdbcConnectionHandle handle = dbConnections.remove(key);
         if (handle != null) {
@@ -316,7 +317,7 @@ final class McpSessionContext implements AutoCloseable {
         touch();
     }
 
-    ElementRefEntry elementRef(String refToken) {
+    @Nullable ElementRefEntry elementRef(@Nullable String refToken) {
         if (refToken == null) {
             return null;
         }

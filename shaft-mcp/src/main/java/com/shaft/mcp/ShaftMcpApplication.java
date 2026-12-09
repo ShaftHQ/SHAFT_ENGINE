@@ -68,21 +68,74 @@ public class ShaftMcpApplication {
 	}
 
     /**
-     * Registers the ShaftService tool callbacks. {@code shaft.mcp.toolsets}
-     * ({@code SHAFT_MCP_TOOLSETS}) defaults to every service; an unknown group fails closed.
-     * {@link PlaywrightService} and
-     * {@code NaturalActionService}'s former {@code natural_act}/{@code mobile_natural_act} tools are
-     * deliberately absent: since commit 4 of the tool architecture sweep (design doc Decision 2),
-     * every {@code playwright_*} tool is absorbed into the unified {@code element_*}/{@code browser_*}/
-     * {@code capture_*}/{@code doctor_*}/{@code healer_*} tools (PlaywrightService is still a Spring
-     * bean, injected directly by those services as a dispatch target -- it registers zero
-     * {@code @Tool} methods of its own), and the two intent-based "smart act" tools were deleted
-     * outright per an explicit owner mandate (no deprecation shim, no re-export).
-     * @param engineService the ShaftService instance
-     * @return a list of ToolCallback instances
+     * Registers the ShaftService tool callbacks ({@code shaft.mcp.toolsets} / {@code SHAFT_MCP_TOOLSETS}).
+     * for japicmp while Spring injects the full 19-service {@code @Bean} overload below.
+     *
+     * @param engineService core engine lifecycle service
+     * @param browserService browser actions service
+     * @param elementService element actions service
+     * @param mobileService mobile actions service
+     * @param captureService recording/capture service
+     * @param doctorService diagnostics service
+     * @param traceService trace/report service
+     * @param healerService healer service
+     * @param guideService user-guide service
+     * @param shaftProjectService project scaffolding service
+     * @param testAutomationService codegen & test automation service
+     * @param codingPartnerService coding-partner service
+     * @param autobotService autobot service
+     * @param plannerService explorer/planner service
+     * @param infrastructureMcpService infrastructure provisioning service
+     * @param designService design-stage service
+     * @return filtered Spring AI tool callbacks across all 20 services
      */
-	@Bean
-	public List<ToolCallback> shaftTools(
+    public List<ToolCallback> shaftTools(
+            EngineService engineService,
+            BrowserService browserService,
+            ElementService elementService,
+            MobileService mobileService,
+            CaptureService captureService,
+            DoctorService doctorService,
+            TraceService traceService,
+            HealerService healerService,
+            GuideService guideService,
+            ShaftProjectService shaftProjectService,
+            TestAutomationService testAutomationService,
+            CodingPartnerService codingPartnerService,
+            AutobotService autobotService,
+            PlannerService plannerService,
+            InfrastructureMcpService infrastructureMcpService,
+            DesignService designService) {
+        return shaftTools(
+                engineService,
+                browserService,
+                elementService,
+                mobileService,
+                captureService,
+                doctorService,
+                traceService,
+                healerService,
+                guideService,
+                shaftProjectService,
+                testAutomationService,
+                codingPartnerService,
+                autobotService,
+                plannerService,
+                infrastructureMcpService,
+                designService,
+                new ApiMcpService(),
+                new DatabaseMcpService(),
+                new DesktopMcpService(),
+                new TerminalFileMcpService());
+    }
+
+    /**
+     * Registers all 20 SHAFT MCP service callbacks across the 6 supported surfaces.
+     *
+     * @return filtered Spring AI tool callbacks
+     */
+    @Bean
+    public List<ToolCallback> shaftTools(
             EngineService engineService,
             BrowserService browserService,
             ElementService elementService,
@@ -169,7 +222,7 @@ public class ShaftMcpApplication {
                 return List.of(javaCommand, "-jar", processArguments[index + 1], "capture");
             }
         }
-        String[] classPathEntries = classPath.split(Pattern.quote(File.pathSeparator));
+        String[] classPathEntries = classPath.split(Pattern.quote(File.pathSeparator), -1);
         if (classPathEntries.length == 1) {
             Path executable = Path.of(classPathEntries[0]).toAbsolutePath().normalize();
             if (Files.isRegularFile(executable) && executable.getFileName().toString().endsWith(".jar")) {
@@ -190,7 +243,7 @@ public class ShaftMcpApplication {
     }
 
     private static String absoluteClassPath(String classPath) {
-        return Arrays.stream(classPath.split(Pattern.quote(File.pathSeparator)))
+        return Arrays.stream(classPath.split(Pattern.quote(File.pathSeparator), -1))
                 .map(entry -> Path.of(entry).toAbsolutePath().normalize().toString())
                 .collect(Collectors.joining(File.pathSeparator));
     }

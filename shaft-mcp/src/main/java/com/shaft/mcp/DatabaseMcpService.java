@@ -1,6 +1,7 @@
 package com.shaft.mcp;
 
 import com.shaft.db.DatabaseActions.DatabaseType;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class DatabaseMcpService {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int MAX_ROWS = 500;
 
+    /** Opens a named JDBC connection inside the active MCP session. */
     @Tool(name = "db_connect", description = "opens a named JDBC connection inside the active session (PostgreSQL, MySQL, MSSQL, Oracle, DB2, SQLite, H2, or JDBC URL)")
     public Map<String, Object> connect(
             @ToolParam(required = false, description = "database dialect e.g. POSTGRES_SQL, MY_SQL, H2, SQLITE") String dialect,
@@ -67,67 +69,88 @@ public class DatabaseMcpService {
         });
     }
 
+    /** Executes a parameterized read-only SQL query and returns bounded rows as JSON maps. */
     @Tool(name = "db_query", description = "executes a parameterized read-only SQL query and returns bounded rows as JSON maps")
     public Map<String, Object> query(
             String sql,
-            @ToolParam(required = false, description = "JSON array of positional SQL parameters") String paramsJson,
-            @ToolParam(required = false, description = "connection alias in session (default 'default')") String connectionId,
-            @ToolParam(required = false, description = "explicit one-off JDBC URL when no connection is cached") String jdbcUrl,
-            @ToolParam(required = false, description = "username for one-off connection") String username,
-            @ToolParam(required = false, description = "password for one-off connection") String password,
-            @ToolParam(required = false, description = "maximum rows to return (default 100)") Integer limit,
-            @ToolParam(required = false, description = "named MCP session ID") String sessionId,
-            @ToolParam(required = false, description = "stateless one-shot execution") Boolean stateless) {
+            @ToolParam(required = false, description = "JSON array of positional SQL parameters") @Nullable String paramsJson,
+            @ToolParam(required = false, description = "connection alias in session (default 'default')") @Nullable String connectionId,
+            @ToolParam(required = false, description = "explicit one-off JDBC URL when no connection is cached") @Nullable String jdbcUrl,
+            @ToolParam(required = false, description = "username for one-off connection") @Nullable String username,
+            @ToolParam(required = false, description = "password for one-off connection") @Nullable String password,
+            @ToolParam(required = false, description = "maximum rows to return (default 100)") @Nullable Integer limit,
+            @ToolParam(required = false, description = "named MCP session ID") @Nullable String sessionId,
+            @ToolParam(required = false, description = "stateless one-shot execution") @Nullable Boolean stateless) {
         return McpSessionRegistry.runInScope(sessionId, stateless, () -> {
             String trimmedSql = requireSelectOnly(sql);
             List<Object> params = parseParams(paramsJson);
             int maxRows = Math.max(1, Math.min(limit == null ? 100 : limit, MAX_ROWS));
             McpSessionContext session = McpSessionRegistry.currentSession();
-            boolean temporary = false;
-            McpSessionContext.JdbcConnectionHandle handle = session.dbConnection(connectionId);
-            Connection conn = handle == null ? null : handle.connection();
-            try {
-                if (conn == null || conn.isClosed()) {
-                    if (jdbcUrl == null || jdbcUrl.isBlank()) {
-                        throw new IllegalStateException("No active DB connection [" + (connectionId == null ? "default" : connectionId)
-                                + "]. Call db_connect first or supply jdbcUrl.");
-                    }
-                    conn = (username != null && !username.isBlank())
-                            ? DriverManager.getConnection(jdbcUrl.trim(), username, password == null ? "" : password)
-                            : DriverManager.getConnection(jdbcUrl.trim());
-                    conn.setReadOnly(true);
-                    temporary = true;
-                }
-                boolean previousReadOnly = conn.isReadOnly();
-                if (!previousReadOnly) {
-                    conn.setReadOnly(true);
-                }
-                List<Map<String, Object>> rows;
-                try {
-                    rows = executeSelect(conn, trimmedSql, params, maxRows);
-                } finally {
-                    if (!temporary && !previousReadOnly) {
-                        conn.setReadOnly(false);
-                    }
-                }
-                return Map.of(
-                        "sessionId", session.sessionId,
-                        "rowCount", rows.size(),
-                        "rows", rows);
-            } catch (SQLException ex) {
-                throw new IllegalStateException("SQL query failed: " + ex.getMessage(), ex);
-            } finally {
-                if (temporary && conn != null) {
-                    try {
-                        conn.close();
-                    } catch (SQLException ignored) {
-                        // Best-effort cleanup.
-                    }
-                }
-            }
+            return queryWithSessionConnection(session, connectionId, jdbcUrl, username, password, trimmedSql, params, maxRows);
         });
     }
 
+    private Map<String, Object> queryWithSessionConnection(
+            McpSessionContext session, @Nullable String connectionId, @Nullable String jdbcUrl,
+            @Nullable String username, @Nullable String password, String trimmedSql, List<Object> params, int maxRows) {
+        McpSessionContext.JdbcConnectionHandle handle = session.dbConnection(connectionId);
+        Connection conn = handle == null ? null : handle.connection();
+        boolean temporary = false;
+        try {
+            if (conn == null || conn.isClosed()) {
+                conn = openTemporaryReadOnlyConnection(connectionId, jdbcUrl, username, password);
+                temporary = true;
+            }
+            List<Map<String, Object>> rows = runReadOnlySelect(conn, trimmedSql, params, maxRows, temporary);
+            return Map.of("sessionId", session.sessionId, "rowCount", rows.size(), "rows", rows);
+        } catch (SQLException ex) {
+            throw new IllegalStateException("SQL query failed: " + ex.getMessage(), ex);
+        } finally {
+            closeQuietly(temporary ? conn : null);
+        }
+    }
+
+    private static Connection openTemporaryReadOnlyConnection(
+            @Nullable String connectionId, @Nullable String jdbcUrl, @Nullable String username, @Nullable String password) throws SQLException {
+        if (jdbcUrl == null || jdbcUrl.isBlank()) {
+            throw new IllegalStateException("No active DB connection [" + (connectionId == null ? "default" : connectionId)
+                    + "]. Call db_connect first or supply jdbcUrl.");
+        }
+        Connection conn = (username != null && !username.isBlank())
+                ? DriverManager.getConnection(jdbcUrl.trim(), username, password == null ? "" : password)
+                : DriverManager.getConnection(jdbcUrl.trim());
+        conn.setReadOnly(true);
+        return conn;
+    }
+
+    private static List<Map<String, Object>> runReadOnlySelect(
+            Connection conn, String sql, List<Object> params, int maxRows, boolean temporary) throws SQLException {
+        boolean previousReadOnly = conn.isReadOnly();
+        if (!previousReadOnly) {
+            conn.setReadOnly(true);
+        }
+        try {
+            return executeSelect(conn, sql, params, maxRows);
+        } finally {
+            if (!temporary && !previousReadOnly) {
+                conn.setReadOnly(false);
+            }
+        }
+    }
+
+    @SuppressWarnings("EmptyCatch")
+    private static void closeQuietly(@Nullable Connection conn) {
+        if (conn == null) {
+            return;
+        }
+        try {
+            conn.close();
+        } catch (SQLException ignored) {
+            // Best-effort cleanup; connection is already being discarded.
+        }
+    }
+
+    /** Executes parameterized DML or DDL inside a transaction when {@code allowWrite=true}. */
     @Tool(name = "db_execute", description = "executes parameterized DML or DDL inside a transaction (requires allowWrite=true; supports rollbackDryRun)")
     public Map<String, Object> executeWrite(
             String sql,
@@ -179,6 +202,7 @@ public class DatabaseMcpService {
         });
     }
 
+    /** Introspects tables and column metadata via JDBC {@link DatabaseMetaData} for the active connection. */
     @Tool(name = "db_inspect_schema", description = "introspects tables and column metadata via JDBC DatabaseMetaData for the active connection")
     public Map<String, Object> inspectSchema(
             @ToolParam(required = false, description = "optional table name filter (LIKE pattern)") String tablePattern,
@@ -215,20 +239,22 @@ public class DatabaseMcpService {
         });
     }
 
+    /** Runs a parameterized read-only query and verifies expected row count or scalar value. */
     @Tool(name = "db_assert_query", description = "runs a parameterized read-only query and verifies expected rowCount or first-row scalar value")
     public Map<String, Object> assertQuery(
             String sql,
-            @ToolParam(required = false, description = "JSON array of SQL parameters") String paramsJson,
-            @ToolParam(required = false, description = "expected exact row count") Integer expectedRowCount,
-            @ToolParam(required = false, description = "expected string value in first row/first column (or columnName)") String expectedScalar,
-            @ToolParam(required = false, description = "optional column name for scalar check") String columnName,
-            @ToolParam(required = false, description = "connection alias in session (default 'default')") String connectionId,
-            @ToolParam(required = false, description = "explicit one-off JDBC URL when stateless") String jdbcUrl,
-            @ToolParam(required = false, description = "named MCP session ID") String sessionId,
-            @ToolParam(required = false, description = "stateless one-shot execution") Boolean stateless) {
+            @ToolParam(required = false, description = "JSON array of SQL parameters") @Nullable String paramsJson,
+            @ToolParam(required = false, description = "expected exact row count") @Nullable Integer expectedRowCount,
+            @ToolParam(required = false, description = "expected string value in first row/first column (or columnName)") @Nullable String expectedScalar,
+            @ToolParam(required = false, description = "optional column name for scalar check") @Nullable String columnName,
+            @ToolParam(required = false, description = "connection alias in session (default 'default')") @Nullable String connectionId,
+            @ToolParam(required = false, description = "explicit one-off JDBC URL when stateless") @Nullable String jdbcUrl,
+            @ToolParam(required = false, description = "named MCP session ID") @Nullable String sessionId,
+            @ToolParam(required = false, description = "stateless one-shot execution") @Nullable Boolean stateless) {
         Map<String, Object> res = query(sql, paramsJson, connectionId, jdbcUrl, null, null, MAX_ROWS, sessionId, stateless);
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> rows = (List<Map<String, Object>>) res.get("rows");
+        List<Map<String, Object>> rawRows = (List<Map<String, Object>>) res.get("rows");
+        List<Map<String, Object>> rows = rawRows == null ? List.of() : rawRows;
         List<String> failures = new ArrayList<>();
         if (expectedRowCount != null && rows.size() != expectedRowCount) {
             failures.add("Expected rowCount=" + expectedRowCount + " but got " + rows.size());
@@ -255,6 +281,7 @@ public class DatabaseMcpService {
                 "failures", failures);
     }
 
+    /** Closes a named JDBC connection in the current MCP session. */
     @Tool(name = "db_disconnect", description = "closes a named JDBC connection in the current MCP session")
     public Map<String, Object> disconnect(
             @ToolParam(required = false, description = "connection alias (default 'default')") String connectionId,
@@ -327,42 +354,46 @@ public class DatabaseMcpService {
 
     private static String stripQuotedAndComments(String sql) {
         StringBuilder out = new StringBuilder(sql.length());
-        boolean inSingle = false;
-        boolean inDouble = false;
-        for (int i = 0; i < sql.length(); i++) {
+        int i = 0;
+        while (i < sql.length()) {
             char c = sql.charAt(i);
             char next = i + 1 < sql.length() ? sql.charAt(i + 1) : '\0';
-            if (!inSingle && !inDouble && c == '-' && next == '-') {
-                while (i < sql.length() && sql.charAt(i) != '\n') {
-                    i++;
-                }
+            if (c == '-' && next == '-') {
+                i = skipToNewline(sql, i);
                 out.append(' ');
-                continue;
-            }
-            if (!inSingle && !inDouble && c == '/' && next == '*') {
-                i += 2;
-                while (i + 1 < sql.length() && !(sql.charAt(i) == '*' && sql.charAt(i + 1) == '/')) {
-                    i++;
-                }
-                i++;
+            } else if (c == '/' && next == '*') {
+                i = skipBlockComment(sql, i);
                 out.append(' ');
-                continue;
-            }
-            if (!inDouble && c == '\'') {
-                inSingle = !inSingle;
+            } else if (c == '\'' || c == '"') {
+                i = skipQuotedToken(sql, i, c);
                 out.append(' ');
-                continue;
-            }
-            if (!inSingle && c == '"') {
-                inDouble = !inDouble;
-                out.append(' ');
-                continue;
-            }
-            if (!inSingle && !inDouble) {
+            } else {
                 out.append(c);
+                i++;
             }
         }
         return out.toString().replaceAll(";\\s*$", "");
+    }
+
+    private static int skipToNewline(String sql, int start) {
+        int i = start + 2;
+        while (i < sql.length() && sql.charAt(i) != '\n') {
+            i++;
+        }
+        return i;
+    }
+
+    private static int skipBlockComment(String sql, int start) {
+        int close = sql.indexOf("*/", start + 2);
+        return close < 0 ? sql.length() : close + 2;
+    }
+
+    private static int skipQuotedToken(String sql, int start, char quote) {
+        int i = start + 1;
+        while (i < sql.length() && sql.charAt(i) != quote) {
+            i++;
+        }
+        return i < sql.length() ? i + 1 : i;
     }
 
     private static List<Map<String, Object>> executeSelect(Connection conn, String sql, List<Object> params, int limit)

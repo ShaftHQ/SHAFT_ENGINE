@@ -27,8 +27,19 @@ public final class ToolInvoker {
         throw new IllegalStateException("Utility class");
     }
 
+    /** Invokes a SHAFT MCP tool in-process when stateless and supported, or over MCP client transport. */
     public static int invoke(McpConnector connector, String toolName, ToolOptions options,
                              List<String> keyValues, boolean requiresSession, PrintWriter out, PrintWriter err) {
+        ObjectNode arguments = buildArguments(options, keyValues);
+        if (shouldRunInProcess(connector, toolName, options, requiresSession)) {
+            InProcessStatelessEngine.ExecutionResult res = InProcessStatelessEngine.execute(toolName, arguments);
+            renderPayload(res.payload(), options, res.exitCode() == 0 ? out : err);
+            return res.exitCode();
+        }
+        return invokeRemote(connector, toolName, options, requiresSession, arguments, out, err);
+    }
+
+    private static ObjectNode buildArguments(ToolOptions options, List<String> keyValues) {
         ObjectNode arguments = ArgumentParser.parse(options.argsJson, keyValues);
         if (options.sessionName != null && !options.sessionName.isBlank() && !arguments.has("sessionId")) {
             arguments.put("sessionId", options.sessionName.trim());
@@ -41,13 +52,11 @@ public final class ToolInvoker {
         } else if (options.headless != null && !arguments.has("headless")) {
             arguments.put("headless", options.headless);
         }
+        return arguments;
+    }
 
-        if (shouldRunInProcess(connector, toolName, options, requiresSession)) {
-            InProcessStatelessEngine.ExecutionResult res = InProcessStatelessEngine.execute(toolName, arguments);
-            renderPayload(res.payload(), options, res.exitCode() == 0 ? out : err);
-            return res.exitCode();
-        }
-
+    private static int invokeRemote(McpConnector connector, String toolName, ToolOptions options,
+                                    boolean requiresSession, ObjectNode arguments, PrintWriter out, PrintWriter err) {
         try (McpClient client = openClient(connector, requiresSession, options)) {
             if (options.json && !options.compact && !options.refsOnly) {
                 JsonNode raw = client.callToolRaw(toolName, arguments);
@@ -56,14 +65,10 @@ public final class ToolInvoker {
                 return raw.path("isError").asBoolean(false) ? 1 : 0;
             }
             CallToolResult result = client.callTool(toolName, arguments);
-            if (result.isError()) {
-                err.println(renderText(result.text(), options));
-                err.flush();
-                return 1;
-            }
-            out.println(renderText(result.text(), options));
-            out.flush();
-            return 0;
+            PrintWriter target = result.isError() ? err : out;
+            target.println(renderText(result.text(), options));
+            target.flush();
+            return result.isError() ? 1 : 0;
         }
     }
 
@@ -120,13 +125,10 @@ public final class ToolInvoker {
     }
 
     private static String extractRefLines(String raw) {
-        List<String> lines = new ArrayList<>();
-        for (String line : raw.split("\\R")) {
-            String trimmed = line.trim();
-            if (trimmed.contains("@e")) {
-                lines.add(trimmed);
-            }
-        }
+        List<String> lines = raw.lines()
+                .map(String::trim)
+                .filter(trimmed -> trimmed.contains("@e"))
+                .toList();
         return lines.isEmpty() ? raw : String.join("\n", lines);
     }
 

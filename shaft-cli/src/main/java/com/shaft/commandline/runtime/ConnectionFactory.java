@@ -8,6 +8,10 @@ import com.shaft.commandline.session.McpLauncherLocator;
 import com.shaft.commandline.session.SessionInfo;
 import com.shaft.commandline.session.SessionManager;
 
+import org.jspecify.annotations.Nullable;
+
+import org.jspecify.annotations.Nullable;
+
 import java.net.URI;
 import java.util.Optional;
 
@@ -47,13 +51,24 @@ public final class ConnectionFactory implements McpConnector {
         return connect(requiresSession, stdioOk, null, false, null, null);
     }
 
+    /**
+     * Connects to a live named session or starts/spawns a server when allowed.
+     *
+     * @param requiresSession whether the command requires persistent live state
+     * @param stdioOk         whether a throwaway stdio server is permitted
+     * @param sessionName     target named session (nullable; defaults to active)
+     * @param autoSession     whether to lazily start the named daemon when absent
+     * @param toolsets        optional comma-separated toolset selector (nullable)
+     * @param headless        optional headless override (nullable)
+     * @return a connected MCP client
+     */
     public McpClient connect(
             boolean requiresSession,
             boolean stdioOk,
-            String sessionName,
+            @Nullable String sessionName,
             boolean autoSession,
-            String toolsets,
-            Boolean headless) {
+            @Nullable String toolsets,
+            @Nullable Boolean headless) {
         Optional<SessionInfo> live = sessionManager.liveSession(sessionName);
         if (live.isPresent()) {
             return new HttpMcpClient(URI.create("http://127.0.0.1:" + live.get().port() + "/mcp"));
@@ -70,7 +85,13 @@ public final class ConnectionFactory implements McpConnector {
         return StdioMcpClient.spawn(locator.locate().baseCommand());
     }
 
-    public boolean hasLiveSession(String sessionName) {
+    /**
+     * Returns whether a named daemon session is currently alive.
+     *
+     * @param sessionName target session name (nullable; defaults to active)
+     * @return {@code true} if live
+     */
+    public boolean hasLiveSession(@Nullable String sessionName) {
         return sessionManager.liveSession(sessionName).isPresent();
     }
 }

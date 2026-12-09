@@ -6,6 +6,7 @@ import com.shaft.tools.io.internal.AllureManager;
 import com.shaft.tools.io.internal.ProjectStructureManager;
 import io.appium.java_client.AppiumBy;
 import jakarta.annotation.PostConstruct;
+import org.jspecify.annotations.Nullable;
 import org.openqa.selenium.By;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -130,13 +131,13 @@ public class EngineService {
      * the agent-performed codegen flow (capture_start, perform actions, capture_stop, generate)
      * documented in the tool guidance (issue #3429).
      */
-    private static volatile java.util.function.Supplier<SHAFT.GUI.WebDriver> captureDriverBridge;
+    private static volatile java.util.function.@Nullable Supplier<SHAFT.GUI.WebDriver> captureDriverBridge;
 
-    static void registerCaptureDriverBridge(java.util.function.Supplier<SHAFT.GUI.WebDriver> bridge) {
+    static void registerCaptureDriverBridge(java.util.function.@Nullable Supplier<SHAFT.GUI.WebDriver> bridge) {
         captureDriverBridge = bridge;
     }
 
-    private static SHAFT.GUI.WebDriver activeCaptureDriver() {
+    private static SHAFT.GUI.@Nullable WebDriver activeCaptureDriver() {
         java.util.function.Supplier<SHAFT.GUI.WebDriver> bridge = captureDriverBridge;
         if (bridge == null) {
             return null;
@@ -156,9 +157,9 @@ public class EngineService {
      * {@link MobileService} already depends on {@link EngineService} and a direct field would form a
      * constructor-injection cycle (design doc amendment A9).
      */
-    private static volatile java.util.function.BiConsumer<ActiveEngine, McpMobileInitOptions> mobileInitBridge;
+    private static volatile java.util.function.@Nullable BiConsumer<ActiveEngine, McpMobileInitOptions> mobileInitBridge;
 
-    static void registerMobileInitBridge(java.util.function.BiConsumer<ActiveEngine, McpMobileInitOptions> bridge) {
+    static void registerMobileInitBridge(java.util.function.@Nullable BiConsumer<ActiveEngine, McpMobileInitOptions> bridge) {
         mobileInitBridge = bridge;
     }
 
@@ -205,83 +206,104 @@ public class EngineService {
             @ToolParam(required = false, description = "browser to launch on the WEB engine; blank/omitted "
                     + "defers to the configured targetBrowserName property (default chrome); PLAYWRIGHT/MOBILE "
                     + "engines resolve their own default independently")
-            BrowserType targetBrowser,
-            @ToolParam(required = false) ActiveEngine engine,
-            @ToolParam(required = false) McpMobileInitOptions mobileOptions,
-            @ToolParam(required = false, description = "explicit headless mode; defaults to configured headlessExecution property") Boolean headless,
-            @ToolParam(required = false, description = "optional viewport dimensions such as 1440x900") String viewport,
-            @ToolParam(required = false, description = "optional CSS color scheme preference (light or dark)") String colorScheme,
-            @ToolParam(required = false, description = "optional locale tag such as en-US") String locale,
-            @ToolParam(required = false, description = "optional timezone ID such as UTC") String timezoneId,
-            @ToolParam(required = false, description = "enable W3C BiDi when supported (default true)") Boolean bidi,
-            @ToolParam(required = false, description = "record video frames for this session (default false)") Boolean recordVideo,
-            @ToolParam(required = false, description = "named session ID (defaults to 'default')") String sessionId) {
+            @Nullable BrowserType targetBrowser,
+            @ToolParam(required = false) @Nullable ActiveEngine engine,
+            @ToolParam(required = false) @Nullable McpMobileInitOptions mobileOptions,
+            @ToolParam(required = false, description = "explicit headless mode; defaults to configured headlessExecution property") @Nullable Boolean headless,
+            @ToolParam(required = false, description = "optional viewport dimensions such as 1440x900") @Nullable String viewport,
+            @ToolParam(required = false, description = "optional CSS color scheme preference (light or dark)") @Nullable String colorScheme,
+            @ToolParam(required = false, description = "optional locale tag such as en-US") @Nullable String locale,
+            @ToolParam(required = false, description = "optional timezone ID such as UTC") @Nullable String timezoneId,
+            @ToolParam(required = false, description = "enable W3C BiDi when supported (default true)") @Nullable Boolean bidi,
+            @ToolParam(required = false, description = "record video frames for this session (default false)") @Nullable Boolean recordVideo,
+            @ToolParam(required = false, description = "named session ID (defaults to 'default')") @Nullable String sessionId) {
         McpSessionRegistry.runInScope(sessionId, false, () -> {
             McpSessionContext session = McpSessionRegistry.currentSession();
             boolean resolvedHeadless = headless != null ? headless : SHAFT.Properties.web.headlessExecution();
-            session.setExecutionMode(resolvedHeadless ? ExecutionMode.HEADLESS : ExecutionMode.HEADED);
-            session.setBrowserType(targetBrowser);
-            session.setViewport(viewport);
-            session.setColorScheme(colorScheme);
-            session.setLocale(locale);
-            session.setTimezoneId(timezoneId);
-            if (bidi != null) {
-                session.setBidiEnabled(bidi);
-            }
-            if (recordVideo != null) {
-                session.setRecordVideo(recordVideo);
-            }
-
-            ActiveEngine resolvedEngine = engine == null ? ActiveEngine.WEB : engine;
-            if (resolvedEngine == ActiveEngine.MOBILE_NATIVE || resolvedEngine == ActiveEngine.MOBILE_WEB) {
-                java.util.function.BiConsumer<ActiveEngine, McpMobileInitOptions> bridge = mobileInitBridge;
-                if (bridge == null) {
-                    throw new IllegalStateException("driver_initialize cannot start a mobile session: no MobileService "
-                            + "bridge is registered (this indicates the shaft-mcp Spring context did not construct a "
-                            + "MobileService bean).");
-                }
-                McpMobileInitOptions effective = mobileOptions == null ? McpMobileInitOptions.EMPTY : mobileOptions;
-                if (headless != null && effective.headless() == null) {
-                    effective = new McpMobileInitOptions(
-                            effective.targetUrl(), effective.browser(), effective.deviceName(),
-                            effective.width(), effective.height(), effective.pixelRatio(),
-                            effective.userAgent(), headless, effective.platformName(),
-                            effective.appiumServerUrl(), effective.automationName(),
-                            effective.platformVersion(), effective.udid(), effective.app(),
-                            effective.appPackage(), effective.appActivity(), effective.bundleId());
-                }
-                bridge.accept(resolvedEngine, effective);
-                return;
-            }
-            if (resolvedEngine == ActiveEngine.PLAYWRIGHT) {
-                playwrightService.initialize(targetBrowser == null ? null : targetBrowser.name(), resolvedHeadless);
-                return;
-            }
-            if (resolvedEngine == ActiveEngine.DESKTOP) {
-                ensureEngineInitialized();
-                session.setActiveDesktopBackend(System.getProperty("os.name", "desktop"));
-                setActiveEngine(ActiveEngine.DESKTOP);
-                logger.info("Desktop session prepared (headless: {}, sessionId: {})", resolvedHeadless, session.sessionId);
-                return;
-            }
-            SHAFT.Properties.web.set().headlessExecution(resolvedHeadless);
-            if (recordVideo != null) {
-                SHAFT.Properties.flags.set().disableCache(false);
-            }
-            try {
-                initializeConfiguredDriver(resolveBrowserName(targetBrowser), ActiveEngine.WEB);
-                applyOptionalViewport(session);
-            } catch (Exception e) {
-                logger.error("Failed to initialize driver for browser: {}", targetBrowser, e);
-                throw e;
-            }
+            configureSessionDefaults(session, targetBrowser, resolvedHeadless, viewport, colorScheme, locale, timezoneId, bidi, recordVideo);
+            dispatchInitialize(session, targetBrowser, engine, mobileOptions, headless, resolvedHeadless, recordVideo);
         });
+    }
+
+    private static void configureSessionDefaults(
+            McpSessionContext session, @Nullable BrowserType targetBrowser, boolean resolvedHeadless,
+            @Nullable String viewport, @Nullable String colorScheme, @Nullable String locale, @Nullable String timezoneId,
+            @Nullable Boolean bidi, @Nullable Boolean recordVideo) {
+        session.setExecutionMode(resolvedHeadless ? ExecutionMode.HEADLESS : ExecutionMode.HEADED);
+        session.setBrowserType(targetBrowser);
+        session.setViewport(viewport);
+        session.setColorScheme(colorScheme);
+        session.setLocale(locale);
+        session.setTimezoneId(timezoneId);
+        if (bidi != null) {
+            session.setBidiEnabled(bidi);
+        }
+        if (recordVideo != null) {
+            session.setRecordVideo(recordVideo);
+        }
+    }
+
+    private void dispatchInitialize(
+            McpSessionContext session, @Nullable BrowserType targetBrowser, @Nullable ActiveEngine engine,
+            @Nullable McpMobileInitOptions mobileOptions, @Nullable Boolean headless, boolean resolvedHeadless, @Nullable Boolean recordVideo) {
+        ActiveEngine resolvedEngine = engine == null ? ActiveEngine.WEB : engine;
+        if (resolvedEngine == ActiveEngine.MOBILE_NATIVE || resolvedEngine == ActiveEngine.MOBILE_WEB) {
+            launchMobileSession(resolvedEngine, mobileOptions, headless);
+            return;
+        }
+        if (resolvedEngine == ActiveEngine.PLAYWRIGHT) {
+            playwrightService.initialize(targetBrowser == null ? null : targetBrowser.name(), resolvedHeadless);
+            return;
+        }
+        if (resolvedEngine == ActiveEngine.DESKTOP) {
+            ensureEngineInitialized();
+            session.setActiveDesktopBackend(System.getProperty("os.name", "desktop"));
+            setActiveEngine(ActiveEngine.DESKTOP);
+            logger.info("Desktop session prepared (headless: {}, sessionId: {})", resolvedHeadless, session.sessionId);
+            return;
+        }
+        launchWebSession(session, targetBrowser, resolvedHeadless, recordVideo);
+    }
+
+    private void launchMobileSession(ActiveEngine resolvedEngine, @Nullable McpMobileInitOptions mobileOptions, @Nullable Boolean headless) {
+        java.util.function.BiConsumer<ActiveEngine, McpMobileInitOptions> bridge = mobileInitBridge;
+        if (bridge == null) {
+            throw new IllegalStateException("driver_initialize cannot start a mobile session: no MobileService "
+                    + "bridge is registered (this indicates the shaft-mcp Spring context did not construct a "
+                    + "MobileService bean).");
+        }
+        McpMobileInitOptions effective = mobileOptions == null ? McpMobileInitOptions.EMPTY : mobileOptions;
+        if (headless != null && effective.headless() == null) {
+            effective = new McpMobileInitOptions(
+                    effective.targetUrl(), effective.browser(), effective.deviceName(),
+                    effective.width(), effective.height(), effective.pixelRatio(),
+                    effective.userAgent(), headless, effective.platformName(),
+                    effective.appiumServerUrl(), effective.automationName(),
+                    effective.platformVersion(), effective.udid(), effective.app(),
+                    effective.appPackage(), effective.appActivity(), effective.bundleId());
+        }
+        bridge.accept(resolvedEngine, effective);
+    }
+
+    private void launchWebSession(
+            McpSessionContext session, @Nullable BrowserType targetBrowser, boolean resolvedHeadless, @Nullable Boolean recordVideo) {
+        SHAFT.Properties.web.set().headlessExecution(resolvedHeadless);
+        if (recordVideo != null) {
+            SHAFT.Properties.flags.set().disableCache(false);
+        }
+        try {
+            initializeConfiguredDriver(resolveBrowserName(targetBrowser), ActiveEngine.WEB);
+            applyOptionalViewport(session);
+        } catch (Exception e) {
+            logger.error("Failed to initialize driver for browser: {}", targetBrowser, e);
+            throw new IllegalStateException("Failed to initialize WebDriver: " + e.getMessage(), e);
+        }
     }
 
     /**
      * Java-caller convenience overload matching the 3-argument signature.
      */
-    public void initializeDriver(BrowserType targetBrowser, ActiveEngine engine, McpMobileInitOptions mobileOptions) {
+    public void initializeDriver(@Nullable BrowserType targetBrowser, @Nullable ActiveEngine engine, @Nullable McpMobileInitOptions mobileOptions) {
         initializeDriver(targetBrowser, engine, mobileOptions, null, null, null, null, null, null, null, null);
     }
 
@@ -314,7 +336,7 @@ public class EngineService {
      * @param targetBrowser the requested browser, or {@code null} to use the configured default
      * @return the browser name to launch
      */
-    static String resolveBrowserName(BrowserType targetBrowser) {
+    static String resolveBrowserName(@Nullable BrowserType targetBrowser) {
         if (targetBrowser == null) {
             return SHAFT.Properties.web.targetBrowserName();
         }
@@ -328,7 +350,7 @@ public class EngineService {
      *
      * @param targetBrowser The type of browser to initialize (e.g., CHROME, FIREFOX).
      */
-    public void initializeDriver(BrowserType targetBrowser) {
+    public void initializeDriver(@Nullable BrowserType targetBrowser) {
         initializeDriver(targetBrowser, null, null);
     }
 
@@ -429,10 +451,11 @@ public class EngineService {
         });
     }
 
+    /** Switches the active web or Playwright session between HEADED and HEADLESS while preserving URL and storage state. */
     @Tool(name = "driver_switch_display_mode", description = "switches the active web or Playwright session between HEADED and HEADLESS while preserving URL and storage state")
     public java.util.Map<String, Object> switchDisplayMode(
             ExecutionMode executionMode,
-            @ToolParam(required = false, description = "optional named session ID") String sessionId) {
+            @ToolParam(required = false, description = "optional named session ID") @Nullable String sessionId) {
         if (executionMode == null) {
             throw new IllegalArgumentException("executionMode must be HEADED or HEADLESS.");
         }
@@ -444,27 +467,30 @@ public class EngineService {
             String preservedUrl = "";
             String storageStatePath = "";
             try {
-                if (currentEngine == ActiveEngine.PLAYWRIGHT && session.playwrightDriver() != null) {
-                    preservedUrl = session.playwrightDriver().browser().getCurrentURL();
+                SHAFT.GUI.Playwright pw = session.playwrightDriver();
+                SHAFT.GUI.WebDriver wd = session.webDriver();
+                if (currentEngine == ActiveEngine.PLAYWRIGHT && pw != null) {
+                    preservedUrl = pw.browser().getCurrentURL();
                     Path tmp = Files.createTempFile("shaft-mcp-state-", ".json");
                     tmp.toFile().deleteOnExit();
-                    session.playwrightDriver().browser().storage().state().save(tmp.toString());
+                    pw.browser().storage().state().save(tmp.toString());
                     storageStatePath = tmp.toString();
                     BrowserType browserType = session.browserType();
                     playwrightService.initialize(browserType == null ? null : browserType.name(), targetHeadless);
-                    if (Files.isRegularFile(tmp)) {
-                        session.playwrightDriver().browser().storage().state().load(tmp.toString());
+                    SHAFT.GUI.Playwright restartedPw = session.playwrightDriver();
+                    if (restartedPw != null && Files.isRegularFile(tmp)) {
+                        restartedPw.browser().storage().state().load(tmp.toString());
                         Files.deleteIfExists(tmp);
                     }
-                    if (!preservedUrl.isBlank() && !"about:blank".equals(preservedUrl)) {
-                        session.playwrightDriver().browser().navigateToURL(preservedUrl);
+                    if (restartedPw != null && !preservedUrl.isBlank() && !"about:blank".equals(preservedUrl)) {
+                        restartedPw.browser().navigateToURL(preservedUrl);
                     }
-                } else if (currentEngine == ActiveEngine.WEB && session.webDriver() != null) {
-                    preservedUrl = session.webDriver().browser().getCurrentURL();
+                } else if (currentEngine == ActiveEngine.WEB && wd != null) {
+                    preservedUrl = wd.browser().getCurrentURL();
                     Path tmp = Files.createTempFile("shaft-mcp-web-state-", ".json");
                     tmp.toFile().deleteOnExit();
                     try {
-                        session.webDriver().browser().storage().state().save(tmp.toString());
+                        wd.browser().storage().state().save(tmp.toString());
                         storageStatePath = tmp.toString();
                     } catch (RuntimeException ignored) {
                         // Storage state export may be empty/unavailable on blank pages.
@@ -474,16 +500,17 @@ public class EngineService {
                     SHAFT.Properties.web.set().headlessExecution(targetHeadless);
                     initializeConfiguredDriver(resolveBrowserName(browserType), ActiveEngine.WEB);
                     applyOptionalViewport(session);
-                    if (!storageStatePath.isBlank() && Files.isRegularFile(Path.of(storageStatePath))) {
+                    SHAFT.GUI.WebDriver restartedWd = session.webDriver();
+                    if (restartedWd != null && !storageStatePath.isBlank() && Files.isRegularFile(Path.of(storageStatePath))) {
                         try {
-                            session.webDriver().browser().storage().state().load(storageStatePath);
+                            restartedWd.browser().storage().state().load(storageStatePath);
                         } catch (RuntimeException ignored) {
                             // Best-effort state restore.
                         }
                         Files.deleteIfExists(Path.of(storageStatePath));
                     }
-                    if (!preservedUrl.isBlank() && !"about:blank".equals(preservedUrl)) {
-                        session.webDriver().browser().navigateToURL(preservedUrl);
+                    if (restartedWd != null && !preservedUrl.isBlank() && !"about:blank".equals(preservedUrl)) {
+                        restartedWd.browser().navigateToURL(preservedUrl);
                     }
                 } else {
                     SHAFT.Properties.web.set().headlessExecution(targetHeadless);
@@ -501,6 +528,7 @@ public class EngineService {
         });
     }
 
+    /** Lists, creates, selects, closes, or prunes concurrent named MCP automation sessions. */
     @Tool(name = "driver_session_manage", description = "lists, creates, inspects, closes, or prunes concurrent named MCP automation sessions")
     public java.util.Map<String, Object> manageSessions(
             String action,
@@ -511,41 +539,36 @@ public class EngineService {
             case "list", "status" -> java.util.Map.of(
                     "activeSessionId", McpSessionRegistry.currentSessionId(),
                     "sessions", McpSessionRegistry.listSessions());
-            case "create" -> {
-                McpSessionContext ctx = McpSessionRegistry.session(sessionId);
-                if (idleTtlSeconds != null && idleTtlSeconds > 0) {
-                    ctx.setIdleTtl(java.time.Duration.ofSeconds(idleTtlSeconds));
-                }
-                yield java.util.Map.of(
-                        "sessionId", ctx.sessionId,
-                        "activeEngine", ctx.activeEngine().name(),
-                        "executionMode", ctx.executionMode().name(),
-                        "idleTtlSeconds", ctx.idleTtl().toSeconds());
-            }
-            case "select", "use" -> {
-                McpSessionContext ctx = McpSessionRegistry.selectSession(sessionId);
-                if (idleTtlSeconds != null && idleTtlSeconds > 0) {
-                    ctx.setIdleTtl(java.time.Duration.ofSeconds(idleTtlSeconds));
-                }
-                yield java.util.Map.of(
-                        "selected", true,
-                        "sessionId", ctx.sessionId,
-                        "activeEngine", ctx.activeEngine().name(),
-                        "executionMode", ctx.executionMode().name(),
-                        "idleTtlSeconds", ctx.idleTtl().toSeconds());
-            }
-            case "close", "stop" -> {
-                boolean closed = McpSessionRegistry.closeSession(sessionId);
-                yield java.util.Map.of("sessionId", sessionId == null ? McpSessionRegistry.DEFAULT_SESSION_ID : sessionId,
-                        "closed", closed);
-            }
-            case "prune" -> java.util.Map.of("prunedCount", McpSessionRegistry.pruneExpired(),
+            case "create" -> summarizeManagedSession(McpSessionRegistry.session(sessionId), idleTtlSeconds, false);
+            case "select", "use" -> summarizeManagedSession(McpSessionRegistry.selectSession(sessionId), idleTtlSeconds, true);
+            case "close", "stop" -> java.util.Map.of(
+                    "sessionId", sessionId == null ? McpSessionRegistry.DEFAULT_SESSION_ID : sessionId,
+                    "closed", McpSessionRegistry.closeSession(sessionId));
+            case "prune" -> java.util.Map.of(
+                    "prunedCount", McpSessionRegistry.pruneExpired(),
                     "sessions", McpSessionRegistry.listSessions());
             default -> throw new IllegalArgumentException(
                     "Unsupported driver_session_manage action: " + action + ". Use list, create, select, close, or prune.");
         };
     }
 
+    private static java.util.Map<String, Object> summarizeManagedSession(
+            McpSessionContext ctx, Integer idleTtlSeconds, boolean selected) {
+        if (idleTtlSeconds != null && idleTtlSeconds > 0) {
+            ctx.setIdleTtl(java.time.Duration.ofSeconds(idleTtlSeconds));
+        }
+        java.util.Map<String, Object> result = new java.util.LinkedHashMap<>();
+        if (selected) {
+            result.put("selected", true);
+        }
+        result.put("sessionId", ctx.sessionId);
+        result.put("activeEngine", ctx.activeEngine().name());
+        result.put("executionMode", ctx.executionMode().name());
+        result.put("idleTtlSeconds", ctx.idleTtl().toSeconds());
+        return result;
+    }
+
+    /** Searches registered SHAFT MCP tools by keyword or surface. */
     @Tool(name = "tools_search", description = "searches SHAFT MCP tools by keyword or surface (web, mobile, api, db, desktop, cli, triage, authoring)")
     public java.util.Map<String, Object> searchTools(
             @ToolParam(required = false, description = "search substring matched against tool name and description") String query,

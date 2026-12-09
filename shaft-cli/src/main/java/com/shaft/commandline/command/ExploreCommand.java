@@ -33,23 +33,26 @@ public final class ExploreCommand implements Callable<Integer> {
             "windows", "desktop_windows");
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "intent | aria | a11y | plan | tree | windows")
-    private String action;
+    private String action = "";
 
     @Parameters(index = "1..*", paramLabel = "key=value", description = "Arguments as key=value pairs.")
     private List<String> keyValues = new ArrayList<>();
 
     @Mixin
-    private ToolOptions options;
+    private ToolOptions options = new ToolOptions();
 
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
     private final McpConnector factory;
 
+    /** Creates an {@code explore} command backed by the default {@link ConnectionFactory}. */
     public ExploreCommand() {
         this(new ConnectionFactory());
     }
 
+    /** Creates an {@code explore} command using a supplied MCP connector. */
     public ExploreCommand(McpConnector factory) {
         this.factory = factory;
     }

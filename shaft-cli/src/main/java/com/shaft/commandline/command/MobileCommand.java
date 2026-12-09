@@ -49,23 +49,26 @@ public final class MobileCommand implements Callable<Integer> {
             Map.entry("toolchain", "mobile_toolchain_status"));
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "Mobile action verb")
-    private String action;
+    private String action = "";
 
     @Parameters(index = "1..*", paramLabel = "key=value", description = "Arguments as key=value pairs.")
     private List<String> keyValues = new ArrayList<>();
 
     @Mixin
-    private ToolOptions options;
+    private ToolOptions options = new ToolOptions();
 
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
     private final McpConnector factory;
 
+    /** Creates a {@code mobile} command backed by the default {@link ConnectionFactory}. */
     public MobileCommand() {
         this(new ConnectionFactory());
     }
 
+    /** Creates a {@code mobile} command using a supplied MCP connector. */
     public MobileCommand(McpConnector factory) {
         this.factory = factory;
     }

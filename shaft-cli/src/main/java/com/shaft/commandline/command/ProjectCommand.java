@@ -32,23 +32,26 @@ public final class ProjectCommand implements Callable<Integer> {
             "verify", "verify_run_focused");
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "create | upgrade | init-agents | guardrails | scenarios | verify")
-    private String action;
+    private String action = "";
 
     @Parameters(index = "1..*", paramLabel = "key=value", description = "Arguments as key=value pairs.")
     private List<String> keyValues = new ArrayList<>();
 
     @Mixin
-    private ToolOptions options;
+    private ToolOptions options = new ToolOptions();
 
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
     private final McpConnector factory;
 
+    /** Creates a {@code project} command backed by the default {@link ConnectionFactory}. */
     public ProjectCommand() {
         this(new ConnectionFactory());
     }
 
+    /** Creates a {@code project} command using a supplied MCP connector. */
     public ProjectCommand(McpConnector factory) {
         this.factory = factory;
     }
