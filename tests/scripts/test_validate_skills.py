@@ -45,7 +45,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import sys as _sys; from pathlib import Path as _Path; _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))  # noqa: E402,E702 - self-locating under python3 -I (#7197)
 from scripts.ci.validate_agent_guidance import expand_reported_globs, require_glob_list
-from scripts.ci.validate_skills import validate_repository, validate_skill
+from scripts.ci.validate_skills import NON_SKILL_SUPPORT_DIRS, validate_repository, validate_skill
 
 MARKETPLACE_PATH = ".claude-plugin/marketplace.json"
 
@@ -118,7 +118,7 @@ def directories_missing_skill_md(root: Path, source: str) -> list[str]:
         entry.name
         for entry in (root / source).iterdir()
         # `ce-pack` is the repository's ChaosEngine project pack, not a skill (CE-10).
-        if entry.is_dir() and entry.name not in {"references", "ce-pack", "ce-addons"} and not (entry / "SKILL.md").is_file()
+        if entry.is_dir() and entry.name not in NON_SKILL_SUPPORT_DIRS and not (entry / "SKILL.md").is_file()
     )
 
 def plugin_package_skill_mds(root: Path, source: str) -> list[Path]:

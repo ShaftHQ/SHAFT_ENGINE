@@ -145,6 +145,20 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <dependency>
+            <groupId>io.appium</groupId>
+            <artifactId>java-client-selenium-bridge</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.seleniumhq.selenium</groupId>
+                    <artifactId>selenium-remote-driver</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-api</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 
         <!-- WEBDRIVER MANAGER -->
         <dependency>
@@ -875,6 +889,7 @@
                                 <jacoco-agent.destfile>target/jacoco.exec</jacoco-agent.destfile>
                                 <alwaysLogDiscreetly>true</alwaysLogDiscreetly>
                                 <log4j2.disableAnsi>true</log4j2.disableAnsi>
+                                <servicesFolderPath>${project.build.directory}/test-services/META-INF/services/</servicesFolderPath>
                             </systemPropertyVariables>
                             <!-- testFailureIgnore=true lets Maven complete the test phase even when tests fail,
                                  which allows JaCoCo to generate its coverage report afterward.
@@ -1091,6 +1106,7 @@
                                 <jacoco-agent.destfile>target/jacoco.exec</jacoco-agent.destfile>
                                 <alwaysLogDiscreetly>true</alwaysLogDiscreetly>
                                 <log4j2.disableAnsi>true</log4j2.disableAnsi>
+                                <servicesFolderPath>${project.build.directory}/test-services/META-INF/services/</servicesFolderPath>
                             </systemPropertyVariables>
                             <!-- testFailureIgnore=true lets Maven complete the test phase even when tests fail,
                                  which allows JaCoCo to generate its coverage report afterward.

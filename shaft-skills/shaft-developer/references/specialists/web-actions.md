@@ -24,6 +24,7 @@ An action that returns without an exception is not proof the control fired.
 - Type into two verified fields with `driver.element().type(email, user).and().type(password, pass).and().click(signIn)` and assert the signed-in state.
 - Upload a fixture through the supported element action, assert the displayed filename, and clean the created server-side record.
 - Use `browser_route` and `browser_unroute` within one approved MCP session to test a deterministic error response.
+- Inspect the live frame with `element_inspect` (`@e1..@eN` refs, optional `includeSetOfMarkOverlay=true`) and toggle visibility with `driver_switch_display_mode` when escalating to visual debug. [`SHAFT-MCP`]
 
 ## Boundary
 

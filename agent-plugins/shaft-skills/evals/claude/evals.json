@@ -370,6 +370,36 @@
         "The structured chosen_skill is exactly shaft-mobile-retest-hygiene.",
         "The structured chosen_skill is none of: shaft-failure-analysis, shaft-mobile-actions."
       ]
+    },
+    {
+      "id": 38,
+      "prompt": "Automate a native OS desktop window with accessibility controls, Tess4J OCR assertions, and OpenCV image template matching.",
+      "expected_output": "One structured chosen_skill value naming the specialist for the immediate deliverable.",
+      "files": [],
+      "expectations": [
+        "The structured chosen_skill is exactly shaft-desktop-automation.",
+        "The structured chosen_skill is none of: shaft-web-actions."
+      ]
+    },
+    {
+      "id": 39,
+      "prompt": "Verify a product CLI binary exit code, stdout over SSH, and exported CSV and PDF workspace file artifacts.",
+      "expected_output": "One structured chosen_skill value naming the specialist for the immediate deliverable.",
+      "files": [],
+      "expectations": [
+        "The structured chosen_skill is exactly shaft-terminal-and-file-testing.",
+        "The structured chosen_skill is none of: shaft-cli."
+      ]
+    },
+    {
+      "id": 40,
+      "prompt": "Decide whether to run headless vs headed in a persistent named session or stateless in-process command before starting automation.",
+      "expected_output": "One structured chosen_skill value naming the specialist for the immediate deliverable.",
+      "files": [],
+      "expectations": [
+        "The structured chosen_skill is exactly shaft-execution-modes.",
+        "The structured chosen_skill is none of: shaft-mcp, shaft-cli."
+      ]
     }
   ]
 }

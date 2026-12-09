@@ -35,7 +35,7 @@ public class TraceViewerAllureAcceptanceTest {
     @Test(groups = "trace-viewer-browser-acceptance")
     public void viewerShouldBeUsableInsideARealAllure3Report() throws Exception {
         Path cli = Path.of(System.getProperty("user.home"), ".m2", "repository", "allure", "allure-cli",
-                System.getProperty("shaft.allure.cli.version", "3.20.1"), "node_modules", "allure", "cli.js");
+                System.getProperty("shaft.allure.cli.version", "3.33.0"), "node_modules", "allure", "cli.js");
         verifyViewerInReportGeneratedBy(cli, List.of("node", cli.toString()), TraceViewerAllureAcceptanceTest::openAttachmentInAllure3);
     }
 

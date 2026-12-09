@@ -26,7 +26,8 @@ public final class DoctorCommand implements Callable<Integer> {
             "analyze", "doctor_analyze_trace",
             "suggest", "doctor_suggest_fix",
             "local-ai-status", "doctor_managed_local_ai_status",
-            "cause-label", "doctor_cause_label");
+            "cause-label", "doctor_cause_label",
+            "env", "doctor_env_preflight");
 
     @Parameters(index = "0", paramLabel = "ACTION", description = "analyze | suggest | local-ai-status | cause-label")
     private String action;

@@ -188,6 +188,21 @@ public class ProjectStructureManagerTest {
         SHAFT.Validations.assertThat().object(runType).isEqualTo(ProjectStructureManager.RunType.TESTNG).perform();
     }
 
+    @Test(description = "Default JUnit initialization inside shaft-engine never writes LauncherSessionListener into src/test/resources/META-INF/services")
+    public void defaultJunitInitializationInShaftEngineDoesNotPolluteSrcTestResources() throws IOException {
+        savedExecutionAddress = SHAFT.Properties.platform.executionAddress();
+        savedServicesPath = SHAFT.Properties.paths.services();
+        SHAFT.Properties.platform.set().executionAddress("local");
+        SHAFT.Properties.paths.set().services("src/test/resources/META-INF/services/");
+
+        ProjectStructureManager.initialize(ProjectStructureManager.RunType.JUNIT);
+
+        Path srcLauncher = Path.of("src/test/resources/META-INF/services/org.junit.platform.launcher.LauncherSessionListener");
+        Path targetLauncher = Path.of("target/generated-test-services/META-INF/services/org.junit.platform.launcher.LauncherSessionListener");
+        SHAFT.Validations.assertThat().object(Files.exists(srcLauncher)).isFalse().perform();
+        SHAFT.Validations.assertThat().object(Files.exists(targetLauncher)).isTrue().perform();
+    }
+
     private void useLocalServicesUnderRoot() throws IOException {
         savedExecutionAddress = SHAFT.Properties.platform.executionAddress();
         savedServicesPath = SHAFT.Properties.paths.services();

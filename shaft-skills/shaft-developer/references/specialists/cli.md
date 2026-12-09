@@ -49,6 +49,7 @@ definition for MCP hosts it did not configure.
 - Generated mobile Java taps with `driver.touch().tap(locator)` and never `tapByCoordinates`.
 - Prefer the checked-in catalog over dumping `shaft-cli tools` live output into the chat.
 - Inside a `shaft-cli session`, mobile taps still use a locator, not viewport coordinates.
+- Pass `--stateless` for sub-second in-process API, DB, file, terminal, doctor, triage, and one-shot execution without starting a daemon; pass `--session <name> --headless|--headed` for multi-step stateful work and `--compact`/`--refs-only` for minimal agent output. [`SHAFT-MCP`]
 
 ## Guide search
 

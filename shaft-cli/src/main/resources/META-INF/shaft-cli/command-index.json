@@ -2,8 +2,12 @@
   "schemaVersion": "1.0",
   "commands": [
     {
+      "name": "api",
+      "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff."
+    },
+    {
       "name": "browser",
-      "description": "Browser shortcuts: navigate | screenshot | dom | url."
+      "description": "Browser shortcuts: init | quit | navigate | refresh | back | forward | resize | screenshot | dom | url | title | tabs | alert | console | network | route | unroute | storage-save | storage-load | emulate | cookies | a11y | aria | lighthouse | display-mode."
     },
     {
       "name": "call",
@@ -18,8 +22,20 @@
       "description": "Generate SHAFT fluent Java only from a capture recording (deterministic, no MCP session; --target is metadata only)."
     },
     {
+      "name": "completion",
+      "description": "Generate shell completion script (bash | zsh | fish | powershell)."
+    },
+    {
+      "name": "db",
+      "description": "Database shortcuts: connect | query | exec | schema | assert | disconnect."
+    },
+    {
       "name": "design",
       "description": "Design shortcuts: ingest | analyze | gherkin | examples | lexicon | coverage | lint | gap-map | readiness | handoff."
+    },
+    {
+      "name": "desktop",
+      "description": "Desktop shortcuts: start | windows | inspect | click | type | hotkey | ocr | match | screenshot."
     },
     {
       "name": "doctor",
@@ -27,15 +43,39 @@
     },
     {
       "name": "element",
-      "description": "Element shortcuts: click | type | hover."
+      "description": "Element shortcuts: click | type | clear | hover | upload | drag-and-drop | count | highlight | displayed | enabled | selected | select | text | attr | css | prop | scroll | right-click | press | frame | table | screenshot | visual-assert | wait."
+    },
+    {
+      "name": "explore",
+      "description": "Exploration shortcuts: intent | aria | a11y | plan | tree | windows."
+    },
+    {
+      "name": "file",
+      "description": "File shortcuts: read | write | assert."
     },
     {
       "name": "guide",
       "description": "Guide shortcut: search."
     },
     {
+      "name": "heal",
+      "description": "Self-healing shortcuts: run | verify | propose | advisory | suggest | cause | trace."
+    },
+    {
+      "name": "healer",
+      "description": "Self-healing shortcuts: run | verify | propose | advisory | suggest | cause | trace."
+    },
+    {
       "name": "help",
       "description": "When no COMMAND is given, the usage help for the main command is displayed. If a COMMAND is specified, the help for that command is shown."
+    },
+    {
+      "name": "mobile",
+      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain."
+    },
+    {
+      "name": "project",
+      "description": "Project shortcuts: create | upgrade | init-agents | guardrails | scenarios | verify."
     },
     {
       "name": "report",
@@ -43,11 +83,15 @@
     },
     {
       "name": "session",
-      "description": "Manage the shaft-mcp daemon session (start | status | stop)."
+      "description": "Manage named shaft-mcp daemon sessions (start | list | use | status | stop | prune)."
     },
     {
       "name": "setup",
       "description": "Plan and manage SHAFT-owned local infrastructure."
+    },
+    {
+      "name": "terminal",
+      "description": "Terminal shortcuts: exec | run."
     },
     {
       "name": "tools",

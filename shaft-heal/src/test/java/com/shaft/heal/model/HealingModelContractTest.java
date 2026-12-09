@@ -33,4 +33,21 @@ public class HealingModelContractTest {
         assertFalse(HealingPlatform.WEB.nativePlatform());
         assertFalse(HealingPlatform.UNKNOWN.nativePlatform());
     }
+
+    @Test
+    public void healerPatchGeneratorClassifiesOutcomesAndFormatsDiffs() {
+        assertEquals(HealerPatchGenerator.Outcome.PRODUCT_DEFECT, HealerPatchGenerator.classify(1, false, HealingPlatform.WEB, true));
+        assertEquals(HealerPatchGenerator.Outcome.PRODUCT_DEFECT, HealerPatchGenerator.classify(0, true, HealingPlatform.WEB, true));
+        assertEquals(HealerPatchGenerator.Outcome.HITTABILITY_BLOCKED, HealerPatchGenerator.classify(1, true, HealingPlatform.IOS, false));
+        assertEquals(HealerPatchGenerator.Outcome.RECOVERED, HealerPatchGenerator.classify(1, true, HealingPlatform.IOS, true));
+        assertEquals(HealerPatchGenerator.Outcome.AMBIGUOUS, HealerPatchGenerator.classify(3, true, HealingPlatform.DESKTOP, true));
+
+        String diff = HealerPatchGenerator.unifiedDiff("src\\test\\java\\LoginTest.java", 42, "By.id(\"old\")", "By.id(\"new\")");
+        assertTrue(diff.contains("--- a/src/test/java/LoginTest.java"));
+        assertTrue(diff.contains("@@ -42,1 +42,1 @@"));
+        assertTrue(diff.contains("+By.id(\"new\")"));
+
+        String fallback = HealerPatchGenerator.unifiedDiff("  ", 0, null, null);
+        assertTrue(fallback.contains("--- a/src/test/java/UnknownTest.java"));
+    }
 }

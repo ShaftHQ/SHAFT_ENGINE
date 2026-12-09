@@ -33,6 +33,44 @@ class ValidateReactorVersionsTest(unittest.TestCase):
             self.assertIn("parent version '9.9.9' does not match '1.2.3'", errors[0])
             self.assertIn("version '9.9.9' diverges from '1.2.3'", errors[1])
 
+    def test_allure_cli_five_way_lockstep_accepts_aligned_and_rejects_drift(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            self.write_pom(root / "pom.xml", ALLURE_ROOT_POM.replace("CLI_VER", "3.33.0"))
+            self.write_pom(root / "allure-cli" / "pom.xml", ALLURE_CLI_POM.replace("CLI_VER", "3.33.0"))
+            self.write_pom(
+                root / "shaft-engine/src/main/java/com/shaft/properties/internal/Internal.java",
+                '@Key("allure3Version")\n@DefaultValue("3.33.0")\nString allure3Version();\n',
+            )
+            self.write_pom(
+                root / "shaft-infrastructure/src/main/java/com/shaft/infrastructure/ReportingSetupPlanner.java",
+                'public static final String ALLURE_VERSION = "3.33.0";\n',
+            )
+            self.write_pom(
+                root / "scripts/ci/npm-pins/allure-3.33.0/package.json",
+                '{"dependencies": {"allure": "3.33.0"}}\n',
+            )
+            self.assertEqual(validate_reactor_versions(root / "pom.xml"), [])
+
+            # Drift allure-cli/pom.xml to 3.19.1
+            self.write_pom(root / "allure-cli" / "pom.xml", ALLURE_CLI_POM.replace("CLI_VER", "3.19.1"))
+            errors = validate_reactor_versions(root / "pom.xml")
+            self.assertEqual(1, len(errors))
+            self.assertIn("allure-cli 5-way version lockstep failed", errors[0])
+            self.assertIn("3.19.1", errors[0])
+
+
+ALLURE_ROOT_POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.shafthq</groupId><artifactId>shaft-parent</artifactId><version>1.2.3</version>
+  <properties><allure.cli.version>CLI_VER</allure.cli.version></properties>
+</project>"""
+
+ALLURE_CLI_POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.shafthq</groupId><artifactId>allure-cli</artifactId><version>CLI_VER</version>
+</project>"""
+
 
 ROOT_POM = """<project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>

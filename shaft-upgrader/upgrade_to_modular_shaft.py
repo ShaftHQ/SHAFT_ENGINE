@@ -3103,6 +3103,59 @@ def _report_upgrade_success(
     return 0
 
 
+def render_shaft_upgrader_banner(*, stream: Any = None) -> None:
+    """Render the unified 9x22 half-block SHAFT mark for interactive upgrader runs."""
+    target = sys.stderr if stream is None else stream
+    if os.environ.get("NO_COLOR") or (os.environ.get("TERM") or "").lower() == "dumb":
+        print(f"{BRAND_NAME} project upgrade", file=target)
+        return
+    try:
+        "█▀▄".encode(getattr(target, "encoding", None) or "utf-8")
+    except (LookupError, UnicodeEncodeError):
+        print(f"{BRAND_NAME} project upgrade", file=target)
+        return
+    subpixels = (
+        "......vvvvvvvvvv......",
+        "....vvvvvvvvvvvvvv....",
+        "...vvvvvvvv..vvvvvv...",
+        "..vvvvvv.....vvvvvvv..",
+        ".vvvvv...sssss...vvvv.",
+        ".vvvv..sssssssss..vvv.",
+        "vvvv..ssss...ssss..vvv",
+        "vvvv..ssss..........vv",
+        "vvvv...sssssssss....vv",
+        "vv....ssssssssss..vvvv",
+        "vv..........ssss..vvvv",
+        "vvv..ssss...ssss..vvvv",
+        ".vvv..sssssssss..vvvv.",
+        ".vvvv...sssss...vvvvv.",
+        "..vvvvvvv.....vvvvvv..",
+        "...vvvvvv..vvvvvvvv...",
+        "....vvvvvvvvvvvvvv....",
+        "......vvvvvvvvvv......",
+    )
+    use_color = bool(getattr(target, "isatty", lambda: False)())
+    v_col = "\x1b[38;2;76;194;255m" if use_color else ""
+    s_col = "\x1b[38;2;245;253;255m" if use_color else ""
+    rst = "\x1b[0m" if use_color else ""
+    meta = [f"{BRAND_NAME} · Project Upgrader", f"Guide  {GUIDE_URL}"]
+    for idx, r in enumerate(range(0, len(subpixels), 2)):
+        cells = []
+        for t, b in zip(subpixels[r], subpixels[r + 1]):
+            if t == "." and b == ".":
+                cells.append(" ")
+            elif t != "." and b == ".":
+                cells.append(f"{v_col if t == 'v' else s_col}▀{rst}")
+            elif t == "." and b != ".":
+                cells.append(f"{v_col if b == 'v' else s_col}▄{rst}")
+            elif t == b:
+                cells.append(f"{v_col if t == 'v' else s_col}█{rst}")
+            else:
+                cells.append(f"{v_col if t == 'v' else s_col}▀{rst}")
+        suffix = f"  {meta[idx - 3]}" if 3 <= idx < 3 + len(meta) else ""
+        print("".join(cells) + suffix, file=target)
+
+
 def run_upgrade(args: argparse.Namespace) -> int:
     """Execute the upgrade command (shared by `upgrade` and legacy flag form)."""
     analysis = analyze_project(args.project)
@@ -3121,6 +3174,8 @@ def run_upgrade(args: argparse.Namespace) -> int:
         return 0
 
     validate_upgrade_type(analysis, args.upgrade_type)
+    if getattr(args, "dry_run", False) or getattr(sys.stderr, "isatty", lambda: False)():
+        render_shaft_upgrader_banner(stream=sys.stderr)
     print(f"{BRAND_NAME} project upgrade")
     print_analysis(analysis, version)
     log(f"Upgrade type: {args.upgrade_type}")

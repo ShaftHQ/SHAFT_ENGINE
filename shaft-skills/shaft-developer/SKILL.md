@@ -13,8 +13,7 @@ one lifecycle, implementation, or tool specialist. Do not open a second
 specialist in that turn. Return here only when the user asks for a distinct
 next deliverable.
 
-A lane with no row is no skill. Desktop automation has no skill. Do not load
-`shaft-web-actions` in its place. The CLI of a product under test has no skill.
+A lane with no row in the routing map is no skill. Native desktop automation maps to `shaft-desktop-automation` (never `shaft-web-actions`), product CLI/file verification maps to `shaft-terminal-and-file-testing`, and transport or headed/headless selection maps to `shaft-execution-modes`.
 `shaft-cli` is the SHAFT CLI. `shaft` is an accepted alias of that launcher.
 
 Never guess SHAFT syntax, tool names, execution evidence, or product behavior.

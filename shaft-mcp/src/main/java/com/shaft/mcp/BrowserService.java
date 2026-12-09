@@ -14,6 +14,7 @@ import com.shaft.gui.driver.BrowserActionsContract;
 import com.shaft.gui.internal.locator.Role;
 import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
 import com.shaft.validation.accessibility.AccessibilityHelper;
+import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -754,6 +755,238 @@ public class BrowserService {
         }
     }
 
+    /** Handles a JavaScript alert, confirm, or prompt dialog (accept, dismiss, getText, or type). */
+    @Tool(name = "browser_handle_alert", description = "handles a JavaScript alert, confirm, or prompt dialog: accept, dismiss, getText, or type")
+    public Map<String, Object> handleAlert(
+            String action,
+            @ToolParam(required = false, description = "text to enter for prompt dialogs") String promptText) {
+        BrowserActionsContract browser = activeBrowser();
+        String op = action == null ? "accept" : action.trim().toLowerCase(Locale.ROOT);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("activeEngine", EngineService.activeEngine().name());
+        result.put("action", op);
+        switch (op) {
+            case "dismiss" -> browser.dialog().current().dismiss();
+            case "gettext", "text" -> result.put("text", browser.dialog().current().text());
+            case "type", "sendkeys" -> {
+                browser.dialog().current().type(promptText == null ? "" : promptText);
+                browser.dialog().current().accept();
+            }
+            default -> browser.dialog().current().accept();
+        }
+        return result;
+    }
+
+    /** Lists, opens, switches, or closes browser tabs and windows on the active session. */
+    @Tool(name = "browser_tabs", description = "lists, opens, switches, or closes browser tabs and windows on the active session")
+    public Map<String, Object> manageTabs(
+            @ToolParam(required = false, description = "list (default), new, switch, or close") String action,
+            @ToolParam(required = false, description = "target URL for new tab or handle/index for switch") String target) {
+        BrowserActionsContract browser = activeBrowser();
+        String op = action == null || action.isBlank() ? "list" : action.trim().toLowerCase(Locale.ROOT);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("activeEngine", EngineService.activeEngine().name());
+        out.put("action", op);
+        switch (op) {
+            case "new", "open" -> {
+                String url = (target == null || target.isBlank()) ? "about:blank" : target;
+                browser.openNewTab(url);
+                out.put("handles", browser.getWindowHandles());
+            }
+            case "switch" -> {
+                List<String> handles = browser.getWindowHandles();
+                String resolved = target;
+                if (target != null && target.matches("\\d+")) {
+                    try {
+                        int idx = Integer.parseInt(target);
+                        if (idx >= 0 && idx < handles.size()) {
+                            resolved = handles.get(idx);
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // Treat oversized digit string as a literal window handle.
+                    }
+                }
+                browser.switchToWindow(resolved);
+                out.put("currentHandle", browser.getWindowHandle());
+            }
+            case "close" -> {
+                if (target != null && !target.isBlank()) {
+                    browser.switchToWindow(target);
+                }
+                browser.closeCurrentWindow();
+                out.put("handles", browser.getWindowHandles());
+            }
+            default -> {
+                out.put("currentHandle", safeWindowHandle(browser));
+                out.put("handles", browser.getWindowHandles());
+            }
+        }
+        return out;
+    }
+
+    /** Returns captured browser console messages and page errors, optionally filtered to errors only. */
+    @Tool(name = "browser_console_logs", description = "returns captured browser console messages and page errors, optionally filtered to errors only")
+    public Map<String, Object> consoleLogs(
+            @ToolParam(required = false, description = "only return errors/pageerrors when true (default false)") Boolean errorsOnly,
+            @ToolParam(required = false, description = "clear recorded console messages after reading (default false)") Boolean clear,
+            @ToolParam(required = false, description = "maximum messages to return (default 100)") Integer limit) {
+        BrowserActionsContract browser = activeBrowser();
+        var console = browser.console();
+        var messages = Boolean.TRUE.equals(errorsOnly) ? console.errors() : console.messages();
+        int cap = Math.max(1, Math.min(limit == null ? 100 : limit, 500));
+        var bounded = messages.size() > cap ? messages.subList(messages.size() - cap, messages.size()) : messages;
+        List<Map<String, Object>> entries = new ArrayList<>();
+        for (var msg : bounded) {
+            entries.add(Map.of(
+                    "source", text(msg.source()),
+                    "level", text(msg.level()),
+                    "message", trimTo(msg.message(), 1000),
+                    "timestamp", msg.timestamp()));
+        }
+        if (Boolean.TRUE.equals(clear)) {
+            console.clear();
+        }
+        return Map.of(
+                "activeEngine", EngineService.activeEngine().name(),
+                "totalCount", messages.size(),
+                "hasErrors", console.hasErrors(),
+                "messages", entries);
+    }
+
+    /** Emulates viewport, geolocation, timezone, locale, CSS color scheme, or user agent. */
+    @Tool(name = "browser_emulate", description = "emulates viewport, geolocation, timezone, locale, CSS colorScheme/media, or userAgent on the active session")
+    public Map<String, Object> emulate(
+            @ToolParam(required = false, description = "viewport width in CSS pixels") Integer width,
+            @ToolParam(required = false, description = "viewport height in CSS pixels") Integer height,
+            @ToolParam(required = false, description = "latitude for geolocation override") Double latitude,
+            @ToolParam(required = false, description = "longitude for geolocation override") Double longitude,
+            @ToolParam(required = false, description = "IANA timezone ID e.g. UTC or America/New_York") String timezoneId,
+            @ToolParam(required = false, description = "BCP 47 locale e.g. en-US") String locale,
+            @ToolParam(required = false, description = "light, dark, or no_preference") String colorScheme,
+            @ToolParam(required = false, description = "custom user-agent string") String userAgent) {
+        BrowserActionsContract browser = activeBrowser();
+        var emulation = browser.emulation();
+        List<String> applied = new ArrayList<>();
+        applyViewportAndGeo(emulation, width, height, latitude, longitude, applied);
+        applyLocaleAndMedia(emulation, timezoneId, locale, colorScheme, userAgent, applied);
+        return Map.of("activeEngine", EngineService.activeEngine().name(), "applied", applied);
+    }
+
+    private static void applyViewportAndGeo(
+            com.shaft.gui.driver.EmulationActionsContract emulation,
+            Integer width, Integer height, Double latitude, Double longitude, List<String> applied) {
+        if (width != null && height != null && width > 0 && height > 0) {
+            emulation.screen().viewport(width, height);
+            applied.add("viewport=" + width + "x" + height);
+        }
+        if (latitude != null && longitude != null) {
+            emulation.location().geolocation(latitude, longitude);
+            applied.add("geolocation");
+        }
+    }
+
+    private static void applyLocaleAndMedia(
+            com.shaft.gui.driver.EmulationActionsContract emulation,
+            String timezoneId, String locale, String colorScheme, String userAgent, List<String> applied) {
+        if (timezoneId != null && !timezoneId.isBlank()) {
+            emulation.location().timezone(timezoneId.trim());
+            applied.add("timezone=" + timezoneId.trim());
+        }
+        if (locale != null && !locale.isBlank()) {
+            emulation.location().locale(locale.trim());
+            applied.add("locale=" + locale.trim());
+        }
+        if (colorScheme != null && !colorScheme.isBlank()) {
+            var scheme = com.shaft.gui.driver.EmulatedColorScheme.valueOf(
+                    colorScheme.trim().toUpperCase(Locale.ROOT).replace('-', '_'));
+            emulation.media().colorScheme(scheme);
+            applied.add("colorScheme=" + scheme.name());
+        }
+        if (userAgent != null && !userAgent.isBlank()) {
+            emulation.runtime().userAgent(userAgent);
+            applied.add("userAgent");
+        }
+    }
+
+    /** Lists, gets, sets, or deletes cookies (masking values by default) on the active browser. */
+    @Tool(name = "browser_cookies", description = "lists, gets, sets, or deletes cookies (with value masking unless explicitly requested) on the active browser")
+    public Map<String, Object> cookies(
+            @ToolParam(required = false, description = "list (default), get, set, or delete") String action,
+            @ToolParam(required = false, description = "cookie name for get, set, or delete") String name,
+            @ToolParam(required = false, description = "cookie value for set") String value) {
+        BrowserActionsContract browser = activeBrowser();
+        String op = action == null || action.isBlank() ? "list" : action.trim().toLowerCase(Locale.ROOT);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("activeEngine", EngineService.activeEngine().name());
+        out.put("action", op);
+        switch (op) {
+            case "set", "add" -> {
+                if (name == null || name.isBlank()) {
+                    throw new IllegalArgumentException("cookie name is required for action=set.");
+                }
+                browser.addCookie(name, value == null ? "" : value);
+                out.put("cookie", name);
+            }
+            case "get" -> {
+                if (name == null || name.isBlank()) {
+                    throw new IllegalArgumentException("cookie name is required for action=get.");
+                }
+                var cookie = browser.getCookie(name);
+                out.put("found", cookie != null);
+                if (cookie != null) {
+                    out.put("domain", text(cookie.getDomain()));
+                    out.put("path", text(cookie.getPath()));
+                    out.put("httpOnly", cookie.isHttpOnly());
+                    out.put("secure", cookie.isSecure());
+                    out.put("valueRedacted", "***");
+                }
+            }
+            case "delete" -> {
+                if (name == null || name.isBlank()) {
+                    browser.deleteAllCookies();
+                } else {
+                    browser.deleteCookie(name);
+                }
+            }
+            default -> {
+                var all = browser.getAllCookies();
+                List<Map<String, Object>> list = new ArrayList<>();
+                for (var cookie : all) {
+                    list.add(Map.of(
+                            "name", text(cookie.getName()),
+                            "domain", text(cookie.getDomain()),
+                            "path", text(cookie.getPath()),
+                            "secure", cookie.isSecure(),
+                            "httpOnly", cookie.isHttpOnly()));
+                }
+                out.put("count", list.size());
+                out.put("cookies", list);
+            }
+        }
+        return out;
+    }
+
+    /** Generates a Google Lighthouse audit report for the current page. */
+    @Tool(name = "browser_lighthouse_audit", description = "generates a Google Lighthouse performance/accessibility/SEO report for the current page")
+    public Map<String, Object> lighthouseAudit() {
+        BrowserActionsContract browser = activeBrowser();
+        String url = browser.getCurrentURL();
+        browser.generateLightHouseReport();
+        return Map.of(
+                "activeEngine", EngineService.activeEngine().name(),
+                "url", text(url),
+                "performanceReportFolder", System.getProperty("PerformanceReportFolderPath", "performanceReport/"),
+                "generated", true);
+    }
+
+    private static String safeWindowHandle(BrowserActionsContract browser) {
+        try {
+            return browser.getWindowHandle();
+        } catch (RuntimeException ignored) {
+            return "";
+        }
+    }
+
     private static McpAccessibilityViolation toAccessibilityViolation(Rule rule) {
         List<CheckedNode> nodes = rule.getNodes() == null ? List.of() : rule.getNodes();
         List<McpAccessibilityViolationNode> nodeSummaries = nodes.stream()
@@ -1236,9 +1469,9 @@ public class BrowserService {
 
     private static Set<String> tokens(String value) {
         LinkedHashSet<String> tokens = new LinkedHashSet<>();
-        for (String token : text(value).toLowerCase(Locale.ROOT).split("[^a-z0-9]+")) {
-            if (token.length() > 2) {
-                tokens.add(token);
+        for (String word : text(value).toLowerCase(Locale.ROOT).split("[^a-z0-9]+", -1)) {
+            if (word.length() > 2) {
+                tokens.add(word);
             }
         }
         return tokens;
@@ -1357,12 +1590,12 @@ public class BrowserService {
         return "";
     }
 
-    private static String trimTo(String value, int maxLength) {
+    private static String trimTo(@Nullable String value, int maxLength) {
         String text = text(value);
         return text.length() <= maxLength ? text : text.substring(0, maxLength);
     }
 
-    private static String text(String value) {
+    private static String text(@Nullable String value) {
         return value == null ? "" : value.trim();
     }
 

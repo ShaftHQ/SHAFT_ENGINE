@@ -230,6 +230,7 @@ public final class AutomationCapabilityResolver {
         }
     }
 
+    @SuppressWarnings("removal")
     private static void addAppiumObservabilityFeatures(AutomationCapabilities.Builder builder, AppiumDriver driver) {
         if (driver instanceof ListensToLogcatMessages || driver instanceof ListensToSyslogMessages) {
             builder.nativeFeature(AutomationFeature.DEVICE_LOGS, "Appium continuous device-log broadcast");

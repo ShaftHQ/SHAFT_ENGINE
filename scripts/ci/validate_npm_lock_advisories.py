@@ -34,6 +34,7 @@ LOCKS = (
     ROOT / "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/appium-ios/package-lock.json",
     ROOT / "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/appium-windows/package-lock.json",
     ROOT / "scripts/ci/npm-pins/appium-3.5.2/package-lock.json",
+    ROOT / "scripts/ci/npm-pins/allure-3.33.0/package-lock.json",
 )
 REPAIR = "scripts/ci/repair_bundled_shell_quote.js"
 

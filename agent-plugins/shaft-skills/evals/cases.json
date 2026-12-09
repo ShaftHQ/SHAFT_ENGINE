@@ -227,6 +227,24 @@
       "prompt": "Triage this mobile retest: the map tap is a no-op, the picker probe is wrong, the bytecode mix does not match the progress journal, and the swipe fallback never ran.",
       "expected_skill": "shaft-mobile-retest-hygiene",
       "rejected_skills": ["shaft-failure-analysis", "shaft-mobile-actions"]
+    },
+    {
+      "id": "route-desktop-automation",
+      "prompt": "Automate a native OS desktop window with accessibility controls, Tess4J OCR assertions, and OpenCV image template matching.",
+      "expected_skill": "shaft-desktop-automation",
+      "rejected_skills": ["shaft-web-actions"]
+    },
+    {
+      "id": "route-terminal-and-file-testing",
+      "prompt": "Verify a product CLI binary exit code, stdout over SSH, and exported CSV and PDF workspace file artifacts.",
+      "expected_skill": "shaft-terminal-and-file-testing",
+      "rejected_skills": ["shaft-cli"]
+    },
+    {
+      "id": "route-execution-modes",
+      "prompt": "Decide whether to run headless vs headed in a persistent named session or stateless in-process command before starting automation.",
+      "expected_skill": "shaft-execution-modes",
+      "rejected_skills": ["shaft-mcp", "shaft-cli"]
     }
   ]
 }

@@ -36,10 +36,11 @@ Drivers, waits, and evidence are handled. Every run ends in an Allure report.
 
 ## Why SHAFT
 
-- **No plumbing.** Managed Selenium and Appium drivers, synchronized actions, and smart waits.
-- **One fluent API.** Web, mobile, REST/GraphQL, database, CLI, and desktop in the same test.
-- **Evidence by default.** Steps, screenshots, and logs land in an Allure report on every run.
-- **Scale by configuration.** Local, Grid, BrowserStack, or LambdaTest; TestNG, JUnit, or Cucumber.
+- **No plumbing.** Managed Selenium BiDi, Playwright, and Appium `11.1.0` drivers, synchronized actions, and smart waits.
+- **One fluent API.** Web, mobile, REST/GraphQL/SSE/gRPC, database, CLI/SSH & file, and native desktop in the same test.
+- **Built-in Agentic Ecosystem.** `shaft-doctor` root-cause triage, explainable `shaft-heal` diffs, `@eN` compact inspector refs, co-pilot/crawler `explore`, hybrid `capture`/`replay`, and full-stack AST `codegen` across TestNG, JUnit 6, and Cucumber 8.
+- **Evidence by default.** Steps, traces, screenshots, and logs land in an Allure `3.33.0` report and `ExecutionSummaryReport` v2 on every run.
+- **Scale by configuration.** Local headed/headless (`Xvfb`, `-no-window`, `simctl`), Grid, BrowserStack, or LambdaTest.
 - **Open and trusted.** MIT licensed, on Maven Central, with public coverage.
 
 ## How it works
@@ -64,6 +65,20 @@ flowchart LR
 
 ## Quickstart
 
+### 1. One-line Agentic Tools Installer (`shaft-mcp` + `shaft-cli` + `shaft-skills`)
+
+Install rootless JDK `25`+, AppCDS-accelerated `shaft-cli` (`--stateless` and persistent `--session` daemon), `shaft-mcp` (188 tools across all 6 surfaces), and `shaft-skills` across Claude Code, Codex, Gemini CLI, Cursor, Windsurf/Antigravity, Copilot, OpenCode, and IntelliJ:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install-shaft-agentic-tools.sh | bash
+```
+
+```powershell
+irm https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install-shaft-agentic-tools.ps1 | iex
+```
+
+### 2. Java / Maven Project
+
 **[Generate your first project](https://shafthq.github.io/)** and run `mvn test`. Already on Maven? Add `io.github.shafthq:shaft-engine` (version from the Maven Central badge):
 
 ```xml
@@ -84,6 +99,13 @@ driver.quit();
 ```
 
 Run `mvn test`. The Allure report opens with every step, screenshot, and log.
+
+## Recommended Sibling Project — [ChaosEngine](https://github.com/ShaftHQ/chaosengine-harness)
+
+Looking for an end-to-end engineering & QA harness to orchestrate AI coding agents? **[ChaosEngine](https://github.com/ShaftHQ/chaosengine-harness)** is SHAFT's recommended open-source companion harness.
+
+- **Full-SDLC Agent Discipline:** Structured planning, TDD, adversarial fresh-context code review, `mempalace` episodic recall, and `graphify` architecture indexing.
+- **Native SHAFT Pairing:** Combines ChaosEngine's engineering workflow with SHAFT's 3-tier cached `shaft-skills`, AppCDS `shaft-cli`, and 188-tool `shaft-mcp` across Claude Code, Codex, Gemini CLI, Grok, Copilot, Cursor, Antigravity, and OpenCode.
 
 ## Where to next
 

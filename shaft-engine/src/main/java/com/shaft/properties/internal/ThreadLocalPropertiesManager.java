@@ -156,4 +156,33 @@ public final class ThreadLocalPropertiesManager {
     public static void clear() {
         threadLocalOverrides.remove();
     }
+
+    /**
+     * Captures a defensive copy of the current thread's property overrides.
+     *
+     * @return copied overrides (empty when none are set)
+     */
+    public static java.util.Properties snapshot() {
+        java.util.Properties copy = new java.util.Properties();
+        java.util.Properties current = threadLocalOverrides.get();
+        if (current != null && !current.isEmpty()) {
+            copy.putAll(current);
+        }
+        return copy;
+    }
+
+    /**
+     * Restores the current thread's property overrides from a previously captured snapshot.
+     *
+     * @param snapshot previously captured overrides, or null/empty to clear
+     */
+    public static void restore(java.util.Properties snapshot) {
+        if (snapshot == null || snapshot.isEmpty()) {
+            threadLocalOverrides.remove();
+            return;
+        }
+        java.util.Properties next = new java.util.Properties();
+        next.putAll(snapshot);
+        threadLocalOverrides.set(next);
+    }
 }

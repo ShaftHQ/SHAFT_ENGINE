@@ -25,6 +25,7 @@ Emulator cold-boot, memory pressure, and the one-device Appium rule: [mobile ses
 - Rotate to landscape and back only when orientation behavior is the explicit acceptance criterion.
 - Test another language with `SHAFT.Properties.mobile.set().language("ar").locale("EG")` before the driver starts (`appium:language`, `appium:locale`; also works on BrowserStack). An `adb` app-locale change is lost when Appium resets the app, and raw `System.setProperty` calls trip the test-code guardrails.
 - In a native session assert state with `isEnabled()`, `isDisabled()`, `isVisible()` and `isHidden()`; SHAFT reads them from the element, not from web-only DOM attributes. SHAFT never sends browser-only commands (Get Title, Get URL, tag-name iframe probes, DOM scripts, Close Window) to a native session.
+- Pair Appium `11.1.0` sessions with explicit `headless`/`headed` display control (`executionMode`), `mobile_deep_link`, `mobile_set_permission`, and `mobile_set_biometric` rather than shell `adb` workarounds. [`APPIUM`, `SHAFT-MCP`]
 
 ## Boundary
 

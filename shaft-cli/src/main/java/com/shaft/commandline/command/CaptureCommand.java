@@ -30,6 +30,7 @@ public final class CaptureCommand implements Callable<Integer> {
             "stop", "capture_stop",
             "status", "capture_status",
             "code", "capture_code_blocks",
+            "hybrid", "capture_hybrid_bundle",
             "step-delete", "capture_step_delete",
             "step-reorder", "capture_step_reorder");
 

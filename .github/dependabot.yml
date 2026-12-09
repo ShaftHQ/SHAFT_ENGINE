@@ -142,7 +142,10 @@ updates:
           - "com.google.api.grpc:*"
           - "com.google.api:*"
           - "com.google.api-client:*"
+          - "com.google.auth:*"
           - "com.google.cloud:*"
+          - "com.google.http-client:*"
+          - "com.google.oauth-client:*"
           - "com.google.protobuf:*"
           - "io.grpc:*"
       # These five build plugins. Listed before the catch-all name group.

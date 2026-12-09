@@ -2,6 +2,42 @@
   "schemaVersion": "1.0",
   "tools": [
     {
+      "name": "api_assert_schema",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "api_compare_json",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "api_graphql",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "api_grpc_unary",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "api_request",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "api_sse_sample",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "autobot_local_agent_clients",
       "mutation": false,
       "sensitive": false,
@@ -44,7 +80,25 @@
       "deprecated": false
     },
     {
+      "name": "browser_console_logs",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "browser_cookies",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "browser_delete_cookies",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "browser_emulate",
       "mutation": true,
       "sensitive": false,
       "deprecated": false
@@ -64,6 +118,18 @@
     {
       "name": "browser_get_title",
       "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "browser_handle_alert",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "browser_lighthouse_audit",
+      "mutation": true,
       "sensitive": false,
       "deprecated": false
     },
@@ -125,6 +191,12 @@
       "name": "browser_storage_state_save",
       "mutation": true,
       "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "browser_tabs",
+      "mutation": true,
+      "sensitive": false,
       "deprecated": false
     },
     {
@@ -212,6 +284,12 @@
       "deprecated": false
     },
     {
+      "name": "capture_hybrid_bundle",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "capture_pick_locator",
       "mutation": false,
       "sensitive": false,
@@ -277,6 +355,48 @@
       "deprecated": false
     },
     {
+      "name": "codegen_fullstack",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "db_assert_query",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "db_connect",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "db_disconnect",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "db_execute",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "db_inspect_schema",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "db_query",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "design_analyze",
       "mutation": false,
       "sensitive": true,
@@ -337,6 +457,60 @@
       "deprecated": false
     },
     {
+      "name": "desktop_click",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "desktop_hotkey",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "desktop_inspect_tree",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "desktop_ocr_read",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "desktop_screenshot",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "desktop_session_start",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "desktop_type",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "desktop_visual_click",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "desktop_windows",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "doctor_analyze_failed_allure",
       "mutation": true,
       "sensitive": false,
@@ -363,6 +537,12 @@
     {
       "name": "doctor_cause_label",
       "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "doctor_env_preflight",
+      "mutation": false,
       "sensitive": false,
       "deprecated": false
     },
@@ -403,6 +583,24 @@
       "deprecated": false
     },
     {
+      "name": "driver_session_manage",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "driver_switch_display_mode",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "element_capture_screenshot",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "element_clear",
       "mutation": true,
       "sensitive": false,
@@ -415,8 +613,50 @@
       "deprecated": false
     },
     {
+      "name": "element_count",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "element_drag_and_drop",
       "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "element_get_attribute",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "element_get_css_value",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "element_get_dom_property",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "element_get_table_rows",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "element_get_text",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "element_highlight",
+      "mutation": false,
       "sensitive": false,
       "deprecated": false
     },
@@ -427,19 +667,13 @@
       "deprecated": false
     },
     {
+      "name": "element_inspect",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "element_is_displayed",
-      "mutation": false,
-      "sensitive": false,
-      "deprecated": false
-    },
-    {
-      "name": "element_count",
-      "mutation": false,
-      "sensitive": false,
-      "deprecated": false
-    },
-    {
-      "name": "element_highlight",
       "mutation": false,
       "sensitive": false,
       "deprecated": false
@@ -457,6 +691,36 @@
       "deprecated": false
     },
     {
+      "name": "element_press_keys",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "element_right_click",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "element_scroll_into_view",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "element_select",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "element_switch_frame",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "element_type",
       "mutation": true,
       "sensitive": true,
@@ -469,9 +733,57 @@
       "deprecated": false
     },
     {
+      "name": "element_visual_assert",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "element_wait_until",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "explore_copilot_step",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "explore_state_graph",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "file_assert",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "file_read",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "file_write",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "generate_test_report",
       "mutation": true,
       "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "healer_heal_target",
+      "mutation": true,
+      "sensitive": true,
       "deprecated": false
     },
     {
@@ -490,6 +802,36 @@
       "name": "mobile_background_app",
       "mutation": true,
       "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_biometric_match",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_emulator_list",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_emulator_start",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_emulator_stop",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_file_push_pull",
+      "mutation": true,
+      "sensitive": true,
       "deprecated": false
     },
     {
@@ -529,13 +871,49 @@
       "deprecated": false
     },
     {
+      "name": "mobile_install_app",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "mobile_keyboard_key",
       "mutation": true,
       "sensitive": false,
       "deprecated": false
     },
     {
+      "name": "mobile_log_stream",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_open_deep_link",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_reset_app",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "mobile_rotate",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_set_geolocation",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "mobile_set_permissions",
       "mutation": true,
       "sensitive": false,
       "deprecated": false
@@ -569,6 +947,12 @@
         "adb",
         "sdk"
       ]
+    },
+    {
+      "name": "mobile_uninstall_app",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
     },
     {
       "name": "report_clusters",
@@ -741,6 +1125,12 @@
       ]
     },
     {
+      "name": "terminal_exec",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "test_automation_scenarios",
       "mutation": false,
       "sensitive": false,
@@ -769,6 +1159,12 @@
       "name": "test_plan_explore",
       "mutation": true,
       "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "tools_search",
+      "mutation": false,
+      "sensitive": false,
       "deprecated": false
     },
     {

@@ -21,6 +21,8 @@ from unittest import mock
 
 MODULE_PATH = Path(__file__).resolve().parents[2] / "scripts" / "mcp" / "install_shaft_agentic_tools.py"
 REPO_ROOT = MODULE_PATH.parents[2]
+sys.path.insert(0, str(REPO_ROOT))  # noqa: E402 - self-locating under python3 -I (#7197)
+from scripts.ci.validate_skills import NON_SKILL_SUPPORT_DIRS  # noqa: E402
 
 
 def _resolved(paths):
@@ -32,10 +34,10 @@ def _overlay_or_repo(relative) -> Path:
     """Read a manifest path from the repo, or the harness overlay after #8057.
 
     ``Path.relative_to`` stringifies with backslashes on Windows. The manifest
-    keys use forward slashes, so normalize before the ``chaos-engine/`` remap.
+    keys use forward slashes, so normalize before resolving against ``REPO_ROOT``.
     """
-    path = REPO_ROOT / relative
     text = str(relative).replace("\\", "/")
+    path = REPO_ROOT / text
     if path.is_file() or not text.startswith("chaos-engine/"):
         return path
     return REPO_ROOT / ".chaos-engine" / text[len("chaos-engine/") :]
@@ -527,10 +529,22 @@ class InstallShaftMcpTest(unittest.TestCase):
         self.assertIn("scripts/ci/validate_agent_ownership.py", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
         self.assertIn("scripts/ci/agent_ownership.json", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
 
-    def test_agent_validation_script_files_includes_chaos_engine_dependencies(self):
+    def test_agent_validation_script_files_excludes_retired_chaos_engine_files_and_exists_in_repo(self):
         self.assertNotIn("README.md", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
-        self.assertIn("chaos-engine/dependencies.json", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
+        for retired in (
+            "chaos-engine/dependencies.json",
+            "chaos-engine/hooks/kernel.py",
+            "chaos-engine/hooks/lifecycle.py",
+            "chaos-engine/hooks/reflection.py",
+        ):
+            self.assertNotIn(retired, MODULE.AGENT_VALIDATION_SCRIPT_FILES)
         self.assertIn("chaos-engine/README.md", MODULE.AGENT_VALIDATION_SCRIPT_FILES)
+        missing = [
+            relative
+            for relative in MODULE.AGENT_VALIDATION_SCRIPT_FILES
+            if not (REPO_ROOT / relative).is_file()
+        ]
+        self.assertEqual([], missing)
 
     def test_agent_validation_manifest_ships_every_module_the_validator_imports(self):
         # Same class of defect as issue #3363 bug 9, one level up: the manifest
@@ -551,8 +565,8 @@ class InstallShaftMcpTest(unittest.TestCase):
         )
 
     def test_overlay_or_repo_maps_windows_chaos_engine_separators(self):
-        found = _overlay_or_repo("chaos-engine\\dependencies.json")
-        self.assertEqual(found, REPO_ROOT / ".chaos-engine" / "dependencies.json")
+        found = _overlay_or_repo("chaos-engine\\README.md")
+        self.assertEqual(found, REPO_ROOT / "chaos-engine" / "README.md")
         self.assertTrue(found.is_file(), found)
         owned = _overlay_or_repo(Path("scripts") / "ci" / "agent_ownership.json")
         self.assertEqual(owned, REPO_ROOT / "scripts" / "ci" / "agent_ownership.json")
@@ -1200,7 +1214,7 @@ class InstallShaftMcpTest(unittest.TestCase):
         )
         directories = sorted(
             entry for entry in source.iterdir()
-            if entry.is_dir() and entry.name not in {"references", "ce-pack", "ce-addons"}
+            if entry.is_dir() and entry.name not in NON_SKILL_SUPPORT_DIRS
         )
         self.assertEqual(
             [],
@@ -1931,6 +1945,82 @@ class AgenticToolsInstallerSurfaceTest(unittest.TestCase):
         self.assertIn("Agentic Tools", one_liner_sh)
         self.assertNotIn("install-shaft-mcp.ps1", one_liner_ps1)
         self.assertNotIn("install-shaft-mcp.sh", one_liner_sh)
+
+    def test_brand_symbol_svg_and_9x22_pure_half_block_renderer(self):
+        svg = REPO_ROOT / "shaft-engine" / "src" / "main" / "resources" / "images" / "shaft-symbol.svg"
+        self.assertTrue(svg.is_file(), svg)
+        svg_text = svg.read_text(encoding="utf-8")
+        self.assertIn("#006ec0", svg_text.lower())
+        self.assertIn("#4cc2ff", svg_text.lower())
+
+        mark = MODULE.compile_half_block_mark(color_level="none")
+        self.assertEqual(9, len(mark))
+        for row in mark:
+            self.assertEqual(22, len(row))
+            self.assertLessEqual(set(row), {" ", "▀", "▄", "█"}, row)
+            for forbidden in ("▗", "▟", "▞", "▌", "▖", "▘", "▝", "▚", "▛", "▜", "▙"):
+                self.assertNotIn(forbidden, row)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_java = Path(tmp) / "java"
+            fake_java.write_text("#!/bin/sh\n", encoding="utf-8")
+            with mock.patch.object(MODULE, "java_feature", return_value=25):
+                appcds_dir = MODULE.appcds_cache_dir("10.4.20261127", java=fake_java)
+                self.assertIn("10.4.20261127-jdk25-", str(appcds_dir))
+
+        wide = MODULE.render_brand_lockup(version="10.4.20261127", width=80, color=True, color_level="truecolor", theme="dark")
+        self.assertEqual(9, len(wide))
+        self.assertTrue(any("\x1b[38;2;76;194;255m" in line for line in wide))
+        self.assertTrue(any("Agentic Tools" in line for line in wide))
+
+        light = MODULE.render_brand_lockup(version="10.4.20261127", width=80, color=True, color_level="truecolor", theme="light")
+        self.assertTrue(any("\x1b[38;2;0;110;192m" in line for line in light))
+
+        stacked = MODULE.render_brand_lockup(version="10.4.20261127", width=48, color=False)
+        self.assertGreater(len(stacked), 9)
+
+        compact = MODULE.render_brand_lockup(version="10.4.20261127", width=24, color=False, unicode=False)
+        self.assertEqual(1, len(compact))
+        self.assertIn("SHAFT Engine", compact[0])
+
+    def test_seven_stage_progress_tree_and_appcds_launcher_wiring(self):
+        stream = io.StringIO()
+        stream.isatty = lambda: False  # type: ignore[method-assign]
+        with MODULE.SevenStageProgressTree(stream=stream) as tree:
+            self.assertEqual(7, len(tree.stages))
+            tree.start(0, "checking")
+            tree.activity(0, "sub-activity")
+            rendered = "\n".join(tree.render_lines())
+            self.assertIn("└─ sub-activity", rendered)
+            tree.complete(0, "ok")
+        self.assertIn("[1/7]", stream.getvalue())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            jar = root / "shaft-mcp.jar"
+            dep = root / "dep.jar"
+            jsa = root / "shaft-mcp.jsa"
+            jar.write_bytes(b"jar")
+            dep.write_bytes(b"dep")
+            jsa.write_bytes(b"jsa")
+            with temporary_environment(
+                HOME=str(root / "home"),
+                USERPROFILE=str(root / "home"),
+                LOCALAPPDATA=str(root / "local"),
+                XDG_DATA_HOME=str(root / "xdg"),
+            ):
+                args_file = MODULE.write_launcher_args(jar, [dep], appcds_archive=jsa)
+                cli_jar = root / "shaft-cli.jar"
+                cli_jar.write_bytes(b"cli")
+                cli_launcher = MODULE.write_shaft_cli_launcher(root / "java", cli_jar, appcds_archive=jsa)
+            self.assertIn("-XX:SharedArchiveFile=", args_file.read_text(encoding="utf-8"))
+            self.assertIn("-XX:+UseCompactObjectHeaders", args_file.read_text(encoding="utf-8"))
+            cli_args = (cli_jar.parent / "shaft-cli.args").read_text(encoding="utf-8")
+            self.assertIn("-XX:SharedArchiveFile=", cli_args)
+            self.assertTrue(cli_launcher.is_file())
+
+        with mock.patch.object(MODULE, "java_feature", return_value=27):
+            self.assertTrue(MODULE.is_java25(Path("java")))
 
 
 
