@@ -176,7 +176,7 @@ class ProviderConformanceTest {
         assertFalse(response.fallbackReason().contains("test-credential"));
     }
 
-    // assert-justified: JUnit static Assertions (assertEquals/assertTrue/assertFalse) verify HTTP 400 fallback reason and credential non-leakage.
+    // assert-justified: JUnit static Assertions (assertEquals/assertTrue/assertFalse) verify HTTP 400 and 503 fallback status and credential non-leakage.
     @Test
     void http400IncludesSafeStatusCodeWithoutLeakingProviderBody() throws Exception {
         server = server(exchange -> respond(exchange, 400, "{\"error\":\"do-not-transmit\"}"));
@@ -188,6 +188,19 @@ class ProviderConformanceTest {
         assertTrue(response.fallbackReason().contains("(HTTP 400)"));
         assertFalse(response.fallbackReason().contains("do-not-transmit"));
         assertFalse(response.fallbackReason().contains("test-credential"));
+    }
+
+    // assert-justified: JUnit static Assertions verify HTTP 503 unavailable status code and non-leakage.
+    @Test
+    void http503IncludesSafeStatusCodeWithoutLeakingProviderBody() throws Exception {
+        server = server(exchange -> respond(exchange, 503, "{\"error\":\"do-not-transmit\"}"));
+        configure("gemini", server.getAddress().getPort());
+
+        AiResponse response = execute("gemini", request("gemini", Duration.ofSeconds(1)));
+
+        assertEquals(AiResponseStatus.PROVIDER_UNAVAILABLE, response.status());
+        assertTrue(response.fallbackReason().contains("(HTTP 503)"));
+        assertFalse(response.fallbackReason().contains("do-not-transmit"));
     }
 
     @Test
