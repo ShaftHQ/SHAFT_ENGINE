@@ -1,49 +1,40 @@
 {
-  "digestSha256": "201d8bae8a21ca5448b866062c8919433ade8b027c3caf96f2ee98e60dc3cdd3",
+  "digestSha256": "f3c323f7b81499953bbff3e80dfd425cb997717f396c0d1abbd2a3b4fb5615f5",
   "presets": {
     "api-db": [
       "api",
-      "db",
-      "guide"
+      "db"
     ],
     "authoring": [
-      "design",
       "capture",
       "planner",
-      "project",
       "coding-partner",
+      "design",
+      "test-automation",
+      "project",
       "guide"
     ],
     "cli-file": [
-      "cli",
-      "terminal",
-      "file",
-      "guide"
+      "cli"
     ],
     "desktop": [
       "engine",
-      "desktop",
-      "guide"
+      "desktop"
     ],
     "mobile": [
       "engine",
       "mobile",
-      "element",
-      "guide"
+      "element"
     ],
     "triage": [
       "doctor",
-      "healer",
       "trace",
-      "report",
-      "guide"
+      "healer"
     ],
     "web": [
       "engine",
       "browser",
-      "element",
-      "autobot",
-      "guide"
+      "element"
     ]
   },
   "schemaVersion": "2.0",
@@ -356,7 +347,7 @@
       ],
       "required": [],
       "service": "ApiMcpService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "api_compare_json",
@@ -403,7 +394,7 @@
         "target"
       ],
       "service": "ApiMcpService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "api_request",
@@ -1154,7 +1145,7 @@
       ],
       "required": [],
       "service": "DatabaseMcpService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "db_disconnect",
@@ -1164,7 +1155,7 @@
       ],
       "required": [],
       "service": "DatabaseMcpService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "db_execute",
@@ -1181,7 +1172,7 @@
         "sql"
       ],
       "service": "DatabaseMcpService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "db_inspect_schema",
@@ -1192,7 +1183,7 @@
       ],
       "required": [],
       "service": "DatabaseMcpService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "db_query",
@@ -1541,7 +1532,7 @@
         "useAi"
       ],
       "service": "DoctorService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "doctor_analyze_trace",
@@ -1554,7 +1545,7 @@
         "tracePath"
       ],
       "service": "TraceService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "doctor_cause_label",
@@ -1569,7 +1560,7 @@
         "signature"
       ],
       "service": "DoctorService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "doctor_env_preflight",
@@ -1578,14 +1569,14 @@
       ],
       "required": [],
       "service": "DoctorService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "doctor_managed_local_ai_status",
       "params": [],
       "required": [],
       "service": "DoctorService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "doctor_propose_advisory_locator",
@@ -1604,7 +1595,7 @@
         "sourcePath"
       ],
       "service": "DoctorService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "doctor_propose_healed_locator",
@@ -1623,7 +1614,7 @@
         "sourcePath"
       ],
       "service": "DoctorService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "doctor_suggest_fix",
@@ -1647,7 +1638,7 @@
         "useAi"
       ],
       "service": "DoctorService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "driver_initialize",
@@ -2797,7 +2788,7 @@
         "query"
       ],
       "service": "GuideService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "shaft_project_create",
@@ -2913,7 +2904,7 @@
         "language"
       ],
       "service": "TestAutomationService",
-      "statelessHint": true
+      "statelessHint": false
     },
     {
       "name": "test_plan_explore",

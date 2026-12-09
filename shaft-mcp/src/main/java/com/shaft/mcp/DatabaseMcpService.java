@@ -98,7 +98,18 @@ public class DatabaseMcpService {
                     conn.setReadOnly(true);
                     temporary = true;
                 }
-                List<Map<String, Object>> rows = executeSelect(conn, trimmedSql, params, maxRows);
+                boolean previousReadOnly = conn.isReadOnly();
+                if (!previousReadOnly) {
+                    conn.setReadOnly(true);
+                }
+                List<Map<String, Object>> rows;
+                try {
+                    rows = executeSelect(conn, trimmedSql, params, maxRows);
+                } finally {
+                    if (!temporary && !previousReadOnly) {
+                        conn.setReadOnly(false);
+                    }
+                }
                 return Map.of(
                         "sessionId", session.sessionId,
                         "rowCount", rows.size(),
@@ -295,12 +306,63 @@ public class DatabaseMcpService {
             throw new IllegalArgumentException("SQL query must not be blank.");
         }
         String trimmed = sql.trim();
-        String upper = trimmed.toUpperCase(Locale.ROOT);
+        String stripped = stripQuotedAndComments(trimmed);
+        if (stripped.contains(";")) {
+            throw new IllegalArgumentException("Stacked SQL statements are rejected by read-only db_query.");
+        }
+        String upper = stripped.trim().toUpperCase(Locale.ROOT);
         if (!upper.startsWith("SELECT") && !upper.startsWith("WITH") && !upper.startsWith("SHOW")
                 && !upper.startsWith("PRAGMA") && !upper.startsWith("EXPLAIN")) {
             throw new IllegalArgumentException("db_query allows read-only SELECT/WITH/SHOW/PRAGMA/EXPLAIN queries only; use db_execute with allowWrite=true for mutations.");
         }
+        if (containsWriteKeyword(upper)) {
+            throw new IllegalArgumentException("Write or DDL keywords inside CTE/subquery are rejected by read-only db_query.");
+        }
         return trimmed;
+    }
+
+    private static boolean containsWriteKeyword(String upperSql) {
+        return upperSql.matches("(?s).*\\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|MERGE|REPLACE|CALL|EXEC|EXECUTE|GRANT|REVOKE|COPY|VACUUM)\\b.*");
+    }
+
+    private static String stripQuotedAndComments(String sql) {
+        StringBuilder out = new StringBuilder(sql.length());
+        boolean inSingle = false;
+        boolean inDouble = false;
+        for (int i = 0; i < sql.length(); i++) {
+            char c = sql.charAt(i);
+            char next = i + 1 < sql.length() ? sql.charAt(i + 1) : '\0';
+            if (!inSingle && !inDouble && c == '-' && next == '-') {
+                while (i < sql.length() && sql.charAt(i) != '\n') {
+                    i++;
+                }
+                out.append(' ');
+                continue;
+            }
+            if (!inSingle && !inDouble && c == '/' && next == '*') {
+                i += 2;
+                while (i + 1 < sql.length() && !(sql.charAt(i) == '*' && sql.charAt(i + 1) == '/')) {
+                    i++;
+                }
+                i++;
+                out.append(' ');
+                continue;
+            }
+            if (!inDouble && c == '\'') {
+                inSingle = !inSingle;
+                out.append(' ');
+                continue;
+            }
+            if (!inSingle && c == '"') {
+                inDouble = !inDouble;
+                out.append(' ');
+                continue;
+            }
+            if (!inSingle && !inDouble) {
+                out.append(c);
+            }
+        }
+        return out.toString().replaceAll(";\\s*$", "");
     }
 
     private static List<Map<String, Object>> executeSelect(Connection conn, String sql, List<Object> params, int limit)

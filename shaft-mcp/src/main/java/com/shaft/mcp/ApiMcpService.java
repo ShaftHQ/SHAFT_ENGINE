@@ -131,10 +131,19 @@ public class ApiMcpService {
             throw new IllegalArgumentException("gRPC target (host:port or https://host:port) must not be blank.");
         }
         String trimmedTarget = target.trim();
-        String host = trimmedTarget.replaceFirst("^https?://", "").split("/", 2)[0];
-        String[] parts = host.split(":", 2);
-        String hostname = parts[0];
-        int port = parts.length == 2 ? Integer.parseInt(parts[1]) : 443;
+        String withScheme = (trimmedTarget.startsWith("http://") || trimmedTarget.startsWith("https://"))
+                ? trimmedTarget
+                : "https://" + trimmedTarget;
+        java.net.URI uri = java.net.URI.create(withScheme);
+        String hostname = uri.getHost();
+        if (hostname == null || hostname.isBlank()) {
+            throw new IllegalArgumentException("Unable to parse hostname from gRPC target: " + trimmedTarget);
+        }
+        if (hostname.startsWith("[") && hostname.endsWith("]") && hostname.length() > 2) {
+            hostname = hostname.substring(1, hostname.length() - 1);
+        }
+        int defaultPort = "http".equalsIgnoreCase(uri.getScheme()) ? 80 : 443;
+        int port = uri.getPort() > 0 ? uri.getPort() : defaultPort;
         boolean reachable;
         String probeError = "";
         try (Socket socket = new Socket()) {

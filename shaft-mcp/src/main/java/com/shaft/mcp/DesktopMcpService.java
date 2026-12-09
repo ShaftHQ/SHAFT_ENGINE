@@ -219,8 +219,22 @@ public class DesktopMcpService {
             throw new IllegalArgumentException("keys must not be blank.");
         }
         return McpSessionRegistry.runInScope(sessionId, false, () -> {
-            String normalized = keys.trim().toLowerCase(Locale.ROOT).replace("ctrl", "control");
-            var res = runSafe(List.of("xdotool", "key", normalized.replace("+", "+")));
+            String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+            String rawKeys = keys.trim();
+            McpProcessRunner.ProcessResult res;
+            if (os.contains("linux")) {
+                String xdotKeys = rawKeys.toLowerCase(Locale.ROOT).replace("ctrl", "Control_L").replace("alt", "Alt_L");
+                res = runSafe(List.of("xdotool", "key", xdotKeys));
+            } else if (os.contains("mac")) {
+                String keyChar = rawKeys.contains("+") ? rawKeys.substring(rawKeys.lastIndexOf('+') + 1).trim() : rawKeys;
+                String escaped = keyChar.replace("\\", "\\\\").replace("\"", "\\\"");
+                res = runSafe(List.of("osascript", "-e", "tell application \"System Events\" to keystroke \"" + escaped + "\""));
+            } else {
+                String psKeys = rawKeys.replace("CTRL+", "^").replace("ALT+", "%").replace("SHIFT+", "+");
+                String escaped = psKeys.replace("'", "''");
+                res = runSafe(List.of("powershell", "-NoProfile", "-Command",
+                        "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('" + escaped + "')"));
+            }
             return Map.of("keys", keys, "dispatched", res.exitCode() == 0);
         });
     }
@@ -294,7 +308,7 @@ public class DesktopMcpService {
     }
 
     private String startXvfbIfAvailable(McpSessionContext session) {
-        String display = ":99";
+        String display = allocateFreeDisplay();
         try {
             Process proc = processRunner.start(List.of("Xvfb", display, "-screen", "0", "1920x1080x24"),
                     workspacePolicy.root(), Map.of());
@@ -303,6 +317,15 @@ public class DesktopMcpService {
         } catch (RuntimeException ignored) {
             return "";
         }
+    }
+
+    private static String allocateFreeDisplay() {
+        for (int num = 99; num <= 199; num++) {
+            if (!Files.exists(Path.of("/tmp/.X" + num + "-lock"))) {
+                return ":" + num;
+            }
+        }
+        return ":99";
     }
 
     private List<Map<String, String>> collectAccessibilityNodes(String os, String windowTitle) {
@@ -386,7 +409,11 @@ public class DesktopMcpService {
 
     private McpProcessRunner.ProcessResult runSafe(List<String> command) {
         try {
-            return processRunner.run(command, workspacePolicy.root(), Map.of(), Duration.ofSeconds(10));
+            String display = McpSessionRegistry.currentSession().xvfbDisplay();
+            Map<String, String> env = (display != null && !display.isBlank())
+                    ? Map.of("DISPLAY", display)
+                    : Map.of();
+            return processRunner.run(command, workspacePolicy.root(), env, Duration.ofSeconds(10));
         } catch (RuntimeException ex) {
             return new McpProcessRunner.ProcessResult(-1, "", ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage(), false);
         }

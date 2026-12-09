@@ -1,6 +1,7 @@
 package com.shaft.mcp;
 
 import com.shaft.driver.SHAFT;
+import com.shaft.gui.playwright.internal.PlaywrightSession;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -36,6 +38,8 @@ final class McpSessionContext implements AutoCloseable {
 
     private volatile SHAFT.GUI.WebDriver webDriver;
     private volatile SHAFT.GUI.Playwright playwrightDriver;
+    private volatile PlaywrightSession detachedPlaywrightSession;
+    private final Properties threadLocalProperties = new Properties();
     private volatile String activeDesktopBackend = "";
     private volatile String activeDesktopWindow = "";
     private volatile String xvfbDisplay = "";
@@ -175,6 +179,31 @@ final class McpSessionContext implements AutoCloseable {
     void setPlaywrightDriver(SHAFT.GUI.Playwright playwrightDriver) {
         this.playwrightDriver = playwrightDriver;
         touch();
+    }
+
+    PlaywrightSession detachedPlaywrightSession() {
+        return detachedPlaywrightSession;
+    }
+
+    void setDetachedPlaywrightSession(PlaywrightSession session) {
+        this.detachedPlaywrightSession = session;
+    }
+
+    Properties snapshotProperties() {
+        synchronized (threadLocalProperties) {
+            Properties copy = new Properties();
+            copy.putAll(threadLocalProperties);
+            return copy;
+        }
+    }
+
+    void saveProperties(Properties props) {
+        synchronized (threadLocalProperties) {
+            threadLocalProperties.clear();
+            if (props != null) {
+                threadLocalProperties.putAll(props);
+            }
+        }
     }
 
     String activeDesktopBackend() {
@@ -326,6 +355,18 @@ final class McpSessionContext implements AutoCloseable {
             } catch (RuntimeException ignored) {
                 // Best-effort cleanup during teardown/reaping.
             }
+        }
+        PlaywrightSession detached = this.detachedPlaywrightSession;
+        this.detachedPlaywrightSession = null;
+        if (detached != null) {
+            try {
+                detached.close();
+            } catch (RuntimeException ignored) {
+                // Best-effort cleanup during teardown/reaping.
+            }
+        }
+        synchronized (threadLocalProperties) {
+            threadLocalProperties.clear();
         }
         stopXvfb();
         for (String id : List.copyOf(dbConnections.keySet())) {

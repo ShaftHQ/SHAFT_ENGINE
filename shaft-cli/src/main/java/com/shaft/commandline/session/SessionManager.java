@@ -80,13 +80,18 @@ public final class SessionManager {
         int port = FreePort.find();
         LaunchSpec spec = locator.locate();
         List<String> command = new ArrayList<>(spec.baseCommand());
+        if (headless != null) {
+            int insertIdx = Math.max(1, command.indexOf("-jar"));
+            if (!command.isEmpty() && insertIdx >= 1) {
+                command.add(insertIdx, "-DheadlessExecution=" + headless);
+            }
+        }
         command.add("--spring.profiles.active=http");
         command.add("--server.port=" + port);
         if (toolsets != null && !toolsets.isBlank()) {
             command.add("--shaft.mcp.toolsets=" + toolsets.trim());
         }
         if (headless != null) {
-            command.add("--DheadlessExecution=" + headless);
             command.add("--headlessExecution=" + headless);
         }
         if (idleTtl != null && !idleTtl.isZero() && !idleTtl.isNegative()) {

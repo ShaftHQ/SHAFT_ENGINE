@@ -49,7 +49,15 @@ public final class SessionStore {
             return this;
         }
         String sanitized = sessionName.trim().replaceAll("[^A-Za-z0-9._-]", "-");
-        return new SessionStore(baseDir.resolve("sessions").resolve(sanitized));
+        if (".".equals(sanitized) || "..".equals(sanitized) || sanitized.contains("..")) {
+            throw new IllegalArgumentException("Invalid session name: " + sessionName);
+        }
+        Path sessionsRoot = baseDir.resolve("sessions").normalize();
+        Path target = sessionsRoot.resolve(sanitized).normalize();
+        if (!target.startsWith(sessionsRoot) || target.equals(sessionsRoot)) {
+            throw new IllegalArgumentException("Invalid session name: " + sessionName);
+        }
+        return new SessionStore(target);
     }
 
     public Path rootDir() {

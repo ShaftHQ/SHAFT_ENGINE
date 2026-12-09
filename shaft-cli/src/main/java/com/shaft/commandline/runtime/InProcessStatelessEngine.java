@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
 /**
@@ -173,10 +174,17 @@ public final class InProcessStatelessEngine {
 
     private static ExecutionResult dbQuery(ObjectNode args, boolean assertMode) {
         String sql = requireText(args, "sql").trim();
-        String upper = sql.toUpperCase(Locale.ROOT);
+        String stripped = stripSqlCommentsAndLiterals(sql);
+        if (stripped.contains(";")) {
+            return ExecutionResult.usageError("Stacked SQL statements are rejected in read-only db queries.");
+        }
+        String upper = stripped.trim().toUpperCase(Locale.ROOT);
         if (!upper.startsWith("SELECT") && !upper.startsWith("WITH")
                 && !upper.startsWith("SHOW") && !upper.startsWith("PRAGMA")) {
             return ExecutionResult.usageError("Stateless db queries only allow read-only SELECT/WITH/SHOW/PRAGMA.");
+        }
+        if (upper.matches("(?s).*\\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|CREATE|MERGE|REPLACE|CALL|EXEC|EXECUTE|GRANT|REVOKE|COPY|VACUUM)\\b.*")) {
+            return ExecutionResult.usageError("Write or DDL keywords inside CTE/subquery are rejected in read-only db queries.");
         }
         String jdbcUrl = resolveJdbcUrl(args);
         String user = optText(args, "username", "");
@@ -301,13 +309,15 @@ public final class InProcessStatelessEngine {
         List<String> argv = win ? List.of("cmd", "/c", cmd) : List.of("bash", "-lc", cmd);
         try {
             Process proc = new ProcessBuilder(argv).directory(cwd.toFile()).start();
+            CompletableFuture<byte[]> stdoutFuture = CompletableFuture.supplyAsync(() -> readStreamQuietly(proc.getInputStream()));
+            CompletableFuture<byte[]> stderrFuture = CompletableFuture.supplyAsync(() -> readStreamQuietly(proc.getErrorStream()));
             boolean done = proc.waitFor(timeoutSec, java.util.concurrent.TimeUnit.SECONDS);
             if (!done) {
                 proc.destroyForcibly();
                 return ExecutionResult.envError("Command timed out after " + timeoutSec + "s");
             }
-            String stdout = redact(new String(proc.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
-            String stderr = redact(new String(proc.getErrorStream().readAllBytes(), StandardCharsets.UTF_8));
+            String stdout = redact(new String(stdoutFuture.get(5, java.util.concurrent.TimeUnit.SECONDS), StandardCharsets.UTF_8));
+            String stderr = redact(new String(stderrFuture.get(5, java.util.concurrent.TimeUnit.SECONDS), StandardCharsets.UTF_8));
             ObjectNode out = Json.newObject();
             out.put("exitCode", proc.exitValue());
             out.put("stdout", stdout);
@@ -377,12 +387,71 @@ public final class InProcessStatelessEngine {
     }
 
     private static Path resolveWorkspacePath(String raw) {
-        Path root = Path.of("").toAbsolutePath().normalize();
-        Path resolved = root.resolve(raw).normalize();
-        if (!resolved.startsWith(root)) {
-            throw new McpException("Path escapes working directory: " + raw);
+        try {
+            Path root = Path.of("").toAbsolutePath().toRealPath();
+            Path resolved = root.resolve(raw).normalize();
+            if (!resolved.startsWith(root)) {
+                throw new McpException("Path escapes working directory: " + raw);
+            }
+            Path probe = resolved;
+            while (probe != null && !Files.exists(probe)) {
+                probe = probe.getParent();
+            }
+            if (probe == null || !probe.toRealPath().startsWith(root)) {
+                throw new McpException("Symlink path escapes working directory: " + raw);
+            }
+            return resolved;
+        } catch (IOException ex) {
+            throw new McpException("Unable to verify workspace path: " + raw, ex);
         }
-        return resolved;
+    }
+
+    private static byte[] readStreamQuietly(InputStream in) {
+        try (in) {
+            return in.readAllBytes();
+        } catch (IOException ex) {
+            return new byte[0];
+        }
+    }
+
+    private static String stripSqlCommentsAndLiterals(String sql) {
+        StringBuilder out = new StringBuilder(sql.length());
+        boolean inSingle = false;
+        boolean inDouble = false;
+        for (int i = 0; i < sql.length(); i++) {
+            char c = sql.charAt(i);
+            char next = i + 1 < sql.length() ? sql.charAt(i + 1) : '\0';
+            if (!inSingle && !inDouble && c == '-' && next == '-') {
+                while (i < sql.length() && sql.charAt(i) != '\n') {
+                    i++;
+                }
+                out.append(' ');
+                continue;
+            }
+            if (!inSingle && !inDouble && c == '/' && next == '*') {
+                i += 2;
+                while (i + 1 < sql.length() && !(sql.charAt(i) == '*' && sql.charAt(i + 1) == '/')) {
+                    i++;
+                }
+                i++;
+                out.append(' ');
+                continue;
+            }
+            if (!inDouble && c == '\'') {
+                inSingle = !inSingle;
+                out.append(' ');
+                continue;
+            }
+            if (!inSingle && c == '"') {
+                inDouble = !inDouble;
+                out.append(' ');
+                continue;
+            }
+            if (!inSingle && !inDouble) {
+                out.append(c);
+            }
+        }
+        return out.toString().replaceAll(";\\s*$", "");
     }
 
     private static void diffNodes(String path, JsonNode expected, JsonNode actual, boolean strict, List<String> diffs) {

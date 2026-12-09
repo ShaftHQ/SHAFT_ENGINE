@@ -1,6 +1,8 @@
 package com.shaft.mcp;
 
 import com.shaft.db.DatabaseActions.DatabaseType;
+import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -187,5 +189,55 @@ class Wave2SurfaceServicesTest {
         int pruned = McpSessionRegistry.pruneExpired(java.time.Instant.now().plusSeconds(120));
         assertTrue(pruned >= 1);
         assertEquals(null, McpSessionRegistry.existingSession("wave2-expiring"));
+    }
+
+    @Test
+    void sessionScopePreventsThreadLocalBleedAndEnforcesHardening(@TempDir Path tempDir) {
+        ThreadLocalPropertiesManager.clear();
+        McpSessionRegistry.runInScope("wave2-prop-a", false, () ->
+                SHAFT.Properties.web.set().headlessExecution(false));
+        assertEquals(null, ThreadLocalPropertiesManager.snapshot().getProperty("headlessExecution"));
+
+        EngineService engine = new EngineService();
+        Map<String, Object> selected = engine.manageSessions("select", "wave2-prop-a", null);
+        assertEquals(true, selected.get("selected"));
+        assertEquals("wave2-prop-a", McpSessionRegistry.currentSessionId());
+        assertTrue(McpSessionRegistry.closeSession("wave2-prop-a"));
+        assertEquals("default", McpSessionRegistry.currentSessionId());
+
+        DatabaseMcpService db = new DatabaseMcpService();
+        boolean stackedRejected = false;
+        try {
+            db.query("SELECT 1; DROP TABLE users", null, null, "jdbc:h2:mem:sec", null, null, 10, null, true);
+        } catch (IllegalArgumentException expected) {
+            stackedRejected = true;
+        }
+        assertTrue(stackedRejected);
+
+        boolean writableCteRejected = false;
+        try {
+            db.query("WITH d AS (DELETE FROM users) SELECT * FROM d", null, null, "jdbc:h2:mem:sec", null, null, 10, null, true);
+        } catch (IllegalArgumentException expected) {
+            writableCteRejected = true;
+        }
+        assertTrue(writableCteRejected);
+
+        MobileService mobile = new MobileService(engine, McpWorkspacePolicy.of(tempDir));
+        boolean escapeBlocked = false;
+        try {
+            mobile.filePushPull("android", null, "push", "/etc/passwd", "/sdcard/p");
+        } catch (IllegalArgumentException expected) {
+            escapeBlocked = true;
+        }
+        assertTrue(escapeBlocked);
+
+        TerminalFileMcpService cli = new TerminalFileMcpService(McpWorkspacePolicy.of(tempDir), McpProcessRunner.system());
+        boolean sshFlagRejected = false;
+        try {
+            cli.terminalExec("echo hi", ".", "ssh", "-oProxyCommand=id", 5);
+        } catch (IllegalArgumentException expected) {
+            sshFlagRejected = true;
+        }
+        assertTrue(sshFlagRejected);
     }
 }

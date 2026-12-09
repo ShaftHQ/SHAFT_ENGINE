@@ -400,31 +400,33 @@ public class EngineService {
      */
     @Tool(name = "driver_quit", description = "closes whichever engine session (web, mobile, playwright, or desktop) is currently active")
     public void quitDriver() {
-        McpSessionContext session = McpSessionRegistry.currentSession();
-        if (session.activeEngine() == ActiveEngine.PLAYWRIGHT) {
-            playwrightService.quit();
-            return;
-        }
-        if (session.activeEngine() == ActiveEngine.DESKTOP) {
-            session.stopXvfb();
-            setActiveEngine(ActiveEngine.NONE);
-            return;
-        }
-        try {
-            logger.info("Active driver will be closed for session {}", session.sessionId);
-            SHAFT.GUI.WebDriver current = session.webDriver();
-            if (current == null) {
+        McpSessionRegistry.runInScope(null, false, () -> {
+            McpSessionContext session = McpSessionRegistry.currentSession();
+            if (session.activeEngine() == ActiveEngine.PLAYWRIGHT) {
+                playwrightService.quit();
+                return;
+            }
+            if (session.activeEngine() == ActiveEngine.DESKTOP) {
+                session.stopXvfb();
                 setActiveEngine(ActiveEngine.NONE);
                 return;
             }
-            current.quit();
-            session.setWebDriver(null);
-        } catch (Exception e) {
-            logger.error("Failed to close driver.", e);
-            throw e;
-        } finally {
-            setActiveEngine(ActiveEngine.NONE);
-        }
+            try {
+                logger.info("Active driver will be closed for session {}", session.sessionId);
+                SHAFT.GUI.WebDriver current = session.webDriver();
+                if (current == null) {
+                    setActiveEngine(ActiveEngine.NONE);
+                    return;
+                }
+                current.quit();
+                session.setWebDriver(null);
+            } catch (Exception e) {
+                logger.error("Failed to close driver.", e);
+                throw e;
+            } finally {
+                setActiveEngine(ActiveEngine.NONE);
+            }
+        });
     }
 
     @Tool(name = "driver_switch_display_mode", description = "switches the active web or Playwright session between HEADED and HEADLESS while preserving URL and storage state")
@@ -509,12 +511,24 @@ public class EngineService {
             case "list", "status" -> java.util.Map.of(
                     "activeSessionId", McpSessionRegistry.currentSessionId(),
                     "sessions", McpSessionRegistry.listSessions());
-            case "create", "select", "use" -> {
+            case "create" -> {
                 McpSessionContext ctx = McpSessionRegistry.session(sessionId);
                 if (idleTtlSeconds != null && idleTtlSeconds > 0) {
                     ctx.setIdleTtl(java.time.Duration.ofSeconds(idleTtlSeconds));
                 }
                 yield java.util.Map.of(
+                        "sessionId", ctx.sessionId,
+                        "activeEngine", ctx.activeEngine().name(),
+                        "executionMode", ctx.executionMode().name(),
+                        "idleTtlSeconds", ctx.idleTtl().toSeconds());
+            }
+            case "select", "use" -> {
+                McpSessionContext ctx = McpSessionRegistry.selectSession(sessionId);
+                if (idleTtlSeconds != null && idleTtlSeconds > 0) {
+                    ctx.setIdleTtl(java.time.Duration.ofSeconds(idleTtlSeconds));
+                }
+                yield java.util.Map.of(
+                        "selected", true,
                         "sessionId", ctx.sessionId,
                         "activeEngine", ctx.activeEngine().name(),
                         "executionMode", ctx.executionMode().name(),

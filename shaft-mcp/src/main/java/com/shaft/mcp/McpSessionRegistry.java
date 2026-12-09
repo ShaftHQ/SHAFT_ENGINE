@@ -1,5 +1,9 @@
 package com.shaft.mcp;
 
+import com.shaft.gui.playwright.internal.PlaywrightSession;
+import com.shaft.gui.playwright.internal.PlaywrightSessionManager;
+import com.shaft.properties.internal.ThreadLocalPropertiesManager;
+
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -7,11 +11,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /**
@@ -24,6 +30,7 @@ final class McpSessionRegistry {
     private static final Duration DEFAULT_IDLE_TTL = Duration.ofMinutes(30);
     private static final ConcurrentHashMap<String, McpSessionContext> SESSIONS = new ConcurrentHashMap<>();
     private static final ThreadLocal<String> ACTIVE_SESSION_ID = new ThreadLocal<>();
+    private static final AtomicReference<String> DEFAULT_SELECTED_SESSION_ID = new AtomicReference<>(DEFAULT_SESSION_ID);
     private static final ScheduledExecutorService REAPER = startReaper();
 
     static {
@@ -68,7 +75,18 @@ final class McpSessionRegistry {
 
     static String currentSessionId() {
         String id = ACTIVE_SESSION_ID.get();
-        return (id == null || id.isBlank()) ? DEFAULT_SESSION_ID : id;
+        if (id != null && !id.isBlank()) {
+            return id;
+        }
+        String selected = DEFAULT_SELECTED_SESSION_ID.get();
+        return (selected == null || selected.isBlank()) ? DEFAULT_SESSION_ID : selected;
+    }
+
+    /** Selects the active fallback session for requests that omit sessionId. */
+    static McpSessionContext selectSession(String sessionId) {
+        McpSessionContext ctx = session(sessionId);
+        DEFAULT_SELECTED_SESSION_ID.set(ctx.sessionId);
+        return ctx;
     }
 
     /**
@@ -77,19 +95,26 @@ final class McpSessionRegistry {
      */
     static SessionScope enterScope(String sessionId, Boolean stateless) {
         String previous = ACTIVE_SESSION_ID.get();
+        Properties previousProperties = ThreadLocalPropertiesManager.snapshot();
+        PlaywrightSession previousPlaywright = PlaywrightSessionManager.detachSession();
         if (Boolean.TRUE.equals(stateless)) {
             String tempId = "stateless-" + UUID.randomUUID();
             McpSessionContext temp = new McpSessionContext(tempId, true, Duration.ofMinutes(5));
             SESSIONS.put(tempId, temp);
             ACTIVE_SESSION_ID.set(tempId);
-            return new SessionScope(previous, temp, true);
+            ThreadLocalPropertiesManager.clear();
+            return new SessionScope(previous, previousProperties, previousPlaywright, temp, true);
         }
-        String resolved = normalizeSessionId(sessionId);
-        McpSessionContext target = (sessionId == null || sessionId.isBlank())
-                ? session(currentSessionId())
-                : session(resolved);
+        String resolved = (sessionId == null || sessionId.isBlank())
+                ? currentSessionId()
+                : normalizeSessionId(sessionId);
+        McpSessionContext target = session(resolved);
         ACTIVE_SESSION_ID.set(target.sessionId);
-        return new SessionScope(previous, target, false);
+        ThreadLocalPropertiesManager.restore(target.snapshotProperties());
+        if (target.detachedPlaywrightSession() != null) {
+            PlaywrightSessionManager.bindSession(target.detachedPlaywrightSession());
+        }
+        return new SessionScope(previous, previousProperties, previousPlaywright, target, false);
     }
 
     static <T> T runInScope(String sessionId, Boolean stateless, Supplier<T> action) {
@@ -131,6 +156,9 @@ final class McpSessionRegistry {
 
     static boolean closeSession(String sessionId) {
         String normalized = normalizeSessionId(sessionId);
+        if (normalized.equals(DEFAULT_SELECTED_SESSION_ID.get())) {
+            DEFAULT_SELECTED_SESSION_ID.set(DEFAULT_SESSION_ID);
+        }
         McpSessionContext removed = DEFAULT_SESSION_ID.equals(normalized)
                 ? SESSIONS.get(DEFAULT_SESSION_ID)
                 : SESSIONS.remove(normalized);
@@ -164,14 +192,23 @@ final class McpSessionRegistry {
         return sessionId.trim();
     }
 
-    /** Closes any temporary stateless session and restores the caller thread's prior binding. */
+    /** Closes any temporary stateless session and restores the caller thread's prior bindings. */
     static final class SessionScope implements AutoCloseable {
         private final String previousSessionId;
+        private final Properties previousProperties;
+        private final PlaywrightSession previousPlaywright;
         private final McpSessionContext context;
         private final boolean disposeOnClose;
 
-        private SessionScope(String previousSessionId, McpSessionContext context, boolean disposeOnClose) {
+        private SessionScope(
+                String previousSessionId,
+                Properties previousProperties,
+                PlaywrightSession previousPlaywright,
+                McpSessionContext context,
+                boolean disposeOnClose) {
             this.previousSessionId = previousSessionId;
+            this.previousProperties = previousProperties;
+            this.previousPlaywright = previousPlaywright;
             this.context = context;
             this.disposeOnClose = disposeOnClose;
         }
@@ -185,9 +222,15 @@ final class McpSessionRegistry {
             try {
                 if (disposeOnClose) {
                     SESSIONS.remove(context.sessionId, context);
+                    PlaywrightSessionManager.clearSession();
                     context.close();
+                } else {
+                    context.saveProperties(ThreadLocalPropertiesManager.snapshot());
+                    context.setDetachedPlaywrightSession(PlaywrightSessionManager.detachSession());
                 }
             } finally {
+                ThreadLocalPropertiesManager.restore(previousProperties);
+                PlaywrightSessionManager.bindSession(previousPlaywright);
                 if (previousSessionId == null || previousSessionId.isBlank()) {
                     ACTIVE_SESSION_ID.remove();
                 } else {

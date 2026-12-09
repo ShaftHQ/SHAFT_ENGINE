@@ -11,6 +11,7 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -129,12 +130,45 @@ public final class ToolInvoker {
         return lines.isEmpty() ? raw : String.join("\n", lines);
     }
 
+    private static final java.util.regex.Pattern PAYLOAD_SECRET_PATTERN = java.util.regex.Pattern.compile(
+            "(?i)(password|passwd|token|secret|api[-_]?key|access[-_]?token|authorization)\\s*[=:]\\s*\\S+");
+
     private static Path persistLargePayload(String raw) {
         try {
             Path dir = Path.of(System.getProperty("user.home"), ".shaft", "tmp");
             Files.createDirectories(dir);
+            try {
+                java.nio.file.attribute.PosixFilePermissions.fromString("rwx------");
+                Files.setPosixFilePermissions(dir, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
+            } catch (UnsupportedOperationException | IOException ignored) {
+                // Non-POSIX filesystems (Windows) ignore POSIX perms.
+            }
+            Instant cutoff = Instant.now().minusSeconds(24L * 3600L);
+            try (var stream = Files.list(dir)) {
+                stream.filter(p -> p.getFileName().toString().startsWith("cli-payload-"))
+                        .filter(p -> {
+                            try {
+                                return Files.getLastModifiedTime(p).toInstant().isBefore(cutoff);
+                            } catch (IOException e) {
+                                return false;
+                            }
+                        })
+                        .forEach(p -> {
+                            try {
+                                Files.deleteIfExists(p);
+                            } catch (IOException ignored) {
+                                // Best-effort cleanup.
+                            }
+                        });
+            }
             Path out = Files.createTempFile(dir, "cli-payload-", ".txt");
-            Files.writeString(out, raw, StandardCharsets.UTF_8);
+            try {
+                Files.setPosixFilePermissions(out, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
+            } catch (UnsupportedOperationException | IOException ignored) {
+                // Best-effort owner-only permissions.
+            }
+            String masked = PAYLOAD_SECRET_PATTERN.matcher(raw == null ? "" : raw).replaceAll("$1=***");
+            Files.writeString(out, masked, StandardCharsets.UTF_8);
             return out;
         } catch (IOException ignored) {
             return Path.of("(temp-save-unavailable)");

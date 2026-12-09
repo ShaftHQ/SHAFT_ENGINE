@@ -111,6 +111,26 @@ class Wave3CliSurfaceTest {
         assertTrue(cliOut.toString().contains("matches"));
     }
 
+    @Test
+    void statelessHardeningRejectsTraversalAndStackedSql(@TempDir Path tempDir) {
+        SessionStore rootStore = new SessionStore(tempDir);
+        boolean traversalBlocked = false;
+        try {
+            rootStore.forName("..");
+        } catch (IllegalArgumentException expected) {
+            traversalBlocked = true;
+        }
+        assertTrue(traversalBlocked);
+
+        ObjectNode stackedArgs = Json.newObject();
+        stackedArgs.put("sql", "SELECT 1; DROP TABLE foo");
+        assertEquals(2, InProcessStatelessEngine.execute("db_query", stackedArgs).exitCode());
+
+        ObjectNode cteWriteArgs = Json.newObject();
+        cteWriteArgs.put("sql", "WITH x AS (DELETE FROM foo) SELECT * FROM x");
+        assertEquals(2, InProcessStatelessEngine.execute("db_query", cteWriteArgs).exitCode());
+    }
+
     private static boolean dispatches(Object command, String expectedTool, String... args) {
         StringWriter out = new StringWriter();
         StringWriter err = new StringWriter();

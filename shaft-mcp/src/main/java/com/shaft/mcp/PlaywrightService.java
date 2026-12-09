@@ -43,7 +43,7 @@ public class PlaywrightService {
         this.recorder = new McpPlaywrightRecordingService(workspacePolicy);
     }
 
-    /** Package-private test seam: tests inject a mocked driver because initialize() launches a real browser. */
+    /** Package-private test seam: per-instance override so throwaway test services never leak across tests. */
     void setDriverForTesting(SHAFT.GUI.Playwright driver) {
         this.testDriverOverride = driver;
     }
@@ -114,6 +114,7 @@ public class PlaywrightService {
             }
             session.setPlaywrightDriver(null);
         }
+        session.setDetachedPlaywrightSession(null);
         EngineService.setActiveEngine(ActiveEngine.NONE);
     }
 

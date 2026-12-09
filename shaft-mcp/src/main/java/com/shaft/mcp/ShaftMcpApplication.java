@@ -43,6 +43,11 @@ public class ShaftMcpApplication {
                     "logback.statusListenerClass",
                     "ch.qos.logback.core.status.NopStatusListener");
         }
+        if (args.length > 0 && ("--appcds-warmup".equals(args[0]) || "--version".equals(args[0]))) {
+            String ver = ShaftMcpApplication.class.getPackage().getImplementationVersion();
+            System.out.println("shaft-mcp " + (ver == null ? "dev" : ver));
+            return;
+        }
         if (args.length > 0 && "doctor".equalsIgnoreCase(args[0])) {
             int exitCode = DoctorCli.run(Arrays.copyOfRange(args, 1, args.length));
             if (exitCode != 0) {

@@ -1100,7 +1100,10 @@ public class MobileService {
             @ToolParam(required = false, description = "push (default) or pull") String direction,
             String localPath,
             String remotePath) {
-        Path local = Path.of(localPath).isAbsolute() ? Path.of(localPath) : workspacePolicy.root().resolve(localPath);
+        boolean isPull = "pull".equalsIgnoreCase(direction == null ? "" : direction.trim());
+        Path local = isPull
+                ? workspacePolicy.output(localPath, "mobile_file_push_pull local destination")
+                : workspacePolicy.existing(localPath, "mobile_file_push_pull local source");
         return lifecycleHelper().filePushPull(platform, target, direction, local.toString(), remotePath);
     }
 

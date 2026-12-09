@@ -48,6 +48,31 @@ public final class PlaywrightSessionManager {
         return session;
     }
 
+    /**
+     * Detaches the thread-local Playwright session reference without closing its underlying browser/page.
+     * Useful when pooled worker threads switch between concurrent MCP sessions.
+     *
+     * @return previously bound session, or null
+     */
+    public static PlaywrightSession detachSession() {
+        PlaywrightSession existing = SESSION.get();
+        SESSION.remove();
+        return existing;
+    }
+
+    /**
+     * Rebinds a detached {@link PlaywrightSession} to the current thread (or clears if null).
+     *
+     * @param session session to bind, or null to clear
+     */
+    public static void bindSession(PlaywrightSession session) {
+        if (session == null) {
+            SESSION.remove();
+        } else {
+            SESSION.set(session);
+        }
+    }
+
     public static void clearSession() {
         PlaywrightSession session = currentSession();
         if (session != null) {

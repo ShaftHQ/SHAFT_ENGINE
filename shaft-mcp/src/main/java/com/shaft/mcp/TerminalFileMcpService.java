@@ -166,21 +166,28 @@ public class TerminalFileMcpService {
         boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
         return switch (target) {
             case "docker" -> {
-                if (remoteTarget == null || remoteTarget.isBlank()) {
-                    throw new IllegalArgumentException("remoteTarget (container name) is required for target=docker.");
-                }
-                yield List.of("docker", "exec", remoteTarget.trim(), "sh", "-c", command);
+                String safeContainer = sanitizeRemoteTarget(remoteTarget, "remoteTarget (container name)");
+                yield List.of("docker", "exec", safeContainer, "sh", "-c", command);
             }
             case "ssh" -> {
-                if (remoteTarget == null || remoteTarget.isBlank()) {
-                    throw new IllegalArgumentException("remoteTarget (user@host) is required for target=ssh.");
-                }
-                yield List.of("ssh", "-o", "BatchMode=yes", remoteTarget.trim(), command);
+                String safeHost = sanitizeRemoteTarget(remoteTarget, "remoteTarget (user@host)");
+                yield List.of("ssh", "-o", "BatchMode=yes", "--", safeHost, command);
             }
             default -> windows
                     ? List.of("cmd", "/c", command)
                     : List.of("bash", "-lc", command);
         };
+    }
+
+    private static String sanitizeRemoteTarget(String remoteTarget, String label) {
+        if (remoteTarget == null || remoteTarget.isBlank()) {
+            throw new IllegalArgumentException(label + " is required.");
+        }
+        String trimmed = remoteTarget.trim();
+        if (trimmed.startsWith("-") || !trimmed.matches("[A-Za-z0-9._:@-]+")) {
+            throw new IllegalArgumentException("Invalid " + label + " (must not start with '-' or contain spaces/metacharacters).");
+        }
+        return trimmed;
     }
 
     static String redactSecrets(String text) {

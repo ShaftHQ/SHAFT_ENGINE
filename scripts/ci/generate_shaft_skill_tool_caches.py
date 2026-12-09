@@ -25,25 +25,28 @@ MCP_DIGEST_PATH = TIER2_CACHE_DIR / "mcp-tool-schemas.digest.json"
 CLI_DIGEST_PATH = TIER2_CACHE_DIR / "cli-commands.digest.json"
 
 TOOLSET_PRESETS: dict[str, tuple[str, ...]] = {
-    "web": ("engine", "browser", "element", "autobot", "guide"),
-    "mobile": ("engine", "mobile", "element", "guide"),
-    "api-db": ("api", "db", "guide"),
-    "desktop": ("engine", "desktop", "guide"),
-    "cli-file": ("cli", "terminal", "file", "guide"),
-    "triage": ("doctor", "healer", "trace", "report", "guide"),
-    "authoring": ("design", "capture", "planner", "project", "coding-partner", "guide"),
+    "web": ("engine", "browser", "element"),
+    "mobile": ("engine", "mobile", "element"),
+    "api-db": ("api", "db"),
+    "desktop": ("engine", "desktop"),
+    "cli-file": ("cli",),
+    "triage": ("doctor", "trace", "healer"),
+    "authoring": ("capture", "planner", "coding-partner", "design", "test-automation", "project", "guide"),
 }
 
-STATELESS_TOOL_PREFIXES = (
-    "api_",
-    "db_",
-    "file_",
+IN_PROCESS_STATELESS_TOOLS = frozenset({
+    "api_request",
+    "api_graphql",
+    "api_compare_json",
+    "api_sse_sample",
+    "db_query",
+    "db_assert_query",
+    "file_read",
+    "file_write",
+    "file_assert",
     "terminal_exec",
     "tools_search",
-    "shaft_guide_",
-    "doctor_",
-    "test_code_guardrails",
-)
+})
 
 
 def _sha256_bytes(payload: bytes) -> str:
@@ -83,7 +86,7 @@ def build_mcp_digest(tool_index: dict[str, Any], schema_bytes: bytes | None = No
                 "params": params,
                 "required": required,
                 "service": service,
-                "statelessHint": name.startswith(STATELESS_TOOL_PREFIXES),
+                "statelessHint": name in IN_PROCESS_STATELESS_TOOLS,
             }
         )
 
@@ -135,7 +138,7 @@ def build_cli_digest(command_index: dict[str, Any], tool_index: dict[str, Any]) 
     stateless_tools = sorted(
         str(entry.get("name") or "")
         for entry in (tool_index.get("tools") or [])
-        if str(entry.get("name") or "").startswith(STATELESS_TOOL_PREFIXES)
+        if str(entry.get("name") or "") in IN_PROCESS_STATELESS_TOOLS
     )
     payload: dict[str, Any] = {
         "schemaVersion": "2.0",

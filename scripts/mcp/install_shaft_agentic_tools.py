@@ -1466,6 +1466,11 @@ def build_install_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Check existing receipt and components offline; exit 0 with no changes when current, or upgrade atomically.",
     )
+    parser.add_argument(
+        "--regenerate-appcds",
+        action="store_true",
+        help="Delete and rebuild version- and JVM-keyed AppCDS .jsa fast-start archives.",
+    )
     for target, _ in TARGET_CHOICES:
         parser.add_argument(f"--{target}", action="store_true", dest=target.replace("-", "_"))
     parser.add_argument(
@@ -1847,9 +1852,20 @@ def ensure_uv_python_314(root: Path) -> str | None:
     return f"python {sys.version_info.major}.{sys.version_info.minor}"
 
 
-def appcds_cache_dir(version: str | None = None) -> Path:
+def _java_appcds_key(java: Path | None) -> str:
+    sys_id = f"{platform.system().lower()}-{platform.machine().lower()}"
+    if java is None or not java.is_file():
+        return sys_id
+    version = java_major_version(java)
+    return f"jdk{version or 'unknown'}-{sys_id}"
+
+
+def appcds_cache_dir(version: str | None = None, *, java: Path | None = None) -> Path:
     base = home() / ".shaft" / "cache" / "appcds"
-    return base / version if version else base
+    key = _java_appcds_key(java)
+    if version:
+        return base / f"{version}-{key}"
+    return base
 
 
 def build_appcds_archive(
@@ -1859,20 +1875,23 @@ def build_appcds_archive(
     version: str | None = None,
     args_file: Path | None = None,
     jar: Path | None = None,
+    force: bool = False,
 ) -> Path | None:
-    """Generate a version-pinned AppCDS .jsa archive to accelerate cold JVM startup."""
+    """Generate a version- and JVM-pinned AppCDS .jsa archive to accelerate cold JVM startup."""
     if not java.is_file():
         return None
     if jar is not None and (not jar.is_file() or jar.stat().st_size == 0):
         return None
-    cache_dir = appcds_cache_dir(version)
+    cache_dir = appcds_cache_dir(version, java=java)
     try:
         cache_dir.mkdir(parents=True, exist_ok=True)
     except OSError:
-        cache_dir = application_data_root() / "cache" / "appcds" / (version or "latest")
+        cache_dir = application_data_root() / "cache" / "appcds" / f"{version or 'latest'}-{_java_appcds_key(java)}"
         cache_dir.mkdir(parents=True, exist_ok=True)
     archive = cache_dir / f"{archive_name}.jsa"
-    if archive.is_file() and archive.stat().st_size > 0:
+    if force:
+        archive.unlink(missing_ok=True)
+    elif archive.is_file() and archive.stat().st_size > 0:
         return archive.resolve()
     cmd = [
         str(java),
@@ -1887,10 +1906,11 @@ def build_appcds_archive(
     if archive_name == "shaft-cli":
         cmd.append("--version")
     else:
-        cmd.append("--help")
+        cmd.append("--appcds-warmup")
     try:
         res = subprocess.run(  # nosec B603 - installer-resolved java and local jar
             cmd,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=30,
@@ -3783,17 +3803,22 @@ def install(args: argparse.Namespace) -> None:
             tree.complete(2, "no JVM artifacts requested", skipped=True)
 
         # Stage 4/7: Build AppCDS fast-start archives
+        regenerate_appcds = bool(getattr(args, "regenerate_appcds", False))
         if java is not None and (jar is not None or shaft_cli_jar is not None):
             tree.start(3, "generating AppCDS .jsa caches")
             if jar is not None and args_file is not None:
-                mcp_jsa = build_appcds_archive(java, archive_name="shaft-mcp", version=version, args_file=args_file, jar=jar)
+                mcp_jsa = build_appcds_archive(
+                    java, archive_name="shaft-mcp", version=version, args_file=args_file, jar=jar, force=regenerate_appcds
+                )
                 if mcp_jsa is not None:
                     args_file = write_launcher_args(jar, dependencies, mcp_jsa)
                     appcds_archives["shaft-mcp"] = str(mcp_jsa)
             if shaft_cli_jar is not None:
                 shaft_cli_launcher = write_shaft_cli_launcher(java, shaft_cli_jar)
                 cli_args_file = shaft_cli_jar.parent / "shaft-cli.args"
-                cli_jsa = build_appcds_archive(java, archive_name="shaft-cli", version=version, args_file=cli_args_file, jar=shaft_cli_jar)
+                cli_jsa = build_appcds_archive(
+                    java, archive_name="shaft-cli", version=version, args_file=cli_args_file, jar=shaft_cli_jar, force=regenerate_appcds
+                )
                 if cli_jsa is not None:
                     shaft_cli_launcher = write_shaft_cli_launcher(java, shaft_cli_jar, cli_jsa)
                     appcds_archives["shaft-cli"] = str(cli_jsa)
