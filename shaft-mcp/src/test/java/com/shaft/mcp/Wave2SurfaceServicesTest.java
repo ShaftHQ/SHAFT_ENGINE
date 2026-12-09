@@ -676,13 +676,9 @@ class Wave2SurfaceServicesTest {
 
     @Test
     void terminalDbDesktopRefsAndSessionTeardownBranches(@TempDir Path tempDir) throws Exception {
-        java.io.ByteArrayOutputStream baosA = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", baosA);
-        byte[] pngA = baosA.toByteArray();
         String prevRootProp = System.getProperty(McpRuntimePaths.WORKSPACE_SYSTEM_PROPERTY);
         System.setProperty(McpRuntimePaths.WORKSPACE_SYSTEM_PROPERTY, tempDir.toString());
         try {
-            SHAFT.GUI.Playwright pwDriver = org.mockito.Mockito.mock(SHAFT.GUI.Playwright.class);
             SHAFT.GUI.WebDriver webMock = org.mockito.Mockito.mock(SHAFT.GUI.WebDriver.class);
             com.shaft.gui.browser.BrowserActions webBr = org.mockito.Mockito.mock(com.shaft.gui.browser.BrowserActions.class);
             org.mockito.Mockito.when(webMock.browser()).thenReturn(webBr);

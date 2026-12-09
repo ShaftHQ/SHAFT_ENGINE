@@ -797,9 +797,13 @@ public class BrowserService {
                 List<String> handles = browser.getWindowHandles();
                 String resolved = target;
                 if (target != null && target.matches("\\d+")) {
-                    int idx = Integer.parseInt(target);
-                    if (idx >= 0 && idx < handles.size()) {
-                        resolved = handles.get(idx);
+                    try {
+                        int idx = Integer.parseInt(target);
+                        if (idx >= 0 && idx < handles.size()) {
+                            resolved = handles.get(idx);
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // Treat oversized digit string as a literal window handle.
                     }
                 }
                 browser.switchToWindow(resolved);

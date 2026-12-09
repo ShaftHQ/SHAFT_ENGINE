@@ -106,11 +106,9 @@ public final class SessionManager {
     private List<String> buildStartCommand(
             LaunchSpec spec, int port, @Nullable String toolsets, @Nullable Boolean headless, @Nullable Duration idleTtl) {
         List<String> command = new ArrayList<>(spec.baseCommand());
-        if (headless != null) {
+        if (headless != null && !command.isEmpty()) {
             int insertIdx = Math.max(1, command.indexOf("-jar"));
-            if (!command.isEmpty() && insertIdx >= 1) {
-                command.add(insertIdx, "-DheadlessExecution=" + headless);
-            }
+            command.add(insertIdx, "-DheadlessExecution=" + headless);
         }
         command.add("--spring.profiles.active=http");
         command.add("--server.port=" + port);

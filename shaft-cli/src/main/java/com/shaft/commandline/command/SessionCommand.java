@@ -108,16 +108,20 @@ public final class SessionCommand implements Callable<Integer> {
                 return null;
             }
             String text = raw.trim().toLowerCase(java.util.Locale.ROOT);
-            if (text.endsWith("m")) {
-                return Duration.ofMinutes(Long.parseLong(text.substring(0, text.length() - 1)));
+            try {
+                if (text.endsWith("m")) {
+                    return Duration.ofMinutes(Long.parseLong(text.substring(0, text.length() - 1)));
+                }
+                if (text.endsWith("s")) {
+                    return Duration.ofSeconds(Long.parseLong(text.substring(0, text.length() - 1)));
+                }
+                if (text.endsWith("h")) {
+                    return Duration.ofHours(Long.parseLong(text.substring(0, text.length() - 1)));
+                }
+                return Duration.ofSeconds(Long.parseLong(text));
+            } catch (NumberFormatException ex) {
+                throw new McpException("Invalid --idle-ttl '" + raw + "' (expected e.g. 30s, 5m, 1h).", ex);
             }
-            if (text.endsWith("s")) {
-                return Duration.ofSeconds(Long.parseLong(text.substring(0, text.length() - 1)));
-            }
-            if (text.endsWith("h")) {
-                return Duration.ofHours(Long.parseLong(text.substring(0, text.length() - 1)));
-            }
-            return Duration.ofSeconds(Long.parseLong(text));
         }
     }
 

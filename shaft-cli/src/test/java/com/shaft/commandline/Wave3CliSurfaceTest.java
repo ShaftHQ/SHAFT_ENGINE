@@ -39,7 +39,7 @@ class Wave3CliSurfaceTest {
     private final McpConnector connector = InProcessMcp.connector();
 
     @Test
-    void inProcessStatelessEngineRunsWithoutBootingMcpJvm(@TempDir Path tempDir) {
+    void inProcessStatelessEngineRunsWithoutBootingMcpJvm() {
         ObjectNode cmpArgs = Json.newObject();
         cmpArgs.put("expectedJson", "{\"ok\":true}");
         cmpArgs.put("actualJson", "{\"ok\":true,\"extra\":1}");
@@ -369,7 +369,7 @@ class Wave3CliSurfaceTest {
         SessionManager fakeStartMgr = new SessionManager(new McpLauncherLocator(), liveStore);
         assertEquals(1, new CommandLine(new com.shaft.commandline.command.SessionCommand.Start(fakeStartMgr))
                 .setErr(new PrintWriter(new StringWriter(), true)).execute());
-        for (String ttlVal : List.of("5m", "30s", "1h", "15")) {
+        for (String ttlVal : List.of("5m", "30s", "1h", "15", "bad")) {
             StringWriter swErr = new StringWriter();
             assertEquals(1, new CommandLine(new com.shaft.commandline.command.SessionCommand.Start(fakeStartMgr))
                     .setErr(new PrintWriter(swErr, true))
@@ -464,7 +464,7 @@ class Wave3CliSurfaceTest {
     }
 
     @Test
-    void inProcessStatelessEngineCoversApiDbFileTerminalAndSessionCommands(@TempDir Path tempDir) throws Exception {
+    void inProcessStatelessEngineCoversApiDbFileTerminalAndSessionCommands() throws Exception {
         var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/echo", ex -> {
             byte[] reqBytes = ex.getRequestBody().readAllBytes();

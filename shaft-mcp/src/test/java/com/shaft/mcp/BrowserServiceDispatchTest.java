@@ -460,6 +460,7 @@ class BrowserServiceDispatchTest {
         assertEquals(false, service.cookies("get", "missing", null).get("found"));
         assertEquals("list", service.manageTabs(null, null).get("action"));
         assertEquals("new", service.manageTabs("new", "").get("action"));
+        assertEquals("switch", service.manageTabs("switch", "99999999999999").get("action"));
         assertEquals("close", service.manageTabs("close", "").get("action"));
         assertEquals(1, service.consoleLogs(false, false, 1).get("totalCount"));
         assertEquals(true, ((java.util.List<?>) service.emulate(0, 0, null, null, "", "", "", "").get("applied")).isEmpty());
