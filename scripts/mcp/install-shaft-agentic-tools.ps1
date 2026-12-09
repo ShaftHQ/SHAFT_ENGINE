@@ -36,14 +36,7 @@ function Install-ShaftMcp {
     }
 
     function Show-Banner {
-        Write-Host @"
-  ____  _   _    _    _____ _____
- / ___|| | | |  / \  |  ___|_   _|
- \___ \| |_| | / _ \ | |_    | |
-  ___) |  _  |/ ___ \|  _|   | |
- |____/|_| |_/_/   \_\_|     |_|
-              Agentic Tools
-"@
+        [Console]::Error.WriteLine("SHAFT Engine Agentic Tools Bootstrap")
     }
 
     function Get-BootstrapRoot {
@@ -215,11 +208,23 @@ function Install-ShaftMcp {
         return $target
     }
 
-    Show-Banner
-    $env:SHAFT_MCP_BOOTSTRAP_BANNER_SHOWN = "1"
     $root = Get-BootstrapRoot
     New-Item -ItemType Directory -Force -Path $root | Out-Null
     $python = Find-Python
+    if ($null -eq $python) {
+        $uvCmd = Get-Command "uv" -ErrorAction SilentlyContinue
+        if ($null -ne $uvCmd) {
+            try {
+                & $uvCmd.Source python install 3.14 --no-progress 2>$null | Out-Null
+                $uvPy = (& $uvCmd.Source python find 3.14 2>$null | Select-Object -First 1)
+                if (-not [string]::IsNullOrWhiteSpace($uvPy) -and (Test-PythonCommand $uvPy)) {
+                    $python = [pscustomobject] @{ Command = $uvPy; Prefix = @() }
+                }
+            } catch {
+                $python = $null
+            }
+        }
+    }
     if ($null -eq $python) {
         $python = Install-PortablePython $root
     }

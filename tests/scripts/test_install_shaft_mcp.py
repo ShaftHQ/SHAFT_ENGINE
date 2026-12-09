@@ -1944,6 +1944,75 @@ class AgenticToolsInstallerSurfaceTest(unittest.TestCase):
         self.assertNotIn("install-shaft-mcp.ps1", one_liner_ps1)
         self.assertNotIn("install-shaft-mcp.sh", one_liner_sh)
 
+    def test_brand_symbol_svg_and_9x22_pure_half_block_renderer(self):
+        svg = REPO_ROOT / "docs" / "brand" / "shaft-symbol.svg"
+        self.assertTrue(svg.is_file(), svg)
+        svg_text = svg.read_text(encoding="utf-8")
+        self.assertIn("#006ec0", svg_text.lower())
+        self.assertIn("#4cc2ff", svg_text.lower())
+
+        mark = MODULE.compile_half_block_mark(color_level="none")
+        self.assertEqual(9, len(mark))
+        for row in mark:
+            self.assertEqual(22, len(row))
+            self.assertTrue(set(row) <= {" ", "▀", "▄", "█"}, row)
+            for forbidden in ("▗", "▟", "▞", "▌", "▖", "▘", "▝", "▚", "▛", "▜", "▙"):
+                self.assertNotIn(forbidden, row)
+
+        wide = MODULE.render_brand_lockup(version="10.4.20261127", width=80, color=True, color_level="truecolor", theme="dark")
+        self.assertEqual(9, len(wide))
+        self.assertTrue(any("\x1b[38;2;76;194;255m" in line for line in wide))
+        self.assertTrue(any("Agentic Tools" in line for line in wide))
+
+        light = MODULE.render_brand_lockup(version="10.4.20261127", width=80, color=True, color_level="truecolor", theme="light")
+        self.assertTrue(any("\x1b[38;2;0;110;192m" in line for line in light))
+
+        stacked = MODULE.render_brand_lockup(version="10.4.20261127", width=48, color=False)
+        self.assertGreater(len(stacked), 9)
+
+        compact = MODULE.render_brand_lockup(version="10.4.20261127", width=24, color=False, unicode=False)
+        self.assertEqual(1, len(compact))
+        self.assertIn("SHAFT Engine", compact[0])
+
+    def test_seven_stage_progress_tree_and_appcds_launcher_wiring(self):
+        stream = io.StringIO()
+        stream.isatty = lambda: False  # type: ignore[method-assign]
+        with MODULE.SevenStageProgressTree(stream=stream) as tree:
+            self.assertEqual(7, len(tree.stages))
+            tree.start(0, "checking")
+            tree.activity(0, "sub-activity")
+            rendered = "\n".join(tree.render_lines())
+            self.assertIn("└─ sub-activity", rendered)
+            tree.complete(0, "ok")
+        self.assertIn("[1/7]", stream.getvalue())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            jar = root / "shaft-mcp.jar"
+            dep = root / "dep.jar"
+            jsa = root / "shaft-mcp.jsa"
+            jar.write_bytes(b"jar")
+            dep.write_bytes(b"dep")
+            jsa.write_bytes(b"jsa")
+            with temporary_environment(
+                HOME=str(root / "home"),
+                USERPROFILE=str(root / "home"),
+                LOCALAPPDATA=str(root / "local"),
+                XDG_DATA_HOME=str(root / "xdg"),
+            ):
+                args_file = MODULE.write_launcher_args(jar, [dep], appcds_archive=jsa)
+                cli_jar = root / "shaft-cli.jar"
+                cli_jar.write_bytes(b"cli")
+                cli_launcher = MODULE.write_shaft_cli_launcher(root / "java", cli_jar, appcds_archive=jsa)
+            self.assertIn("-XX:SharedArchiveFile=", args_file.read_text(encoding="utf-8"))
+            self.assertIn("-XX:+UseCompactObjectHeaders", args_file.read_text(encoding="utf-8"))
+            cli_args = (cli_jar.parent / "shaft-cli.args").read_text(encoding="utf-8")
+            self.assertIn("-XX:SharedArchiveFile=", cli_args)
+            self.assertTrue(cli_launcher.is_file())
+
+        with mock.patch.object(MODULE, "java_feature", return_value=27):
+            self.assertTrue(MODULE.is_java25(Path("java")))
+
 
 
 class AgenticToolsLifecycleTest(unittest.TestCase):

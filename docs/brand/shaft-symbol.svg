@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 180" width="220" height="180" role="img" aria-label="SHAFT Engine Symbol">
+  <title>SHAFT Engine Symbol</title>
+  <style>
+    .vortex { fill: #006ec0; }
+    .core { fill: #102a31; }
+    @media (prefers-color-scheme: dark) {
+      .vortex { fill: #4cc2ff; }
+      .core { fill: #f5fdff; }
+    }
+  </style>
+  <!-- Clockwise 4-fin vortex ring with continuous negative-space channel -->
+  <g id="vortex" class="vortex">
+    <path d="M110 8 C66 8 30 34 15 72 L44 72 C55 47 80 31 110 31 C129 31 146 38 159 49 L180 28 C161 15 137 8 110 8 Z"/>
+    <path d="M188 38 L166 58 C177 71 182 88 180 105 L208 105 C212 80 204 56 188 38 Z"/>
+    <path d="M198 115 L170 115 C163 138 140 154 110 154 C91 154 74 147 61 136 L40 157 C59 170 83 177 110 177 C154 177 190 151 198 115 Z"/>
+    <path d="M32 147 L54 127 C43 114 38 97 40 80 L12 80 C8 105 16 129 32 147 Z"/>
+  </g>
+  <!-- Chamfered S core with open upper and lower throats -->
+  <g id="core-s" class="core">
+    <path d="M84 44 L144 44 L144 62 L84 62 L84 82 L144 82 C154 82 162 90 162 100 L162 122 C162 132 154 140 144 140 L76 140 L76 122 L138 122 L138 100 L76 100 C66 100 58 92 58 82 L58 62 C58 52 66 44 84 44 Z"/>
+  </g>
+</svg>

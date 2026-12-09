@@ -10,14 +10,7 @@ fail() {
 }
 
 banner() {
-  cat >&2 <<'EOF'
-  ____  _   _    _    _____ _____
- / ___|| | | |  / \  |  ___|_   _|
- \___ \| |_| | / _ \ | |_    | |
-  ___) |  _  |/ ___ \|  _|   | |
- |____/|_| |_/_/   \_\_|     |_|
-              Agentic Tools
-EOF
+  echo "SHAFT Engine Agentic Tools Bootstrap" >&2
 }
 
 download() {
@@ -208,13 +201,17 @@ resolve_python_script() {
   printf '%s\n' "$target"
 }
 
-banner
-export SHAFT_MCP_BOOTSTRAP_BANNER_SHOWN=1
 ROOT="$(bootstrap_root)"
 mkdir -p "$ROOT"
 
 if python_path="$(find_python)"; then
   :
+elif command -v uv >/dev/null 2>&1; then
+  uv python install 3.14 --no-progress >&2 || true
+  python_path="$(uv python find 3.14 2>/dev/null || true)"
+  if [ -z "$python_path" ]; then
+    python_path="$(install_portable_python "$ROOT")"
+  fi
 else
   python_path="$(install_portable_python "$ROOT")"
 fi
