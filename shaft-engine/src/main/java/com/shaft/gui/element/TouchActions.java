@@ -2123,9 +2123,15 @@ public class TouchActions extends FluentWebDriverAction {
 
     @Nullable
     private SwipeDirection androidOffscreenDirection(AndroidDriver androidDriver, By targetElementLocator) {
-        Dimension window = targetElementLocator == null ? null : safeWindowSize(androidDriver);
-        Rectangle rect = window == null ? null : firstAndroidTargetRect(androidDriver, targetElementLocator);
-        if (rect == null || window == null) {
+        if (targetElementLocator == null) {
+            return null;
+        }
+        Dimension window = safeWindowSize(androidDriver);
+        if (window == null) {
+            return null;
+        }
+        Rectangle rect = firstAndroidTargetRect(androidDriver, targetElementLocator);
+        if (rect == null) {
             return null;
         }
         if (rect.getY() < 0) {

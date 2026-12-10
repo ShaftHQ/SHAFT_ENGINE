@@ -171,10 +171,18 @@ public final class AndroidNestedScroll {
             if (!bounds.find()) {
                 continue;
             }
-            int left = Integer.parseInt(bounds.group(1));
-            int top = Integer.parseInt(bounds.group(2));
-            int right = Integer.parseInt(bounds.group(3));
-            int bottom = Integer.parseInt(bounds.group(4));
+            int left;
+            int top;
+            int right;
+            int bottom;
+            try {
+                left = Integer.parseInt(bounds.group(1));
+                top = Integer.parseInt(bounds.group(2));
+                right = Integer.parseInt(bounds.group(3));
+                bottom = Integer.parseInt(bounds.group(4));
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
             if (right <= left || bottom <= top) {
                 continue;
             }

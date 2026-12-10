@@ -4214,7 +4214,6 @@ def install(args: argparse.Namespace) -> None:
     validation_script_dir = None
     dependencies: list[Path] = []
     chaos_addon = detect_chaos_engine_addon(current_directory)
-    elapsed_str = "00:00"
 
     with SevenStageProgressTree(quiet=quiet) as tree:
         tree.start(0, f"workspace {current_directory.name}")
