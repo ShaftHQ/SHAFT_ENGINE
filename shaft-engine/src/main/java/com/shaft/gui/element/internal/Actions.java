@@ -755,14 +755,8 @@ public class Actions extends ElementActions {
                                     arguments[0].dispatchEvent(new Event('change', {bubbles: true}));
                                     """, foundElements.get().getFirst(), data);
                     }
-                    case CLEAR -> {
-                        WebElement targetElement = resolveMobileEditableTarget(
-                                d, foundElements.get().getFirst(), isMobileNativeExecution);
-                        resolvedTargetElement.set(targetElement);
-                        executeClearBasedOnClearMode(targetElement, "native");
-                        if (!"".equals(safeDomProperty(targetElement, "value")))
-                            executeClearBasedOnClearMode(targetElement, "backspace");
-                    }
+                    case CLEAR -> performClearAction(
+                            d, foundElements.get().getFirst(), resolvedTargetElement, isMobileNativeExecution);
                     case SCROLL_TO_ELEMENT -> {
                         if (isMobileNativeExecution) {
                             performTouchAction().swipeElementIntoView(locator, TouchActions.SwipeDirection.DOWN);
@@ -1174,6 +1168,20 @@ public class Actions extends ElementActions {
             return targetElement;
         }
         return selectUniqueEditableDescendant(descendants, targetElement);
+    }
+
+    private void performClearAction(
+            WebDriver d,
+            WebElement foundTarget,
+            AtomicReference<WebElement> resolvedTargetElement,
+            boolean isMobileNativeExecution) {
+        WebElement targetElement = resolveMobileEditableTarget(d, foundTarget, isMobileNativeExecution);
+        resolvedTargetElement.set(targetElement);
+        executeClearBasedOnClearMode(targetElement, "native");
+        String remainingValue = safeDomProperty(targetElement, "value");
+        if (remainingValue != null && !remainingValue.isEmpty()) {
+            executeClearBasedOnClearMode(targetElement, "backspace");
+        }
     }
 
     private static WebElement diagnosticsTarget(
