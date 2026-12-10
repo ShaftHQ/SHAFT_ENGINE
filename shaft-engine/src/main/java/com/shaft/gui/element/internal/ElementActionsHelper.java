@@ -282,15 +282,23 @@ public class ElementActionsHelper {
         // a strict LAST RESORT, applied only once the full identification-timeout retry window is
         // exhausted, mirroring Actions.performAction's #4321 lastResortNarrowingAllowed flag.
         AtomicBoolean lastResortNarrowingAllowed = new AtomicBoolean(false);
-        Function<WebDriver, List<Object>> attemptLocate = f -> locatePresentElement(
-                driver,
-                elementLocator,
-                isValidToCheckForVisibility,
-                isMobileExecution,
-                enforceElementUniqueness,
-                lastResortNarrowingAllowed,
-                locatorHealth.polls,
-                locatorHealth.staleRetries);
+        MobileCrashDetector.Monitor crashMonitor = new MobileCrashDetector.Monitor();
+        Function<WebDriver, List<Object>> attemptLocate = f -> {
+            try {
+                return locatePresentElement(
+                        driver,
+                        elementLocator,
+                        isValidToCheckForVisibility,
+                        isMobileExecution,
+                        enforceElementUniqueness,
+                        lastResortNarrowingAllowed,
+                        locatorHealth.polls,
+                        locatorHealth.staleRetries);
+            } catch (NoSuchElementException missing) {
+                crashMonitor.checkOnEmptyLookup(driver, elementLocator);
+                throw missing;
+            }
+        };
         try {
             List<Object> locatedElement = new SynchronizationManager(driver).fluentWait(isValidToCheckForVisibility)
                     .until(attemptLocate::apply);
@@ -529,6 +537,8 @@ public class ElementActionsHelper {
                         return resolvedElementCount(located) > 0
                                 ? java.util.Optional.of(located)
                                 : java.util.Optional.empty();
+                    } catch (MobileCrashDetector.AutCrashException crash) {
+                        throw crash;
                     } catch (RuntimeException stillMissing) {
                         return java.util.Optional.empty();
                     }
@@ -572,7 +582,7 @@ public class ElementActionsHelper {
         if (resolution != null) {
             return recoveredElementInformation(driver, elementLocator, resolution);
         }
-        ReportManager.logDiscrete(locateTimeoutMessage(timeoutException));
+        ReportManager.logDiscrete(locateTimeoutMessage(driver, timeoutException));
         var elementInformation = new ArrayList<>();
         elementInformation.add(0);
         elementInformation.add(null);
@@ -580,13 +590,16 @@ public class ElementActionsHelper {
         return elementInformation;
     }
 
-    private static String locateTimeoutMessage(TimeoutException timeoutException) {
+    private static String locateTimeoutMessage(WebDriver driver, TimeoutException timeoutException) {
         var cause = timeoutException.getCause();
         var causeMessage = cause == null ? null : cause.getMessage();
-        if (causeMessage != null && !causeMessage.isBlank() && causeMessage.contains("\n")) {
-            return timeoutException.getMessage() + " || " + causeMessage.substring(0, causeMessage.indexOf("\n"));
+        String baseMessage = causeMessage != null && !causeMessage.isBlank() && causeMessage.contains("\n")
+                ? timeoutException.getMessage() + " || " + causeMessage.substring(0, causeMessage.indexOf("\n"))
+                : timeoutException.getMessage();
+        if (!DriverFactoryHelper.isMobileNativeExecution()) {
+            return baseMessage;
         }
-        return timeoutException.getMessage();
+        return baseMessage + MobileCrashDetector.formatTimeoutContext(MobileCrashDetector.collect(driver));
     }
 
     private List<Object> invalidSelectorInformation(

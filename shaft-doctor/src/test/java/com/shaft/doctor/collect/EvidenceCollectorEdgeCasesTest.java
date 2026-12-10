@@ -1,7 +1,10 @@
 package com.shaft.doctor.collect;
 
 import com.shaft.doctor.DoctorAnalysisRequest;
+import com.shaft.doctor.analysis.DeterministicRuleEngine;
 import com.shaft.doctor.format.DoctorJsonCodec;
+import com.shaft.doctor.model.CauseCategory;
+import com.shaft.doctor.model.Diagnosis;
 import com.shaft.doctor.model.EvidenceBundle;
 import com.shaft.doctor.model.EvidenceCategory;
 import com.shaft.doctor.model.EvidenceItem;
@@ -568,6 +571,54 @@ class EvidenceCollectorEdgeCasesTest {
         assertEquals(1, bundle.evidence().size());
         assertTrue(bundle.evidence().getFirst().provenance().sourceReference().startsWith("root-2/"),
                 bundle.evidence().getFirst().provenance().sourceReference());
+    }
+
+    @Test
+    void failureEvidenceAttachmentFeedsMobileAutCrashRule(@TempDir Path temp) throws IOException {
+        Path inputDir = Files.createDirectories(temp.resolve("allure-results"));
+        Path outputDir = Files.createDirectories(temp.resolve("output"));
+        Files.writeString(inputDir.resolve("failure-evidence.json"),
+                "{\"expectedAppId\":\"com.example.aut\",\"applicationState\":\"NOT_RUNNING\","
+                        + "\"foregroundPackage\":\"com.google.android.apps.nexuslauncher\"}",
+                StandardCharsets.UTF_8);
+        Files.writeString(inputDir.resolve("crash-result.json"),
+                """
+                {
+                  "uuid": "crash-uuid",
+                  "name": "mobileLoginTest",
+                  "status": "failed",
+                  "statusDetails": {
+                    "message": "org.openqa.selenium.NoSuchElementException: Unable to locate element By.id: submitBtn"
+                  },
+                  "attachments": [
+                    {
+                      "name": "Failure evidence",
+                      "source": "failure-evidence.json",
+                      "type": "application/json"
+                    }
+                  ]
+                }
+                """,
+                StandardCharsets.UTF_8);
+
+        DoctorAnalysisRequest request = new DoctorAnalysisRequest(
+                List.of(inputDir), List.of(), List.of(temp), outputDir,
+                true, true, 1, DoctorAnalysisRequest.DEFAULT_MAX_ITEM_BYTES,
+                DoctorAnalysisRequest.DEFAULT_MAX_BUNDLE_BYTES, true);
+        EvidenceBundle bundle = new EvidenceCollector().collect(request);
+
+        EvidenceItem failureEvidenceItem = bundle.evidence().stream()
+                .filter(item -> item.provenance().sourceReference().endsWith("failure-evidence.json"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(EvidenceCategory.SHAFT_LOG, failureEvidenceItem.category());
+        assertTrue(failureEvidenceItem.content().contains("\"applicationState\" : \"NOT_RUNNING\""));
+
+        Diagnosis diagnosis = new DeterministicRuleEngine().diagnose(bundle, List.of());
+        assertEquals(CauseCategory.PRODUCT, diagnosis.primaryCause());
+        assertEquals(com.shaft.doctor.model.Confidence.HIGH, diagnosis.confidence());
+        assertTrue(diagnosis.findings().stream()
+                .anyMatch(finding -> "mobile-aut-crash".equals(finding.ruleId())));
     }
 
     // ---- Helpers ----

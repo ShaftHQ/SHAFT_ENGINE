@@ -54,6 +54,10 @@ public final class DeterministicRuleEngine {
                             "permission denied", "read-only file system", "filesystemexception"),
                     "Host resource or filesystem failure",
                     "Restore disk, memory, file-handle, and permission capacity before rerunning."),
+            rule("mobile-aut-crash", CauseCategory.PRODUCT, Confidence.HIGH,
+                    DeterministicRuleEngine::matchesMobileAutCrash,
+                    "Mobile application under test crashed or exited foreground",
+                    "Inspect the captured AndroidRuntime fatal logcat lines, foreground package/activity, and AUT stack trace before adjusting test locators or timeouts."),
             rule("locator-not-found", CauseCategory.LOCATOR, Confidence.HIGH,
                     text -> containsAny(text, "nosuchelementexception", "no such element",
                             "unable to locate element", "element could not be found"),
@@ -267,6 +271,7 @@ public final class DeterministicRuleEngine {
                         .toList();
             }
             if (!matched.isEmpty()) {
+                matched = linkFailuresToSupplementalAutCrash(rule, matched, failures);
                 matches.add(new RuleMatch(rule, matched));
                 findings.add(finding(rule.id(), Finding.Kind.INFERENCE, rule.category(),
                         Finding.Severity.ERROR, rule.title(),
@@ -846,6 +851,42 @@ public final class DeterministicRuleEngine {
                 project::matches,
                 project.title(),
                 project.action());
+    }
+
+    private static final java.util.regex.Pattern NOT_RUNNING_JSON_PATTERN =
+            java.util.regex.Pattern.compile("\"applicationstate\"\\s*:\\s*\"not_running\"");
+
+    private static boolean matchesMobileAutCrash(String text) {
+        if (containsAny(text,
+                "aut crashed or exited foreground",
+                "fatal exception",
+                "applicationstate=not_running",
+                "android:id/aerr_close",
+                "app keeps stopping")) {
+            return true;
+        }
+        if (NOT_RUNNING_JSON_PATTERN.matcher(text).find()) {
+            return true;
+        }
+        return text.contains("androidruntime")
+                && containsAny(text, "exception", "fatal", "crash", "process:", "androidruntimefatallogs");
+    }
+
+    private static List<EvidenceItem> linkFailuresToSupplementalAutCrash(
+            Rule rule, List<EvidenceItem> matched, List<EvidenceItem> failures) {
+        if (!"mobile-aut-crash".equals(rule.id())
+                || failures.isEmpty()
+                || matched.stream().anyMatch(item -> item.category() == EvidenceCategory.ALLURE_RESULT)) {
+            return matched;
+        }
+        List<EvidenceItem> combined = new ArrayList<>(matched);
+        for (EvidenceItem failure : failures) {
+            if (failures.size() == 1 || containsAny(searchText(failure),
+                    "nosuchelementexception", "no such element", "unable to locate element", "timed out")) {
+                combined.add(failure);
+            }
+        }
+        return List.copyOf(combined);
     }
 
     private static Rule rule(
