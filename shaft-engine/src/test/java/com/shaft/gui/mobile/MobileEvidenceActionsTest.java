@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-@SuppressWarnings("PMD.AvoidAccessibilityAlteration") // Private state/lock access binds lifecycle concurrency invariants.
+@SuppressWarnings({"PMD.AvoidAccessibilityAlteration", "removal"}) // Private state/lock access binds lifecycle concurrency invariants.
 public class MobileEvidenceActionsTest {
     private static final byte[] PNG = new byte[]{
             (byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01};

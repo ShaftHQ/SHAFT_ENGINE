@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
+@SuppressWarnings("removal")
 public class MobileLogNamespaceTraceTest {
     @AfterMethod
     public void clearTrace() {

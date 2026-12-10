@@ -469,18 +469,20 @@ public class BidiNetworkActivitySource implements AutoCloseable {
      */
     private static Function<String, byte[]> requestBodyReader(WebDriver driver) {
         try {
-            if (!(driver instanceof HasBiDi hasBiDi)) {
+            if (!(driver instanceof HasBiDi hasBiDi) || hasBiDi.getHandle() == null) {
                 return null;
             }
-            org.openqa.selenium.bidi.BiDi bidi = hasBiDi.getBiDi();
-            Map<String, Object> added = bidi.send(new Command<>("network.addDataCollector", Map.of(
+            var bidi = new org.openqa.selenium.bidi.Module(driver) {
+                <X> X exec(Command<X> cmd) { return send(cmd); }
+            };
+            Map<String, Object> added = bidi.exec(new Command<>("network.addDataCollector", Map.of(
                     "dataTypes", List.of("request"), "maxEncodedDataSize", REQUEST_BODY_COLLECTOR_BYTES),
                     Json.MAP_TYPE));
-            Object collector = added.get("collector");
+            Object collector = added == null ? null : added.get("collector");
             if (collector == null) {
                 return null;
             }
-            return requestId -> readRequestBody(bidi, String.valueOf(collector), requestId);
+            return requestId -> readRequestBody(bidi::exec, String.valueOf(collector), requestId);
         } catch (RuntimeException e) {
             ReportManagerHelper.logDiscrete("BiDi request bodies are unavailable for this driver session: "
                     + e.getMessage(), Level.DEBUG);
@@ -488,12 +490,12 @@ public class BidiNetworkActivitySource implements AutoCloseable {
         }
     }
 
-    private static byte[] readRequestBody(org.openqa.selenium.bidi.BiDi bidi, String collector, String requestId) {
-        Map<String, Object> data = bidi.send(new Command<>("network.getData", Map.of(
+    private static byte[] readRequestBody(Function<Command<Map<String, Object>>, Map<String, Object>> exec, String collector, String requestId) {
+        Map<String, Object> data = exec.apply(new Command<>("network.getData", Map.of(
                 "dataType", "request", "collector", collector, "request", requestId), Json.MAP_TYPE));
-        bidi.send(new Command<>("network.disownData", Map.of(
+        exec.apply(new Command<>("network.disownData", Map.of(
                 "dataType", "request", "collector", collector, "request", requestId), Json.MAP_TYPE));
-        return decodeBytesValue(data.get("bytes"));
+        return decodeBytesValue(data == null ? null : data.get("bytes"));
     }
 
     static byte[] decodeBytesValue(Object bytes) {

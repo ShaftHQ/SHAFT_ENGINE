@@ -298,10 +298,12 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip"
+          mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Run tests
         continue-on-error: true
         shell: bash
+        env:
+          MAVEN_OPTS: -Dshaft.surefire.excludeJUnitEngines=junit-jupiter
         run: >-
           bash scripts/ci/build_retry.sh 2 60
           mvn -pl shaft-engine -e test "-DincludeVisualTestRuntime" "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=DYNAMIC" "-DsetParallel=METHODS" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=http://localhost:4444" "-DtargetOperatingSystem=LINUX" "-DtargetBrowserName=firefox" "-DheadlessExecution=true" "-DremotePreflightEnabled=true" "-DremoteAdaptiveSessionThrottling=true" "-DremotePreflightFailFast=true" "-DremoteServerConnectionAttemptTimeout=15" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '${GLOBAL_TESTING_SCOPE}' }}"
@@ -346,10 +348,12 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip"
+          mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Run tests
         continue-on-error: true
         shell: bash
+        env:
+          MAVEN_OPTS: -Dshaft.surefire.excludeJUnitEngines=junit-jupiter
         run: >-
           bash scripts/ci/build_retry.sh 2 60
           mvn -pl shaft-engine -e test "-DincludeVisualTestRuntime" "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=DYNAMIC" "-DsetParallel=METHODS" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=http://localhost:4444" "-DtargetOperatingSystem=LINUX" "-DtargetBrowserName=chrome" "-DheadlessExecution=true" "-DremotePreflightEnabled=true" "-DremoteAdaptiveSessionThrottling=true" "-DremotePreflightFailFast=true" "-DremoteServerConnectionAttemptTimeout=15" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '${GLOBAL_TESTING_SCOPE}' }}"
@@ -394,10 +398,12 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip"
+          mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Run tests
         continue-on-error: true
         shell: bash
+        env:
+          MAVEN_OPTS: -Dshaft.surefire.excludeJUnitEngines=junit-jupiter
         run: >-
           bash scripts/ci/build_retry.sh 2 60
           mvn -pl shaft-engine -e test "-DincludeVisualTestRuntime" "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=DYNAMIC" "-DsetParallel=METHODS" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=http://localhost:4444" "-DtargetOperatingSystem=LINUX" "-DtargetBrowserName=MicrosoftEdge" "-DheadlessExecution=true" "-DremotePreflightEnabled=true" "-DremoteAdaptiveSessionThrottling=true" "-DremotePreflightFailFast=true" "-DremoteServerConnectionAttemptTimeout=15" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '${GLOBAL_TESTING_SCOPE}' }}"
@@ -434,7 +440,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.6.3:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps chrome"
+          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps chrome"
       - name: Run Playwright Chrome E2E
         continue-on-error: true
         shell: bash
@@ -478,7 +484,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.6.3:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps msedge"
+          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps msedge"
       - name: Run Playwright Edge E2E
         continue-on-error: true
         shell: bash
@@ -518,7 +524,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn --batch-mode -pl shaft-cli -am package -DskipTests '-Dallure.automaticallyOpen=false' -Dgpg.skip
+          mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
       - name: Cache Playwright host dependency packages
@@ -529,7 +535,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.6.3:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install-deps webkit"
+          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install-deps webkit"
       - name: Run Playwright WebKit E2E
         continue-on-error: true
         shell: bash
@@ -569,7 +575,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn --batch-mode -pl shaft-cli -am package -DskipTests '-Dallure.automaticallyOpen=false' -Dgpg.skip
+          mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
       - name: Run Playwright Firefox E2E
@@ -611,7 +617,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn --batch-mode -pl shaft-cli -am package -DskipTests '-Dallure.automaticallyOpen=false' -Dgpg.skip
+          mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
       - name: Run Playwright Galaxy S26 Ultra E2E
@@ -653,7 +659,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn --batch-mode -pl shaft-cli -am package -DskipTests '-Dallure.automaticallyOpen=false' -Dgpg.skip
+          mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
       - name: Cache Playwright host dependency packages
@@ -664,7 +670,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.6.3:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install-deps webkit"
+          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install-deps webkit"
       - name: Run Playwright iPhone 17 Pro Max E2E
         continue-on-error: true
         shell: bash
@@ -787,7 +793,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip"
+          mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Run tests
         continue-on-error: true
         timeout-minutes: 40
@@ -881,7 +887,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -pl shaft-visual,shaft-ocr,shaft-cli -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip"
+          mvn -pl shaft-visual,shaft-ocr,shaft-cli -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Prewarm verified OCR models
         shell: bash
         run: |
@@ -951,7 +957,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 2 60
-          mvn -pl shaft-visual,shaft-ocr,shaft-cli -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip"
+          mvn -pl shaft-visual,shaft-ocr,shaft-cli -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Prewarm verified OCR models
         shell: bash
         run: |
@@ -1473,9 +1479,6 @@ jobs:
           rm -f shaft-engine/src/test/resources/META-INF/services/org.testng.ITestNGListener
           printf 'com.shaft.listeners.JunitListener\n' > shaft-engine/src/test/resources/META-INF/services/org.junit.platform.launcher.LauncherSessionListener
           printf 'com.shaft.listeners.JunitExtension\n' > shaft-engine/src/test/resources/META-INF/services/org.junit.jupiter.api.extension.Extension
-          touch shaft-engine/src/test/resources/junit-platform.properties
-          grep -qxF 'junit.jupiter.extensions.autodetection.enabled=true' shaft-engine/src/test/resources/junit-platform.properties \
-            || printf '\njunit.jupiter.extensions.autodetection.enabled=true\n' >> shaft-engine/src/test/resources/junit-platform.properties
 
       - name: Run JUnit E2E Tests
         continue-on-error: true

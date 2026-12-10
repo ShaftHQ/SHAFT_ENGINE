@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+@SuppressWarnings("removal")
 public class MobileNamespaceTest {
     private static final String LIVE_APPIUM_REQUIRED = "Mobile actions require a live Appium session.";
 

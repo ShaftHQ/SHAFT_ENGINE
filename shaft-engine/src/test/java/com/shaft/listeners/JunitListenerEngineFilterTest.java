@@ -324,6 +324,33 @@ public class JunitListenerEngineFilterTest {
         Mockito.verify(delegate).dynamicTestRegistered(template);
     }
 
+    @Test
+    public void mixedPlanCoordinatesTestNgSubEngineIntoSingleUmbrella() {
+        TestExecutionListener shaft = newShaftListener(Mockito.mock(TestExecutionListener.class));
+        TestIdentifier tngRoot = identifier("[engine:testng]", false), jupRoot = identifier("[engine:junit-jupiter]", false), jupTest = reportingIdentifier(JUPITER_METHOD);
+        TestPlan mixed = Mockito.mock(TestPlan.class);
+        Mockito.when(mixed.getRoots()).thenReturn(Set.of(tngRoot, jupRoot));
+        Mockito.when(mixed.getChildren(jupRoot)).thenReturn(Set.of(jupTest));
+        Mockito.when(mixed.getChildren(jupTest)).thenReturn(Set.of());
+        var m = Mockito.mock(org.testng.ITestNGMethod.class);
+        Mockito.when(m.getQualifiedName()).thenReturn("p.T.r"); Mockito.when(m.getMethodName()).thenReturn("r"); Mockito.when(m.getDescription()).thenReturn("");
+        var tr = Mockito.mock(org.testng.ITestResult.class); Mockito.when(tr.getMethod()).thenReturn(m);
+        int base = JunitListener.activeNonTestNgPlanCount();
+        try (OutcomeSnapshot ignored = OutcomeSnapshot.capture();
+             MockedStatic<ExecutionLifecycleHelper> lc = Mockito.mockStatic(ExecutionLifecycleHelper.class);
+             MockedStatic<ReportManagerHelper> rep = Mockito.mockStatic(ReportManagerHelper.class)) {
+            shaft.testPlanExecutionStarted(mixed);
+            Assert.assertEquals(JunitListener.activeNonTestNgPlanCount(), base + 1);
+            shaft.executionStarted(jupTest); shaft.executionFinished(jupTest, TestExecutionResult.successful());
+            TestNGListener tng = new TestNGListener();
+            tng.onExecutionStart(); tng.onTestSuccess(tr); tng.onExecutionFinish();
+            lc.verify(() -> ExecutionLifecycleHelper.engineSetup(com.shaft.tools.io.internal.ProjectStructureManager.RunType.TESTNG), Mockito.never());
+            shaft.testPlanExecutionFinished(mixed);
+            Assert.assertEquals(JunitListener.activeNonTestNgPlanCount(), base);
+            lc.verify(() -> ExecutionLifecycleHelper.engineTearDown(Mockito.anyLong(), Mockito.argThat(c -> c.passed() == 2 && c.failed() == 0)), Mockito.times(1));
+        } finally { JunitListener.clearDelegatedCounts(); }
+    }
+
     private static TestPlan jupiterContainerPlan() {
         TestIdentifier engine = identifier("[engine:junit-jupiter]", false);
         TestIdentifier testClass = identifier("[engine:junit-jupiter]/[class:Foo]", false);

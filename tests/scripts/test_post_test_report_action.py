@@ -182,5 +182,33 @@ class PostTestReportActionTest(unittest.TestCase):
                 )
 
 
+    def test_fallback_and_rename_handle_cached_cli_theme_and_multiple_reports(self):
+        import re
+        steps = {s.get("name"): s["run"] for s in yaml.safe_load(ACTION.read_text(encoding="utf-8"))["runs"]["steps"] if "run" in s}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mod = root / "shaft-engine"
+            (mod / "allure-results").mkdir(parents=True)
+            (mod / "allure-results/r.json").write_text('{"uuid":"1","status":"passed"}', encoding="utf-8")
+            ver = re.search(r'@Key\("allure3Version"\)[\s\S]{0,300}?@DefaultValue\("([^"]+)"\)', (ROOT / "shaft-engine/src/main/java/com/shaft/properties/internal/Internal.java").read_text()).group(1)
+            cli = root / f".m2/repository/allure/allure-cli/{ver}/node_modules/allure/cli.js"
+            cli.parent.mkdir(parents=True)
+            cli.write_text("const fs=require('fs'),p=require('path'),d=process.argv[process.argv.indexOf('-o')+1];fs.mkdirSync(d,{recursive:true});fs.writeFileSync(p.join(d,'index.html'),'<html><body>$&</body></html>');", encoding="utf-8")
+            env = {**os.environ, "HOME": str(root), "GITHUB_WORKSPACE": str(ROOT), "RUNNER_TEMP": str(root)}
+            r1 = subprocess.run(["bash", "-c", steps["Generate Allure Report Fallback"].replace("${{ inputs.module-directory }}", str(mod))], cwd=str(ROOT), capture_output=True, text=True, env=env, check=False)  # nosec B603 B607
+            self.assertEqual(0, r1.returncode, r1.stderr)
+            rep = mod / "allure-report"
+            html = (rep / "AllureReport.html").read_text(encoding="utf-8")
+            self.assertTrue('id="shaft-allure-theme-colors"' in html and "$&" in html)
+            old = rep / "2026-01-01_AllureReport.html"
+            old.write_text("old", encoding="utf-8")
+            os.utime(old, (1000, 1000))
+            os.utime(rep / "AllureReport.html", (2000, 2000))
+            r2 = subprocess.run(["bash", "-c", steps["Rename Allure Report for Upload"].replace("${{ inputs.module-directory }}", str(mod)).replace("${{ inputs.job-name }}", "Grid")], capture_output=True, text=True, check=False)  # nosec B603 B607
+            self.assertEqual(0, r2.returncode, r2.stderr)
+            self.assertIn("$&", (rep / "Grid_Allure.html").read_text(encoding="utf-8"))
+            self.assertEqual([], list(rep.glob("*AllureReport.html")))
+
+
 if __name__ == "__main__":
     unittest.main()

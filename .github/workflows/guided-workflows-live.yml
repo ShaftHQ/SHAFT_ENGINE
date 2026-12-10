@@ -82,7 +82,7 @@ jobs:
             build/live-workflows/target/shaft-capture
             build/live-workflows/target/shaft-doctor
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 4
 
   notify:
     name: Notify on nightly failure

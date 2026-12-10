@@ -92,7 +92,7 @@ purge_version_dir() {
     "${parent}/maven-metadata-central.xml.md5" \
     "${parent}/resolver-status.properties"
   if [ -d "$parent" ]; then
-    find "$parent" -maxdepth 1 \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -type f -delete
+    find "$parent" -maxdepth 1 \( -name '*.lastUpdated' -o -name 'resolver-status.properties' -o -name '_remote.repositories' \) -type f -delete
   fi
 }
 
@@ -222,7 +222,7 @@ while :; do
   fi
 
   if [ -d "${HOME}/.m2/repository" ]; then
-    find "${HOME}/.m2/repository" \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -type f -delete
+    find "${HOME}/.m2/repository" \( -name '*.lastUpdated' -o -name 'resolver-status.properties' -o -name '_remote.repositories' \) -type f -delete
   fi
 
   echo "build-retry: transfer refused on attempt ${attempt}/${attempts}; sleeping ${pause}s, then retrying in a fresh process." >&2

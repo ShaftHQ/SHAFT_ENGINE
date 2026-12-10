@@ -188,7 +188,7 @@ public class AllureManagerCoverageUnitTest {
         Assert.assertTrue(config.contains("name: \"Report \\\"Name\\\"\""), config);
         Assert.assertTrue(config.contains("output: \"" + AllureManager.portableConfigPath(outputDirectory)
                 .replace("\"", "\\\"") + "\""), config);
-        Path executionRoot = (Path) invoke("getExecutionRootPath", new Class[]{});
+        Path executionRoot = (Path) invoke("getExecutionRootPath");
         if (outputDirectory.toAbsolutePath().normalize().startsWith(executionRoot)) {
             Assert.assertFalse(config.contains(executionRoot.toString().replace("\\", "/")),
                     "allurerc.yaml must not carry this machine's absolute path (#6822): " + config);
@@ -664,7 +664,7 @@ public class AllureManagerCoverageUnitTest {
 
     @Test(description = "#6822: allurerc.yaml paths under the execution root are written relative to it")
     public void portableConfigPathRelativizesInsideTheExecutionRootOnly() throws Exception {
-        Path root = (Path) invoke("getExecutionRootPath", new Class[]{});
+        Path root = (Path) invoke("getExecutionRootPath");
         Assert.assertEquals(AllureManager.portableConfigPath(root.resolve("target").resolve("allure-report")),
                 "target/allure-report");
         Path outside = root.getRoot().resolve("elsewhere").resolve("report");

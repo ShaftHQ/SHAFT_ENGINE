@@ -119,6 +119,10 @@
                                         <exclude>META-INF/*.DSA</exclude>
                                         <exclude>META-INF/*.RSA</exclude>
                                         <exclude>META-INF/*.EC</exclude>
+                                        <exclude>META-INF/maven/plugin.xml</exclude>
+                                        <exclude>META-INF/maven/**/plugin-help.xml</exclude>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/versions/**/module-info.class</exclude>
                                     </excludes>
                                 </filter>
                             </filters>

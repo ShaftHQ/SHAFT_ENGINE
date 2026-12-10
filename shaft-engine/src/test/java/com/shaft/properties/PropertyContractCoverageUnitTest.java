@@ -244,7 +244,9 @@ public class PropertyContractCoverageUnitTest {
     }
 
     @Test(description = "Timeouts properties read their defaults and round-trip through set()")
+    @SuppressWarnings("removal")
     public void timeoutsPropertiesRoundTrip() {
+        roundTrip(SHAFT.Properties.timeouts::dockerCommandTimeoutSeconds, SHAFT.Properties.timeouts.set()::dockerCommandTimeoutSeconds);
         roundTrip(SHAFT.Properties.timeouts::dockerCommandTimeout, SHAFT.Properties.timeouts.set()::dockerCommandTimeout);
     }
 }
