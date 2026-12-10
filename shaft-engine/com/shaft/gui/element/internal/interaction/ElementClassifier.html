@@ -50,6 +50,7 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#classify(org.openqa.selenium.WebElement)" tabindex="0">classify(WebElement)</a></li>
+<li><a href="#isElementEnabled(org.openqa.selenium.WebElement)" tabindex="0">isElementEnabled(WebElement)</a></li>
 <li><a href="#classifyDetailed(org.openqa.selenium.WebElement)" tabindex="0">classifyDetailed(WebElement)</a></li>
 <li><a href="#describeDisabledSignals(com.shaft.gui.element.internal.interaction.ElementSignals)" tabindex="0">describeDisabledSignals(ElementSignals)</a></li>
 <li><a href="#classify(com.shaft.gui.element.internal.interaction.ElementSignals)" tabindex="0">classify(ElementSignals)</a></li>
@@ -131,13 +132,18 @@ Shared by Selenium Wave B, Playwright Wave C, mobile Wave D, and desktop Wave E 
 <div class="block">Build signals from a Playwright-style evaluate result map (string keys, scalar values).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isWindowsFocusSurface(org.openqa.selenium.WebElement)" class="member-name-link">isWindowsFocusSurface</a><wbr>(org.openqa.selenium.WebElement&nbsp;element)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isElementEnabled(org.openqa.selenium.WebElement)" class="member-name-link">isElementEnabled</a><wbr>(org.openqa.selenium.WebElement&nbsp;element)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">True when tag/class looks like a UIA Window or Pane (foreground / focus surface).</div>
+<div class="block">Checks whether a located element is currently enabled across web and mobile native sessions (#8298).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#looksMasked(com.shaft.gui.element.internal.interaction.ElementSignals)" class="member-name-link">looksMasked</a><wbr>(<a href="ElementSignals.html" title="class in com.shaft.gui.element.internal.interaction">ElementSignals</a>&nbsp;signals)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isWindowsFocusSurface(org.openqa.selenium.WebElement)" class="member-name-link">isWindowsFocusSurface</a><wbr>(org.openqa.selenium.WebElement&nbsp;element)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">True when tag/class looks like a UIA Window or Pane (foreground / focus surface).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#looksMasked(com.shaft.gui.element.internal.interaction.ElementSignals)" class="member-name-link">looksMasked</a><wbr>(<a href="ElementSignals.html" title="class in com.shaft.gui.element.internal.interaction">ElementSignals</a>&nbsp;signals)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Conservative masked / OTP / input-mask heuristic for Playwright sequential typing.</div>
 </div>
 </div>
@@ -162,6 +168,22 @@ Shared by Selenium Wave B, Playwright Wave C, mobile Wave D, and desktop Wave E 
 <h3>classify</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="ElementKind.html" title="enum class in com.shaft.gui.element.internal.interaction">ElementKind</a></span>&nbsp;<span class="element-name">classify</span><wbr><span class="parameters">(org.openqa.selenium.WebElement&nbsp;element)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="isElementEnabled(org.openqa.selenium.WebElement)">
+<h3>isElementEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isElementEnabled</span><wbr><span class="parameters">(@Nullable
+ org.openqa.selenium.WebElement&nbsp;element)</span></div>
+<div class="block">Checks whether a located element is currently enabled across web and mobile native sessions (#8298).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>element</code> - located element to inspect</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when enabled and neither <code>disabled</code> nor <code>aria-disabled="true"</code></dd>
+</dl>
 </div>
 </section>
 </li>

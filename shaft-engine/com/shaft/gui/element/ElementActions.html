@@ -65,6 +65,10 @@
 <li><a href="#isPresentInPageSource(org.openqa.selenium.By)" tabindex="0">isPresentInPageSource(By)</a></li>
 <li><a href="#isPresent(org.openqa.selenium.By,java.time.Duration)" tabindex="0">isPresent(By, Duration)</a></li>
 <li><a href="#waitUntilAnyPresent(java.time.Duration,org.openqa.selenium.By...)" tabindex="0">waitUntilAnyPresent(Duration, By...)</a></li>
+<li><a href="#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilEnabled(By, Duration)</a></li>
+<li><a href="#waitUntilEnabled(org.openqa.selenium.By)" tabindex="0">waitUntilEnabled(By)</a></li>
+<li><a href="#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilDisabled(By, Duration)</a></li>
+<li><a href="#waitUntilDisabled(org.openqa.selenium.By)" tabindex="0">waitUntilDisabled(By)</a></li>
 <li><a href="#executeNativeMobileCommand(java.lang.String,java.util.Map)" tabindex="0">executeNativeMobileCommand(String, Map)</a></li>
 <li><a href="#click(org.openqa.selenium.By)" tabindex="0">click(By)</a></li>
 <li><a href="#click(com.shaft.gui.ocr.OcrTarget)" tabindex="0">click(OcrTarget)</a></li>
@@ -390,6 +394,32 @@ string into the target element.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Waits in one poll for whichever of several elements appears first, e.g.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilDisabled(org.openqa.selenium.By)" class="member-name-link">waitUntilDisabled</a><wbr>(org.openqa.selenium.By&nbsp;elementLocator)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Waits without failing or logging a report step until the located element exists and is disabled,
+using <code>defaultElementIdentificationTimeout</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilDisabled</a><wbr>(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Waits without failing or logging a report step until the located element exists and is disabled.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilEnabled(org.openqa.selenium.By)" class="member-name-link">waitUntilEnabled</a><wbr>(org.openqa.selenium.By&nbsp;elementLocator)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Waits without failing or logging a report step until the located element exists and is enabled,
+using <code>defaultElementIdentificationTimeout</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilEnabled</a><wbr>(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Waits without failing or logging a report step until the located element exists and is enabled
+(web <code>isEnabled()</code> without <code>disabled</code> / <code>aria-disabled="true"</code>, or mobile native
+<code>enabled</code> / <code>isEnabled()</code>).</div>
+</div>
 </div>
 </div>
 </div>
@@ -401,7 +431,7 @@ string into the target element.</div>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-com.shaft.gui.driver.ElementActionsContract">Methods inherited from interface&nbsp;<a href="../driver/ElementActionsContract.html#method-summary" title="interface in com.shaft.gui.driver">ElementActionsContract</a></h3>
-<code><a href="../driver/ElementActionsContract.html#ariaSnapshot(com.shaft.gui.driver.ShaftLocator)" title="ariaSnapshot(ShaftLocator)">ariaSnapshot</a>, <a href="../driver/ElementActionsContract.html#assertThat(com.shaft.gui.driver.ElementTarget)" title="assertThat(ElementTarget)">assertThat</a>, <a href="../driver/ElementActionsContract.html#assertThat(com.shaft.gui.driver.ShaftLocator)" title="assertThat(ShaftLocator)">assertThat</a>, <a href="../driver/ElementActionsContract.html#captureScreenshot(com.shaft.gui.driver.ShaftLocator)" title="captureScreenshot(ShaftLocator)">captureScreenshot</a>, <a href="../driver/ElementActionsContract.html#clear(com.shaft.gui.driver.ShaftLocator)" title="clear(ShaftLocator)">clear</a>, <a href="../driver/ElementActionsContract.html#click(com.shaft.gui.driver.ShaftLocator)" title="click(ShaftLocator)">click</a>, <a href="../driver/ElementActionsContract.html#click(java.lang.String)" title="click(String)">click</a>, <a href="../driver/ElementActionsContract.html#clickAndHold(com.shaft.gui.driver.ShaftLocator)" title="clickAndHold(ShaftLocator)">clickAndHold</a>, <a href="../driver/ElementActionsContract.html#clickUsingJavascript(com.shaft.gui.driver.ShaftLocator)" title="clickUsingJavascript(ShaftLocator)">clickUsingJavascript</a>, <a href="../driver/ElementActionsContract.html#doubleClick(com.shaft.gui.driver.ShaftLocator)" title="doubleClick(ShaftLocator)">doubleClick</a>, <a href="../driver/ElementActionsContract.html#dragAndDrop(com.shaft.gui.driver.ShaftLocator,com.shaft.gui.driver.ShaftLocator)" title="dragAndDrop(ShaftLocator, ShaftLocator)">dragAndDrop</a>, <a href="../driver/ElementActionsContract.html#dragAndDropByOffset(com.shaft.gui.driver.ShaftLocator,int,int)" title="dragAndDropByOffset(ShaftLocator, int, int)">dragAndDropByOffset</a>, <a href="../driver/ElementActionsContract.html#getElementsCount(com.shaft.gui.driver.ShaftLocator)" title="getElementsCount(ShaftLocator)">getElementsCount</a>, <a href="../driver/ElementActionsContract.html#getTableRowsData(com.shaft.gui.driver.ShaftLocator)" title="getTableRowsData(ShaftLocator)">getTableRowsData</a>, <a href="../driver/ElementActionsContract.html#hover(com.shaft.gui.driver.ShaftLocator)" title="hover(ShaftLocator)">hover</a>, <a href="../driver/ElementActionsContract.html#scrollToElement(com.shaft.gui.driver.ShaftLocator)" title="scrollToElement(ShaftLocator)">scrollToElement</a>, <a href="../driver/ElementActionsContract.html#select(com.shaft.gui.driver.ShaftLocator,java.lang.String)" title="select(ShaftLocator, String)">select</a>, <a href="../driver/ElementActionsContract.html#setValueUsingJavaScript(com.shaft.gui.driver.ShaftLocator,java.lang.String)" title="setValueUsingJavaScript(ShaftLocator, String)">setValueUsingJavaScript</a>, <a href="../driver/ElementActionsContract.html#submitFormUsingJavaScript(com.shaft.gui.driver.ShaftLocator)" title="submitFormUsingJavaScript(ShaftLocator)">submitFormUsingJavaScript</a>, <a href="../driver/ElementActionsContract.html#switchToIframe(com.shaft.gui.driver.ShaftLocator)" title="switchToIframe(ShaftLocator)">switchToIframe</a>, <a href="../driver/ElementActionsContract.html#type(com.shaft.gui.driver.ShaftLocator,java.lang.CharSequence...)" title="type(ShaftLocator, CharSequence...)">type</a>, <a href="../driver/ElementActionsContract.html#type(java.lang.String,java.lang.CharSequence...)" title="type(String, CharSequence...)">type</a>, <a href="../driver/ElementActionsContract.html#typeAppend(com.shaft.gui.driver.ShaftLocator,java.lang.CharSequence...)" title="typeAppend(ShaftLocator, CharSequence...)">typeAppend</a>, <a href="../driver/ElementActionsContract.html#typeFileLocationForUpload(com.shaft.gui.driver.ShaftLocator,java.lang.String)" title="typeFileLocationForUpload(ShaftLocator, String)">typeFileLocationForUpload</a>, <a href="../driver/ElementActionsContract.html#typeSecure(com.shaft.gui.driver.ShaftLocator,java.lang.CharSequence...)" title="typeSecure(ShaftLocator, CharSequence...)">typeSecure</a>, <a href="../driver/ElementActionsContract.html#verifyThat(com.shaft.gui.driver.ElementTarget)" title="verifyThat(ElementTarget)">verifyThat</a>, <a href="../driver/ElementActionsContract.html#verifyThat(com.shaft.gui.driver.ShaftLocator)" title="verifyThat(ShaftLocator)">verifyThat</a></code></div>
+<code><a href="../driver/ElementActionsContract.html#ariaSnapshot(com.shaft.gui.driver.ShaftLocator)" title="ariaSnapshot(ShaftLocator)">ariaSnapshot</a>, <a href="../driver/ElementActionsContract.html#assertThat(com.shaft.gui.driver.ElementTarget)" title="assertThat(ElementTarget)">assertThat</a>, <a href="../driver/ElementActionsContract.html#assertThat(com.shaft.gui.driver.ShaftLocator)" title="assertThat(ShaftLocator)">assertThat</a>, <a href="../driver/ElementActionsContract.html#captureScreenshot(com.shaft.gui.driver.ShaftLocator)" title="captureScreenshot(ShaftLocator)">captureScreenshot</a>, <a href="../driver/ElementActionsContract.html#clear(com.shaft.gui.driver.ShaftLocator)" title="clear(ShaftLocator)">clear</a>, <a href="../driver/ElementActionsContract.html#click(com.shaft.gui.driver.ShaftLocator)" title="click(ShaftLocator)">click</a>, <a href="../driver/ElementActionsContract.html#click(java.lang.String)" title="click(String)">click</a>, <a href="../driver/ElementActionsContract.html#clickAndHold(com.shaft.gui.driver.ShaftLocator)" title="clickAndHold(ShaftLocator)">clickAndHold</a>, <a href="../driver/ElementActionsContract.html#clickUsingJavascript(com.shaft.gui.driver.ShaftLocator)" title="clickUsingJavascript(ShaftLocator)">clickUsingJavascript</a>, <a href="../driver/ElementActionsContract.html#doubleClick(com.shaft.gui.driver.ShaftLocator)" title="doubleClick(ShaftLocator)">doubleClick</a>, <a href="../driver/ElementActionsContract.html#dragAndDrop(com.shaft.gui.driver.ShaftLocator,com.shaft.gui.driver.ShaftLocator)" title="dragAndDrop(ShaftLocator, ShaftLocator)">dragAndDrop</a>, <a href="../driver/ElementActionsContract.html#dragAndDropByOffset(com.shaft.gui.driver.ShaftLocator,int,int)" title="dragAndDropByOffset(ShaftLocator, int, int)">dragAndDropByOffset</a>, <a href="../driver/ElementActionsContract.html#getElementsCount(com.shaft.gui.driver.ShaftLocator)" title="getElementsCount(ShaftLocator)">getElementsCount</a>, <a href="../driver/ElementActionsContract.html#getTableRowsData(com.shaft.gui.driver.ShaftLocator)" title="getTableRowsData(ShaftLocator)">getTableRowsData</a>, <a href="../driver/ElementActionsContract.html#hover(com.shaft.gui.driver.ShaftLocator)" title="hover(ShaftLocator)">hover</a>, <a href="../driver/ElementActionsContract.html#scrollToElement(com.shaft.gui.driver.ShaftLocator)" title="scrollToElement(ShaftLocator)">scrollToElement</a>, <a href="../driver/ElementActionsContract.html#select(com.shaft.gui.driver.ShaftLocator,java.lang.String)" title="select(ShaftLocator, String)">select</a>, <a href="../driver/ElementActionsContract.html#setValueUsingJavaScript(com.shaft.gui.driver.ShaftLocator,java.lang.String)" title="setValueUsingJavaScript(ShaftLocator, String)">setValueUsingJavaScript</a>, <a href="../driver/ElementActionsContract.html#submitFormUsingJavaScript(com.shaft.gui.driver.ShaftLocator)" title="submitFormUsingJavaScript(ShaftLocator)">submitFormUsingJavaScript</a>, <a href="../driver/ElementActionsContract.html#switchToIframe(com.shaft.gui.driver.ShaftLocator)" title="switchToIframe(ShaftLocator)">switchToIframe</a>, <a href="../driver/ElementActionsContract.html#type(com.shaft.gui.driver.ShaftLocator,java.lang.CharSequence...)" title="type(ShaftLocator, CharSequence...)">type</a>, <a href="../driver/ElementActionsContract.html#type(java.lang.String,java.lang.CharSequence...)" title="type(String, CharSequence...)">type</a>, <a href="../driver/ElementActionsContract.html#typeAppend(com.shaft.gui.driver.ShaftLocator,java.lang.CharSequence...)" title="typeAppend(ShaftLocator, CharSequence...)">typeAppend</a>, <a href="../driver/ElementActionsContract.html#typeFileLocationForUpload(com.shaft.gui.driver.ShaftLocator,java.lang.String)" title="typeFileLocationForUpload(ShaftLocator, String)">typeFileLocationForUpload</a>, <a href="../driver/ElementActionsContract.html#typeSecure(com.shaft.gui.driver.ShaftLocator,java.lang.CharSequence...)" title="typeSecure(ShaftLocator, CharSequence...)">typeSecure</a>, <a href="../driver/ElementActionsContract.html#verifyThat(com.shaft.gui.driver.ElementTarget)" title="verifyThat(ElementTarget)">verifyThat</a>, <a href="../driver/ElementActionsContract.html#verifyThat(com.shaft.gui.driver.ShaftLocator)" title="verifyThat(ShaftLocator)">verifyThat</a>, <a href="../driver/ElementActionsContract.html#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" title="waitUntilDisabled(ShaftLocator, Duration)">waitUntilDisabled</a>, <a href="../driver/ElementActionsContract.html#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" title="waitUntilEnabled(ShaftLocator, Duration)">waitUntilEnabled</a></code></div>
 </section>
 </li>
 </ul>
@@ -646,6 +676,78 @@ under test". Report-free like <a href="#isPresent(org.openqa.selenium.By,java.ti
 <dd><code>locators</code> - the candidate locators, checked in order on every poll</dd>
 <dt>Returns:</dt>
 <dd>the first locator that matched, or empty when none appeared in time</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Waits without failing or logging a report step until the located element exists and is enabled
+(web <code>isEnabled()</code> without <code>disabled</code> / <code>aria-disabled="true"</code>, or mobile native
+<code>enabled</code> / <code>isEnabled()</code>).</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../driver/ElementActionsContract.html#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)">waitUntilEnabled</a></code>&nbsp;in interface&nbsp;<code><a href="../driver/ElementActionsContract.html" title="interface in com.shaft.gui.driver">ElementActionsContract</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the locator of the target element</dd>
+<dd><code>timeout</code> - how long to poll; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became enabled within <code>timeout</code>; <code>false</code> otherwise</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(org.openqa.selenium.By)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator)</span></div>
+<div class="block">Waits without failing or logging a report step until the located element exists and is enabled,
+using <code>defaultElementIdentificationTimeout</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the locator of the target element</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became enabled before the default identification timeout elapsed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Waits without failing or logging a report step until the located element exists and is disabled.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../driver/ElementActionsContract.html#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)">waitUntilDisabled</a></code>&nbsp;in interface&nbsp;<code><a href="../driver/ElementActionsContract.html" title="interface in com.shaft.gui.driver">ElementActionsContract</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the locator of the target element</dd>
+<dd><code>timeout</code> - how long to poll; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became disabled within <code>timeout</code>; <code>false</code> otherwise</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(org.openqa.selenium.By)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator)</span></div>
+<div class="block">Waits without failing or logging a report step until the located element exists and is disabled,
+using <code>defaultElementIdentificationTimeout</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the locator of the target element</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became disabled before the default identification timeout elapsed</dd>
 </dl>
 </div>
 </section>

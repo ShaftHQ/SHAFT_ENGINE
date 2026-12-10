@@ -59,6 +59,10 @@
 <li><a href="#getElementsCount(com.shaft.gui.driver.ShaftLocator)" tabindex="0">getElementsCount(ShaftLocator)</a></li>
 <li><a href="#getPageSourceElementsCount(org.openqa.selenium.By)" tabindex="0">getPageSourceElementsCount(By)</a></li>
 <li><a href="#isPresentInPageSource(org.openqa.selenium.By)" tabindex="0">isPresentInPageSource(By)</a></li>
+<li><a href="#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilEnabled(By, Duration)</a></li>
+<li><a href="#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" tabindex="0">waitUntilEnabled(ShaftLocator, Duration)</a></li>
+<li><a href="#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilDisabled(By, Duration)</a></li>
+<li><a href="#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" tabindex="0">waitUntilDisabled(ShaftLocator, Duration)</a></li>
 <li><a href="#executeNativeMobileCommand(java.lang.String,java.util.Map)" tabindex="0">executeNativeMobileCommand(String, Map)</a></li>
 <li><a href="#click(org.openqa.selenium.By)" tabindex="0">click(By)</a></li>
 <li><a href="#click(com.shaft.gui.ocr.OcrTarget)" tabindex="0">click(OcrTarget)</a></li>
@@ -471,6 +475,30 @@ SHAFT locator.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Starts a soft verification on the located element.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" class="member-name-link">waitUntilDisabled</a><wbr>(<a href="ShaftLocator.html" title="class in com.shaft.gui.driver">ShaftLocator</a>&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Polls without reporting a failed step until the element found by the SHAFT locator is disabled.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilDisabled</a><wbr>(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Polls without reporting a failed step until the located element exists and is disabled.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" class="member-name-link">waitUntilEnabled</a><wbr>(<a href="ShaftLocator.html" title="class in com.shaft.gui.driver">ShaftLocator</a>&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Polls without reporting a failed step until the element found by the SHAFT locator is enabled.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilEnabled</a><wbr>(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Polls without reporting a failed step until the located element exists and is enabled.</div>
+</div>
 </div>
 </div>
 </div>
@@ -594,6 +622,74 @@ This does not call <code>findElements</code> and does not poll.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isPresentInPageSource</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator)</span></div>
 <div class="block">Reports whether page source contains a match, including a node with <code>displayed=false</code>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Polls without reporting a failed step until the located element exists and is enabled.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the target element locator</dd>
+<dd><code>timeout</code> - maximum wait duration; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became enabled before <code>timeout</code> elapsed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(<a href="ShaftLocator.html" title="class in com.shaft.gui.driver">ShaftLocator</a>&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Polls without reporting a failed step until the element found by the SHAFT locator is enabled.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the SHAFT target locator</dd>
+<dd><code>timeout</code> - maximum wait duration; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became enabled before <code>timeout</code> elapsed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Polls without reporting a failed step until the located element exists and is disabled.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the target element locator</dd>
+<dd><code>timeout</code> - maximum wait duration; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became disabled before <code>timeout</code> elapsed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(<a href="ShaftLocator.html" title="class in com.shaft.gui.driver">ShaftLocator</a>&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Polls without reporting a failed step until the element found by the SHAFT locator is disabled.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the SHAFT target locator</dd>
+<dd><code>timeout</code> - maximum wait duration; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became disabled before <code>timeout</code> elapsed</dd>
+</dl>
 </div>
 </section>
 </li>

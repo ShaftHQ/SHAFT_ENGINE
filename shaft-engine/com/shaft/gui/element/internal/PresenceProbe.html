@@ -49,6 +49,8 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#firstPresent(org.openqa.selenium.SearchContext,java.time.Duration,org.openqa.selenium.By...)" tabindex="0">firstPresent(SearchContext, Duration, By...)</a></li>
+<li><a href="#waitUntilEnabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilEnabled(SearchContext, By, Duration)</a></li>
+<li><a href="#waitUntilDisabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilDisabled(SearchContext, By, Duration)</a></li>
 </ol>
 </li>
 </ol>
@@ -66,8 +68,9 @@
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">PresenceProbe</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Report-free presence polling for optional screens (issue #6842). Uses only <code>findElements</code>,
-so it behaves the same for web and native sessions and never fails or logs a step.</div>
+<div class="block">Report-free presence and state polling for optional or async controls (issues #6842, #8298).
+Uses only <code>findElements</code> and element state reads, so it behaves consistently across web
+and mobile native sessions without failing or logging a report step.</div>
 </div>
 </section>
 <section class="summary">
@@ -89,6 +92,20 @@ so it behaves the same for web and native sessions and never fails or logs a ste
  org.openqa.selenium.By...&nbsp;locators)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Polls until any locator matches at least one element or the timeout elapses.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#waitUntilDisabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilDisabled</a><wbr>(org.openqa.selenium.SearchContext&nbsp;context,
+ org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Polls until the located element exists and reports disabled across web and mobile native sessions.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#waitUntilEnabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilEnabled</a><wbr>(org.openqa.selenium.SearchContext&nbsp;context,
+ org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Polls until the located element exists and reports enabled across web and mobile native sessions.</div>
 </div>
 </div>
 </div>
@@ -122,6 +139,44 @@ so it behaves the same for web and native sessions and never fails or logs a ste
 <dd><code>locators</code> - the candidate locators, checked in order on every poll</dd>
 <dt>Returns:</dt>
 <dd>the first locator that matched, or empty when none appeared in time</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(org.openqa.selenium.SearchContext&nbsp;context,
+ org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Polls until the located element exists and reports enabled across web and mobile native sessions.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>context</code> - the driver (or element) to search in</dd>
+<dd><code>elementLocator</code> - the target element locator</dd>
+<dd><code>timeout</code> - the maximum time to wait; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became enabled within <code>timeout</code>; <code>false</code> otherwise</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(org.openqa.selenium.SearchContext&nbsp;context,
+ org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Polls until the located element exists and reports disabled across web and mobile native sessions.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>context</code> - the driver (or element) to search in</dd>
+<dd><code>elementLocator</code> - the target element locator</dd>
+<dd><code>timeout</code> - the maximum time to wait; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became disabled within <code>timeout</code>; <code>false</code> otherwise</dd>
 </dl>
 </div>
 </section>
