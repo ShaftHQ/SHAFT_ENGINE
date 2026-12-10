@@ -252,6 +252,7 @@ public final class DeterministicRuleEngine {
 
         addAttemptObservations(failures, findings);
         RetrySummary retry = addRetryFindings(validAllure, findings, remediations);
+        addConfigFailurePolicyFindings(bundle, validAllure, failures, findings, remediations);
         addHistoricalSignatureFinding(failures, bundle, history, findings);
         addAccessibilityFindings(bundle, findings);
 
@@ -406,6 +407,82 @@ public final class DeterministicRuleEngine {
             }
         }
         return new RetrySummary(hiddenFailure);
+    }
+
+    private static void addConfigFailurePolicyFindings(
+            EvidenceBundle bundle,
+            List<EvidenceItem> validAllure,
+            List<EvidenceItem> failures,
+            List<Finding> findings,
+            List<Remediation> remediations) {
+        List<EvidenceItem> skipped = validAllure.stream()
+                .filter(item -> "skipped".equals(item.attributes().get("status")))
+                .toList();
+        if (skipped.size() < 2 || hasConfigFailurePolicyContinue(bundle)) {
+            return;
+        }
+        if (!isBeforeMethodCascade(failures, skipped)) {
+            return;
+        }
+        List<String> citedIds = collectConfigFailureIds(failures, skipped);
+        Finding configFinding = finding("testng-config-failure-policy", Finding.Kind.OBSERVATION,
+                CauseCategory.ENVIRONMENT_CONFIGURATION, Finding.Severity.WARNING,
+                "TestNG skipped remaining methods after @BeforeMethod failure without configfailurepolicy=continue",
+                "Found " + skipped.size() + " skipped result(s) cascading from a configuration failure while "
+                        + "configfailurepolicy=continue was not configured. Under TestNG's default "
+                        + "configFailurePolicy=skip, @BeforeMethod(alwaysRun = true) still executes setup on "
+                        + "remaining tests before skipping them (#8291).",
+                "testng-config-failure-policy", citedIds);
+        findings.add(configFinding);
+        remediations.add(new Remediation(
+                "r-testng-config-failure-policy",
+                "Set TestNG configfailurepolicy=continue",
+                "Configure lowercase <property><name>configfailurepolicy</name><value>continue</value></property> "
+                        + "in maven-surefire-plugin <properties> (or configFailurePolicy=\"continue\" on the TestNG "
+                        + "<suite>) so transient @BeforeMethod failures do not skip remaining healthy tests (#8291).",
+                List.of(configFinding.id()),
+                citedIds));
+    }
+
+    private static boolean hasConfigFailurePolicyContinue(EvidenceBundle bundle) {
+        return bundle.evidence().stream()
+                .filter(item -> item.category() == EvidenceCategory.DEPENDENCY_BUILD
+                        || item.category() == EvidenceCategory.CONFIGURATION
+                        || item.category() == EvidenceCategory.ENVIRONMENT
+                        || item.category() == EvidenceCategory.OTHER)
+                .map(item -> item.content() == null ? "" : item.content().toLowerCase(Locale.ROOT).replaceAll("\\s+", ""))
+                .anyMatch(compact -> compact.contains("configfailurepolicy=continue")
+                        || compact.contains("configfailurepolicy=\"continue\"")
+                        || compact.contains("<name>configfailurepolicy</name><value>continue</value>"));
+    }
+
+    private static boolean isBeforeMethodCascade(List<EvidenceItem> failures, List<EvidenceItem> skipped) {
+        if (hasBeforeMethodSignal(failures) || hasBeforeMethodSignal(skipped)) {
+            return true;
+        }
+        if (failures.isEmpty()) {
+            return false;
+        }
+        Set<String> failureSignatures = failures.stream()
+                .map(item -> item.attributes().getOrDefault("signature", ""))
+                .filter(sig -> !sig.isBlank())
+                .collect(java.util.stream.Collectors.toSet());
+        return skipped.stream()
+                .map(item -> item.attributes().getOrDefault("signature", ""))
+                .filter(failureSignatures::contains)
+                .count() >= 2;
+    }
+
+    private static boolean hasBeforeMethodSignal(List<EvidenceItem> items) {
+        return items.stream().anyMatch(item -> "setup".equals(item.attributes().get("fixturePhase"))
+                || containsAny(searchText(item), "beforemethod", "@beforemethod", "configfailurepolicy"));
+    }
+
+    private static List<String> collectConfigFailureIds(List<EvidenceItem> failures, List<EvidenceItem> skipped) {
+        Set<String> ids = new LinkedHashSet<>();
+        failures.forEach(item -> ids.add(item.id()));
+        skipped.forEach(item -> ids.add(item.id()));
+        return ids.stream().sorted().toList();
     }
 
     private static void addHistoricalSignatureFinding(

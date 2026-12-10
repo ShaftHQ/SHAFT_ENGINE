@@ -116,6 +116,10 @@
                             </argLine>
                             <properties>
                                 <property>
+                                    <name>configfailurepolicy</name>
+                                    <value>continue</value>
+                                </property>
+                                <property>
                                     <name>listener</name>
                                     <value>com.shaft.listeners.TestNGListener</value>
                                 </property>

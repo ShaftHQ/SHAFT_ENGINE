@@ -1481,6 +1481,8 @@ def create_surefire_profile(namespace: str, runner: str) -> ET.Element:
         '                            '
     )
     properties = ET.SubElement(configuration, qualified(namespace, "properties"))
+    if runner == "testng":
+        properties.append(create_property(namespace, "configfailurepolicy", "continue"))
     listener = "com.shaft.listeners.TestNGListener" if runner == "testng" else "com.shaft.listeners.JunitListener"
     properties.append(create_property(namespace, "listener", listener))
     if runner == "testng":

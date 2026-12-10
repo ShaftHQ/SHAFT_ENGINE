@@ -46,6 +46,7 @@ class ExecutionClassSkillTest(unittest.TestCase):
                 "browserstack.yml",
                 "all-green filter must not",
                 "Done",
+                "configfailurepolicy",
             ],
             "shaft-developer/references/specialists/test-monitoring.md": [
                 "default run is the test being fixed",

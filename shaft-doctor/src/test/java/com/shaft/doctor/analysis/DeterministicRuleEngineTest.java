@@ -322,6 +322,48 @@ class DeterministicRuleEngineTest {
                         + diagnosis.summary());
     }
 
+    @Test
+    void beforeMethodCascadeWithoutConfigFailurePolicyContinueEmitsFixCard() {
+        // assert-justified: Minimal Surefire XML fixture verifies configfailurepolicy=continue suppresses the cascade warning (#8291).
+        EvidenceItem setupFailure = attempt("e-fail-setup", "hist-1", "broken",
+                "example.MobileSuite.startDriver",
+                "@BeforeMethod startDriver failed: IllegalStateException blank launch screen", 100);
+        EvidenceItem skip1 = attempt("e-skip-1", "hist-2", "skipped",
+                "example.MobileSuite.testCheckout",
+                "@BeforeMethod startDriver failed: IllegalStateException blank launch screen", 200);
+        EvidenceItem skip2 = attempt("e-skip-2", "hist-3", "skipped",
+                "example.MobileSuite.testProfile",
+                "@BeforeMethod startDriver failed: IllegalStateException blank launch screen", 300);
+
+        Diagnosis missingPolicy = ENGINE.diagnose(bundle(List.of(setupFailure, skip1, skip2)), List.of());
+
+        assertTrue(missingPolicy.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())),
+                missingPolicy.findings().toString());
+        assertTrue(missingPolicy.remediations().stream()
+                        .anyMatch(rem -> rem.action().contains("configfailurepolicy")),
+                missingPolicy.remediations().toString());
+
+        EvidenceItem pomWithContinue = new EvidenceItem(
+                "e-pom",
+                EvidenceCategory.DEPENDENCY_BUILD,
+                "application/xml",
+                "",
+                "sha-pom",
+                128,
+                "<suite configFailurePolicy=\"continue\" name=\"MobileSuite\"/>",
+                false,
+                false,
+                Map.of(),
+                new EvidenceProvenance("dependency-build-metadata", "root/suite.xml", "sha-pom"));
+        Diagnosis configuredPolicy = ENGINE.diagnose(
+                bundle(List.of(setupFailure, skip1, skip2, pomWithContinue)), List.of());
+
+        assertFalse(configuredPolicy.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())),
+                configuredPolicy.findings().toString());
+    }
+
     private static EvidenceItem failure(String id, String name, String message) {
         return attempt(id, name, "failed", name, message, 1);
     }
