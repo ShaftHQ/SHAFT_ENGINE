@@ -306,14 +306,15 @@ public class ElementsHelperCoverageUnitTest {
     @Test
     public void waitForElementToBeClickableShouldCheckNativeMobileInsteadOfReturningTrueBlindly() {
         when(element.isDisplayed()).thenReturn(true);
-        when(element.isEnabled()).thenReturn(false);
+        when(element.isEnabled()).thenReturn(false, true);
         try (MockedStatic<DriverFactoryHelper> driverFactoryHelper = Mockito.mockStatic(DriverFactoryHelper.class);
              MockedConstruction<SynchronizationManager> ignored = mockSynchronizationManagerApplyingCondition()) {
             driverFactoryHelper.when(DriverFactoryHelper::isMobileNativeExecution).thenReturn(true);
 
             Assert.assertFalse(helper.waitForElementToBeClickable(driver, locator, "ClickAndHold"));
-            verify(element).isDisplayed();
-            verify(element).isEnabled();
+            Assert.assertTrue(helper.waitForElementToBeClickable(driver, locator, "ClickAndHold"));
+            verify(element, Mockito.times(2)).isDisplayed();
+            verify(element, Mockito.times(2)).isEnabled();
         }
     }
 

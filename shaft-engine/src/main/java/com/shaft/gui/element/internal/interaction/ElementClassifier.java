@@ -1,6 +1,7 @@
 package com.shaft.gui.element.internal.interaction;
 
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 
 import javax.annotation.Nullable;
@@ -130,10 +131,10 @@ public final class ElementClassifier {
         if (!element.isEnabled()) {
             return false;
         }
-        if ("true".equalsIgnoreCase(safeDom(element, "aria-disabled"))) {
+        if ("true".equals(safeLower(safeDomPropagatingStale(element, "aria-disabled")))) {
             return false;
         }
-        return !isTruthyFlagValue(safeDom(element, "disabled"), "disabled");
+        return !isTruthyFlagValue(safeDomPropagatingStale(element, "disabled"), "disabled");
     }
 
     /**
@@ -601,6 +602,26 @@ public final class ElementClassifier {
             return IosXcuiAttributeNames.readDomAttribute(element, name);
         } catch (RuntimeException ignored) {
             return IosXcuiAttributeNames.read(element, name);
+        }
+    }
+
+    private static @Nullable String safeDomPropagatingStale(WebElement element, String name) {
+        try {
+            return IosXcuiAttributeNames.readDomAttribute(element, name);
+        } catch (StaleElementReferenceException stale) {
+            throw stale;
+        } catch (RuntimeException ignored) {
+            return readFallbackAttributePropagatingStale(element, name);
+        }
+    }
+
+    private static @Nullable String readFallbackAttributePropagatingStale(WebElement element, String name) {
+        try {
+            return element.getAttribute(name);
+        } catch (StaleElementReferenceException stale) {
+            throw stale;
+        } catch (RuntimeException ignored) {
+            return null;
         }
     }
 

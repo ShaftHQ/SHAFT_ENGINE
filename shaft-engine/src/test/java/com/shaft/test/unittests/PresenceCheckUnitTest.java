@@ -1,11 +1,15 @@
 package com.shaft.test.unittests;
 
 import com.shaft.driver.SHAFT;
+import com.shaft.gui.driver.ShaftLocator;
 import com.shaft.gui.element.ElementActions;
 import com.shaft.gui.element.internal.PageSourcePresence;
 import com.shaft.gui.element.internal.PresenceProbe;
+import com.shaft.gui.element.internal.interaction.ElementClassifier;
 import com.shaft.gui.internal.locator.Locator;
 import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.internal.ReportManagerHelper;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.openqa.selenium.By;
 import org.openqa.selenium.InvalidSelectorException;
@@ -197,6 +201,43 @@ public class PresenceCheckUnitTest {
             when(mobileDriver.findElements(PROMPT)).thenThrow(new InvalidSelectorException("bad"));
             mobileActions.waitUntilEnabled(PROMPT, Duration.ZERO);
         });
+    }
+
+    @Test
+    public void waitUntilEnabledOverloadsWhitespaceStaleAndReportFree() {
+        SHAFT.Properties.timeouts.set().waitForLazyLoading(false);
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(1);
+        SHAFT.Properties.platform.set().targetPlatform("WINDOWS");
+        SHAFT.Properties.mobile.set().browserName("");
+
+        Assert.assertFalse(ElementClassifier.isElementEnabled(null));
+
+        WebElement staleThenReady = mock(WebElement.class);
+        when(staleThenReady.isEnabled()).thenReturn(true);
+        when(staleThenReady.getDomAttribute("aria-disabled"))
+                .thenReturn(" true ")
+                .thenThrow(new StaleElementReferenceException("detached"))
+                .thenReturn(" false ");
+        when(staleThenReady.getDomAttribute("disabled")).thenReturn(null);
+
+        WebDriver webDriver = driver();
+        ShaftLocator saveLocator = SHAFT.GUI.Locator.role("button", "Save");
+        when(webDriver.findElements(HOME)).thenReturn(List.of(staleThenReady));
+        when(webDriver.findElements(saveLocator.toBy())).thenReturn(List.of(staleThenReady));
+
+        ElementActions actions = new ElementActions(webDriver, true);
+        try (MockedStatic<ReportManagerHelper> reporter = Mockito.mockStatic(ReportManagerHelper.class)) {
+            Assert.assertFalse(ElementClassifier.isElementEnabled(staleThenReady),
+                    "aria-disabled with surrounding whitespace should still count as disabled");
+            Assert.assertTrue(actions.waitUntilEnabled(HOME),
+                    "Should retry past StaleElementReferenceException during aria-disabled read");
+            Assert.assertTrue(actions.waitUntilEnabled(saveLocator, Duration.ofSeconds(1)));
+
+            when(staleThenReady.getDomAttribute("aria-disabled")).thenReturn(" true ");
+            Assert.assertTrue(actions.waitUntilDisabled(HOME));
+            Assert.assertTrue(actions.waitUntilDisabled(saveLocator, Duration.ofSeconds(1)));
+            reporter.verifyNoInteractions();
+        }
     }
 
     private static By locator(String rendered) {
