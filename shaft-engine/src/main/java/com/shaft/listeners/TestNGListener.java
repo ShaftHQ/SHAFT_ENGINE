@@ -119,6 +119,22 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
     private volatile boolean inJunitPlan;
     @Nullable
     private volatile ISuite pendingSuite;
+    @Nullable
+    private final Runnable testEngineSetupHook;
+    @Nullable
+    private final Runnable testPreflightHook;
+
+    /**
+     * Creates a TestNG listener with default SHAFT lifecycle and remote-grid preflight hooks.
+     */
+    public TestNGListener() {
+        this(null, null);
+    }
+
+    TestNGListener(@Nullable Runnable testEngineSetupHook, @Nullable Runnable testPreflightHook) {
+        this.testEngineSetupHook = testEngineSetupHook;
+        this.testPreflightHook = testPreflightHook;
+    }
 
     private record TestExecutionCounts(int passed, int failed, int skipped, int flaky) {
         int finalPassed() {
@@ -159,11 +175,15 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
             return;
         }
         startEngineExecution();
+        engineStarted = true;
     }
 
     private void startEngineExecution() {
-        engineStarted = true;
         inJunitPlan = JunitListener.isNonTestNgPlanActive();
+        if (testEngineSetupHook != null) {
+            testEngineSetupHook.run();
+            return;
+        }
         if (!inJunitPlan) {
             engineSetup(ProjectStructureManager.RunType.TESTNG);
         } else if (Properties.testNG == null) {
@@ -224,7 +244,11 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
     }
     private void startSuiteExecution(@Nullable ISuite suite) {
         if (suite != null) TestNGListenerHelper.setTotalNumberOfTests(suite);
-        DriverFactoryHelper.preflightRemoteGridIfConfigured();
+        if (testPreflightHook != null) {
+            testPreflightHook.run();
+        } else {
+            DriverFactoryHelper.preflightRemoteGridIfConfigured();
+        }
         executionStartTime = System.currentTimeMillis();
         if (this.isReportPortalEnabledForListener && suite != null) this.reportPortalTestNGService.startTestSuite(suite);
     }
@@ -240,6 +264,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
             startEngineExecution();
             startSuiteExecution(pendingSuite);
             pendingSuite = null;
+            engineStarted = true;
         }
     }
 
@@ -541,7 +566,10 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
     @Override
     public void onExecutionFinish() {
         if (RuntimeBehavior.isDryRun() || (startedDry && !engineStarted)) {
-            pendingSuite = null; resetTrackedResultState(); resetThreadLocalLifecycleState(false); return;
+            pendingSuite = null;
+            resetTrackedResultState();
+            resetThreadLocalLifecycleState(false);
+            return;
         }
         com.shaft.driver.internal.BrowserSessionReuse.closeAll();
         try {

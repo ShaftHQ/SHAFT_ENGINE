@@ -26,8 +26,8 @@ class IntellijBuildJdkContractTest {
                 "bash shaft-intellij/gradlew -p shaft-intellij check buildPlugin verifyPlugin"));
         assertTrue(verificationAction.contains(
                 "bash shaft-intellij/gradlew -p shaft-intellij signPlugin publishPlugin"));
-        assertTrue(wrapper.contains("gradle-9.3.0-bin.zip"));
-        assertTrue(wrapper.contains("distributionSha256Sum=0d585f69da091fc5b2beced877feab55a3064d43b8a1d46aeb07996b0915e0e0"));
+        assertTrue(wrapper.contains("gradle-9.9.3-bin.zip"));
+        assertTrue(wrapper.contains("distributionSha256Sum=4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b"));
         assertTrue(guidedLive.contains("java-version: '25'"));
         assertTrue(guidedLive.contains("bash shaft-intellij/gradlew -p shaft-intellij test"));
         assertEquals(4, occurrences(liveTools, "java-version: '25'"));
