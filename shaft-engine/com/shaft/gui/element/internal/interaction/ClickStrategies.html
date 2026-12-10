@@ -45,11 +45,14 @@
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean)" tabindex="0">click(WebDriver, WebElement, ElementKind, boolean)</a></li>
 <li><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean,boolean)" tabindex="0">click(WebDriver, WebElement, ElementKind, boolean, boolean)</a></li>
+<li><a href="#disabledClickMessage(com.shaft.gui.element.internal.interaction.ElementSignals)" tabindex="0">disabledClickMessage(ElementSignals)</a></li>
+<li><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementClassifier.Classification,boolean,boolean,boolean)" tabindex="0">click(WebDriver, WebElement, ElementClassifier.Classification, boolean, boolean, boolean)</a></li>
 <li><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean,boolean,boolean)" tabindex="0">click(WebDriver, WebElement, ElementKind, boolean, boolean, boolean)</a></li>
 <li><a href="#focusTap(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement)" tabindex="0">focusTap(WebDriver, WebElement)</a></li>
 <li><a href="#focusWindows(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement)" tabindex="0">focusWindows(WebDriver, WebElement)</a></li>
@@ -79,6 +82,24 @@ Windows desktop (#5732 Wave E): native click → <code>windows: click</code> whe
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final class&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ClickStrategies.DisabledElementClickException.html" class="type-name-link" title="class in com.shaft.gui.element.internal.interaction">ClickStrategies.DisabledElementClickException</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Fast-fail exception thrown once an element remains <a href="ElementKind.html#DISABLED"><code>ElementKind.DISABLED</code></a> across consecutive
+polls (#8289).</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -91,25 +112,42 @@ Windows desktop (#5732 Wave E): native click → <code>windows: click</code> whe
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean)" class="member-name-link">click</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementClassifier.Classification,boolean,boolean,boolean)" class="member-name-link">click</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
+ org.openqa.selenium.WebElement&nbsp;element,
+ <a href="ElementClassifier.Classification.html" title="class in com.shaft.gui.element.internal.interaction">ElementClassifier.Classification</a>&nbsp;classification,
+ boolean&nbsp;javascriptFallbackEnabled,
+ boolean&nbsp;mobileNativeTouchFallback,
+ boolean&nbsp;windowsDesktop)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Clicks an element using pre-classified <a href="ElementClassifier.Classification.html" title="class in com.shaft.gui.element.internal.interaction"><code>ElementClassifier.Classification</code></a> signals.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean)" class="member-name-link">click</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
  org.openqa.selenium.WebElement&nbsp;element,
  <a href="ElementKind.html" title="enum class in com.shaft.gui.element.internal.interaction">ElementKind</a>&nbsp;kind,
  boolean&nbsp;javascriptFallbackEnabled)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean,boolean)" class="member-name-link">click</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean,boolean)" class="member-name-link">click</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
  org.openqa.selenium.WebElement&nbsp;element,
  <a href="ElementKind.html" title="enum class in com.shaft.gui.element.internal.interaction">ElementKind</a>&nbsp;kind,
  boolean&nbsp;javascriptFallbackEnabled,
  boolean&nbsp;mobileNativeTouchFallback)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean,boolean,boolean)" class="member-name-link">click</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Clicks an element with mobile native touch fallback option.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementKind,boolean,boolean,boolean)" class="member-name-link">click</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
  org.openqa.selenium.WebElement&nbsp;element,
  <a href="ElementKind.html" title="enum class in com.shaft.gui.element.internal.interaction">ElementKind</a>&nbsp;kind,
  boolean&nbsp;javascriptFallbackEnabled,
  boolean&nbsp;mobileNativeTouchFallback,
  boolean&nbsp;windowsDesktop)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Clicks an element using a resolved <a href="ElementKind.html" title="enum class in com.shaft.gui.element.internal.interaction"><code>ElementKind</code></a> and platform fallbacks.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#disabledClickMessage(com.shaft.gui.element.internal.interaction.ElementSignals)" class="member-name-link">disabledClickMessage</a><wbr>(<a href="ElementSignals.html" title="class in com.shaft.gui.element.internal.interaction">ElementSignals</a>&nbsp;signals)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#focusTap(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement)" class="member-name-link">focusTap</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
@@ -161,10 +199,43 @@ Windows desktop (#5732 Wave E): native click → <code>windows: click</code> whe
  <a href="ElementKind.html" title="enum class in com.shaft.gui.element.internal.interaction">ElementKind</a>&nbsp;kind,
  boolean&nbsp;javascriptFallbackEnabled,
  boolean&nbsp;mobileNativeTouchFallback)</span></div>
+<div class="block">Clicks an element with mobile native touch fallback option.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>mobileNativeTouchFallback</code> - when true (mobile native only), retry failed clicks with a W3C
                                  touch tap instead of JavaScript click</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="disabledClickMessage(com.shaft.gui.element.internal.interaction.ElementSignals)">
+<h3>disabledClickMessage</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">disabledClickMessage</span><wbr><span class="parameters">(@Nullable
+ <a href="ElementSignals.html" title="class in com.shaft.gui.element.internal.interaction">ElementSignals</a>&nbsp;signals)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="click(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement,com.shaft.gui.element.internal.interaction.ElementClassifier.Classification,boolean,boolean,boolean)">
+<h3>click</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">click</span><wbr><span class="parameters">(org.openqa.selenium.WebDriver&nbsp;driver,
+ org.openqa.selenium.WebElement&nbsp;element,
+ <a href="ElementClassifier.Classification.html" title="class in com.shaft.gui.element.internal.interaction">ElementClassifier.Classification</a>&nbsp;classification,
+ boolean&nbsp;javascriptFallbackEnabled,
+ boolean&nbsp;mobileNativeTouchFallback,
+ boolean&nbsp;windowsDesktop)</span></div>
+<div class="block">Clicks an element using pre-classified <a href="ElementClassifier.Classification.html" title="class in com.shaft.gui.element.internal.interaction"><code>ElementClassifier.Classification</code></a> signals.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>driver</code> - active WebDriver or AppiumDriver</dd>
+<dd><code>element</code> - resolved target element</dd>
+<dd><code>classification</code> - paired element kind and diagnostic signals</dd>
+<dd><code>javascriptFallbackEnabled</code> - whether web JS click fallback is enabled</dd>
+<dd><code>mobileNativeTouchFallback</code> - when true, retry failed mobile clicks via W3C touch tap</dd>
+<dd><code>windowsDesktop</code> - when true, retry failed Windows clicks via <code>windows: click</code></dd>
 </dl>
 </div>
 </section>
@@ -179,6 +250,7 @@ Windows desktop (#5732 Wave E): native click → <code>windows: click</code> whe
  boolean&nbsp;javascriptFallbackEnabled,
  boolean&nbsp;mobileNativeTouchFallback,
  boolean&nbsp;windowsDesktop)</span></div>
+<div class="block">Clicks an element using a resolved <a href="ElementKind.html" title="enum class in com.shaft.gui.element.internal.interaction"><code>ElementKind</code></a> and platform fallbacks.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>mobileNativeTouchFallback</code> - when true (mobile native only), retry failed clicks with a W3C

@@ -61,6 +61,9 @@
 <li><a href="#getMaxDiffPixels()" tabindex="0">getMaxDiffPixels()</a></li>
 <li><a href="#getMaxDiffPixelRatio()" tabindex="0">getMaxDiffPixelRatio()</a></li>
 <li><a href="#getMaskLocators()" tabindex="0">getMaskLocators()</a></li>
+<li><a href="#baselineKey(java.lang.String)" tabindex="0">baselineKey(String)</a></li>
+<li><a href="#copy()" tabindex="0">copy()</a></li>
+<li><a href="#getBaselineKey()" tabindex="0">getBaselineKey()</a></li>
 </ol>
 </li>
 </ol>
@@ -122,31 +125,54 @@ assertion is called.</p>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#create()" class="member-name-link">create</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;org.openqa.selenium.By&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMaskLocators()" class="member-name-link">getMaskLocators</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMaxDiffPixelRatio()" class="member-name-link">getMaxDiffPixelRatio</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMaxDiffPixels()" class="member-name-link">getMaxDiffPixels</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mask(org.openqa.selenium.By...)" class="member-name-link">mask</a><wbr>(org.openqa.selenium.By...&nbsp;masks)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#baselineKey(java.lang.String)" class="member-name-link">baselineKey</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baselineKey)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Excludes the region(s) covered by the given locators from the pixel comparison.</div>
+<div class="block">Overrides the stored reference-image baseline key (e.g.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#maxDiffPixelRatio(double)" class="member-name-link">maxDiffPixelRatio</a><wbr>(double&nbsp;maxDiffPixelRatio)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#copy()" class="member-name-link">copy</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Caps the ratio of differing pixels (0.0-1.0) allowed for the comparison to still pass.</div>
+<div class="block">Creates a defensive copy of these comparison options.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#create()" class="member-name-link">create</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Creates a new empty <a href="VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a> instance.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getBaselineKey()" class="member-name-link">getBaselineKey</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the explicit baseline key override, if set.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;org.openqa.selenium.By&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMaskLocators()" class="member-name-link">getMaskLocators</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the immutable list of mask locators.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMaxDiffPixelRatio()" class="member-name-link">getMaxDiffPixelRatio</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the configured diff ratio ceiling, if set.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getMaxDiffPixels()" class="member-name-link">getMaxDiffPixels</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the configured pixel diff ceiling, if set.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mask(org.openqa.selenium.By...)" class="member-name-link">mask</a><wbr>(org.openqa.selenium.By...&nbsp;masks)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Excludes the region(s) covered by the given locators from the pixel comparison.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#maxDiffPixels(int)" class="member-name-link">maxDiffPixels</a><wbr>(int&nbsp;maxDiffPixels)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#maxDiffPixelRatio(double)" class="member-name-link">maxDiffPixelRatio</a><wbr>(double&nbsp;maxDiffPixelRatio)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Caps the ratio of differing pixels (0.0-1.0) allowed for the comparison to still pass.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#maxDiffPixels(int)" class="member-name-link">maxDiffPixels</a><wbr>(int&nbsp;maxDiffPixels)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Caps the number of differing pixels allowed for the comparison to still pass.</div>
 </div>
 </div>
@@ -187,6 +213,7 @@ assertion is called.</p>
 <h3>create</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></span>&nbsp;<span class="element-name">create</span>()</div>
+<div class="block">Creates a new empty <a href="VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a> instance.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>a new, empty options object to configure and pass to <code>matchesScreenshot(...)</code></dd>
@@ -243,7 +270,9 @@ assertion is called.</p>
 <section class="detail" id="getMaxDiffPixels()">
 <h3>getMaxDiffPixels</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">getMaxDiffPixels</span>()</div>
+<div class="member-signature"><span class="annotations">@Nullable
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">getMaxDiffPixels</span>()</div>
+<div class="block">Returns the configured pixel diff ceiling, if set.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the configured maximum differing pixel count, or <code>null</code> if unset</dd>
@@ -255,7 +284,9 @@ assertion is called.</p>
 <section class="detail" id="getMaxDiffPixelRatio()">
 <h3>getMaxDiffPixelRatio</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></span>&nbsp;<span class="element-name">getMaxDiffPixelRatio</span>()</div>
+<div class="member-signature"><span class="annotations">@Nullable
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></span>&nbsp;<span class="element-name">getMaxDiffPixelRatio</span>()</div>
+<div class="block">Returns the configured diff ratio ceiling, if set.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the configured maximum differing pixel ratio, or <code>null</code> if unset</dd>
@@ -268,9 +299,54 @@ assertion is called.</p>
 <h3>getMaskLocators</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;org.openqa.selenium.By&gt;</span>&nbsp;<span class="element-name">getMaskLocators</span>()</div>
+<div class="block">Returns the immutable list of mask locators.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the (possibly empty) list of locators whose regions are excluded from the diff</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="baselineKey(java.lang.String)">
+<h3>baselineKey</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></span>&nbsp;<span class="element-name">baselineKey</span><wbr><span class="parameters">(@Nullable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baselineKey)</span></div>
+<div class="block">Overrides the stored reference-image baseline key (e.g. <code>"service_row_" + lang</code>) instead of
+deriving the baseline filename solely from <code>By.toString()</code> (#8280).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>baselineKey</code> - explicit baseline key or locale-qualified identifier</dd>
+<dt>Returns:</dt>
+<dd>this options object, to continue chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="copy()">
+<h3>copy</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a></span>&nbsp;<span class="element-name">copy</span>()</div>
+<div class="block">Creates a defensive copy of these comparison options.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>a defensive copy of these options so callers can override fields per assertion (#8280)</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getBaselineKey()">
+<h3>getBaselineKey</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Nullable
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">getBaselineKey</span>()</div>
+<div class="block">Returns the explicit baseline key override, if set.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>explicit baseline key override, or <code>null</code> when locator-derived naming is used</dd>
 </dl>
 </div>
 </section>

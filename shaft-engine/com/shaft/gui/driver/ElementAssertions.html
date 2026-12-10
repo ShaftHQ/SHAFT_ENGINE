@@ -56,6 +56,9 @@
 <li><a href="#doesNotExist()" tabindex="0">doesNotExist()</a></li>
 <li><a href="#matchesReferenceImage()" tabindex="0">matchesReferenceImage()</a></li>
 <li><a href="#matchesReferenceImageWhenStable()" tabindex="0">matchesReferenceImageWhenStable()</a></li>
+<li><a href="#matchesReferenceImage(com.shaft.validation.VisualComparisonOptions)" tabindex="0">matchesReferenceImage(VisualComparisonOptions)</a></li>
+<li><a href="#matchesReferenceImage(java.lang.String,com.shaft.validation.VisualComparisonOptions)" tabindex="0">matchesReferenceImage(String, VisualComparisonOptions)</a></li>
+<li><a href="#matchesReferenceImageWhenStable(com.shaft.validation.VisualComparisonOptions)" tabindex="0">matchesReferenceImageWhenStable(VisualComparisonOptions)</a></li>
 <li><a href="#matchesReferenceImage(com.shaft.validation.ValidationEnums.VisualValidationEngine)" tabindex="0">matchesReferenceImage(ValidationEnums.VisualValidationEngine)</a></li>
 <li><a href="#doesNotMatchReferenceImage()" tabindex="0">doesNotMatchReferenceImage()</a></li>
 <li><a href="#doesNotMatchReferenceImage(com.shaft.validation.ValidationEnums.VisualValidationEngine)" tabindex="0">doesNotMatchReferenceImage(ValidationEnums.VisualValidationEngine)</a></li>
@@ -229,45 +232,64 @@ engine.</div>
 <div class="block">Validates that the element matches its stored reference image using the given visual engine.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#matchesReferenceImage(com.shaft.validation.VisualComparisonOptions)" class="member-name-link">matchesReferenceImage</a><wbr>(<a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Validates that the element matches its stored reference image using diff budgets, masks, and/or an
+explicit <a href="../../validation/VisualComparisonOptions.html#baselineKey(java.lang.String)"><code>VisualComparisonOptions.baselineKey(String)</code></a> (#8280).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#matchesReferenceImage(java.lang.String,com.shaft.validation.VisualComparisonOptions)" class="member-name-link">matchesReferenceImage</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baselineKey,
+ <a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Validates that the element matches the baseline identified by <code>baselineKey</code> using the supplied
+<a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a> (#8280).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#matchesReferenceImageWhenStable()" class="member-name-link">matchesReferenceImageWhenStable</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Waits until the element is visually stable (two consecutive identical screenshots, bounded by the
 element timeout) and then validates that it matches its stored reference image (#6823).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#matchesScreenshot()" class="member-name-link">matchesScreenshot</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#matchesReferenceImageWhenStable(com.shaft.validation.VisualComparisonOptions)" class="member-name-link">matchesReferenceImageWhenStable</a><wbr>(<a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
-<div class="block">Asserts that the element matches its baseline screenshot.</div>
+<div class="block">Waits until the element is visually stable and then validates it against its reference baseline using
+the supplied <a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a> (#8280).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#matchesScreenshot(com.shaft.validation.VisualComparisonOptions)" class="member-name-link">matchesScreenshot</a><wbr>(<a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#matchesScreenshot()" class="member-name-link">matchesScreenshot</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Asserts that the element matches its baseline screenshot.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#matchesScreenshot(com.shaft.validation.VisualComparisonOptions)" class="member-name-link">matchesScreenshot</a><wbr>(<a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Asserts that the element matches its baseline screenshot, using the given diff-budget/mask
 options (see <a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a>).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#ocrText()" class="member-name-link">ocrText</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#ocrText()" class="member-name-link">ocrText</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Recognizes the target element screenshot and starts a native string assertion.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#ocrText(com.shaft.gui.ocr.OcrOptions)" class="member-name-link">ocrText</a><wbr>(<a href="../ocr/OcrOptions.html" title="class in com.shaft.gui.ocr">OcrOptions</a>&nbsp;options)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#ocrText(com.shaft.gui.ocr.OcrOptions)" class="member-name-link">ocrText</a><wbr>(<a href="../ocr/OcrOptions.html" title="class in com.shaft.gui.ocr">OcrOptions</a>&nbsp;options)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Recognizes the target element screenshot with explicit OCR options.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#property(java.lang.String)" class="member-name-link">property</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domProperty)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#property(java.lang.String)" class="member-name-link">property</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domProperty)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Validates the given element property.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#text()" class="member-name-link">text</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#text()" class="member-name-link">text</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Validates the element text.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#textTrimmed()" class="member-name-link">textTrimmed</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#textTrimmed()" class="member-name-link">textTrimmed</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Validates the element text with surrounding whitespace removed.</div>
 </div>
 </div>
@@ -288,7 +310,8 @@ options (see <a href="../../validation/VisualComparisonOptions.html" title="clas
 <section class="detail" id="elementCount()">
 <h3>elementCount</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">elementCount</span>()</div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">elementCount</span>()</div>
 <div class="block">Starts a comparison against the number of elements resolved by this target.</div>
 </div>
 </section>
@@ -297,7 +320,8 @@ options (see <a href="../../validation/VisualComparisonOptions.html" title="clas
 <section class="detail" id="elementRectangle()">
 <h3>elementRectangle</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">elementRectangle</span>()</div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">elementRectangle</span>()</div>
 <div class="block">Starts a comparison against the element's backend-neutral rectangle.</div>
 </div>
 </section>
@@ -306,7 +330,8 @@ options (see <a href="../../validation/VisualComparisonOptions.html" title="clas
 <section class="detail" id="elementAccessibleName()">
 <h3>elementAccessibleName</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">elementAccessibleName</span>()</div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">elementAccessibleName</span>()</div>
 <div class="block">Starts a comparison against the element's computed accessible name.</div>
 </div>
 </section>
@@ -315,7 +340,8 @@ options (see <a href="../../validation/VisualComparisonOptions.html" title="clas
 <section class="detail" id="elementRole()">
 <h3>elementRole</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">elementRole</span>()</div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">elementRole</span>()</div>
 <div class="block">Starts a comparison against the element's computed accessibility role.</div>
 </div>
 </section>
@@ -359,6 +385,56 @@ whose screenshots already wait for stable rendering behave like <a href="#matche
 </section>
 </li>
 <li>
+<section class="detail" id="matchesReferenceImage(com.shaft.validation.VisualComparisonOptions)">
+<h3>matchesReferenceImage</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></span>&nbsp;<span class="element-name">matchesReferenceImage</span><wbr><span class="parameters">(<a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</span></div>
+<div class="block">Validates that the element matches its stored reference image using diff budgets, masks, and/or an
+explicit <a href="../../validation/VisualComparisonOptions.html#baselineKey(java.lang.String)"><code>VisualComparisonOptions.baselineKey(String)</code></a> (#8280).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>options</code> - visual comparison options (diff budgets, masks, baselineKey), or <code>null</code> for defaults</dd>
+<dt>Returns:</dt>
+<dd>a <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal"><code>ValidationsExecutor</code></a> for optional custom report messaging</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="matchesReferenceImage(java.lang.String,com.shaft.validation.VisualComparisonOptions)">
+<h3>matchesReferenceImage</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></span>&nbsp;<span class="element-name">matchesReferenceImage</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baselineKey,
+ <a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</span></div>
+<div class="block">Validates that the element matches the baseline identified by <code>baselineKey</code> using the supplied
+<a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a> (#8280).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>baselineKey</code> - explicit baseline key (for example per-locale <code>"card_row_" + lang</code>)</dd>
+<dd><code>options</code> - visual comparison options, or <code>null</code> for defaults</dd>
+<dt>Returns:</dt>
+<dd>a <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal"><code>ValidationsExecutor</code></a> for optional custom report messaging</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="matchesReferenceImageWhenStable(com.shaft.validation.VisualComparisonOptions)">
+<h3>matchesReferenceImageWhenStable</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></span>&nbsp;<span class="element-name">matchesReferenceImageWhenStable</span><wbr><span class="parameters">(<a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</span></div>
+<div class="block">Waits until the element is visually stable and then validates it against its reference baseline using
+the supplied <a href="../../validation/VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a> (#8280).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>options</code> - visual comparison options (diff budgets, masks, baselineKey), or <code>null</code></dd>
+<dt>Returns:</dt>
+<dd>a <a href="../../validation/internal/ValidationsExecutor.html" title="class in com.shaft.validation.internal"><code>ValidationsExecutor</code></a> for optional custom report messaging</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="matchesReferenceImage(com.shaft.validation.ValidationEnums.VisualValidationEngine)">
 <h3>matchesReferenceImage</h3>
 <div class="horizontal-scroll">
@@ -390,7 +466,8 @@ engine.</div>
 <section class="detail" id="attribute(java.lang.String)">
 <h3>attribute</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">attribute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;attribute)</span></div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">attribute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;attribute)</span></div>
 <div class="block">Validates the given element attribute.</div>
 </div>
 </section>
@@ -399,7 +476,8 @@ engine.</div>
 <section class="detail" id="domAttribute(java.lang.String)">
 <h3>domAttribute</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">domAttribute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domAttribute)</span></div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">domAttribute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domAttribute)</span></div>
 <div class="block">Validates the given DOM attribute.</div>
 </div>
 </section>
@@ -408,7 +486,8 @@ engine.</div>
 <section class="detail" id="domProperty(java.lang.String)">
 <h3>domProperty</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">domProperty</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domProperty)</span></div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">domProperty</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domProperty)</span></div>
 <div class="block">Validates the given DOM property.</div>
 </div>
 </section>
@@ -417,7 +496,8 @@ engine.</div>
 <section class="detail" id="property(java.lang.String)">
 <h3>property</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">property</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domProperty)</span></div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">property</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;domProperty)</span></div>
 <div class="block">Validates the given element property.</div>
 </div>
 </section>
@@ -498,7 +578,8 @@ engine.</div>
 <section class="detail" id="text()">
 <h3>text</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">text</span>()</div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">text</span>()</div>
 <div class="block">Validates the element text.</div>
 </div>
 </section>
@@ -507,7 +588,8 @@ engine.</div>
 <section class="detail" id="textTrimmed()">
 <h3>textTrimmed</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">textTrimmed</span>()</div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">textTrimmed</span>()</div>
 <div class="block">Validates the element text with surrounding whitespace removed.</div>
 </div>
 </section>
@@ -516,7 +598,8 @@ engine.</div>
 <section class="detail" id="ocrText()">
 <h3>ocrText</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">ocrText</span>()</div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">ocrText</span>()</div>
 <div class="block">Recognizes the target element screenshot and starts a native string assertion.</div>
 </div>
 </section>
@@ -525,7 +608,8 @@ engine.</div>
 <section class="detail" id="ocrText(com.shaft.gui.ocr.OcrOptions)">
 <h3>ocrText</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">ocrText</span><wbr><span class="parameters">(<a href="../ocr/OcrOptions.html" title="class in com.shaft.gui.ocr">OcrOptions</a>&nbsp;options)</span></div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">ocrText</span><wbr><span class="parameters">(<a href="../ocr/OcrOptions.html" title="class in com.shaft.gui.ocr">OcrOptions</a>&nbsp;options)</span></div>
 <div class="block">Recognizes the target element screenshot with explicit OCR options.</div>
 </div>
 </section>
@@ -534,7 +618,8 @@ engine.</div>
 <section class="detail" id="cssProperty(java.lang.String)">
 <h3>cssProperty</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">cssProperty</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;elementCssProperty)</span></div>
+<div class="member-signature"><span class="annotations">@CheckReturnValue
+</span><span class="return-type"><a href="../../validation/internal/NativeValidationsBuilder.html" title="class in com.shaft.validation.internal">NativeValidationsBuilder</a></span>&nbsp;<span class="element-name">cssProperty</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;elementCssProperty)</span></div>
 <div class="block">Validates the given CSS property of the element.</div>
 </div>
 </section>

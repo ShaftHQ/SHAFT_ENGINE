@@ -51,6 +51,7 @@
 <ol class="toc-list">
 <li><a href="#parse(java.lang.String)" tabindex="0">parse(String)</a></li>
 <li><a href="#locatorAt(int,int)" tabindex="0">locatorAt(int, int)</a></li>
+<li><a href="#lintAndroidXpath(java.lang.String)" tabindex="0">lintAndroidXpath(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -99,15 +100,21 @@
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="McpAppiumLocatorSuggester.LocatorSuggestion.html" title="class in com.shaft.mcp">McpAppiumLocatorSuggester.LocatorSuggestion</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#locatorAt(int,int)" class="member-name-link">locatorAt</a><wbr>(int&nbsp;x,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#lintAndroidXpath(java.lang.String)" class="member-name-link">lintAndroidXpath</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;xpath)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Lints an Android Appium XPath expression for UiAutomator2 union inversion, overlay-pruned
+sibling hazards (#8284), and deep Compose multi-predicate union stalls (#8283).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="McpAppiumLocatorSuggester.LocatorSuggestion.html" title="class in com.shaft.mcp">McpAppiumLocatorSuggester.LocatorSuggestion</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#locatorAt(int,int)" class="member-name-link">locatorAt</a><wbr>(int&nbsp;x,
  int&nbsp;y)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Suggests a locator for the element at the given screen point.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="McpAppiumLocatorSuggester.html" title="class in com.shaft.mcp">McpAppiumLocatorSuggester</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parse(java.lang.String)" class="member-name-link">parse</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourceXml)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="McpAppiumLocatorSuggester.html" title="class in com.shaft.mcp">McpAppiumLocatorSuggester</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#parse(java.lang.String)" class="member-name-link">parse</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourceXml)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Parses an Appium page source, returning empty when it is not valid XML.</div>
 </div>
 </div>
@@ -143,6 +150,22 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="McpAppiumLocatorSuggester.LocatorSuggestion.html" title="class in com.shaft.mcp">McpAppiumLocatorSuggester.LocatorSuggestion</a>&gt;</span>&nbsp;<span class="element-name">locatorAt</span><wbr><span class="parameters">(int&nbsp;x,
  int&nbsp;y)</span></div>
 <div class="block">Suggests a locator for the element at the given screen point.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="lintAndroidXpath(java.lang.String)">
+<h3>lintAndroidXpath</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">lintAndroidXpath</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;xpath)</span></div>
+<div class="block">Lints an Android Appium XPath expression for UiAutomator2 union inversion, overlay-pruned
+sibling hazards (#8284), and deep Compose multi-predicate union stalls (#8283).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>xpath</code> - XPath string to inspect</dd>
+<dt>Returns:</dt>
+<dd>actionable lint warnings (empty when clean)</dd>
+</dl>
 </div>
 </section>
 </li>

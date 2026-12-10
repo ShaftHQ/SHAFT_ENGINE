@@ -58,6 +58,9 @@
 <li><a href="#inspect(org.openqa.selenium.WebElement)" tabindex="0">inspect(WebElement)</a></li>
 <li><a href="#pickScrollable(java.util.List,int,int)" tabindex="0">pickScrollable(List, int, int)</a></li>
 <li><a href="#resourceId(org.openqa.selenium.WebElement)" tabindex="0">resourceId(WebElement)</a></li>
+<li><a href="#resolveResourceId(org.openqa.selenium.WebElement,java.lang.String)" tabindex="0">resolveResourceId(WebElement, String)</a></li>
+<li><a href="#extractVisibleRowTops(java.lang.String)" tabindex="0">extractVisibleRowTops(String)</a></li>
+<li><a href="#hasViewportMoved(java.lang.String,java.lang.String,int)" tabindex="0">hasViewportMoved(String, String, int)</a></li>
 <li><a href="#looksLikeNestedScroll(java.lang.String)" tabindex="0">looksLikeNestedScroll(String)</a></li>
 </ol>
 </li>
@@ -131,6 +134,19 @@ and inverted or empty clip bounds until a real nested scrollable moves. Null-con
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#extractVisibleRowTops(java.lang.String)" class="member-name-link">extractVisibleRowTops</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pageSource)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Extracts visible row identity -&gt; top-Y coordinates across the entire Android viewport (#8277).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#hasViewportMoved(java.lang.String,java.lang.String,int)" class="member-name-link">hasViewportMoved</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;beforePageSource,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;afterPageSource,
+ int&nbsp;minPixelShift)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns <code>true</code> when an Android scroll step either changed the visible row label set or shifted
+any tracked row vertically by at least <code>minPixelShift</code> pixels (#8277).</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="AndroidNestedScroll.TargetPresence.html" title="class in com.shaft.gui.element.internal">AndroidNestedScroll.TargetPresence</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#inspect(org.openqa.selenium.WebElement)" class="member-name-link">inspect</a><wbr>(org.openqa.selenium.WebElement&nbsp;element)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
@@ -146,8 +162,15 @@ and inverted or empty clip bounds until a real nested scrollable moves. Null-con
 scrollable that intersects the screen.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resourceId(org.openqa.selenium.WebElement)" class="member-name-link">resourceId</a><wbr>(org.openqa.selenium.WebElement&nbsp;element)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resolveResourceId(org.openqa.selenium.WebElement,java.lang.String)" class="member-name-link">resolveResourceId</a><wbr>(org.openqa.selenium.WebElement&nbsp;element,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pageSource)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Resolves an Android element's <code>resource-id</code>, falling back to XML page-source bounds
+correlation when UiAutomator2 returns <code>null</code> for bare Compose <code>testTagsAsResourceId=true</code> tags (#8278).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resourceId(org.openqa.selenium.WebElement)" class="member-name-link">resourceId</a><wbr>(org.openqa.selenium.WebElement&nbsp;element)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -207,6 +230,62 @@ scrollable that intersects the screen.</div>
 <h3>resourceId</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">resourceId</span><wbr><span class="parameters">(org.openqa.selenium.WebElement&nbsp;element)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="resolveResourceId(org.openqa.selenium.WebElement,java.lang.String)">
+<h3>resolveResourceId</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">resolveResourceId</span><wbr><span class="parameters">(org.openqa.selenium.WebElement&nbsp;element,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pageSource)</span></div>
+<div class="block">Resolves an Android element's <code>resource-id</code>, falling back to XML page-source bounds
+correlation when UiAutomator2 returns <code>null</code> for bare Compose <code>testTagsAsResourceId=true</code> tags (#8278).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>element</code> - target Android element</dd>
+<dd><code>pageSource</code> - current XML hierarchy dump, or <code>null</code></dd>
+<dt>Returns:</dt>
+<dd>resolved resource-id or empty string</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="extractVisibleRowTops(java.lang.String)">
+<h3>extractVisibleRowTops</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</span>&nbsp;<span class="element-name">extractVisibleRowTops</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pageSource)</span></div>
+<div class="block">Extracts visible row identity -&gt; top-Y coordinates across the entire Android viewport (#8277).
+Inspecting all visible rows prevents sticky or top-clamped Row-0 headers from masking real scroll progress.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>pageSource</code> - Android UiAutomator2 XML dump</dd>
+<dt>Returns:</dt>
+<dd>ordered map of visible row key to top-Y pixel coordinate</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="hasViewportMoved(java.lang.String,java.lang.String,int)">
+<h3>hasViewportMoved</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">hasViewportMoved</span><wbr><span class="parameters">(@Nullable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;beforePageSource,
+ @Nullable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;afterPageSource,
+ int&nbsp;minPixelShift)</span></div>
+<div class="block">Returns <code>true</code> when an Android scroll step either changed the visible row label set or shifted
+any tracked row vertically by at least <code>minPixelShift</code> pixels (#8277).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>beforePageSource</code> - XML page source before the scroll gesture</dd>
+<dd><code>afterPageSource</code> - XML page source after the scroll gesture</dd>
+<dd><code>minPixelShift</code> - minimum vertical pixel delta to count as movement</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when viewport progress occurred or page source was unavailable</dd>
+</dl>
 </div>
 </section>
 </li>

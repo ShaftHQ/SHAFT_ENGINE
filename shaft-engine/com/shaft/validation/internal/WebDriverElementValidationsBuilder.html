@@ -64,6 +64,8 @@
 <li><a href="#matchesReferenceImage()" tabindex="0">matchesReferenceImage()</a></li>
 <li><a href="#matchesReferenceImageWhenStable(java.time.Duration)" tabindex="0">matchesReferenceImageWhenStable(Duration)</a></li>
 <li><a href="#matchesReferenceImageWhenStable()" tabindex="0">matchesReferenceImageWhenStable()</a></li>
+<li><a href="#matchesReferenceImage(com.shaft.validation.VisualComparisonOptions)" tabindex="0">matchesReferenceImage(VisualComparisonOptions)</a></li>
+<li><a href="#matchesReferenceImageWhenStable(com.shaft.validation.VisualComparisonOptions)" tabindex="0">matchesReferenceImageWhenStable(VisualComparisonOptions)</a></li>
 <li><a href="#matchesReferenceImage(com.shaft.validation.ValidationEnums.VisualValidationEngine)" tabindex="0">matchesReferenceImage(ValidationEnums.VisualValidationEngine)</a></li>
 <li><a href="#doesNotMatchReferenceImage()" tabindex="0">doesNotMatchReferenceImage()</a></li>
 <li><a href="#doesNotMatchReferenceImage(com.shaft.validation.ValidationEnums.VisualValidationEngine)" tabindex="0">doesNotMatchReferenceImage(ValidationEnums.VisualValidationEngine)</a></li>
@@ -255,10 +257,22 @@ using partial-subset semantics (see <a href="../../gui/internal/aria/AriaSnapsho
 <div class="block">Use this to check that the target element matches a reference image.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#matchesReferenceImageWhenStable()" class="member-name-link">matchesReferenceImageWhenStable</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#matchesReferenceImage(com.shaft.validation.VisualComparisonOptions)" class="member-name-link">matchesReferenceImage</a><wbr>(<a href="../VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Validates that the element matches its stored reference image using diff budgets, masks, and/or an
+explicit <a href="../VisualComparisonOptions.html#baselineKey(java.lang.String)"><code>VisualComparisonOptions.baselineKey(String)</code></a> (#8280).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#matchesReferenceImageWhenStable()" class="member-name-link">matchesReferenceImageWhenStable</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block"><a href="#matchesReferenceImageWhenStable(java.time.Duration)"><code>matchesReferenceImageWhenStable(java.time.Duration)</code></a> bounded by the configured element
 identification timeout.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#matchesReferenceImageWhenStable(com.shaft.validation.VisualComparisonOptions)" class="member-name-link">matchesReferenceImageWhenStable</a><wbr>(<a href="../VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Waits until the element is visually stable and then validates it against its reference baseline using
+the supplied <a href="../VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a> (#8280).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#matchesReferenceImageWhenStable(java.time.Duration)" class="member-name-link">matchesReferenceImageWhenStable</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
@@ -306,7 +320,7 @@ matches its stored reference image (#6823).</div>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-com.shaft.gui.driver.ElementAssertions">Methods inherited from interface&nbsp;<a href="../../gui/driver/ElementAssertions.html#method-summary" title="interface in com.shaft.gui.driver">ElementAssertions</a></h3>
-<code><a href="../../gui/driver/ElementAssertions.html#ocrText()" title="ocrText()">ocrText</a></code></div>
+<code><a href="../../gui/driver/ElementAssertions.html#matchesReferenceImage(java.lang.String,com.shaft.validation.VisualComparisonOptions)" title="matchesReferenceImage(String, VisualComparisonOptions)">matchesReferenceImage</a>, <a href="../../gui/driver/ElementAssertions.html#ocrText()" title="ocrText()">ocrText</a></code></div>
 </section>
 </li>
 </ul>
@@ -484,6 +498,44 @@ identification timeout.</div>
 <dd><code><a href="../../gui/driver/ElementAssertions.html#matchesReferenceImageWhenStable()">matchesReferenceImageWhenStable</a></code>&nbsp;in interface&nbsp;<code><a href="../../gui/driver/ElementAssertions.html" title="interface in com.shaft.gui.driver">ElementAssertions</a></code></dd>
 <dt>Returns:</dt>
 <dd>a <a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal"><code>ValidationsExecutor</code></a> for the performed comparison</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="matchesReferenceImage(com.shaft.validation.VisualComparisonOptions)">
+<h3>matchesReferenceImage</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></span>&nbsp;<span class="element-name">matchesReferenceImage</span><wbr><span class="parameters">(<a href="../VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../gui/driver/ElementAssertions.html#matchesReferenceImage(com.shaft.validation.VisualComparisonOptions)">ElementAssertions</a></code></span></div>
+<div class="block">Validates that the element matches its stored reference image using diff budgets, masks, and/or an
+explicit <a href="../VisualComparisonOptions.html#baselineKey(java.lang.String)"><code>VisualComparisonOptions.baselineKey(String)</code></a> (#8280).</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../gui/driver/ElementAssertions.html#matchesReferenceImage(com.shaft.validation.VisualComparisonOptions)">matchesReferenceImage</a></code>&nbsp;in interface&nbsp;<code><a href="../../gui/driver/ElementAssertions.html" title="interface in com.shaft.gui.driver">ElementAssertions</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>options</code> - visual comparison options (diff budgets, masks, baselineKey), or <code>null</code> for defaults</dd>
+<dt>Returns:</dt>
+<dd>a <a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal"><code>ValidationsExecutor</code></a> for optional custom report messaging</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="matchesReferenceImageWhenStable(com.shaft.validation.VisualComparisonOptions)">
+<h3>matchesReferenceImageWhenStable</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal">ValidationsExecutor</a></span>&nbsp;<span class="element-name">matchesReferenceImageWhenStable</span><wbr><span class="parameters">(<a href="../VisualComparisonOptions.html" title="class in com.shaft.validation">VisualComparisonOptions</a>&nbsp;options)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../gui/driver/ElementAssertions.html#matchesReferenceImageWhenStable(com.shaft.validation.VisualComparisonOptions)">ElementAssertions</a></code></span></div>
+<div class="block">Waits until the element is visually stable and then validates it against its reference baseline using
+the supplied <a href="../VisualComparisonOptions.html" title="class in com.shaft.validation"><code>VisualComparisonOptions</code></a> (#8280).</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../gui/driver/ElementAssertions.html#matchesReferenceImageWhenStable(com.shaft.validation.VisualComparisonOptions)">matchesReferenceImageWhenStable</a></code>&nbsp;in interface&nbsp;<code><a href="../../gui/driver/ElementAssertions.html" title="interface in com.shaft.gui.driver">ElementAssertions</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>options</code> - visual comparison options (diff budgets, masks, baselineKey), or <code>null</code></dd>
+<dt>Returns:</dt>
+<dd>a <a href="ValidationsExecutor.html" title="class in com.shaft.validation.internal"><code>ValidationsExecutor</code></a> for optional custom report messaging</dd>
 </dl>
 </div>
 </section>

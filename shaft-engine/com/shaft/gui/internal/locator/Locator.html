@@ -78,6 +78,8 @@
 <li><a href="#clickableField(java.lang.String)" tabindex="0">clickableField(String)</a></li>
 <li><a href="#hasOcrText(java.lang.String)" tabindex="0">hasOcrText(String)</a></li>
 <li><a href="#containsOcrText(java.lang.String)" tabindex="0">containsOcrText(String)</a></li>
+<li><a href="#mobilePlatform(org.openqa.selenium.By,org.openqa.selenium.By)" tabindex="0">mobilePlatform(By, By)</a></li>
+<li><a href="#mobile()" tabindex="0">mobile()</a></li>
 </ol>
 </li>
 </ol>
@@ -223,6 +225,18 @@
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#iosPredicateString(java.lang.String)" class="member-name-link">iosPredicateString</a><wbr>(@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;predicate)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Builds an iOS predicate string locator.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="MobilePlatformLocator.Builder.html" title="class in com.shaft.gui.internal.locator">MobilePlatformLocator.Builder</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#mobile()" class="member-name-link">mobile</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Starts a fluent platform-scoped mobile locator builder (#8283).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="MobilePlatformLocator.html" title="class in com.shaft.gui.internal.locator">MobilePlatformLocator</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#mobilePlatform(org.openqa.selenium.By,org.openqa.selenium.By)" class="member-name-link">mobilePlatform</a><wbr>(@NonNull org.openqa.selenium.By&nbsp;androidLocator,
+ @NonNull org.openqa.selenium.By&nbsp;iosLocator)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Builds a platform-scoped mobile locator that evaluates only <code>androidLocator</code> on Android
+and only <code>iosLocator</code> on iOS, avoiding multi-predicate cross-platform XPath unions (#8283).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static org.openqa.selenium.By</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#name(java.lang.String)" class="member-name-link">name</a><wbr>(@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
@@ -629,6 +643,39 @@ Requires java-client Flutter Integration Driver support (1.4.0+ finder).</div>
 <dd><code>text</code> - partial visible text to recognize</dd>
 <dt>Returns:</dt>
 <dd>immutable OCR target</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="mobilePlatform(org.openqa.selenium.By,org.openqa.selenium.By)">
+<h3>mobilePlatform</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="MobilePlatformLocator.html" title="class in com.shaft.gui.internal.locator">MobilePlatformLocator</a></span>&nbsp;<span class="element-name">mobilePlatform</span><wbr><span class="parameters">(@NonNull
+ @NonNull org.openqa.selenium.By&nbsp;androidLocator,
+ @NonNull
+ @NonNull org.openqa.selenium.By&nbsp;iosLocator)</span></div>
+<div class="block">Builds a platform-scoped mobile locator that evaluates only <code>androidLocator</code> on Android
+and only <code>iosLocator</code> on iOS, avoiding multi-predicate cross-platform XPath unions (#8283).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>androidLocator</code> - Android-specific locator</dd>
+<dd><code>iosLocator</code> - iOS-specific locator</dd>
+<dt>Returns:</dt>
+<dd>platform-dispatched <a href="MobilePlatformLocator.html" title="class in com.shaft.gui.internal.locator"><code>MobilePlatformLocator</code></a></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="mobile()">
+<h3>mobile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="MobilePlatformLocator.Builder.html" title="class in com.shaft.gui.internal.locator">MobilePlatformLocator.Builder</a></span>&nbsp;<span class="element-name">mobile</span>()</div>
+<div class="block">Starts a fluent platform-scoped mobile locator builder (#8283).</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>fluent <a href="MobilePlatformLocator.Builder.html" title="class in com.shaft.gui.internal.locator"><code>MobilePlatformLocator.Builder</code></a></dd>
 </dl>
 </div>
 </section>

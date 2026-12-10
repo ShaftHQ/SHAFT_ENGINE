@@ -52,6 +52,8 @@
 <li><a href="#automaticallyOpen()" tabindex="0">automaticallyOpen()</a></li>
 <li><a href="#accumulateHistory()" tabindex="0">accumulateHistory()</a></li>
 <li><a href="#accumulateReports()" tabindex="0">accumulateReports()</a></li>
+<li><a href="#keepLatestReports()" tabindex="0">keepLatestReports()</a></li>
+<li><a href="#cliMaxOldSpaceSizeMb()" tabindex="0">cliMaxOldSpaceSizeMb()</a></li>
 <li><a href="#automaticRunLabels()" tabindex="0">automaticRunLabels()</a></li>
 <li><a href="#cleanResultsDirectory()" tabindex="0">cleanResultsDirectory()</a></li>
 <li><a href="#incrementalStore()" tabindex="0">incrementalStore()</a></li>
@@ -160,61 +162,73 @@ after the test run completes.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Whether the Allure results directory should be cleaned before a new test run starts.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#customLogo()" class="member-name-link">customLogo</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cliMaxOldSpaceSizeMb()" class="member-name-link">cliMaxOldSpaceSizeMb</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">URL pointing to a custom logo image that replaces the default SHAFT logo in the Allure report.</div>
+<div class="block">Maximum V8 old-space heap size in MiB injected via <code>NODE_OPTIONS=--max-old-space-size=&lt;mb&gt;</code>
+when launching the Node-based Allure 3 CLI (#8279).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#customTitle()" class="member-name-link">customTitle</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#customLogo()" class="member-name-link">customLogo</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">URL pointing to a custom logo image that replaces the default SHAFT logo in the Allure report.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#customTitle()" class="member-name-link">customTitle</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Custom title displayed in the header of the generated Allure report.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#forceConfiguredCliVersion()" class="member-name-link">forceConfiguredCliVersion</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#forceConfiguredCliVersion()" class="member-name-link">forceConfiguredCliVersion</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Deprecated alias that always forces managed Allure 3 CLI resolution
 (<code>SHAFT.Properties.internal.allure3Version()</code>).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#generateArchive()" class="member-name-link">generateArchive</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#generateArchive()" class="member-name-link">generateArchive</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Whether a self-contained ZIP archive of the generated Allure report should be created
 after the test run.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#generateReport()" class="member-name-link">generateReport</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#generateReport()" class="member-name-link">generateReport</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Whether SHAFT should generate the Allure HTML report after the test run.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#groupBy()" class="member-name-link">groupBy</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#groupBy()" class="member-name-link">groupBy</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Controls the Allure 3 awesome plugin <code>groupBy</code> values written to <code>allurerc.yaml</code>.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementalStore()" class="member-name-link">incrementalStore</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementalStore()" class="member-name-link">incrementalStore</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Opt-in incremental per-test pass store (#7335): after each run, passed results (with attachments and
 fixture containers) are copied to <code>target/passed-results/&lt;journey&gt;/&lt;testId&gt;/</code> with a validity
 manifest (git SHA, app sha256, files-hash, SHAFT version); failures are appended to <code>failures.jsonl</code>.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementalStoreHashGlobs()" class="member-name-link">incrementalStoreHashGlobs</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementalStoreHashGlobs()" class="member-name-link">incrementalStoreHashGlobs</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Comma-separated globs (relative to the project root) of shared sources hashed into every stored pass's
 files-hash, in addition to the test class source.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementalStoreJourney()" class="member-name-link">incrementalStoreJourney</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementalStoreJourney()" class="member-name-link">incrementalStoreJourney</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Journey (sub-folder) name used by the incremental pass store.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementalStoreMerge()" class="member-name-link">incrementalStoreMerge</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementalStoreMerge()" class="member-name-link">incrementalStoreMerge</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Merge the still-valid stored passes into the results folder before the report is generated (#7335);
 stale and flagged passes are logged and left out.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#keepLatestReports()" class="member-name-link">keepLatestReports</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Maximum number of timestamped <code>*_AllureReport.html</code> files retained in <code>allure-report/</code>
+when <a href="#accumulateReports()"><code>accumulateReports()</code></a> is enabled (#8279).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#open()" class="member-name-link">open</a>()</code></div>
@@ -307,6 +321,41 @@ rather than being replaced on each run.
 <dl class="notes">
 <dt>Returns:</dt>
 <dd><code>true</code> to keep previous report HTML files; <code>false</code> to overwrite them</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="keepLatestReports()">
+<h3>keepLatestReports</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("allure.keepLatestReports")
+@DefaultValue("5")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">keepLatestReports</span>()</div>
+<div class="block">Maximum number of timestamped <code>*_AllureReport.html</code> files retained in <code>allure-report/</code>
+when <a href="#accumulateReports()"><code>accumulateReports()</code></a> is enabled (#8279). Set <code>0</code> or negative to keep all reports.
+<p>Property key: <code>allure.keepLatestReports</code> — default: <code>5</code></div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>maximum number of accumulated single-file HTML reports to keep</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="cliMaxOldSpaceSizeMb()">
+<h3>cliMaxOldSpaceSizeMb</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("allure.cliMaxOldSpaceSizeMb")
+@DefaultValue("4096")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">cliMaxOldSpaceSizeMb</span>()</div>
+<div class="block">Maximum V8 old-space heap size in MiB injected via <code>NODE_OPTIONS=--max-old-space-size=&lt;mb&gt;</code>
+when launching the Node-based Allure 3 CLI (#8279). Prevents V8 Zone Allocation OOM (exit 134)
+on multi-retry mobile suites with large base64 attachments.
+<p>Property key: <code>allure.cliMaxOldSpaceSizeMb</code> — default: <code>4096</code></div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>Node.js max old-space heap size in MiB (<code>&lt;= 0</code> disables automatic injection)</dd>
 </dl>
 </div>
 </section>
