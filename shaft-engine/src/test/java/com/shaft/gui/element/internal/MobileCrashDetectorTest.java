@@ -4,13 +4,17 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.browser.internal.JavaScriptWaitManager;
+import com.shaft.gui.driver.MobileLogError;
+import com.shaft.gui.driver.MobileLogMessage;
 import com.shaft.gui.internal.locator.LocatorBuilder;
 import com.shaft.gui.internal.locator.ShadowLocatorBuilder;
+import com.shaft.gui.mobile.internal.MobileLogSource;
 import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.internal.FlakeProfiler;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.appmanagement.ApplicationState;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
@@ -24,8 +28,10 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 
@@ -192,6 +198,72 @@ public class MobileCrashDetectorTest {
         Assert.assertEquals(root.path("applicationState").asText(), "NOT_RUNNING");
         Assert.assertEquals(root.path("androidRuntimeFatalLogs").size(), 1);
         Assert.assertTrue(root.path("androidRuntimeFatalLogs").get(0).asText().contains("FATAL EXCEPTION"));
+    }
+
+    @Test(description = "#8296: Monitor throttles probes, tolerates blank/failing capabilities/logs, and reads MobileLogSource snapshots")
+    public void coversMonitorThrottlingBlankCapsLogSourcesAndHelpers() {
+        WebDriver nonAppium = mock(WebDriver.class);
+        MobileCrashDetector.Monitor monitor = new MobileCrashDetector.Monitor();
+        monitor.checkOnEmptyLookup(nonAppium, LOCATOR);
+        MobileCrashDetector.MobileForensics empty = MobileCrashDetector.collect(nonAppium);
+        Assert.assertEquals(empty.expectedAppId(), "");
+        Assert.assertEquals(MobileCrashDetector.formatTimeoutContext(empty), "");
+
+        Assert.assertFalse(MobileCrashDetector.isAutCrashed(empty));
+        Assert.assertFalse(MobileCrashDetector.isLauncherPackage(null));
+        Assert.assertFalse(MobileCrashDetector.isLauncherPackage("   "));
+        Assert.assertTrue(MobileCrashDetector.isAutCrashed(new MobileCrashDetector.MobileForensics(
+                APP_ID, "", "", "NOT_RUNNING", List.of())));
+        Assert.assertTrue(MobileCrashDetector.formatTimeoutContext(new MobileCrashDetector.MobileForensics(
+                APP_ID, "com.sec.android.app.launcher", ".Launcher", "RUNNING_IN_BACKGROUND", List.of("FATAL"))).startsWith(" || mobileState="));
+        Assert.assertTrue(MobileCrashDetector.formatCrashMessage(null, empty).contains("<unknown>"));
+        Assert.assertNull(new MobileCrashDetector.AutCrashException("crashed").forensics());
+
+        // Throttled repeated calls only probe once within 1s, and tolerate failing logcat + "null" caps.
+        AndroidDriver flakyDriver = mock(AndroidDriver.class);
+        Capabilities throwingCaps = mock(Capabilities.class);
+        when(throwingCaps.getCapability("appium:appPackage")).thenThrow(new RuntimeException("cap error"));
+        when(throwingCaps.getCapability("appPackage")).thenReturn("null");
+        when(throwingCaps.getCapability("appium:bundleId")).thenReturn(null);
+        when(throwingCaps.getCapability("bundleId")).thenReturn(" ");
+        when(flakyDriver.getCapabilities()).thenReturn(throwingCaps);
+        when(flakyDriver.queryAppState(APP_ID)).thenReturn(ApplicationState.RUNNING_IN_FOREGROUND);
+        when(flakyDriver.manage()).thenThrow(new RuntimeException("logcat disabled"));
+
+        MobileCrashDetector.Monitor throttledMonitor = new MobileCrashDetector.Monitor();
+        throttledMonitor.checkOnEmptyLookup(flakyDriver, LOCATOR);
+        throttledMonitor.checkOnEmptyLookup(flakyDriver, LOCATOR);
+        throttledMonitor.checkOnEmptyLookup(flakyDriver, LOCATOR);
+        throttledMonitor.checkOnEmptyLookup(flakyDriver, LOCATOR);
+        verify(flakyDriver, org.mockito.Mockito.times(1)).queryAppState(APP_ID);
+
+        // Blank expectedAppId skips queryAppState completely; throwing getCapabilities is safely ignored.
+        SHAFT.Properties.mobile.set().appPackage("");
+        when(flakyDriver.getCapabilities()).thenThrow(new RuntimeException("caps unavailable"));
+        MobileCrashDetector.Monitor noAppMonitor = new MobileCrashDetector.Monitor();
+        noAppMonitor.checkOnEmptyLookup(flakyDriver, LOCATOR);
+        noAppMonitor.checkOnEmptyLookup(flakyDriver, LOCATOR);
+        noAppMonitor.checkOnEmptyLookup(flakyDriver, LOCATOR);
+        verify(flakyDriver, org.mockito.Mockito.times(1)).queryAppState(APP_ID);
+
+        // MobileLogSource snapshot errors + messages populate fatalLogLines and truncate > 400-char lines.
+        SHAFT.Properties.mobile.set().appPackage(APP_ID);
+        String oversized = "AndroidRuntime crash details: " + "z".repeat(450);
+        MobileLogSource.Snapshot snapshot = new MobileLogSource.Snapshot(
+                true,
+                List.of(
+                        new MobileLogMessage(Instant.now(), "logcat", "   "),
+                        new MobileLogMessage(Instant.now(), "logcat", "E/AndroidRuntime: process: com.example.aut"),
+                        new MobileLogMessage(Instant.now(), "logcat", "AndroidRuntime uncaught exception"),
+                        new MobileLogMessage(Instant.now(), "logcat", "E AndroidRuntime fatal")),
+                List.of(new MobileLogError(Instant.now(), "logcat", "RuntimeException", oversized)));
+        try (var mockedLogs = org.mockito.Mockito.mockStatic(MobileLogSource.class)) {
+            mockedLogs.when(() -> MobileLogSource.snapshotIfPresent(flakyDriver)).thenReturn(Optional.of(snapshot));
+            MobileCrashDetector.MobileForensics snapForensics = MobileCrashDetector.collect(flakyDriver);
+            Assert.assertEquals(snapForensics.fatalLogLines().size(), 4);
+            Assert.assertTrue(snapForensics.fatalLogLines().getFirst().endsWith("…"),
+                    snapForensics.fatalLogLines().toString());
+        }
     }
 
     private static AndroidDriver mockAndroidDriver(

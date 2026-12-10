@@ -3,6 +3,7 @@ package com.shaft.test.unittests;
 import com.shaft.driver.SHAFT;
 import com.shaft.listeners.JunitListener;
 import com.shaft.listeners.TestNGListener;
+import com.shaft.listeners.internal.ConfigurationHelper;
 import com.shaft.listeners.internal.JiraHelper;
 import com.shaft.listeners.internal.RetryAnalyzer;
 import com.shaft.listeners.internal.TestNGListenerHelper;
@@ -146,6 +147,9 @@ public class TestNGListenerDryRunUnitTest {
             System.setProperty(DRY_RUN, "true");
             TestNGListener l1 = new TestNGListener();
             ITestContext c1 = runnerWith(List.of(new UnrelatedListener()));
+            ConfigurationHelper configHelper = new ConfigurationHelper();
+            configHelper.suiteSetup(c1);
+            configHelper.engineTearDown();
             l1.onExecutionStart(); l1.onStart((ISuite) null); l1.onStart(c1);
             l1.onFinish(c1); l1.onFinish((ISuite) null); l1.onExecutionFinish();
             lc.verifyNoInteractions();
