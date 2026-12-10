@@ -8,6 +8,7 @@ import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.enums.internal.ClipboardAction;
 import com.shaft.gui.browser.internal.BrowserActionsHelper;
+import com.shaft.gui.element.internal.interaction.ElementClassifier;
 import com.shaft.gui.internal.exceptions.MultipleElementsFoundException;
 import com.shaft.gui.internal.healing.HealingManager;
 import com.shaft.gui.internal.healing.HealingResolution;
@@ -742,33 +743,35 @@ public class ElementActionsHelper {
     }
 
 
-    //TODO: delete this method after understanding what the heck it's supposed to be doing!
     /**
-     * Waits until an element is clickable and optionally performs a follow-up action.
+     * Waits until an element is clickable (displayed and enabled) and optionally performs a follow-up action.
      *
      * @param driver the active WebDriver instance
      * @param elementLocator locator of the target element
      * @param actionToExecute optional action name to execute after clickability is confirmed
      * @return {@code true} when the element is clickable; otherwise {@code false}
+     * @deprecated Prefer {@link com.shaft.gui.element.ElementActions#waitUntilEnabled(By, java.time.Duration)}
+     *             for report-free readiness waits.
      */
+    @Deprecated(forRemoval = true)
     public boolean waitForElementToBeClickable(WebDriver driver, By elementLocator, String actionToExecute) {
-        if (!DriverFactoryHelper.isMobileNativeExecution()) {
-            try {
-                return new SynchronizationManager(driver).fluentWait(true)
-                        .until(f -> {
-                            WebElement targetElement = safeFindElement(driver, elementLocator);
-                            boolean clickable = targetElement.isDisplayed() && targetElement.isEnabled();
-                            if (clickable && "ClickAndHold".equalsIgnoreCase(actionToExecute)) {
-                                (new Actions(driver)).clickAndHold(targetElement).build().perform();
-                            }
-                            return clickable;
-                        });
-            } catch (org.openqa.selenium.TimeoutException e) {
-                ReportManagerHelper.logDiscrete(e);
-                return false;
-            }
+        try {
+            return new SynchronizationManager(driver).fluentWait(true)
+                    .until(f -> {
+                        WebElement targetElement = safeFindElement(driver, elementLocator);
+                        boolean clickable = targetElement.isDisplayed()
+                                && ElementClassifier.isElementEnabled(targetElement);
+                        if (clickable
+                                && "ClickAndHold".equalsIgnoreCase(actionToExecute)
+                                && !DriverFactoryHelper.isMobileNativeExecution()) {
+                            (new Actions(driver)).clickAndHold(targetElement).build().perform();
+                        }
+                        return clickable;
+                    });
+        } catch (org.openqa.selenium.TimeoutException e) {
+            ReportManagerHelper.logDiscrete(e);
+            return false;
         }
-        return true;
     }
 
     /**
