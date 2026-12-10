@@ -22,16 +22,14 @@ NODE = shutil.which("node")
 NPM = shutil.which("npm")
 BUNDLES = ("appium", "appium-ios", "appium-windows")
 INSTALLED_FLOORS = {
-    "glob": (14, 0, 2),
-    "minimatch": (11, 0, 1),
+    "glob": (14, 0, 6),
+    "minimatch": (11, 0, 10),
     "follow-redirects": (1, 16, 2),
     "shell-quote": (1, 11, 0),
 }
 # npm ci --ignore-scripts extracts these bundled copies even when the lock node was rewritten.
 # xcuitest 13.1.3 no longer bundles glob 13.0.6; it still bundles minimatch 10.2.6 under readdir-glob.
 NPM_CI_STILL_EXTRACTS = {
-    "appium": ("appium-uiautomator2-driver", "minimatch", "10.2.6"),
-    "appium-ios": ("appium-xcuitest-driver", "minimatch", "10.2.6"),
     "appium-windows": ("appium-windows-driver", "follow-redirects", "1.16.1"),
 }
 
@@ -62,12 +60,14 @@ def _write_pin_and_repair(root: Path) -> None:
         json.dumps({"packages": {"node_modules/shell-quote": {"version": "1.11.0"}}}),
         encoding="utf-8",
     )
-    allure_pin = root / "scripts/ci/npm-pins/allure-3.33.0"
-    allure_pin.mkdir(parents=True)
-    (allure_pin / "package-lock.json").write_text(
-        json.dumps({"packages": {"node_modules/allure": {"version": "3.33.0"}}}),
-        encoding="utf-8",
-    )
+    for rel in (
+        "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/reporting",
+        "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/lighthouse",
+        "scripts/ci/npm-pins/allure-3.34.1",
+    ):
+        d = root / rel
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "package-lock.json").write_text(json.dumps({"packages": {}}), encoding="utf-8")
     (root / "scripts/ci").mkdir(parents=True, exist_ok=True)
     (root / "scripts/ci/repair_bundled_shell_quote.js").write_text("// fixture\n", encoding="utf-8")
 
@@ -180,7 +180,7 @@ class ValidateNpmLockAdvisoriesTest(unittest.TestCase):
             hoisted = root / "node_modules/minimatch"
             hoisted.mkdir(parents=True)
             (hoisted / "package.json").write_text(
-                json.dumps({"name": "minimatch", "version": "11.0.5"}),
+                json.dumps({"name": "minimatch", "version": "11.0.12"}),
                 encoding="utf-8",
             )
             nested = root / "node_modules/appium-uiautomator2-driver/node_modules/minimatch"
@@ -198,7 +198,7 @@ class ValidateNpmLockAdvisoriesTest(unittest.TestCase):
             )
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
             repaired = json.loads((nested / "package.json").read_text(encoding="utf-8"))
-            self.assertEqual("11.0.5", repaired["version"])
+            self.assertEqual("11.0.12", repaired["version"])
 
     def test_three_appium_locks_clear_nested_advisory_floors(self):
         names = {"appium", "appium-ios", "appium-windows"}
@@ -218,6 +218,17 @@ class ValidateNpmLockAdvisoriesTest(unittest.TestCase):
     def test_repo_locks_currently_pass(self):
         self.assertEqual(0, advisories.main([]))
 
+    def test_below_floor_manifest_override_or_reporting_dompurify_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in BUNDLES:
+                _write_good_bundle(root, name)
+            _write_pin_and_repair(root)
+            rep = root / "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/reporting"
+            (rep / "package.json").write_text(json.dumps({"overrides": {"dompurify": "3.4.17"}}), encoding="utf-8")
+            (rep / "package-lock.json").write_text(json.dumps({"packages": {"node_modules/dompurify": {"version": "3.4.17"}}}), encoding="utf-8")
+            self.assertEqual(1, advisories.main(["--root", str(root)]))
+
     def test_rewrite_fixes_dependabot_shell_quote_declaration_and_inbundle_floor(self):
         """Dependabot emits exact shell-quote@1.8.4 and a below-floor inBundle node.
 
@@ -227,7 +238,7 @@ class ValidateNpmLockAdvisoriesTest(unittest.TestCase):
         from scripts.ci import rewrite_npm_lock_advisories as rewrite
 
         hoisted_minimatch = {
-            "version": "11.0.5",
+            "version": "11.0.12",
             "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.5.tgz",
             "integrity": "sha512-hoisted",
             "license": "BlueOak-1.0.0",
@@ -275,7 +286,7 @@ class ValidateNpmLockAdvisoriesTest(unittest.TestCase):
             lock_path = lock_dir / "package-lock.json"
             lock_path.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
             (lock_dir / "package.json").write_text(
-                json.dumps({"overrides": {"shell-quote": "1.11.0", "minimatch": "11.0.5"}}),
+                json.dumps({"overrides": {"shell-quote": "1.11.0", "minimatch": "11.0.12"}}),
                 encoding="utf-8",
             )
             self.assertEqual(1, rewrite.main(["--root", str(root), "--check"]))
@@ -344,13 +355,10 @@ class ValidateNpmLockAdvisoriesTest(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(0, install.returncode, install.stderr[-4000:])
-                driver, package, version = NPM_CI_STILL_EXTRACTS[name]
-                before = _installed_advisory_packages(root)
-                extracted = [
-                    item for item in before
-                    if item[1] == package and item[2] == version and driver in item[0]
-                ]
-                self.assertTrue(extracted, before)
+                if name in NPM_CI_STILL_EXTRACTS:
+                    driver, package, version = NPM_CI_STILL_EXTRACTS[name]
+                    before = _installed_advisory_packages(root)
+                    self.assertTrue([i for i in before if i[1] == package and i[2] == version and driver in i[0]], before)
                 repair = subprocess.run(  # nosec B603 -- shipped repair-shell-quote.js next to the lock.
                     [NODE, str(root / "repair-shell-quote.js")],
                     cwd=root,

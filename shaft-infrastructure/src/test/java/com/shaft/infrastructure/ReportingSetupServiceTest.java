@@ -37,10 +37,10 @@ class ReportingSetupServiceTest {
         }
 
         assertTrue(packageJson.contains("\"adm-zip\": \"0.6.1\""));
-        assertTrue(packageJson.contains("\"dompurify\": \"3.4.17\""));
+        assertTrue(packageJson.contains("\"dompurify\": \"3.5.1\""));
         assertTrue(lock.matches("(?s).*\"node_modules/adm-zip\"\\s*:\\s*\\{\\s*\"version\"\\s*:\\s*\"0\\.6\\.1\".*"));
-        assertTrue(lock.matches("(?s).*\"node_modules/dompurify\"\\s*:\\s*\\{\\s*\"version\"\\s*:\\s*\"3\\.4\\.17\".*"));
-        assertFalse(lock.contains("dompurify-3.4.16.tgz"));
+        assertTrue(lock.matches("(?s).*\"node_modules/dompurify\"\\s*:\\s*\\{\\s*\"version\"\\s*:\\s*\"3\\.5\\.1\".*"));
+        assertFalse(lock.contains("dompurify-3.4."));
         Path canonicalLock = Files.createTempFile("reporting-lock", ".json");
         try {
             Files.writeString(canonicalLock, lock.replace("\r\n", "\n").replace('\r', '\n'));
@@ -59,8 +59,8 @@ class ReportingSetupServiceTest {
     void windowsNodeZipRejectsCaseFoldCollisionBeforePublication(@TempDir Path temp) throws Exception {
         Path archive = temp.resolve("node-collision.zip");
         try (ZipOutputStream output = new ZipOutputStream(Files.newOutputStream(archive))) {
-            for (String entry : List.of("node-v24.19.0-win-x64/node.exe",
-                    "node-v24.19.0-win-x64/NODE.EXE")) {
+            for (String entry : List.of("node-v26.15.0-win-x64/node.exe",
+                    "node-v26.15.0-win-x64/NODE.EXE")) {
                 output.putNextEntry(new ZipEntry(entry));
                 output.write("binary".getBytes(StandardCharsets.UTF_8));
                 output.closeEntry();
@@ -72,14 +72,14 @@ class ReportingSetupServiceTest {
                 data.resolve("tools"), data.resolve("state"), data.resolve("receipts"));
         ReportingSetupService service = new ReportingSetupService(paths, SetupPlatform.WINDOWS,
                 SetupArchitecture.X64, action -> archive,
-                (command, log, timeout) -> new ReportingSetupService.ProcessResult(0, "v24.19.0"), false);
+                (command, log, timeout) -> new ReportingSetupService.ProcessResult(0, "v26.15.0"), false);
 
         IOException failure = assertThrows(IOException.class, () -> service.installNodeAction(
                 ReportingSetupPlanner.plan(SetupPlatform.WINDOWS, SetupArchitecture.X64,
                         SetupMode.MANAGED).actions().getFirst()));
 
         assertTrue(failure.getMessage().contains("duplicate path"));
-        assertTrue(Files.notExists(paths.tools().resolve("node/24.19.0/windows-x64")));
+        assertTrue(Files.notExists(paths.tools().resolve("node/26.15.0/windows-x64")));
     }
 
     @Test
@@ -108,13 +108,13 @@ class ReportingSetupServiceTest {
         try (TarArchiveOutputStream output = new TarArchiveOutputStream(
                 new GzipCompressorOutputStream(Files.newOutputStream(archive)))) {
             byte[] content = "binary".getBytes(StandardCharsets.UTF_8);
-            TarArchiveEntry node = new TarArchiveEntry("node-v24.19.0-linux-x64/bin/node");
+            TarArchiveEntry node = new TarArchiveEntry("node-v26.15.0-linux-x64/bin/node");
             node.setSize(content.length);
             node.setMode(0755);
             output.putArchiveEntry(node);
             output.write(content);
             output.closeArchiveEntry();
-            TarArchiveEntry link = new TarArchiveEntry("node-v24.19.0-linux-x64/bin/npm",
+            TarArchiveEntry link = new TarArchiveEntry("node-v26.15.0-linux-x64/bin/npm",
                     TarArchiveEntry.LF_SYMLINK);
             link.setLinkName("../../../outside");
             output.putArchiveEntry(link);
@@ -126,7 +126,7 @@ class ReportingSetupServiceTest {
                 data.resolve("tools"), data.resolve("state"), data.resolve("receipts"));
         ReportingSetupService service = new ReportingSetupService(paths, SetupPlatform.LINUX,
                 SetupArchitecture.X64, action -> archive,
-                (command, log, timeout) -> new ReportingSetupService.ProcessResult(0, "v24.19.0"), false);
+                (command, log, timeout) -> new ReportingSetupService.ProcessResult(0, "v26.15.0"), false);
 
         IOException failure = assertThrows(IOException.class, () -> service.installNodeAction(
                 ReportingSetupPlanner.plan(SetupPlatform.LINUX, SetupArchitecture.X64,
@@ -175,7 +175,7 @@ class ReportingSetupServiceTest {
                         Files.writeString(entry, "allure");
                     }
                     return new ReportingSetupService.ProcessResult(0,
-                            command.stream().anyMatch(part -> part.endsWith("cli.js")) ? ReportingSetupPlanner.ALLURE_VERSION : "v24.19.0");
+                            command.stream().anyMatch(part -> part.endsWith("cli.js")) ? ReportingSetupPlanner.ALLURE_VERSION : "v26.15.0");
                 }, true);
         SetupPlan plan = ReportingSetupPlanner.plan(SetupPlatform.WINDOWS, SetupArchitecture.X64,
                 SetupMode.MANAGED);
@@ -227,7 +227,7 @@ class ReportingSetupServiceTest {
         Path data = temp.resolve("data").toAbsolutePath();
         ShaftCachePaths paths = new ShaftCachePaths(cache, data, cache.resolve("downloads"),
                 data.resolve("tools"), data.resolve("state"), data.resolve("receipts"));
-        Path node = data.resolve("tools/node/24.19.0/windows-x64/node.exe");
+        Path node = data.resolve("tools/node/26.15.0/windows-x64/node.exe");
         Path allure = data.resolve("tools/allure/" + ReportingSetupPlanner.ALLURE_VERSION + "/node_modules/allure/cli.js");
         Files.createDirectories(node.getParent());
         Files.createDirectories(allure.getParent());
@@ -236,7 +236,7 @@ class ReportingSetupServiceTest {
         ReportingSetupService service = new ReportingSetupService(paths, SetupPlatform.WINDOWS,
                 SetupArchitecture.X64, action -> { throw new AssertionError(); },
                 (command, log, timeout) -> new ReportingSetupService.ProcessResult(0,
-                        command.stream().anyMatch(part -> part.endsWith("cli.js")) ? ReportingSetupPlanner.ALLURE_VERSION + "0" : "v24.19.01"));
+                        command.stream().anyMatch(part -> part.endsWith("cli.js")) ? ReportingSetupPlanner.ALLURE_VERSION + "0" : "v26.15.01"));
 
         SetupProfileStatus status = service.status();
         assertEquals(SetupReadiness.DEGRADED, status.readiness());
@@ -254,7 +254,7 @@ class ReportingSetupServiceTest {
                 SetupArchitecture.X64, action -> {
                     if (action.target() == SetupTarget.ALLURE) throw new IOException("offline");
                     return nodeArchive;
-                }, (command, log, timeout) -> new ReportingSetupService.ProcessResult(0, "v24.19.0"));
+                }, (command, log, timeout) -> new ReportingSetupService.ProcessResult(0, "v26.15.0"));
         SetupPlan plan = ReportingSetupPlanner.plan(SetupPlatform.WINDOWS, SetupArchitecture.X64,
                 SetupMode.MANAGED);
 
@@ -299,7 +299,7 @@ class ReportingSetupServiceTest {
             return nodeArchive;
         };
         ReportingSetupService.CommandRunner runner = (command, log, timeout) ->
-                new ReportingSetupService.ProcessResult(0, "v24.19.0");
+                new ReportingSetupService.ProcessResult(0, "v26.15.0");
         ReportingSetupService first = new ReportingSetupService(paths, SetupPlatform.WINDOWS,
                 SetupArchitecture.X64, fetcher, runner, false);
         ReportingSetupService second = new ReportingSetupService(paths, SetupPlatform.WINDOWS,
@@ -337,7 +337,7 @@ class ReportingSetupServiceTest {
         IOException failure = assertThrows(IOException.class, () -> service.installNodeAction(node));
 
         assertTrue(failure.getMessage().contains("unexpected version"));
-        assertTrue(Files.notExists(paths.tools().resolve("node/24.19.0/windows-x64")));
+        assertTrue(Files.notExists(paths.tools().resolve("node/26.15.0/windows-x64")));
     }
 
     @Test
@@ -346,7 +346,7 @@ class ReportingSetupServiceTest {
         Path data = temp.resolve("data").toAbsolutePath();
         ShaftCachePaths paths = new ShaftCachePaths(cache, data, cache.resolve("downloads"),
                 data.resolve("tools"), data.resolve("state"), data.resolve("receipts"));
-        Path root = paths.tools().resolve("node/24.19.0/windows-x64");
+        Path root = paths.tools().resolve("node/26.15.0/windows-x64");
         Files.createDirectories(root);
         Path external = Files.writeString(temp.resolve("external-node.exe"), "external");
         try {
@@ -458,7 +458,7 @@ class ReportingSetupServiceTest {
             }
             return new ReportingSetupService.ProcessResult(0,
                     command.stream().anyMatch(part -> part.endsWith("allure/cli.js") || part.endsWith("allure\\cli.js"))
-                            ? ReportingSetupPlanner.ALLURE_VERSION : "v24.19.0");
+                            ? ReportingSetupPlanner.ALLURE_VERSION : "v26.15.0");
         };
         ReportingSetupService service = new ReportingSetupService(paths, platform, SetupArchitecture.X64,
                 fetcher, runner);
@@ -476,8 +476,8 @@ class ReportingSetupServiceTest {
 
     static Path createNodeZip(Path destination) throws IOException {
         try (ZipOutputStream output = new ZipOutputStream(Files.newOutputStream(destination))) {
-            for (String entry : List.of("node-v24.19.0-win-x64/node.exe",
-                    "node-v24.19.0-win-x64/node_modules/npm/bin/npm-cli.js")) {
+            for (String entry : List.of("node-v26.15.0-win-x64/node.exe",
+                    "node-v26.15.0-win-x64/node_modules/npm/bin/npm-cli.js")) {
                 output.putNextEntry(new ZipEntry(entry));
                 output.write("binary".getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 output.closeEntry();
@@ -489,8 +489,8 @@ class ReportingSetupServiceTest {
     private static Path createNodeTar(Path destination) throws IOException {
         try (TarArchiveOutputStream output = new TarArchiveOutputStream(
                 new GzipCompressorOutputStream(Files.newOutputStream(destination)))) {
-            for (String entry : List.of("node-v24.19.0-linux-x64/bin/node",
-                    "node-v24.19.0-linux-x64/lib/node_modules/npm/bin/npm-cli.js")) {
+            for (String entry : List.of("node-v26.15.0-linux-x64/bin/node",
+                    "node-v26.15.0-linux-x64/lib/node_modules/npm/bin/npm-cli.js")) {
                 byte[] content = "binary".getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 TarArchiveEntry tarEntry = new TarArchiveEntry(entry);
                 tarEntry.setSize(content.length);
@@ -499,7 +499,7 @@ class ReportingSetupServiceTest {
                 output.write(content);
                 output.closeArchiveEntry();
             }
-            TarArchiveEntry npmLink = new TarArchiveEntry("node-v24.19.0-linux-x64/bin/npm",
+            TarArchiveEntry npmLink = new TarArchiveEntry("node-v26.15.0-linux-x64/bin/npm",
                     TarArchiveEntry.LF_SYMLINK);
             npmLink.setLinkName("../lib/node_modules/npm/bin/npm-cli.js");
             output.putArchiveEntry(npmLink);

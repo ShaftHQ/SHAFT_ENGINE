@@ -1396,6 +1396,8 @@ class CiGateIsBlockingTest(unittest.TestCase):
             {
                 "**/build.gradle.kts",
                 "**/gradle.properties",
+                "**/package-lock.json",
+                "**/package.json",
                 "**/pom.xml",
                 ".github/dependabot.yml",
                 ".github/dependency-review-config.yml",

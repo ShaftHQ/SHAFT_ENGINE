@@ -124,3 +124,17 @@ class DependencyReviewChangesTest(unittest.TestCase):
             return_value="requirements-ci.txt\n",
         ):
             self.assertTrue(dependency_review_changes.needs_review("base", "head"))
+
+    def test_changed_npm_manifest_or_lockfile_requires_dependency_review(self):
+        for changed_path in (
+            "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/reporting/package-lock.json\n",
+            "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/appium/package.json\n",
+            "scripts/ci/npm-pins/appium-3.5.2/package-lock.json\n",
+        ):
+            with self.subTest(changed_path=changed_path.strip()):
+                with patch("scripts.ci.dependency_review_changes.git", return_value=changed_path):
+                    self.assertTrue(dependency_review_changes.needs_review("base", "head"))
+
+
+if __name__ == "__main__":
+    unittest.main()

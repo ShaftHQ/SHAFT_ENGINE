@@ -301,6 +301,8 @@ jobs:
               - '**/pom.xml'
               - '**/build.gradle.kts'
               - '**/gradle.properties'
+              - '**/package.json'
+              - '**/package-lock.json'
               - 'requirements-ci.txt'
               # #7451: managed Appium locks / manifests feed the advisory check
               # that runs under workflow-timeouts (dependencies==true leg).
@@ -1090,8 +1092,8 @@ jobs:
           python-version: "3.14"
       - name: Install actionlint and zizmor (pinned)
         run: |
-          curl -sSfL -o /tmp/al.tgz https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz
-          echo "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757  /tmp/al.tgz" | sha256sum -c -
+          curl -sSfL -o /tmp/al.tgz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/al.tgz" | sha256sum -c -
           tar -xzf /tmp/al.tgz -C /tmp actionlint
           python3 -m pip install --no-deps --require-hashes --requirement requirements-ci.txt --quiet
       - name: Gate
@@ -1102,7 +1104,7 @@ jobs:
       - name: Upload SARIF to code scanning
         if: always() && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: zizmor.sarif
           category: zizmor
