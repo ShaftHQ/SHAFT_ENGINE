@@ -45,14 +45,14 @@ dependencies {
         testFramework(TestFrameworkType.Plugin.Java)
         // The verifier's default is dynamic (latest), which makes the CI verdict depend on cache age.
         // Keep upgrades reviewable and prevent a remote version-list lookup during verification.
-        pluginVerifier("1.410")
+        pluginVerifier("1.411")
     }
-    implementation("com.google.code.gson:gson:2.14.0")
-    testImplementation("org.junit.jupiter:junit-jupiter:6.1.0")
-    testImplementation("org.mockito:mockito-core:5.14.2")
+    implementation("com.google.code.gson:gson:2.15.0")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation(gradleTestKit())
     testImplementation("junit:junit:4.13.2")
-    testRuntimeOnly("org.junit.vintage:junit-vintage-engine:6.1.0")
+    testRuntimeOnly("org.junit.vintage:junit-vintage-engine:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

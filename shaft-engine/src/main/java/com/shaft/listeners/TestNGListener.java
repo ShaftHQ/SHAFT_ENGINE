@@ -10,6 +10,7 @@ import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.browser.internal.BrowserConsoleErrorGate;
 import com.shaft.listeners.internal.*;
 import com.shaft.properties.internal.Properties;
+import com.shaft.properties.internal.PropertiesHelper;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.*;
@@ -113,6 +114,27 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
     private static boolean isReportPortalEnabled;
     private ITestNGService reportPortalTestNGService;
     private boolean isReportPortalEnabledForListener;
+    private volatile boolean startedDry;
+    private volatile boolean engineStarted;
+    private volatile boolean inJunitPlan;
+    @Nullable
+    private volatile ISuite pendingSuite;
+    @Nullable
+    private final Runnable testEngineSetupHook;
+    @Nullable
+    private final Runnable testPreflightHook;
+
+    /**
+     * Creates a TestNG listener with default SHAFT lifecycle and remote-grid preflight hooks.
+     */
+    public TestNGListener() {
+        this(null, null);
+    }
+
+    TestNGListener(@Nullable Runnable testEngineSetupHook, @Nullable Runnable testPreflightHook) {
+        this.testEngineSetupHook = testEngineSetupHook;
+        this.testPreflightHook = testPreflightHook;
+    }
 
     private record TestExecutionCounts(int passed, int failed, int skipped, int flaky) {
         int finalPassed() {
@@ -142,7 +164,31 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         Reporter.setEscapeHtml(false);
         resetTrackedResultState();
         resetThreadLocalLifecycleState(false);
-        engineSetup(ProjectStructureManager.RunType.TESTNG);
+        startedDry = RuntimeBehavior.isDryRun();
+        engineStarted = false;
+        inJunitPlan = false;
+        pendingSuite = null;
+        if (startedDry) {
+            if (Properties.testNG == null) {
+                PropertiesHelper.initialize();
+            }
+            return;
+        }
+        startEngineExecution();
+        engineStarted = true;
+    }
+
+    private void startEngineExecution() {
+        inJunitPlan = JunitListener.isNonTestNgPlanActive();
+        if (testEngineSetupHook != null) {
+            testEngineSetupHook.run();
+            return;
+        }
+        if (!inJunitPlan) {
+            engineSetup(ProjectStructureManager.RunType.TESTNG);
+        } else if (Properties.testNG == null) {
+            PropertiesHelper.initialize();
+        }
         initializeReportPortalIfEnabled();
     }
 
@@ -190,19 +236,45 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
      */
     @Override
     public void onStart(ISuite suite) {
-        TestNGListenerHelper.setTotalNumberOfTests(suite);
-        DriverFactoryHelper.preflightRemoteGridIfConfigured();
+        if (RuntimeBehavior.isDryRun()) {
+            pendingSuite = suite;
+            return;
+        }
+        startSuiteExecution(suite);
+    }
+    private void startSuiteExecution(@Nullable ISuite suite) {
+        if (suite != null) TestNGListenerHelper.setTotalNumberOfTests(suite);
+        if (testPreflightHook != null) {
+            testPreflightHook.run();
+        } else {
+            DriverFactoryHelper.preflightRemoteGridIfConfigured();
+        }
         executionStartTime = System.currentTimeMillis();
-        if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.startTestSuite(suite);
+        if (this.isReportPortalEnabledForListener && suite != null) this.reportPortalTestNGService.startTestSuite(suite);
     }
 
     @Override
     public void onFinish(ISuite suite) {
+        if (RuntimeBehavior.isDryRun()) return;
         if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.finishTestSuite(suite);
+    }
+
+    private synchronized void ensureStartedAfterDryRun() {
+        if (startedDry && !engineStarted) {
+            startEngineExecution();
+            startSuiteExecution(pendingSuite);
+            pendingSuite = null;
+            engineStarted = true;
+        }
     }
 
     @Override
     public void onStart(ITestContext testContext) {
+        releaseLeakedTestNgDryRun(testContext);
+        if (RuntimeBehavior.isDryRun()) return;
+        if (startedDry && !engineStarted) {
+            ensureStartedAfterDryRun();
+        }
         // Defensive assignment: in some Surefire/TestNG execution paths (for example,
         // method-filtered runs) annotation transformation may not attach the retry analyzer.
         // Binding here ensures all discovered test methods in this context carry retries.
@@ -214,16 +286,19 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
 
     @Override
     public void onFinish(ITestContext testContext) {
+        if (RuntimeBehavior.isDryRun()) return;
         if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.finishTest(testContext);
     }
 
     @Override
     public void beforeConfiguration(ITestResult testResult) {
+        if (RuntimeBehavior.isDryRun()) return;
         if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.startConfiguration(testResult);
     }
 
     @Override
     public void onConfigurationFailure(ITestResult testResult) {
+        if (RuntimeBehavior.isDryRun()) return;
         try {
             InfraFailureGuard.onConfigurationFailure(testResult.getThrowable());
             if (testResult.getThrowable() != null && canSuppressFollowingTest(testResult.getMethod())) {
@@ -287,6 +362,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
 
     @Override
     public void onConfigurationSuccess(ITestResult testResult) {
+        if (RuntimeBehavior.isDryRun()) return;
         try {
             InfraFailureGuard.onConfigurationSuccess();
             if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.finishTestMethod(ItemStatus.PASSED, testResult);
@@ -297,6 +373,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
 
     @Override
     public void onConfigurationSkip(ITestResult testResult) {
+        if (RuntimeBehavior.isDryRun()) return;
         try {
             if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.startConfiguration(testResult);
             if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.finishTestMethod(ItemStatus.SKIPPED, testResult);
@@ -307,6 +384,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
 
     @Override
     public void onTestFailedButWithinSuccessPercentage(ITestResult result) {
+        if (RuntimeBehavior.isDryRun()) return;
         try {
             if (this.isReportPortalEnabledForListener) {
                 this.reportPortalTestNGService.finishTestMethod(ItemStatus.FAILED, reportPortalSafeResult(result));
@@ -395,6 +473,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         // fails @Test(expectedExceptions=...) with noException. Clear it only when the JUnit
         // execution listener is attached, so discovery itself stays dry.
         releaseLeakedTestNgDryRun(iTestContext);
+        if (RuntimeBehavior.isDryRun()) return;
         ReportContext.start(toTestExecutionInfo(iTestResult));
         ReportContext.setLogSink(log -> Reporter.log(log, false));
         ReportContext.setStatus(io.qameta.allure.model.Status.PASSED);
@@ -444,6 +523,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
      */
     @Override
     public void afterInvocation(IInvokedMethod iInvokedMethod, ITestResult iTestResult, ITestContext iTestContext) {
+        if (RuntimeBehavior.isDryRun()) return;
         if (iInvokedMethod.isTestMethod() && iTestResult.getStatus() == ITestResult.SUCCESS) {
             AssertionError consoleFailure = BrowserConsoleErrorGate.checkCurrentTest();
             if (consoleFailure != null) {
@@ -479,17 +559,25 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
      */
     @Override
     public void onAfterClass(ITestClass testClass) {
+        if (RuntimeBehavior.isDryRun()) return;
         com.shaft.driver.internal.BrowserSessionReuse.closeForClass(testClass.getName());
     }
 
     @Override
     public void onExecutionFinish() {
+        if (RuntimeBehavior.isDryRun() || (startedDry && !engineStarted)) {
+            pendingSuite = null;
+            resetTrackedResultState();
+            resetThreadLocalLifecycleState(false);
+            return;
+        }
         com.shaft.driver.internal.BrowserSessionReuse.closeAll();
         try {
             TestExecutionCounts counts = getDeduplicatedTestExecutionCounts();
             Throwable engineTearDownFailure = null;
             try {
-                ExecutionLifecycleHelper.engineTearDown(executionStartTime,
+                if (inJunitPlan && JunitListener.isNonTestNgPlanActive()) JunitListener.addDelegatedCounts(counts.passed(), counts.failed(), counts.skipped(), counts.flaky());
+                else ExecutionLifecycleHelper.engineTearDown(executionStartTime,
                         new ExecutionCountsTracker.Counts(counts.passed(), counts.failed(), counts.skipped(), counts.flaky()));
             } catch (Throwable throwable) {
                 engineTearDownFailure = throwable;
@@ -600,11 +688,13 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
 
     @Override
     public void onTestStart(ITestResult testResult) {
+        if (RuntimeBehavior.isDryRun()) return;
         if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.startTestMethod(testResult);
     }
 
     @Override
     public void onTestSuccess(ITestResult testResult) {
+        if (RuntimeBehavior.isDryRun()) return;
         try {
             passedTests.add(testResult.getMethod());
             ExecutionSummaryReport.casesDetailsIncrement(TestNGListenerHelper.getTmsLinkAnnotationValue(testResult), testResult.getMethod().getQualifiedName().replace("." + testResult.getMethod().getMethodName(), ""),
@@ -618,6 +708,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
 
     @Override
     public void onTestFailure(ITestResult testResult) {
+        if (RuntimeBehavior.isDryRun()) return;
         try {
             failedTests.add(testResult.getMethod());
             ExecutionSummaryReport.casesDetailsIncrement(TestNGListenerHelper.getTmsLinkAnnotationValue(testResult), testResult.getMethod().getQualifiedName().replace("." + testResult.getMethod().getMethodName(), ""),
@@ -636,6 +727,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
 
     @Override
     public void onTestSkipped(ITestResult testResult) {
+        if (RuntimeBehavior.isDryRun()) return;
         try {
             skippedTests.add(testResult.getMethod());
             // TestNG's TestInvoker forces the status to SKIP (and sets wasRetried=true) for every failed

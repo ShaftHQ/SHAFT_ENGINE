@@ -6,6 +6,7 @@ import io.qameta.allure.Step;
 import org.testng.ITestContext;
 import org.testng.annotations.AfterTest;
 import org.testng.annotations.BeforeTest;
+import org.testng.internal.RuntimeBehavior;
 
 /**
  * TestNG listener helper that provides {@code @BeforeTest} / {@code @AfterTest} lifecycle hooks
@@ -30,6 +31,9 @@ public class ConfigurationHelper {
      */
     @BeforeTest(description = "Engine Setup", alwaysRun = true)
     public void suiteSetup(ITestContext testContext) {
+        if (RuntimeBehavior.isDryRun()) {
+            return;
+        }
         ReportHelper.attachPropertyFiles();
     }
 
@@ -39,6 +43,9 @@ public class ConfigurationHelper {
      */
     @AfterTest(description = "Engine Tear down", alwaysRun = true)
     public void engineTearDown() {
+        if (RuntimeBehavior.isDryRun()) {
+            return;
+        }
         attachLogsAndReports();
     }
 

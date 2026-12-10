@@ -131,7 +131,14 @@ public class ProjectStructureManager {
 
     private static boolean extendsAbstractTestNGCucumberTests(XmlClass xmlClass) {
         try {
-            return io.cucumber.testng.AbstractTestNGCucumberTests.class.isAssignableFrom(xmlClass.getSupportClass());
+            Class<?> current = xmlClass.getSupportClass();
+            while (current != null && current != Object.class) {
+                if ("io.cucumber.testng.AbstractTestNGCucumberTests".equals(current.getName())) {
+                    return true;
+                }
+                current = current.getSuperclass();
+            }
+            return false;
         } catch (Throwable throwable) {
             return false;
         }

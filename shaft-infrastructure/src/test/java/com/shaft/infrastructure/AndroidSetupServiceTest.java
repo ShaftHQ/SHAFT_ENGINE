@@ -274,7 +274,7 @@ class AndroidSetupServiceTest {
                 output = "{\"uiautomator2\":{\"pkgName\":\"appium-uiautomator2-driver\",\"version\":\"" + AndroidSetupPlanner.UIAUTOMATOR2_VERSION + "\"}}";
             } else {
                 output = command.stream().anyMatch(part -> part.endsWith("appium/index.js")
-                        || part.endsWith("appium\\index.js")) ? AndroidSetupPlanner.APPIUM_VERSION : "v24.19.0";
+                        || part.endsWith("appium\\index.js")) ? AndroidSetupPlanner.APPIUM_VERSION : "v26.15.0";
             }
             return new ReportingSetupService.ProcessResult(0, output);
         };
@@ -369,7 +369,7 @@ class AndroidSetupServiceTest {
     @Test
     void partialOfflineInstallationStartsNoProbeOrMutation(@TempDir Path temp) throws Exception {
         ShaftCachePaths paths = paths(temp);
-        Path node = paths.tools().resolve("node/24.19.0/windows-x64/node.exe");
+        Path node = paths.tools().resolve("node/26.15.0/windows-x64/node.exe");
         Files.createDirectories(node.getParent());
         Files.writeString(node, "partial node");
         java.util.concurrent.atomic.AtomicInteger processes = new java.util.concurrent.atomic.AtomicInteger();
@@ -602,7 +602,7 @@ class AndroidSetupServiceTest {
                     + "{\"uiautomator2\":{\"pkgName\":\"appium-uiautomator2-driver\",\"version\":\"" + AndroidSetupPlanner.UIAUTOMATOR2_VERSION + "\"}}";
             if (command.contains("plugin")) return "dbug Appium refreshed extension cache\n"
                     + "{\"inspector\":{\"pkgName\":\"appium-inspector-plugin\",\"version\":\"" + AndroidSetupPlanner.INSPECTOR_PLUGIN_VERSION + "\"}}";
-            return isAppium(command) ? "dbug Appium refreshed extension cache\n" + AndroidSetupPlanner.APPIUM_VERSION : "v24.19.0";
+            return isAppium(command) ? "dbug Appium refreshed extension cache\n" + AndroidSetupPlanner.APPIUM_VERSION : "v26.15.0";
         }
 
         private static boolean isAppium(List<String> command) {

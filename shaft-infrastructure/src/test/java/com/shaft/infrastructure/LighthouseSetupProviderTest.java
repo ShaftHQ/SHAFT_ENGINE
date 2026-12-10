@@ -23,7 +23,7 @@ class LighthouseSetupProviderTest {
     @Test
     void externalStatusNeverExecutesInstalledManagedTools(@TempDir Path temp) throws Exception {
         ShaftCachePaths paths = paths(temp);
-        Path node = paths.tools().resolve("node/24.19.0/windows-x64/node.exe");
+        Path node = paths.tools().resolve("node/26.15.0/windows-x64/node.exe");
         Path lighthouse = paths.tools().resolve("lighthouse/" + LighthouseSetupPlanner.LIGHTHOUSE_VERSION + "/node_modules/lighthouse/cli/index.js");
         Files.createDirectories(node.getParent());
         Files.createDirectories(lighthouse.getParent());
@@ -91,7 +91,7 @@ class LighthouseSetupProviderTest {
     @Test
     void installedNodeDoesNotExecuteBeforeOfflineTransitiveCachePreflight(@TempDir Path temp) throws Exception {
         ShaftCachePaths paths = paths(temp);
-        Path node = paths.tools().resolve("node/24.19.0/windows-x64/node.exe");
+        Path node = paths.tools().resolve("node/26.15.0/windows-x64/node.exe");
         Files.createDirectories(node.getParent());
         Files.writeString(node, "structurally installed node");
         Path lighthouseArchive = Files.writeString(temp.resolve("lighthouse.tgz"), "lighthouse");
@@ -132,7 +132,7 @@ class LighthouseSetupProviderTest {
                     return new ReportingSetupService.ProcessResult(0,
                             command.stream().anyMatch(part -> part.endsWith("index.js"))
                                     ? lighthouseHealthy.get() ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "0.0.0"
-                                    : "v24.19.0");
+                                    : "v26.15.0");
                 }, false);
         SetupPlan plan = LighthouseSetupPlanner.plan(SetupPlatform.WINDOWS, SetupArchitecture.X64,
                 SetupMode.MANAGED);
@@ -169,7 +169,7 @@ class LighthouseSetupProviderTest {
                         Files.writeString(entry, "lighthouse");
                     }
                     return new ReportingSetupService.ProcessResult(0,
-                            command.stream().anyMatch(part -> part.endsWith("index.js")) ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "v24.19.0");
+                            command.stream().anyMatch(part -> part.endsWith("index.js")) ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "v26.15.0");
                 }, false);
         SetupPlan plan = LighthouseSetupPlanner.plan(SetupPlatform.WINDOWS, SetupArchitecture.X64,
                 SetupMode.MANAGED);
@@ -203,7 +203,7 @@ class LighthouseSetupProviderTest {
                         Files.writeString(entry, "wrong lighthouse");
                     }
                     return new ReportingSetupService.ProcessResult(0,
-                            command.stream().anyMatch(part -> part.endsWith("index.js")) ? "0.0.0" : "v24.19.0");
+                            command.stream().anyMatch(part -> part.endsWith("index.js")) ? "0.0.0" : "v26.15.0");
                 }, false);
         SetupPlan plan = LighthouseSetupPlanner.plan(SetupPlatform.WINDOWS, SetupArchitecture.X64,
                 SetupMode.MANAGED);
@@ -231,7 +231,7 @@ class LighthouseSetupProviderTest {
                         Files.writeString(entry, "lighthouse");
                     }
                     return new ReportingSetupService.ProcessResult(0,
-                            command.stream().anyMatch(part -> part.endsWith("index.js")) ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "v24.19.0");
+                            command.stream().anyMatch(part -> part.endsWith("index.js")) ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "v26.15.0");
                 }, false);
         SetupPlan plan = LighthouseSetupPlanner.plan(SetupPlatform.WINDOWS, SetupArchitecture.X64, SetupMode.HYBRID);
 
@@ -253,7 +253,7 @@ class LighthouseSetupProviderTest {
                 Files.writeString(entry, "lighthouse");
             }
             return new ReportingSetupService.ProcessResult(0,
-                    command.stream().anyMatch(part -> part.endsWith("index.js")) ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "v24.19.0");
+                    command.stream().anyMatch(part -> part.endsWith("index.js")) ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "v26.15.0");
         };
         SetupPlan plan = LighthouseSetupPlanner.plan(SetupPlatform.WINDOWS, SetupArchitecture.X64,
                 SetupMode.MANAGED);
@@ -285,7 +285,7 @@ class LighthouseSetupProviderTest {
                 Files.writeString(entry, "lighthouse");
             }
             return new ReportingSetupService.ProcessResult(0,
-                    command.stream().anyMatch(part -> part.endsWith("index.js")) ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "v24.19.0");
+                    command.stream().anyMatch(part -> part.endsWith("index.js")) ? LighthouseSetupPlanner.LIGHTHOUSE_VERSION : "v26.15.0");
         };
         LighthouseSetupService first = new LighthouseSetupService(paths, SetupPlatform.WINDOWS,
                 SetupArchitecture.X64, fetcher, runner, false);

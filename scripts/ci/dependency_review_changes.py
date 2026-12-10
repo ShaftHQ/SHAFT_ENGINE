@@ -10,6 +10,8 @@ import sys
 DEPENDENCY_CONFIG = ".github/dependency-review-config.yml"
 CI_PYTHON_REQUIREMENTS = "requirements-ci.txt"
 DEPENDENCY_SUFFIXES = ("/pom.xml", ".pom.xml")
+NPM_MANIFEST_NAMES = frozenset({"package.json", "package-lock.json"})
+NPM_MANIFEST_SUFFIXES = ("/package.json", "/package-lock.json")
 GRADLE_BUILD_SUFFIX = ".gradle.kts"
 GRADLE_PROPERTIES_SUFFIX = "/gradle.properties"
 PROPERTY_REF = re.compile(r"\$\{([A-Za-z0-9_.-]+)\}")
@@ -66,6 +68,17 @@ def gradle_properties(source: str) -> dict[str, str]:
     }
 
 
+def _pom_changed_dependencies(before: str | None, after: str | None) -> bool:
+    if before is None or after is None:
+        return True
+    if maven_dependencies(before) != maven_dependencies(after):
+        return True
+    old_properties = maven_properties(before)
+    new_properties = maven_properties(after)
+    referenced = dependency_version_property_refs(before) | dependency_version_property_refs(after)
+    return any(old_properties.get(name) != new_properties.get(name) for name in referenced)
+
+
 def needs_review(base: str, head: str) -> bool:
     changed = git("diff", "--name-only", base, head).splitlines()
     if DEPENDENCY_CONFIG in changed:
@@ -73,20 +86,12 @@ def needs_review(base: str, head: str) -> bool:
     for path in changed:
         if path == CI_PYTHON_REQUIREMENTS:
             return True
+        if path in NPM_MANIFEST_NAMES or path.endswith(NPM_MANIFEST_SUFFIXES):
+            return True
         before, after = content(base, path), content(head, path)
         if path == "pom.xml" or path.endswith(DEPENDENCY_SUFFIXES):
-            if before is None or after is None:
+            if _pom_changed_dependencies(before, after):
                 return True
-            if maven_dependencies(before) != maven_dependencies(after):
-                return True
-            old_properties = maven_properties(before)
-            new_properties = maven_properties(after)
-            referenced = dependency_version_property_refs(before) | dependency_version_property_refs(
-                after
-            )
-            for name in referenced:
-                if old_properties.get(name) != new_properties.get(name):
-                    return True
         elif path.endswith(GRADLE_BUILD_SUFFIX):
             return True
         elif path.endswith(GRADLE_PROPERTIES_SUFFIX):

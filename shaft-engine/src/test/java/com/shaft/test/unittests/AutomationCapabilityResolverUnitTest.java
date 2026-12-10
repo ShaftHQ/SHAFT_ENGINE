@@ -37,6 +37,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.withSettings;
 import static org.mockito.Mockito.when;
 
+@SuppressWarnings("removal")
 public class AutomationCapabilityResolverUnitTest {
 
     @Test

@@ -326,4 +326,45 @@ public class ElementClassifierTest {
         when(field.getDomAttribute("class")).thenReturn("android.widget.EditText");
         Assert.assertNotEquals(ElementClassifier.classify(ElementClassifier.fromNativeElement(field)), ElementKind.DISABLED);
     }
+
+    @Test(description = "#8298: isElementEnabled propagates StaleElementReferenceException and falls back on getAttribute")
+    public void waitEnabledPropagatesStaleAndReadsAttributeFallback() {
+        String originalPlatform = com.shaft.driver.SHAFT.Properties.platform.targetPlatform();
+        com.shaft.driver.SHAFT.Properties.platform.set().targetPlatform("LINUX");
+        try {
+            Assert.assertFalse(ElementClassifier.isElementEnabled(null));
+
+            WebElement staleDom = mock(WebElement.class);
+            when(staleDom.isEnabled()).thenReturn(true);
+            when(staleDom.getTagName()).thenReturn("button");
+            when(staleDom.getDomAttribute("aria-disabled")).thenThrow(new org.openqa.selenium.StaleElementReferenceException("stale"));
+            Assert.expectThrows(org.openqa.selenium.StaleElementReferenceException.class,
+                    () -> ElementClassifier.isElementEnabled(staleDom));
+
+            WebElement fallbackDisabled = mock(WebElement.class);
+            when(fallbackDisabled.isEnabled()).thenReturn(true);
+            when(fallbackDisabled.getTagName()).thenReturn("button");
+            when(fallbackDisabled.getDomAttribute(anyString())).thenThrow(new RuntimeException("dom disabled unsupported"));
+            when(fallbackDisabled.getAttribute("disabled")).thenReturn("true");
+            Assert.assertFalse(ElementClassifier.isElementEnabled(fallbackDisabled));
+
+            WebElement staleFallback = mock(WebElement.class);
+            when(staleFallback.isEnabled()).thenReturn(true);
+            when(staleFallback.getTagName()).thenReturn("button");
+            when(staleFallback.getDomAttribute("aria-disabled")).thenReturn(null);
+            when(staleFallback.getDomAttribute("disabled")).thenThrow(new RuntimeException("dom unsupported"));
+            when(staleFallback.getAttribute("disabled")).thenThrow(new org.openqa.selenium.StaleElementReferenceException("stale attr"));
+            Assert.expectThrows(org.openqa.selenium.StaleElementReferenceException.class,
+                    () -> ElementClassifier.isElementEnabled(staleFallback));
+
+            WebElement ariaEnabled = mock(WebElement.class);
+            when(ariaEnabled.getTagName()).thenReturn("button");
+            when(ariaEnabled.getDomAttribute("disabled")).thenReturn(null);
+            when(ariaEnabled.getDomAttribute("aria-disabled")).thenReturn(" false ");
+            when(ariaEnabled.isEnabled()).thenReturn(true);
+            Assert.assertTrue(ElementClassifier.isElementEnabled(ariaEnabled));
+        } finally {
+            com.shaft.driver.SHAFT.Properties.platform.set().targetPlatform(originalPlatform);
+        }
+    }
 }

@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -44,6 +45,19 @@ import java.util.regex.Pattern;
  * JUnit Platform launcher listener that connects Jupiter execution to SHAFT reporting.
  */
 public class JunitListener implements LauncherSessionListener {
+    private static final AtomicInteger activePlans = new AtomicInteger(0);
+    private static volatile ExecutionCountsTracker.Counts delegated = new ExecutionCountsTracker.Counts(0, 0, 0, 0);
+    /**
+     * Reports whether a non-TestNG JUnit Platform test plan is currently active.
+     *
+     * @return {@code true} when at least one non-TestNG plan is active; otherwise {@code false}
+     */
+    public static boolean isNonTestNgPlanActive() { return activePlans.get() > 0; }
+    static int activeNonTestNgPlanCount() { return activePlans.get(); }
+    static synchronized void addDelegatedCounts(int p, int f, int s, int fl) {
+        var c = delegated; delegated = new ExecutionCountsTracker.Counts(c.passed() + p, c.failed() + f, c.skipped() + s, c.flaky() + fl);
+    }
+    static synchronized void clearDelegatedCounts() { delegated = new ExecutionCountsTracker.Counts(0, 0, 0, 0); }
     static final List<TestIdentifier> passedTests = Collections.synchronizedList(new ArrayList<>());
     static final List<TestIdentifier> failedTests = Collections.synchronizedList(new ArrayList<>());
     static final List<TestIdentifier> skippedTests = Collections.synchronizedList(new ArrayList<>());
@@ -257,6 +271,12 @@ public class JunitListener implements LauncherSessionListener {
                 && (!passedTests.isEmpty() || !failedTests.isEmpty() || !skippedTests.isEmpty())) {
             counts = legacyCountsSnapshot();
         }
+        ExecutionCountsTracker.Counts del = delegated;
+        counts = new ExecutionCountsTracker.Counts(
+                counts.passed() + del.passed(),
+                counts.failed() + del.failed(),
+                counts.skipped() + del.skipped(),
+                counts.flaky() + del.flaky());
         ExecutionLifecycleHelper.engineTearDown(executionStartTime, counts);
     }
 
@@ -385,6 +405,9 @@ public class JunitListener implements LauncherSessionListener {
                 return;
             }
             activeForCurrentPlan = true;
+            if (activePlans.incrementAndGet() == 1) {
+                clearDelegatedCounts();
+            }
             executionStartTime = System.currentTimeMillis();
             passedTests.clear();
             failedTests.clear();
@@ -401,7 +424,13 @@ public class JunitListener implements LauncherSessionListener {
                 return;
             }
             activeForCurrentPlan = false;
-            engineTearDown();
+            try {
+                engineTearDown();
+            } finally {
+                if (activePlans.updateAndGet(v -> Math.max(0, v - 1)) == 0) {
+                    clearDelegatedCounts();
+                }
+            }
         }
 
         @Override

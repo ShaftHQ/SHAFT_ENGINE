@@ -394,7 +394,7 @@ jobs:
       - name: Install Appium Windows driver and pinned WinAppDriver
         shell: powershell
         run: |
-          npm install -g appium@3.5.2
+          npm install -g appium@4.1.0
           appium driver install windows
           # Do not use Appium's windows driver release lookup helper: it lists
           # api.github.com/repos/microsoft/winappdriver/releases unauthenticated and

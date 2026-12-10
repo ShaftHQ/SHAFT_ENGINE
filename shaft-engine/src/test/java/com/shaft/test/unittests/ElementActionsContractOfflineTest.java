@@ -11,6 +11,7 @@ import org.openqa.selenium.By;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -105,6 +106,14 @@ public class ElementActionsContractOfflineTest {
                 UnsupportedOperationException.class,
                 () -> actions.isPresentInPageSource(By.id("footer")));
         Assert.assertTrue(present.getMessage().contains("Page-source presence is not supported"), present.getMessage());
+        UnsupportedOperationException enabled = Assert.expectThrows(
+                UnsupportedOperationException.class,
+                () -> actions.waitUntilEnabled(save, Duration.ZERO));
+        Assert.assertTrue(enabled.getMessage().contains("waitUntilEnabled is not supported"), enabled.getMessage());
+        UnsupportedOperationException disabled = Assert.expectThrows(
+                UnsupportedOperationException.class,
+                () -> actions.waitUntilDisabled(save, Duration.ZERO));
+        Assert.assertTrue(disabled.getMessage().contains("waitUntilDisabled is not supported"), disabled.getMessage());
     }
 
     private void assertDelegated(ElementActionsContract returned, String name) {

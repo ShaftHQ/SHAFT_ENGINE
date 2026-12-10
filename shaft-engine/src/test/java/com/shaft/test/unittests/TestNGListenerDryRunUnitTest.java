@@ -1,7 +1,9 @@
 package com.shaft.test.unittests;
 
 import com.shaft.driver.SHAFT;
+import com.shaft.listeners.JunitListener;
 import com.shaft.listeners.TestNGListener;
+import com.shaft.listeners.internal.ConfigurationHelper;
 import com.shaft.listeners.internal.JiraHelper;
 import com.shaft.listeners.internal.RetryAnalyzer;
 import com.shaft.listeners.internal.TestNGListenerHelper;
@@ -9,7 +11,11 @@ import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.internal.ReportContext;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
+import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.listeners.internal.ExecutionLifecycleHelper;
+import com.shaft.tools.io.internal.ProjectStructureManager;
 import org.testng.IInvokedMethod;
+import org.testng.ISuite;
 import org.testng.ITestContext;
 import org.testng.ITestListener;
 import org.testng.ITestNGMethod;
@@ -130,6 +136,43 @@ public class TestNGListenerDryRunUnitTest {
             SHAFT.Properties.flags.set().retryMaximumNumberOfAttempts(originalRetries);
             Properties.clearForCurrentThread();
         }
+    }
+
+    @Test
+    public void dryRunSkipsLifecycleAndRecoversWhenExecutionListenerPresent() throws Exception {
+        String prev = System.getProperty(DRY_RUN);
+        try (MockedStatic<ExecutionLifecycleHelper> lc = Mockito.mockStatic(ExecutionLifecycleHelper.class);
+             MockedStatic<TestNGListenerHelper> h = Mockito.mockStatic(TestNGListenerHelper.class);
+             MockedStatic<DriverFactoryHelper> dh = Mockito.mockStatic(DriverFactoryHelper.class)) {
+            System.setProperty(DRY_RUN, "true");
+            TestNGListener l1 = new TestNGListener();
+            ITestContext c1 = runnerWith(List.of(new UnrelatedListener()));
+            ConfigurationHelper configHelper = new ConfigurationHelper();
+            configHelper.suiteSetup(c1);
+            configHelper.engineTearDown();
+            l1.onExecutionStart(); l1.onStart((ISuite) null); l1.onStart(c1);
+            l1.onFinish(c1); l1.onFinish((ISuite) null); l1.onExecutionFinish();
+            lc.verifyNoInteractions();
+            h.verify(() -> TestNGListenerHelper.setTotalNumberOfTests(Mockito.any()), Mockito.never());
+            TestNGListener l2 = new TestNGListener();
+            TestRunner c2 = runnerWith(List.of(newExecutionListener(EXECUTION_LISTENER)));
+            Mockito.when(c2.getAllTestMethods()).thenReturn(new ITestNGMethod[0]);
+            l2.onExecutionStart(); l2.onStart((ISuite) null); l2.onStart(c2);
+            assertFalse(RuntimeBehavior.isDryRun());
+            l2.onFinish(c2); l2.onFinish((ISuite) null); l2.onExecutionFinish();
+            dh.verify(DriverFactoryHelper::preflightRemoteGridIfConfigured);
+            if (!JunitListener.isNonTestNgPlanActive()) {
+                lc.verify(() -> ExecutionLifecycleHelper.engineSetup(ProjectStructureManager.RunType.TESTNG));
+                lc.verify(() -> ExecutionLifecycleHelper.engineTearDown(Mockito.anyLong(), Mockito.any()));
+            }
+        } finally {
+            restoreSystemProperty(DRY_RUN, prev);
+            releaseInvocationState();
+        }
+    }
+
+    public static ITestListener newExecutionListenerPublic() {
+        return newExecutionListener(EXECUTION_LISTENER);
     }
 
     private static TestRunner runnerWith(List<ITestListener> listeners) {

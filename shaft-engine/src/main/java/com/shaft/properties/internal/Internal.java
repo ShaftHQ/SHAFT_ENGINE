@@ -54,7 +54,7 @@ public interface Internal extends EngineProperties<Internal> {
      * <a href="https://github.com/allure-framework/allure3/releases">Allure3Releases</a>
      */
     @Key("allure3Version")
-    @DefaultValue("3.33.0")
+    @DefaultValue("3.34.1")
     String allure3Version();
 
     /**
@@ -66,7 +66,7 @@ public interface Internal extends EngineProperties<Internal> {
      * <a href="https://nodejs.org/en/about/previous-releases#looking-for-the-latest-release-of-a-version-branch">NodeJsLTS</a>
      */
     @Key("nodeLtsVersion")
-    @DefaultValue("26.13.1")
+    @DefaultValue("26.15.0")
     String nodeLtsVersion();
 
     /**
@@ -74,7 +74,7 @@ public interface Internal extends EngineProperties<Internal> {
      * a local Appium server without requiring administrator-installed tools.
      */
     @Key("appiumServerVersion")
-    @DefaultValue("4.0.2")
+    @DefaultValue("4.1.0")
     String appiumServerVersion();
 
     /**
@@ -82,14 +82,14 @@ public interface Internal extends EngineProperties<Internal> {
      * mobile recording sessions.
      */
     @Key("appiumInspectorPluginVersion")
-    @DefaultValue("2026.11.6")
+    @DefaultValue("2026.12.1")
     String appiumInspectorPluginVersion();
 
     /**
      * Appium UiAutomator2 driver npm package version used by SHAFT MCP for Android.
      */
     @Key("appiumUiAutomator2DriverVersion")
-    @DefaultValue("10.4.0")
+    @DefaultValue("10.7.1")
     String appiumUiAutomator2DriverVersion();
 
     /**
@@ -97,7 +97,7 @@ public interface Internal extends EngineProperties<Internal> {
      * and recording flows on macOS.
      */
     @Key("appiumXcuitestDriverVersion")
-    @DefaultValue("13.8.0")
+    @DefaultValue("13.9.1")
     String appiumXcuitestDriverVersion();
 
     /**
@@ -105,7 +105,7 @@ public interface Internal extends EngineProperties<Internal> {
      * tools are already available on the machine.
      */
     @Key("androidCommandLineToolsVersion")
-    @DefaultValue("16111833")
+    @DefaultValue("17093898")
     String androidCommandLineToolsVersion();
 
     /**

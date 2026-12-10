@@ -136,14 +136,18 @@ class BundledAppiumSecurityOverridesTest {
     @ValueSource(strings = {"appium", "appium-ios", "appium-windows", "reporting"})
     void bundledTreesPinGlobAndMinimatchAboveTheVulnerableFloor(String bundle) throws Exception {
         String root = "/com/shaft/infrastructure/" + bundle + "/";
-        String manifest = read(root + "package.json");
-        assertTrue(manifest.contains("\"minimatch\": \"11.0.5\""), bundle + " package.json overrides minimatch");
-        assertTrue(manifest.contains("\"glob\": \"14.0.4\""), bundle + " package.json overrides glob");
+        JsonNode ov = JSON.readTree(read(root + "package.json")).path("overrides");
+        assertTrue(compareVersions(ov.path("minimatch").asText("0.0.0"), "11.0.10") >= 0, bundle + " minimatch override");
+        assertTrue(compareVersions(ov.path("glob").asText("0.0.0"), "14.0.6") >= 0, bundle + " glob override");
 
         JsonNode packages = JSON.readTree(read(root + "package-lock.json")).path("packages");
-        List<String> below = copiesBelowFloor(packages, "glob", "14.0.4");
-        below.addAll(copiesBelowFloor(packages, "minimatch", "11.0.5"));
-        assertEquals(List.of(), below, bundle + " lockfile leaves glob or minimatch below the floor");
+        List<String> below = copiesBelowFloor(packages, "glob", "14.0.6");
+        below.addAll(copiesBelowFloor(packages, "minimatch", "11.0.10"));
+        if ("reporting".equals(bundle)) {
+            assertTrue(compareVersions(ov.path("dompurify").asText("0.0.0"), "3.5.0") >= 0, "reporting dompurify override");
+            below.addAll(copiesBelowFloor(packages, "dompurify", "3.5.0"));
+        }
+        assertEquals(List.of(), below, bundle + " lockfile leaves advisory package below the floor");
     }
 
     /**

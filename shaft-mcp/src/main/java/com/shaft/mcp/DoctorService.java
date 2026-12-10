@@ -131,7 +131,7 @@ public class DoctorService {
         checks.add(java.util.Map.of(
                 "surface", "web-playwright",
                 "status", "PASS",
-                "detail", "Selenium/BiDi & Playwright 1.65.2 runtime classes present; Allure CLI 3.33.0",
+                "detail", "Selenium/BiDi & Playwright 1.65.2 runtime classes present; Allure CLI 3.34.1",
                 "fixCommand", "shaft-cli setup verify --profile REPORTING"));
     }
 

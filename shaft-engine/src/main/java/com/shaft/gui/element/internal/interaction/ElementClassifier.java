@@ -1,6 +1,7 @@
 package com.shaft.gui.element.internal.interaction;
 
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 
 import javax.annotation.Nullable;
@@ -46,7 +47,8 @@ public final class ElementClassifier {
             "editabletext");
     /** iOS XCUI text-entry class suffixes. */
     private static final Set<String> IOS_TEXT_CLASSES = Set.of(
-            "xcuielementtypetextfield", "xcuielementtypesecuretextfield", "xcuielementtypetextview");
+            "xcuielementtypetextfield", "xcuielementtypesecuretextfield", "xcuielementtypetextview",
+            "xcuielementtypesearchfield");
 
     private static final Set<String> MOBILE_BUTTON_CLASSES = Set.of(
             "button", "imagebutton", "xcuielementtypebutton");
@@ -109,6 +111,32 @@ public final class ElementClassifier {
 
     public static ElementKind classify(WebElement element) {
         return classifyDetailed(element).kind();
+    }
+
+    /**
+     * Checks whether a located element is currently enabled across web and mobile native sessions (#8298).
+     *
+     * @param element located element to inspect
+     * @return {@code true} when enabled and neither {@code disabled} nor {@code aria-disabled="true"}
+     */
+    public static boolean isElementEnabled(@Nullable WebElement element) {
+        if (element == null) {
+            return false;
+        }
+        if (DriverFactoryHelper.isMobileNativeExecution()) {
+            if (!isFlutterIntegration() && "false".equalsIgnoreCase(safeNativeAttribute(element, "enabled"))) {
+                return false;
+            }
+            return element.isEnabled();
+        }
+        if (!element.isEnabled()) {
+            return false;
+        }
+        String ariaDisabled = safeDomPropagatingStale(element, "aria-disabled");
+        if (ariaDisabled != null && "true".equalsIgnoreCase(ariaDisabled.trim())) {
+            return false;
+        }
+        return !isTruthyFlagValue(safeDomPropagatingStale(element, "disabled"), "disabled");
     }
 
     /**
@@ -551,7 +579,7 @@ public final class ElementClassifier {
         return isTruthyFlagValue(safeDom(element, attributeName), attributeName);
     }
 
-    static boolean isTruthyFlagValue(String value, String attributeName) {
+    static boolean isTruthyFlagValue(@Nullable String value, String attributeName) {
         if (value == null) {
             return false;
         }
@@ -576,6 +604,26 @@ public final class ElementClassifier {
             return IosXcuiAttributeNames.readDomAttribute(element, name);
         } catch (RuntimeException ignored) {
             return IosXcuiAttributeNames.read(element, name);
+        }
+    }
+
+    private static @Nullable String safeDomPropagatingStale(WebElement element, String name) {
+        try {
+            return IosXcuiAttributeNames.readDomAttribute(element, name);
+        } catch (StaleElementReferenceException stale) {
+            throw stale;
+        } catch (RuntimeException ignored) {
+            return readFallbackAttributePropagatingStale(element, name);
+        }
+    }
+
+    private static @Nullable String readFallbackAttributePropagatingStale(WebElement element, String name) {
+        try {
+            return element.getAttribute(name);
+        } catch (StaleElementReferenceException stale) {
+            throw stale;
+        } catch (RuntimeException ignored) {
+            return null;
         }
     }
 

@@ -21,6 +21,7 @@ import com.shaft.gui.internal.image.AnimatedGifManager;
 import com.shaft.gui.internal.image.ImageProcessingActions;
 import com.shaft.gui.internal.image.ScreenshotHelper;
 import com.shaft.gui.internal.locator.LocatorBuilder;
+import com.shaft.gui.internal.locator.MobilePlatformLocator;
 import com.shaft.gui.internal.locator.ShadowLocatorBuilder;
 import com.shaft.gui.internal.locator.SmartLocators;
 import com.shaft.tools.internal.support.JavaHelper;
@@ -490,6 +491,7 @@ public class Actions extends ElementActions {
         AtomicReference<ActionReportContext> reportContext = new AtomicReference<>(ActionReportContext.from(action, locator, data, accessibleName.get()));
         AtomicReferenceArray<byte[]> screenshot = new AtomicReferenceArray<>(1);
         AtomicReference<List<WebElement>> foundElements = new AtomicReference<>();
+        AtomicReference<WebElement> resolvedTargetElement = new AtomicReference<>();
         FlakeProfileContext flakeProfile = new FlakeProfileContext(action, locator, profilerStart, foundElements);
         AtomicReference<HealingResolution> healingResolution = new AtomicReference<>();
         AtomicReference<HealingResolution> secondaryHealingResolution = new AtomicReference<>();
@@ -501,8 +503,10 @@ public class Actions extends ElementActions {
         // the single extra attempt made after that call times out with an ambiguous locator.
         AtomicBoolean lastResortNarrowingAllowed = new AtomicBoolean(false);
         AtomicInteger consecutiveDisabledClicks = new AtomicInteger(0);
+        MobileCrashDetector.Monitor crashMonitor = new MobileCrashDetector.Monitor();
 
         Function<WebDriver, Boolean> attemptElementActionOnce = d -> {
+                resolvedTargetElement.set(null);
                 flakeProfile.waitLoops.incrementAndGet();
                 flakeProfile.locatorLookups.incrementAndGet();
                 // find all elements matching the target locator
@@ -518,8 +522,10 @@ public class Actions extends ElementActions {
                 }
 
                 // fail fast if no elements were found
-                if (foundElements.get().isEmpty())
+                if (foundElements.get().isEmpty()) {
+                    crashMonitor.checkOnEmptyLookup(d, locator);
                     throw new NoSuchElementException("Cannot locate an element using " + JavaHelper.formatLocatorToString(locator));
+                }
 
                 // ensure element locator is unique if applicable
                 if (foundElements.get().size() > 1 && SHAFT.Properties.flags.forceCheckElementLocatorIsUnique() && !(locator instanceof RelativeLocator.RelativeBy) && !(locator instanceof ByAll)) {
@@ -675,7 +681,9 @@ public class Actions extends ElementActions {
                         }
                     }
                     case TYPE, TYPE_SECURELY -> {
-                        WebElement targetElement = foundElements.get().getFirst();
+                        WebElement targetElement = resolveMobileEditableTarget(
+                                d, foundElements.get().getFirst(), isMobileNativeExecution);
+                        resolvedTargetElement.set(targetElement);
                         CharSequence[] text = (CharSequence[]) data;
                         registerIfSecret(d, targetElement, action, text);
                         ElementKind kind = ElementClassifier.classify(targetElement);
@@ -716,7 +724,9 @@ public class Actions extends ElementActions {
                         }
                     }
                     case TYPE_APPEND -> {
-                        WebElement targetElement = foundElements.get().getFirst();
+                        WebElement targetElement = resolveMobileEditableTarget(
+                                d, foundElements.get().getFirst(), isMobileNativeExecution);
+                        resolvedTargetElement.set(targetElement);
                         CharSequence[] text = (CharSequence[]) data;
                         registerIfSecret(d, targetElement, action, text);
                         boolean shouldValidateTypedText = shouldValidateTypedText(text);
@@ -745,11 +755,8 @@ public class Actions extends ElementActions {
                                     arguments[0].dispatchEvent(new Event('change', {bubbles: true}));
                                     """, foundElements.get().getFirst(), data);
                     }
-                    case CLEAR -> {
-                        executeClearBasedOnClearMode(foundElements.get().getFirst(), "native");
-                        if (!"".equals(safeDomProperty(foundElements.get().getFirst(), "value")))
-                            executeClearBasedOnClearMode(foundElements.get().getFirst(), "backspace");
-                    }
+                    case CLEAR -> performClearAction(
+                            d, foundElements.get().getFirst(), resolvedTargetElement, isMobileNativeExecution);
                     case SCROLL_TO_ELEMENT -> {
                         if (isMobileNativeExecution) {
                             performTouchAction().swipeElementIntoView(locator, TouchActions.SwipeDirection.DOWN);
@@ -907,8 +914,10 @@ public class Actions extends ElementActions {
                 }
 
                 // take screenshot if not already taken before action
-                if (screenshot.get(0) == null)
-                    screenshot.set(0, takeActionScreenshot(foundElements.get().getFirst()));
+                if (screenshot.get(0) == null) {
+                    WebElement screenshotTarget = diagnosticsTarget(resolvedTargetElement, foundElements);
+                    screenshot.set(0, takeActionScreenshot(screenshotTarget));
+                }
                 } finally {
                     if (profilerActionStart != 0L) {
                         long evidenceDuringAction = ACTION_EVIDENCE_NANOS.get().get() - profilerEvidenceBeforeAction;
@@ -970,17 +979,18 @@ public class Actions extends ElementActions {
                     action.name() + "_DESTINATION",
                     false,
                     exception.getClass().getSimpleName());
+            List<WebElement> diagnosticElements = diagnosticElements(resolvedTargetElement, foundElements);
             Map<String, Object> actionability = traceEvent != null && traceEvent.enabled()
                     ? ElementActionabilityDiagnostics.collect(
-                            locator, driverFactoryHelper.getDriver(), foundElements.get(), exception)
+                            locator, driverFactoryHelper.getDriver(), diagnosticElements, exception)
                     : Map.of();
             // take failure screenshot - a failure here (e.g. the element went stale between the
             // original failure and this screenshot attempt) must never mask the original exception
             try {
-                if (foundElements.get() == null || foundElements.get().size() != 1) {
+                if (diagnosticElements == null || diagnosticElements.size() != 1) {
                     screenshot.set(0, takeFailureScreenshot(null));
                 } else {
-                    screenshot.set(0, takeFailureScreenshot(foundElements.get().getFirst()));
+                    screenshot.set(0, takeFailureScreenshot(diagnosticElements.getFirst()));
                 }
             } catch (RuntimeException screenshotException) {
                 // fall back to a viewport-only screenshot instead of failing the screenshot step
@@ -992,7 +1002,7 @@ public class Actions extends ElementActions {
                 }
                 exception.addSuppressed(screenshotException);
             }
-            FailureEvidence.attach(locator, driverFactoryHelper.getDriver(), foundElements.get(), exception,
+            FailureEvidence.attach(locator, driverFactoryHelper.getDriver(), diagnosticElements, exception,
                     actionability, screenshot.get(0) != null);
             recordFlakeProfile(flakeProfile, false);
             try {
@@ -1130,6 +1140,101 @@ public class Actions extends ElementActions {
                     ReportManagerHelper.logDiscrete(restoreFailure);
                 }
             }
+        }
+    }
+
+    private static final MobilePlatformLocator MOBILE_EDITABLE_DESCENDANT = new MobilePlatformLocator(
+            By.xpath(".//android.widget.EditText | .//android.widget.AutoCompleteTextView"
+                    + " | .//android.widget.MultiAutoCompleteTextView"),
+            By.xpath(".//XCUIElementTypeTextField | .//XCUIElementTypeSecureTextField"
+                    + " | .//XCUIElementTypeTextView | .//XCUIElementTypeSearchField"));
+
+    /**
+     * Resolves a unique editable descendant when a mobile container wrapper (such as a Jetpack Compose
+     * node carrying {@code testTag}) is classified as {@link ElementKind#UNKNOWN} (#8297).
+     */
+    private static WebElement resolveMobileEditableTarget(WebDriver driver, WebElement targetElement,
+                                                            boolean isMobileNativeExecution) {
+        if (!isMobileNativeExecution
+                || targetElement == null
+                || "FlutterIntegration".equalsIgnoreCase(SHAFT.Properties.mobile.automationName())
+                || ElementClassifier.classify(targetElement) != ElementKind.UNKNOWN) {
+            return targetElement;
+        }
+        List<WebElement> descendants;
+        try {
+            descendants = targetElement.findElements(MOBILE_EDITABLE_DESCENDANT.resolveFor(driver));
+        } catch (WebDriverException ignored) {
+            return targetElement;
+        }
+        return selectUniqueEditableDescendant(descendants, targetElement);
+    }
+
+    private void performClearAction(
+            WebDriver d,
+            WebElement foundTarget,
+            AtomicReference<WebElement> resolvedTargetElement,
+            boolean isMobileNativeExecution) {
+        WebElement targetElement = resolveMobileEditableTarget(d, foundTarget, isMobileNativeExecution);
+        resolvedTargetElement.set(targetElement);
+        executeClearBasedOnClearMode(targetElement, "native");
+        String remainingValue = safeDomProperty(targetElement, "value");
+        if (remainingValue != null && !remainingValue.isEmpty()) {
+            executeClearBasedOnClearMode(targetElement, "backspace");
+        }
+    }
+
+    private static WebElement diagnosticsTarget(
+            AtomicReference<WebElement> resolvedTargetElement,
+            AtomicReference<List<WebElement>> foundElements) {
+        WebElement resolved = resolvedTargetElement.get();
+        return resolved != null ? resolved : foundElements.get().getFirst();
+    }
+
+    private static List<WebElement> diagnosticElements(
+            AtomicReference<WebElement> resolvedTargetElement,
+            AtomicReference<List<WebElement>> foundElements) {
+        WebElement resolved = resolvedTargetElement.get();
+        return resolved != null ? List.of(resolved) : foundElements.get();
+    }
+
+    static final class AmbiguousEditableDescendantException extends WebDriverException {
+        AmbiguousEditableDescendantException(String message) {
+            super(message);
+        }
+    }
+
+    private static WebElement selectUniqueEditableDescendant(List<WebElement> descendants, WebElement fallback) {
+        if (descendants == null || descendants.isEmpty()) {
+            return fallback;
+        }
+        if (descendants.size() == 1) {
+            ReportManager.logDiscrete(
+                    "Resolved editable descendant of mobile container wrapper before typing.");
+            return descendants.getFirst();
+        }
+        List<WebElement> actionable = descendants.stream().filter(Actions::isDisplayedAndEnabled).toList();
+        if (actionable.size() == 1) {
+            ReportManager.logDiscrete(
+                    "Resolved single displayed and enabled editable descendant of mobile container wrapper before typing.");
+            return actionable.getFirst();
+        }
+        if (actionable.size() > 1) {
+            throw new AmbiguousEditableDescendantException(
+                    "Mobile container matched " + actionable.size()
+                            + " displayed and enabled editable descendants (" + descendants.size()
+                            + " total); narrow the locator to target one input field.");
+        }
+        throw new InvalidElementStateException(
+                "Mobile container matched " + descendants.size()
+                        + " editable descendants, none of which are currently displayed and enabled.");
+    }
+
+    private static boolean isDisplayedAndEnabled(WebElement element) {
+        try {
+            return element.isDisplayed() && element.isEnabled();
+        } catch (WebDriverException ignored) {
+            return false;
         }
     }
 

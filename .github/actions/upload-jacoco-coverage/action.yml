@@ -367,7 +367,7 @@ runs:
         name: ${{ steps.summarize.outputs.artifact-name }}
         path: ${{ steps.summarize.outputs.record }}
         archive: false
-        retention-days: 14
+        retention-days: 4
 
     - name: Enforce optional strict mode
       if: steps.summarize.outputs.status == 'failure' && inputs.fail-ci-if-error == 'true'

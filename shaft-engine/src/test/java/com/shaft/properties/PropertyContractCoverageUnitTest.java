@@ -25,7 +25,7 @@ public class PropertyContractCoverageUnitTest {
     private static void assertReadable(Supplier<?>... getters) {
         int read = 0;
         for (Supplier<?> getter : getters) {
-            getter.get();
+            var _ = getter.get();
             read++;
         }
         Assert.assertEquals(read, getters.length);
@@ -244,7 +244,9 @@ public class PropertyContractCoverageUnitTest {
     }
 
     @Test(description = "Timeouts properties read their defaults and round-trip through set()")
+    @SuppressWarnings("removal")
     public void timeoutsPropertiesRoundTrip() {
+        roundTrip(SHAFT.Properties.timeouts::dockerCommandTimeoutSeconds, SHAFT.Properties.timeouts.set()::dockerCommandTimeoutSeconds);
         roundTrip(SHAFT.Properties.timeouts::dockerCommandTimeout, SHAFT.Properties.timeouts.set()::dockerCommandTimeout);
     }
 }

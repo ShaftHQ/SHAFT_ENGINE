@@ -942,6 +942,7 @@ public class TerminalActionsUnitTest {
 
 
     @Test
+    @SuppressWarnings("removal")
     public void localPerformTerminalCommandsShouldCaptureStdoutAndEnv() {
         TerminalActions terminal = TerminalActions.getInstance(false, false, true);
         Assert.assertFalse(terminal.isRemoteTerminal());

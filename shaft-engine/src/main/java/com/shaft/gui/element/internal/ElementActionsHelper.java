@@ -8,6 +8,7 @@ import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.enums.internal.ClipboardAction;
 import com.shaft.gui.browser.internal.BrowserActionsHelper;
+import com.shaft.gui.element.internal.interaction.ElementClassifier;
 import com.shaft.gui.internal.exceptions.MultipleElementsFoundException;
 import com.shaft.gui.internal.healing.HealingManager;
 import com.shaft.gui.internal.healing.HealingResolution;
@@ -282,15 +283,23 @@ public class ElementActionsHelper {
         // a strict LAST RESORT, applied only once the full identification-timeout retry window is
         // exhausted, mirroring Actions.performAction's #4321 lastResortNarrowingAllowed flag.
         AtomicBoolean lastResortNarrowingAllowed = new AtomicBoolean(false);
-        Function<WebDriver, List<Object>> attemptLocate = f -> locatePresentElement(
-                driver,
-                elementLocator,
-                isValidToCheckForVisibility,
-                isMobileExecution,
-                enforceElementUniqueness,
-                lastResortNarrowingAllowed,
-                locatorHealth.polls,
-                locatorHealth.staleRetries);
+        MobileCrashDetector.Monitor crashMonitor = new MobileCrashDetector.Monitor();
+        Function<WebDriver, List<Object>> attemptLocate = f -> {
+            try {
+                return locatePresentElement(
+                        driver,
+                        elementLocator,
+                        isValidToCheckForVisibility,
+                        isMobileExecution,
+                        enforceElementUniqueness,
+                        lastResortNarrowingAllowed,
+                        locatorHealth.polls,
+                        locatorHealth.staleRetries);
+            } catch (NoSuchElementException missing) {
+                crashMonitor.checkOnEmptyLookup(driver, elementLocator);
+                throw missing;
+            }
+        };
         try {
             List<Object> locatedElement = new SynchronizationManager(driver).fluentWait(isValidToCheckForVisibility)
                     .until(attemptLocate::apply);
@@ -529,6 +538,8 @@ public class ElementActionsHelper {
                         return resolvedElementCount(located) > 0
                                 ? java.util.Optional.of(located)
                                 : java.util.Optional.empty();
+                    } catch (MobileCrashDetector.AutCrashException crash) {
+                        throw crash;
                     } catch (RuntimeException stillMissing) {
                         return java.util.Optional.empty();
                     }
@@ -572,7 +583,7 @@ public class ElementActionsHelper {
         if (resolution != null) {
             return recoveredElementInformation(driver, elementLocator, resolution);
         }
-        ReportManager.logDiscrete(locateTimeoutMessage(timeoutException));
+        ReportManager.logDiscrete(locateTimeoutMessage(driver, timeoutException));
         var elementInformation = new ArrayList<>();
         elementInformation.add(0);
         elementInformation.add(null);
@@ -580,13 +591,16 @@ public class ElementActionsHelper {
         return elementInformation;
     }
 
-    private static String locateTimeoutMessage(TimeoutException timeoutException) {
+    private static String locateTimeoutMessage(WebDriver driver, TimeoutException timeoutException) {
         var cause = timeoutException.getCause();
         var causeMessage = cause == null ? null : cause.getMessage();
-        if (causeMessage != null && !causeMessage.isBlank() && causeMessage.contains("\n")) {
-            return timeoutException.getMessage() + " || " + causeMessage.substring(0, causeMessage.indexOf("\n"));
+        String baseMessage = causeMessage != null && !causeMessage.isBlank() && causeMessage.contains("\n")
+                ? timeoutException.getMessage() + " || " + causeMessage.substring(0, causeMessage.indexOf("\n"))
+                : timeoutException.getMessage();
+        if (!DriverFactoryHelper.isMobileNativeExecution()) {
+            return baseMessage;
         }
-        return timeoutException.getMessage();
+        return baseMessage + MobileCrashDetector.formatTimeoutContext(MobileCrashDetector.collect(driver));
     }
 
     private List<Object> invalidSelectorInformation(
@@ -742,33 +756,35 @@ public class ElementActionsHelper {
     }
 
 
-    //TODO: delete this method after understanding what the heck it's supposed to be doing!
     /**
-     * Waits until an element is clickable and optionally performs a follow-up action.
+     * Waits until an element is clickable (displayed and enabled) and optionally performs a follow-up action.
      *
      * @param driver the active WebDriver instance
      * @param elementLocator locator of the target element
      * @param actionToExecute optional action name to execute after clickability is confirmed
      * @return {@code true} when the element is clickable; otherwise {@code false}
+     * @deprecated Prefer {@link com.shaft.gui.element.ElementActions#waitUntilEnabled(By, java.time.Duration)}
+     *             for report-free readiness waits.
      */
+    @Deprecated(forRemoval = true)
     public boolean waitForElementToBeClickable(WebDriver driver, By elementLocator, String actionToExecute) {
-        if (!DriverFactoryHelper.isMobileNativeExecution()) {
-            try {
-                return new SynchronizationManager(driver).fluentWait(true)
-                        .until(f -> {
-                            WebElement targetElement = safeFindElement(driver, elementLocator);
-                            boolean clickable = targetElement.isDisplayed() && targetElement.isEnabled();
-                            if (clickable && "ClickAndHold".equalsIgnoreCase(actionToExecute)) {
-                                (new Actions(driver)).clickAndHold(targetElement).build().perform();
-                            }
-                            return clickable;
-                        });
-            } catch (org.openqa.selenium.TimeoutException e) {
-                ReportManagerHelper.logDiscrete(e);
-                return false;
-            }
+        try {
+            return new SynchronizationManager(driver).fluentWait(true)
+                    .until(f -> {
+                        WebElement targetElement = safeFindElement(driver, elementLocator);
+                        boolean clickable = targetElement.isDisplayed()
+                                && ElementClassifier.isElementEnabled(targetElement);
+                        if (clickable
+                                && "ClickAndHold".equalsIgnoreCase(actionToExecute)
+                                && !DriverFactoryHelper.isMobileNativeExecution()) {
+                            (new Actions(driver)).clickAndHold(targetElement).build().perform();
+                        }
+                        return clickable;
+                    });
+        } catch (org.openqa.selenium.TimeoutException e) {
+            ReportManagerHelper.logDiscrete(e);
+            return false;
         }
-        return true;
     }
 
     /**

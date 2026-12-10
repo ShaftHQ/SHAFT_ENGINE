@@ -10,11 +10,11 @@ import java.util.Set;
 
 /** Release-coupled planner for the managed Appium and Android emulator toolchain. */
 public final class AndroidSetupPlanner {
-    public static final String APPIUM_VERSION = "4.0.2";
-    public static final String INSPECTOR_PLUGIN_VERSION = "2026.11.6";
-    public static final String UIAUTOMATOR2_VERSION = "10.5.0";
+    public static final String APPIUM_VERSION = "4.1.0";
+    public static final String INSPECTOR_PLUGIN_VERSION = "2026.12.1";
+    public static final String UIAUTOMATOR2_VERSION = "10.7.1";
     public static final String APPIUM_LOCK_SHA256 =
-            "08c0aa34014fa2d6f5c38c89f26e8e177b500117963f25b60698c1011bef1513";
+            "ec7bd566e9c6fc676ba8573fddbee52f2168c56688eff5064c3e3bb8681a16f6";
     public static final String COMMAND_LINE_TOOLS_VERSION = "15859902";
     public static final String PLATFORM_TOOLS_VERSION = "37.0.1";
     public static final String EMULATOR_VERSION = "37.2.13";
@@ -30,11 +30,11 @@ public final class AndroidSetupPlanner {
     public static final String ANDROID_SDK_LICENSE = "android-sdk-license";
 
     private static final String APPIUM_SHA256 =
-            "7db80d25a2247b276ca8304bcb20659d909c0d74ce9526aedd0d828342e74966";
+            "98119ec34582ecc17fd3f139f643f392b2401300949fbc4e6d8baca0b6096aa4";
     private static final String INSPECTOR_SHA256 =
-            "731b9edb7fb9f5590cd8452614ecf682b01bda2598138bd9e068b0b87227dcc7";
+            "f949aadbe1845a99742875850d349f19e7da1cf5d70e20d5ed2780beb96c80b3";
     private static final String UIAUTOMATOR2_SHA256 =
-            "d3978705729180e3ae68fe52b16c797eb6d3126eb9087716e5ae5483c316606c";
+            "5b5cd1cc6b316f193da157432c908fdb4c15449bb193b2b43beb579573f4317c";
 
     private AndroidSetupPlanner() { }
 

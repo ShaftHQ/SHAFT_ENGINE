@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "lighthouse": "13.7.0"
+    "lighthouse": "13.8.0"
   }
 }

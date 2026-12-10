@@ -24,17 +24,22 @@ MIN_SHELL_QUOTE = (1, 11, 0)
 # Resolved package nodes only. Parent specs such as `"glob": "13.0.6"` are not
 # copies Dependabot alerts on; inBundle nodes are.
 NESTED_FLOORS = {
-    "minimatch": ((11, 0, 1), ">=11.0.1"),
-    "glob": ((14, 0, 2), ">=14.0.2"),
+    "minimatch": ((11, 0, 10), ">=11.0.10"),
+    "glob": ((14, 0, 6), ">=14.0.6"),
+    "dompurify": ((3, 5, 0), ">=3.5.0"),
     "follow-redirects": ((1, 16, 2), ">=1.16.2"),
+    "ws": ((8, 23, 0), ">=8.23.0"),
+    "fast-xml-parser": ((5, 12, 1), ">=5.12.1"),
 }
 EXACT = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 LOCKS = (
     ROOT / "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/appium/package-lock.json",
     ROOT / "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/appium-ios/package-lock.json",
     ROOT / "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/appium-windows/package-lock.json",
+    ROOT / "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/reporting/package-lock.json",
+    ROOT / "shaft-infrastructure/src/main/resources/com/shaft/infrastructure/lighthouse/package-lock.json",
     ROOT / "scripts/ci/npm-pins/appium-3.5.2/package-lock.json",
-    ROOT / "scripts/ci/npm-pins/allure-3.33.0/package-lock.json",
+    ROOT / "scripts/ci/npm-pins/allure-3.34.1/package-lock.json",
 )
 REPAIR = "scripts/ci/repair_bundled_shell_quote.js"
 
@@ -100,8 +105,9 @@ def audit_postinstall(path: Path, root: Path = ROOT) -> list[str]:
     script = (data.get("scripts") or {}).get("postinstall", "")
     overrides = data.get("overrides") or {}
     errors: list[str] = []
-    if overrides.get("shell-quote") != "1.11.0":
-        errors.append(f"{_rel(package_json, root)}: overrides.shell-quote must be 1.11.0")
+    sq = parse_exact(str(overrides.get("shell-quote", "")))
+    if sq is None or sq < MIN_SHELL_QUOTE:
+        errors.append(f"{_rel(package_json, root)}: overrides.shell-quote must be >=1.11.0")
     repair_local = path.with_name("repair-shell-quote.js")
     if path.parent.name in {"appium", "appium-ios", "appium-windows"}:
         if "repair-shell-quote.js" not in script and "repair_bundled_shell_quote" not in script:
@@ -130,6 +136,13 @@ def main(argv: list[str] | None = None) -> int:
             errors.append(f"missing {path.relative_to(root)}")
             continue
         errors.extend(audit_lock(path, root))
+        pkg_json = path.with_name("package.json")
+        if pkg_json.is_file():
+            ov = (json.loads(pkg_json.read_text(encoding="utf-8")).get("overrides") or {})
+            for name, (minimum, label) in [("shell-quote", (MIN_SHELL_QUOTE, ">=1.11.0")), *NESTED_FLOORS.items()]:
+                raw = ov.get(name)
+                if isinstance(raw, str) and (ex := parse_exact(raw)) is not None and ex < minimum:
+                    errors.append(f"{_rel(pkg_json, root)}: overrides.{name}={raw} (need {label})")
         if path.parent.name in {"appium", "appium-ios", "appium-windows"}:
             errors.extend(audit_postinstall(path, root))
     repair = root / REPAIR
@@ -142,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(
         "npm lock advisory check: shell-quote >=1.11.0; "
-        "minimatch >=11.0.1; glob >=14.0.2; follow-redirects >=1.16.2"
+        "minimatch >=11.0.10; glob >=14.0.6; dompurify >=3.5.0; follow-redirects >=1.16.2; ws >=8.23.0"
     )
     return 0
 

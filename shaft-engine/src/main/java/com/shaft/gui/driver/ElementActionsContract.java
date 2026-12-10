@@ -5,6 +5,7 @@ import com.shaft.gui.internal.locator.SmartLocators;
 import com.shaft.gui.ocr.OcrTarget;
 import org.openqa.selenium.By;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -88,6 +89,52 @@ public interface ElementActionsContract {
      */
     default boolean isPresentInPageSource(By elementLocator) {
         return getPageSourceElementsCount(elementLocator) > 0;
+    }
+
+    /**
+     * Polls without reporting a failed step until the located element exists and is enabled.
+     *
+     * @param elementLocator the target element locator
+     * @param timeout        maximum wait duration; {@link Duration#ZERO} checks once
+     * @return {@code true} when the element became enabled before {@code timeout} elapsed
+     */
+    default boolean waitUntilEnabled(By elementLocator, Duration timeout) {
+        throw new UnsupportedOperationException(
+                "waitUntilEnabled is not supported by this element actions implementation.");
+    }
+
+    /**
+     * Polls without reporting a failed step until the element found by the SHAFT locator is enabled.
+     *
+     * @param elementLocator the SHAFT target locator
+     * @param timeout        maximum wait duration; {@link Duration#ZERO} checks once
+     * @return {@code true} when the element became enabled before {@code timeout} elapsed
+     */
+    default boolean waitUntilEnabled(ShaftLocator elementLocator, Duration timeout) {
+        return waitUntilEnabled(elementLocator.toBy(), timeout);
+    }
+
+    /**
+     * Polls without reporting a failed step until the located element exists and is disabled.
+     *
+     * @param elementLocator the target element locator
+     * @param timeout        maximum wait duration; {@link Duration#ZERO} checks once
+     * @return {@code true} when the element became disabled before {@code timeout} elapsed
+     */
+    default boolean waitUntilDisabled(By elementLocator, Duration timeout) {
+        throw new UnsupportedOperationException(
+                "waitUntilDisabled is not supported by this element actions implementation.");
+    }
+
+    /**
+     * Polls without reporting a failed step until the element found by the SHAFT locator is disabled.
+     *
+     * @param elementLocator the SHAFT target locator
+     * @param timeout        maximum wait duration; {@link Duration#ZERO} checks once
+     * @return {@code true} when the element became disabled before {@code timeout} elapsed
+     */
+    default boolean waitUntilDisabled(ShaftLocator elementLocator, Duration timeout) {
+        return waitUntilDisabled(elementLocator.toBy(), timeout);
     }
 
     /**

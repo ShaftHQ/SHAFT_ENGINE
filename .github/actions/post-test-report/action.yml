@@ -65,13 +65,10 @@ runs:
       shell: bash
       run: |
         # Derive Allure 3 version from Internal.java — the single source of truth for the engine.
-        ALLURE3_VERSION=$(grep -A2 'Key("allure3Version")' \
-          shaft-engine/src/main/java/com/shaft/properties/internal/Internal.java \
-          | grep '@DefaultValue' | sed 's/.*@DefaultValue("\([^"]*\)").*/\1/')
-        ALLURE3_VERSION=${ALLURE3_VERSION:-3.3.1}
-        if [ -d "${{ inputs.module-directory }}/allure-results" ] && [ -n "$(ls -A "${{ inputs.module-directory }}/allure-results" 2>/dev/null)" ]; then
-          # Generate single-file report if SHAFT didn't already create one
-          if ! ls "${{ inputs.module-directory }}"/allure-report/*AllureReport.html 1>/dev/null 2>&1; then
+        ALLURE3_VERSION=$(python3 -c 'import pathlib,re; p=pathlib.Path("shaft-engine/src/main/java/com/shaft/properties/internal/Internal.java"); m=re.search(r"@Key\(\"allure3Version\"\)[\s\S]{0,300}?@DefaultValue\(\"([^\"]+)\"\)", p.read_text() if p.is_file() else ""); print(m.group(1) if m else "")')
+        ALLURE3_VERSION=${ALLURE3_VERSION:-3.34.1}; RES="${{ inputs.module-directory }}/allure-results"; REP="${{ inputs.module-directory }}/allure-report"
+        if [ -d "$RES" ] && [ -n "$(ls -A "$RES" 2>/dev/null)" ]; then
+          if ! compgen -G "${REP}/*AllureReport.html" > /dev/null; then
             CONFIG_FILE="${{ inputs.module-directory }}/allurerc.yaml"
             if [ ! -f "$CONFIG_FILE" ]; then
               CONFIG_FILE="${RUNNER_TEMP:-/tmp}/shaft-allurerc.yaml"
@@ -84,11 +81,14 @@ runs:
               theme: "auto"
         YAML
             fi
-            npx --yes allure@${ALLURE3_VERSION} generate "${{ inputs.module-directory }}/allure-results" --config "$CONFIG_FILE" -o "${{ inputs.module-directory }}/allure-report" 2>/dev/null || true
-            if [ -f "${{ inputs.module-directory }}/allure-report/index.html" ]; then
-              SHAFT_ALLURE_INDEX="${{ inputs.module-directory }}/allure-report/index.html" node <<'NODE'
+            CLI="${HOME}/.m2/repository/allure/allure-cli/${ALLURE3_VERSION}/node_modules/allure/cli.js"
+            if [ -f "$CLI" ]; then node "$CLI" generate "$RES" --config "$CONFIG_FILE" -o "$REP" --clean || true; else npx --yes "allure@${ALLURE3_VERSION}" generate "$RES" --config "$CONFIG_FILE" -o "$REP" --clean || true; fi
+            H=""; [ -f "${REP}/index.html" ] && H="${REP}/index.html"
+            if [ -z "$H" ] && [ -f "${REP}/awesome/index.html" ]; then H="${REP}/awesome/index.html"; [ ! -f "${REP}/summary.json" ] && [ -f "${REP}/awesome/summary.json" ] && cp -f "${REP}/awesome/summary.json" "${REP}/summary.json"; fi
+            if [ -n "$H" ]; then
+              SHAFT_ALLURE_INDEX="$H" SHAFT_ALLURE_JAVA="${GITHUB_WORKSPACE:-$PWD}/shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManager.java" node <<'NODE'
         const fs = require('fs');
-        const javaPath = 'shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManager.java';
+        const javaPath = process.env.SHAFT_ALLURE_JAVA || 'shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManager.java';
         const reportPath = process.env.SHAFT_ALLURE_INDEX;
 
         try {
@@ -98,7 +98,7 @@ runs:
             const match = source.match(/ALLURE_THEME_COLORS_STYLE\s*=\s*"""\r?\n([\s\S]*?)\r?\n\s*""";/);
             if (match) {
               const patchedHtml = html.includes('</body>')
-                ? html.replace('</body>', `${match[1]}\n</body>`)
+                ? html.replace('</body>', () => `${match[1]}\n</body>`)
                 : `${html}${match[1]}`;
               fs.writeFileSync(reportPath, patchedHtml);
             }
@@ -107,14 +107,19 @@ runs:
           console.warn(`Unable to inject SHAFT Allure 3 theme colors: ${error.message}`);
         }
         NODE
-              mv "${{ inputs.module-directory }}/allure-report/index.html" "${{ inputs.module-directory }}/allure-report/AllureReport.html"
+              mv -f "$H" "${REP}/AllureReport.html"
             fi
           fi
         fi
     - name: Rename Allure Report for Upload
       if: always()
       shell: bash
-      run: mv "${{ inputs.module-directory }}"/allure-report/*AllureReport.html "${{ inputs.module-directory }}/allure-report/${{ inputs.job-name }}_Allure.html" 2>/dev/null || true
+      run: |
+        R="${{ inputs.module-directory }}/allure-report"
+        if compgen -G "${R}/*AllureReport.html" > /dev/null; then
+          L=$(ls -1t "${R}"/*AllureReport.html 2>/dev/null | head -n 1 || true)
+          [ -n "$L" ] && [ -f "$L" ] && mv -f "$L" "${R}/${{ inputs.job-name }}_Allure.html" && rm -f "${R}"/*AllureReport.html
+        fi
     - name: Upload Allure Report as Pipeline Artifact
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

@@ -227,7 +227,7 @@ class UpgradeToModularShaftTests(unittest.TestCase):
             "configuration",
         )
 
-        self.assertEqual(upgrade.child_text(properties, "aspectjweaver.version"), "1.9.25.1")
+        self.assertEqual(upgrade.child_text(properties, "aspectjweaver.version"), "1.9.27")
         self.assertEqual(upgrade.child_text(properties, "surefire-testng.version"), "3.5.6")
         self.assertEqual(upgrade.child_text(properties, "surefireArgLine"), upgrade.DEFAULT_SUREFIRE_ARG_LINE)
         self.assertIn((upgrade.SHAFT_GROUP, upgrade.ENGINE_ARTIFACT), dependency_artifacts)

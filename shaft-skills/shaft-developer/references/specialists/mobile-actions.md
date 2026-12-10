@@ -12,7 +12,7 @@ Emulator cold-boot, memory pressure, and the one-device Appium rule: [mobile ses
 4. Tap with `driver.touch().tap(locator)`. Coordinate taps are forbidden. File silent no-ops upstream. Prefer accessibility IDs and the SHAFT locator builder. [`APPIUM`, `W3C-WCAG22`]
 5. Use the smallest gesture matching intent through `driver.touch()` or exact MCP tools; bound swipes by element, container, direction, or text where possible. [`SHAFT-GUIDE`, `APPIUM`]
 6. Treat rotation, keyboard actions, backgrounding, activation, permissions, and app state as explicit test steps with observable outcomes. [`ANDROID-TESTING`, `ISTQB-CTFL`]
-7. Avoid sleeps; wait on visible, enabled, selected, context, or application-state evidence through SHAFT actions and assertions. [`SHAFT-GUIDE`, `APPIUM`]
+7. Avoid sleeps; wait on visible, enabled, selected, context, or application-state evidence through SHAFT actions and assertions (use `driver.element().waitUntilEnabled(locator, Duration)` / `waitUntilDisabled(locator, Duration)` for asynchronously gated dependent controls). [`SHAFT-GUIDE`, `APPIUM`]
 8. Reset app/account/device state between tests, avoid shared emulator residue, and keep credentials and capabilities outside source. [`ANDROID-TESTING`, `ISTQB-CTFL`]
 9. Capture device metadata, accessibility tree, screenshot, context, and logs needed to reproduce failures without exposing private user data. [`SHAFT-REPORTING`, `APPIUM`]
 10. Verify the smallest focused test on the declared device class, then expand only to the risk-based compatibility matrix. [`ANDROID-TESTING`, `ISTQB-TM`]
@@ -64,3 +64,4 @@ Emulator cold-boot, memory pressure, and the one-device Appium rule: [mobile ses
 - Never scroll toward an optional, data-dependent element. Swipe inside its stable container, compare the visible content before and after to know the list moved, and call the element absent only when the list stops moving in both directions (#7083).
 - RTL: vertical swipe directions are unchanged and horizontal ones mirror. Assert by automation id or the locale's copy, never by position or LTR text order (#7083).
 - An "app keeps stopping" dialog (`android:id/aerr_close`) can vanish between the look and the tap. A vanished dialog is success; rethrow only when it is still there (#7083).
+- When Jetpack Compose places `testTag` on an outer `ViewGroup`/`Box`/`Row` wrapping one editable field, `driver.element().type(locator, text)` resolves the unique descendant `android.widget.EditText` (or iOS `XCUIElementTypeTextField`/`SearchField`); when a container wraps multiple inputs, use `/descendant-or-self::android.widget.EditText` to disambiguate (#8297).
