@@ -2028,16 +2028,17 @@ public class TouchActions extends FluentWebDriverAction {
                 : prepareParameters(activeDirection[0], scrollableElementLocator, targetElementLocator);
         boolean gestureMoved = performW3cCompliantScroll(scrollParameters, isFirstAttempt.getAndSet(false));
         String afterSource = androidPageFingerprint(androidDriver);
-        boolean sourceAvailable = beforeSource != null && afterSource != null;
-        if (sourceAvailable ? AndroidNestedScroll.hasViewportMoved(beforeSource, afterSource, 80) : gestureMoved) {
+        if (beforeSource == null || afterSource == null) {
+            return gestureMoved;
+        }
+        if (AndroidNestedScroll.hasViewportMoved(beforeSource, afterSource, 80)) {
             return true;
         }
         if (activeDirection[0] != SwipeDirection.UP && activeDirection[0] != SwipeDirection.DOWN) {
-            return gestureMoved;
+            return false;
         }
-        String dragBaseline = afterSource != null ? afterSource : beforeSource;
         return performAndroidPointerDrag(
-                androidDriver, activeDirection[0], scrollableElementLocator, recoveredScrollable, dragBaseline);
+                androidDriver, activeDirection[0], scrollableElementLocator, recoveredScrollable, afterSource);
     }
 
     private boolean performAndroidPointerDrag(AndroidDriver androidDriver,
@@ -2070,7 +2071,8 @@ public class TouchActions extends FluentWebDriverAction {
             return false;
         }
         String afterDrag = androidPageFingerprint(androidDriver);
-        return AndroidNestedScroll.hasViewportMoved(beforeSource, afterDrag, 80);
+        return afterDrag != null && beforeSource != null
+                && AndroidNestedScroll.hasViewportMoved(beforeSource, afterDrag, 80);
     }
 
     @Nullable

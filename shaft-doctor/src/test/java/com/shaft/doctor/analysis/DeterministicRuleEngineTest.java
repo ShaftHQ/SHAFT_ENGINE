@@ -362,6 +362,20 @@ class DeterministicRuleEngineTest {
         assertFalse(configuredPolicy.findings().stream()
                         .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())),
                 configuredPolicy.findings().toString());
+
+        EvidenceItem singleSkip = attempt("e-skip-only", "hist-single", "skipped",
+                "example.MobileSuite.testOnly", "skipped", 200);
+        Diagnosis underThreshold = ENGINE.diagnose(bundle(List.of(setupFailure, singleSkip)), List.of());
+        assertFalse(underThreshold.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+
+        EvidenceItem plainFailure = failure("e-plain", "plain-hist", "AssertionError expected 1");
+        EvidenceItem unrelatedSkip1 = attempt("e-u1", "u1", "skipped", "suite.testA", "Skipped unrelated A", 200);
+        EvidenceItem unrelatedSkip2 = attempt("e-u2", "u2", "skipped", "suite.testB", "Skipped unrelated B", 300);
+        Diagnosis nonCascade = ENGINE.diagnose(
+                bundle(List.of(plainFailure, unrelatedSkip1, unrelatedSkip2)), List.of());
+        assertFalse(nonCascade.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
     }
 
     private static EvidenceItem failure(String id, String name, String message) {

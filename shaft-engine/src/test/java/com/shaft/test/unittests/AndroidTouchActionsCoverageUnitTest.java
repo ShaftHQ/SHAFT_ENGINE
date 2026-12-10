@@ -23,6 +23,7 @@ import io.appium.java_client.flutter.commands.WaitParameter;
 import io.appium.java_client.ios.IOSDriver;
 import io.appium.java_client.remote.AppiumWebElement;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.openqa.selenium.By;
@@ -1922,5 +1923,31 @@ public class AndroidTouchActionsCoverageUnitTest {
             Assert.assertTrue(ex.getCause().getMessage().contains("Appium remote element"),
                     ex.getCause().getMessage());
         }
+    }
+
+    @Test
+    public void androidComposeScrollFallsBackToPointerDragWhenPageSourceStaysUnmoved() throws Exception {
+        AndroidDriver driver = createMockAndroidDriver();
+        when(driver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+
+        String initialXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[0,400][1080,580]\"/></hierarchy>";
+        String afterDragXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[0,180][1080,360]\"/></hierarchy>";
+        when(driver.getPageSource()).thenReturn(initialXml, initialXml, afterDragXml);
+        doReturn(false).when(driver).executeScript(eq("mobile: scrollGesture"), anyMap());
+
+        WebElement target = onScreenElement();
+        AtomicInteger calls = new AtomicInteger();
+        when(driver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (String.valueOf(by).contains("scrollable")) {
+                return List.of();
+            }
+            return calls.incrementAndGet() >= 2 ? List.of(target) : List.of();
+        });
+
+        TouchActions touchActions = touchActionsWithScreenshots(driver);
+        touchActions.swipeElementIntoView(By.id("composeRow"), TouchActions.SwipeDirection.DOWN);
+
+        verify(driver).perform(ArgumentMatchers.anyCollection());
     }
 }

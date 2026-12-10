@@ -156,6 +156,9 @@ public class AndroidNestedScrollTest {
         when(composeNode.getRect()).thenReturn(new Rectangle(40, 600, 120, 1000));
         String xml = "<hierarchy><android.view.View resource-id=\"dashboard_main_serviceRow\" bounds=\"[40,600][1040,720]\"/></hierarchy>";
         Assert.assertEquals(AndroidNestedScroll.resolveResourceId(composeNode, xml), "dashboard_main_serviceRow");
+        Assert.assertEquals(AndroidNestedScroll.resolveResourceId(null, xml), "");
+        Assert.assertTrue(AndroidNestedScroll.hasViewportMoved(null, xml, 80));
+        Assert.assertTrue(AndroidNestedScroll.hasViewportMoved("<hierarchy><node a=\"1\"/></hierarchy>", xml, 80));
     }
 
     private static WebElement scrollable(String resourceId, int x, int y, int width, int height, boolean displayed) {
