@@ -46,7 +46,8 @@ public final class ElementClassifier {
             "editabletext");
     /** iOS XCUI text-entry class suffixes. */
     private static final Set<String> IOS_TEXT_CLASSES = Set.of(
-            "xcuielementtypetextfield", "xcuielementtypesecuretextfield", "xcuielementtypetextview");
+            "xcuielementtypetextfield", "xcuielementtypesecuretextfield", "xcuielementtypetextview",
+            "xcuielementtypesearchfield");
 
     private static final Set<String> MOBILE_BUTTON_CLASSES = Set.of(
             "button", "imagebutton", "xcuielementtypebutton");
