@@ -376,6 +376,28 @@ class DeterministicRuleEngineTest {
                 bundle(List.of(plainFailure, unrelatedSkip1, unrelatedSkip2)), List.of());
         assertFalse(nonCascade.findings().stream()
                         .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+
+        EvidenceItem setupAttr = new EvidenceItem(
+                "e-setup-attr", EvidenceCategory.ALLURE_RESULT, "application/json", "", "sha-sa", 10,
+                "Blank screen", false, false,
+                Map.of("status", "broken", "fixturePhase", "setup", "signature", "sig-setup", "start", "10", "stop", "11"),
+                new EvidenceProvenance("allure-result-json", "root/sa.json", "sha-sa"));
+        Diagnosis viaSetupPhase = ENGINE.diagnose(
+                bundle(List.of(setupAttr, unrelatedSkip1, unrelatedSkip2)), List.of());
+        assertTrue(viaSetupPhase.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+
+        EvidenceItem sharedFail = attempt("e-sf", "hf", "broken", "suite.fail", "Shared cause", 10);
+        EvidenceItem sharedSkip1 = attempt("e-ss1", "hs1", "skipped", "suite.s1", "Shared cause", 20);
+        EvidenceItem sharedSkip2 = attempt("e-ss2", "hs2", "skipped", "suite.s2", "Shared cause", 30);
+        Diagnosis viaMatchingSig = ENGINE.diagnose(
+                bundle(List.of(sharedFail, sharedSkip1, sharedSkip2)), List.of());
+        assertTrue(viaMatchingSig.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+
+        Diagnosis skippedOnly = ENGINE.diagnose(bundle(List.of(unrelatedSkip1, unrelatedSkip2)), List.of());
+        assertFalse(skippedOnly.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
     }
 
     private static EvidenceItem failure(String id, String name, String message) {

@@ -140,6 +140,18 @@ public class AllureAndVisualOptionsUnitTest {
         } catch (InvalidElementStateException refused) {
             Assert.assertTrue(refused.getMessage().contains("disabled=\"true\""), refused.getMessage());
         }
+
+        Assert.assertEquals(ElementClassifier.classifyDetailed(null).kind(), ElementKind.UNKNOWN);
+        Assert.assertEquals(ClickStrategies.disabledClickMessage(null),
+                "Refusing to click a disabled/readonly/aria-disabled element.");
+        WebElement plainClickable = Mockito.mock(WebElement.class);
+        Assert.assertEquals(ElementClassifier.describeDisabledSignals(
+                ElementClassifier.classifyDetailed(plainClickable).signals()), "");
+        ClickStrategies.click(webDriver, plainClickable,
+                (ElementClassifier.Classification) null, false, false, false);
+        Mockito.verify(plainClickable).click();
+        SHAFT.Validations.assertThat().object("ok").isEqualTo("ok")
+                .withCustomReportMessage("verified custom chain").perform();
     }
 
     @Test

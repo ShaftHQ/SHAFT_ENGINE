@@ -7,7 +7,6 @@ import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.element.TouchActions;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.gui.browser.internal.JavaScriptWaitManager;
-import com.shaft.gui.element.internal.interaction.ClickStrategies;
 import com.shaft.gui.internal.image.AnimatedGifManager;
 import com.shaft.gui.internal.image.ImageProcessingActions;
 import com.shaft.gui.internal.image.ScreenshotHelper;
