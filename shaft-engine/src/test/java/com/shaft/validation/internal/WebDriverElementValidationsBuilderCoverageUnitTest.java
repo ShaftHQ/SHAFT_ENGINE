@@ -2,10 +2,13 @@ package com.shaft.validation.internal;
 
 import com.shaft.gui.internal.locator.SmartLocators;
 import com.shaft.validation.ValidationEnums;
+import com.shaft.validation.VisualComparisonOptions;
 import org.openqa.selenium.By;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
+
+import java.time.Duration;
 
 /**
  * Coverage-focused unit tests for {@link WebDriverElementValidationsBuilder}.
@@ -159,6 +162,35 @@ public class WebDriverElementValidationsBuilderCoverageUnitTest {
         Assert.assertEquals(builder.elementAttribute, expectedElementAttribute);
         Assert.assertTrue(builder.reportMessageBuilder.toString().contains(expectedReportSnippet));
         Assert.assertFalse(builder.reportMessageBuilder.toString().contains("EXACT_"));
+    }
+
+    @Test(description = "Issue #8280: VisualComparisonOptions baselineKey resolution and element overloads delegate cleanly")
+    public void visualComparisonBaselineKeyAndOptionsOverloadsWorkCleanly() {
+        Assert.assertEquals(ValidationsHelper.resolveScreenshotBaselineKey(true, "  custom_key  "), "custom_key");
+        Assert.assertNull(ValidationsHelper.resolveScreenshotBaselineKey(false, "   "));
+        String pageKey = ValidationsHelper.resolveScreenshotBaselineKey(true, null);
+        Assert.assertNotNull(pageKey);
+        Assert.assertTrue(pageKey.startsWith("page_"), pageKey);
+
+        WebDriverElementValidationsBuilder builder = new WebDriverElementValidationsBuilder(
+                ValidationEnums.ValidationCategory.HARD_ASSERT,
+                null,
+                SAMPLE_LOCATOR,
+                new StringBuilder("the element ")) {
+            @Override
+            boolean waitForVisualStability(Duration timeout, Duration interval) {
+                return true;
+            }
+        };
+        VisualComparisonOptions options = VisualComparisonOptions.create().baselineKey("locale_AR").maxDiffPixels(4);
+        try {
+            builder.matchesReferenceImageWhenStable(options);
+            Assert.fail("Expected invocation to fail without a live WebDriver session.");
+        } catch (Throwable ignored) {
+            // expected without live browser session; verifies VisualComparisonOptions wiring
+        }
+        Assert.assertTrue(builder.reportMessageBuilder.toString().contains("visual regression baseline screenshot"),
+                builder.reportMessageBuilder.toString());
     }
 
     @FunctionalInterface

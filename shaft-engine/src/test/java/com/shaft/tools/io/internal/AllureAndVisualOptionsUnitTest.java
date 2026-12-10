@@ -269,5 +269,22 @@ public class AllureAndVisualOptionsUnitTest {
         Assert.assertEquals(recorded.get(0).getBaselineKey(), "initial_key");
         Assert.assertEquals(recorded.get(1).getBaselineKey(), "locale_ar");
         Assert.assertEquals(shared.getBaselineKey(), "initial_key");
+
+        SHAFT.Properties.reporting.set().flakeProfilerEnabled(true);
+        FlakeProfiler.reset();
+        try {
+            FlakeProfiler.startTest(null);
+            FlakeProfiler.recordAction(FlakeProfiler.ActionSample.of("locator", "click")
+                    .target("By.xpath: //*[@resource-id='a' or @name='b']")
+                    .durationMillis(3500)
+                    .locatorLookupCount(1)
+                    .successful(true));
+            FlakeProfiler.finishTest(null, "PASSED");
+            String json = FlakeProfiler.buildSummaryJson();
+            Assert.assertTrue(json.contains("suspectedUnionXpath"), json);
+            Assert.assertTrue(json.contains("slowUnionXpathActions"), json);
+        } finally {
+            FlakeProfiler.reset();
+        }
     }
 }

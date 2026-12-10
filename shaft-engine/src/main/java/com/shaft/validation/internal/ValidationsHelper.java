@@ -991,7 +991,7 @@ public class ValidationsHelper {
     }
 
     @Nullable
-    private static String resolveScreenshotBaselineKey(boolean pageLevel, @Nullable String explicitBaselineKey) {
+    static String resolveScreenshotBaselineKey(boolean pageLevel, @Nullable String explicitBaselineKey) {
         if (explicitBaselineKey != null && !explicitBaselineKey.isBlank()) {
             return explicitBaselineKey.trim();
         }

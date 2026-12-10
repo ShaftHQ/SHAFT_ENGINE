@@ -25,6 +25,11 @@ import java.util.regex.Pattern;
 public final class AndroidNestedScroll {
     /** UiAutomator2 nodes that advertise they can scroll. */
     public static final By SCROLLABLE = By.xpath("//*[@scrollable='true']");
+    private static final Pattern NODE_TAG = Pattern.compile("<[^/?!][^>]*>");
+    private static final Pattern BOUNDS_ATTR = Pattern.compile("bounds=\"\\[(-?\\d+),(-?\\d+)]\\[(-?\\d+),(-?\\d+)]\"");
+    private static final Pattern RESOURCE_ID_ATTR = Pattern.compile("resource-id=\"([^\"]+)\"");
+    private static final Pattern TEXT_ATTR = Pattern.compile("text=\"([^\"]+)\"");
+    private static final Pattern DESC_ATTR = Pattern.compile("content-desc=\"([^\"]+)\"");
 
     private AndroidNestedScroll() {
     }
@@ -111,12 +116,6 @@ public final class AndroidNestedScroll {
             return "";
         }
     }
-
-    private static final Pattern NODE_TAG = Pattern.compile("<[^/?!][^>]*>");
-    private static final Pattern BOUNDS_ATTR = Pattern.compile("bounds=\"\\[(-?\\d+),(-?\\d+)]\\[(-?\\d+),(-?\\d+)]\"");
-    private static final Pattern RESOURCE_ID_ATTR = Pattern.compile("resource-id=\"([^\"]+)\"");
-    private static final Pattern TEXT_ATTR = Pattern.compile("text=\"([^\"]+)\"");
-    private static final Pattern DESC_ATTR = Pattern.compile("content-desc=\"([^\"]+)\"");
 
     /**
      * Resolves an Android element's {@code resource-id}, falling back to XML page-source bounds

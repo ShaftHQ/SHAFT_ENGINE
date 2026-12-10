@@ -523,8 +523,9 @@ class BuildRetryScriptTest(unittest.TestCase):
             env = {k: v for k, v in os.environ.items() if k not in {"BASH_ENV", "ENV"}}
             env["HOME"] = str(fake_home)
             env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
-            proc = subprocess.run(
-                ["bash", str(RETRY_SCRIPT), "2", "0", str(cmd_stub)],
+            bash_exe = shutil.which("bash") or "/bin/bash"
+            proc = subprocess.run(  # nosec B603 - explicit resolved bash executable and repo retry script
+                [bash_exe, str(RETRY_SCRIPT), "2", "0", str(cmd_stub)],
                 env=env,
                 capture_output=True,
                 text=True,

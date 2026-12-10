@@ -26,6 +26,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
 import org.openqa.selenium.MutableCapabilities;
@@ -58,6 +59,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -1949,5 +1951,37 @@ public class AndroidTouchActionsCoverageUnitTest {
         touchActions.swipeElementIntoView(By.id("composeRow"), TouchActions.SwipeDirection.DOWN);
 
         verify(driver).perform(ArgumentMatchers.anyCollection());
+    }
+
+    @Test
+    public void androidComposeScrollFlipsDirectionWhenTargetAboveViewportAndHandlesDragFailure() throws Exception {
+        AndroidDriver driver = createMockAndroidDriver();
+        when(driver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+
+        String staticXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[0,400][1080,580]\"/></hierarchy>";
+        when(driver.getPageSource()).thenReturn(staticXml);
+        doReturn(false).when(driver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        Mockito.doThrow(new RuntimeException("perform unsupported")).when(driver).perform(anyList());
+
+        WebElement aboveViewport = mock(WebElement.class);
+        when(aboveViewport.isDisplayed()).thenReturn(false);
+        when(aboveViewport.getRect()).thenReturn(new org.openqa.selenium.Rectangle(40, -120, 80, 400));
+        when(driver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (String.valueOf(by).contains("scrollable")) {
+                return List.of();
+            }
+            return List.of(aboveViewport);
+        });
+
+        ElementActionsHelper helper = screenshotHelper();
+        TouchActions touchActions = new TouchActions(driver);
+        injectElementActionsHelper(touchActions, helper);
+        touchActions.swipeElementIntoView(By.id("composeRow"), TouchActions.SwipeDirection.DOWN);
+
+        List<Map<Object, Object>> gestures = capturedGestureMaps(driver, "mobile: scrollGesture");
+        Assert.assertTrue(directionsOf(gestures).contains("up"), gestures.toString());
+        verify(helper).failAction(eq(driver), anyString(), any(), ArgumentMatchers.<Throwable>argThat(t ->
+                t.getMessage() != null && t.getMessage().contains("scrolling did not move the scrollable")));
     }
 }

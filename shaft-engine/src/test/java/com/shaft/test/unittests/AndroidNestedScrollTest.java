@@ -159,6 +159,18 @@ public class AndroidNestedScrollTest {
         Assert.assertEquals(AndroidNestedScroll.resolveResourceId(null, xml), "");
         Assert.assertTrue(AndroidNestedScroll.hasViewportMoved(null, xml, 80));
         Assert.assertTrue(AndroidNestedScroll.hasViewportMoved("<hierarchy><node a=\"1\"/></hierarchy>", xml, 80));
+
+        WebElement noMatchBounds = mock(WebElement.class);
+        when(noMatchBounds.getRect()).thenReturn(new Rectangle(500, 900, 120, 100));
+        Assert.assertEquals(AndroidNestedScroll.resolveResourceId(noMatchBounds, xml), "");
+
+        WebElement zeroRect = mock(WebElement.class);
+        when(zeroRect.getRect()).thenReturn(new Rectangle(40, 600, 0, 0));
+        Assert.assertEquals(AndroidNestedScroll.resolveResourceId(zeroRect, xml), "");
+
+        String smallBefore = "<hierarchy><node content-desc=\"Item A\" bounds=\"[0,400][1080,500]\"/></hierarchy>";
+        String smallAfter = "<hierarchy><node content-desc=\"Item A\" bounds=\"[0,420][1080,520]\"/></hierarchy>";
+        Assert.assertFalse(AndroidNestedScroll.hasViewportMoved(smallBefore, smallAfter, 80));
     }
 
     private static WebElement scrollable(String resourceId, int x, int y, int width, int height, boolean displayed) {
