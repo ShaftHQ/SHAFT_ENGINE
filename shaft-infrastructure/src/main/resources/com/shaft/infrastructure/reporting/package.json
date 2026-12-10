@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "allure": "3.33.0"
+    "allure": "3.34.1"
   },
   "overrides": {
     "adm-zip": "0.6.1",
-    "dompurify": "3.4.17",
-    "minimatch": "11.0.5",
-    "glob": "14.0.4"
+    "dompurify": "3.5.1",
+    "minimatch": "11.0.12",
+    "glob": "14.0.9"
   }
 }

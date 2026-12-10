@@ -2,7 +2,7 @@
   "name": "shaft-npm-pin",
   "private": true,
   "dependencies": {
-    "allure": "3.33.0"
+    "allure": "3.34.1"
   },
   "overrides": {
     "adm-zip": "0.6.1",

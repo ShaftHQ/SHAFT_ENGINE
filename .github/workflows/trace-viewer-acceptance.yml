@@ -39,8 +39,8 @@ permissions:
   contents: read
 
 env:
-  ALLURE3_CLI_VERSION: "3.33.0"
-  ALLURE2_CLI_VERSION: "2.46.1"
+  ALLURE3_CLI_VERSION: "3.34.1"
+  ALLURE2_CLI_VERSION: "2.46.2"
 
 concurrency:
   group: trace-viewer-acceptance-${{ github.event.pull_request.number || github.ref }}

@@ -143,6 +143,7 @@ _COMMIT_KINDS = frozenset({"git", "release"})
 HELD_BACK: dict[str, tuple[str, str, str]] = {
     "python": ("3.14", "3.15", "https://github.com/ShaftHQ/SHAFT_ENGINE/issues/7751"),
     "ci-python@3.14": ("3.14", "3.15", "https://github.com/ShaftHQ/SHAFT_ENGINE/issues/7751"),
+    "ci-node@24 (.github/workflows/e2eLocalTests.yml)": ("24", "26", "https://github.com/ShaftHQ/SHAFT_ENGINE/issues/8184"),
 }
 
 

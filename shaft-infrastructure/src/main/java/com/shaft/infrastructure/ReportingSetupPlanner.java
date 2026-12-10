@@ -7,17 +7,17 @@ import java.util.Set;
 
 /** Release-coupled planner for the reporting profile's portable Node and Allure tools. */
 public final class ReportingSetupPlanner {
-    public static final String NODE_VERSION = "24.19.0";
-    public static final String ALLURE_VERSION = "3.33.0";
-    private static final String ALLURE_SHA256 = "41c97b5494f7fd322fc57cf36e0c373cdc0a88dbb52536692ef158f9b7d94a2e";
-    public static final String ALLURE_LOCK_SHA256 = "b0801eccc7710e28372cce5addfe3a4b1a94fdaa76aff8aa144527eafc54e22f";
+    public static final String NODE_VERSION = "26.15.0";
+    public static final String ALLURE_VERSION = "3.34.1";
+    private static final String ALLURE_SHA256 = "7097fff5aa5bada845932726c576b1d90734c3bb2dded3de3c8f73f0b2f494f6";
+    public static final String ALLURE_LOCK_SHA256 = "4174fd5913b331c2bda64cd0d649fd5468fde649cabfc810a0a673b63f764723";
     private static final Map<String, String> NODE_SHA256 = Map.of(
-            "darwin-arm64.tar.gz", "8294b7aa9b03997481c06babf1e8b270c859358f27da57a11509afe537ac381d",
-            "darwin-x64.tar.gz", "d1b5e999db158c62fe8f7267a4476b035d8bd93b1a605bac24a3f0dd166e3316",
-            "linux-arm64.tar.gz", "d28c8a5bf0a808f0ed434a1dce8c54ae98f0371c0bd86ac58abc613f73e6643f",
-            "linux-x64.tar.gz", "f625d97cd707df4ff96254916fbc5ff014f09c09effe5a1e0ca8f6d41a8789d4",
-            "win-arm64.zip", "8502f4a50b458d4cc38ed8f2001556c2cd239d464920f74017926ccb1e1c157f",
-            "win-x64.zip", "57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73");
+            "darwin-arm64.tar.gz", "6de622de10ad1bd66a25d6d5d9cef09aafc9b9985a79e83dfa0d52f0c93be406",
+            "darwin-x64.tar.gz", "4cb7bb2d4757f21159359588d340a77df31c6055af4948e0891de910474f7f06",
+            "linux-arm64.tar.gz", "7fee839b2ac4e5f1ed4cf56c2e484b317e9ca8e06b7829fa10ba465a98251e67",
+            "linux-x64.tar.gz", "a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0",
+            "win-arm64.zip", "bc314197252db356d936f0e3d9c5e6f7fe3440769d1e34360994dae99cbdf32b",
+            "win-x64.zip", "879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53");
 
     private ReportingSetupPlanner() { }
 

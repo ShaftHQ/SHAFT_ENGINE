@@ -37,7 +37,7 @@ runs:
   using: 'composite'
   steps:
     - name: Validate the Gradle wrapper jar
-      uses: gradle/actions/wrapper-validation@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6
+      uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
     - name: Reject an unknown verify mode
       if: inputs.verify != 'true' && inputs.verify != 'false' && inputs.verify != 'build' && inputs.verify != 'plugin'
       shell: bash
@@ -45,13 +45,13 @@ runs:
         echo "::error::intellij-verify: verify must be true, false, build, or plugin"
         exit 1
     - name: Set up JDK 25
-      uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         java-version: '25'
         distribution: 'zulu'
         check-latest: true
     - name: Set up Gradle
-      uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6
+      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       with:
         # The 3 GB artifact-transform cache restores more slowly than it helps this single build
         # and competes with SHAFT's Maven caches in GitHub's shared 10 GiB repository budget.

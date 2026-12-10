@@ -91,17 +91,17 @@
             <dependency>
                 <groupId>org.apache.tomcat.embed</groupId>
                 <artifactId>tomcat-embed-core</artifactId>
-                <version>11.0.29</version>
+                <version>11.0.30</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.tomcat.embed</groupId>
                 <artifactId>tomcat-embed-el</artifactId>
-                <version>11.0.29</version>
+                <version>11.0.30</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.tomcat.embed</groupId>
                 <artifactId>tomcat-embed-websocket</artifactId>
-                <version>11.0.29</version>
+                <version>11.0.30</version>
             </dependency>
             <!-- GHSA alert #154: spring-boot-dependencies manages org.postgresql:postgresql at
                  42.7.11 (vulnerable, GHSA), which overrides shaft-engine's own direct 42.7.13 pin
@@ -166,7 +166,7 @@
             <dependency>
                 <groupId>com.networknt</groupId>
                 <artifactId>json-schema-validator</artifactId>
-                <version>3.0.8</version>
+                <version>3.0.9</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

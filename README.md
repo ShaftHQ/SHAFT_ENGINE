@@ -39,7 +39,7 @@ Drivers, waits, and evidence are handled. Every run ends in an Allure report.
 - **No plumbing.** Managed Selenium BiDi, Playwright, and Appium `11.1.0` drivers, synchronized actions, and smart waits.
 - **One fluent API.** Web, mobile, REST/GraphQL/SSE/gRPC, database, CLI/SSH & file, and native desktop in the same test.
 - **Built-in Agentic Ecosystem.** `shaft-doctor` root-cause triage, explainable `shaft-heal` diffs, `@eN` compact inspector refs, co-pilot/crawler `explore`, hybrid `capture`/`replay`, and full-stack AST `codegen` across TestNG, JUnit 6, and Cucumber 8.
-- **Evidence by default.** Steps, traces, screenshots, and logs land in an Allure `3.33.0` report and `ExecutionSummaryReport` v2 on every run.
+- **Evidence by default.** Steps, traces, screenshots, and logs land in an Allure `3.34.1` report and `ExecutionSummaryReport` v2 on every run.
 - **Scale by configuration.** Local headed/headless (`Xvfb`, `-no-window`, `simctl`), Grid, BrowserStack, or LambdaTest.
 - **Open and trusted.** MIT licensed, on Maven Central, with public coverage.
 

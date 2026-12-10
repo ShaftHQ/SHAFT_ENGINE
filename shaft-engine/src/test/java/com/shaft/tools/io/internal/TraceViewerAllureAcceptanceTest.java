@@ -35,13 +35,13 @@ public class TraceViewerAllureAcceptanceTest {
     @Test(groups = "trace-viewer-browser-acceptance")
     public void viewerShouldBeUsableInsideARealAllure3Report() throws Exception {
         Path cli = Path.of(System.getProperty("user.home"), ".m2", "repository", "allure", "allure-cli",
-                System.getProperty("shaft.allure.cli.version", "3.33.0"), "node_modules", "allure", "cli.js");
+                System.getProperty("shaft.allure.cli.version", "3.34.1"), "node_modules", "allure", "cli.js");
         verifyViewerInReportGeneratedBy(cli, List.of("node", cli.toString()), TraceViewerAllureAcceptanceTest::openAttachmentInAllure3);
     }
 
     @Test(groups = "trace-viewer-browser-acceptance")
     public void viewerShouldBeUsableInsideARealAllure2Report() throws Exception {
-        String version = System.getProperty("shaft.allure2.cli.version", "2.46.1");
+        String version = System.getProperty("shaft.allure2.cli.version", "2.46.2");
         String executable = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win")
                 ? "allure.bat" : "allure";
         Path cli = Path.of(System.getProperty("user.home"), ".m2", "repository", "allure", "allure2-cli", version,

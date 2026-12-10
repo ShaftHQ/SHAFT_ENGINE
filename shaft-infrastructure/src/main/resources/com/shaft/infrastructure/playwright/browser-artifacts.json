@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "playwrightVersion": "1.65.1",
+  "playwrightVersion": "1.65.2",
   "platforms": [
     {
       "hostPlatform": "win64",

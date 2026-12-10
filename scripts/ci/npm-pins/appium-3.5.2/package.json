@@ -2,7 +2,7 @@
   "name": "shaft-npm-pin",
   "private": true,
   "dependencies": {
-    "appium": "4.0.2"
+    "appium": "4.1.0"
   },
   "overrides": {
     "@appium/support": "7.2.9",
@@ -11,7 +11,7 @@
     "morgan": "1.12.1",
     "sharp": "0.35.5",
     "shell-quote": "1.11.0",
-    "glob": "14.0.3",
-    "minimatch": "11.0.1"
+    "glob": "14.0.9",
+    "minimatch": "11.0.12"
   }
 }

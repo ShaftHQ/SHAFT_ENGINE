@@ -36,19 +36,19 @@ class ValidateReactorVersionsTest(unittest.TestCase):
     def test_allure_cli_five_way_lockstep_accepts_aligned_and_rejects_drift(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            self.write_pom(root / "pom.xml", ALLURE_ROOT_POM.replace("CLI_VER", "3.33.0"))
-            self.write_pom(root / "allure-cli" / "pom.xml", ALLURE_CLI_POM.replace("CLI_VER", "3.33.0"))
+            self.write_pom(root / "pom.xml", ALLURE_ROOT_POM.replace("CLI_VER", "3.34.1"))
+            self.write_pom(root / "allure-cli" / "pom.xml", ALLURE_CLI_POM.replace("CLI_VER", "3.34.1"))
             self.write_pom(
                 root / "shaft-engine/src/main/java/com/shaft/properties/internal/Internal.java",
-                '@Key("allure3Version")\n@DefaultValue("3.33.0")\nString allure3Version();\n',
+                '@Key("allure3Version")\n@DefaultValue("3.34.1")\nString allure3Version();\n',
             )
             self.write_pom(
                 root / "shaft-infrastructure/src/main/java/com/shaft/infrastructure/ReportingSetupPlanner.java",
-                'public static final String ALLURE_VERSION = "3.33.0";\n',
+                'public static final String ALLURE_VERSION = "3.34.1";\n',
             )
             self.write_pom(
-                root / "scripts/ci/npm-pins/allure-3.33.0/package.json",
-                '{"dependencies": {"allure": "3.33.0"}}\n',
+                root / "scripts/ci/npm-pins/allure-3.34.1/package.json",
+                '{"dependencies": {"allure": "3.34.1"}}\n',
             )
             self.assertEqual(validate_reactor_versions(root / "pom.xml"), [])
 
