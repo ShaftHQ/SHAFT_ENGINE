@@ -131,7 +131,8 @@ public final class ElementClassifier {
         if (!element.isEnabled()) {
             return false;
         }
-        if ("true".equals(safeLower(safeDomPropagatingStale(element, "aria-disabled")))) {
+        String ariaDisabled = safeDomPropagatingStale(element, "aria-disabled");
+        if (ariaDisabled != null && "true".equalsIgnoreCase(ariaDisabled.trim())) {
             return false;
         }
         return !isTruthyFlagValue(safeDomPropagatingStale(element, "disabled"), "disabled");
@@ -577,7 +578,7 @@ public final class ElementClassifier {
         return isTruthyFlagValue(safeDom(element, attributeName), attributeName);
     }
 
-    static boolean isTruthyFlagValue(String value, String attributeName) {
+    static boolean isTruthyFlagValue(@Nullable String value, String attributeName) {
         if (value == null) {
             return false;
         }
