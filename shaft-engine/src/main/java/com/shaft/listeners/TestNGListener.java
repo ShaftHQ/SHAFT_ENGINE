@@ -114,10 +114,11 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
     private static boolean isReportPortalEnabled;
     private ITestNGService reportPortalTestNGService;
     private boolean isReportPortalEnabledForListener;
-    private boolean startedDry;
-    private boolean engineStarted;
-    private boolean inJunitPlan;
-    private ISuite pendingSuite;
+    private volatile boolean startedDry;
+    private volatile boolean engineStarted;
+    private volatile boolean inJunitPlan;
+    @Nullable
+    private volatile ISuite pendingSuite;
 
     private record TestExecutionCounts(int passed, int failed, int skipped, int flaky) {
         int finalPassed() {
@@ -147,14 +148,27 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         Reporter.setEscapeHtml(false);
         resetTrackedResultState();
         resetThreadLocalLifecycleState(false);
-        startedDry = RuntimeBehavior.isDryRun(); engineStarted = inJunitPlan = false; pendingSuite = null;
-        if (startedDry) { if (Properties.testNG == null) PropertiesHelper.initialize(); return; }
+        startedDry = RuntimeBehavior.isDryRun();
+        engineStarted = false;
+        inJunitPlan = false;
+        pendingSuite = null;
+        if (startedDry) {
+            if (Properties.testNG == null) {
+                PropertiesHelper.initialize();
+            }
+            return;
+        }
         startEngineExecution();
     }
+
     private void startEngineExecution() {
-        engineStarted = true; inJunitPlan = JunitListener.isNonTestNgPlanActive();
-        if (!inJunitPlan) engineSetup(ProjectStructureManager.RunType.TESTNG);
-        else if (Properties.testNG == null) PropertiesHelper.initialize();
+        engineStarted = true;
+        inJunitPlan = JunitListener.isNonTestNgPlanActive();
+        if (!inJunitPlan) {
+            engineSetup(ProjectStructureManager.RunType.TESTNG);
+        } else if (Properties.testNG == null) {
+            PropertiesHelper.initialize();
+        }
         initializeReportPortalIfEnabled();
     }
 
@@ -202,7 +216,10 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
      */
     @Override
     public void onStart(ISuite suite) {
-        if (RuntimeBehavior.isDryRun()) { pendingSuite = suite; return; }
+        if (RuntimeBehavior.isDryRun()) {
+            pendingSuite = suite;
+            return;
+        }
         startSuiteExecution(suite);
     }
     private void startSuiteExecution(@Nullable ISuite suite) {
@@ -218,11 +235,21 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         if (this.isReportPortalEnabledForListener) this.reportPortalTestNGService.finishTestSuite(suite);
     }
 
+    private synchronized void ensureStartedAfterDryRun() {
+        if (startedDry && !engineStarted) {
+            startEngineExecution();
+            startSuiteExecution(pendingSuite);
+            pendingSuite = null;
+        }
+    }
+
     @Override
     public void onStart(ITestContext testContext) {
         releaseLeakedTestNgDryRun(testContext);
         if (RuntimeBehavior.isDryRun()) return;
-        if (startedDry && !engineStarted) { startEngineExecution(); startSuiteExecution(pendingSuite); pendingSuite = null; }
+        if (startedDry && !engineStarted) {
+            ensureStartedAfterDryRun();
+        }
         // Defensive assignment: in some Surefire/TestNG execution paths (for example,
         // method-filtered runs) annotation transformation may not attach the retry analyzer.
         // Binding here ensures all discovered test methods in this context carry retries.

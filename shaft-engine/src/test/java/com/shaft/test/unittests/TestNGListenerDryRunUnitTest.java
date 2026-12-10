@@ -167,6 +167,60 @@ public class TestNGListenerDryRunUnitTest {
         }
     }
 
+    @Test
+    public void parallelOnStartInitializesEngineOnceAfterLeakedDryRun() throws Exception {
+        String prev = System.getProperty(DRY_RUN);
+        try (MockedStatic<ExecutionLifecycleHelper> lc = Mockito.mockStatic(ExecutionLifecycleHelper.class);
+             MockedStatic<TestNGListenerHelper> h = Mockito.mockStatic(TestNGListenerHelper.class);
+             MockedStatic<DriverFactoryHelper> dh = Mockito.mockStatic(DriverFactoryHelper.class)) {
+            System.setProperty(DRY_RUN, "true");
+            TestNGListener listener = new TestNGListener();
+            listener.onExecutionStart();
+            listener.onStart((ISuite) null);
+            TestRunner c1 = runnerWith(List.of(newExecutionListener(EXECUTION_LISTENER)));
+            TestRunner c2 = runnerWith(List.of(newExecutionListener(EXECUTION_LISTENER)));
+            TestRunner c3 = runnerWith(List.of(newExecutionListener(EXECUTION_LISTENER)));
+            Mockito.when(c1.getAllTestMethods()).thenReturn(new ITestNGMethod[0]);
+            Mockito.when(c2.getAllTestMethods()).thenReturn(new ITestNGMethod[0]);
+            Mockito.when(c3.getAllTestMethods()).thenReturn(new ITestNGMethod[0]);
+
+            java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(2);
+            java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+            try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var f1 = pool.submit(() -> {
+                    ready.countDown();
+                    start.await();
+                    listener.onStart(c1);
+                    return Boolean.TRUE;
+                });
+                var f2 = pool.submit(() -> {
+                    ready.countDown();
+                    start.await();
+                    listener.onStart(c2);
+                    return Boolean.TRUE;
+                });
+                assertTrue(ready.await(5, java.util.concurrent.TimeUnit.SECONDS));
+                start.countDown();
+                assertTrue(f1.get(5, java.util.concurrent.TimeUnit.SECONDS));
+                assertTrue(f2.get(5, java.util.concurrent.TimeUnit.SECONDS));
+            }
+            assertFalse(RuntimeBehavior.isDryRun());
+            // engineStarted is volatile and synchronized: a subsequent onStart on this thread must not re-run setup.
+            listener.onStart(c3);
+            dh.verifyNoInteractions();
+            lc.verify(() -> ExecutionLifecycleHelper.engineSetup(Mockito.any()), Mockito.never());
+            h.verify(() -> TestNGListenerHelper.setTotalNumberOfTests(Mockito.any()), Mockito.never());
+            listener.onFinish(c1);
+            listener.onFinish(c2);
+            listener.onFinish(c3);
+            listener.onFinish((ISuite) null);
+            listener.onExecutionFinish();
+        } finally {
+            restoreSystemProperty(DRY_RUN, prev);
+            releaseInvocationState();
+        }
+    }
+
     private static TestRunner runnerWith(List<ITestListener> listeners) {
         TestRunner runner = Mockito.mock(TestRunner.class);
         Mockito.when(runner.getTestListeners()).thenReturn(listeners);

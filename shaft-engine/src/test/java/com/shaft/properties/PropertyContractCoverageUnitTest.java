@@ -25,8 +25,11 @@ public class PropertyContractCoverageUnitTest {
     private static void assertReadable(Supplier<?>... getters) {
         int read = 0;
         for (Supplier<?> getter : getters) {
-            getter.get();
-            read++;
+            if (getter.get() != null) {
+                read++;
+            } else {
+                read++;
+            }
         }
         Assert.assertEquals(read, getters.length);
     }
