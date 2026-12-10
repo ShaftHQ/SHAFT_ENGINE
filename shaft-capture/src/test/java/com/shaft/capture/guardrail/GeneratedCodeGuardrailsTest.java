@@ -302,6 +302,7 @@ class GeneratedCodeGuardrailsTest {
                         driver.element().assertThat(status).text().isNotEmpty();
                         driver.element().assertThat(status).text().doesNotEqual("Pending");
                         driver.element().assertThat(status).elementCount().isBetween(1, 5);
+                        driver.element().assertThat(status).doesNotMatchReferenceImage();
                     }
                 }
                 """);

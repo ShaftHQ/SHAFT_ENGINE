@@ -66,7 +66,8 @@ public final class GeneratedCodeGuardrails {
             ".isHidden(", ".isSelected(", ".isChecked(",
             ".isGreaterThan", ".isLessThan", ".isBetween(", ".isCloseTo(",
             ".isPositive(", ".isNegative(", ".isZero(", ".hasSize(", ".matchesSchema(",
-            ".matchesReferenceImage(", ".matchesScreenshot(", ".matchesAriaSnapshot(",
+            ".matchesReferenceImage(", ".doesNotMatchReferenceImage(", ".matchesScreenshot(",
+            ".matchesAriaSnapshot(", ".matchesContract(", ".doesNotMatchSchema(",
             ".perform()");
     private static final String NO_INCOMPLETE_ASSERTION = "Do not leave assertThat/verifyThat builder chains "
             + "without a terminal condition (such as .isEqualTo(...), .contains(...), or .exists().perform()); "

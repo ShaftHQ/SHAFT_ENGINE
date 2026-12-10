@@ -17,6 +17,7 @@ import org.apache.logging.log4j.Level;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,9 +56,12 @@ public class ValidationsExecutor {
     private String folderRelativePath;
     private String fileName;
     private boolean jsonIgnoringOrderComparison;
+    @Nullable
     private Integer maxDiffPixels;
+    @Nullable
     private Double maxDiffPixelRatio;
     private List<By> maskLocators;
+    @Nullable
     private String visualBaselineKey;
     private String ariaSnapshotFileName;
     private Supplier<Object> mobileValueReader;

@@ -3,6 +3,7 @@ package com.shaft.gui.element.internal.interaction;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import org.openqa.selenium.WebElement;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -103,7 +104,7 @@ public final class ElementClassifier {
     private ElementClassifier() {
     }
 
-    public record Classification(ElementKind kind, ElementSignals signals) {
+    public record Classification(ElementKind kind, @Nullable ElementSignals signals) {
     }
 
     public static ElementKind classify(WebElement element) {
@@ -116,7 +117,7 @@ public final class ElementClassifier {
      * @param element target WebDriver or Appium element
      * @return paired {@link ElementKind} and {@link ElementSignals}
      */
-    public static Classification classifyDetailed(WebElement element) {
+    public static Classification classifyDetailed(@Nullable WebElement element) {
         if (element == null) {
             return new Classification(ElementKind.UNKNOWN, null);
         }
@@ -132,7 +133,7 @@ public final class ElementClassifier {
      * @param signals pre-read element signals, or {@code null}
      * @return parenthesized diagnostic summary, or empty string when no signals are present
      */
-    public static String describeDisabledSignals(ElementSignals signals) {
+    public static String describeDisabledSignals(@Nullable ElementSignals signals) {
         if (signals == null) {
             return "";
         }

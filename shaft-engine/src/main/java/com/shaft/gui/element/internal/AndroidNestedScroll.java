@@ -4,6 +4,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.WebElement;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -197,7 +198,9 @@ public final class AndroidNestedScroll {
      * @param minPixelShift    minimum vertical pixel delta to count as movement
      * @return {@code true} when viewport progress occurred or page source was unavailable
      */
-    public static boolean hasViewportMoved(String beforePageSource, String afterPageSource, int minPixelShift) {
+    public static boolean hasViewportMoved(@Nullable String beforePageSource,
+                                           @Nullable String afterPageSource,
+                                           int minPixelShift) {
         if (beforePageSource == null || afterPageSource == null) {
             return true;
         }
@@ -207,7 +210,7 @@ public final class AndroidNestedScroll {
         Map<String, Integer> beforeRows = extractVisibleRowTops(beforePageSource);
         Map<String, Integer> afterRows = extractVisibleRowTops(afterPageSource);
         if (beforeRows.isEmpty() && afterRows.isEmpty()) {
-            return !beforePageSource.equals(afterPageSource);
+            return true;
         }
         if (!beforeRows.keySet().equals(afterRows.keySet())) {
             return true;

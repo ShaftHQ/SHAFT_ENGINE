@@ -13,6 +13,7 @@ import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.internal.support.ReportHtmlTheme;
 import org.apache.commons.lang3.SystemUtils;
 
+import javax.annotation.Nullable;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -95,7 +96,7 @@ public class AllureManager {
      * Layout on disk: {@code ~/.m2/repository/io/github/shafthq/allure-cli/&lt;version&gt;/allure-cli-&lt;version&gt;.zip}
      */
     public static final String ALLURE_CLI_MAVEN_GROUP_ID = "io.github.shafthq";
-    /** @see #ALLURE_CLI_MAVEN_GROUP_ID */
+    /** Default Maven artifactId for the pinned Allure 3 CLI (#5815). @see #ALLURE_CLI_MAVEN_GROUP_ID */
     public static final String ALLURE_CLI_MAVEN_ARTIFACT_ID = "allure-cli";
 
     private AllureManager() {
@@ -974,6 +975,7 @@ public class AllureManager {
      * @return the new filename, or {@code null} if {@code index.html} was not found
      *         (which means Allure report generation failed or the CLI is not installed)
      */
+    @Nullable
     private static String renameAllureReport() {
         String newFileName = "AllureReport.html";
         if (SHAFT.Properties.allure.accumulateReports())
@@ -2201,6 +2203,8 @@ public class AllureManager {
     }
 
     /**
+     * Resolves the cache home directory for a specific Allure 3 CLI version.
+     *
      * @param allure3Version pinned Allure 3 npm package version (already SemVer-validated)
      * @return {@code <cacheRoot>/<version>/} install home
      */
@@ -2209,6 +2213,8 @@ public class AllureManager {
     }
 
     /**
+     * Resolves the path to the Allure 3 CLI entrypoint script for a cached version.
+     *
      * @param allure3Version pinned Allure 3 npm package version
      * @return absolute path to {@code node_modules/allure/cli.js} under the CLI home
      */
@@ -2218,6 +2224,8 @@ public class AllureManager {
     }
 
     /**
+     * Checks whether the provisioned Allure 3 CLI entrypoint script exists on disk.
+     *
      * @param allure3Version pinned Allure 3 npm package version
      * @return {@code true} when the provisioned {@code cli.js} exists
      */

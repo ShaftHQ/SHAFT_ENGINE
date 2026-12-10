@@ -9,6 +9,7 @@ import com.shaft.tools.internal.support.ReportHtmlTheme;
 import com.shaft.tools.io.ReportManager;
 import org.apache.logging.log4j.Level;
 
+import javax.annotation.Nullable;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Queue;
@@ -189,7 +190,7 @@ public final class FlakeProfiler {
         return root.toPrettyString();
     }
 
-    private static TestProfile currentProfile(TestExecutionInfo info) {
+    private static TestProfile currentProfile(@Nullable TestExecutionInfo info) {
         TestProfile profile = CURRENT_TEST.get();
         if (profile == null) {
             profile = new TestProfile(info);

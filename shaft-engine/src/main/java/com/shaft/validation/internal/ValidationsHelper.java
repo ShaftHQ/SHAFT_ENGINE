@@ -41,6 +41,7 @@ import org.openqa.selenium.remote.Browser;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
@@ -901,12 +902,12 @@ public class ValidationsHelper {
     }
 
     protected void validateMatchesScreenshot(WebDriver driver, By locator, boolean pageLevel, List<By> maskLocators,
-                                             Integer maxDiffPixels, Double maxDiffPixelRatio, ValidationEnums.ValidationType validationType) {
+                                             @Nullable Integer maxDiffPixels, @Nullable Double maxDiffPixelRatio, ValidationEnums.ValidationType validationType) {
         validateMatchesScreenshot(driver, locator, pageLevel, maskLocators, maxDiffPixels, maxDiffPixelRatio, null, validationType);
     }
 
     protected void validateMatchesScreenshot(WebDriver driver, By locator, boolean pageLevel, List<By> maskLocators,
-                                             Integer maxDiffPixels, Double maxDiffPixelRatio, String explicitBaselineKey,
+                                             @Nullable Integer maxDiffPixels, @Nullable Double maxDiffPixelRatio, @Nullable String explicitBaselineKey,
                                              ValidationEnums.ValidationType validationType) {
         // read actual value based on desired existing state
         // Note: do not try/catch this block as the upstream failure will already be reported along with any needed attachments
@@ -989,7 +990,8 @@ public class ValidationsHelper {
         reportValidationState(validationState.get(), expected, actual, driver, pageLevel ? null : locator, attachments, visualComparisonAttached.get());
     }
 
-    private static String resolveScreenshotBaselineKey(boolean pageLevel, String explicitBaselineKey) {
+    @Nullable
+    private static String resolveScreenshotBaselineKey(boolean pageLevel, @Nullable String explicitBaselineKey) {
         if (explicitBaselineKey != null && !explicitBaselineKey.isBlank()) {
             return explicitBaselineKey.trim();
         }

@@ -5,6 +5,7 @@ import com.shaft.validation.VisualComparisonOptions;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -24,8 +25,11 @@ public class VisualValidationsBuilder {
     protected final StringBuilder reportMessageBuilder;
     protected final ValidationEnums.ValidationType validationType = ValidationEnums.ValidationType.POSITIVE;
     protected final List<By> maskLocators = new ArrayList<>();
+    @Nullable
     protected Integer maxDiffPixels;
+    @Nullable
     protected Double maxDiffPixelRatio;
+    @Nullable
     protected String baselineKey;
 
     public VisualValidationsBuilder(ValidationEnums.ValidationCategory validationCategory, WebDriver driver, By locator,
@@ -78,7 +82,7 @@ public class VisualValidationsBuilder {
      * @param options the caller-supplied options, or {@code null} for defaults
      * @return this builder, to continue chaining
      */
-    public VisualValidationsBuilder applyOptions(VisualComparisonOptions options) {
+    public VisualValidationsBuilder applyOptions(@Nullable VisualComparisonOptions options) {
         if (options != null) {
             if (options.getMaxDiffPixels() != null) {
                 this.maxDiffPixels = options.getMaxDiffPixels();

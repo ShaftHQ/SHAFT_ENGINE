@@ -2123,7 +2123,7 @@ public class TouchActions extends FluentWebDriverAction {
     private SwipeDirection androidOffscreenDirection(AndroidDriver androidDriver, By targetElementLocator) {
         Dimension window = targetElementLocator == null ? null : safeWindowSize(androidDriver);
         Rectangle rect = window == null ? null : firstAndroidTargetRect(androidDriver, targetElementLocator);
-        if (rect == null) {
+        if (rect == null || window == null) {
             return null;
         }
         if (rect.getY() < 0) {
@@ -2387,7 +2387,8 @@ public class TouchActions extends FluentWebDriverAction {
         return "Element not found; scrolling did not move the scrollable.";
     }
 
-    private String describeClippedSwipeTarget(By targetElementLocator) {
+    @Nullable
+    private String describeClippedSwipeTarget(@Nullable By targetElementLocator) {
         if (targetElementLocator == null) {
             return null;
         }

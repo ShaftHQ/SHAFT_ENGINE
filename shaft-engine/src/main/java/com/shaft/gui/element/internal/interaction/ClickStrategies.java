@@ -42,6 +42,8 @@ public final class ClickStrategies {
     }
 
     /**
+     * Clicks an element with mobile native touch fallback option.
+     *
      * @param mobileNativeTouchFallback when true (mobile native only), retry failed clicks with a W3C
      *                                  touch tap instead of JavaScript click
      */
@@ -50,12 +52,6 @@ public final class ClickStrategies {
         click(driver, element, kind, javascriptFallbackEnabled, mobileNativeTouchFallback, false);
     }
 
-    /**
-     * @param mobileNativeTouchFallback when true (mobile native only), retry failed clicks with a W3C
-     *                                  touch tap instead of JavaScript click
-     * @param windowsDesktop            when true (WinAppDriver / Appium Windows only), retry failed
-     *                                  clicks with {@code windows: click} instead of JavaScript click
-     */
     /**
      * Fast-fail exception thrown once an element remains {@link ElementKind#DISABLED} across consecutive
      * polls (#8289). Extends {@link WebDriverException} rather than {@link InvalidElementStateException}
@@ -73,6 +69,8 @@ public final class ClickStrategies {
     }
 
     /**
+     * Clicks an element using pre-classified {@link ElementClassifier.Classification} signals.
+     *
      * @param driver                    active WebDriver or AppiumDriver
      * @param element                   resolved target element
      * @param classification            paired element kind and diagnostic signals
@@ -92,6 +90,14 @@ public final class ClickStrategies {
         click(driver, element, kind, javascriptFallbackEnabled, mobileNativeTouchFallback, windowsDesktop);
     }
 
+    /**
+     * Clicks an element using a resolved {@link ElementKind} and platform fallbacks.
+     *
+     * @param mobileNativeTouchFallback when true (mobile native only), retry failed clicks with a W3C
+     *                                  touch tap instead of JavaScript click
+     * @param windowsDesktop            when true (WinAppDriver / Appium Windows only), retry failed
+     *                                  clicks with {@code windows: click} instead of JavaScript click
+     */
     public static void click(WebDriver driver, WebElement element, ElementKind kind,
                              boolean javascriptFallbackEnabled, boolean mobileNativeTouchFallback,
                              boolean windowsDesktop) {

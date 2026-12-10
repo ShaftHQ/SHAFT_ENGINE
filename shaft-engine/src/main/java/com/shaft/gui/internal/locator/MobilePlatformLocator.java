@@ -10,6 +10,7 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.WrapsDriver;
 
+import javax.annotation.Nullable;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
@@ -70,7 +71,7 @@ public final class MobilePlatformLocator extends By implements Serializable {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
@@ -91,11 +92,12 @@ public final class MobilePlatformLocator extends By implements Serializable {
         return "By.mobilePlatform(android=" + androidLocator + ", ios=" + iosLocator + ")";
     }
 
+    @Nullable
     private static WebDriver unwrapDriver(SearchContext context) {
         SearchContext current = context;
         while (current instanceof WrapsDriver wraps) {
             WebDriver inner = wraps.getWrappedDriver();
-            if (inner == null || inner == current) {
+            if (inner == null || inner.equals(current)) {
                 break;
             }
             if (inner instanceof IOSDriver || inner instanceof AndroidDriver) {
@@ -110,7 +112,9 @@ public final class MobilePlatformLocator extends By implements Serializable {
      * Fluent builder for {@link MobilePlatformLocator}.
      */
     public static final class Builder {
+        @Nullable
         private By android;
+        @Nullable
         private By ios;
 
         /**
