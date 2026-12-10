@@ -72,6 +72,19 @@ public class MobilePlatformLocatorUnitTest {
         SHAFT.Properties.platform.set().targetPlatform("Android");
         Assert.assertEquals(locator.resolveFor((SearchContext) selfLoopWrapper), androidBy);
 
+        WebDriver plainInner = Mockito.mock(WebDriver.class);
+        WrapsDriver plainWrapper = Mockito.mock(WrapsDriver.class,
+                Mockito.withSettings().extraInterfaces(SearchContext.class));
+        Mockito.when(plainWrapper.getWrappedDriver()).thenReturn(plainInner);
+        SHAFT.Properties.platform.set().targetPlatform("iOS");
+        Assert.assertEquals(locator.resolveFor((SearchContext) plainWrapper), iosBy);
+
+        WrapsDriver nullInnerWrapper = Mockito.mock(WrapsDriver.class,
+                Mockito.withSettings().extraInterfaces(SearchContext.class));
+        Mockito.when(nullInnerWrapper.getWrappedDriver()).thenReturn(null);
+        SHAFT.Properties.platform.set().targetPlatform("");
+        Assert.assertEquals(locator.resolveFor((SearchContext) nullInnerWrapper), androidBy);
+
         try {
             SHAFT.GUI.Locator.mobile().android(androidBy).build();
             Assert.fail("expected IllegalStateException when ios locator missing");

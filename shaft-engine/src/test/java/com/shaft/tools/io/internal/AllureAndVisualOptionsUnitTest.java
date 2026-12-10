@@ -49,6 +49,15 @@ public class AllureAndVisualOptionsUnitTest {
         Assert.assertEquals(env.get("NODE_OPTIONS"), "--max-old-space-size=8192");
         AllureManager.applyAllureNodeHeapLimit(env, 4096);
         Assert.assertEquals(env.get("NODE_OPTIONS"), "--max-old-space-size=8192");
+        Map<String, String> existingFlagsEnv = new HashMap<>();
+        existingFlagsEnv.put("NODE_OPTIONS", "--no-warnings");
+        AllureManager.applyAllureNodeHeapLimit(existingFlagsEnv, 6144);
+        Assert.assertEquals(existingFlagsEnv.get("NODE_OPTIONS"), "--no-warnings --max-old-space-size=6144");
+        AllureManager.applyAllureNodeHeapLimit(null, 4096);
+        AllureManager.applyAllureNodeHeapLimit(env, 0);
+        AllureManager.pruneAccumulatedReports(null, 2);
+        Assert.assertFalse(AllureManager.isProvisionedAllureCliPresent("99.99.99-nonexistent"));
+        Assert.assertTrue(AllureManager.getProvisionedAllureCliJs("3.0.0").contains("cli.js"));
 
         Path dir = Files.createTempDirectory("shaft-allure-prune-test");
         try {

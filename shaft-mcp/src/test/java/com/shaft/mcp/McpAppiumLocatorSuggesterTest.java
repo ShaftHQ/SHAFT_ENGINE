@@ -117,6 +117,10 @@ class McpAppiumLocatorSuggesterTest {
         var unionPerfWarnings = McpAppiumLocatorSuggester.lintAndroidXpath(
                 "//*[@content-desc='x' or @resource-id='x' or contains(@resource-id, ':id/x') or @name='x']");
         assertTrue(unionPerfWarnings.stream().anyMatch(msg -> msg.contains("#8283")));
+
+        assertTrue(McpAppiumLocatorSuggester.lintAndroidXpath("").isEmpty());
+        assertTrue(McpAppiumLocatorSuggester.lintAndroidXpath(null).isEmpty());
+        assertTrue(McpAppiumLocatorSuggester.lintAndroidXpath("com.example:id/plain_button").isEmpty());
     }
 
     private static McpAppiumLocatorSuggester suggester(String sourceXml) {

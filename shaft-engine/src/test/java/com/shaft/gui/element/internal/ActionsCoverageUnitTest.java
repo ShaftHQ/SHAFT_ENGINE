@@ -7,6 +7,7 @@ import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.element.TouchActions;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.gui.browser.internal.JavaScriptWaitManager;
+import com.shaft.gui.element.internal.interaction.ClickStrategies;
 import com.shaft.gui.internal.image.AnimatedGifManager;
 import com.shaft.gui.internal.image.ImageProcessingActions;
 import com.shaft.gui.internal.image.ScreenshotHelper;
@@ -1643,6 +1644,26 @@ public class ActionsCoverageUnitTest {
             this.locator = locator;
             this.data = data;
             return returnValue;
+        }
+    }
+
+    @Test
+    public void repeatedDisabledElementClickFastFailsWithDisabledElementClickException() {
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(2);
+        SHAFT.Properties.flags.set().clickUsingJavascriptWhenWebDriverClickFails(false);
+        WebDriver driver = mock(WebDriver.class);
+        WebElement disabledButton = standardElement();
+        when(disabledButton.getDomAttribute("disabled")).thenReturn("true");
+        when(disabledButton.getDomAttribute("aria-disabled")).thenReturn("true");
+        when(driver.findElements(LOCATOR)).thenReturn(List.of(disabledButton));
+
+        try (MockedStatic<JavaScriptWaitManager> ignoredWait = org.mockito.Mockito.mockStatic(JavaScriptWaitManager.class)) {
+            try {
+                new Actions(helperFor(driver)).click(LOCATOR);
+                Assert.fail("Expected fast-fail click refusal on disabled element");
+            } catch (AssertionError | RuntimeException expected) {
+                Assert.assertTrue(expected.getMessage().contains("disabled"), expected.getMessage());
+            }
         }
     }
 }

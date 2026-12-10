@@ -1984,4 +1984,49 @@ public class AndroidTouchActionsCoverageUnitTest {
         verify(helper).failAction(eq(driver), anyString(), any(), ArgumentMatchers.<Throwable>argThat(t ->
                 t.getMessage() != null && t.getMessage().contains("scrolling did not move the scrollable")));
     }
+
+    @Test
+    public void androidComposeScrollAimsDownAndHandlesMissingWindowAndExplicitScrollable() throws Exception {
+        AndroidDriver driver = createMockAndroidDriver();
+        when(driver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+
+        RemoteWebElement scrollable = mock(RemoteWebElement.class);
+        when(scrollable.getId()).thenReturn("nested-box");
+        when(scrollable.isDisplayed()).thenReturn(true);
+        when(scrollable.getRect()).thenReturn(new org.openqa.selenium.Rectangle(0, 100, 1800, 1080));
+        when(scrollable.getDomAttribute("resource-id")).thenReturn("app:id/nestedScrollView");
+
+        WebElement belowViewport = mock(WebElement.class);
+        when(belowViewport.isDisplayed()).thenReturn(false);
+        when(belowViewport.getRect()).thenReturn(new org.openqa.selenium.Rectangle(40, 2500, 80, 400));
+
+        String staticXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[0,400][1080,580]\"/></hierarchy>";
+        when(driver.getPageSource()).thenReturn(staticXml);
+        doReturn(false).when(driver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        when(driver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (String.valueOf(by).contains("scrollable")) {
+                return List.of(scrollable);
+            }
+            return List.of(belowViewport);
+        });
+
+        ElementActionsHelper helper = screenshotHelper();
+        TouchActions touchActions = new TouchActions(driver);
+        injectElementActionsHelper(touchActions, helper);
+        touchActions.swipeElementIntoView(By.id("composeRow"), TouchActions.SwipeDirection.UP);
+
+        verify(driver, Mockito.atLeastOnce()).perform(anyList());
+        List<Map<Object, Object>> gestures = capturedGestureMaps(driver, "mobile: scrollGesture");
+        Assert.assertTrue(directionsOf(gestures).contains("down"), gestures.toString());
+
+        AndroidDriver throwingWindowDriver = mock(AndroidDriver.class);
+        when(throwingWindowDriver.manage()).thenThrow(new RuntimeException("no window"));
+        when(throwingWindowDriver.getPageSource()).thenReturn(staticXml);
+        when(throwingWindowDriver.findElements(any(By.class))).thenReturn(List.of());
+        doReturn(false).when(throwingWindowDriver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        TouchActions noWindowActions = touchActionsWithScreenshots(throwingWindowDriver);
+        noWindowActions.swipeElementIntoView(By.id("missingTarget"), TouchActions.SwipeDirection.DOWN);
+        verify(throwingWindowDriver, Mockito.never()).perform(anyList());
+    }
 }
