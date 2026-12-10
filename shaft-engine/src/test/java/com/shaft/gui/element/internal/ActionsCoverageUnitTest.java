@@ -1645,4 +1645,24 @@ public class ActionsCoverageUnitTest {
             return returnValue;
         }
     }
+
+    @Test
+    public void repeatedDisabledElementClickFastFailsWithDisabledElementClickException() {
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(2);
+        SHAFT.Properties.flags.set().clickUsingJavascriptWhenWebDriverClickFails(false);
+        WebDriver driver = mock(WebDriver.class);
+        WebElement disabledButton = standardElement();
+        when(disabledButton.getDomAttribute("disabled")).thenReturn("true");
+        when(disabledButton.getDomAttribute("aria-disabled")).thenReturn("true");
+        when(driver.findElements(LOCATOR)).thenReturn(List.of(disabledButton));
+
+        try (MockedStatic<JavaScriptWaitManager> ignoredWait = org.mockito.Mockito.mockStatic(JavaScriptWaitManager.class)) {
+            try {
+                new Actions(helperFor(driver)).click(LOCATOR);
+                Assert.fail("Expected fast-fail click refusal on disabled element");
+            } catch (AssertionError | RuntimeException expected) {
+                Assert.assertTrue(expected.getMessage().contains("disabled"), expected.getMessage());
+            }
+        }
+    }
 }

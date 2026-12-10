@@ -500,6 +500,7 @@ public class Actions extends ElementActions {
         // even considered. False for every poll of the primary fluentWait call; flipped true only for
         // the single extra attempt made after that call times out with an ambiguous locator.
         AtomicBoolean lastResortNarrowingAllowed = new AtomicBoolean(false);
+        AtomicInteger consecutiveDisabledClicks = new AtomicInteger(0);
 
         Function<WebDriver, Boolean> attemptElementActionOnce = d -> {
                 flakeProfile.waitLoops.incrementAndGet();
@@ -629,23 +630,9 @@ public class Actions extends ElementActions {
                     switch (action) {
                     case HOVER ->
                             (new org.openqa.selenium.interactions.Actions(d)).pause(defaultPauseDuration).moveToElement(foundElements.get().getFirst()).perform();
-                    case CLICK -> {
-                        WebElement targetElement = isMobileNativeExecution
-                                ? chooseBestEffortDisplayedElement(foundElements.get())
-                                : foundElements.get().getFirst();
-                        KeyboardCoverGuard.hideIfCovering(d, targetElement, isMobileNativeExecution);
-                        screenshot.set(0, takeActionScreenshot(targetElement));
-                        // Wave B (#5732): native → scroll/stabilize retry → flagged JS; preserve exception when JS off.
-                        // Wave D: mobile native uses W3C touch tap when WebDriver click flakes (web defaults unchanged).
-                        // Wave E: Windows desktop uses windows: click when WebDriver click flakes (no JS on desktop).
-                        ClickStrategies.click(
-                                d,
-                                targetElement,
-                                ElementClassifier.classify(targetElement),
-                                SHAFT.Properties.flags.clickUsingJavascriptWhenWebDriverClickFails(),
-                                isMobileNativeExecution,
-                                isWindowsDesktopExecution);
-                    }
+                    case CLICK -> performClassifiedClick(
+                            d, foundElements.get(), screenshot, consecutiveDisabledClicks,
+                            isMobileNativeExecution, isWindowsDesktopExecution);
                     case JAVASCRIPT_CLICK -> {
                         screenshot.set(0, takeActionScreenshot(foundElements.get().getFirst()));
                         ((JavascriptExecutor) d).executeScript("arguments[0].click();", foundElements.get().getFirst());
@@ -2541,5 +2528,39 @@ public class Actions extends ElementActions {
             return remote.getId();
         }
         return null;
+    }
+
+    private void performClassifiedClick(WebDriver driver, List<WebElement> candidates,
+                                        AtomicReferenceArray<byte[]> screenshotHolder, AtomicInteger consecutiveDisabledClicks,
+                                        boolean mobileNative, boolean windowsDesktop) {
+        WebElement targetElement = mobileNative ? chooseBestEffortDisplayedElement(candidates) : candidates.getFirst();
+        KeyboardCoverGuard.hideIfCovering(driver, targetElement, mobileNative);
+        ElementClassifier.Classification classification = ElementClassifier.classifyDetailed(targetElement);
+        recordPreClickScreenshotAndGuardDisabled(targetElement, classification, screenshotHolder, consecutiveDisabledClicks);
+        ClickStrategies.click(
+                driver,
+                targetElement,
+                classification,
+                SHAFT.Properties.flags.clickUsingJavascriptWhenWebDriverClickFails(),
+                mobileNative,
+                windowsDesktop);
+    }
+
+    private void recordPreClickScreenshotAndGuardDisabled(WebElement targetElement,
+                                                          ElementClassifier.Classification classification,
+                                                          AtomicReferenceArray<byte[]> screenshotHolder,
+                                                          AtomicInteger consecutiveDisabledClicks) {
+        boolean disabled = classification.kind() == ElementKind.DISABLED;
+        if (!disabled || screenshotHolder.get(0) == null) {
+            screenshotHolder.set(0, takeActionScreenshot(targetElement));
+        }
+        if (!disabled) {
+            consecutiveDisabledClicks.set(0);
+            return;
+        }
+        if (consecutiveDisabledClicks.incrementAndGet() >= 2) {
+            throw new ClickStrategies.DisabledElementClickException(
+                    ClickStrategies.disabledClickMessage(classification.signals()));
+        }
     }
 }

@@ -130,6 +130,20 @@ public class WebDriverElementValidationsBuilder implements com.shaft.gui.driver.
                 (long) (com.shaft.driver.SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000)));
     }
 
+    @Override
+    public ValidationsExecutor matchesReferenceImage(VisualComparisonOptions options) {
+        return matchesScreenshot(options);
+    }
+
+    @Override
+    public ValidationsExecutor matchesReferenceImageWhenStable(VisualComparisonOptions options) {
+        waitForVisualStability(
+                java.time.Duration.ofMillis(
+                        (long) (com.shaft.driver.SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000)),
+                STABILITY_POLL_INTERVAL);
+        return matchesReferenceImage(options);
+    }
+
     static final java.time.Duration STABILITY_POLL_INTERVAL = java.time.Duration.ofMillis(500);
 
     /** Polls element screenshots until two consecutive ones are byte-identical; returns whether it settled. */

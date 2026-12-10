@@ -7,7 +7,7 @@
   },
   "postInstall": {
     "script": "scripts/mcp/install_shaft_agentic_tools.py",
-    "args": ["--install-shaft-skills", "--install-shaft-cli"]
+    "args": ["--install-shaft-skills", "--install-shaft-cli", "--ensure-up-to-date"]
   },
   "portableForbiddenTokens": ["shaft"],
   "distribution": {

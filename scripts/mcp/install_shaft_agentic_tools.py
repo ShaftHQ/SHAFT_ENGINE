@@ -308,7 +308,33 @@ class InstallError(RuntimeError):
         self.code = code
 
 
+_ACTIVE_PROGRESS_TREE: list[Any] = [None]
+_PROGRESS_LINE_DIRTY = [False]
+
+
+def _shorten_home(value: str | Path) -> str:
+    text = str(value)
+    try:
+        user_home = str(home())
+    except Exception:  # noqa: BLE001 - best-effort display helper
+        return text
+    if user_home and text == user_home:
+        return "~"
+    for sep in ("/", "\\"):
+        prefix = user_home.rstrip("/\\") + sep
+        if user_home and text.startswith(prefix):
+            return "~" + sep + text[len(prefix):]
+    return text
+
+
 def log(message: str) -> None:
+    active_tree = _ACTIVE_PROGRESS_TREE[0]
+    if active_tree is not None and getattr(active_tree, "interactive", False):
+        active_tree.note_activity(message)
+        return
+    if _PROGRESS_LINE_DIRTY[0] and sys.stderr.isatty():
+        print("\r\x1b[2K", end="", file=sys.stderr)
+        _PROGRESS_LINE_DIRTY[0] = False
     print(message, file=sys.stderr)
 
 
@@ -319,6 +345,45 @@ def debug(message: str) -> None:
 
 def fail(message: str, code: int = 1) -> None:
     raise InstallError(message, code)
+
+
+def resolve_cached_or_local_version(
+    requested_version: str | None = None,
+    current_directory: Path | None = None,
+) -> str | None:
+    """Resolve an exact display version offline without ever returning literal 'LATEST'."""
+    requested = (requested_version or "").strip()
+    if requested and requested.upper() != "LATEST":
+        return requested
+    candidates: list[Path] = []
+    if current_directory is not None:
+        candidates.append(current_directory / "pom.xml")
+    candidates.append(Path(__file__).resolve().parents[2] / "pom.xml")
+    for pom in candidates:
+        if not pom.is_file():
+            continue
+        try:
+            head = pom.read_text(encoding="utf-8", errors="ignore")[:4096]
+        except OSError:
+            continue
+        if "io.github.shafthq" in head:
+            match = re.search(r"<version>([^<$]+)</version>", head)
+            if match and match.group(1).strip():
+                return match.group(1).strip()
+    existing = read_receipt() or {}
+    receipt_ver = str(existing.get("version") or "").strip()
+    if receipt_ver and receipt_ver.upper() != "LATEST":
+        return receipt_ver
+    versions_dir = application_data_root() / "versions"
+    if versions_dir.is_dir():
+        found = sorted(
+            (p.name for p in versions_dir.iterdir() if p.is_dir() and not is_link_or_junction(p)),
+            key=_version_key,
+            reverse=True,
+        )
+        if found:
+            return found[0]
+    return None
 
 
 def banner(
@@ -334,8 +399,9 @@ def banner(
         return
     target_stream = sys.stderr if stream is None else stream
     caps = detect_terminal_capabilities(target_stream)
+    resolved_ver = resolve_cached_or_local_version(version, workspace)
     lines = render_brand_lockup(
-        version=version,
+        version=resolved_ver,
         workspace=workspace,
         source=source,
         runtimes=runtimes,
@@ -350,27 +416,27 @@ def banner(
         print(line, file=target_stream)
 
 
-# 18x22 square-subpixel matrix compiled from shaft-engine/src/main/resources/images/shaft-symbol.svg
-# ('.' = negative-space ring channel, 'v' = clockwise 4-fin vortex, 's' = chamfered 'S' core)
+# 18x20 square-subpixel matrix traced from official shaft_white.png / shaft_report_logo.png
+# ('.' = negative-space moat/exterior, 'v' = counter-rotating vortex fins, 's' = diagonal 'S' core)
 SHAFT_SYMBOL_SUBPIXELS: tuple[str, ...] = (
-    "......vvvvvvvvvv......",
-    "....vvvvvvvvvvvvvv....",
-    "...vvvvvvvv..vvvvvv...",
-    "..vvvvvv.....vvvvvvv..",
-    ".vvvvv...sssss...vvvv.",
-    ".vvvv..sssssssss..vvv.",
-    "vvvv..ssss...ssss..vvv",
-    "vvvv..ssss..........vv",
-    "vvvv...sssssssss....vv",
-    "vv....ssssssssss..vvvv",
-    "vv..........ssss..vvvv",
-    "vvv..ssss...ssss..vvvv",
-    ".vvv..sssssssss..vvvv.",
-    ".vvvv...sssss...vvvvv.",
-    "..vvvvvvv.....vvvvvv..",
-    "...vvvvvv..vvvvvvvv...",
-    "....vvvvvvvvvvvvvv....",
-    "......vvvvvvvvvv......",
+    "......vvvvvvvv......",
+    "....vvvvvvvvv.vv....",
+    "...vvvvvvv....vvv...",
+    "..vvvv.........v.vv.",
+    "..vvv..ssssssss..vv.",
+    ".vvv..ssssssssss.vv.",
+    ".vvv..ss.........vvv",
+    ".vvv..sss........vvv",
+    ".vvv..sssssss....vvv",
+    ".vvv...sssssssss.vvv",
+    ".v.vv....sssssss..vv",
+    ".v.vv.........sss.vv",
+    ".vv.vv.......ssss.vv",
+    "..v.vv..ssssssss.vv.",
+    "..vv.vvv........vvv.",
+    "...vvv..vvv..vvvvv..",
+    "....vv.vvvvvvvvv....",
+    "......vvvvvvvv......",
 )
 
 _SHAFT_PALETTES = {
@@ -405,7 +471,7 @@ _SHAFT_PALETTES = {
 }
 
 _ANSI_RESET = "\x1b[0m"
-_ANSI_STRIP_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_ANSI_STRIP_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
 
 
 def detect_terminal_theme(environ: dict[str, str] | None = None) -> str:
@@ -421,6 +487,28 @@ def detect_terminal_theme(environ: dict[str, str] | None = None) -> str:
     return "dark"
 
 
+def _resolve_color_level(color: bool, tty: bool, term: str, env: dict[str, str]) -> str:
+    if not color:
+        return "none"
+    if (env.get("COLORTERM") or "").lower() in {"truecolor", "24bit"}:
+        return "truecolor"
+    if "256color" in term:
+        return "256"
+    return "truecolor" if tty else "256"
+
+
+def _stream_supports_unicode(target: Any, env: dict[str, str]) -> bool:
+    encoding = getattr(target, "encoding", None) or "utf-8"
+    locale_val = (env.get("LC_ALL") or env.get("LANG") or "").strip()
+    if env.get("SHAFT_ASCII") == "1" or locale_val in {"C", "POSIX"}:
+        return False
+    try:
+        "█▀▄✓◉·└●".encode(encoding)
+        return True
+    except (LookupError, UnicodeEncodeError):
+        return False
+
+
 def detect_terminal_capabilities(stream: Any = None, environ: dict[str, str] | None = None) -> dict[str, Any]:
     env = os.environ if environ is None else environ
     target = sys.stderr if stream is None else stream
@@ -433,34 +521,31 @@ def detect_terminal_capabilities(stream: Any = None, environ: dict[str, str] | N
     no_color = bool(env.get("NO_COLOR")) or term == "dumb" or env.get("SHAFT_COLOR") == "never"
     force_color = env.get("FORCE_COLOR") not in (None, "", "0") or env.get("SHAFT_COLOR") == "always"
     color = False if no_color else (tty or force_color)
-    if not color:
-        level = "none"
-    elif (env.get("COLORTERM") or "").lower() in {"truecolor", "24bit"}:
-        level = "truecolor"
-    elif "256color" in term:
-        level = "256"
-    else:
-        level = "truecolor" if tty else "256"
-    encoding = getattr(target, "encoding", None) or "utf-8"
-    locale_val = (env.get("LC_ALL") or env.get("LANG") or "").strip()
-    if env.get("SHAFT_ASCII") == "1" or locale_val in {"C", "POSIX"}:
-        unicode_ok = False
-    else:
-        try:
-            "█▀▄✓◉·└".encode(encoding)
-            unicode_ok = True
-        except (LookupError, UnicodeEncodeError):
-            unicode_ok = False
     columns = shutil.get_terminal_size(fallback=(80, 24)).columns
     return {
         "tty": tty,
         "color": color,
-        "color_level": level,
-        "unicode": unicode_ok,
+        "color_level": _resolve_color_level(color, tty, term, env),
+        "unicode": _stream_supports_unicode(target, env),
         "width": max(20, columns),
         "theme": detect_terminal_theme(env),
         "ci": bool(env.get("CI")) or env.get("GITHUB_ACTIONS") == "true",
     }
+
+
+def _half_block_cell(top_px: str, bot_px: str, palette: dict[str, str], suffix: str, color_on: bool) -> str:
+    if top_px == "." and bot_px == ".":
+        return " "
+    if top_px != "." and bot_px == ".":
+        glyph, seq = "▀", (palette[f"{top_px}_{suffix}"] if color_on else "")
+    elif top_px == "." and bot_px != ".":
+        glyph, seq = "▄", (palette[f"{bot_px}_{suffix}"] if color_on else "")
+    elif top_px == bot_px:
+        glyph, seq = "█", (palette[f"{top_px}_{suffix}"] if color_on else "")
+    else:
+        glyph = "▀"
+        seq = (palette[f"{top_px}_{suffix}"] + palette[f"{bot_px}_bg_{suffix}"]) if color_on else ""
+    return f"{seq}{glyph}{_ANSI_RESET}" if seq else glyph
 
 
 def compile_half_block_mark(
@@ -469,48 +554,50 @@ def compile_half_block_mark(
     color_level: str = "truecolor",
     theme: str = "dark",
 ) -> list[str]:
-    """Compile an 18x22 subpixel grid into a pure 9x22 half-block terminal mark."""
+    """Compile an 18x20 subpixel grid into a pure 9x20 half-block terminal mark."""
     if len(subpixels) % 2 != 0:
         raise ValueError("subpixel grid height must be even")
     palette = _SHAFT_PALETTES.get(theme, _SHAFT_PALETTES["dark"])
     suffix = "true" if color_level == "truecolor" else "256" if color_level == "256" else "16"
+    color_on = color_level != "none"
     lines: list[str] = []
     for row_idx in range(0, len(subpixels), 2):
-        top_row = subpixels[row_idx]
-        bot_row = subpixels[row_idx + 1]
-        cells: list[str] = []
-        for top_px, bot_px in zip(top_row, bot_row):
-            if top_px == "." and bot_px == ".":
-                cells.append(" ")
-                continue
-            if top_px != "." and bot_px == ".":
-                glyph = "▀"
-                seq = palette[f"{top_px}_{suffix}"] if color_level != "none" else ""
-            elif top_px == "." and bot_px != ".":
-                glyph = "▄"
-                seq = palette[f"{bot_px}_{suffix}"] if color_level != "none" else ""
-            elif top_px == bot_px:
-                glyph = "█"
-                seq = palette[f"{top_px}_{suffix}"] if color_level != "none" else ""
-            else:
-                glyph = "▀"
-                seq = (
-                    palette[f"{top_px}_{suffix}"] + palette[f"{bot_px}_bg_{suffix}"]
-                    if color_level != "none"
-                    else ""
-                )
-            cells.append(f"{seq}{glyph}{_ANSI_RESET}" if seq else glyph)
+        cells = [
+            _half_block_cell(top_px, bot_px, palette, suffix, color_on)
+            for top_px, bot_px in zip(subpixels[row_idx], subpixels[row_idx + 1])
+        ]
         lines.append("".join(cells))
     return lines
 
 
 def _fit_visible_line(text: str, width: int) -> str:
+    """Clamp visible terminal cells to ``width`` while preserving inline ANSI styling."""
+    if width <= 0:
+        return ""
     plain = _ANSI_STRIP_RE.sub("", text)
     if len(plain) <= width:
         return text
-    if "\x1b[" in text:
-        text = plain
-    return text[: max(1, width - 1)] + "…" if width >= 4 else text[:width]
+    if width < 4:
+        return plain[:width]
+    limit = max(1, width - 1)
+    out: list[str] = []
+    visible = 0
+    idx = 0
+    saw_ansi = False
+    while idx < len(text) and visible < limit:
+        match = _ANSI_STRIP_RE.match(text, idx)
+        if match is not None:
+            out.append(match.group(0))
+            saw_ansi = True
+            idx = match.end()
+            continue
+        out.append(text[idx])
+        visible += 1
+        idx += 1
+    out.append("…")
+    if saw_ansi:
+        out.append(_ANSI_RESET)
+    return "".join(out)
 
 
 def render_brand_lockup(
@@ -526,19 +613,25 @@ def render_brand_lockup(
     unicode: bool = True,
     theme: str = "dark",
 ) -> list[str]:
-    """Render the unified 9x22 pure half-block mark and Agentic Tools metadata."""
-    ver = (version or "LATEST").strip()
-    title = f"{BRAND_NAME} {ver} · Agentic Tools"
+    """Render the unified 9x20 pure half-block mark and Agentic Tools metadata."""
+    ver = (version or "").strip()
+    has_ver = bool(ver and ver.upper() != "LATEST")
+    title = f"{BRAND_NAME} {ver} · Agentic Tools" if has_ver else f"{BRAND_NAME} · Agentic Tools"
     if not unicode or width < 32:
-        return [_fit_visible_line(f"[{BRAND_NAME} {ver}] Agentic Tools", width)]
+        compact_ver = f" {ver}" if has_ver else ""
+        return [_fit_visible_line(f"[{BRAND_NAME}{compact_ver}] Agentic Tools", width)]
 
     effective_level = color_level if color else "none"
     mark = compile_half_block_mark(color_level=effective_level, theme=theme)
     mark_width = len(SHAFT_SYMBOL_SUBPIXELS[0])
-    accent = "\x1b[38;2;76;194;255m\x1b[1m" if (color and effective_level == "truecolor") else ("\x1b[1m" if color else "")
+    accent = (
+        "\x1b[38;2;76;194;255m\x1b[1m"
+        if (color and effective_level == "truecolor" and theme != "light")
+        else ("\x1b[38;2;0;110;192m\x1b[1m" if (color and effective_level == "truecolor") else ("\x1b[1m" if color else ""))
+    )
     dim = "\x1b[2m" if color else ""
     reset = _ANSI_RESET if color else ""
-    ws_text = str(workspace or Path.cwd())
+    ws_text = _shorten_home(workspace or Path.cwd())
     src_text = source or "ShaftHQ/SHAFT_ENGINE"
     rt_text = runtimes or "Temurin JDK 25/27 · Python 3.14 (uv) · AppCDS"
     host_text = hosts or f"{len(TARGETS)} MCP hosts"
@@ -552,7 +645,7 @@ def render_brand_lockup(
     ]
     if width >= 64:
         gap = "  "
-        budget = max(20, width - mark_width - len(gap))
+        budget = max(20, width - mark_width - len(gap) - 1)
         lines: list[str] = []
         meta_offset = 1
         for idx, emblem_row in enumerate(mark):
@@ -562,8 +655,7 @@ def render_brand_lockup(
             else:
                 lines.append(emblem_row)
         return lines
-    stacked = [*mark, "", *[_fit_visible_line(line, width) for line in meta]]
-    return stacked
+    return [*mark, "", *[_fit_visible_line(line, max(20, width - 1)) for line in meta]]
 
 
 INSTALL_STAGES: tuple[str, ...] = (
@@ -581,7 +673,12 @@ def reap_stale_bootstrap_temps(root: Path, *, max_age_seconds: int = 86400) -> i
     """Silently reap stale stage-0 temporary files left by interrupted runs."""
     reaped = 0
     now = time.time()
-    for base in (root / "downloads", application_data_root() / "versions", shaft_cli_application_data_root() / "versions"):
+    roots = (
+        root / "downloads",
+        application_data_root() / "versions",
+        shaft_cli_application_data_root() / "versions",
+    )
+    for base in roots:
         if not base.is_dir():
             continue
         try:
@@ -598,7 +695,7 @@ def reap_stale_bootstrap_temps(root: Path, *, max_age_seconds: int = 86400) -> i
 
 
 class SevenStageProgressTree:
-    """Atomic ANSI diff-frame 7-stage progress tree with mm:ss timers and signal-safe cursor restore."""
+    """Atomic ANSI diff-frame 7-stage checklist matching ChaosEngine's [✓] Stage   MM:SS grammar."""
 
     def __init__(
         self,
@@ -616,12 +713,18 @@ class SevenStageProgressTree:
         self.details: list[str] = [""] * len(self.stages)
         self.started_at: list[float | None] = [None] * len(self.stages)
         self.durations: list[float | None] = [None] * len(self.stages)
+        self._entered_at = time.monotonic()
+        self._active_index = 0
+        self._previous_tree: Any = None
         self._rendered_lines = 0
         self._cursor_hidden = False
         self._saved_handlers: dict[int, Any] = {}
 
     def __enter__(self) -> "SevenStageProgressTree":
+        self._entered_at = time.monotonic()
+        self._previous_tree = _ACTIVE_PROGRESS_TREE[0]
         if self.interactive:
+            _ACTIVE_PROGRESS_TREE[0] = self
             self._install_signal_handlers()
             try:
                 self.stream.write("\x1b[?25l")
@@ -632,8 +735,14 @@ class SevenStageProgressTree:
         return self
 
     def __exit__(self, _exc_type, _exc, _tb) -> None:
+        if _ACTIVE_PROGRESS_TREE[0] is self:
+            _ACTIVE_PROGRESS_TREE[0] = self._previous_tree
         self.restore_cursor()
         self._restore_signal_handlers()
+
+    def total_elapsed_formatted(self) -> str:
+        seconds = max(0, round(time.monotonic() - self._entered_at))
+        return f"{seconds // 60:02d}:{seconds % 60:02d}"
 
     def restore_cursor(self) -> None:
         if self._cursor_hidden:
@@ -641,7 +750,6 @@ class SevenStageProgressTree:
                 self.stream.write("\x1b[?25h")
                 self.stream.flush()
             except OSError:
-                # Stream may already be closed during interpreter teardown; cursor reset is best-effort.
                 self._cursor_hidden = False
             self._cursor_hidden = False
 
@@ -679,32 +787,62 @@ class SevenStageProgressTree:
             elapsed = max(0.0, time.monotonic() - self.started_at[index])
         if elapsed is None:
             return "00:00"
-        total = int(elapsed)
+        total = max(0, round(elapsed))
         return f"{total // 60:02d}:{total % 60:02d}"
 
-    def _icon(self, status: str) -> str:
+    def _badge(self, status: str) -> str:
         color = self.caps["color"]
+        unicode_ok = self.caps["unicode"]
+        glyphs = {
+            "done": ("✓", "+"),
+            "running": ("◉", "*"),
+            "failed": ("✗", "x"),
+            "skipped": ("-", "-"),
+            "pending": ("·", " "),
+        }
+        fancy, plain = glyphs.get(status, ("·", " "))
+        mark = f"[{fancy if unicode_ok else plain}]"
+        if not color:
+            return mark
         if status == "done":
-            return "\x1b[38;2;20;128;74m✓\x1b[0m" if color else "✓"
+            return f"\x1b[38;2;34;197;94m{mark}\x1b[0m"
         if status == "running":
-            return "\x1b[38;2;76;194;255m◉\x1b[0m" if color else "◉"
+            return f"\x1b[38;2;76;194;255m{mark}\x1b[0m"
         if status == "failed":
-            return "\x1b[38;2;197;48;48m✗\x1b[0m" if color else "✗"
+            return f"\x1b[38;2;239;68;68m{mark}\x1b[0m"
+        return f"\x1b[2m{mark}\x1b[0m"
+
+    def _format_stage_row(self, idx: int, label: str, name_width: int) -> str:
+        status = self.statuses[idx]
+        badge = self._badge(status)
+        color = self.caps["color"]
+        padded = f"{label:<{name_width}}"
+        if status == "done":
+            return f"  {badge} {padded}  {self._format_timer(idx)}"
+        if status == "running":
+            state = "\x1b[38;2;76;194;255mrunning\x1b[0m" if color else "running"
+            return f"  {badge} {padded}  {state}"
+        if status == "failed":
+            state = "\x1b[38;2;239;68;68mfailed\x1b[0m" if color else "failed"
+            return f"  {badge} {padded}  {state}"
         if status == "skipped":
-            return "\x1b[2m-\x1b[0m" if color else "-"
-        return "\x1b[2m·\x1b[0m" if color else "·"
+            state = "\x1b[2mskipped\x1b[0m" if color else "skipped"
+            return f"  {badge} {padded}  {state}"
+        return f"\x1b[2m  [·] {label}\x1b[0m" if color else f"  [·] {label}"
 
     def render_lines(self) -> list[str]:
-        total = len(self.stages)
+        budget = max(20, int(self.caps.get("width", 80)) - 1)
+        name_width = max((len(label) for label in self.stages), default=0)
+        branch = "└─" if self.caps["unicode"] else "+-"
+        dim = "\x1b[2m" if self.caps["color"] else ""
+        reset = _ANSI_RESET if self.caps["color"] else ""
         lines: list[str] = []
         for idx, label in enumerate(self.stages):
             status = self.statuses[idx]
-            timer = self._format_timer(idx)
-            icon = self._icon(status)
-            lines.append(f"  {icon} [{idx + 1}/{total}] {label}  ({timer})")
-            detail = self.details[idx].strip()
+            lines.append(_fit_visible_line(self._format_stage_row(idx, label, name_width), budget))
+            detail = " ".join(self.details[idx].split())
             if detail and status in {"running", "failed"}:
-                lines.append(f"      └─ {detail}")
+                lines.append(_fit_visible_line(f"      {dim}{branch} {detail}{reset}", budget))
         return lines
 
     def _paint(self) -> None:
@@ -727,17 +865,27 @@ class SevenStageProgressTree:
         self._rendered_lines = len(lines)
 
     def start(self, index: int, detail: str = "") -> None:
+        self._active_index = index
         self.statuses[index] = "running"
         self.started_at[index] = time.monotonic()
-        self.details[index] = detail
+        self.details[index] = _shorten_home(detail) if detail else ""
         if self.interactive:
             self._paint()
         elif not self.quiet:
-            suffix = f" — {detail}" if detail else ""
+            suffix = f" — {_shorten_home(detail)}" if detail else ""
             print(f"[{index + 1}/{len(self.stages)}] {self.stages[index]}{suffix}", file=self.stream)
 
     def activity(self, index: int, detail: str) -> None:
-        self.details[index] = detail
+        self._active_index = index
+        self.details[index] = _shorten_home(detail) if detail else ""
+        if self.interactive:
+            self._paint()
+
+    def note_activity(self, detail: str) -> None:
+        cleaned = " ".join(str(detail).split())
+        if not cleaned:
+            return
+        self.details[self._active_index] = _shorten_home(cleaned)
         if self.interactive:
             self._paint()
 
@@ -745,19 +893,19 @@ class SevenStageProgressTree:
         if self.started_at[index] is not None:
             self.durations[index] = max(0.0, time.monotonic() - self.started_at[index])
         self.statuses[index] = "skipped" if skipped else "done"
-        self.details[index] = detail
+        self.details[index] = _shorten_home(detail) if detail else ""
         if self.interactive:
             self._paint()
         elif not self.quiet:
             tag = "skipped" if skipped else self._format_timer(index)
-            suffix = f" ({detail})" if detail else ""
+            suffix = f" ({_shorten_home(detail)})" if detail else ""
             print(f"  ✓ [{index + 1}/{len(self.stages)}] {self.stages[index]} [{tag}]{suffix}", file=self.stream)
 
     def fail_stage(self, index: int, detail: str = "") -> None:
         if self.started_at[index] is not None:
             self.durations[index] = max(0.0, time.monotonic() - self.started_at[index])
         self.statuses[index] = "failed"
-        self.details[index] = detail
+        self.details[index] = _shorten_home(detail) if detail else ""
         if self.interactive:
             self._paint()
         elif not self.quiet:
@@ -774,6 +922,14 @@ def human_bytes(value: int) -> str:
 
 
 def progress(label: str, downloaded: int, total: int | None, final: bool = False) -> None:
+    active_tree = _ACTIVE_PROGRESS_TREE[0]
+    if active_tree is not None and getattr(active_tree, "interactive", False):
+        if total and total > 0:
+            pct = min(1.0, downloaded / total)
+            active_tree.note_activity(f"{label} {pct:.0%} ({human_bytes(downloaded)}/{human_bytes(total)})")
+        else:
+            active_tree.note_activity(f"{label} ({human_bytes(downloaded)})")
+        return
     if not sys.stderr.isatty():
         return
     if total and total > 0:
@@ -781,28 +937,43 @@ def progress(label: str, downloaded: int, total: int | None, final: bool = False
         width = 28
         filled = int(percent * width)
         bar = "#" * filled + "-" * (width - filled)
-        text = f"\r{label}: [{bar}] {percent:>6.1%} {human_bytes(downloaded)}/{human_bytes(total)}"
+        text = f"\r\x1b[2K{label}: [{bar}] {percent:>6.1%} {human_bytes(downloaded)}/{human_bytes(total)}"
     else:
-        text = f"\r{label}: {human_bytes(downloaded)} downloaded"
+        text = f"\r\x1b[2K{label}: {human_bytes(downloaded)} downloaded"
     print(text, end="", file=sys.stderr, flush=True)
     if final:
         print(file=sys.stderr)
+        _PROGRESS_LINE_DIRTY[0] = False
+    else:
+        _PROGRESS_LINE_DIRTY[0] = True
 
 
 def progress_count(label: str, completed: int, total: int, final: bool = False) -> None:
+    active_tree = _ACTIVE_PROGRESS_TREE[0]
+    if active_tree is not None and getattr(active_tree, "interactive", False):
+        if total > 0:
+            active_tree.note_activity(f"{label} ({completed}/{total})")
+        return
     if not sys.stderr.isatty() or total <= 0:
         return
     percent = min(1.0, completed / total)
     width = 28
     filled = int(percent * width)
     bar = "#" * filled + "-" * (width - filled)
-    print(f"\r{label}: [{bar}] {percent:>6.1%} {completed}/{total}", end="", file=sys.stderr, flush=True)
+    print(f"\r\x1b[2K{label}: [{bar}] {percent:>6.1%} {completed}/{total}", end="", file=sys.stderr, flush=True)
     if final:
         print(file=sys.stderr)
+        _PROGRESS_LINE_DIRTY[0] = False
+    else:
+        _PROGRESS_LINE_DIRTY[0] = True
 
 
 def overall_progress(phase: str, completed: int, total: int, final: bool = False) -> None:
+    active_tree = _ACTIVE_PROGRESS_TREE[0]
     percent = min(1.0, completed / total) if total else 0.0
+    if active_tree is not None and getattr(active_tree, "interactive", False):
+        active_tree.note_activity(f"{phase} ({percent:.0%})")
+        return
     if not sys.stderr.isatty():
         _OVERALL_TTY[0] = False
         log(f"{phase}: {percent:.0%}")
@@ -812,7 +983,7 @@ def overall_progress(phase: str, completed: int, total: int, final: bool = False
     bar = "#" * filled + "-" * (width - filled)
     line = f"Overall [{bar}] {percent:>6.1%} {phase}"
     if _OVERALL_TTY[0]:
-        print(f"\033[1A\r{line}", file=sys.stderr, flush=True)
+        print(f"\033[1A\r\x1b[2K{line}", file=sys.stderr, flush=True)
     else:
         print(line, file=sys.stderr, flush=True)
         _OVERALL_TTY[0] = True
@@ -1187,13 +1358,48 @@ def doctor_report(*, agent_summary: bool = False) -> dict[str, Any]:
     return result
 
 
-def print_component_table(components: dict[str, Any]) -> None:
-    print(f"{BRAND_NAME} Agentic Tools")
-    print(f"{'Component':<16} {'Status':<20} Detail")
-    print(f"{'-'*16} {'-'*20} {'-'*24}")
-    for name, item in components.items():
-        detail = str(item.get("detail") or item.get("path") or item.get("version") or "")
-        print(f"{name:<16} {str(item.get('status')):<20} {detail}")
+def _component_summary_lines(
+    components: dict[str, Any],
+    *,
+    width: int = 80,
+    color: bool = False,
+    unicode: bool = True,
+) -> list[str]:
+    budget = max(24, width - 1)
+    dim = "\x1b[2m" if color else ""
+    ok = "\x1b[38;2;34;197;94m" if color else ""
+    warn = "\x1b[38;2;234;179;8m" if color else ""
+    reset = _ANSI_RESET if color else ""
+    dot_ok = "●" if unicode else "*"
+    dot_bad = "!" if unicode else "!"
+    rows: list[str] = []
+    items = list(components.items())
+    if not items:
+        return [f"  {dim}Components{reset}  none recorded"]
+    for idx, (name, item) in enumerate(items):
+        label = f"{dim}{'Components':<10}{reset}  " if idx == 0 else (" " * 12)
+        status = str((item or {}).get("status") or "unknown")
+        healthy = status == "healthy"
+        badge = f"{ok if healthy else warn}{dot_ok if healthy else dot_bad}{reset}"
+        raw_detail = str(
+            (item or {}).get("detail")
+            or (item or {}).get("version")
+            or (item or {}).get("path")
+            or status
+        )
+        short_detail = _shorten_home(raw_detail)
+        summary = f"{status} · {short_detail}" if short_detail != status else status
+        rows.append(_fit_visible_line(f"  {label}{badge} {name:<12} {summary}", budget))
+    return rows
+
+
+def print_component_table(components: dict[str, Any], *, stream: Any = None) -> None:
+    target = sys.stdout if stream is None else stream
+    caps = detect_terminal_capabilities(target)
+    for line in _component_summary_lines(
+        components, width=caps["width"], color=caps["color"], unicode=caps["unicode"]
+    ):
+        print(line, file=target)
 
 
 def cmd_status(args: argparse.Namespace) -> int:
@@ -1466,6 +1672,12 @@ def build_install_parser() -> argparse.ArgumentParser:
         "--ensure-up-to-date",
         action="store_true",
         help="Check existing receipt and components offline; exit 0 with no changes when current, or upgrade atomically.",
+    )
+    parser.add_argument(
+        "--scope",
+        choices=("project", "user", "both"),
+        default=None,
+        help="Skill target scope (default honors CHAOS_ENGINE_SCOPE, else project).",
     )
     parser.add_argument(
         "--regenerate-appcds",
@@ -2630,12 +2842,88 @@ def native_skill_target(current_directory: Path, directory: str) -> Path:
     return target
 
 
-def shaft_skills_targets(current_directory: Path, client: str | None) -> list[Path]:
+def resolve_install_scope(explicit_scope: str | None = None) -> str:
+    """Resolve active skill scope ('project', 'user', or 'both') from CLI or CHAOS_ENGINE_SCOPE."""
+    candidate = (explicit_scope or os.environ.get("CHAOS_ENGINE_SCOPE") or "").strip().lower()
+    if candidate in {"user", "project", "both"}:
+        return candidate
+    return "project"
+
+
+def _user_host_skill_root(host_id: str, user_home: Path) -> Path:
+    if host_id in {"claude", "claude-desktop"}:
+        return user_home / ".claude" / "skills"
+    if host_id == "opencode":
+        return user_home / ".config" / "opencode" / "skills"
+    if host_id == "cursor":
+        return user_home / ".cursor" / "skills"
+    if host_id == "gemini":
+        gem = os.environ.get("GEMINI_HOME", "").strip()
+        return (Path(gem).expanduser() if gem else (user_home / ".gemini")) / "skills"
+    if host_id in {"copilot", "copilot-intellij"}:
+        cop = os.environ.get("COPILOT_HOME", "").strip()
+        return (Path(cop).expanduser() if cop else (user_home / ".copilot")) / "skills"
+    if host_id == "grok":
+        grk = os.environ.get("GROK_HOME", "").strip()
+        return (Path(grk).expanduser() if grk else (user_home / ".grok")) / "skills"
+    return user_home / ".agents" / "skills"
+
+
+def user_skill_targets(client: str | None) -> list[Path]:
+    """Return user-home skill directories so global CHAOS_ENGINE_SCOPE=user installs never pollute repos."""
+    user_home = Path(os.path.abspath(home()))
     if client:
-        directories = SHAFT_SKILLS_NATIVE_DIRECTORIES.get(client, ())
+        candidates = [_user_host_skill_root(client, user_home)]
     else:
-        directories = SHAFT_SKILLS_ALL_NATIVE_DIRECTORIES
-    return [native_skill_target(current_directory, directory) for directory in directories]
+        raw_hosts = (
+            os.environ.get("CHAOS_ENGINE_USER_HOSTS")
+            or os.environ.get("CHAOS_ENGINE_HOST")
+            or ""
+        )
+        host_ids = [item.strip().lower() for item in raw_hosts.split(",") if item.strip()]
+        if host_ids:
+            candidates = [_user_host_skill_root(hid, user_home) for hid in host_ids]
+        else:
+            candidates = [user_home / ".agents" / "skills"]
+            if (user_home / ".claude").is_dir():
+                candidates.append(user_home / ".claude" / "skills")
+            if (user_home / ".config" / "opencode").is_dir():
+                candidates.append(user_home / ".config" / "opencode" / "skills")
+    unique: list[Path] = []
+    for path in candidates:
+        abs_path = Path(os.path.abspath(path))
+        if abs_path.is_relative_to(user_home):
+            rel = abs_path.relative_to(user_home)
+            checked = native_skill_target(user_home, rel.as_posix())
+        else:
+            if is_link_or_junction(abs_path.parent):
+                fail(f"Refusing linked native skill path: {abs_path.parent}", 4)
+            checked = native_skill_target(abs_path.parent, abs_path.name)
+        if checked not in unique:
+            unique.append(checked)
+    return unique
+
+
+def shaft_skills_targets(
+    current_directory: Path,
+    client: str | None,
+    *,
+    scope: str | None = None,
+) -> list[Path]:
+    effective_scope = resolve_install_scope(scope)
+    targets: list[Path] = []
+    if effective_scope in {"user", "both"}:
+        targets.extend(user_skill_targets(client))
+    if effective_scope in {"project", "both"}:
+        if client:
+            directories = SHAFT_SKILLS_NATIVE_DIRECTORIES.get(client, ())
+        else:
+            directories = SHAFT_SKILLS_ALL_NATIVE_DIRECTORIES
+        for directory in directories:
+            proj_target = native_skill_target(current_directory, directory)
+            if proj_target not in targets:
+                targets.append(proj_target)
+    return targets
 
 
 def cleanup_owned_retired_skills(current_directory: Path) -> None:
@@ -2654,16 +2942,25 @@ def cleanup_owned_retired_skills(current_directory: Path) -> None:
         remove_retired_shaft_skills(root)
 
 
-def install_shaft_skills(current_directory: Path, root: Path, client: str | None = None) -> list[Path]:
-    targets = shaft_skills_targets(current_directory, client)
-    cleanup_owned_retired_skills(current_directory)
+def install_shaft_skills(
+    current_directory: Path,
+    root: Path,
+    client: str | None = None,
+    *,
+    scope: str | None = None,
+) -> list[Path]:
+    effective_scope = resolve_install_scope(scope)
+    targets = shaft_skills_targets(current_directory, client, scope=effective_scope)
+    if effective_scope in {"project", "both"}:
+        cleanup_owned_retired_skills(current_directory)
     source = local_shaft_skills_source()
     if source is not None:
         installed = [copy_shaft_skills(source, target) for target in targets]
     else:
         downloaded = download_shaft_skills_files(targets[0])
         installed = [downloaded, *(copy_shaft_skills(downloaded, target) for target in targets[1:])]
-    prune_retired_skill_copies(current_directory, installed[0])
+    if effective_scope in {"project", "both"}:
+        prune_retired_skill_copies(current_directory, installed[0])
     return installed
 
 
@@ -2938,31 +3235,84 @@ def install_result(args: argparse.Namespace, version: str | None, java: Path | N
     return result
 
 
+def format_install_summary_card(
+    args: argparse.Namespace,
+    *,
+    version: str | None,
+    skills_installed: bool,
+    skills_paths: list[Path],
+    shaft_cli_launcher: Path | None,
+    receipt: dict[str, Any],
+    receipt_file: Path,
+    elapsed: str = "00:00",
+    stream: Any = None,
+) -> list[str]:
+    target = sys.stderr if stream is None else stream
+    caps = detect_terminal_capabilities(target)
+    width = caps["width"]
+    budget = max(24, width - 1)
+    color = caps["color"]
+    unicode_ok = caps["unicode"]
+    dim = "\x1b[2m" if color else ""
+    ok = "\x1b[38;2;34;197;94m" if color else ""
+    warn = "\x1b[38;2;234;179;8m" if color else ""
+    reset = _ANSI_RESET if color else ""
+    components = receipt.get("components") or {}
+    total = len(components)
+    healthy = sum(1 for item in components.values() if isinstance(item, dict) and item.get("status") == "healthy")
+    all_ok = (total == 0) or (healthy == total)
+    sep = " · " if unicode_ok else " - "
+    glyph = ("✓" if unicode_ok else "+") if all_ok else ("!" if unicode_ok else "!")
+    tone = ok if all_ok else warn
+    ratio = f"{healthy}/{total}" if total else "healthy"
+    headline = f"  {tone}{glyph} Installed in {elapsed}{sep}Doctor {ratio}{reset}"
+    if not all_ok:
+        headline = f"  {tone}{glyph} Installed in {elapsed}{sep}Doctor {ratio} ({total - healthy} needs attention){reset}"
+
+    lines: list[str] = ["", _fit_visible_line(headline, budget)]
+    lines.extend(_component_summary_lines(components, width=width, color=color, unicode=unicode_ok))
+    dot = "●" if unicode_ok else "*"
+    if args.install_mcp and args.client:
+        host_state = "ready" if args.client == "intellij-plugin" else "active"
+        lines.append(_fit_visible_line(f"  {dim}{'Hosts':<10}{reset}  {ok}{dot}{reset} {args.client} ({host_state})", budget))
+    if skills_installed and skills_paths:
+        rendered_skills = ", ".join(_shorten_home(p) for p in skills_paths)
+        lines.append(_fit_visible_line(f"  {dim}{'Skills':<10}{reset}  {rendered_skills}", budget))
+    lines.append(_fit_visible_line(f"  {dim}{'Receipt':<10}{reset}  {_shorten_home(receipt_file)}", budget))
+    lines.append(_fit_visible_line(f"  {dim}{'Guide':<10}{reset}  {GUIDE_URL}", budget))
+    lines.append("")
+    lines.append(f"  {dim}Next{reset}")
+    step1 = activation_hint(args.client) if (args.install_mcp and args.client) else (
+        f"Run {_shorten_home(shaft_cli_launcher)} --help to explore SHAFT tools"
+        if shaft_cli_launcher else "Open your AI coding host to use shaft-developer skills"
+    )
+    lines.append(_fit_visible_line(f"    1. {step1}", budget))
+    lines.append(_fit_visible_line("    2. Run python3 scripts/mcp/install_shaft_agentic_tools.py doctor anytime", budget))
+    return lines
+
+
 def print_install_summary(args: argparse.Namespace, result: dict[str, Any], version: str | None,
                           java: Path | None, args_file: Path | None, skills_installed: bool, skills_path: Path,
                           validation_script_dir: Path | None, shaft_cli_launcher: Path | None,
-                          receipt: dict[str, Any], receipt_file: Path) -> None:
+                          receipt: dict[str, Any], receipt_file: Path,
+                          *, elapsed: str = "00:00", skills_paths: list[Path] | None = None) -> None:
+    del java, args_file, validation_script_dir
     if args.json:
         print(json.dumps(result, separators=(",", ":")))
-    else:
-        if args.install_mcp:
-            action = "installed and ready for" if args.client == "intellij-plugin" else "installed and configured for"
-            print(f"shaft-mcp {version} is {action} {args.client}.")
-        if skills_installed:
-            print(f"SHAFT skills installed at {skills_path}.")
-            if validation_script_dir:
-                print(f"Agent validation script files installed at {validation_script_dir}.")
-        else:
-            print(f"SHAFT skills installation skipped for {skills_path}.")
-        if shaft_cli_launcher:
-            print(f"shaft-cli {version} installed; run it at {shaft_cli_launcher}")
-        if args.install_mcp:
-            print(activation_hint(args.client))
-            print(configured_hosts_note(args.client, java, args_file))
-            print(f"User guide: {USER_GUIDE_URL}")
-        print_component_table(receipt.get("components") or {})
-        print(f"Receipt    {receipt_file}")
-        print(f"Guide      {GUIDE_URL}")
+        return
+    resolved_skills = skills_paths if skills_paths is not None else ([skills_path] if skills_installed else [])
+    for line in format_install_summary_card(
+        args,
+        version=version,
+        skills_installed=skills_installed,
+        skills_paths=resolved_skills,
+        shaft_cli_launcher=shaft_cli_launcher,
+        receipt=receipt,
+        receipt_file=receipt_file,
+        elapsed=elapsed,
+        stream=sys.stderr,
+    ):
+        print(line, file=sys.stderr)
 
 
 def write_shaft_cli_launcher(java: Path, jar: Path, appcds_archive: Path | None = None) -> Path:
@@ -3706,7 +4056,7 @@ def _evaluate_up_to_date(
     if should_install_shaft_skills(args, current_directory):
         if (components.get("shaft-skills") or {}).get("status") != "healthy":
             return False, receipt, report, "shaft-skills missing"
-        for target in shaft_skills_targets(current_directory, args.client):
+        for target in shaft_skills_targets(current_directory, args.client, scope=getattr(args, "scope", None)):
             if not is_shaft_skills_source(target):
                 return False, receipt, report, f"skills target out of date: {target}"
     return True, receipt, report, "up-to-date"
@@ -3803,6 +4153,26 @@ def _run_host_registration_stage(
     return None
 
 
+def _pre_banner_version(
+    args: argparse.Namespace,
+    needs_jvm: bool,
+    dry_run: bool,
+    repository: str,
+    root: Path,
+    current_directory: Path,
+) -> tuple[str | None, bool]:
+    """Return (display_version, resolved_live) so banner() never prints literal 'LATEST'."""
+    offline = resolve_cached_or_local_version(getattr(args, "version", None), current_directory)
+    if dry_run or not needs_jvm:
+        return offline, False
+    requested = (getattr(args, "version", None) or "LATEST").strip()
+    if requested and requested != "LATEST":
+        return requested, True
+    root.mkdir(parents=True, exist_ok=True)
+    resolved = resolve_shaft_mcp_version(args.version, repository, root)
+    return resolved, True
+
+
 def install(args: argparse.Namespace) -> None:
     current_directory = Path.cwd().resolve()
     ensure_mode = bool(getattr(args, "ensure_up_to_date", False))
@@ -3811,22 +4181,34 @@ def install(args: argparse.Namespace) -> None:
     dry_run = bool(getattr(args, "dry_run", False))
     quiet = bool(getattr(args, "json", False))
     root = bootstrap_root()
-    if not quiet:
-        banner(version=getattr(args, "version", None), workspace=current_directory, hosts=args.client or f"{len(TARGETS)} hosts")
+    repository = os.environ.get("SHAFT_MCP_REPOSITORY_URL", DEFAULT_REPOSITORY).rstrip("/")
+    needs_jvm = bool(args.install_mcp or args.install_shaft_cli)
     if dry_run:
+        if not quiet:
+            banner(
+                version=resolve_cached_or_local_version(getattr(args, "version", None), current_directory),
+                workspace=current_directory,
+                hosts=args.client or f"{len(TARGETS)} hosts",
+            )
         log("[dry-run] no files or receipt will be written")
         print_dry_run_plan(args)
         return
 
     root.mkdir(parents=True, exist_ok=True)
     reap_stale_bootstrap_temps(root)
-    repository = os.environ.get("SHAFT_MCP_REPOSITORY_URL", DEFAULT_REPOSITORY).rstrip("/")
+    pre_version, pre_resolved = _pre_banner_version(
+        args, needs_jvm, dry_run, repository, root, current_directory
+    )
+    if not quiet:
+        banner(version=pre_version, workspace=current_directory, hosts=args.client or f"{len(TARGETS)} hosts")
+
     java = None
-    version = None
+    version = pre_version if pre_resolved else None
     args_file = None
     jar = None
     shaft_cli_jar = None
-    skills_paths = shaft_skills_targets(current_directory, args.client)
+    scope = getattr(args, "scope", None)
+    skills_paths = shaft_skills_targets(current_directory, args.client, scope=scope)
     skills_path = skills_paths[0]
     skills_installed = False
     validation_script_dir = None
@@ -3837,8 +4219,8 @@ def install(args: argparse.Namespace) -> None:
         tree.start(0, f"workspace {current_directory.name}")
         if args.install_mcp and args.client != "intellij-plugin":
             detect_project_override(args.client)
-        needs_jvm = bool(args.install_mcp or args.install_shaft_cli)
-        version = resolve_shaft_mcp_version(args.version, repository, root) if needs_jvm else None
+        if needs_jvm and not pre_resolved:
+            version = resolve_shaft_mcp_version(args.version, repository, root)
         tree.complete(0, f"version {version or 'skills'}")
 
         tree.start(1, "checking JDK 25/27 & Python 3.14")
@@ -3873,16 +4255,21 @@ def install(args: argparse.Namespace) -> None:
         )
 
         if should_install_shaft_skills(args, current_directory):
-            tree.start(4, ", ".join(str(path) for path in skills_paths))
-            log("Installing SHAFT skills to " + ", ".join(str(path) for path in skills_paths) + "...")
-            skills_paths = install_shaft_skills(current_directory, root, args.client)
+            short_targets = ", ".join(_shorten_home(path) for path in skills_paths)
+            tree.start(4, short_targets)
+            log(f"Installing SHAFT skills to {short_targets}...")
+            skills_paths = (
+                install_shaft_skills(current_directory, root, args.client)
+                if scope is None
+                else install_shaft_skills(current_directory, root, args.client, scope=scope)
+            )
             skills_path = skills_paths[0]
             skills_installed = True
             validation_script_dir = maybe_install_validation_scripts(args, current_directory)
             tree.complete(4, f"{len(skills_paths)} root(s)")
         else:
             tree.start(4, "skipped")
-            log(f"Skipped SHAFT skills installation for {skills_path}.")
+            log(f"Skipped SHAFT skills installation for {_shorten_home(skills_path)}.")
             tree.complete(4, "skipped", skipped=True)
 
         host_config = _run_host_registration_stage(tree, args, java, args_file, chaos_addon)
@@ -3890,19 +4277,22 @@ def install(args: argparse.Namespace) -> None:
         tree.start(6, "verifying doctor & install receipt")
         result = install_result(args, version, java, args_file, skills_installed, skills_path, skills_paths,
                                 validation_script_dir, shaft_cli_launcher)
-        receipt = build_install_receipt(
-            version=version, client=args.client, java=java, mcp_jar=jar, cli_jar=shaft_cli_jar,
-            cli_launcher=shaft_cli_launcher, skills_paths=list(skills_paths) if skills_installed else [],
-            args_file=args_file, host_config=host_config,
+        merged_receipt = merge_with_previous_receipt(
+            build_install_receipt(
+                version=version, client=args.client, java=java, mcp_jar=jar, cli_jar=shaft_cli_jar,
+                cli_launcher=shaft_cli_launcher, skills_paths=list(skills_paths) if skills_installed else [],
+                args_file=args_file, host_config=host_config,
+            )
         )
         if appcds_archives:
-            receipt["appcds"] = appcds_archives
-        receipt["chaosEngineAddon"] = chaos_addon
-        receipt_file = write_receipt(merge_with_previous_receipt(receipt), dry_run=False)
+            merged_receipt["appcds"] = appcds_archives
+        merged_receipt["chaosEngineAddon"] = chaos_addon
+        receipt_file = write_receipt(merged_receipt, dry_run=False)
         clear_heal_handoff()
         if version:
             prune_installed_versions(version, getattr(args, "keep_versions", DEFAULT_KEPT_VERSIONS))
         tree.complete(6, "healthy")
+        elapsed_str = tree.total_elapsed_formatted()
 
     result["brand"] = BRAND_NAME
     result["receipt"] = str(receipt_file)
@@ -3912,8 +4302,11 @@ def install(args: argparse.Namespace) -> None:
     if ensure_mode:
         result["upToDate"] = False
         result["action"] = "updated"
-    print_install_summary(args, result, version, java, args_file, skills_installed, skills_path,
-                          validation_script_dir, shaft_cli_launcher, receipt, receipt_file)
+    print_install_summary(
+        args, result, version, java, args_file, skills_installed, skills_path,
+        validation_script_dir, shaft_cli_launcher, merged_receipt, receipt_file,
+        elapsed=elapsed_str, skills_paths=list(skills_paths),
+    )
 
 def main(argv: list[str]) -> int:
     try:

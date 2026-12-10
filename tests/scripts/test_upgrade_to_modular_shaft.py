@@ -241,7 +241,9 @@ class UpgradeToModularShaftTests(unittest.TestCase):
             "true",
         )
         self.assertIn("aspectjweaver", upgrade.child_text(plugin, "argLine"))
-        self.assertIn("com.shaft.listeners.TestNGListener", upgrade.ET.tostring(profile, encoding="unicode"))
+        profile_xml = upgrade.ET.tostring(profile, encoding="unicode")
+        self.assertIn("com.shaft.listeners.TestNGListener", profile_xml)
+        self.assertIn("configfailurepolicy", profile_xml)
 
     def test_transform_keeps_newer_surefire_profile_activation_and_user_plugins(self):
         for newer_surefire in ("3.5.6", "3.6.1"):

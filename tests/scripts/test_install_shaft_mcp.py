@@ -1956,7 +1956,7 @@ class AgenticToolsInstallerSurfaceTest(unittest.TestCase):
         mark = MODULE.compile_half_block_mark(color_level="none")
         self.assertEqual(9, len(mark))
         for row in mark:
-            self.assertEqual(22, len(row))
+            self.assertEqual(20, len(row))
             self.assertLessEqual(set(row), {" ", "▀", "▄", "█"}, row)
             for forbidden in ("▗", "▟", "▞", "▌", "▖", "▘", "▝", "▚", "▛", "▜", "▙"):
                 self.assertNotIn(forbidden, row)
@@ -2595,6 +2595,116 @@ class ConsumerInstallerContractTest(unittest.TestCase):
                 os.chdir(old_cwd)
             self.assertFalse(is_current)
             self.assertEqual("version mismatch", reason)
+
+
+
+    def test_tui_active_tree_absorbs_logs_and_clamps_long_details_without_stacking(self):
+        class FakeTty(io.StringIO):
+            def isatty(self) -> bool:
+                return True
+
+        tty = FakeTty()
+        long_paths = ", ".join(f"/media/workspace/Data/SHAFT_ENGINE/{d}/skills" for d in (".agents", ".claude", ".opencode"))
+        with temporary_environment(CI="", GITHUB_ACTIONS="", TERM="xterm-256color", COLORTERM="truecolor"), \
+             mock.patch.object(MODULE.shutil, "get_terminal_size", return_value=os.terminal_size((80, 24))):
+            with MODULE.SevenStageProgressTree(stream=tty) as tree:
+                self.assertTrue(tree.interactive)
+                tree.start(0, "workspace SHAFT_ENGINE")
+                MODULE.log("Resolving io.github.shafthq:shaft-mcp:LATEST...")
+                MODULE.progress("Skills", 100, 100, final=False)
+                MODULE.overall_progress("Skills", 4, 4, final=False)
+                tree.complete(0, "version 10.4.20261127")
+                tree.start(4, long_paths)
+                for line in tree.render_lines():
+                    visible = MODULE._ANSI_STRIP_RE.sub("", line)
+                    self.assertLessEqual(len(visible), 79, f"line exceeded terminal width and would wrap: {visible!r}")
+                tree.complete(4, "1 root(s)")
+                final_lines = [MODULE._ANSI_STRIP_RE.sub("", r) for r in tree.render_lines()]
+        self.assertEqual(7, len(final_lines))
+        self.assertTrue(final_lines[0].strip().startswith("[✓] Resolve release & workspace"))
+        self.assertNotIn("Resolving io.github.shafthq", "\n".join(final_lines))
+
+    def test_progress_line_clears_before_log_preventing_100_percent_garble(self):
+        class FakeTty(io.StringIO):
+            def isatty(self) -> bool:
+                return True
+
+        tty = FakeTty()
+        with mock.patch.object(MODULE.sys, "stderr", tty):
+            MODULE._PROGRESS_LINE_DIRTY[0] = False
+            MODULE.progress_count("Skills", 12, 12, final=False)
+            MODULE.log("SHAFT Engine agentic tools are already up to date (10.4.20261127).")
+        raw = tty.getvalue()
+        self.assertNotIn("Skillsto date", raw)
+        self.assertIn("\r\x1b[2KSHAFT Engine agentic tools are already up to date", raw)
+
+    def test_banner_never_prints_literal_latest_and_summary_uses_ce_card_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ws = root / "consumer-app"
+            ws.mkdir()
+            lines = MODULE.render_brand_lockup(version="LATEST", workspace=ws, width=80, color=False)
+            joined = "\n".join(lines)
+            self.assertNotIn("SHAFT Engine LATEST", joined)
+            self.assertIn("SHAFT Engine · Agentic Tools", joined)
+
+            args = MODULE.parse_args(["--codex", "--install-shaft-cli", "--install-shaft-skills"])
+            receipt_file = root / "install-receipt.json"
+            receipt = {
+                "version": "10.4.20261127",
+                "components": {
+                    "java": {"status": "healthy", "path": "/usr/lib/jvm/java-25-openjdk-amd64/bin/java"},
+                    "shaft-mcp": {"status": "healthy", "version": "10.4.20261127"},
+                    "shaft-cli": {"status": "healthy", "version": "10.4.20261127"},
+                    "shaft-skills": {"status": "healthy", "paths": [str(ws / ".agents" / "skills")]},
+                },
+            }
+            with mock.patch.object(MODULE.shutil, "get_terminal_size", return_value=os.terminal_size((80, 24))):
+                card = MODULE.format_install_summary_card(
+                    args,
+                    version="10.4.20261127",
+                    skills_installed=True,
+                    skills_paths=[ws / ".agents" / "skills"],
+                    shaft_cli_launcher=root / "shaft",
+                    receipt=receipt,
+                    receipt_file=receipt_file,
+                    elapsed="00:16",
+                )
+            plain_card = [MODULE._ANSI_STRIP_RE.sub("", row) for row in card]
+            for row in plain_card:
+                self.assertLessEqual(len(row), 79, row)
+                self.assertNotIn("----------------", row)
+            card_text = "\n".join(plain_card)
+            self.assertIn("Installed in 00:16", card_text)
+            self.assertIn("Doctor 4/4", card_text)
+            self.assertIn("Components", card_text)
+            self.assertIn("Next", card_text)
+
+    def test_user_scope_places_skills_in_user_home_without_polluting_project_repo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            fake_home.mkdir()
+            repo = root / "clean-repo"
+            repo.mkdir()
+            with temporary_environment(CHAOS_ENGINE_SCOPE="user", CHAOS_ENGINE_USER_HOSTS="", CHAOS_ENGINE_HOST=""), \
+                 mock.patch.object(MODULE, "home", return_value=fake_home):
+                installed = MODULE.install_shaft_skills(repo, root / "bootstrap", None)
+                self.assertEqual([fake_home / ".agents" / "skills"], installed)
+                self.assertTrue((fake_home / ".agents" / "skills" / "shaft-developer" / "SKILL.md").is_file())
+                self.assertEqual([], list(repo.iterdir()), "CHAOS_ENGINE_SCOPE=user must not pollute project repo")
+
+    def test_user_skill_targets_accepts_host_home_outside_user_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            fake_home.mkdir()
+            custom_gemini = root / "custom-gemini-home"
+            custom_gemini.mkdir()
+            with temporary_environment(GEMINI_HOME=str(custom_gemini)), \
+                 mock.patch.object(MODULE, "home", return_value=fake_home):
+                targets = MODULE.user_skill_targets("gemini")
+                self.assertEqual([custom_gemini / "skills"], targets)
 
 
 if __name__ == "__main__":

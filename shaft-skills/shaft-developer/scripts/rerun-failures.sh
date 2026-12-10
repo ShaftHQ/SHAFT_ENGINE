@@ -79,6 +79,10 @@ for suite in "${SUITES[@]}"; do
     mvn -q test -Dsurefire.suiteXmlFiles="$run" -Dallure.cleanResultsDirectory=false $MVN_ARGS > "target/attempts/$(basename "$suite" .xml)-$attempt.log" 2>&1
     read -r bad total <<<"$(results "$suite" count)"; echo "   not passed: $bad of $total"
     a="target/attempts/$(basename "$suite" .xml)-$attempt"; mkdir -p "$a"; cp -r allure-results target/surefire-reports "$a"/ 2>/dev/null
+    if [ "${total:-0}" -le 0 ]; then
+      echo "ERROR: $suite executed 0 tests (bad=${bad:-0}, total=${total:-0}); check -Dtest or suite <include> filter." >&2
+      exit 2
+    fi
     if [ "$bad" = 0 ]; then
       green=1
       # #7494: freeze green allure-results snapshot

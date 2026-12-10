@@ -18,6 +18,7 @@ import com.shaft.tools.io.internal.FailureBriefReporter;
 import com.shaft.tools.io.internal.FailureDiagnosticsReporter;
 import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.tools.io.internal.FlakeProfiler;
+import com.shaft.validation.internal.ValidationsExecutor;
 import com.shaft.tools.io.internal.ProjectStructureManager;
 import com.shaft.tools.io.internal.ReportContext;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -123,6 +124,7 @@ public final class ExecutionLifecycleHelper {
 
         String logText = createTestLog(ReportContext.snapshotOutput());
         ReportManagerHelper.attachTestLog(valueOrBlank(info.methodName()), logText);
+        ValidationsExecutor.drainPendingDeferredWarnings();
         FlakeProfiler.finishTest(info, info.throwable() == null ? "Passed" : "Failed");
         FailureTraceReporter.attachOnFailure(info, logText, attachments);
         FailureDiagnosticsReporter.attachOnFailure(info, logText, attachments);

@@ -232,7 +232,7 @@ final class ValidationChain {
     private static boolean walkChain(Parsed parsed, byte[] code, int start) {
         int pc = start;
         int depth = 1;
-        int limit = Math.min(code.length, start + 256);
+        int limit = Math.min(code.length, start + 1024);
         int status = Step.CONTINUE;
         while (pc < limit && depth >= 1 && status == Step.CONTINUE) {
             Step step = oneStep(parsed, code, pc, depth);

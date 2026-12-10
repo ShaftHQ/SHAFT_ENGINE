@@ -41,6 +41,7 @@ import org.openqa.selenium.remote.Browser;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
@@ -901,7 +902,13 @@ public class ValidationsHelper {
     }
 
     protected void validateMatchesScreenshot(WebDriver driver, By locator, boolean pageLevel, List<By> maskLocators,
-                                             Integer maxDiffPixels, Double maxDiffPixelRatio, ValidationEnums.ValidationType validationType) {
+                                             @Nullable Integer maxDiffPixels, @Nullable Double maxDiffPixelRatio, ValidationEnums.ValidationType validationType) {
+        validateMatchesScreenshot(driver, locator, pageLevel, maskLocators, maxDiffPixels, maxDiffPixelRatio, null, validationType);
+    }
+
+    protected void validateMatchesScreenshot(WebDriver driver, By locator, boolean pageLevel, List<By> maskLocators,
+                                             @Nullable Integer maxDiffPixels, @Nullable Double maxDiffPixelRatio, @Nullable String explicitBaselineKey,
+                                             ValidationEnums.ValidationType validationType) {
         // read actual value based on desired existing state
         // Note: do not try/catch this block as the upstream failure will already be reported along with any needed attachments
         AtomicBoolean expected = new AtomicBoolean(false);
@@ -913,7 +920,7 @@ public class ValidationsHelper {
         // visual evidence card from the numeric diff metadata (issue #3532 E).
         AtomicLong diffPixelsRef = new AtomicLong(0);
         AtomicReference<Double> diffRatioRef = new AtomicReference<>(0.0);
-        String pageBaselineKey = pageLevel ? "page_" + ReportManagerHelper.getCallingMethodFullName() : null;
+        String pageBaselineKey = resolveScreenshotBaselineKey(pageLevel, explicitBaselineKey);
 
         try {
             new SynchronizationManager(driver).fluentWait(true).until(f -> {
@@ -941,11 +948,11 @@ public class ValidationsHelper {
 
                 List<int[]> maskRects = resolveMaskRects(driver, maskLocators);
 
-                byte[] baselineImage = pageLevel
+                byte[] baselineImage = pageBaselineKey != null
                         ? ImageProcessingActions.getReferenceImage(pageBaselineKey)
                         : ImageProcessingActions.getReferenceImage(locator);
 
-                VisualProcessingProvider.ScreenshotComparisonResult comparisonResult = pageLevel
+                VisualProcessingProvider.ScreenshotComparisonResult comparisonResult = pageBaselineKey != null
                         ? ImageProcessingActions.compareScreenshotAgainstBaseline(pageBaselineKey, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio)
                         : ImageProcessingActions.compareScreenshotAgainstBaseline(locator, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio);
 
@@ -981,6 +988,14 @@ public class ValidationsHelper {
         }
         // force take page screenshot, (rather than element highlighted screenshot)
         reportValidationState(validationState.get(), expected, actual, driver, pageLevel ? null : locator, attachments, visualComparisonAttached.get());
+    }
+
+    @Nullable
+    static String resolveScreenshotBaselineKey(boolean pageLevel, @Nullable String explicitBaselineKey) {
+        if (explicitBaselineKey != null && !explicitBaselineKey.isBlank()) {
+            return explicitBaselineKey.trim();
+        }
+        return pageLevel ? "page_" + ReportManagerHelper.getCallingMethodFullName() : null;
     }
 
     private static List<int[]> resolveMaskRects(WebDriver driver, List<By> maskLocators) {

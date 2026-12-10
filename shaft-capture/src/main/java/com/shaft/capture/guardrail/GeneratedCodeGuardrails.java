@@ -51,6 +51,27 @@ public final class GeneratedCodeGuardrails {
                     + "\\s*\"((?:\\\\.|[^\"\\\\]){8,})\"",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern STRING_LITERAL = Pattern.compile("\"(?:\\\\.|[^\"\\\\])*\"");
+    private static final Pattern INCOMPLETE_ASSERTION_STATEMENT = Pattern.compile(
+            "\\.(?:assertThat|verifyThat|assertThatResponse|verifyThatResponse)\\s*\\([^;{}]*?"
+                    + "(?:\\)\\s*;|\\.\\s*(?:text|textTrimmed|attribute|domAttribute|domProperty|property|"
+                    + "cssProperty|elementCount|elementRectangle|elementAccessibleName|elementRole|ocrText|"
+                    + "browser|url|title|object|number|file|response|extractedJsonValue)\\s*\\([^;{}]*?\\)\\s*;)",
+            Pattern.DOTALL);
+    private static final List<String> TERMINAL_ASSERTION_MARKERS = List.of(
+            ".isEqualTo(", ".doesNotEqual(", ".equalsIgnoringCaseSensitivity(",
+            ".contains(", ".doesNotContain(", ".startsWith(", ".endsWith(",
+            ".matchesRegex(", ".doesNotMatchRegex(",
+            ".isTrue(", ".isFalse(", ".isNull(", ".isNotNull(", ".isEmpty(", ".isNotEmpty(",
+            ".exists(", ".doesNotExist(", ".isVisible(", ".isEnabled(", ".isDisabled(",
+            ".isHidden(", ".isSelected(", ".isChecked(",
+            ".isGreaterThan", ".isLessThan", ".isBetween(", ".isCloseTo(",
+            ".isPositive(", ".isNegative(", ".isZero(", ".hasSize(", ".matchesSchema(",
+            ".matchesReferenceImage(", ".doesNotMatchReferenceImage(", ".matchesScreenshot(",
+            ".matchesAriaSnapshot(", ".matchesContract(", ".doesNotMatchSchema(",
+            ".perform()");
+    private static final String NO_INCOMPLETE_ASSERTION = "Do not leave assertThat/verifyThat builder chains "
+            + "without a terminal condition (such as .isEqualTo(...), .contains(...), or .exists().perform()); "
+            + "an unfinished builder executes no assertion (#8276).";
     private static final String NO_SLEEP = "Do not generate Thread.sleep; use SHAFT waits/actions/assertions.";
     private static final String NO_ABSOLUTE_XPATH = "Do not generate absolute XPath; prefer role-based locators,"
             + " then the SHAFT.GUI.Locator XPath builder.";
@@ -98,6 +119,7 @@ public final class GeneratedCodeGuardrails {
         addHeadedBrowserWarnings(source, violations);
         addDirectSystemPropertyWarnings(source, violations);
         addHardcodedSecretViolations(source, violations);
+        addIncompleteAssertionViolations(source, violations);
         boolean passed = violations.stream().noneMatch(violation -> "ERROR".equals(violation.severity()));
         return new GuardrailCheckResult(passed, violations);
     }
@@ -184,6 +206,20 @@ public final class GeneratedCodeGuardrails {
     private static void addDirectSystemPropertyWarnings(String source, List<GuardrailViolation> violations) {
         addPatternViolations(source, violations, DIRECT_SYSTEM_PROPERTY, "DIRECT_SYSTEM_PROPERTY", "WARNING",
                 NO_DIRECT_SYSTEM_PROPERTY);
+    }
+
+    private static void addIncompleteAssertionViolations(String source, List<GuardrailViolation> violations) {
+        Matcher matcher = INCOMPLETE_ASSERTION_STATEMENT.matcher(source);
+        while (matcher.find()) {
+            if (isCommentOnlyLine(source, matcher.start())) {
+                continue;
+            }
+            String matched = matcher.group();
+            if (TERMINAL_ASSERTION_MARKERS.stream().anyMatch(matched::contains)) {
+                continue;
+            }
+            violations.add(violation("INCOMPLETE_ASSERTION", "ERROR", NO_INCOMPLETE_ASSERTION, source, matcher.start()));
+        }
     }
 
     private static void addHardcodedSecretViolations(String source, List<GuardrailViolation> violations) {

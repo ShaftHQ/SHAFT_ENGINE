@@ -1,11 +1,30 @@
 package com.shaft.validation.internal;
 
+import com.shaft.gui.internal.image.ImageProcessingActions;
+import com.shaft.gui.internal.image.VisualProcessingProvider;
 import com.shaft.gui.internal.locator.SmartLocators;
 import com.shaft.validation.ValidationEnums;
+import com.shaft.validation.VisualComparisonOptions;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.Point;
+import org.openqa.selenium.Rectangle;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.List;
+import javax.imageio.ImageIO;
 
 /**
  * Coverage-focused unit tests for {@link WebDriverElementValidationsBuilder}.
@@ -159,6 +178,71 @@ public class WebDriverElementValidationsBuilderCoverageUnitTest {
         Assert.assertEquals(builder.elementAttribute, expectedElementAttribute);
         Assert.assertTrue(builder.reportMessageBuilder.toString().contains(expectedReportSnippet));
         Assert.assertFalse(builder.reportMessageBuilder.toString().contains("EXACT_"));
+    }
+
+    @Test(description = "Issue #8280: VisualComparisonOptions baselineKey resolution and element overloads delegate cleanly")
+    public void visualComparisonBaselineKeyAndOptionsOverloadsWorkCleanly() {
+        Assert.assertEquals(ValidationsHelper.resolveScreenshotBaselineKey(true, "  custom_key  "), "custom_key");
+        Assert.assertNull(ValidationsHelper.resolveScreenshotBaselineKey(false, "   "));
+        String pageKey = ValidationsHelper.resolveScreenshotBaselineKey(true, null);
+        Assert.assertNotNull(pageKey);
+        Assert.assertTrue(pageKey.startsWith("page_"), pageKey);
+
+        WebDriverElementValidationsBuilder builder = new WebDriverElementValidationsBuilder(
+                ValidationEnums.ValidationCategory.HARD_ASSERT,
+                null,
+                SAMPLE_LOCATOR,
+                new StringBuilder("the element ")) {
+            @Override
+            boolean waitForVisualStability(Duration timeout, Duration interval) {
+                return true;
+            }
+        };
+        VisualComparisonOptions options = VisualComparisonOptions.create().baselineKey("locale_AR").maxDiffPixels(4);
+        try {
+            builder.matchesReferenceImageWhenStable(options);
+            Assert.fail("Expected invocation to fail without a live WebDriver session.");
+        } catch (Throwable ignored) {
+            // expected without live browser session; verifies VisualComparisonOptions wiring
+        }
+        Assert.assertTrue(builder.reportMessageBuilder.toString().contains("visual regression baseline screenshot"),
+                builder.reportMessageBuilder.toString());
+
+        WebDriver mockDriver = Mockito.mock(WebDriver.class,
+                Mockito.withSettings().extraInterfaces(TakesScreenshot.class));
+        Mockito.when(mockDriver.getPageSource()).thenReturn("<html></html>");
+        WebElement mockEl = Mockito.mock(WebElement.class);
+        Mockito.when(mockEl.getRect()).thenReturn(new Rectangle(0, 0, 2, 2));
+        Mockito.when(mockEl.getLocation()).thenReturn(new Point(0, 0));
+        Mockito.when(mockEl.getSize()).thenReturn(new Dimension(2, 2));
+        ByteArrayOutputStream pngOut = new ByteArrayOutputStream();
+        try {
+            ImageIO.write(new BufferedImage(10, 10, BufferedImage.TYPE_INT_ARGB), "png", pngOut);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        byte[] fakePng = pngOut.toByteArray();
+        Mockito.when(mockDriver.findElement(SAMPLE_LOCATOR)).thenReturn(mockEl);
+        Mockito.when(mockDriver.findElements(SAMPLE_LOCATOR)).thenReturn(List.of(mockEl));
+        Mockito.when(mockEl.getScreenshotAs(OutputType.BYTES)).thenReturn(fakePng);
+        Mockito.when(((TakesScreenshot) mockDriver).getScreenshotAs(OutputType.BYTES)).thenReturn(fakePng);
+        try (MockedStatic<ImageProcessingActions> imgMock = Mockito.mockStatic(ImageProcessingActions.class)) {
+            imgMock.when(() -> ImageProcessingActions.getReferenceImage("explicit_key")).thenReturn(null);
+            imgMock.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            "explicit_key", fakePng, List.of(), null, null))
+                    .thenReturn(new VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, null, 0L, 0.0));
+            ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.HARD_ASSERT);
+            helper.validateMatchesScreenshot(mockDriver, SAMPLE_LOCATOR, false, List.of(),
+                    null, null, "explicit_key", ValidationEnums.ValidationType.POSITIVE);
+            imgMock.when(() -> ImageProcessingActions.getReferenceImage(SAMPLE_LOCATOR)).thenReturn(null);
+            imgMock.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            SAMPLE_LOCATOR, fakePng, List.of(), null, null))
+                    .thenReturn(new VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, null, 0L, 0.0));
+            helper.validateMatchesScreenshot(mockDriver, SAMPLE_LOCATOR, false, List.of(),
+                    null, null, ValidationEnums.ValidationType.POSITIVE);
+        }
     }
 
     @FunctionalInterface

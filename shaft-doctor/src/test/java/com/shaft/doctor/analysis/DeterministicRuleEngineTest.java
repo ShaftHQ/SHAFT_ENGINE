@@ -322,6 +322,84 @@ class DeterministicRuleEngineTest {
                         + diagnosis.summary());
     }
 
+    @Test
+    void beforeMethodCascadeWithoutConfigFailurePolicyContinueEmitsFixCard() {
+        // assert-justified: Minimal Surefire XML fixture verifies configfailurepolicy=continue suppresses the cascade warning (#8291).
+        EvidenceItem setupFailure = attempt("e-fail-setup", "hist-1", "broken",
+                "example.MobileSuite.startDriver",
+                "@BeforeMethod startDriver failed: IllegalStateException blank launch screen", 100);
+        EvidenceItem skip1 = attempt("e-skip-1", "hist-2", "skipped",
+                "example.MobileSuite.testCheckout",
+                "@BeforeMethod startDriver failed: IllegalStateException blank launch screen", 200);
+        EvidenceItem skip2 = attempt("e-skip-2", "hist-3", "skipped",
+                "example.MobileSuite.testProfile",
+                "@BeforeMethod startDriver failed: IllegalStateException blank launch screen", 300);
+
+        Diagnosis missingPolicy = ENGINE.diagnose(bundle(List.of(setupFailure, skip1, skip2)), List.of());
+
+        assertTrue(missingPolicy.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())),
+                missingPolicy.findings().toString());
+        assertTrue(missingPolicy.remediations().stream()
+                        .anyMatch(rem -> rem.action().contains("configfailurepolicy")),
+                missingPolicy.remediations().toString());
+
+        EvidenceItem pomWithContinue = new EvidenceItem(
+                "e-pom",
+                EvidenceCategory.DEPENDENCY_BUILD,
+                "application/xml",
+                "",
+                "sha-pom",
+                128,
+                "<suite configFailurePolicy=\"continue\" name=\"MobileSuite\"/>",
+                false,
+                false,
+                Map.of(),
+                new EvidenceProvenance("dependency-build-metadata", "root/suite.xml", "sha-pom"));
+        Diagnosis configuredPolicy = ENGINE.diagnose(
+                bundle(List.of(setupFailure, skip1, skip2, pomWithContinue)), List.of());
+
+        assertFalse(configuredPolicy.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())),
+                configuredPolicy.findings().toString());
+
+        EvidenceItem singleSkip = attempt("e-skip-only", "hist-single", "skipped",
+                "example.MobileSuite.testOnly", "skipped", 200);
+        Diagnosis underThreshold = ENGINE.diagnose(bundle(List.of(setupFailure, singleSkip)), List.of());
+        assertFalse(underThreshold.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+
+        EvidenceItem plainFailure = failure("e-plain", "plain-hist", "AssertionError expected 1");
+        EvidenceItem unrelatedSkip1 = attempt("e-u1", "u1", "skipped", "suite.testA", "Skipped unrelated A", 200);
+        EvidenceItem unrelatedSkip2 = attempt("e-u2", "u2", "skipped", "suite.testB", "Skipped unrelated B", 300);
+        Diagnosis nonCascade = ENGINE.diagnose(
+                bundle(List.of(plainFailure, unrelatedSkip1, unrelatedSkip2)), List.of());
+        assertFalse(nonCascade.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+
+        EvidenceItem setupAttr = new EvidenceItem(
+                "e-setup-attr", EvidenceCategory.ALLURE_RESULT, "application/json", "", "sha-sa", 10,
+                "Blank screen", false, false,
+                Map.of("status", "broken", "fixturePhase", "setup", "signature", "sig-setup", "start", "10", "stop", "11"),
+                new EvidenceProvenance("allure-result-json", "root/sa.json", "sha-sa"));
+        Diagnosis viaSetupPhase = ENGINE.diagnose(
+                bundle(List.of(setupAttr, unrelatedSkip1, unrelatedSkip2)), List.of());
+        assertTrue(viaSetupPhase.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+
+        EvidenceItem sharedFail = attempt("e-sf", "hf", "broken", "suite.fail", "Shared cause", 10);
+        EvidenceItem sharedSkip1 = attempt("e-ss1", "hs1", "skipped", "suite.s1", "Shared cause", 20);
+        EvidenceItem sharedSkip2 = attempt("e-ss2", "hs2", "skipped", "suite.s2", "Shared cause", 30);
+        Diagnosis viaMatchingSig = ENGINE.diagnose(
+                bundle(List.of(sharedFail, sharedSkip1, sharedSkip2)), List.of());
+        assertTrue(viaMatchingSig.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+
+        Diagnosis skippedOnly = ENGINE.diagnose(bundle(List.of(unrelatedSkip1, unrelatedSkip2)), List.of());
+        assertFalse(skippedOnly.findings().stream()
+                        .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
+    }
+
     private static EvidenceItem failure(String id, String name, String message) {
         return attempt(id, name, "failed", name, message, 1);
     }

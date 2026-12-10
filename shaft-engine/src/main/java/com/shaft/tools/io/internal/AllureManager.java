@@ -13,6 +13,7 @@ import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.internal.support.ReportHtmlTheme;
 import org.apache.commons.lang3.SystemUtils;
 
+import javax.annotation.Nullable;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -33,6 +34,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -94,7 +96,7 @@ public class AllureManager {
      * Layout on disk: {@code ~/.m2/repository/io/github/shafthq/allure-cli/&lt;version&gt;/allure-cli-&lt;version&gt;.zip}
      */
     public static final String ALLURE_CLI_MAVEN_GROUP_ID = "io.github.shafthq";
-    /** @see #ALLURE_CLI_MAVEN_GROUP_ID */
+    /** Default Maven artifactId for the pinned Allure 3 CLI (#5815). @see #ALLURE_CLI_MAVEN_GROUP_ID */
     public static final String ALLURE_CLI_MAVEN_ARTIFACT_ID = "allure-cli";
 
     private AllureManager() {
@@ -973,6 +975,7 @@ public class AllureManager {
      * @return the new filename, or {@code null} if {@code index.html} was not found
      *         (which means Allure report generation failed or the CLI is not installed)
      */
+    @Nullable
     private static String renameAllureReport() {
         String newFileName = "AllureReport.html";
         if (SHAFT.Properties.allure.accumulateReports())
@@ -985,7 +988,31 @@ public class AllureManager {
             return null;
         }
         internalFileSession.renameFile(sourceFile, newFileName);
+        if (SHAFT.Properties.allure.accumulateReports()) {
+            pruneAccumulatedReports(reportDirectoryPath(), SHAFT.Properties.allure.keepLatestReports());
+        }
         return newFileName;
+    }
+
+    static void pruneAccumulatedReports(Path reportDirectory, int keepLatest) {
+        if (keepLatest <= 0 || reportDirectory == null || !Files.isDirectory(reportDirectory)) {
+            return;
+        }
+        try (var entries = Files.list(reportDirectory)) {
+            List<Path> accumulated = entries
+                    .filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().endsWith("_AllureReport.html"))
+                    .sorted(Comparator
+                            .comparingLong((Path path) -> path.toFile().lastModified())
+                            .thenComparing(path -> path.getFileName().toString())
+                            .reversed())
+                    .toList();
+            for (int index = keepLatest; index < accumulated.size(); index++) {
+                Files.deleteIfExists(accumulated.get(index));
+            }
+        } catch (IOException ignored) {
+            // Best-effort retention cleanup must never fail report publication.
+        }
     }
 
     private static boolean openAllureReport(String newFileName) {
@@ -1653,12 +1680,25 @@ public class AllureManager {
                 """;
     }
 
+    static void applyAllureNodeHeapLimit(Map<String, String> environment, int maxOldSpaceSizeMb) {
+        if (environment == null || maxOldSpaceSizeMb <= 0) {
+            return;
+        }
+        String existing = environment.getOrDefault("NODE_OPTIONS", "").trim();
+        if (existing.contains("--max-old-space-size")) {
+            return;
+        }
+        String flag = "--max-old-space-size=" + maxOldSpaceSizeMb;
+        environment.put("NODE_OPTIONS", existing.isEmpty() ? flag : existing + " " + flag);
+    }
+
     private static void executeAllureGenerateCommand(String command) {
         ReportManager.logDiscrete("Running Allure report generation command: \"" + command + "\".");
         ProcessBuilder processBuilder = SystemUtils.IS_OS_WINDOWS
                 ? new ProcessBuilder("cmd.exe", "/c", command)
                 : new ProcessBuilder("sh", "-c", command);
         processBuilder.directory(getExecutionRootPath().toFile());
+        applyAllureNodeHeapLimit(processBuilder.environment(), SHAFT.Properties.allure.cliMaxOldSpaceSizeMb());
 
         ExecutorService streamReaders = Executors.newFixedThreadPool(2);
         try {
@@ -2163,6 +2203,8 @@ public class AllureManager {
     }
 
     /**
+     * Resolves the cache home directory for a specific Allure 3 CLI version.
+     *
      * @param allure3Version pinned Allure 3 npm package version (already SemVer-validated)
      * @return {@code <cacheRoot>/<version>/} install home
      */
@@ -2171,6 +2213,8 @@ public class AllureManager {
     }
 
     /**
+     * Resolves the path to the Allure 3 CLI entrypoint script for a cached version.
+     *
      * @param allure3Version pinned Allure 3 npm package version
      * @return absolute path to {@code node_modules/allure/cli.js} under the CLI home
      */
@@ -2180,6 +2224,8 @@ public class AllureManager {
     }
 
     /**
+     * Checks whether the provisioned Allure 3 CLI entrypoint script exists on disk.
+     *
      * @param allure3Version pinned Allure 3 npm package version
      * @return {@code true} when the provisioned {@code cli.js} exists
      */

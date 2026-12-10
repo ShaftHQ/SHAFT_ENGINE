@@ -333,7 +333,7 @@ public class BrowserActionsHelper {
                 Path basePath = Path.of(testDataRoot).toAbsolutePath().normalize();
                 Path resolved = Path.of(targetUrl).toAbsolutePath().normalize();
                 if (resolved.startsWith(basePath)) {
-                    internalURL = "file:" + resolved.toUri().getRawPath();
+                    internalURL = resolved.toUri().toString();
                 }
             }
         } catch (Exception exception) {

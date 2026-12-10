@@ -1,6 +1,7 @@
 package com.shaft.driver.internal.DriverFactory;
 
 import com.shaft.cli.TerminalActions;
+import com.shaft.driver.DriverFactory.DriverType;
 import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.OptionsManager;
@@ -38,6 +39,8 @@ import org.openqa.selenium.safari.SafariDriver;
 import org.openqa.selenium.SessionNotCreatedException;
 import io.github.bonigarcia.wdm.WebDriverManager;
 import org.mockito.MockedConstruction;
+import org.mockito.Mockito;
+import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -51,7 +54,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -1076,24 +1081,26 @@ public class DriverFactoryHelperCoverageUnitTest {
         server.start();
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
-            Method attemptRemoteServerPing = DriverFactoryHelper.class.getDeclaredMethod("attemptRemoteServerPing");
-            attemptRemoteServerPing.setAccessible(true);
-
-            Future<Object> pingAttempt = executor.submit(() -> {
+            AtomicLong elapsedMillis = new AtomicLong();
+            Future<Void> pingAttempt = executor.submit(() -> {
                 setTargetHubUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/wd/hub");
                 SHAFT.Properties.timeouts.set().timeoutForRemoteServerToBeUp(0);
-                return attemptRemoteServerPing.invoke(null);
+                long startNanos = System.nanoTime();
+                try {
+                    DriverFactoryHelper.attemptRemoteServerPing();
+                } finally {
+                    elapsedMillis.set(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
+                }
+                return null;
             });
             try {
-                pingAttempt.get(5, TimeUnit.SECONDS);
-                org.testng.Assert.fail("Expected attemptRemoteServerPing() to fail against the always-500 server.");
-            } catch (java.util.concurrent.ExecutionException expectedFailureOnceBudgetElapses) {
-                // expected: the server never reports ready, so the ping must fail once the (overridden,
-                // live-read) budget elapses -- proves the override was actually honored.
-            } catch (java.util.concurrent.TimeoutException stillRetrying) {
-                org.testng.Assert.fail("attemptRemoteServerPing() did not honor the runtime override of "
-                        + "timeoutForRemoteServerToBeUp(0): still retrying after 5s, which means it used a "
-                        + "stale class-load-time timeout instead of reading the property live.");
+                pingAttempt.get(30, TimeUnit.SECONDS);
+                Assert.fail("Expected attemptRemoteServerPing() to fail against the always-500 server.");
+            } catch (ExecutionException expectedFailureOnceBudgetElapses) {
+                Assert.assertTrue(elapsedMillis.get() < 5_000L,
+                        "Expected immediate 0-minute timeout override but took " + elapsedMillis.get() + " ms.");
+            } catch (TimeoutException stillRetrying) {
+                Assert.fail("attemptRemoteServerPing() did not honor timeoutForRemoteServerToBeUp(0) within 30s.");
             }
         } finally {
             executor.shutdownNow();
@@ -1103,41 +1110,32 @@ public class DriverFactoryHelperCoverageUnitTest {
 
     @Test
     public void attemptRemoteServerConnectionShouldHonorRuntimeOverrideOfRemoteServerInstanceCreationTimeout() throws Exception {
-        // issue #3826: remoteServerInstanceCreationTimeout was cached in a `static final` field seeded once
-        // at class-load time (default 5 minutes), so a runtime
-        // SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(...) override had no effect on
-        // the remote WebDriver session-creation retry budget. Forcing every RemoteWebDriver construction to
-        // fail with a retryable SessionNotCreatedException plus a tiny (0-minute) override proves the
-        // override is read live, the same way attemptRemoteServerPingShouldHonorRuntimeOverrideOf... proves
-        // it for timeoutForRemoteServerToBeUp above.
-        //
-        // As above: the hub URL, the target platform, and the property override are all thread-scoped, so
-        // they must be set on the same thread that calls attemptRemoteServerConnection().
-        Method attemptRemoteServerConnection = DriverFactoryHelper.class.getDeclaredMethod("attemptRemoteServerConnection", org.openqa.selenium.Capabilities.class);
-        attemptRemoteServerConnection.setAccessible(true);
-
+        ImmutableCapabilities capabilities = new ImmutableCapabilities();
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        try (MockedConstruction<RemoteWebDriver> ignored = org.mockito.Mockito.mockConstruction(RemoteWebDriver.class,
+        try (MockedConstruction<RemoteWebDriver> ignored = Mockito.mockConstruction(RemoteWebDriver.class,
                 (mock, context) -> {
-                    throw new org.openqa.selenium.SessionNotCreatedException("grid still initializing");
+                    throw new SessionNotCreatedException("grid still initializing");
                 })) {
+            AtomicLong elapsedMillis = new AtomicLong();
             Future<Object> connectionAttempt = executor.submit(() -> {
                 SHAFT.Properties.platform.set().targetPlatform("windows");
                 setTargetHubUrl("http://127.0.0.1:4444/wd/hub");
                 SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(0);
-                return attemptRemoteServerConnection.invoke(null, new ImmutableCapabilities());
+                long startNanos = System.nanoTime();
+                try {
+                    return DriverFactoryHelper.attemptRemoteServerConnection(capabilities);
+                } finally {
+                    elapsedMillis.set(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
+                }
             });
             try {
-                connectionAttempt.get(5, TimeUnit.SECONDS);
-                org.testng.Assert.fail("Expected attemptRemoteServerConnection() to fail against the always-failing constructor.");
-            } catch (java.util.concurrent.ExecutionException expectedFailureOnceBudgetElapses) {
-                // expected: the constructor always throws a retryable failure, so the connection attempt
-                // must fail once the (overridden, live-read) budget elapses -- proves the override was
-                // actually honored.
-            } catch (java.util.concurrent.TimeoutException stillRetrying) {
-                org.testng.Assert.fail("attemptRemoteServerConnection() did not honor the runtime override of "
-                        + "remoteServerInstanceCreationTimeout(0): still retrying after 5s, which means it "
-                        + "used a stale class-load-time timeout instead of reading the property live.");
+                connectionAttempt.get(30, TimeUnit.SECONDS);
+                Assert.fail("Expected attemptRemoteServerConnection() to fail against the always-failing constructor.");
+            } catch (ExecutionException expectedFailureOnceBudgetElapses) {
+                Assert.assertTrue(elapsedMillis.get() < 5_000L,
+                        "Expected immediate 0-minute timeout override but took " + elapsedMillis.get() + " ms.");
+            } catch (TimeoutException stillRetrying) {
+                Assert.fail("attemptRemoteServerConnection() did not honor remoteServerInstanceCreationTimeout(0) within 30s.");
             }
         } finally {
             executor.shutdownNow();
@@ -1318,45 +1316,34 @@ public class DriverFactoryHelperCoverageUnitTest {
     }
 
     @Test
-    public void localDriverRecoveryHelpersHandleProfileTimeoutQuitAndInterruption() throws Exception {
-        Method recoveryMethod = DriverFactoryHelper.class.getDeclaredMethod(
-                "applyLocalDriverFailureRecovery", com.shaft.driver.DriverFactory.DriverType.class, Exception.class, boolean.class);
-        recoveryMethod.setAccessible(true);
-        Method quitClearMethod = DriverFactoryHelper.class.getDeclaredMethod("quitAndClearLocalDriver");
-        quitClearMethod.setAccessible(true);
-        Method sleepMethod = DriverFactoryHelper.class.getDeclaredMethod("sleepQuietly", long.class);
-        sleepMethod.setAccessible(true);
+    public void localDriverRecoveryHelpersHandleProfileTimeoutQuitAndInterruption() {
+        OptionsManager mockedOptions = Mockito.mock(OptionsManager.class);
+        Mockito.when(mockedOptions.getChOptions()).thenReturn(new ChromeOptions());
+        DriverFactoryHelper helper = new DriverFactoryHelper(mockedOptions);
 
-        DriverFactoryHelper helper = new DriverFactoryHelper();
-        OptionsManager mockedOptions = org.mockito.Mockito.mock(OptionsManager.class);
-        org.mockito.Mockito.when(mockedOptions.getChOptions()).thenReturn(new org.openqa.selenium.chrome.ChromeOptions());
-        Field optionsManagerField = DriverFactoryHelper.class.getDeclaredField("optionsManager");
-        optionsManagerField.setAccessible(true);
-        optionsManagerField.set(helper, mockedOptions);
-
-        org.testng.Assert.assertFalse((boolean) recoveryMethod.invoke(
-                helper, com.shaft.driver.DriverFactory.DriverType.CHROME,
+        Assert.assertFalse(helper.applyLocalDriverFailureRecovery(
+                DriverType.CHROME,
                 new RuntimeException("cannot create default profile directory"), true));
-        org.testng.Assert.assertTrue((boolean) recoveryMethod.invoke(
-                helper, com.shaft.driver.DriverFactory.DriverType.CHROME,
-                new RuntimeException(new java.util.concurrent.TimeoutException("bidi wait")), true));
-        org.testng.Assert.assertTrue((boolean) recoveryMethod.invoke(
-                helper, com.shaft.driver.DriverFactory.DriverType.CHROME,
+        Assert.assertTrue(helper.applyLocalDriverFailureRecovery(
+                DriverType.CHROME,
+                new RuntimeException(new TimeoutException("bidi wait")), true));
+        Assert.assertTrue(helper.applyLocalDriverFailureRecovery(
+                DriverType.CHROME,
                 new RuntimeException("DevToolsActivePort file doesn't exist"), true));
-        org.testng.Assert.assertTrue((boolean) recoveryMethod.invoke(
-                helper, com.shaft.driver.DriverFactory.DriverType.CHROME,
+        Assert.assertTrue(helper.applyLocalDriverFailureRecovery(
+                DriverType.CHROME,
                 new RuntimeException("Failed to initialize BiDi Mapper"), true));
 
-        WebDriver failingDriver = org.mockito.Mockito.mock(WebDriver.class);
-        org.mockito.Mockito.doThrow(new RuntimeException("quit failed")).when(failingDriver).quit();
+        WebDriver failingDriver = Mockito.mock(WebDriver.class);
+        Mockito.doThrow(new RuntimeException("quit failed")).when(failingDriver).quit();
         helper.setDriver(failingDriver);
-        quitClearMethod.invoke(helper);
+        helper.quitAndClearLocalDriver();
         SHAFT.Validations.assertThat().object(helper.getDriver()).isNull().perform();
 
         Thread.currentThread().interrupt();
         try {
-            sleepMethod.invoke(null, 50L);
-            org.testng.Assert.assertTrue(Thread.interrupted());
+            DriverFactoryHelper.sleepQuietly(50L);
+            Assert.assertTrue(Thread.interrupted());
         } finally {
             Thread.interrupted();
         }

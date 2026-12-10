@@ -23,6 +23,7 @@ import io.appium.java_client.flutter.commands.WaitParameter;
 import io.appium.java_client.ios.IOSDriver;
 import io.appium.java_client.remote.AppiumWebElement;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.openqa.selenium.By;
@@ -57,6 +58,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -1922,5 +1924,132 @@ public class AndroidTouchActionsCoverageUnitTest {
             Assert.assertTrue(ex.getCause().getMessage().contains("Appium remote element"),
                     ex.getCause().getMessage());
         }
+    }
+
+    @Test
+    public void androidComposeScrollFallsBackToPointerDragWhenPageSourceStaysUnmoved() throws Exception {
+        AndroidDriver driver = createMockAndroidDriver();
+        when(driver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+
+        String initialXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[0,400][1080,580]\"/></hierarchy>";
+        String afterDragXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[0,180][1080,360]\"/></hierarchy>";
+        when(driver.getPageSource()).thenReturn(initialXml, initialXml, afterDragXml);
+        doReturn(false).when(driver).executeScript(eq("mobile: scrollGesture"), anyMap());
+
+        WebElement target = onScreenElement();
+        AtomicInteger calls = new AtomicInteger();
+        when(driver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (String.valueOf(by).contains("scrollable")) {
+                return List.of();
+            }
+            return calls.incrementAndGet() >= 2 ? List.of(target) : List.of();
+        });
+
+        TouchActions touchActions = touchActionsWithScreenshots(driver);
+        touchActions.swipeElementIntoView(By.id("composeRow"), TouchActions.SwipeDirection.DOWN);
+
+        verify(driver).perform(ArgumentMatchers.anyCollection());
+    }
+
+    @Test
+    public void androidComposeScrollFlipsDirectionWhenTargetAboveViewportAndHandlesDragFailure() throws Exception {
+        AndroidDriver driver = createMockAndroidDriver();
+        when(driver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+
+        String staticXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[0,400][1080,580]\"/></hierarchy>";
+        when(driver.getPageSource()).thenReturn(staticXml);
+        doReturn(false).when(driver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        doThrow(new RuntimeException("perform unsupported")).when(driver).perform(anyList());
+
+        WebElement aboveViewport = mock(WebElement.class);
+        when(aboveViewport.isDisplayed()).thenReturn(false);
+        when(aboveViewport.getRect()).thenReturn(new org.openqa.selenium.Rectangle(40, -120, 80, 400));
+        when(driver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (String.valueOf(by).contains("scrollable")) {
+                return List.of();
+            }
+            return List.of(aboveViewport);
+        });
+
+        ElementActionsHelper helper = screenshotHelper();
+        TouchActions touchActions = new TouchActions(driver);
+        injectElementActionsHelper(touchActions, helper);
+        touchActions.swipeElementIntoView(By.id("composeRow"), TouchActions.SwipeDirection.DOWN);
+
+        List<Map<Object, Object>> gestures = capturedGestureMaps(driver, "mobile: scrollGesture");
+        Assert.assertTrue(directionsOf(gestures).contains("up"), gestures.toString());
+        verify(helper).failAction(eq(driver), anyString(), any(), ArgumentMatchers.<Throwable>argThat(t ->
+                t.getMessage() != null && t.getMessage().contains("scrolling did not move the scrollable")));
+    }
+
+    @Test
+    public void androidComposeScrollAimsDownAndHandlesMissingWindowAndExplicitScrollable() throws Exception {
+        AndroidDriver driver = createMockAndroidDriver();
+        when(driver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+
+        RemoteWebElement scrollable = mock(RemoteWebElement.class);
+        when(scrollable.getId()).thenReturn("nested-box");
+        when(scrollable.isDisplayed()).thenReturn(true);
+        when(scrollable.getRect()).thenReturn(new org.openqa.selenium.Rectangle(0, 100, 1800, 1080));
+        when(scrollable.getDomAttribute("resource-id")).thenReturn("app:id/nestedScrollView");
+
+        WebElement belowViewport = mock(WebElement.class);
+        when(belowViewport.isDisplayed()).thenReturn(false);
+        when(belowViewport.getRect()).thenReturn(new org.openqa.selenium.Rectangle(40, 2500, 80, 400));
+
+        String staticXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[0,400][1080,580]\"/></hierarchy>";
+        when(driver.getPageSource()).thenReturn(staticXml);
+        doReturn(false).when(driver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        when(driver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (String.valueOf(by).contains("scrollable")) {
+                return List.of(scrollable);
+            }
+            return List.of(belowViewport);
+        });
+
+        ElementActionsHelper helper = screenshotHelper();
+        TouchActions touchActions = new TouchActions(driver);
+        injectElementActionsHelper(touchActions, helper);
+        touchActions.swipeElementIntoView(By.id("composeRow"), TouchActions.SwipeDirection.UP);
+
+        verify(driver, atLeastOnce()).perform(anyList());
+        List<Map<Object, Object>> gestures = capturedGestureMaps(driver, "mobile: scrollGesture");
+        Assert.assertTrue(directionsOf(gestures).contains("down"), gestures.toString());
+
+        AndroidDriver throwingWindowDriver = mock(AndroidDriver.class);
+        when(throwingWindowDriver.manage()).thenThrow(new RuntimeException("no window"));
+        when(throwingWindowDriver.getPageSource()).thenReturn(staticXml);
+        when(throwingWindowDriver.findElements(any(By.class))).thenReturn(List.of());
+        doReturn(false).when(throwingWindowDriver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        TouchActions noWindowActions = touchActionsWithScreenshots(throwingWindowDriver);
+        noWindowActions.swipeElementIntoView(By.id("missingTarget"), TouchActions.SwipeDirection.DOWN);
+        verify(throwingWindowDriver, never()).perform(anyList());
+
+        AndroidDriver explicitScrollDriver = createMockAndroidDriver();
+        WebDriver.Options firstOpts = mock(WebDriver.Options.class);
+        WebDriver.Window firstWin = mock(WebDriver.Window.class);
+        when(firstOpts.window()).thenReturn(firstWin);
+        when(firstWin.getSize()).thenReturn(new Dimension(1080, 2400));
+        WebDriver.Options nullWinOpts = mock(WebDriver.Options.class);
+        when(nullWinOpts.window()).thenReturn(null);
+        when(explicitScrollDriver.manage()).thenReturn(firstOpts, firstOpts, nullWinOpts);
+        RemoteWebElement customScrollBox = mock(RemoteWebElement.class);
+        when(customScrollBox.getId()).thenReturn("custom-scroll-id");
+        when(customScrollBox.isDisplayed()).thenReturn(true);
+        when(customScrollBox.getRect()).thenReturn(new org.openqa.selenium.Rectangle(0, 100, 1400, 900));
+        when(explicitScrollDriver.getPageSource()).thenReturn(staticXml);
+        when(explicitScrollDriver.findElements(any(By.class))).thenAnswer(inv ->
+                By.id("explicitScroll").equals(inv.getArgument(0)) ? List.of(customScrollBox) : List.of());
+        doReturn(false).when(explicitScrollDriver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        ElementActionsHelper explicitHelper = screenshotHelper();
+        when(explicitHelper.identifyUniqueElement(any(), eq(By.id("explicitScroll"))))
+                .thenReturn(List.of("explicitScroll", customScrollBox));
+        TouchActions explicitActions = new TouchActions(explicitScrollDriver);
+        injectElementActionsHelper(explicitActions, explicitHelper);
+        explicitActions.swipeElementIntoView(By.id("explicitScroll"), By.id("missingTarget"), TouchActions.SwipeDirection.DOWN);
+        verify(explicitScrollDriver, atLeastOnce()).perform(anyList());
     }
 }

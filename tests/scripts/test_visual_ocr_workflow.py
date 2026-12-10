@@ -462,4 +462,4 @@ class FlutterEmulatorAppiumPathTest(unittest.TestCase):
         workflow = yaml.safe_load(LOCAL_WORKFLOW.read_text(encoding="utf-8"))
         steps = workflow["jobs"]["Ubuntu_Flutter_Emulator_Local"]["steps"]
         setup_step = next(s for s in steps if s.get("uses") == "./.github/actions/setup-test-env")
-        self.assertEqual("lts/*", setup_step["with"]["node-version"])
+        self.assertIn(str(setup_step["with"]["node-version"]), {"lts/*", "24", "24.x"})

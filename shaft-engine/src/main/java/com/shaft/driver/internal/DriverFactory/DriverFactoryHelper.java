@@ -134,7 +134,7 @@ public class DriverFactoryHelper {
     private static volatile String targetBrowserName = "";
     @Getter(AccessLevel.PUBLIC)
     private static volatile boolean killSwitch = false;
-    private final OptionsManager optionsManager = new OptionsManager();
+    private final OptionsManager optionsManager;
     @Getter
     private WebDriver driver;
     private BrowserNetworkInterceptor browserNetworkInterceptor;
@@ -145,9 +145,15 @@ public class DriverFactoryHelper {
      * Creates a helper instance without an attached WebDriver.
      */
     public DriverFactoryHelper() {
+        this.optionsManager = new OptionsManager();
+    }
+
+    DriverFactoryHelper(OptionsManager optionsManager) {
+        this.optionsManager = optionsManager == null ? new OptionsManager() : optionsManager;
     }
 
     DriverFactoryHelper(ManagedAndroidBootstrap.Session managedAndroidSession) {
+        this.optionsManager = new OptionsManager();
         this.managedAndroidSession = managedAndroidSession;
     }
 
@@ -157,6 +163,7 @@ public class DriverFactoryHelper {
      * @param driver the active WebDriver session
      */
     public DriverFactoryHelper(WebDriver driver) {
+        this.optionsManager = new OptionsManager();
         setDriver(driver);
         startBrowserObservability();
     }
@@ -496,7 +503,7 @@ public class DriverFactoryHelper {
     }
 
     @SneakyThrows({InterruptedException.class, MalformedURLException.class})
-    private static int attemptRemoteServerPing() {
+    static int attemptRemoteServerPing() {
         // Read live (not cached in a static field, issue #3826) so
         // SHAFT.Properties.timeouts.set().timeoutForRemoteServerToBeUp(...) actually takes effect.
         long appiumServerInitializationTimeout = TimeUnit.MINUTES.toSeconds(SHAFT.Properties.timeouts.timeoutForRemoteServerToBeUp());
@@ -640,7 +647,7 @@ public class DriverFactoryHelper {
     }
 
     @SneakyThrows({InterruptedException.class, MalformedURLException.class})
-    private static WebDriver attemptRemoteServerConnection(Capabilities capabilities) {
+    static WebDriver attemptRemoteServerConnection(Capabilities capabilities) {
         // Read live (not cached in a static field, issue #3826) so
         // SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(...) actually takes effect.
         long remoteServerInstanceCreationTimeout = TimeUnit.MINUTES.toSeconds(SHAFT.Properties.timeouts.remoteServerInstanceCreationTimeout());
@@ -1165,7 +1172,7 @@ public class DriverFactoryHelper {
                 || message.contains("The session timed out while connecting to a Safari instance"));
     }
 
-    private boolean applyLocalDriverFailureRecovery(DriverType driverType, Exception exception, boolean shouldRetry) {
+    boolean applyLocalDriverFailureRecovery(DriverType driverType, Exception exception, boolean shouldRetry) {
         String message = exception.getMessage();
         if (message != null && message.contains("cannot create default profile directory")) {
             return false;
@@ -1195,7 +1202,7 @@ public class DriverFactoryHelper {
         }
     }
 
-    private void quitAndClearLocalDriver() {
+    void quitAndClearLocalDriver() {
         try {
             if (driver != null) {
                 driver.quit();
@@ -1207,7 +1214,7 @@ public class DriverFactoryHelper {
         }
     }
 
-    private static void sleepQuietly(long millis) {
+    static void sleepQuietly(long millis) {
         try {
             Thread.sleep(millis);
         } catch (InterruptedException e) {

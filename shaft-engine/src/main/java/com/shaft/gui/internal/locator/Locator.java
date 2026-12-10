@@ -227,4 +227,25 @@ public class Locator {
     public static OcrTarget containsOcrText(@NonNull String text) {
         return OcrTarget.containing(text);
     }
+
+    /**
+     * Builds a platform-scoped mobile locator that evaluates only {@code androidLocator} on Android
+     * and only {@code iosLocator} on iOS, avoiding multi-predicate cross-platform XPath unions (#8283).
+     *
+     * @param androidLocator Android-specific locator
+     * @param iosLocator     iOS-specific locator
+     * @return platform-dispatched {@link MobilePlatformLocator}
+     */
+    public static MobilePlatformLocator mobilePlatform(@NonNull By androidLocator, @NonNull By iosLocator) {
+        return new MobilePlatformLocator(androidLocator, iosLocator);
+    }
+
+    /**
+     * Starts a fluent platform-scoped mobile locator builder (#8283).
+     *
+     * @return fluent {@link MobilePlatformLocator.Builder}
+     */
+    public static MobilePlatformLocator.Builder mobile() {
+        return new MobilePlatformLocator.Builder();
+    }
 }

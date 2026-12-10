@@ -3,6 +3,7 @@ package com.shaft.gui.element.internal.interaction;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import org.openqa.selenium.WebElement;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -103,13 +104,56 @@ public final class ElementClassifier {
     private ElementClassifier() {
     }
 
+    public record Classification(ElementKind kind, @Nullable ElementSignals signals) {
+    }
+
     public static ElementKind classify(WebElement element) {
+        return classifyDetailed(element).kind();
+    }
+
+    /**
+     * Classify an element once and retain the underlying {@link ElementSignals} for diagnostics (#8289).
+     *
+     * @param element target WebDriver or Appium element
+     * @return paired {@link ElementKind} and {@link ElementSignals}
+     */
+    public static Classification classifyDetailed(@Nullable WebElement element) {
         if (element == null) {
-            return ElementKind.UNKNOWN;
+            return new Classification(ElementKind.UNKNOWN, null);
         }
-        return classify(DriverFactoryHelper.isMobileNativeExecution()
+        ElementSignals signals = DriverFactoryHelper.isMobileNativeExecution()
                 ? fromNativeElement(element)
-                : fromWebElement(element));
+                : fromWebElement(element);
+        return new Classification(classify(signals), signals);
+    }
+
+    /**
+     * Formats the non-empty flags that caused an element to classify as {@link ElementKind#DISABLED} (#8289).
+     *
+     * @param signals pre-read element signals, or {@code null}
+     * @return parenthesized diagnostic summary, or empty string when no signals are present
+     */
+    public static String describeDisabledSignals(@Nullable ElementSignals signals) {
+        if (signals == null) {
+            return "";
+        }
+        StringBuilder details = new StringBuilder();
+        appendSignal(details, "disabled", signals.disabled());
+        appendSignal(details, "aria-disabled", signals.ariaDisabled());
+        appendSignal(details, "readonly", signals.readonly());
+        appendSignal(details, "tag", signals.tagName());
+        appendSignal(details, "class", signals.className());
+        return details.isEmpty() ? "" : " (" + details + ")";
+    }
+
+    private static void appendSignal(StringBuilder out, String key, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        if (!out.isEmpty()) {
+            out.append(", ");
+        }
+        out.append(key).append("=\"").append(value.trim()).append('"');
     }
 
     /**
