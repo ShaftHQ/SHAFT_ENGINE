@@ -505,6 +505,7 @@ public class Actions extends ElementActions {
         AtomicInteger consecutiveDisabledClicks = new AtomicInteger(0);
 
         Function<WebDriver, Boolean> attemptElementActionOnce = d -> {
+                resolvedTargetElement.set(null);
                 flakeProfile.waitLoops.incrementAndGet();
                 flakeProfile.locatorLookups.incrementAndGet();
                 // find all elements matching the target locator

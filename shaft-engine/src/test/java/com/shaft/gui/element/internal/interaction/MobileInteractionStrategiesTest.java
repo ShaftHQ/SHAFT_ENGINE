@@ -384,8 +384,16 @@ public class MobileInteractionStrategiesTest {
             verify(container, never()).clear();
         }
 
-        // Zero displayed+enabled among multiple descendants does not silently type into the container.
-        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(0.2);
+        // Zero displayed+enabled among multiple descendants retries across polls and recovers when one enables.
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(1);
+        when(visibleInput.isEnabled()).thenReturn(false, true);
+        try (var ignored = org.mockito.Mockito.mockStatic(JavaScriptWaitManager.class)) {
+            Assert.assertNotNull(new Actions(helperFor(driver)).type(LOCATOR, "recovered"));
+            verify(visibleInput).sendKeys(new CharSequence[]{"recovered"});
+            verify(container, never()).sendKeys(any(CharSequence[].class));
+        }
+
+        // Persistent zero displayed+enabled among multiple descendants times out without typing into the container.
         when(visibleInput.isEnabled()).thenReturn(false);
         try (var ignored = org.mockito.Mockito.mockStatic(JavaScriptWaitManager.class)) {
             RuntimeException unactionable = Assert.expectThrows(RuntimeException.class,
