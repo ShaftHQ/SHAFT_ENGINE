@@ -1,10 +1,17 @@
 package com.shaft.tools.io.internal;
 
 import com.shaft.driver.SHAFT;
+import com.shaft.gui.element.internal.interaction.ClickStrategies;
+import com.shaft.gui.element.internal.interaction.ElementClassifier;
+import com.shaft.gui.element.internal.interaction.ElementKind;
 import com.shaft.properties.internal.Properties;
+import com.shaft.validation.ValidationEnums;
 import com.shaft.validation.VisualComparisonOptions;
 import com.shaft.validation.internal.ValidationsExecutor;
+import com.shaft.validation.internal.VisualValidationsBuilder;
+import org.mockito.Mockito;
 import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
@@ -67,10 +74,42 @@ public class AllureAndVisualOptionsUnitTest {
                 .maxDiffPixelRatio(0.015)
                 .mask(By.id("clock"));
 
+        VisualComparisonOptions copied = options.copy();
+        copied.baselineKey("service_row_EN");
         Assert.assertEquals(options.getBaselineKey(), "service_row_AR");
-        Assert.assertEquals(options.getMaxDiffPixels(), Integer.valueOf(12));
-        Assert.assertEquals(options.getMaxDiffPixelRatio(), Double.valueOf(0.015));
-        Assert.assertEquals(options.getMaskLocators().size(), 1);
+        Assert.assertEquals(copied.getBaselineKey(), "service_row_EN");
+        Assert.assertEquals(copied.getMaxDiffPixels(), Integer.valueOf(12));
+        Assert.assertEquals(copied.getMaxDiffPixelRatio(), Double.valueOf(0.015));
+        Assert.assertEquals(copied.getMaskLocators().size(), 1);
         Assert.assertTrue(ValidationsExecutor.drainPendingDeferredWarnings().isEmpty());
+    }
+
+    @Test
+    public void unperformedDeferredValidationIsTrackedAndDrainedAtTeardown() {
+        ValidationsExecutor.drainPendingDeferredWarnings();
+        var pending = SHAFT.Validations.assertThat().object("ok").isEqualTo("ok");
+        if (Boolean.FALSE.booleanValue()) {
+            pending.perform();
+        }
+        var drained = ValidationsExecutor.drainPendingDeferredWarnings();
+        Assert.assertEquals(drained.size(), 1, drained.toString());
+        Assert.assertTrue(ValidationsExecutor.drainPendingDeferredWarnings().isEmpty());
+    }
+
+    @Test
+    public void disabledElementClassifierSurfacesActionableSignalsAndFastFailException() {
+        WebElement disabledButton = Mockito.mock(WebElement.class);
+        Mockito.when(disabledButton.getTagName()).thenReturn("button");
+        Mockito.when(disabledButton.getDomAttribute("disabled")).thenReturn("true");
+        Mockito.when(disabledButton.getDomAttribute("aria-disabled")).thenReturn("true");
+        Mockito.when(disabledButton.getDomAttribute("class")).thenReturn("btn disabled");
+
+        ElementClassifier.Classification classification = ElementClassifier.classifyDetailed(disabledButton);
+        Assert.assertEquals(classification.kind(), ElementKind.DISABLED);
+        String message = ClickStrategies.disabledClickMessage(classification.signals());
+        Assert.assertTrue(message.contains("disabled=\"true\""), message);
+        Assert.assertTrue(message.contains("aria-disabled=\"true\""), message);
+        var fastFail = new ClickStrategies.DisabledElementClickException(message);
+        Assert.assertTrue(fastFail.getMessage().contains("Refusing to click"), fastFail.getMessage());
     }
 }

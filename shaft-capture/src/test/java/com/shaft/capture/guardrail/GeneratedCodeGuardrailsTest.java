@@ -299,6 +299,9 @@ class GeneratedCodeGuardrailsTest {
                     void verifyStatus(SHAFT.GUI.WebDriver driver) {
                         driver.element().assertThat(status).exists().perform();
                         driver.element().verifyThat(status).text().isEqualTo("Paid").perform();
+                        driver.element().assertThat(status).text().isNotEmpty();
+                        driver.element().assertThat(status).text().doesNotEqual("Pending");
+                        driver.element().assertThat(status).elementCount().isBetween(1, 5);
                     }
                 }
                 """);

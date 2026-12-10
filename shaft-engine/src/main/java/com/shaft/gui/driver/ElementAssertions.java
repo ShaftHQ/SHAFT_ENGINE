@@ -79,7 +79,7 @@ public interface ElementAssertions {
      * @return a {@link ValidationsExecutor} for optional custom report messaging
      */
     default ValidationsExecutor matchesReferenceImage(String baselineKey, VisualComparisonOptions options) {
-        VisualComparisonOptions effective = options == null ? VisualComparisonOptions.create() : options;
+        VisualComparisonOptions effective = options == null ? VisualComparisonOptions.create() : options.copy();
         if (baselineKey != null && !baselineKey.isBlank()) {
             effective.baselineKey(baselineKey);
         }

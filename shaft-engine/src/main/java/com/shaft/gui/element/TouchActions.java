@@ -2028,7 +2028,8 @@ public class TouchActions extends FluentWebDriverAction {
                 : prepareParameters(activeDirection[0], scrollableElementLocator, targetElementLocator);
         boolean gestureMoved = performW3cCompliantScroll(scrollParameters, isFirstAttempt.getAndSet(false));
         String afterSource = androidPageFingerprint(androidDriver);
-        if (gestureMoved && AndroidNestedScroll.hasViewportMoved(beforeSource, afterSource, 80)) {
+        boolean sourceAvailable = beforeSource != null && afterSource != null;
+        if (sourceAvailable ? AndroidNestedScroll.hasViewportMoved(beforeSource, afterSource, 80) : gestureMoved) {
             return true;
         }
         if (activeDirection[0] != SwipeDirection.UP && activeDirection[0] != SwipeDirection.DOWN) {

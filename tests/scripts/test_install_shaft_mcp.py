@@ -2694,6 +2694,18 @@ class ConsumerInstallerContractTest(unittest.TestCase):
                 self.assertTrue((fake_home / ".agents" / "skills" / "shaft-developer" / "SKILL.md").is_file())
                 self.assertEqual([], list(repo.iterdir()), "CHAOS_ENGINE_SCOPE=user must not pollute project repo")
 
+    def test_user_skill_targets_accepts_host_home_outside_user_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            fake_home.mkdir()
+            custom_gemini = root / "custom-gemini-home"
+            custom_gemini.mkdir()
+            with temporary_environment(GEMINI_HOME=str(custom_gemini)), \
+                 mock.patch.object(MODULE, "home", return_value=fake_home):
+                targets = MODULE.user_skill_targets("gemini")
+                self.assertEqual([custom_gemini / "skills"], targets)
+
 
 if __name__ == "__main__":
     unittest.main()

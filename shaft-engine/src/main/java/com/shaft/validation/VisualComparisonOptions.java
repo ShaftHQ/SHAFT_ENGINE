@@ -102,6 +102,18 @@ public class VisualComparisonOptions {
     }
 
     /**
+     * @return a defensive copy of these options so callers can override fields per assertion (#8280)
+     */
+    public VisualComparisonOptions copy() {
+        VisualComparisonOptions clone = new VisualComparisonOptions();
+        clone.maskLocators.addAll(this.maskLocators);
+        clone.maxDiffPixels = this.maxDiffPixels;
+        clone.maxDiffPixelRatio = this.maxDiffPixelRatio;
+        clone.baselineKey = this.baselineKey;
+        return clone;
+    }
+
+    /**
      * @return explicit baseline key override, or {@code null} when locator-derived naming is used
      */
     public String getBaselineKey() {

@@ -57,6 +57,17 @@ public final class GeneratedCodeGuardrails {
                     + "cssProperty|elementCount|elementRectangle|elementAccessibleName|elementRole|ocrText|"
                     + "browser|url|title|object|number|file|response|extractedJsonValue)\\s*\\([^;{}]*?\\)\\s*;)",
             Pattern.DOTALL);
+    private static final List<String> TERMINAL_ASSERTION_MARKERS = List.of(
+            ".isEqualTo(", ".doesNotEqual(", ".equalsIgnoringCaseSensitivity(",
+            ".contains(", ".doesNotContain(", ".startsWith(", ".endsWith(",
+            ".matchesRegex(", ".doesNotMatchRegex(",
+            ".isTrue(", ".isFalse(", ".isNull(", ".isNotNull(", ".isEmpty(", ".isNotEmpty(",
+            ".exists(", ".doesNotExist(", ".isVisible(", ".isEnabled(", ".isDisabled(",
+            ".isHidden(", ".isSelected(", ".isChecked(",
+            ".isGreaterThan", ".isLessThan", ".isBetween(", ".isCloseTo(",
+            ".isPositive(", ".isNegative(", ".isZero(", ".hasSize(", ".matchesSchema(",
+            ".matchesReferenceImage(", ".matchesScreenshot(", ".matchesAriaSnapshot(",
+            ".perform()");
     private static final String NO_INCOMPLETE_ASSERTION = "Do not leave assertThat/verifyThat builder chains "
             + "without a terminal condition (such as .isEqualTo(...), .contains(...), or .exists().perform()); "
             + "an unfinished builder executes no assertion (#8276).";
@@ -203,17 +214,7 @@ public final class GeneratedCodeGuardrails {
                 continue;
             }
             String matched = matcher.group();
-            if (matched.contains(".isEqualTo(") || matched.contains(".contains(")
-                    || matched.contains(".doesNotContain(") || matched.contains(".matchesRegex(")
-                    || matched.contains(".isTrue(") || matched.contains(".isFalse(")
-                    || matched.contains(".isNull(") || matched.contains(".isNotNull(")
-                    || matched.contains(".exists(") || matched.contains(".doesNotExist(")
-                    || matched.contains(".isVisible(") || matched.contains(".isEnabled(")
-                    || matched.contains(".isDisabled(") || matched.contains(".isHidden(")
-                    || matched.contains(".isSelected(") || matched.contains(".isChecked(")
-                    || matched.contains(".matchesReferenceImage(") || matched.contains(".matchesScreenshot(")
-                    || matched.contains(".matchesAriaSnapshot(") || matched.contains(".isGreaterThan")
-                    || matched.contains(".isLessThan") || matched.contains(".perform()")) {
+            if (TERMINAL_ASSERTION_MARKERS.stream().anyMatch(matched::contains)) {
                 continue;
             }
             violations.add(violation("INCOMPLETE_ASSERTION", "ERROR", NO_INCOMPLETE_ASSERTION, source, matcher.start()));

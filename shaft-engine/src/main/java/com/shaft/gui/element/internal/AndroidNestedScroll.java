@@ -163,6 +163,7 @@ public final class AndroidNestedScroll {
         if (pageSource == null || pageSource.isBlank()) {
             return rows;
         }
+        Map<String, Integer> counts = new LinkedHashMap<>();
         Matcher matcher = NODE_TAG.matcher(pageSource);
         while (matcher.find()) {
             String tag = matcher.group();
@@ -179,7 +180,9 @@ public final class AndroidNestedScroll {
             }
             String label = firstNonBlankAttr(tag);
             if (!label.isBlank()) {
-                rows.putIfAbsent(label, top);
+                int occurrence = counts.merge(label, 1, Integer::sum);
+                String key = occurrence == 1 ? label : label + "#" + occurrence;
+                rows.put(key, top);
             }
         }
         return rows;

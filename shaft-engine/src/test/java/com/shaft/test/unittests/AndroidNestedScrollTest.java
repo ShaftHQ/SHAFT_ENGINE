@@ -136,6 +136,19 @@ public class AndroidNestedScrollTest {
     }
 
     @Test
+    public void hasViewportMovedTracksRepeatedRowResourceIdsWithoutCollapsingOntoStickyRowZero() {
+        String before = "<hierarchy>"
+                + "<node resource-id=\"service_row\" bounds=\"[0,955][1080,1055]\"/>"
+                + "<node resource-id=\"service_row\" bounds=\"[0,1230][1080,1380]\"/>"
+                + "</hierarchy>";
+        String after = "<hierarchy>"
+                + "<node resource-id=\"service_row\" bounds=\"[0,955][1080,1055]\"/>"
+                + "<node resource-id=\"service_row\" bounds=\"[0,1042][1080,1192]\"/>"
+                + "</hierarchy>";
+        Assert.assertTrue(AndroidNestedScroll.hasViewportMoved(before, after, 80));
+    }
+
+    @Test
     public void resolveResourceIdRecoversBareComposeTagFromPageSourceBounds() {
         WebElement composeNode = mock(WebElement.class);
         when(composeNode.getDomAttribute("resource-id")).thenReturn(null);

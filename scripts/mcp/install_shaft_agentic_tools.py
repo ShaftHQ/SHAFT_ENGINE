@@ -2859,13 +2859,13 @@ def _user_host_skill_root(host_id: str, user_home: Path) -> Path:
         return user_home / ".cursor" / "skills"
     if host_id == "gemini":
         gem = os.environ.get("GEMINI_HOME", "").strip()
-        return (Path(gem) if gem else (user_home / ".gemini")) / "skills"
+        return (Path(gem).expanduser() if gem else (user_home / ".gemini")) / "skills"
     if host_id in {"copilot", "copilot-intellij"}:
         cop = os.environ.get("COPILOT_HOME", "").strip()
-        return (Path(cop) if cop else (user_home / ".copilot")) / "skills"
+        return (Path(cop).expanduser() if cop else (user_home / ".copilot")) / "skills"
     if host_id == "grok":
         grk = os.environ.get("GROK_HOME", "").strip()
-        return (Path(grk) if grk else (user_home / ".grok")) / "skills"
+        return (Path(grk).expanduser() if grk else (user_home / ".grok")) / "skills"
     return user_home / ".agents" / "skills"
 
 
@@ -2891,8 +2891,14 @@ def user_skill_targets(client: str | None) -> list[Path]:
                 candidates.append(user_home / ".config" / "opencode" / "skills")
     unique: list[Path] = []
     for path in candidates:
-        rel = path.relative_to(user_home)
-        checked = native_skill_target(user_home, rel.as_posix())
+        abs_path = Path(os.path.abspath(path))
+        if abs_path.is_relative_to(user_home):
+            rel = abs_path.relative_to(user_home)
+            checked = native_skill_target(user_home, rel.as_posix())
+        else:
+            if is_link_or_junction(abs_path.parent):
+                fail(f"Refusing linked native skill path: {abs_path.parent}", 4)
+            checked = native_skill_target(abs_path.parent, abs_path.name)
         if checked not in unique:
             unique.append(checked)
     return unique
