@@ -121,6 +121,30 @@ public class AndroidNestedScrollTest {
         Assert.assertNull(AndroidNestedScroll.pickScrollable(List.of(outside), 1080, 2400));
     }
 
+    @Test
+    public void hasViewportMovedDetectsLowerRowProgressWhenStickyRowZeroStaysClamped() {
+        String before = "<hierarchy>"
+                + "<node text=\"Sticky Header\" bounds=\"[0,955][1080,1055]\"/>"
+                + "<node resource-id=\"row_1\" bounds=\"[0,1230][1080,1380]\"/>"
+                + "</hierarchy>";
+        String after = "<hierarchy>"
+                + "<node text=\"Sticky Header\" bounds=\"[0,955][1080,1055]\"/>"
+                + "<node resource-id=\"row_1\" bounds=\"[0,1042][1080,1192]\"/>"
+                + "</hierarchy>";
+        Assert.assertTrue(AndroidNestedScroll.hasViewportMoved(before, after, 80));
+        Assert.assertFalse(AndroidNestedScroll.hasViewportMoved(before, before, 80));
+    }
+
+    @Test
+    public void resolveResourceIdRecoversBareComposeTagFromPageSourceBounds() {
+        WebElement composeNode = mock(WebElement.class);
+        when(composeNode.getDomAttribute("resource-id")).thenReturn(null);
+        when(composeNode.getAttribute("resource-id")).thenReturn(null);
+        when(composeNode.getRect()).thenReturn(new Rectangle(40, 600, 120, 1000));
+        String xml = "<hierarchy><android.view.View resource-id=\"dashboard_main_serviceRow\" bounds=\"[40,600][1040,720]\"/></hierarchy>";
+        Assert.assertEquals(AndroidNestedScroll.resolveResourceId(composeNode, xml), "dashboard_main_serviceRow");
+    }
+
     private static WebElement scrollable(String resourceId, int x, int y, int width, int height, boolean displayed) {
         WebElement element = mock(WebElement.class);
         when(element.isDisplayed()).thenReturn(displayed);

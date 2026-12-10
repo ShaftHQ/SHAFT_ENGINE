@@ -2000,10 +2000,163 @@ public class TouchActions extends FluentWebDriverAction {
             return performIosSwipeIntoViewGesture(iosDriver, scrollableElementLocator, targetElementLocator,
                     isFirstAttempt, activeDirection, windowDragPending, recoveredScrollable);
         }
+        if (driverFactoryHelper.getDriver() instanceof AndroidDriver androidDriver) {
+            return performAndroidSwipeIntoViewGesture(androidDriver, scrollableElementLocator,
+                    targetElementLocator, isFirstAttempt, activeDirection, recoveredScrollable);
+        }
         var scrollParameters = recoveredScrollable[0] != null
                 ? prepareAndroidElementScrollParameters(activeDirection[0], recoveredScrollable[0])
                 : prepareParameters(activeDirection[0], scrollableElementLocator, targetElementLocator);
         return performW3cCompliantScroll(scrollParameters, isFirstAttempt.getAndSet(false));
+    }
+
+    private boolean performAndroidSwipeIntoViewGesture(AndroidDriver androidDriver,
+                                                       By scrollableElementLocator,
+                                                       By targetElementLocator,
+                                                       AtomicBoolean isFirstAttempt,
+                                                       SwipeDirection[] activeDirection,
+                                                       WebElement[] recoveredScrollable) {
+        if (!isFirstAttempt.get()) {
+            SwipeDirection towardTarget = androidOffscreenDirection(androidDriver, targetElementLocator);
+            if (towardTarget != null) {
+                activeDirection[0] = towardTarget;
+            }
+        }
+        String beforeSource = androidPageFingerprint(androidDriver);
+        var scrollParameters = recoveredScrollable[0] != null
+                ? prepareAndroidElementScrollParameters(activeDirection[0], recoveredScrollable[0])
+                : prepareParameters(activeDirection[0], scrollableElementLocator, targetElementLocator);
+        boolean gestureMoved = performW3cCompliantScroll(scrollParameters, isFirstAttempt.getAndSet(false));
+        String afterSource = androidPageFingerprint(androidDriver);
+        if (gestureMoved && AndroidNestedScroll.hasViewportMoved(beforeSource, afterSource, 80)) {
+            return true;
+        }
+        if (activeDirection[0] != SwipeDirection.UP && activeDirection[0] != SwipeDirection.DOWN) {
+            return gestureMoved;
+        }
+        String dragBaseline = afterSource != null ? afterSource : beforeSource;
+        return performAndroidPointerDrag(
+                androidDriver, activeDirection[0], scrollableElementLocator, recoveredScrollable, dragBaseline);
+    }
+
+    private boolean performAndroidPointerDrag(AndroidDriver androidDriver,
+                                              SwipeDirection direction,
+                                              By scrollableElementLocator,
+                                              WebElement[] recoveredScrollable,
+                                              @Nullable String beforeSource) {
+        Rectangle bounds = resolveAndroidDragBounds(androidDriver, scrollableElementLocator, recoveredScrollable);
+        if (bounds == null || bounds.getWidth() <= 0 || bounds.getHeight() <= 0) {
+            return false;
+        }
+        int insetTop = bounds.getY() + bounds.getHeight() * 15 / 100;
+        int insetHeight = Math.max(bounds.getHeight() * 70 / 100, 1);
+        int midX = bounds.getX() + Math.max(bounds.getWidth() / 2, 1);
+        int fromY = direction == SwipeDirection.DOWN
+                ? insetTop + insetHeight * 80 / 100
+                : insetTop + insetHeight * 20 / 100;
+        int toY = direction == SwipeDirection.DOWN
+                ? insetTop + insetHeight * 20 / 100
+                : insetTop + insetHeight * 80 / 100;
+        try {
+            PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "shaft-android-scroll-finger");
+            Sequence swipe = new Sequence(finger, 1);
+            swipe.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), midX, fromY));
+            swipe.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()));
+            swipe.addAction(finger.createPointerMove(Duration.ofMillis(380), PointerInput.Origin.viewport(), midX, toY));
+            swipe.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
+            androidDriver.perform(List.of(swipe));
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+        String afterDrag = androidPageFingerprint(androidDriver);
+        return AndroidNestedScroll.hasViewportMoved(beforeSource, afterDrag, 80);
+    }
+
+    @Nullable
+    private Rectangle resolveAndroidDragBounds(AndroidDriver androidDriver,
+                                               By scrollableElementLocator,
+                                               WebElement[] recoveredScrollable) {
+        Dimension window = safeWindowSize(androidDriver);
+        WebElement container = selectAndroidDragContainer(androidDriver, scrollableElementLocator, recoveredScrollable, window);
+        Rectangle containerRect = positiveElementRect(container);
+        if (containerRect != null) {
+            return containerRect;
+        }
+        return window == null ? null : new Rectangle(0, 0, window.getHeight(), window.getWidth());
+    }
+
+    @Nullable
+    private WebElement selectAndroidDragContainer(AndroidDriver androidDriver,
+                                                  By scrollableElementLocator,
+                                                  WebElement[] recoveredScrollable,
+                                                  @Nullable Dimension window) {
+        if (window != null) {
+            List<WebElement> scrollables = ElementActionsHelper.safeFindElements(androidDriver, AndroidNestedScroll.SCROLLABLE);
+            WebElement picked = AndroidNestedScroll.pickScrollable(scrollables, window.getWidth(), window.getHeight());
+            if (picked != null) {
+                recoveredScrollable[0] = picked;
+                return picked;
+            }
+        }
+        if (recoveredScrollable[0] != null || scrollableElementLocator == null) {
+            return recoveredScrollable[0];
+        }
+        List<WebElement> matches = ElementActionsHelper.safeFindElements(androidDriver, scrollableElementLocator);
+        return (matches == null || matches.isEmpty()) ? null : matches.getFirst();
+    }
+
+    @Nullable
+    private Rectangle positiveElementRect(@Nullable WebElement element) {
+        if (element == null) {
+            return null;
+        }
+        try {
+            Rectangle rect = element.getRect();
+            return (rect != null && rect.getWidth() > 0 && rect.getHeight() > 0) ? rect : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private SwipeDirection androidOffscreenDirection(AndroidDriver androidDriver, By targetElementLocator) {
+        Dimension window = targetElementLocator == null ? null : safeWindowSize(androidDriver);
+        Rectangle rect = window == null ? null : firstAndroidTargetRect(androidDriver, targetElementLocator);
+        if (rect == null) {
+            return null;
+        }
+        if (rect.getY() < 0) {
+            return SwipeDirection.UP;
+        }
+        return (long) rect.getY() + rect.getHeight() > window.getHeight() ? SwipeDirection.DOWN : null;
+    }
+
+    @Nullable
+    private Rectangle firstAndroidTargetRect(AndroidDriver androidDriver, By targetElementLocator) {
+        List<WebElement> matches = ElementActionsHelper.safeFindElements(androidDriver, targetElementLocator);
+        return (matches == null || matches.isEmpty()) ? null : positiveElementRect(matches.getFirst());
+    }
+
+    @Nullable
+    private Dimension safeWindowSize(WebDriver driver) {
+        try {
+            WebDriver.Options manage = driver.manage();
+            if (manage == null || manage.window() == null) {
+                return null;
+            }
+            return manage.window().getSize();
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private String androidPageFingerprint(AndroidDriver androidDriver) {
+        try {
+            return androidDriver.getPageSource();
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     private boolean performIosSwipeIntoViewGesture(IOSDriver iosDriver, By scrollableElementLocator,
@@ -2226,6 +2379,9 @@ public class TouchActions extends FluentWebDriverAction {
         String diagnosis = describeClippedSwipeTarget(targetElementLocator);
         if (diagnosis != null) {
             return "Element not found; " + diagnosis + "; scrolling did not move the scrollable.";
+        }
+        if (driverFactoryHelper.getDriver() instanceof AndroidDriver) {
+            return "Element not found; scrolling did not move the scrollable (verify Jetpack Compose layout-only Column wrappers were not flattened out of the accessibility hierarchy).";
         }
         return "Element not found; scrolling did not move the scrollable.";
     }

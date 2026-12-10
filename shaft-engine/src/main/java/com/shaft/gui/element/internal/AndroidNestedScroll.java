@@ -6,8 +6,12 @@ import org.openqa.selenium.WebElement;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Helpers for Android Compose / nested-scroll swipe-into-view (#7623).
@@ -105,6 +109,124 @@ public final class AndroidNestedScroll {
         } catch (RuntimeException ignored) {
             return "";
         }
+    }
+
+    private static final Pattern NODE_TAG = Pattern.compile("<[^/?!][^>]*>");
+    private static final Pattern BOUNDS_ATTR = Pattern.compile("bounds=\"\\[(-?\\d+),(-?\\d+)]\\[(-?\\d+),(-?\\d+)]\"");
+    private static final Pattern RESOURCE_ID_ATTR = Pattern.compile("resource-id=\"([^\"]+)\"");
+    private static final Pattern TEXT_ATTR = Pattern.compile("text=\"([^\"]+)\"");
+    private static final Pattern DESC_ATTR = Pattern.compile("content-desc=\"([^\"]+)\"");
+
+    /**
+     * Resolves an Android element's {@code resource-id}, falling back to XML page-source bounds
+     * correlation when UiAutomator2 returns {@code null} for bare Compose {@code testTagsAsResourceId=true} tags (#8278).
+     *
+     * @param element    target Android element
+     * @param pageSource current XML hierarchy dump, or {@code null}
+     * @return resolved resource-id or empty string
+     */
+    public static String resolveResourceId(WebElement element, String pageSource) {
+        String direct = resourceId(element);
+        if (!direct.isBlank() || element == null || pageSource == null || pageSource.isBlank()) {
+            return direct;
+        }
+        Rectangle rect;
+        try {
+            rect = element.getRect();
+        } catch (RuntimeException ignored) {
+            return "";
+        }
+        String targetBounds = "[" + rect.getX() + "," + rect.getY() + "]["
+                + (rect.getX() + rect.getWidth()) + "," + (rect.getY() + rect.getHeight()) + "]";
+        Matcher matcher = NODE_TAG.matcher(pageSource);
+        while (matcher.find()) {
+            String tag = matcher.group();
+            if (tag.contains(targetBounds)) {
+                Matcher idMatcher = RESOURCE_ID_ATTR.matcher(tag);
+                if (idMatcher.find() && !idMatcher.group(1).isBlank()) {
+                    return idMatcher.group(1);
+                }
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Extracts visible row identity -> top-Y coordinates across the entire Android viewport (#8277).
+     * Inspecting all visible rows prevents sticky or top-clamped Row-0 headers from masking real scroll progress.
+     *
+     * @param pageSource Android UiAutomator2 XML dump
+     * @return ordered map of visible row key to top-Y pixel coordinate
+     */
+    public static Map<String, Integer> extractVisibleRowTops(String pageSource) {
+        Map<String, Integer> rows = new LinkedHashMap<>();
+        if (pageSource == null || pageSource.isBlank()) {
+            return rows;
+        }
+        Matcher matcher = NODE_TAG.matcher(pageSource);
+        while (matcher.find()) {
+            String tag = matcher.group();
+            Matcher bounds = BOUNDS_ATTR.matcher(tag);
+            if (!bounds.find()) {
+                continue;
+            }
+            int left = Integer.parseInt(bounds.group(1));
+            int top = Integer.parseInt(bounds.group(2));
+            int right = Integer.parseInt(bounds.group(3));
+            int bottom = Integer.parseInt(bounds.group(4));
+            if (right <= left || bottom <= top) {
+                continue;
+            }
+            String label = firstNonBlankAttr(tag);
+            if (!label.isBlank()) {
+                rows.putIfAbsent(label, top);
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * Returns {@code true} when an Android scroll step either changed the visible row label set or shifted
+     * any tracked row vertically by at least {@code minPixelShift} pixels (#8277).
+     *
+     * @param beforePageSource XML page source before the scroll gesture
+     * @param afterPageSource  XML page source after the scroll gesture
+     * @param minPixelShift    minimum vertical pixel delta to count as movement
+     * @return {@code true} when viewport progress occurred or page source was unavailable
+     */
+    public static boolean hasViewportMoved(String beforePageSource, String afterPageSource, int minPixelShift) {
+        if (beforePageSource == null || afterPageSource == null) {
+            return true;
+        }
+        if (beforePageSource.equals(afterPageSource)) {
+            return false;
+        }
+        Map<String, Integer> beforeRows = extractVisibleRowTops(beforePageSource);
+        Map<String, Integer> afterRows = extractVisibleRowTops(afterPageSource);
+        if (beforeRows.isEmpty() && afterRows.isEmpty()) {
+            return !beforePageSource.equals(afterPageSource);
+        }
+        if (!beforeRows.keySet().equals(afterRows.keySet())) {
+            return true;
+        }
+        int threshold = Math.max(1, minPixelShift);
+        for (Map.Entry<String, Integer> entry : beforeRows.entrySet()) {
+            Integer afterTop = afterRows.get(entry.getKey());
+            if (afterTop != null && Math.abs(afterTop - entry.getValue()) >= threshold) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String firstNonBlankAttr(String tag) {
+        for (Pattern pattern : List.of(RESOURCE_ID_ATTR, TEXT_ATTR, DESC_ATTR)) {
+            Matcher matcher = pattern.matcher(tag);
+            if (matcher.find() && !matcher.group(1).isBlank()) {
+                return matcher.group(1).trim();
+            }
+        }
+        return "";
     }
 
     public static boolean looksLikeNestedScroll(String resourceId) {

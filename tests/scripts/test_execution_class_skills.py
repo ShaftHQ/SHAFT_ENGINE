@@ -20,6 +20,7 @@ class ExecutionClassSkillTest(unittest.TestCase):
                 "-no-snapshot-save` is not a cold boot",
                 "one Appium session and one Maven run",
                 "No host qemu time-versus-memory measurement",
+                "OkHttp HTTP disk `Cache` and Jetpack DataStore",
             ],
             "shaft-developer/references/specialists/test-execution.md": [
                 "default run is the test being fixed",
@@ -88,6 +89,9 @@ class ExecutionClassSkillTest(unittest.TestCase):
                 "not a skip",
                 "Content description",
                 "not(...)",
+                "testTagsAsResourceId = true",
+                "preceding-sibling::*[1]",
+                "SHAFT.GUI.Locator.mobilePlatform",
             ],
             "shaft-developer/references/specialists/mobile-actions.md": [
                 "mobile-session-policy.md",

@@ -3,6 +3,7 @@ package com.shaft.gui.element.internal.interaction;
 import com.shaft.tools.io.ReportManager;
 import io.appium.java_client.AppiumDriver;
 import org.openqa.selenium.InvalidElementStateException;
+import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.WebDriver;
@@ -55,12 +56,47 @@ public final class ClickStrategies {
      * @param windowsDesktop            when true (WinAppDriver / Appium Windows only), retry failed
      *                                  clicks with {@code windows: click} instead of JavaScript click
      */
+    /**
+     * Fast-fail exception thrown once an element remains {@link ElementKind#DISABLED} across consecutive
+     * polls (#8289). Extends {@link WebDriverException} rather than {@link InvalidElementStateException}
+     * so element waits do not swallow the refusal for the full 25s timeout.
+     */
+    public static final class DisabledElementClickException extends WebDriverException {
+        public DisabledElementClickException(String message) {
+            super(message);
+        }
+    }
+
+    public static String disabledClickMessage(@Nullable ElementSignals signals) {
+        return "Refusing to click a disabled/readonly/aria-disabled element"
+                + ElementClassifier.describeDisabledSignals(signals) + ".";
+    }
+
+    /**
+     * @param driver                    active WebDriver or AppiumDriver
+     * @param element                   resolved target element
+     * @param classification            paired element kind and diagnostic signals
+     * @param javascriptFallbackEnabled whether web JS click fallback is enabled
+     * @param mobileNativeTouchFallback when true, retry failed mobile clicks via W3C touch tap
+     * @param windowsDesktop            when true, retry failed Windows clicks via {@code windows: click}
+     */
+    public static void click(WebDriver driver, WebElement element,
+                             ElementClassifier.Classification classification,
+                             boolean javascriptFallbackEnabled, boolean mobileNativeTouchFallback,
+                             boolean windowsDesktop) {
+        ElementKind kind = classification == null ? ElementKind.UNKNOWN : classification.kind();
+        ElementSignals signals = classification == null ? null : classification.signals();
+        if (kind == ElementKind.DISABLED) {
+            throw new InvalidElementStateException(disabledClickMessage(signals));
+        }
+        click(driver, element, kind, javascriptFallbackEnabled, mobileNativeTouchFallback, windowsDesktop);
+    }
+
     public static void click(WebDriver driver, WebElement element, ElementKind kind,
                              boolean javascriptFallbackEnabled, boolean mobileNativeTouchFallback,
                              boolean windowsDesktop) {
         if (kind == ElementKind.DISABLED) {
-            throw new InvalidElementStateException(
-                    "Refusing to click a disabled/readonly/aria-disabled element.");
+            throw new InvalidElementStateException(disabledClickMessage(null));
         }
         // Pre-tap XCUI tree: afterReportedClick compares this to the post-click source so a
         // sheet/modal the click already opened is not treated as IosTapHadNoEffect (#7571).

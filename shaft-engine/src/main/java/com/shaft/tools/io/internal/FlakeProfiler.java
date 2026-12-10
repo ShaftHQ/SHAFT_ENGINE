@@ -25,6 +25,9 @@ public final class FlakeProfiler {
     private static final ThreadLocal<TestProfile> CURRENT_TEST = new ThreadLocal<>();
     private static final Queue<TestProfile> TESTS = new ConcurrentLinkedQueue<>();
     private static final int TOP_LIMIT = 10;
+    static final long SLOW_UNION_XPATH_THRESHOLD_MS = 3_000L;
+    private static final Pattern MULTI_PREDICATE_UNION_XPATH = Pattern.compile(
+            "(?i)xpath.*(\\|.*@|or\\s+@resource-id|or\\s+contains\\(@resource-id|or\\s+@name|or\\s+@content-desc)");
     private static final Pattern SECRET_ASSIGNMENT = Pattern.compile(
             "(?i)(password|passwd|secret|token|api[-_]?key|authorization|cookie)\\s*[:=]\\s*[^\\s,;]+");
     private static final Pattern LONG_TOKEN = Pattern.compile("\\b[a-zA-Z0-9_-]{32,}\\b");
@@ -96,10 +99,20 @@ public final class FlakeProfiler {
         if (!isEnabled()) {
             return;
         }
-        runSafely(() -> currentProfile(null).recordAction(new ActionEvent(
-                sample.category(), sample.name(), sample.target(), sample.durationMillis(),
-                sample.locatorLookupCount(), sample.matchCount(), sample.staleElementRetries(),
-                sample.healingAttempts(), sample.waitLoopCount(), sample.successful())));
+        runSafely(() -> {
+            ActionEvent event = new ActionEvent(
+                    sample.category(), sample.name(), sample.target(), sample.durationMillis(),
+                    sample.locatorLookupCount(), sample.matchCount(), sample.staleElementRetries(),
+                    sample.healingAttempts(), sample.waitLoopCount(), sample.successful());
+            currentProfile(null).recordAction(event);
+            if (event.isSlowUnionXpath()) {
+                ReportManagerHelper.logDiscrete(
+                        "Slow multi-predicate union XPath lookup (" + event.durationMillis()
+                                + " ms, lookups=" + event.locatorLookupCount() + ") on " + event.target()
+                                + "; prefer SHAFT.GUI.Locator.mobilePlatform(androidBy, iosBy) on Android Compose (#8283).",
+                        Level.WARN);
+            }
+        });
     }
 
     /**
@@ -172,6 +185,7 @@ public final class FlakeProfiler {
         profiles.forEach(profile -> profile.appendJson(tests.addObject()));
         appendActions(root.putArray("topSlowActions"), topSlowActions(profiles));
         appendActions(root.putArray("waitHeavyActions"), waitHeavyActions(profiles));
+        appendActions(root.putArray("slowUnionXpathActions"), slowUnionXpathActions(profiles));
         return root.toPrettyString();
     }
 
@@ -256,6 +270,15 @@ public final class FlakeProfiler {
                 .filter(ActionEvent::isWaitHeavy)
                 .sorted(Comparator.comparingInt(ActionEvent::waitLoopCount).reversed()
                         .thenComparing(Comparator.comparingLong(ActionEvent::durationMillis).reversed()))
+                .limit(TOP_LIMIT)
+                .toList();
+    }
+
+    private static List<ActionEvent> slowUnionXpathActions(List<TestProfile> profiles) {
+        return profiles.stream()
+                .flatMap(profile -> profile.actions.stream())
+                .filter(ActionEvent::isSlowUnionXpath)
+                .sorted(Comparator.comparingLong(ActionEvent::durationMillis).reversed())
                 .limit(TOP_LIMIT)
                 .toList();
     }
@@ -559,6 +582,16 @@ public final class FlakeProfiler {
                     && (waitLoopCount > 1 || staleElementRetries > 0 || healingAttempts > 0 || !successful);
         }
 
+        private boolean isSuspectedUnionXpath() {
+            return MULTI_PREDICATE_UNION_XPATH.matcher(target).find();
+        }
+
+        private boolean isSlowUnionXpath() {
+            return locatorLookupCount > 0
+                    && durationMillis >= SLOW_UNION_XPATH_THRESHOLD_MS
+                    && isSuspectedUnionXpath();
+        }
+
         private void appendJson(ObjectNode node) {
             node.put("category", category);
             node.put("name", name);
@@ -570,6 +603,9 @@ public final class FlakeProfiler {
             node.put("healingAttempts", healingAttempts);
             node.put("waitLoopCount", waitLoopCount);
             node.put("successful", successful);
+            if (isSuspectedUnionXpath()) {
+                node.put("suspectedUnionXpath", true);
+            }
         }
     }
 

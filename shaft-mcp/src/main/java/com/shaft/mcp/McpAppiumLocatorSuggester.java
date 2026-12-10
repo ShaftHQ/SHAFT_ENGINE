@@ -25,6 +25,12 @@ public final class McpAppiumLocatorSuggester {
             + "screen size, orientation, or app state.";
 
     private static final Pattern BOUNDS = Pattern.compile("\\[(-?\\d+),(-?\\d+)]\\[(-?\\d+),(-?\\d+)]");
+    private static final Pattern UNION_PRECEDING_SIBLING_FIRST = Pattern.compile(
+            "\\([^)]*\\|[^)]*preceding-sibling::[^)]*\\[1][^)]*\\)\\s*\\[1]");
+    private static final Pattern UNGUARDED_FOLLOWING_SIBLING = Pattern.compile(
+            "following-sibling::[A-Za-z0-9_.*:-]+\\[1]");
+    private static final Pattern MULTI_PLATFORM_PREDICATE = Pattern.compile(
+            "@(?:content-desc|resource-id|name|label)\\b|contains\\(\\s*@resource-id");
     private static final String[][] SIMPLE_NATIVE_STRATEGIES = {
             {"name", "ACCESSIBILITY_ID"},
             {"content-desc", "ACCESSIBILITY_ID"},
@@ -89,6 +95,11 @@ public final class McpAppiumLocatorSuggester {
         for (String[] candidate : SIMPLE_NATIVE_STRATEGIES) {
             String value = attribute(element, candidate[0]);
             if (!value.isBlank() && attributeValueCount(candidate[0], value, null) == 1) {
+                if ("resource-id".equals(candidate[0]) && isBareComposeResourceId(value)) {
+                    return Optional.of(new LocatorSuggestion(
+                            locatorStrategy.ANDROID_UIAUTOMATOR,
+                            "new UiSelector().resourceId(\"" + javaString(value) + "\")"));
+                }
                 return Optional.of(new LocatorSuggestion(locatorStrategy.valueOf(candidate[1]), value));
             }
         }
@@ -296,6 +307,43 @@ public final class McpAppiumLocatorSuggester {
             literal.append("'").append(parts[index]).append("'");
         }
         return literal.append(")").toString();
+    }
+
+    private static boolean isBareComposeResourceId(String resourceId) {
+        return !resourceId.contains(":") && !resourceId.contains("/");
+    }
+
+    /**
+     * Lints an Android Appium XPath expression for UiAutomator2 union inversion, overlay-pruned
+     * sibling hazards (#8284), and deep Compose multi-predicate union stalls (#8283).
+     *
+     * @param xpath XPath string to inspect
+     * @return actionable lint warnings (empty when clean)
+     */
+    public static List<String> lintAndroidXpath(String xpath) {
+        if (xpath == null || xpath.isBlank()) {
+            return List.of();
+        }
+        List<String> warnings = new ArrayList<>();
+        if (UNION_PRECEDING_SIBLING_FIRST.matcher(xpath).find()) {
+            warnings.add("Android UiAutomator2 evaluates (... | ...preceding-sibling::*[1])[1] in document order, "
+                    + "inverting to the first sibling in the container (#8284); rewrite with forward-axis following-sibling::*[1].");
+        }
+        if (UNGUARDED_FOLLOWING_SIBLING.matcher(xpath).find() && !xpath.contains("not(starts-with(")) {
+            warnings.add("Adjacent following-sibling::*[1] on Android Compose can match the previous row's value node "
+                    + "when a floating overlay prunes the true title sibling (#8284); guard with not(starts-with(@resource-id, ...)).");
+        }
+        Matcher predicates = MULTI_PLATFORM_PREDICATE.matcher(xpath);
+        int predicateCount = 0;
+        while (predicates.find()) {
+            predicateCount++;
+        }
+        if (predicateCount >= 4 && (xpath.contains("@name") || xpath.contains("@label"))) {
+            warnings.add("Cross-platform multi-predicate union XPath (" + predicateCount
+                    + " attributes) stalls Android Compose POST /element(s) for 10-55s (#8283); "
+                    + "split Android and iOS locators with SHAFT.GUI.Locator.mobilePlatform(androidBy, iosBy).");
+        }
+        return List.copyOf(warnings);
     }
 
     public record LocatorSuggestion(locatorStrategy strategy, String value) {
