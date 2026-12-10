@@ -11,6 +11,7 @@ import com.shaft.tools.io.internal.ExecutionSummaryReport;
 import com.shaft.tools.io.internal.FailureDiagnosticsReporter;
 import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.tools.io.internal.FlakeProfiler;
+import com.shaft.validation.internal.ValidationsExecutor;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import io.qameta.allure.Issue;
 import io.qameta.allure.Issues;
@@ -307,6 +308,7 @@ public class TestNGListenerHelper {
             String logText = TestNGListenerHelper.createTestLog(getReporterOutput(iTestResult));
             ReportManagerHelper.attachTestLog(iTestNGMethod.getMethodName(), logText);
             TestExecutionInfo info = toTestExecutionInfo(iTestResult);
+            ValidationsExecutor.drainPendingDeferredWarnings();
             FlakeProfiler.finishTest(info, testStatus(iTestResult));
             FailureTraceReporter.attachOnFailure(info, logText, attachments);
             FailureDiagnosticsReporter.attachOnFailure(info, logText, attachments);

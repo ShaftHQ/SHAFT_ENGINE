@@ -269,4 +269,39 @@ class GeneratedCodeGuardrailsTest {
         assertTrue(result.violations().stream().noneMatch(violation -> violation.kind().equals("NON_ARIA_LOCATOR")),
                 result.violations().toString());
     }
+
+    @Test
+    void rejectsIncompleteAssertionBuilderWithoutTerminalMethod() {
+        GuardrailCheckResult bad = GeneratedCodeGuardrails.check("""
+                import com.shaft.driver.SHAFT;
+                import org.openqa.selenium.By;
+
+                class PaymentPage {
+                    private final By status = SHAFT.GUI.Locator.hasAnyTagName().hasId("status").build();
+
+                    void verifyStatus(SHAFT.GUI.WebDriver driver) {
+                        driver.element().assertThat(status);
+                        driver.element().verifyThat(status).text();
+                    }
+                }
+                """);
+        assertFalse(bad.passed());
+        assertTrue(bad.violations().stream().anyMatch(v -> v.kind().equals("INCOMPLETE_ASSERTION")),
+                bad.violations().toString());
+
+        GuardrailCheckResult good = GeneratedCodeGuardrails.check("""
+                import com.shaft.driver.SHAFT;
+                import org.openqa.selenium.By;
+
+                class PaymentPage {
+                    private final By status = SHAFT.GUI.Locator.hasAnyTagName().hasId("status").build();
+
+                    void verifyStatus(SHAFT.GUI.WebDriver driver) {
+                        driver.element().assertThat(status).exists().perform();
+                        driver.element().verifyThat(status).text().isEqualTo("Paid").perform();
+                    }
+                }
+                """);
+        assertTrue(good.passed(), good.violations().toString());
+    }
 }

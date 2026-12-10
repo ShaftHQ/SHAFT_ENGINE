@@ -9,18 +9,25 @@ import com.shaft.tools.io.PdfFileManager;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FlakeProfiler;
 import com.shaft.tools.io.internal.ProgressBarLogger;
+import com.shaft.tools.io.internal.ReportManagerHelper;
 import com.shaft.validation.ValidationEnums;
 import io.qameta.allure.Step;
 import io.restassured.response.Response;
+import org.apache.logging.log4j.Level;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 public class ValidationsExecutor {
+    private static final ThreadLocal<Set<ValidationsExecutor>> PENDING_DEFERRED =
+            ThreadLocal.withInitial(LinkedHashSet::new);
     protected final StringBuilder reportMessageBuilder;
     private final ValidationEnums.ValidationCategory validationCategory;
     private final ValidationEnums.ValidationType validationType;
@@ -51,6 +58,7 @@ public class ValidationsExecutor {
     private Integer maxDiffPixels;
     private Double maxDiffPixelRatio;
     private List<By> maskLocators;
+    private String visualBaselineKey;
     private String ariaSnapshotFileName;
     private Supplier<Object> mobileValueReader;
     private String mobileValueName;
@@ -79,6 +87,7 @@ public class ValidationsExecutor {
         this.maxDiffPixels = visualValidationsBuilder.maxDiffPixels;
         this.maxDiffPixelRatio = visualValidationsBuilder.maxDiffPixelRatio;
         this.maskLocators = visualValidationsBuilder.maskLocators;
+        this.visualBaselineKey = visualValidationsBuilder.baselineKey;
         this.reportMessageBuilder = visualValidationsBuilder.reportMessageBuilder;
     }
 
@@ -187,15 +196,45 @@ public class ValidationsExecutor {
     public final ValidationsExecutor finishOrDefer() {
         if (ValidationChain.callerContinues()) {
             deferred = true;
+            PENDING_DEFERRED.get().add(this);
             return this;
         }
         internalPerform();
         return this;
     }
 
+    /**
+     * Drains and warns about any deferred {@link ValidationsExecutor} instances on the current thread
+     * that never executed {@link #perform()} before test teardown (#8276).
+     *
+     * @return descriptions of unperformed deferred validations drained on the current thread
+     */
+    public static List<String> drainPendingDeferredWarnings() {
+        Set<ValidationsExecutor> pending = PENDING_DEFERRED.get();
+        if (pending.isEmpty()) {
+            PENDING_DEFERRED.remove();
+            return List.of();
+        }
+        List<String> descriptions = new ArrayList<>(pending.size());
+        for (ValidationsExecutor executor : List.copyOf(pending)) {
+            String desc = executor.reportMessageBuilder == null
+                    ? executor.validationMethod
+                    : executor.reportMessageBuilder.toString().trim();
+            descriptions.add(desc);
+            ReportManagerHelper.logDiscrete(
+                    "Unperformed deferred SHAFT validation detected at test teardown (#8276): \""
+                            + desc + "\". Terminate multi-line or stored validation chains with .perform().",
+                    Level.WARN);
+        }
+        pending.clear();
+        PENDING_DEFERRED.remove();
+        return List.copyOf(descriptions);
+    }
+
     protected final void runDeferredNow() {
         if (deferred) {
             deferred = false;
+            PENDING_DEFERRED.get().remove(this);
             internalPerform();
         }
     }
@@ -203,12 +242,14 @@ public class ValidationsExecutor {
     protected final ValidationsExecutor settleUnlessChained() {
         if (deferred && !ValidationChain.callerContinues()) {
             deferred = false;
+            PENDING_DEFERRED.get().remove(this);
             internalPerform();
         }
         return this;
     }
 
     protected void internalPerform() {
+        PENDING_DEFERRED.get().remove(this);
         if (driver.get() != null && !List.of("mobileValueEquals", "browserValueEquals").contains(validationMethod)) {
             JavaScriptWaitManager.waitForLazyLoading(driver.get());
         }
@@ -264,9 +305,9 @@ public class ValidationsExecutor {
             case "elementMatches" ->
                     validationsHelper.validateElementMatches(driver.get(), locator, visualValidationEngine, validationType);
             case "elementMatchesScreenshot" ->
-                    validationsHelper.validateMatchesScreenshot(driver.get(), locator, false, maskLocators, maxDiffPixels, maxDiffPixelRatio, validationType);
+                    validationsHelper.validateMatchesScreenshot(driver.get(), locator, false, maskLocators, maxDiffPixels, maxDiffPixelRatio, visualBaselineKey, validationType);
             case "pageMatchesScreenshot" ->
-                    validationsHelper.validateMatchesScreenshot(driver.get(), locator, true, maskLocators, maxDiffPixels, maxDiffPixelRatio, validationType);
+                    validationsHelper.validateMatchesScreenshot(driver.get(), locator, true, maskLocators, maxDiffPixels, maxDiffPixelRatio, visualBaselineKey, validationType);
             case "elementAriaSnapshotMatches" ->
                     validationsHelper.validateElementAriaSnapshot(driver.get(), locator, ariaSnapshotFileName, validationType);
             case "elementAttributeEquals" ->

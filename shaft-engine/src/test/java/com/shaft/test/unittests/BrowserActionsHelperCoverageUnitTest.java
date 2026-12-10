@@ -17,7 +17,7 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.awt.HeadlessException;
-import java.io.File;
+import java.nio.file.Path;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -71,7 +71,7 @@ public class BrowserActionsHelperCoverageUnitTest {
 
         String targetFixture = SHAFT.Properties.paths.testData() + "/dummy.html";
         helper.navigateToNewUrl(driver, "about:blank", targetFixture, "");
-        verify(navigation).to(new File(targetFixture).toURI().toString());
+        verify(navigation).to(Path.of(targetFixture).toAbsolutePath().normalize().toUri().toString());
 
         SHAFT.Properties.web.set().targetBrowserName("safari");
         org.openqa.selenium.safari.SafariDriver safari = mock(org.openqa.selenium.safari.SafariDriver.class);

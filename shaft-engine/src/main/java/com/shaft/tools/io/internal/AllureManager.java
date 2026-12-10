@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -985,7 +986,31 @@ public class AllureManager {
             return null;
         }
         internalFileSession.renameFile(sourceFile, newFileName);
+        if (SHAFT.Properties.allure.accumulateReports()) {
+            pruneAccumulatedReports(reportDirectoryPath(), SHAFT.Properties.allure.keepLatestReports());
+        }
         return newFileName;
+    }
+
+    static void pruneAccumulatedReports(Path reportDirectory, int keepLatest) {
+        if (keepLatest <= 0 || reportDirectory == null || !Files.isDirectory(reportDirectory)) {
+            return;
+        }
+        try (var entries = Files.list(reportDirectory)) {
+            List<Path> accumulated = entries
+                    .filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().endsWith("_AllureReport.html"))
+                    .sorted(Comparator
+                            .comparingLong((Path path) -> path.toFile().lastModified())
+                            .thenComparing(path -> path.getFileName().toString())
+                            .reversed())
+                    .toList();
+            for (int index = keepLatest; index < accumulated.size(); index++) {
+                Files.deleteIfExists(accumulated.get(index));
+            }
+        } catch (IOException ignored) {
+            // Best-effort retention cleanup must never fail report publication.
+        }
     }
 
     private static boolean openAllureReport(String newFileName) {
@@ -1653,12 +1678,25 @@ public class AllureManager {
                 """;
     }
 
+    static void applyAllureNodeHeapLimit(Map<String, String> environment, int maxOldSpaceSizeMb) {
+        if (environment == null || maxOldSpaceSizeMb <= 0) {
+            return;
+        }
+        String existing = environment.getOrDefault("NODE_OPTIONS", "").trim();
+        if (existing.contains("--max-old-space-size")) {
+            return;
+        }
+        String flag = "--max-old-space-size=" + maxOldSpaceSizeMb;
+        environment.put("NODE_OPTIONS", existing.isEmpty() ? flag : existing + " " + flag);
+    }
+
     private static void executeAllureGenerateCommand(String command) {
         ReportManager.logDiscrete("Running Allure report generation command: \"" + command + "\".");
         ProcessBuilder processBuilder = SystemUtils.IS_OS_WINDOWS
                 ? new ProcessBuilder("cmd.exe", "/c", command)
                 : new ProcessBuilder("sh", "-c", command);
         processBuilder.directory(getExecutionRootPath().toFile());
+        applyAllureNodeHeapLimit(processBuilder.environment(), SHAFT.Properties.allure.cliMaxOldSpaceSizeMb());
 
         ExecutorService streamReaders = Executors.newFixedThreadPool(2);
         try {

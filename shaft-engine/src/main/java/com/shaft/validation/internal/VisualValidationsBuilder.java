@@ -26,6 +26,7 @@ public class VisualValidationsBuilder {
     protected final List<By> maskLocators = new ArrayList<>();
     protected Integer maxDiffPixels;
     protected Double maxDiffPixelRatio;
+    protected String baselineKey;
 
     public VisualValidationsBuilder(ValidationEnums.ValidationCategory validationCategory, WebDriver driver, By locator,
                                     boolean pageLevel, StringBuilder reportMessageBuilder) {
@@ -86,6 +87,9 @@ public class VisualValidationsBuilder {
                 this.maxDiffPixelRatio = options.getMaxDiffPixelRatio();
             }
             this.maskLocators.addAll(options.getMaskLocators());
+            if (options.getBaselineKey() != null && !options.getBaselineKey().isBlank()) {
+                this.baselineKey = options.getBaselineKey().trim();
+            }
         }
         return this;
     }

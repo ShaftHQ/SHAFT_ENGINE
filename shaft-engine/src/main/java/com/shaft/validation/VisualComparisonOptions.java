@@ -26,6 +26,7 @@ public class VisualComparisonOptions {
     private final List<By> maskLocators = new ArrayList<>();
     private Integer maxDiffPixels;
     private Double maxDiffPixelRatio;
+    private String baselineKey;
 
     /**
      * @return a new, empty options object to configure and pass to {@code matchesScreenshot(...)}
@@ -86,5 +87,24 @@ public class VisualComparisonOptions {
      */
     public List<By> getMaskLocators() {
         return Collections.unmodifiableList(maskLocators);
+    }
+
+    /**
+     * Overrides the stored reference-image baseline key (e.g. {@code "service_row_" + lang}) instead of
+     * deriving the baseline filename solely from {@code By.toString()} (#8280).
+     *
+     * @param baselineKey explicit baseline key or locale-qualified identifier
+     * @return this options object, to continue chaining
+     */
+    public VisualComparisonOptions baselineKey(String baselineKey) {
+        this.baselineKey = baselineKey;
+        return this;
+    }
+
+    /**
+     * @return explicit baseline key override, or {@code null} when locator-derived naming is used
+     */
+    public String getBaselineKey() {
+        return baselineKey;
     }
 }

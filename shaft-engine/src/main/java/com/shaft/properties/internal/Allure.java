@@ -57,6 +57,29 @@ public interface Allure extends EngineProperties<Allure> {
     boolean accumulateReports(); //allows html files to accumulate in the allure report directory
 
     /**
+     * Maximum number of timestamped {@code *_AllureReport.html} files retained in {@code allure-report/}
+     * when {@link #accumulateReports()} is enabled (#8279). Set {@code 0} or negative to keep all reports.
+     * <p>Property key: {@code allure.keepLatestReports} — default: {@code 5}
+     *
+     * @return maximum number of accumulated single-file HTML reports to keep
+     */
+    @Key("allure.keepLatestReports")
+    @DefaultValue("5")
+    int keepLatestReports();
+
+    /**
+     * Maximum V8 old-space heap size in MiB injected via {@code NODE_OPTIONS=--max-old-space-size=<mb>}
+     * when launching the Node-based Allure 3 CLI (#8279). Prevents V8 Zone Allocation OOM (exit 134)
+     * on multi-retry mobile suites with large base64 attachments.
+     * <p>Property key: {@code allure.cliMaxOldSpaceSizeMb} — default: {@code 4096}
+     *
+     * @return Node.js max old-space heap size in MiB ({@code <= 0} disables automatic injection)
+     */
+    @Key("allure.cliMaxOldSpaceSizeMb")
+    @DefaultValue("4096")
+    int cliMaxOldSpaceSizeMb();
+
+    /**
      * Whether every test result gets automatic {@code os}, {@code sut} and {@code location} labels and
      * {@code key:value} tags derived from the run configuration (#7053).
      * <p>Property key: {@code allure.automaticRunLabels} — default: {@code true}
@@ -507,6 +530,28 @@ public interface Allure extends EngineProperties<Allure> {
          */
         public SetProperty groupBy(String value) {
             setProperty("allure.groupBy", value);
+            return this;
+        }
+
+        /**
+         * Overrides {@code allure.keepLatestReports} at runtime (#8279).
+         *
+         * @param value maximum accumulated HTML reports to retain ({@code <= 0} disables rotation)
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty keepLatestReports(int value) {
+            setProperty("allure.keepLatestReports", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides {@code allure.cliMaxOldSpaceSizeMb} at runtime (#8279).
+         *
+         * @param value Node.js max old-space size in MiB ({@code <= 0} disables injection)
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty cliMaxOldSpaceSizeMb(int value) {
+            setProperty("allure.cliMaxOldSpaceSizeMb", String.valueOf(value));
             return this;
         }
 
