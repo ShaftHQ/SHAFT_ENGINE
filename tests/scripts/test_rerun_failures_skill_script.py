@@ -37,7 +37,9 @@ def write(name, status, message=""):
     data = {"name": name, "status": status, "statusDetails": {"message": message},
             "labels": [{"name": "parentSuite", "value": "S"}]}
     json.dump(data, open(f"allure-results/{uuid.uuid4()}-result.json", "w"))
-if rerun:
+if os.environ.get("ZERO_TESTS") == "1":
+    pass
+elif rerun:
     write("t2", "passed")
 else:
     write("t1", "passed"); write("t2", "failed", "boom"); write("t3", "skipped", "BLOCKED BUG-12")
@@ -61,7 +63,8 @@ class RerunFailuresScriptTest(unittest.TestCase):
         stub = bin_dir / "mvn"
         stub.write_text(STUB, encoding="utf-8")
         stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
-        self.env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+        self.env = {k: v for k, v in os.environ.items() if k not in {"BASH_ENV", "ENV"}}
+        self.env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
 
     def tearDown(self) -> None:
         self.tmp.cleanup()
@@ -94,6 +97,14 @@ class RerunFailuresScriptTest(unittest.TestCase):
         ran = (self.work / "ran.log").read_text(encoding="utf-8").split()
         self.assertEqual(["suite.xml"] * 3, ran)
         self.assertIn("still has failures after 3 attempts", result.stdout)
+
+
+
+    def test_zero_executed_tests_fails_fast_instead_of_reporting_green(self) -> None:
+        result = self.run_script(env=dict(self.env, ZERO_TESTS="1"))
+        self.assertEqual(2, result.returncode, result.stdout + result.stderr)
+        self.assertIn("executed 0 tests", result.stderr)
+        self.assertNotIn("all suites green", result.stdout)
 
 
 if __name__ == "__main__":

@@ -26,7 +26,10 @@ _MOBILE_RETRO_HOME = _OVERLAY if (_OVERLAY / "mobile_retro.py").is_file() else _
 if str(_MOBILE_RETRO_HOME) not in sys.path:
     sys.path.insert(0, str(_MOBILE_RETRO_HOME))
 
-import mobile_retro  # noqa: E402
+try:
+    import mobile_retro  # noqa: E402
+except ModuleNotFoundError:
+    mobile_retro = None  # type: ignore[assignment]
 
 
 def pin_path(root: Path) -> Path:
@@ -49,7 +52,7 @@ def after_green_allure_run(
     green: bool,
 ) -> Path | None:
     """Post-run freeze (#7494) + persist pin when green (#7498 persist half)."""
-    if not mobile_retro.feature_present(root):
+    if mobile_retro is None or not mobile_retro.feature_present(root):
         return None
     results_dir = Path(results_dir)
     if not results_dir.is_dir():
@@ -67,11 +70,11 @@ def after_green_allure_run(
 
 def classify_before_rebuild(signature: str) -> str:
     """Rebuild-loop gate (#7495): Blocked → stop rebuilding."""
-    return mobile_retro.rebuild_loop_classify(signature, rebuild=None)
+    return "Unclassified" if mobile_retro is None else mobile_retro.rebuild_loop_classify(signature, rebuild=None)
 
 
 def should_stop_rebuild(classification: str) -> bool:
-    return mobile_retro.should_stop_rebuild(classification)
+    return False if mobile_retro is None else mobile_retro.should_stop_rebuild(classification)
 
 
 def run_device_with_fallback(
@@ -100,6 +103,8 @@ def run_device_with_fallback(
 
 def _retro_helper_present(root: Path) -> bool:
     """True when the harness helper exists at the legacy path or the #8057 overlay."""
+    if mobile_retro is None:
+        return False
     root = Path(root)
     if (root / mobile_retro.HELPER_REL).is_file():
         return True
@@ -138,7 +143,7 @@ def report_named_blocks_from_failures(
     report_path: Path | None = None,
 ) -> list[mobile_retro.NamedBlock]:
     """Reporter (#7499): collapse failures sharing a gap id."""
-    return mobile_retro.live_report_named_blocks(failures, report_path=report_path)
+    return [] if mobile_retro is None else mobile_retro.live_report_named_blocks(failures, report_path=report_path)
 
 
 def main(argv: list[str] | None = None) -> int:

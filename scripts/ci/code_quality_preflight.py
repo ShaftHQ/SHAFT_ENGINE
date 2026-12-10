@@ -46,8 +46,69 @@ _JAVA_LENGTH_GT_ZERO = re.compile(
     re.IGNORECASE,
 )
 _SOURCES = (".py", ".java")
+_SET_ACCESSIBLE = re.compile(r"\.setAccessible\s*\(\s*true\s*\)")
+_IMPORT_SIMPLE = re.compile(r"^\s*import\s+(?!static\b)([a-zA-Z0-9_.]+\.([A-Z][A-Za-z0-9_]*))\s*;")
+_APT_INSTALL = re.compile(r"\bapt-get(?:\s+-\S+)*\s+install\b([^#\n]*)")
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 _BRANCHES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.match_case)
+
+
+
+def _is_checked_source(name: str) -> bool:
+    base = name.rsplit("/", 1)[-1]
+    return name.endswith(_SOURCES) or base == "Dockerfile" or base.startswith("Dockerfile.")
+
+
+def _imported_fqns(source: str) -> dict[str, str]:
+    mapping: dict[str, str] = {}
+    for line in source.splitlines():
+        match = _IMPORT_SIMPLE.match(line)
+        if match:
+            mapping[match.group(1)] = match.group(2)
+    return mapping
+
+
+def _java_line_hygiene(line: str, lineno: int, display: str, imported: dict[str, str]) -> list[str]:
+    stripped = line.strip()
+    if stripped.startswith(("//", "/*", "*", "import ", "package ")):
+        return []
+    out: list[str] = []
+    if _SET_ACCESSIBLE.search(line) and "NOPMD" not in line:
+        out.append(
+            f"{display}:{lineno} java-avoid-accessibility-alteration: "
+            "`.setAccessible(true)` trips PMD AvoidAccessibilityAlteration; use package-private access instead"
+        )
+    for fqn, simple in imported.items():
+        if fqn in line and "NOPMD" not in line:
+            out.append(
+                f"{display}:{lineno} java-unnecessary-fqn: `{fqn}` is already imported; use `{simple}`"
+            )
+            break
+    return out
+
+
+def dockerfile_findings(path: Path, lines: set[int], display: str) -> list[str]:
+    """Flag unpinned apt-get install commands without `# hadolint ignore=DL3008` (#8286)."""
+    try:
+        raw_lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return []
+    if any("DL3008" in ln for ln in raw_lines):
+        return []
+    findings: list[str] = []
+    for lineno, line in enumerate(raw_lines, start=1):
+        if 0 not in lines and lineno not in lines:
+            continue
+        match = _APT_INSTALL.search(line)
+        if not match:
+            continue
+        pkgs = [tok for tok in match.group(1).split() if not tok.startswith("-") and tok not in {"&&", "\\"}]
+        if any("=" not in pkg for pkg in pkgs):
+            findings.append(
+                f"{display}:{lineno} dockerfile-dl3008: unpinned `apt-get install` package(s); "
+                "pin versions or document `# hadolint ignore=DL3008` above the RUN instruction"
+            )
+    return findings
 
 
 def _git(root: Path, *args: str) -> str | None:
@@ -72,14 +133,14 @@ def changed_python_lines(root: Path, base: str = "origin/main") -> dict[str, set
     for line in (diff or "").splitlines():
         if line.startswith("+++ "):
             name = line[4:].strip()
-            current = name[2:] if name.startswith("b/") and name.endswith(_SOURCES) else None
+            current = name[2:] if name.startswith("b/") and _is_checked_source(name[2:]) else None
             continue
         match = _HUNK.match(line)
         if current and match:
             start, count = int(match.group(1)), int(match.group(2) or "1")
             changed.setdefault(current, set()).update(range(start, start + count))
     for name in (_git(root, "ls-files", "--others", "--exclude-standard") or "").splitlines():
-        if name.endswith(_SOURCES):
+        if _is_checked_source(name):
             changed[name] = {0}  # untracked: whole file is new
     return changed
 
@@ -208,6 +269,7 @@ def java_findings(path: Path, lines: set[int], display: str, baseline: str | Non
         if npath > max(MAX_NPATH, before.get(name, 0))
         and (0 in lines or any(first <= line <= last for line in lines))
     ]
+    imported = _imported_fqns(source)
     for lineno, line in enumerate(source.splitlines(), start=1):
         if 0 not in lines and lineno not in lines:
             continue
@@ -217,10 +279,14 @@ def java_findings(path: Path, lines: set[int], display: str, baseline: str | Non
                 "Assert.assertTrue(...length()/size() > 0) trips code-quality; "
                 "use Assert.assertFalse(...isEmpty()) instead"
             )
+        findings.extend(_java_line_hygiene(line, lineno, display, imported))
     return findings
 
 
 def file_findings(path: Path, lines: set[int], display: str) -> list[str]:
+    base = display.rsplit("/", 1)[-1]
+    if base == "Dockerfile" or base.startswith("Dockerfile."):
+        return dockerfile_findings(path, lines, display)
     if display.endswith(".java"):
         return java_findings(path, lines, display)
     try:

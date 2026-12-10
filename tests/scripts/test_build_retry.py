@@ -487,5 +487,54 @@ class BuildRetryScriptTest(unittest.TestCase):
         self.assertEqual(1, attempts)
 
 
+
+    def test_version_range_resolution_exception_purges_cached_metadata_and_retries(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            art_dir = fake_home / ".m2/repository/org/bouncycastle/bcprov-jdk18on"
+            art_dir.mkdir(parents=True)
+            stale_meta = art_dir / "maven-metadata-central.xml"
+            stale_status = art_dir / "resolver-status.properties"
+            stale_meta.write_text("<metadata/>", encoding="utf-8")
+            stale_status.write_text("central=error", encoding="utf-8")
+
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            curl_stub = bin_dir / "curl"
+            curl_stub.write_text("#!/usr/bin/env sh\nprintf '200'\n", encoding="utf-8")
+            curl_stub.chmod(0o755)
+
+            state_file = root / "attempts"
+            cmd_stub = bin_dir / "fake-mvn"
+            cmd_stub.write_text(
+                f"#!/usr/bin/env sh\n"
+                f"count=$(cat '{state_file}' 2>/dev/null || echo 0)\n"
+                f"count=$((count + 1))\n"
+                f"echo $count > '{state_file}'\n"
+                f"if [ $count -eq 1 ]; then\n"
+                f"  echo 'VersionRangeResolutionException: No versions available for org.bouncycastle:bcprov-jdk18on:jar:[1.81,1.82) within specified range'\n"
+                f"  exit 1\n"
+                f"fi\n"
+                f"exit 0\n",
+                encoding="utf-8",
+            )
+            cmd_stub.chmod(0o755)
+            env = {k: v for k, v in os.environ.items() if k not in {"BASH_ENV", "ENV"}}
+            env["HOME"] = str(fake_home)
+            env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
+            proc = subprocess.run(
+                ["bash", str(RETRY_SCRIPT), "2", "0", str(cmd_stub)],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertEqual(0, proc.returncode, proc.stdout + proc.stderr)
+            self.assertEqual("2", state_file.read_text(encoding="utf-8").strip())
+            self.assertFalse(stale_meta.exists())
+            self.assertFalse(stale_status.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

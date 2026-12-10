@@ -38,7 +38,10 @@ def _sources(node: object, found: set[str]) -> set[str]:
 
 
 def _is_scratch(path: Path) -> bool:
-    resolved = str(path.resolve())
+    resolved_path = path.resolve()
+    if "target" in resolved_path.parts:
+        return False
+    resolved = str(resolved_path)
     return any(resolved == root or resolved.startswith(root + "/") for root in SCRATCH_ROOTS)
 
 

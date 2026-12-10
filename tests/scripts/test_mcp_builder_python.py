@@ -25,7 +25,7 @@ def builder_python_gap(text: str) -> str | None:
     if match is None:
         return "no maven builder stage"
     body = match.group(1)
-    install = re.search(r"apt-get install[^\n]*\bpython3\b", body)
+    install = re.search(r"apt-get(?:\s+(?:-[a-zA-Z]\s+\S+|-\S+))*\s+install\b[^\n]*\bpython3\b", body)
     maven = re.search(r"^RUN mvn\b", body, re.M)
     if maven is None:
         return "builder does not run mvn"
@@ -51,6 +51,16 @@ class ContainerPythonContractTest(unittest.TestCase):
             "builder runs mvn before python3 is installed",
             builder_python_gap(text),
         )
+
+
+
+    def test_apt_get_options_before_install_are_accepted(self):
+        text = (
+            "FROM maven:3.9.11-eclipse-temurin-25 AS builder\n"
+            "RUN apt-get update && apt-get -o Acquire::Retries=5 install -y --no-install-recommends python3\n"
+            "RUN mvn --batch-mode -pl shaft-mcp -am install -DskipTests\n"
+        )
+        self.assertIsNone(builder_python_gap(text))
 
 
 if __name__ == "__main__":

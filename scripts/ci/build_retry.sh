@@ -51,7 +51,7 @@ shift
 # (runs 42467112280 and 42472115062, kotlin-compiler-embeddable).
 # Run 42580722341: wrapper "HTTP response code: 504" (gradle-9.3.1-all.zip)
 # is a transfer error; 429/500/502/503 share it. grep -E needs a capturing group.
-RETRYABLE='Could not find artifact [^ ]+ in central|failure was cached in the local repository|status code: 429|status code 504|Gateway Time-out|Could not GET |Could not download |Too Many Requests|Could not transfer artifact|Failed to read artifact descriptor|Connection reset|Connect(ion)? timed out|Read timed out|Premature end of Content-Length|HTTP response code: (429|500|502|503|504)|HTTP Status: (429|500|502|503|504)'
+RETRYABLE='Could not find artifact [^ ]+ in central|VersionRangeResolutionException|No versions available for [^ ]+ within specified range|failure was cached in the local repository|status code: 429|status code 504|Gateway Time-out|Could not GET |Could not download |Too Many Requests|Could not transfer artifact|Failed to read artifact descriptor|Connection reset|Connect(ion)? timed out|Read timed out|Premature end of Content-Length|HTTP response code: (429|500|502|503|504)|HTTP Status: (429|500|502|503|504)'
 
 # group:artifact:packaging:version -> org/group/artifact/version under the local repo.
 version_dir_rel() {
@@ -99,15 +99,77 @@ purge_version_dir() {
 # Returns 2 when every Central "could not find" coordinate is a confirmed 404.
 # A published (or unverified) coordinate has its local version directory removed
 # so the next Maven process resolves the release instead of the poisoned file.
+# group:artifact:... -> org/group/artifact under local repo (#8287).
+artifact_dir_rel() {
+  local coord=$1
+  local group rest artifact group_path
+  group=${coord%%:*}
+  rest=${coord#*:}
+  artifact=${rest%%:*}
+  if [ "$group" = "$coord" ] || [ -z "$artifact" ] || [ "$artifact" = "$rest" ]; then
+    return 1
+  fi
+  group_path=$(printf '%s' "$group" | tr '.' '/')
+  printf '%s/%s\n' "$group_path" "$artifact"
+}
+
+range_metadata_code_for() {
+  local art_rel=$1
+  local url="https://repo.maven.apache.org/maven2/${art_rel}/maven-metadata.xml"
+  curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$url" 2>/dev/null || printf '000'
+}
+
+purge_artifact_metadata() {
+  local art_rel=$1
+  local repo="${HOME}/.m2/repository"
+  local parent="${repo}/${art_rel}"
+  [ -d "$parent" ] || return 0
+  rm -f \
+    "${parent}/maven-metadata-central.xml" \
+    "${parent}/maven-metadata-central.xml.sha1" \
+    "${parent}/maven-metadata-central.xml.md5" \
+    "${parent}/resolver-status.properties"
+  find "$parent" -maxdepth 2 \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -type f -delete
+}
+
 recover_published_central_miss() {
   local output=$1
-  local coords coord rel code published=0 absent=0
+  local coords range_coords coord rel art_rel code published=0 absent=0
   coords=$(
     grep -Eo 'Could not find artifact [^ ]+ in central|The POM for [^ ]+ is missing' "$output" \
       | sed -E 's/^Could not find artifact //; s/ in central$//; s/^The POM for //; s/ is missing$//' \
       | sort -u || true
   )
-  [ -n "$coords" ] || return 0
+  range_coords=$(
+    grep -Eo 'No versions available for [^ ]+ within specified range' "$output" \
+      | sed -E 's/^No versions available for //; s/ within specified range$//' \
+      | sort -u || true
+  )
+  if [ -n "$range_coords" ]; then
+    while IFS= read -r coord; do
+      [ -n "$coord" ] || continue
+      art_rel=$(artifact_dir_rel "$coord") || continue
+      code=$(range_metadata_code_for "$art_rel")
+      case "$code" in
+        404)
+          absent=$((absent + 1))
+          ;;
+        *)
+          published=$((published + 1))
+          purge_artifact_metadata "$art_rel"
+          ;;
+      esac
+    done <<EOF
+$range_coords
+EOF
+  fi
+  if [ -z "$coords" ]; then
+    if [ "$published" -eq 0 ] && [ "$absent" -gt 0 ]; then
+      echo "build-retry: central metadata says the release is absent; not retrying." >&2
+      return 2
+    fi
+    return 0
+  fi
   while IFS= read -r coord; do
     [ -n "$coord" ] || continue
     rel=$(version_dir_rel "$coord") || continue

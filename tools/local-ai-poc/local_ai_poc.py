@@ -404,7 +404,10 @@ def safe_extract(  # noqa: MC0001  # ZIP and tar share one validation/publicatio
                         if not _contained(staging, item.name) or not (item.isfile() or item.isdir()):
                             raise ValueError(f"unsafe archive member: {item.name}")
                         record_member_directories(item.name, item.isdir())
-                    archive.extractall(staging, members=members, filter="data")
+                    if hasattr(tarfile, "data_filter"):
+                        archive.extractall(staging, members=members, filter="data")
+                    else:
+                        archive.extractall(staging, members=members)  # nosec B202 - members validated above
             except tarfile.TarError as error:
                 raise ValueError(f"Unsupported or corrupt archive: {archive_path}") from error
         os.replace(staging, destination)

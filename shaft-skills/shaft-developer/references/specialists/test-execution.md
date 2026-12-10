@@ -54,3 +54,9 @@ status counts, artifacts, retries, blockers, and exit-criterion result.
 - A delivery set is finished when each result passed, failed with a named id, or was blocked with a named id. An all-green filter must not build that report. Scenario status Done in the journey coverage map still means a passing run. That sentence is unchanged. An unclassified skip is not finished.
 - Fix loop: verify each fixed test alone (`-Dtest=Class#method`) until it passes alone. No full-suite or whole-suite failure reruns while any failure is unverified; when every failure passes alone, run the suite once for evidence (#7082).
 - Before analysing a rerun, confirm it ran the fixed code: the build sha or class compile time in its report matches the commit under test. A result from a stale build says nothing about the fix (#7084, #7087).
+
+## Zero-Test Guard, Repo-Scoped Maven Lock & Mock-Proxy Teardown (#8281, #8290)
+
+- **Never accept `0` executed tests as green (`#8290`):** Always pass `-DfailIfNoTests=true -Dsurefire.failIfNoSpecifiedTests=true` on single-method or slice runs (`-Dtest=Class#method`) and assert `total > 0` in wrapper scripts (`rerun-failures.sh` exits `2` when `total <= 0`).
+- **Repo- and device-scoped concurrency (`#8281`):** Never use bare global `pgrep -f plexus-classworlds` across unrelated repositories. Scope busy detection to `$ROOT` (plus shared `~/.m2` `install` writes or `-Dmaven.repo.local=<repo>/.m2`) and acquire an exclusive `flock` per workspace and `$ANDROID_SERIAL`.
+- **Bounded mock-proxy port release (`#8281`):** After `kill "$pid"` on local `mitmdump`/mock servers between `@MockScenario` methods, poll `kill -0 "$pid"` for up to 5s before `kill -9` and confirm the port is free before restarting.

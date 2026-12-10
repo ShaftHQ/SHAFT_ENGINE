@@ -989,7 +989,16 @@ def classify_checks(
         return "RED", failing
     if pending:
         return "PENDING", []
+    if registration_grace and required_status_names is not None and _awaiting_external_codacy(effective):
+        return "PENDING", []
     return "GREEN", []
+
+
+def _awaiting_external_codacy(effective: list[dict]) -> bool:
+    """Wait during registration_grace when Actions checks finished before Codacy registered (#8285)."""
+    if not effective:
+        return False
+    return not any(CODACY_NAME_MARKER in str(check.get("name", "")).lower() for check in effective)
 
 
 DIGEST_FAILING_CAP = 10
@@ -1016,8 +1025,7 @@ def build_digest(sha: str | None, bucket: str, checks: list[dict], failing: list
         if CODACY_NAME_MARKER in str(check.get("name", "")).lower()
         and str(check.get("state", "")).upper() == "ACTION_REQUIRED"
     )
-    if str(bucket).upper() == "GREEN":
-        codacy = []
+    # #8285: keep Codacy ACTION_REQUIRED visible in digest even when non-required checks allow GREEN.
     rows = [
         {"name": _clip(check.get("name"), DIGEST_NAME_CHARS), "url": _clip(check.get("link"), DIGEST_URL_CHARS)}
         for check in failing[:DIGEST_FAILING_CAP]
@@ -1039,7 +1047,8 @@ def format_digest_line(digest: dict) -> str:
     names = ", ".join(row["name"] for row in digest.get("failing", []))
     line = f"{digest.get('state')} sha={sha} failing={digest.get('failing_total', 0)} pending={digest.get('pending_count', 0)}"
     if digest.get("static_analysis_action_required"):
-        line += f" static_analysis_action_required={len(digest['static_analysis_action_required'])} (blocking)"
+        qualifier = "blocking" if digest.get("state") == "red" else "advisory"
+        line += f" static_analysis_action_required={len(digest['static_analysis_action_required'])} ({qualifier})"
     if names:
         line += f" :: {names}"
     return line
