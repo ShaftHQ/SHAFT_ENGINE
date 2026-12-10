@@ -164,6 +164,41 @@ public class PresenceCheckUnitTest {
         Assert.assertEquals(PageSourcePresence.count(xml, Locator.accessibilityId("only-access")), 1);
     }
 
+    @Test
+    public void waitUntilEnabledAndDisabledHandleWebAriaAndMobileNativeStates() {
+        SHAFT.Properties.timeouts.set().waitForLazyLoading(false);
+        SHAFT.Properties.platform.set().targetPlatform("WINDOWS");
+        SHAFT.Properties.mobile.set().browserName("");
+
+        WebElement webControl = mock(WebElement.class);
+        when(webControl.isEnabled()).thenReturn(true, true, true, false);
+        when(webControl.getDomAttribute("aria-disabled")).thenReturn("true", "false", "false", "false");
+        when(webControl.getDomAttribute("disabled")).thenReturn(null, "disabled", null);
+
+        WebDriver webDriver = driver();
+        when(webDriver.findElements(HOME)).thenReturn(List.of(), List.of(webControl));
+        ElementActions webActions = new ElementActions(webDriver, true);
+
+        Assert.assertTrue(webActions.waitUntilEnabled(HOME, Duration.ofSeconds(2)));
+        Assert.assertFalse(webActions.waitUntilEnabled(HOME, Duration.ZERO));
+        Assert.assertTrue(webActions.waitUntilDisabled(HOME, Duration.ZERO));
+
+        SHAFT.Properties.platform.set().targetPlatform("ANDROID");
+        WebElement mobileControl = mock(WebElement.class);
+        when(mobileControl.getDomAttribute("enabled")).thenReturn("false", "true", "false");
+        when(mobileControl.isEnabled()).thenReturn(true);
+        WebDriver mobileDriver = driver();
+        when(mobileDriver.findElements(HOME)).thenReturn(List.of(mobileControl));
+        ElementActions mobileActions = new ElementActions(mobileDriver, true);
+
+        Assert.assertTrue(mobileActions.waitUntilEnabled(HOME, Duration.ofSeconds(2)));
+        Assert.assertTrue(mobileActions.waitUntilDisabled(HOME, Duration.ZERO));
+        Assert.assertThrows(InvalidSelectorException.class, () -> {
+            when(mobileDriver.findElements(PROMPT)).thenThrow(new InvalidSelectorException("bad"));
+            mobileActions.waitUntilEnabled(PROMPT, Duration.ZERO);
+        });
+    }
+
     private static By locator(String rendered) {
         return new By() {
             @Override

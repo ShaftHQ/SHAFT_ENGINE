@@ -112,6 +112,31 @@ public final class ElementClassifier {
     }
 
     /**
+     * Checks whether a located element is currently enabled across web and mobile native sessions (#8298).
+     *
+     * @param element located element to inspect
+     * @return {@code true} when enabled and neither {@code disabled} nor {@code aria-disabled="true"}
+     */
+    public static boolean isElementEnabled(@Nullable WebElement element) {
+        if (element == null) {
+            return false;
+        }
+        if (DriverFactoryHelper.isMobileNativeExecution()) {
+            if (!isFlutterIntegration() && "false".equalsIgnoreCase(safeNativeAttribute(element, "enabled"))) {
+                return false;
+            }
+            return element.isEnabled();
+        }
+        if (!element.isEnabled()) {
+            return false;
+        }
+        if ("true".equalsIgnoreCase(safeDom(element, "aria-disabled"))) {
+            return false;
+        }
+        return !isTruthyFlagValue(safeDom(element, "disabled"), "disabled");
+    }
+
+    /**
      * Classify an element once and retain the underlying {@link ElementSignals} for diagnostics (#8289).
      *
      * @param element target WebDriver or Appium element

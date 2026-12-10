@@ -1,10 +1,12 @@
 package com.shaft.gui.element;
 
+import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.FluentWebDriverAction;
 import com.shaft.driver.internal.WizardHelpers;
 import com.shaft.gui.element.internal.Actions;
 import com.shaft.gui.element.internal.PageSourcePresence;
+import com.shaft.gui.element.internal.PresenceProbe;
 import com.shaft.gui.internal.aria.AriaSnapshotHelper;
 import com.shaft.gui.internal.ocr.OcrWebDriverPointerActions;
 import com.shaft.gui.ocr.OcrTarget;
@@ -176,7 +178,60 @@ public class ElementActions extends FluentWebDriverAction implements com.shaft.g
      * @return the first locator that matched, or empty when none appeared in time
      */
     public Optional<By> waitUntilAnyPresent(Duration timeout, By... locators) {
-        return com.shaft.gui.element.internal.PresenceProbe.firstPresent(driverFactoryHelper.getDriver(), timeout, locators);
+        return PresenceProbe.firstPresent(driverFactoryHelper.getDriver(), timeout, locators);
+    }
+
+    /**
+     * Waits without failing or logging a report step until the located element exists and is enabled
+     * (web {@code isEnabled()} without {@code disabled} / {@code aria-disabled="true"}, or mobile native
+     * {@code enabled} / {@code isEnabled()}).
+     *
+     * @param elementLocator the locator of the target element
+     * @param timeout        how long to poll; {@link Duration#ZERO} checks once
+     * @return {@code true} when the element became enabled within {@code timeout}; {@code false} otherwise
+     */
+    @Override
+    public boolean waitUntilEnabled(By elementLocator, Duration timeout) {
+        return PresenceProbe.waitUntilEnabled(driverFactoryHelper.getDriver(), elementLocator, timeout);
+    }
+
+    /**
+     * Waits without failing or logging a report step until the located element exists and is enabled,
+     * using {@code defaultElementIdentificationTimeout}.
+     *
+     * @param elementLocator the locator of the target element
+     * @return {@code true} when the element became enabled before the default identification timeout elapsed
+     */
+    public boolean waitUntilEnabled(By elementLocator) {
+        return waitUntilEnabled(elementLocator, defaultWaitDuration());
+    }
+
+    /**
+     * Waits without failing or logging a report step until the located element exists and is disabled.
+     *
+     * @param elementLocator the locator of the target element
+     * @param timeout        how long to poll; {@link Duration#ZERO} checks once
+     * @return {@code true} when the element became disabled within {@code timeout}; {@code false} otherwise
+     */
+    @Override
+    public boolean waitUntilDisabled(By elementLocator, Duration timeout) {
+        return PresenceProbe.waitUntilDisabled(driverFactoryHelper.getDriver(), elementLocator, timeout);
+    }
+
+    /**
+     * Waits without failing or logging a report step until the located element exists and is disabled,
+     * using {@code defaultElementIdentificationTimeout}.
+     *
+     * @param elementLocator the locator of the target element
+     * @return {@code true} when the element became disabled before the default identification timeout elapsed
+     */
+    public boolean waitUntilDisabled(By elementLocator) {
+        return waitUntilDisabled(elementLocator, defaultWaitDuration());
+    }
+
+    private static Duration defaultWaitDuration() {
+        return Duration.ofMillis(Math.max(
+                0L, Math.round(SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000.0)));
     }
 
     /**
