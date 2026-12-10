@@ -171,6 +171,10 @@ public class AndroidNestedScrollTest {
         String smallBefore = "<hierarchy><node content-desc=\"Item A\" bounds=\"[0,400][1080,500]\"/></hierarchy>";
         String smallAfter = "<hierarchy><node content-desc=\"Item A\" bounds=\"[0,420][1080,520]\"/></hierarchy>";
         Assert.assertFalse(AndroidNestedScroll.hasViewportMoved(smallBefore, smallAfter, 80));
+
+        String badBounds = "<hierarchy><node text=\"Huge\" bounds=\"[0,0][999999999999,50]\"/>"
+                + "<node text=\"ZeroHeight\" bounds=\"[0,50][100,50]\"/></hierarchy>";
+        Assert.assertTrue(AndroidNestedScroll.extractVisibleRowTops(badBounds).isEmpty());
     }
 
     private static WebElement scrollable(String resourceId, int x, int y, int width, int height, boolean displayed) {

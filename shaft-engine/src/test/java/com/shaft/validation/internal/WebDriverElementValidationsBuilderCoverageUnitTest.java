@@ -235,6 +235,13 @@ public class WebDriverElementValidationsBuilderCoverageUnitTest {
             ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.HARD_ASSERT);
             helper.validateMatchesScreenshot(mockDriver, SAMPLE_LOCATOR, false, List.of(),
                     null, null, "explicit_key", ValidationEnums.ValidationType.POSITIVE);
+            imgMock.when(() -> ImageProcessingActions.getReferenceImage(SAMPLE_LOCATOR)).thenReturn(null);
+            imgMock.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            SAMPLE_LOCATOR, fakePng, List.of(), null, null))
+                    .thenReturn(new VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, null, 0L, 0.0));
+            helper.validateMatchesScreenshot(mockDriver, SAMPLE_LOCATOR, false, List.of(),
+                    null, null, ValidationEnums.ValidationType.POSITIVE);
         }
     }
 
