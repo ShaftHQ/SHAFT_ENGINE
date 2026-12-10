@@ -400,6 +400,33 @@ class DeterministicRuleEngineTest {
                         .anyMatch(finding -> "testng-config-failure-policy".equals(finding.ruleId())));
     }
 
+    @Test
+    void mobileAutCrashMatchesProductRuleBeforeLocatorOrTimeout() {
+        EvidenceItem failureEvidence = new EvidenceItem(
+                "e-fe",
+                EvidenceCategory.SHAFT_LOG,
+                "application/json",
+                "",
+                "sha-fe",
+                200,
+                "{\"expectedAppId\":\"com.example.aut\",\"applicationState\":\"NOT_RUNNING\","
+                        + "\"foregroundPackage\":\"com.google.android.apps.nexuslauncher\","
+                        + "\"androidRuntimeFatalLogs\":[\"FATAL EXCEPTION: main\"]}",
+                false,
+                false,
+                Map.of(),
+                new EvidenceProvenance("allure-attachment-json", "root/failure-evidence.json", "sha-fe"));
+        EvidenceItem timedOutLocator = failure("e-crash-1", "loginFlow",
+                "Timed out after 10 seconds waiting for locator By.id: loginBtn");
+
+        Diagnosis diagnosis = ENGINE.diagnose(bundle(List.of(timedOutLocator, failureEvidence)), List.of());
+
+        assertEquals(CauseCategory.PRODUCT, diagnosis.primaryCause());
+        assertEquals(Confidence.HIGH, diagnosis.confidence());
+        assertTrue(diagnosis.findings().stream()
+                .anyMatch(finding -> "mobile-aut-crash".equals(finding.ruleId())));
+    }
+
     private static EvidenceItem failure(String id, String name, String message) {
         return attempt(id, name, "failed", name, message, 1);
     }

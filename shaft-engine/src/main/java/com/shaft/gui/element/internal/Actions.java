@@ -503,6 +503,7 @@ public class Actions extends ElementActions {
         // the single extra attempt made after that call times out with an ambiguous locator.
         AtomicBoolean lastResortNarrowingAllowed = new AtomicBoolean(false);
         AtomicInteger consecutiveDisabledClicks = new AtomicInteger(0);
+        MobileCrashDetector.Monitor crashMonitor = new MobileCrashDetector.Monitor();
 
         Function<WebDriver, Boolean> attemptElementActionOnce = d -> {
                 resolvedTargetElement.set(null);
@@ -521,8 +522,10 @@ public class Actions extends ElementActions {
                 }
 
                 // fail fast if no elements were found
-                if (foundElements.get().isEmpty())
+                if (foundElements.get().isEmpty()) {
+                    crashMonitor.checkOnEmptyLookup(d, locator);
                     throw new NoSuchElementException("Cannot locate an element using " + JavaHelper.formatLocatorToString(locator));
+                }
 
                 // ensure element locator is unique if applicable
                 if (foundElements.get().size() > 1 && SHAFT.Properties.flags.forceCheckElementLocatorIsUnique() && !(locator instanceof RelativeLocator.RelativeBy) && !(locator instanceof ByAll)) {

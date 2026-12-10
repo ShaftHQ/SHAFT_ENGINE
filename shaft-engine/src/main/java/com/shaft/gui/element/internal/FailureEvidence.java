@@ -81,6 +81,12 @@ final class FailureEvidence {
         evidence.put("screenshotAttached", screenshotAttached);
         if (!DriverFactoryHelper.isMobileNativeExecution()) {
             putBrowserEvidence(evidence, locator, driver, matched);
+        } else {
+            MobileCrashDetector.MobileForensics forensics = MobileCrashDetector.forensicsFrom(failure);
+            if (forensics == null) {
+                forensics = MobileCrashDetector.collect(driver);
+            }
+            forensics.putInto(evidence);
         }
         return boundedJson(evidence, locator);
     }

@@ -551,7 +551,9 @@ public final class EvidenceCollector {
         } else if (isDiagnosticsZip(info.diagnosticName(), info.type(), info.extension())) {
             collectDiagnosticsZip(info.artifact(), info.reference(), request, redactor, items, state);
         } else if (info.name().contains("log") || info.name().contains("action history")
-                || info.name().contains("shaft")) {
+                || info.name().contains("shaft")
+                || info.name().contains("failure evidence")
+                || info.name().contains("failure-evidence")) {
             collectText(info.artifact(), info.reference(), EvidenceCategory.SHAFT_LOG,
                     info.type().isBlank() ? mediaType(info.extension()) : info.type(),
                     request, redactor, items, state);
@@ -1019,23 +1021,33 @@ public final class EvidenceCollector {
         if (isPageSnapshot(lowerName, extension)) {
             return EvidenceCategory.PAGE_SNAPSHOT;
         }
-        if (lowerName.endsWith(".log") || lowerName.contains("shaft")
-                || lowerName.contains("action")) {
+        if (isShaftLogName(lowerName)) {
             return EvidenceCategory.SHAFT_LOG;
         }
-        if (lowerName.equals("pom.xml") || lowerName.contains("dependency")
-                || lowerName.contains("build") || lowerName.contains("surefire")) {
+        if (containsAny(lowerName, "dependency", "build", "surefire") || "pom.xml".equals(lowerName)) {
             return EvidenceCategory.DEPENDENCY_BUILD;
         }
-        if (lowerName.contains("environment") || lowerName.equals("executor.json")
-                || lowerName.contains("system-info")) {
+        if (containsAny(lowerName, "environment", "system-info") || "executor.json".equals(lowerName)) {
             return EvidenceCategory.ENVIRONMENT;
         }
-        if (lowerName.endsWith(".properties") || lowerName.contains("config")
-                || lowerName.contains("capabilities")) {
+        if (lowerName.endsWith(".properties") || containsAny(lowerName, "config", "capabilities")) {
             return EvidenceCategory.CONFIGURATION;
         }
         return EvidenceCategory.OTHER;
+    }
+
+    private static boolean isShaftLogName(String lowerName) {
+        return lowerName.endsWith(".log")
+                || containsAny(lowerName, "shaft", "action", "failure-evidence", "failure_evidence");
+    }
+
+    private static boolean containsAny(String value, String... needles) {
+        for (String needle : needles) {
+            if (value.contains(needle)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isPageSnapshot(String lowerName, String extension) {
