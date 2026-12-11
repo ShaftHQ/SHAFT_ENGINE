@@ -1729,11 +1729,20 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
 
     # assert-justified: .grok/rules/ retired in Wave 3 in favor of .grok/config.toml
     def test_grok_config_disables_legacy_compat_and_rules_are_retired(self) -> None:
+        import tomllib
+
         config_path = ROOT / ".grok" / "config.toml"
         self.assertTrue(config_path.is_file(), config_path)
-        config_text = config_path.read_text(encoding="utf-8")
-        self.assertIn("claude = false", config_text)
-        self.assertIn("cursor = false", config_text)
+        parsed = tomllib.loads(config_path.read_text(encoding="utf-8"))
+        # assert-justified: verify all compat.claude and compat.cursor keys disable legacy rules/hooks
+        self.assertEqual(
+            {k: False for k in ("skills", "rules", "agents", "mcps", "hooks")},
+            parsed["compat"]["claude"],
+        )
+        self.assertEqual(
+            {k: False for k in ("skills", "rules", "agents", "mcps", "hooks")},
+            parsed["compat"]["cursor"],
+        )
         self.assertFalse((ROOT / ".grok" / "rules").exists())
 
     # assert-justified: .grok/rules/companions.md retired in Wave 3 in favor of .grok/config.toml
