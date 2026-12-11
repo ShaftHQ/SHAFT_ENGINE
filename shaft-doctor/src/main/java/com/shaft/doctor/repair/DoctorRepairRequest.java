@@ -1,5 +1,6 @@
 package com.shaft.doctor.repair;
 
+import javax.annotation.Nullable;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -24,7 +25,7 @@ public record DoctorRepairRequest(
         Path repositoryRoot,
         String baseSha,
         Path diagnosisPath,
-        Path evidenceBundlePath,
+        @Nullable Path evidenceBundlePath,
         String issueReference,
         List<String> allowedPaths,
         List<FilePatch> patches,

@@ -1,6 +1,10 @@
 package com.shaft.capture.guardrail;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -307,5 +311,27 @@ class GeneratedCodeGuardrailsTest {
                 }
                 """);
         assertTrue(good.passed(), good.violations().toString());
+    }
+
+    @Test
+    void checkPathScansDirectoriesForSleepAndDeprecatedValidations(@TempDir Path temp) throws Exception {
+        Path srcDir = Files.createDirectories(temp.resolve("src/test/java/sample"));
+        String sleepCall = "Thread." + "sleep(50);";
+        Files.writeString(
+                srcDir.resolve("LegacyTest.java"),
+                "package sample;\n"
+                        + "import com.shaft.validation.Validations;\n"
+                        + "class LegacyTest {\n"
+                        + "  void run() throws Exception {\n"
+                        + "    " + sleepCall + "\n"
+                        + "  }\n"
+                        + "}\n");
+
+        GuardrailCheckResult result = GeneratedCodeGuardrails.checkPath(temp);
+        assertFalse(result.passed());
+        assertTrue(result.violations().stream().anyMatch(v -> v.kind().equals("THREAD_SLEEP")
+                && v.message().startsWith("LegacyTest.java:")));
+        assertTrue(result.violations().stream().anyMatch(v -> v.kind().equals("DEPRECATED_SHAFT_API")
+                && "WARNING".equals(v.severity())));
     }
 }

@@ -5,6 +5,7 @@ import tools.jackson.databind.ObjectMapper;
 import com.shaft.capture.generate.CaptureGenerator.CodegenBackend;
 import com.shaft.doctor.internal.DoctorRedactor;
 import com.shaft.doctor.model.CauseCategory;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -34,7 +35,8 @@ public class HealerService {
     private static final int MAX_ATTEMPTS = 5;
     private static final Set<String> ALLOWED_GOALS = Set.of(
             "compile", "test-compile", "test", "verify", "package", "install",
-            "surefire:test", "failsafe:integration-test", "failsafe:verify");
+            "surefire:test", "failsafe:integration-test", "failsafe:verify",
+            "check", "testclasses", "compilejava", "compiletestjava");
 
     private final McpWorkspacePolicy workspacePolicy;
     private final ProcessExecutor executor;
@@ -70,13 +72,10 @@ public class HealerService {
      * @param allowLocalAi explicit local provider consent when configured AI is requested
      * @param allowRemoteAi explicit remote provider consent when configured AI is requested
      * @param driverVariableName Java driver variable name used in snippets
+     * @param backend optional codegen target ("web" default | "playwright")
      * @return guarded rerun attempts plus review-only remediation
      */
-    @Tool(name = "healer_run_failed_test",
-            description = "reruns a failing SHAFT test across web, playwright, android, ios, desktop, api, or db and returns evidence-backed fixes")
-    /**
-     * Reruns a failed test, applying locator healing between attempts.
-     */
+    @Tool(name = "healer_run_failed_test", description = "reruns a failing SHAFT test across web, playwright, android, ios, desktop, api, or db and returns evidence-backed fixes")
     public McpHealerRunResult runFailedTest(
             String repositoryRoot,
             List<String> testCommand,
@@ -90,7 +89,7 @@ public class HealerService {
             boolean allowLocalAi,
             boolean allowRemoteAi,
             String driverVariableName,
-            @ToolParam(required = false) String backend) {
+            @ToolParam(required = false) @Nullable String backend) {
         CodegenBackend resolved = DoctorService.isPlaywrightBackend(backend)
                 ? CodegenBackend.PLAYWRIGHT
                 : CodegenBackend.WEBDRIVER;
@@ -236,7 +235,7 @@ public class HealerService {
         if (!Files.isDirectory(repository)) {
             throw new IllegalArgumentException("Repository root must be a directory.");
         }
-        List<String> command = validationCommand(testCommand, networkValidationApproved);
+        List<String> command = validationCommand(testCommand, networkValidationApproved, false);
         Path output = outputDirectory == null || outputDirectory.isBlank()
                 ? workspacePolicy.output("target/shaft-healer", "Healer output directory")
                 : workspacePolicy.output(outputDirectory, "Healer output directory");
@@ -257,7 +256,7 @@ public class HealerService {
             AllureSnapshot after = allureSnapshot(repository);
             List<AllureFile> changed = after.changedSince(before);
             int failed = failedCount(changed);
-            boolean passed = process.successful() && (!expectsAllure || !changed.isEmpty() && failed == 0);
+            boolean passed = process.successful() && (!expectsAllure || (!changed.isEmpty() && failed == 0));
             attempts.add(new McpHealerAttemptResult(
                     attempt,
                     command,
@@ -333,7 +332,7 @@ public class HealerService {
     private static McpHealerRunResult result(
             McpHealerRunResult.Status status,
             List<McpHealerAttemptResult> attempts,
-            McpAnalysisReport analysis,
+            @Nullable McpAnalysisReport analysis,
             CodegenBackend backend,
             List<String> warnings) {
         List<McpActionRecord> actions = new ArrayList<>();
@@ -362,10 +361,15 @@ public class HealerService {
                 McpHealerRunResult.CURRENT_SCHEMA_VERSION,
                 status,
                 attempts,
-                analysis,
+                analysis == null ? noAnalysis() : analysis,
                 actions,
                 blocks,
                 List.copyOf(mergedWarnings));
+    }
+
+    @SuppressWarnings("NullAway")
+    private static McpAnalysisReport noAnalysis() {
+        return null;
     }
 
     private static McpCodeBlock agentHandoffBlock(McpAnalysisReport analysis, CodegenBackend backend) {
@@ -396,35 +400,30 @@ public class HealerService {
     }
 
     /**
-     * Runs a guarded, tokenized Maven verification command headlessly and returns a bounded pass/fail summary.
+     * Runs a guarded, tokenized Maven or Gradle verification command and returns a bounded pass/fail summary.
      *
-     * <p>Reuses the healer command allowlist: only compile/test-compile/test/verify/package/install goals run,
-     * release and deploy goals are rejected, tests are forced headless, and offline mode is added unless network
-     * validation is explicitly approved. This lets clients run the coding-partner plan's focused verification
-     * command without leaving the MCP session.</p>
+     * <p>Reuses the healer command allowlist: only compile/test-compile/test/check/verify/package/install goals run,
+     * release and deploy goals are rejected, {@code -Dallure.report.open=false} is added by default for test runs,
+     * and offline mode is added unless network validation is explicitly approved.</p>
      *
-     * @param repositoryRoot Maven project root inside the MCP workspace; blank uses the workspace root
-     * @param command tokenized Maven verification command, for example ["mvn","-q","test-compile"]
-     * @param networkValidationApproved whether Maven may resolve dependencies online instead of offline
+     * @param repositoryRoot Maven or Gradle project root inside the MCP workspace; blank uses the workspace root
+     * @param command tokenized verification command, for example {@code ["mvn","-q","test-compile"]} or {@code ["./gradlew","test"]}
+     * @param networkValidationApproved whether the build tool may resolve dependencies online instead of offline
      * @return guarded verification result
      */
-    @Tool(name = "verify_run_focused",
-            description = "runs guarded Maven compile, test-compile, test, verify, or package in the workspace and returns a bounded pass or fail summary")
-    /**
-     * Runs a focused verification command in the repository.
-     */
+    @Tool(name = "verify_run_focused", description = "runs guarded Maven or Gradle compile, test, check, or verify in the workspace (supporting --headed and --online) and returns a bounded pass/fail summary")
     public McpVerificationResult verifyFocused(
-            String repositoryRoot,
+            @Nullable String repositoryRoot,
             List<String> command,
             boolean networkValidationApproved) {
         Path directory = repositoryRoot == null || repositoryRoot.isBlank()
                 ? workspacePolicy.root()
                 : workspacePolicy.existing(repositoryRoot, "Verification working directory");
-        List<String> validated = validationCommand(command, networkValidationApproved);
+        List<String> validated = validationCommand(command, networkValidationApproved, true);
         ProcessResult result = executor.run(validated, directory, COMMAND_TIMEOUT);
         String status = result.timedOut() ? "TIMED_OUT" : result.exitCode() == 0 ? "PASSED" : "FAILED";
         List<String> warnings = new ArrayList<>();
-        warnings.add("Verification runs headlessly with an allowlisted Maven goal; review the output before acting.");
+        warnings.add("Verification executes an allowlisted Maven/Gradle goal; review the output before acting.");
         if (result.timedOut()) {
             warnings.add("Command timed out after " + COMMAND_TIMEOUT.toMinutes() + " minutes.");
         }
@@ -450,78 +449,123 @@ public class HealerService {
         return backend == CodegenBackend.PLAYWRIGHT ? "Playwright" : "Selenium/WebDriver";
     }
 
-    private static List<String> validationCommand(List<String> requested, boolean networkApproved) {
+    private static List<String> validationCommand(
+            List<String> requested, boolean networkApproved, boolean allowFlexibleFocusedMode) {
         List<String> command = requested == null ? List.of() : new ArrayList<>(requested);
         if (command.isEmpty()) {
             throw new IllegalArgumentException("Validation command arguments are required.");
         }
-        validateMavenExecutable(command.getFirst());
-        boolean hasGoal = false;
-        boolean runsTests = false;
-        boolean headless = false;
-        for (int index = 1; index < command.size(); index++) {
-            String argument = command.get(index);
-            String normalized = validateCommandArgument(argument);
-            if ("-dheadlessexecution=true".equals(normalized)) {
-                headless = true;
-            }
-            if (!argument.startsWith("-")) {
-                if (ALLOWED_GOALS.contains(normalized)) {
-                    hasGoal = true;
-                    runsTests |= isTestGoal(normalized);
-                } else if (!previousOptionTakesValue(command, index)) {
-                    throw new IllegalArgumentException("Maven validation goal is not allowlisted: " + argument);
-                }
-            }
+        boolean gradle = validateBuildExecutable(command.getFirst(), allowFlexibleFocusedMode);
+        CommandFlagSummary summary = inspectCommandFlags(command, allowFlexibleFocusedMode);
+        if (!summary.hasGoal()) {
+            throw new IllegalArgumentException("Validation command requires an allowlisted build goal.");
         }
-        if (!hasGoal) {
-            throw new IllegalArgumentException("Validation command requires an allowlisted Maven goal.");
-        }
-        if (runsTests && !headless) {
-            command.add("-DheadlessExecution=true");
-        }
-        if (!networkApproved && command.stream().noneMatch(value ->
-                value.equals("-o") || value.equals("--offline"))) {
-            command.add("--offline");
-        }
+        appendDefaultFlags(command, summary, networkApproved, gradle, allowFlexibleFocusedMode);
         return List.copyOf(command);
     }
 
-    private static void validateMavenExecutable(String firstArgument) {
-        String requestedExecutable = firstArgument.replace('\\', '/').toLowerCase(Locale.ROOT);
-        Path executableName = Path.of(firstArgument).getFileName();
-        String executable = executableName == null ? "" : executableName.toString().toLowerCase(Locale.ROOT);
-        if (!Set.of("mvn", "mvn.cmd", "mvnw", "mvnw.cmd").contains(executable)) {
-            throw new IllegalArgumentException("Only tokenized Maven validation commands are allowed.");
+    private record CommandFlagSummary(
+            boolean hasGoal, boolean runsTests, boolean explicitHeadlessSet, boolean explicitAllureOpenSet) {
+    }
+
+    private static CommandFlagSummary inspectCommandFlags(List<String> command, boolean allowFlexibleFocusedMode) {
+        boolean hasGoal = false;
+        boolean runsTests = false;
+        boolean explicitHeadlessSet = false;
+        boolean explicitAllureOpenSet = false;
+        for (int index = 1; index < command.size(); index++) {
+            String argument = command.get(index);
+            String normalized = validateCommandArgument(argument, allowFlexibleFocusedMode);
+            explicitHeadlessSet |= normalized.startsWith("-dheadlessexecution=");
+            explicitAllureOpenSet |= normalized.startsWith("-dallure.report.open=")
+                    || normalized.startsWith("-dallure.automaticallyopen=");
+            if (!argument.startsWith("-")) {
+                hasGoal |= recordGoalArgument(command, index, argument, normalized);
+                runsTests |= isTestGoal(normalized);
+            }
         }
-        if (requestedExecutable.contains("/")
-                && !Set.of("./mvnw", "./mvnw.cmd").contains(requestedExecutable)) {
-            throw new IllegalArgumentException("Maven validation executable paths must use the repository wrapper.");
+        return new CommandFlagSummary(hasGoal, runsTests, explicitHeadlessSet, explicitAllureOpenSet);
+    }
+
+    private static boolean recordGoalArgument(
+            List<String> command, int index, String argument, String normalized) {
+        if (ALLOWED_GOALS.contains(normalized)) {
+            return true;
+        }
+        if (!previousOptionTakesValue(command, index)) {
+            throw new IllegalArgumentException("Build validation goal is not allowlisted: " + argument);
+        }
+        return false;
+    }
+
+    private static void appendDefaultFlags(
+            List<String> command,
+            CommandFlagSummary summary,
+            boolean networkApproved,
+            boolean gradle,
+            boolean allowFlexibleFocusedMode) {
+        if (summary.runsTests() && !summary.explicitHeadlessSet()) {
+            command.add("-DheadlessExecution=true");
+        }
+        if (allowFlexibleFocusedMode && summary.runsTests() && !summary.explicitAllureOpenSet()) {
+            command.add("-Dallure.report.open=false");
+        }
+        if (!networkApproved && !containsAnyFlag(command, "-o", "--offline")) {
+            command.add("--offline");
+        }
+        if (gradle && allowFlexibleFocusedMode && !containsAnyFlag(command, "--no-daemon")) {
+            command.add("--no-daemon");
         }
     }
 
-    private static String validateCommandArgument(String argument) {
+    private static boolean containsAnyFlag(List<String> command, String... flags) {
+        Set<String> target = Set.of(flags);
+        return command.stream().anyMatch(target::contains);
+    }
+
+    private static boolean validateBuildExecutable(String firstArgument, boolean allowGradle) {
+        String requestedExecutable = firstArgument.replace('\\', '/').toLowerCase(Locale.ROOT);
+        Path executableName = Path.of(firstArgument).getFileName();
+        String executable = executableName == null ? "" : executableName.toString().toLowerCase(Locale.ROOT);
+        boolean maven = Set.of("mvn", "mvn.cmd", "mvnw", "mvnw.cmd").contains(executable);
+        boolean gradle = allowGradle && Set.of("gradle", "gradlew", "gradlew.bat", "gradlew.cmd").contains(executable);
+        if (!maven && !gradle) {
+            throw new IllegalArgumentException(allowGradle
+                    ? "Only tokenized Maven or Gradle validation commands are allowed."
+                    : "Only tokenized Maven validation commands are allowed.");
+        }
+        if (requestedExecutable.contains("/")
+                && !Set.of("./mvnw", "./mvnw.cmd", "./gradlew", "./gradlew.bat", "./gradlew.cmd")
+                        .contains(requestedExecutable)) {
+            throw new IllegalArgumentException("Build validation executable paths must use the repository wrapper.");
+        }
+        return gradle;
+    }
+
+    private static String validateCommandArgument(String argument, boolean allowHeadedOverride) {
         if (argument == null || argument.isBlank() || argument.length() > 2_000
                 || containsShellSyntax(argument)) {
             throw new IllegalArgumentException("Validation command contains an unsafe argument.");
         }
         String normalized = argument.toLowerCase(Locale.ROOT);
-        validateOptionRestrictions(normalized);
+        validateOptionRestrictions(normalized, allowHeadedOverride);
         if (!argument.startsWith("-") && isForbiddenGoal(normalized)) {
-            throw new IllegalArgumentException("Release and destructive Maven goals are forbidden.");
+            throw new IllegalArgumentException("Release and destructive build goals are forbidden.");
         }
         return normalized;
     }
 
-    private static void validateOptionRestrictions(String normalized) {
+    private static void validateOptionRestrictions(String normalized, boolean allowHeadedOverride) {
         if (redirectsMavenOutsideWorktree(normalized)) {
             throw new IllegalArgumentException(
                     "Validation commands cannot redirect Maven outside the approved worktree.");
         }
         if (normalized.startsWith("-p") && normalized.contains("release")) {
-            throw new IllegalArgumentException("Release Maven profiles are forbidden.");
+            throw new IllegalArgumentException("Release build profiles are forbidden.");
         }
-        if (normalized.startsWith("-dheadlessexecution=") && !"-dheadlessexecution=true".equals(normalized)) {
+        if (!allowHeadedOverride
+                && normalized.startsWith("-dheadlessexecution=")
+                && !"-dheadlessexecution=true".equals(normalized)) {
             throw new IllegalArgumentException("Doctor browser validation must run headlessly.");
         }
     }
@@ -569,7 +613,7 @@ public class HealerService {
                 || Path.of(command.get(index)).isAbsolute())) {
             throw new IllegalArgumentException("Maven project selection must remain repository-relative.");
         }
-        return Set.of("-pl", "--projects", "-p", "--activate-profiles").contains(option);
+        return Set.of("-pl", "--projects", "-p", "--activate-profiles", "--tests").contains(option);
     }
 
     private static boolean containsShellSyntax(String value) {

@@ -273,13 +273,22 @@ class McpLauncherLocatorTest {
         Files.createFile(emptyCp.resolve("shaft-mcp.jar"));
         Files.writeString(emptyCp.resolve("shaft-mcp.args"), "-cp\n   \ncom.shaft.mcp.ShaftMcpApplication\n");
 
-        // Wildcards (/* and \*) count as resolvable even without a concrete file lookup
+        // Malformed wildcard path in a newer version is rejected without InvalidPathException on Windows (#8343)
+        Path invalidWildcard = versionsRoot.resolve("1.5.0");
+        Files.createDirectories(invalidWildcard);
+        Files.createFile(invalidWildcard.resolve("shaft-mcp.jar"));
+        Files.writeString(invalidWildcard.resolve("shaft-mcp.args"),
+                "-cp\nbad*mid" + File.separator + "dep.jar\ncom.shaft.mcp.ShaftMcpApplication\n");
+
+        // Wildcards (*, /* and \*) count as resolvable without Path.resolve("lib/*") failing on Windows (#8343)
         Path wildcard = versionsRoot.resolve("1.0.0");
         Files.createDirectories(wildcard);
         Path wildcardJar = wildcard.resolve("shaft-mcp.jar");
         Files.createFile(wildcardJar);
         Files.writeString(wildcard.resolve("shaft-mcp.args"),
-                "-classpath\n" + wildcard.resolve("lib/*") + File.pathSeparator + "win\\*\n"
+                "-classpath\n" + wildcard.resolve("lib") + File.separator + "*"
+                        + File.pathSeparator + "win\\*"
+                        + File.pathSeparator + "*\n"
                         + "com.shaft.mcp.ShaftMcpApplication\n");
 
         LaunchSpec spec = new McpLauncherLocator(Map.of(), versionsRoot, tempDir.resolve("no-dev")).locate();
