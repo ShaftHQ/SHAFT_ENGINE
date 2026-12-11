@@ -450,6 +450,11 @@ class Wave2SurfaceServicesTest {
             assertEquals(true, javaSnippet.contains("new SHAFT.API("));
             assertEquals(true, javaSnippet.contains("extractedJsonValue(\"$.method\").isEqualTo(\"POST\")"));
             assertEquals(true, javaSnippet.contains("\"***\""));
+            Map<String, Object> jsonMismatch = api.request(baseUrl, "/items", "POST", "{}",
+                    "{\"k\":1}", "application/json", false, "api-sess-1", false, 200, "$.method=WRONG", true);
+            assertTrue(String.valueOf(jsonMismatch.get("assertionError")).contains("WRONG"));
+            assertThrows(AssertionError.class, () -> api.request(baseUrl, "/items", "POST", "{}",
+                    "{\"k\":1}", "application/json", false, "api-sess-1", false, 201, "", false));
             assertEquals(200, api.graphql(baseUrl, "/graphql", "{ hello }", "{\"a\":1}", "HelloOp", "{\"X-G\":\"1\"}", "api-sess-1", false).get("statusCode"));
             Map<String, Object> grpcHttp = api.grpcUnary(baseUrl, "/items", "{}", null);
             assertEquals(true, grpcHttp.get("channelReachable"));

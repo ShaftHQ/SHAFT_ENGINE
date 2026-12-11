@@ -180,4 +180,55 @@ class CaptureCommandTest {
             assertTrue(mobOut.toString().contains("called " + pair[1]));
         }
     }
+
+    @Test
+    void mobileInspectorRecordWaitStopsAndTriggersCodegen() {
+        List<String> calls = new ArrayList<>();
+        McpConnector inspectorConn = (allowFallback, stdioOk) -> new McpClient() {
+            @Override public InitializeResult initialize() {
+                return new InitializeResult("1.0", "fake", "1");
+            }
+            @Override public List<Tool> listTools() {
+                return List.of();
+            }
+            @Override public CallToolResult callTool(String name, ObjectNode args) {
+                calls.add(name);
+                if ("mobile_inspector_record_status".equals(name)) {
+                    return new CallToolResult(List.of(new Content("text", "{\"active\":false}")), false);
+                }
+                if ("mobile_inspector_record_stop".equals(name)) {
+                    return new CallToolResult(
+                            List.of(new Content("text", "{\"outputPath\":\"recordings/mobile.json\"}")), false);
+                }
+                return new CallToolResult(List.of(new Content("text", "{\"ok\":true}")), false);
+            }
+            @Override public JsonNode listToolsRaw() {
+                return Json.newObject();
+            }
+            @Override public JsonNode callToolRaw(String name, ObjectNode args) {
+                return Json.newObject();
+            }
+            @Override public void close() {
+                // No-op mock transport.
+            }
+        };
+        StringWriter out = new StringWriter();
+        int exit = new CommandLine(new MobileCommand(inspectorConn))
+                .setOut(new PrintWriter(out, true))
+                .execute("inspector-record", "--platform", "Android", "--app", "app.apk",
+                        "--output-dir", "generated-tests", "--package", "gen", "--class-name", "MobTest");
+        assertEquals(0, exit);
+        assertEquals(List.of(
+                "mobile_inspector_record_start",
+                "mobile_inspector_record_status",
+                "mobile_inspector_record_stop",
+                "capture_generate_replay"), calls);
+        assertTrue(out.toString().contains("ok"));
+
+        StringWriter err = new StringWriter();
+        int missingUrlExit = new CommandLine(new CaptureCommand(connector))
+                .setErr(new PrintWriter(err, true))
+                .execute("record");
+        assertEquals(2, missingUrlExit);
+    }
 }

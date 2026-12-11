@@ -61,7 +61,7 @@ public class ApiMcpService {
             String sessionId,
             Boolean stateless) {
         return request(baseUrl, endpoint, method, headersJson, body, contentType,
-                importBrowserCookies, sessionId, stateless, null, null, null);
+                importBrowserCookies, sessionId, stateless, 0, "", Boolean.FALSE);
     }
 
     /** Executes a REST API request via SHAFT.API with optional assertions and fluent Java code emission (#8338). */

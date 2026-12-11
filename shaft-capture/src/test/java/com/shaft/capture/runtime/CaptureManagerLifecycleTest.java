@@ -327,6 +327,51 @@ class CaptureManagerLifecycleTest {
         }
     }
 
+    @Test
+    void captureStatusAndManagerSupportOverlayStopModesAndSteps() {
+        CaptureStatus compat = new CaptureStatus(
+                CaptureStatus.State.ACTIVE,
+                "sess-1",
+                "chrome",
+                "https://example.test",
+                0,
+                com.shaft.capture.model.CaptureReadiness.State.READY,
+                List.of(),
+                "recordings/s.json",
+                false,
+                1L,
+                Instant.parse("2026-01-02T03:04:05Z"),
+                0,
+                List.of(),
+                0,
+                List.of());
+        assertFalse(compat.overlayStopRequested());
+        CaptureStatus stopped = new CaptureStatus(
+                CaptureStatus.State.ACTIVE,
+                "sess-1",
+                "chrome",
+                "https://example.test",
+                0,
+                com.shaft.capture.model.CaptureReadiness.State.READY,
+                List.of(),
+                "recordings/s.json",
+                false,
+                1L,
+                Instant.parse("2026-01-02T03:04:05Z"),
+                0,
+                List.of(),
+                0,
+                List.of(),
+                true);
+        assertTrue(stopped.overlayStopRequested());
+
+        CaptureManager manager = new CaptureManager(FakeRecorder::new);
+        assertEquals("assert", manager.setMode("assert"));
+        assertEquals("paused", manager.setMode("paused"));
+        assertEquals("record", manager.setMode("record"));
+        manager.close();
+    }
+
     private static final class FailingRecorder extends FakeRecorder {
         FailingRecorder(CaptureStartRequest request) {
             super(request);

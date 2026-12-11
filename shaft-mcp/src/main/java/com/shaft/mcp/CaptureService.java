@@ -24,6 +24,7 @@ import com.shaft.pilot.ai.EvidenceCategory;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.PreDestroy;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.mcp.annotation.McpProgressToken;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -466,11 +467,7 @@ public class CaptureService {
      * @param discard whether to delete capture artifacts after shutdown
      * @return final recorder status for the active engine
      */
-    @Tool(name = "capture_stop",
-            description = "stops the active engine's recording; pass the WEB outputPath to capture_generate_replay to prove the generated code")
-    /**
-     * Stops the active recording session, optionally discarding it.
-     */
+    @Tool(name = "capture_stop", description = "stops the active engine's recording; pass the WEB outputPath to capture_generate_replay to prove the generated code")
     public McpCaptureUnionStatus stop(boolean discard) {
         ActiveEngine engine = EngineService.activeEngine();
         return switch (engine) {
@@ -491,11 +488,7 @@ public class CaptureService {
      * @param stepId stable step id (e.g. "m2"), as surfaced in recorder status
      * @return updated recorder status for the active engine
      */
-    @Tool(name = "capture_step_delete",
-            description = "deletes a recorded step by stepId across Playwright, mobile, or an active WEB recording")
-    /**
-     * Deletes a recorded step.
-     */
+    @Tool(name = "capture_step_delete", description = "deletes a recorded step by stepId across Playwright, mobile, or an active WEB recording")
     public McpMobileRecordingStatus stepDelete(String stepId) {
         ActiveEngine engine = EngineService.activeEngine();
         return switch (engine) {
@@ -518,11 +511,7 @@ public class CaptureService {
      * @param direction "up" or "down"
      * @return updated recorder status for the active engine
      */
-    @Tool(name = "capture_step_reorder",
-            description = "moves a recorded step up or down by stepId across Playwright, mobile, or an active WEB recording")
-    /**
-     * Moves a recorded step up or down.
-     */
+    @Tool(name = "capture_step_reorder", description = "moves a recorded step up or down by stepId across Playwright, mobile, or an active WEB recording")
     public McpMobileRecordingStatus stepReorder(String stepId, String direction) {
         ActiveEngine engine = EngineService.activeEngine();
         return switch (engine) {
@@ -588,11 +577,7 @@ public class CaptureService {
      * @param networkOptions network capture filtering options; blank selects capture-all defaults
      * @return safe recorder status with network transaction count
      */
-    @Tool(name = "capture_api_start",
-            description = "starts API network capture; uses the mobile MITM proxy when a mobile engine or mobilePlatform is set, otherwise WEB capture")
-    /**
-     * Starts capturing API traffic from a browser session.
-     */
+    @Tool(name = "capture_api_start", description = "starts API network capture; uses the mobile MITM proxy when a mobile engine or mobilePlatform is set, otherwise WEB capture")
     public McpCaptureApiUnionStatus apiStart(
             String targetUrl,
             String browser,
@@ -624,7 +609,7 @@ public class CaptureService {
      * Resolves the effective headless flag for interactive {@code capture_start}: defaults to headed
      * ({@code false}) when omitted so the in-browser recorder overlay is visible (#8338).
      */
-    static boolean resolveInteractiveHeadless(Boolean headless) {
+    static boolean resolveInteractiveHeadless(@Nullable Boolean headless) {
         return Boolean.TRUE.equals(headless);
     }
 
@@ -849,11 +834,7 @@ public class CaptureService {
      *             {@code assert_text}, {@code assert_visible}, {@code assert_url}, {@code screenshot}
      * @return safe recorder status
      */
-    @Tool(name = "capture_checkpoint",
-            description = "records a USER_MARKER, ASSERTION, assert_text, assert_visible, assert_url, screenshot, PAGE_TRANSITION, RECOVERY, FLOW_START, or FLOW_END checkpoint")
-    /**
-     * Adds a checkpoint to the active recording.
-     */
+    @Tool(name = "capture_checkpoint", description = "records a USER_MARKER, ASSERTION, assert_text, assert_visible, assert_url, screenshot, PAGE_TRANSITION, RECOVERY, FLOW_START, or FLOW_END checkpoint")
     public CaptureStatus checkpoint(String description, String kind) {
         String rawKind = kind == null ? "" : kind.trim().toUpperCase(Locale.ROOT);
         Checkpoint.CheckpointKind checkpointKind;
@@ -884,11 +865,7 @@ public class CaptureService {
      *             {@code "inspect"}, {@code "assert"}, or {@code "paused"} sets it
      * @return the mode now in effect
      */
-    @Tool(name = "capture_set_mode",
-            description = "reads or toggles the active recorder's live authoring mode: record (default), inspect, assert, or paused")
-    /**
-     * Switches the active recording between modes, such as record and assert.
-     */
+    @Tool(name = "capture_set_mode", description = "reads or toggles the active recorder's live authoring mode: record (default), inspect, assert, or paused")
     public String setMode(String mode) {
         return mode == null || mode.isBlank() ? manager.mode() : manager.setMode(mode);
     }
