@@ -515,8 +515,9 @@ public class ElementActions extends FluentWebDriverAction implements com.shaft.g
     @Override
     public String getCurrentFrame() {
         String currentFrame = (String) ((JavascriptExecutor) driverFactoryHelper.getDriver()).executeScript("return self.name");
-        ReportManager.logDiscrete("Current frame name: \"" + currentFrame + "\"");
-        return currentFrame;
+        String resolvedFrame = currentFrame == null ? "" : currentFrame;
+        ReportManager.logDiscrete("Current frame name: \"" + resolvedFrame + "\"");
+        return resolvedFrame;
     }
 
     /**
@@ -608,7 +609,7 @@ public class ElementActions extends FluentWebDriverAction implements com.shaft.g
             wait.until(ExpectedConditions.visibilityOfElementLocated(tableLocator));
         } catch (Exception throwable) {
             elementActionsHelper.failAction(driverFactoryHelper.getDriver(), tableLocator, throwable);
-            return null;
+            return tableData;
         }
         WebElement table = driverFactoryHelper.getDriver().findElement(tableLocator);
         try {

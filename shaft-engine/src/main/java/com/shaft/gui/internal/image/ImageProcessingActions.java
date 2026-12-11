@@ -116,7 +116,7 @@ public class ImageProcessingActions {
     }
 
     @Nullable
-    private static BufferedImage decodeOpaqueScreenshot(byte[] targetScreenshot) {
+    private static BufferedImage decodeOpaqueScreenshot(@Nullable byte[] targetScreenshot) {
         if (targetScreenshot == null) {
             return null;
         }
@@ -360,6 +360,7 @@ public class ImageProcessingActions {
         return getReferenceImageByHashedLocatorName(hashedLocatorName);
     }
 
+    @Nullable
     private static byte[] getReferenceImageByHashedLocatorName(String hashedLocatorName) {
         String referenceImagePath = resolveExistingBaselinePath(hashedLocatorName, false);
         if (FileActions.getInstance(true).doesFileExist(referenceImagePath)) {
