@@ -369,7 +369,51 @@ class CaptureManagerLifecycleTest {
         assertEquals("assert", manager.setMode("assert"));
         assertEquals("paused", manager.setMode("paused"));
         assertEquals("record", manager.setMode("record"));
+        assertThrows(IllegalStateException.class, () -> manager.deleteStep("1"));
+        assertThrows(IllegalStateException.class, () -> manager.reorderStep("1", "up"));
         manager.close();
+
+        Path storeFile = temp.resolve("steps-store.json");
+        com.shaft.capture.storage.CaptureSessionStore store = new com.shaft.capture.storage.CaptureSessionStore(storeFile);
+        store.start(new CaptureSession(
+                CaptureSession.CURRENT_SCHEMA_VERSION,
+                "store-sess",
+                CaptureSession.SessionStatus.INCOMPLETE,
+                CaptureFixtures.STARTED,
+                null,
+                CaptureFixtures.browser(),
+                List.of(),
+                List.of(),
+                List.of(),
+                new com.shaft.capture.model.RedactionSummary(0, 0, 0, java.util.Set.of()),
+                java.util.Map.of()));
+        var ev1 = new com.shaft.capture.model.CaptureEvent.ClickEvent(
+                new com.shaft.capture.model.EventContext(
+                        1, CaptureFixtures.STARTED, CaptureFixtures.page(),
+                        com.shaft.capture.model.EventContext.ReplayStatus.NOT_REPLAYED, List.of(),
+                        java.util.Map.of("clientActionId", tools.jackson.databind.node.StringNode.valueOf("act-1"))),
+                CaptureFixtures.target(), com.shaft.capture.model.CaptureEvent.MouseButton.PRIMARY, 1);
+        var ev2 = new com.shaft.capture.model.CaptureEvent.ClickEvent(
+                new com.shaft.capture.model.EventContext(
+                        2, CaptureFixtures.STARTED.plusMillis(50), CaptureFixtures.page(),
+                        com.shaft.capture.model.EventContext.ReplayStatus.NOT_REPLAYED, List.of(),
+                        java.util.Map.of("clientActionId", tools.jackson.databind.node.StringNode.valueOf("act-2"))),
+                CaptureFixtures.target(), com.shaft.capture.model.CaptureEvent.MouseButton.PRIMARY, 1);
+        store.append(ev1);
+        store.append(ev2);
+        ManagedCaptureRecorder realRecorder = new ManagedCaptureRecorder(request("steps-real.json"));
+        assertThrows(IllegalStateException.class, () -> realRecorder.deleteStep("act-1"));
+        assertThrows(IllegalStateException.class, () -> realRecorder.reorderStep("act-1", "up"));
+        realRecorder.attachStoreForTest(store);
+        realRecorder.setPaused(true);
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.deleteStep(""));
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.deleteStep("missing"));
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.reorderStep("", "up"));
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.reorderStep("act-1", "sideways"));
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.reorderStep("missing", "up"));
+        assertEquals(2, realRecorder.reorderStep("act-2", "up").size());
+        assertEquals(1, realRecorder.reorderStep("act-2", "down").get(0).sequence());
+        assertEquals(1, realRecorder.deleteStep("act-1").size());
     }
 
     private static final class FailingRecorder extends FakeRecorder {

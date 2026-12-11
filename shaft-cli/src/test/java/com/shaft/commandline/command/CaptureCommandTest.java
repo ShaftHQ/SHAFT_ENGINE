@@ -230,5 +230,16 @@ class CaptureCommandTest {
                 .setErr(new PrintWriter(err, true))
                 .execute("record");
         assertEquals(2, missingUrlExit);
+
+        assertEquals(0, new CommandLine(new CaptureCommand(connector))
+                .execute("checkpoint", "--kind", "assert_text", "--locator", "#ok", "--expected", "yes"));
+        assertEquals(0, new CommandLine(new CaptureCommand(connector))
+                .execute("start", "https://example.test", "--headed"));
+        assertEquals(0, new CommandLine(new CaptureCommand(connector))
+                .execute("api-start", "--target", "mobile", "--port", "9000", "--filter", "api"));
+        assertEquals(0, new CommandLine(new CaptureCommand(connector))
+                .execute("api-generate", "--transaction-id", "tx1"));
+        assertEquals(2, new CommandLine(new CaptureCommand(connector))
+                .execute("record-at-target", "https://example.test"));
     }
 }

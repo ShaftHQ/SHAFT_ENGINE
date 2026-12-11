@@ -396,4 +396,56 @@ class CaptureServiceDispatchTest {
         verify(mobileService).replayRecording("recording.json", "driver");
         assertTrue(result.successful());
     }
+
+    @Test
+    void webActiveSessionSupportsStepEditingCheckpointsAndModes() {
+        CaptureManager manager = mock(CaptureManager.class);
+        com.shaft.capture.runtime.CaptureStatus activeStatus = new com.shaft.capture.runtime.CaptureStatus(
+                com.shaft.capture.runtime.CaptureStatus.State.ACTIVE,
+                "sess-web",
+                "chrome",
+                "https://example.test",
+                2,
+                com.shaft.capture.model.CaptureReadiness.State.READY,
+                List.of(),
+                "recordings/web.json",
+                false,
+                1L,
+                java.time.Instant.parse("2026-01-02T03:04:05Z"),
+                0,
+                List.of(),
+                0,
+                List.of(),
+                false);
+        when(manager.status()).thenReturn(activeStatus);
+        when(manager.mode()).thenReturn("record");
+        when(manager.setMode("paused")).thenReturn("paused");
+        when(manager.deleteStep("act-1")).thenReturn(List.of(
+                new com.shaft.capture.model.CaptureStep("act-2", 1L, "click #ok")));
+        when(manager.reorderStep("act-2", "up")).thenReturn(List.of(
+                new com.shaft.capture.model.CaptureStep("act-2", 1L, "click #ok")));
+        when(manager.checkpoint(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(activeStatus);
+        CaptureService service = new CaptureService(
+                manager,
+                McpWorkspacePolicy.of(temp),
+                new McpCaptureCodeBlockService(),
+                mock(PlaywrightService.class),
+                mock(MobileService.class));
+        EngineService.setActiveEngine(ActiveEngine.WEB);
+
+        McpMobileRecordingStatus deleted = service.stepDelete("act-1");
+        assertEquals(1, deleted.actionCount());
+        McpMobileRecordingStatus reordered = service.stepReorder("act-2", "up");
+        assertEquals(Path.of("recordings/web.json"), reordered.outputPath());
+        assertEquals("paused", service.setMode("paused"));
+        assertEquals("record", service.setMode(""));
+        service.checkpoint("Welcome", "assert_text");
+        service.checkpoint("", "assert_visible");
+        service.checkpoint("https://example.test", "assert_url");
+        service.checkpoint("after login", "screenshot");
+        verify(manager).checkpoint("assert_text: Welcome", com.shaft.capture.model.Checkpoint.CheckpointKind.ASSERTION);
+        verify(manager).checkpoint("assert_visible", com.shaft.capture.model.Checkpoint.CheckpointKind.ASSERTION);
+        verify(manager).checkpoint("screenshot: after login", com.shaft.capture.model.Checkpoint.CheckpointKind.USER_MARKER);
+    }
 }

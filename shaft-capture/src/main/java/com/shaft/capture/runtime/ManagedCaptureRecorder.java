@@ -348,6 +348,10 @@ class ManagedCaptureRecorder {
         this.paused = paused;
     }
 
+    synchronized void attachStoreForTest(CaptureSessionStore store) {
+        this.store = store;
+    }
+
     synchronized List<com.shaft.capture.model.CaptureStep> deleteStep(String stepId) {
         if (store == null) {
             throw new IllegalStateException("No active capture session.");

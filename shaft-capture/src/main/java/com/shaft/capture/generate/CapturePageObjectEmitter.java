@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public final class CapturePageObjectEmitter {
     private static final Pattern CLASS_DECL = Pattern.compile("\\bpublic\\s+(?:final\\s+)?class\\s+([A-Za-z_$][A-Za-z0-9_$]*)");
     private static final Pattern TEST_METHOD = Pattern.compile(
-            "(@Test[^\\{]*?\\bpublic\\s+void\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s*\\([^)]*\\)\\s*\\{)(.*?)(^    \\})",
+            "(@Test[^\\{]*?\\bpublic\\s+void\\s+([A-Za-z_$][A-Za-z0-9_$]*)\\s*\\([^)]*\\)(?:\\s+throws\\s+[A-Za-z0-9_.,\\s]+)?\\s*\\{)(.*?)(^    \\})",
             Pattern.DOTALL | Pattern.MULTILINE);
     private static final Pattern LOCATOR_EXPR = Pattern.compile(
             "SHAFT\\.GUI\\.Locator\\.[A-Za-z0-9_$.()\",\\s]+?\\.build\\(\\)|By\\.[a-zA-Z]+\\(\"[^\"]+\"\\)");
