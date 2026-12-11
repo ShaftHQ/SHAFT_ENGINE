@@ -90,7 +90,7 @@
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">McpMobileRecordingStatus</span>(boolean&nbsp;active, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode, int&nbsp;actionCount, boolean&nbsp;includeSensitiveValues, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;warnings, <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/CaptureReadiness.State.html" title="class or interface in com.shaft.capture.model" class="external-link">CaptureReadiness.State</a>&nbsp;readiness, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="McpMobileStepSummary.html" title="class in com.shaft.mcp">McpMobileStepSummary</a>&gt;&nbsp;steps)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">McpMobileRecordingStatus</span>(boolean&nbsp;active, @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode, int&nbsp;actionCount, boolean&nbsp;includeSensitiveValues, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;warnings, <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/CaptureReadiness.State.html" title="class or interface in com.shaft.capture.model" class="external-link">CaptureReadiness.State</a>&nbsp;readiness, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="McpMobileStepSummary.html" title="class in com.shaft.mcp">McpMobileStepSummary</a>&gt;&nbsp;steps)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Status for MCP mobile action recording.
 
@@ -111,7 +111,7 @@ recorder speaks the same language as the web Capture recorder (issue #3497): rec
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(boolean,java.nio.file.Path,java.lang.String,int,boolean,java.util.List)" class="member-name-link">McpMobileRecordingStatus</a><wbr>(boolean&nbsp;active,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode,
  int&nbsp;actionCount,
  boolean&nbsp;includeSensitiveValues,
@@ -121,7 +121,7 @@ recorder speaks the same language as the web Capture recorder (issue #3497): rec
 readiness to <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/CaptureReadiness.State.html#READY" title="class or interface in com.shaft.capture.model" class="external-link"><code>CaptureReadiness.State.READY</code></a> and <code>steps</code> to an empty list.</div>
 </div>
 <div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(boolean,java.nio.file.Path,java.lang.String,int,boolean,java.util.List,com.shaft.capture.model.CaptureReadiness.State)" class="member-name-link">McpMobileRecordingStatus</a><wbr>(boolean&nbsp;active,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode,
  int&nbsp;actionCount,
  boolean&nbsp;includeSensitiveValues,
@@ -132,7 +132,7 @@ readiness to <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/
 <code>steps</code> to an empty list.</div>
 </div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(boolean,java.nio.file.Path,java.lang.String,int,boolean,java.util.List,com.shaft.capture.model.CaptureReadiness.State,java.util.List)" class="member-name-link">McpMobileRecordingStatus</a><wbr>(boolean&nbsp;active,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode,
  int&nbsp;actionCount,
  boolean&nbsp;includeSensitiveValues,
@@ -186,7 +186,7 @@ readiness to <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <code>mode</code> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#outputPath()" class="member-name-link">outputPath</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <code>outputPath</code> record component.</div>
@@ -233,7 +233,7 @@ readiness to <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/
 <h3>McpMobileRecordingStatus</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">McpMobileRecordingStatus</span><wbr><span class="parameters">(boolean&nbsp;active,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode,
  int&nbsp;actionCount,
  boolean&nbsp;includeSensitiveValues,
@@ -249,7 +249,7 @@ readiness to <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/
 <h3>McpMobileRecordingStatus</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">McpMobileRecordingStatus</span><wbr><span class="parameters">(boolean&nbsp;active,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode,
  int&nbsp;actionCount,
  boolean&nbsp;includeSensitiveValues,
@@ -265,7 +265,7 @@ readiness to <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/
 <h3>McpMobileRecordingStatus</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">McpMobileRecordingStatus</span><wbr><span class="parameters">(boolean&nbsp;active,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode,
  int&nbsp;actionCount,
  boolean&nbsp;includeSensitiveValues,
@@ -347,7 +347,7 @@ readiness to <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/
 <section class="detail" id="outputPath()">
 <h3>outputPath</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name">outputPath</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name">outputPath</span>()</div>
 <div class="block">Returns the value of the <code>outputPath</code> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>

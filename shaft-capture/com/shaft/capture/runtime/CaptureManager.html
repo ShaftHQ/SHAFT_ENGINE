@@ -60,6 +60,8 @@
 <li><a href="#steps()" tabindex="0">steps()</a></li>
 <li><a href="#mode()" tabindex="0">mode()</a></li>
 <li><a href="#setMode(java.lang.String)" tabindex="0">setMode(String)</a></li>
+<li><a href="#deleteStep(java.lang.String)" tabindex="0">deleteStep(String)</a></li>
+<li><a href="#reorderStep(java.lang.String,java.lang.String)" tabindex="0">reorderStep(String, String)</a></li>
 <li><a href="#networkTransactions()" tabindex="0">networkTransactions()</a></li>
 <li><a href="#networkTransactions(com.shaft.capture.runtime.NetworkCaptureOptions,int)" tabindex="0">networkTransactions(NetworkCaptureOptions, int)</a></li>
 <li><a href="#checkpoint(java.lang.String,com.shaft.capture.model.Checkpoint.CheckpointKind)" tabindex="0">checkpoint(String, Checkpoint.CheckpointKind)</a></li>
@@ -134,25 +136,36 @@ start a session, perform the described actions, stop, generate).</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#close()" class="member-name-link">close</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mode()" class="member-name-link">mode</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../model/CaptureStep.html" title="class in com.shaft.capture.model">CaptureStep</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#deleteStep(java.lang.String)" class="member-name-link">deleteStep</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Deletes a recorded step by its stable step id or sequence number from the active WEB recorder.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mode()" class="member-name-link">mode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the recorder's current live authoring mode: <code>record</code> (default; the recorder
 captures interactions as replayable steps) or <code>inspect</code> (the recorder overlay
 highlights hovered elements for a live locator pick instead of recording an interaction
 step).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="NetworkTransaction.html" title="class in com.shaft.capture.runtime">NetworkTransaction</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkTransactions()" class="member-name-link">networkTransactions</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="NetworkTransaction.html" title="class in com.shaft.capture.runtime">NetworkTransaction</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkTransactions()" class="member-name-link">networkTransactions</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the list of network transactions from the active session.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="NetworkTransaction.html" title="class in com.shaft.capture.runtime">NetworkTransaction</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkTransactions(com.shaft.capture.runtime.NetworkCaptureOptions,int)" class="member-name-link">networkTransactions</a><wbr>(<a href="NetworkCaptureOptions.html" title="class in com.shaft.capture.runtime">NetworkCaptureOptions</a>&nbsp;options,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="NetworkTransaction.html" title="class in com.shaft.capture.runtime">NetworkTransaction</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkTransactions(com.shaft.capture.runtime.NetworkCaptureOptions,int)" class="member-name-link">networkTransactions</a><wbr>(<a href="NetworkCaptureOptions.html" title="class in com.shaft.capture.runtime">NetworkCaptureOptions</a>&nbsp;options,
  int&nbsp;limit)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns network transactions from the active session filtered per the supplied capture
 options, bounded to the most recent <code>limit</code> entries in capture order.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../model/CaptureStep.html" title="class in com.shaft.capture.model">CaptureStep</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#reorderStep(java.lang.String,java.lang.String)" class="member-name-link">reorderStep</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;direction)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Moves a recorded step up or down within the active WEB recorder.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setMode(java.lang.String)" class="member-name-link">setMode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;requestedMode)</code></div>
@@ -303,6 +316,38 @@ live recorder, not durable session state.</div>
 <dd>the mode now in effect</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - when <code>requestedMode</code> is not a supported mode</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="deleteStep(java.lang.String)">
+<h3>deleteStep</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../model/CaptureStep.html" title="class in com.shaft.capture.model">CaptureStep</a>&gt;</span>&nbsp;<span class="element-name">deleteStep</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId)</span></div>
+<div class="block">Deletes a recorded step by its stable step id or sequence number from the active WEB recorder.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>stepId</code> - step id to delete</dd>
+<dt>Returns:</dt>
+<dd>updated step list</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="reorderStep(java.lang.String,java.lang.String)">
+<h3>reorderStep</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../model/CaptureStep.html" title="class in com.shaft.capture.model">CaptureStep</a>&gt;</span>&nbsp;<span class="element-name">reorderStep</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;direction)</span></div>
+<div class="block">Moves a recorded step up or down within the active WEB recorder.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>stepId</code> - step id to move</dd>
+<dd><code>direction</code> - <code>up</code> or <code>down</code></dd>
+<dt>Returns:</dt>
+<dd>updated step list</dd>
 </dl>
 </div>
 </section>

@@ -394,9 +394,8 @@ dispatching on the MCP session's active engine.</div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stepReorder(java.lang.String,java.lang.String)" class="member-name-link">stepReorder</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;direction)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Moves a recorded step up or down by its stable stepId within the active Playwright or mobile
-recording, dispatching on the MCP session's active engine; see <a href="#stepDelete(java.lang.String)"><code>stepDelete(String)</code></a> for
-why a WEB CDP session returns an actionable error instead.</div>
+<div class="block">Moves a recorded step up or down by its stable stepId within the active Playwright, mobile,
+or WEB recording.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stop(boolean)" class="member-name-link">stop</a><wbr>(boolean&nbsp;discard)</code></div>
@@ -457,7 +456,7 @@ Java callers and tests that construct this class without Spring.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;browser,
  @ToolParam(required=false,description="recording/capture JSON path; blank selects a timestamped recording")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
- @ToolParam(required=false,description="whether to launch without a visible window; blank/omitted defaults to headless per repo policy; WEB/NONE only")
+ @ToolParam(required=false,description="whether to launch without a visible window; blank/omitted defaults to headed (headless=false) for interactive recording; WEB/NONE only")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
  @ToolParam(required=false,description="optional user intent for the journey; drives generated test class and method names on WEB, or the recorder's mode label on PLAYWRIGHT/mobile")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionGoal,
@@ -563,7 +562,7 @@ amendment A3); see <a href="#status()"><code>status()</code></a> for the union r
 <h3>stepDelete</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_step_delete",
-      description="deletes a Playwright or mobile recorded step by stepId; a WEB CDP recording has no step editor")
+      description="deletes a recorded step by stepId across Playwright, mobile, or an active WEB recording")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileRecordingStatus.html" title="class in com.shaft.mcp">McpMobileRecordingStatus</a></span>&nbsp;<span class="element-name">stepDelete</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId)</span></div>
 <div class="block">Deletes a recorded step by its stable stepId from the active Playwright or mobile recording,
 dispatching on the MCP session's active engine. A WEB CDP <code>capture_start</code> session has no
@@ -584,15 +583,14 @@ active engine instead.</div>
 <h3>stepReorder</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_step_reorder",
-      description="moves a Playwright or mobile recorded step up or down by stepId; a WEB CDP recording has no step editor")
+      description="moves a recorded step up or down by stepId across Playwright, mobile, or an active WEB recording")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileRecordingStatus.html" title="class in com.shaft.mcp">McpMobileRecordingStatus</a></span>&nbsp;<span class="element-name">stepReorder</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;direction)</span></div>
-<div class="block">Moves a recorded step up or down by its stable stepId within the active Playwright or mobile
-recording, dispatching on the MCP session's active engine; see <a href="#stepDelete(java.lang.String)"><code>stepDelete(String)</code></a> for
-why a WEB CDP session returns an actionable error instead.</div>
+<div class="block">Moves a recorded step up or down by its stable stepId within the active Playwright, mobile,
+or WEB recording.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>stepId</code> - stable step id (e.g. "m2"), as surfaced in recorder status</dd>
+<dd><code>stepId</code> - stable step id (e.g. "m2" or "action-2"), as surfaced in recorder status</dd>
 <dd><code>direction</code> - "up" or "down"</dd>
 <dt>Returns:</dt>
 <dd>updated recorder status for the active engine</dd>
@@ -770,14 +768,15 @@ business assertion" picker (issue #3530 negative-case). A sensitive leaf's value
 <h3>checkpoint</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_checkpoint",
-      description="records a USER_MARKER, ASSERTION, PAGE_TRANSITION, RECOVERY, FLOW_START, or FLOW_END checkpoint")
+      description="records a USER_MARKER, ASSERTION, assert_text, assert_visible, assert_url, screenshot, PAGE_TRANSITION, RECOVERY, FLOW_START, or FLOW_END checkpoint")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/CaptureStatus.html" title="class or interface in com.shaft.capture.runtime" class="external-link">CaptureStatus</a></span>&nbsp;<span class="element-name">checkpoint</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;kind)</span></div>
 <div class="block">Adds a human-review checkpoint to the active recording.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>description</code> - checkpoint description</dd>
-<dd><code>kind</code> - checkpoint kind; blank selects USER_MARKER</dd>
+<dd><code>kind</code> - checkpoint kind; blank selects USER_MARKER, or friendly aliases
+            <code>assert_text</code>, <code>assert_visible</code>, <code>assert_url</code>, <code>screenshot</code></dd>
 <dt>Returns:</dt>
 <dd>safe recorder status</dd>
 </dl>
@@ -789,13 +788,13 @@ business assertion" picker (issue #3530 negative-case). A sensitive leaf's value
 <h3>setMode</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_set_mode",
-      description="reads or toggles the active recorder's live authoring mode: record (default) or inspect")
+      description="reads or toggles the active recorder's live authoring mode: record (default), inspect, assert, or paused")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">setMode</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode)</span></div>
 <div class="block">Reads or toggles the active recorder's live authoring mode.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>mode</code> - blank reads the current mode without changing it; <code>"record"</code> or
-            <code>"inspect"</code> (case-insensitive) sets it</dd>
+<dd><code>mode</code> - blank reads the current mode without changing it; <code>"record"</code>,
+            <code>"inspect"</code>, <code>"assert"</code>, or <code>"paused"</code> sets it</dd>
 <dt>Returns:</dt>
 <dd>the mode now in effect</dd>
 </dl>

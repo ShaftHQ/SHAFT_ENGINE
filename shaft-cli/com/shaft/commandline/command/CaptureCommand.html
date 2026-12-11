@@ -78,9 +78,8 @@
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">CaptureCommand</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Callable.html" title="class or interface in java.util.concurrent" class="external-link">Callable</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</span></div>
-<div class="block">Curated capture shortcuts for the Automation stage. Pure alias over <code>call</code> to MCP
-<code>capture_*</code> tools; requires a live session. Pair with offline <a href="CodegenCommand.html" title="class in com.shaft.commandline.command"><code>CodegenCommand</code></a>
-(<code>shaft-cli codegen</code>) — no plugin-only recording protocol (issue #5966 / S2-10).</div>
+<div class="block">Curated capture shortcuts and blocking interactive live recorder (<code>shaft-cli capture record</code>)
+for Web, API, and Mobile sessions (#8338).</div>
 </div>
 </section>
 <section class="summary">
@@ -95,7 +94,7 @@ implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E()" class="member-name-link">CaptureCommand</a>()</code></div>
 <div class="col-last even-row-color">
-<div class="block">Uses the real connection factory.</div>
+<div class="block">Uses the real connection factory and <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/cli/CaptureCli.html" title="class or interface in com.shaft.capture.cli" class="external-link"><code>CaptureCli</code></a>.</div>
 </div>
 <div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(com.shaft.commandline.runtime.McpConnector)" class="member-name-link">CaptureCommand</a><wbr>(<a href="../runtime/McpConnector.html" title="interface in com.shaft.commandline.runtime">McpConnector</a>&nbsp;factory)</code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
@@ -138,7 +137,7 @@ implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base
 <h3>CaptureCommand</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">CaptureCommand</span>()</div>
-<div class="block">Uses the real connection factory.</div>
+<div class="block">Uses the real connection factory and <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/cli/CaptureCli.html" title="class or interface in com.shaft.capture.cli" class="external-link"><code>CaptureCli</code></a>.</div>
 </div>
 </section>
 </li>
