@@ -545,6 +545,18 @@ class CaptureCliTest {
                 "--skip-compile"
         }, List.of());
         assertEquals(0, targetExit);
+        assertEquals(1, CaptureCli.run(new String[]{
+                "generate", "--session", sessionFile.toString(),
+                "--output-dir", temp.resolve("bad-target").toString(),
+                "--target-source", testFile.toString(), "--skip-compile"
+        }, List.of()));
+        int previewExit = CaptureCli.run(new String[]{
+                "generate", "--session", sessionFile.toString(),
+                "--output-dir", temp.resolve("prev-out").toString(),
+                "--ai-preview", "--control-flow-preview",
+                "--replay-timeout-seconds", "60", "--skip-compile"
+        }, List.of());
+        assertEquals(0, previewExit);
     }
 
     private static String argFileQuote(String value) {

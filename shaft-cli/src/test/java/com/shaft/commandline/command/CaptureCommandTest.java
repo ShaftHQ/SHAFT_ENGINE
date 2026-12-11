@@ -19,6 +19,7 @@ import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -246,38 +247,15 @@ class CaptureCommandTest {
     @Test
     void capturePickLocatorPollingAndRecordFallbackBranches() {
         List<String> calls = new ArrayList<>();
-        McpConnector pollConn = (allowFallback, stdioOk) -> new McpClient() {
-            @Override public InitializeResult initialize() {
-                return new InitializeResult("1.0", "fake", "1");
-            }
-            @Override public List<Tool> listTools() {
-                return List.of();
-            }
-            @Override public CallToolResult callTool(String name, ObjectNode args) {
-                calls.add(name);
-                if ("capture_pick_locator".equals(name)) {
-                    return new CallToolResult(
-                            List.of(new Content("text", "{\"snippet\":\"By.id(\\\"ok\\\")\"}")), false);
-                }
-                if ("capture_status".equals(name)) {
-                    return new CallToolResult(List.of(new Content("text", "{\"state\":\"INCOMPLETE\"}")), false);
-                }
-                if ("capture_stop".equals(name)) {
-                    return new CallToolResult(
-                            List.of(new Content("text", "{\"outputPath\":\"recordings/stopped.json\"}")), false);
-                }
-                return new CallToolResult(List.of(new Content("text", "{}")), false);
-            }
-            @Override public JsonNode listToolsRaw() {
-                return Json.newObject();
-            }
-            @Override public JsonNode callToolRaw(String name, ObjectNode args) {
-                return Json.newObject();
-            }
-            @Override public void close() {
-                // No-op mock transport.
-            }
-        };
+        McpConnector pollConn = scriptedConnector((name, args) -> {
+            calls.add(name);
+            return switch (name) {
+                case "capture_pick_locator" -> okResult("{\"snippet\":\"By.id(\\\"ok\\\")\"}");
+                case "capture_status" -> okResult("{\"state\":\"INCOMPLETE\"}");
+                case "capture_stop" -> okResult("{\"outputPath\":\"recordings/stopped.json\"}");
+                default -> okResult("{}");
+            };
+        });
 
         StringWriter pickOut = new StringWriter();
         int pickExit = new CommandLine(new CaptureCommand(pollConn))
@@ -300,9 +278,88 @@ class CaptureCommandTest {
         assertTrue(genArgs.contains("login"));
         assertTrue(recOut.toString().contains("recordings/stopped.json"));
 
-        assertEquals(0, new CommandLine(new CaptureCommand(connector))
-                .execute("start", "https://example.test"));
-        assertEquals(0, new CommandLine(new CaptureCommand(connector))
-                .execute("checkpoint", "manual"));
+        assertEquals(0, new CommandLine(new CaptureCommand(connector)).execute("start", "https://example.test"));
+        assertEquals(0, new CommandLine(new CaptureCommand(connector)).execute("checkpoint", "manual"));
+        assertEquals(0, new CommandLine(new CaptureCommand(connector)).execute("checkpoint", "--expected", "done"));
+        assertEquals(0, new CommandLine(new CaptureCommand(connector)).execute("api-transactions", "--filter", "*.png"));
+    }
+
+    @Test
+    void captureMobileAndApiErrorAndEdgeBranches() {
+        McpConnector errConn = scriptedConnector((name, args) ->
+                ("capture_start".equals(name) || "mobile_inspector_record_start".equals(name))
+                        ? new CallToolResult(List.of(new Content("text", "boom")), true)
+                        : okResult("not-json"));
+        assertEquals(1, new CommandLine(new CaptureCommand(errConn)).execute("record", "https://example.test"));
+        assertEquals(1, new CommandLine(new MobileCommand(errConn)).execute("inspector-record", "--platform", "iOS"));
+        assertEquals(0, new CommandLine(new MobileCommand(connector)).execute("emulator-list"));
+        assertEquals(0, new CommandLine(new ApiCommand(connector))
+                .execute("request", "https://api.example.test/v1/items",
+                        "--body", "{\"a\":1}", "--content-type", "application/json"));
+        assertEquals(0, new CommandLine(new ApiCommand(connector)).execute("request", "GET", "not a url"));
+
+        final int[] pollStep = {0};
+        McpConnector edgeConn = scriptedConnector((name, args) -> switch (name) {
+            case "capture_pick_locator" -> okResult("{\"snippet\":\"\"}");
+            case "capture_start" -> okResult("{\"outputPath\":\"\"}");
+            case "capture_status" -> okResult("{\"state\":\"FAILED\"}");
+            case "mobile_inspector_record_status" -> okResult("{\"active\":" + (pollStep[0]++ == 0) + "}");
+            case "mobile_inspector_record_stop" -> okResult("{\"active\":false}");
+            default -> okResult("{}");
+        });
+        assertEquals(0, new CommandLine(new CaptureCommand(edgeConn))
+                .execute("pick-locator", "--wait-seconds", "1", "--poll-interval-ms", "100"));
+        assertEquals(1, new CommandLine(new CaptureCommand(edgeConn))
+                .execute("record", "https://example.test", "--headless", "--json"));
+        assertEquals(0, new CommandLine(new CaptureCommand(edgeConn, (a, p) -> 0))
+                .execute("checkpoint", "--description", "desc", "--locator", "#a"));
+        assertEquals(0, new CommandLine(new CaptureCommand(edgeConn, (a, p) -> 0))
+                .execute("checkpoint", "--locator", "#a"));
+        assertEquals(2, new CommandLine(new CaptureCommand(connector)).execute("unknown-action"));
+        assertEquals(0, new CommandLine(new MobileCommand(edgeConn)).execute("inspector-record", "--json"));
+        assertEquals(0, new CommandLine(new MobileCommand(connector)).execute("toolchain"));
+
+        McpConnector mobErrConn = scriptedConnector((name, args) -> switch (name) {
+            case "capture_generate_replay" ->
+                    new CallToolResult(List.of(new Content("text", "gen-err")), true);
+            case "mobile_inspector_record_status" -> okResult("{\"active\":false}");
+            case "mobile_inspector_record_stop" -> okResult("{\"outputPath\":\"r.json\"}");
+            case "capture_start" -> okResult("{}");
+            case "capture_status" -> okResult("{\"overlayStopRequested\":true,\"outputPath\":\"rec.json\",\"state\":\"ACTIVE\"}");
+            case "capture_stop" -> okResult("{}");
+            default -> okResult("{}");
+        });
+        assertEquals(1, new CommandLine(new MobileCommand(mobErrConn))
+                .execute("inspector-record", "--json"));
+        assertEquals(0, new CommandLine(new CaptureCommand(mobErrConn, (a, p) -> 0))
+                .execute("record", "https://example.test", "--package", "p", "--class-name", "C",
+                        "--emit-page-object", "--pages-package", "pp", "--replay"));
+    }
+
+    private static CallToolResult okResult(String json) {
+        return new CallToolResult(List.of(new Content("text", json)), false);
+    }
+
+    private static McpConnector scriptedConnector(BiFunction<String, ObjectNode, CallToolResult> handler) {
+        return (allowFallback, stdioOk) -> new McpClient() {
+            @Override public InitializeResult initialize() {
+                return new InitializeResult("1.0", "fake", "1");
+            }
+            @Override public List<Tool> listTools() {
+                return List.of();
+            }
+            @Override public CallToolResult callTool(String name, ObjectNode args) {
+                return handler.apply(name, args);
+            }
+            @Override public JsonNode listToolsRaw() {
+                return Json.newObject();
+            }
+            @Override public JsonNode callToolRaw(String name, ObjectNode args) {
+                return Json.newObject();
+            }
+            @Override public void close() {
+                // No-op mock transport.
+            }
+        };
     }
 }
