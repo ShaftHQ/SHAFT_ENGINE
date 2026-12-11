@@ -596,6 +596,33 @@ class HealerServiceTest {
         }
     }
 
+    @Test
+    void coversValidationOptionAndExecutableEdgeBranches() throws Exception {
+        HealerService service = service();
+        Path repository = fakeRepository(temp.resolve("edge-branches"));
+
+        for (List<String> rejected : List.of(
+                List.of("mvn", "test", "-f", "pom.xml"),
+                List.of("mvn", "test", "--file=pom.xml"),
+                List.of("mvn", "test", "--settings=settings.xml"),
+                List.of("mvn", "test", "--global-settings=settings.xml"),
+                List.of("mvn", "test", "--toolchains=toolchains.xml"),
+                List.of("mvn", "test", "-DheadlessExecution=false"),
+                List.of("mvn", "scm:tag"),
+                List.of("mvn", "versions:set"),
+                List.of("/usr/bin/mvn", "test"))) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> service.runFailedTest(repository.toString(), rejected,
+                            "", 1, false, false, List.of(), false, false, false, false, "driver", null));
+        }
+
+        HealerService wrapperRunner = service(repository, 0, "passed", "");
+        McpHealerRunResult result = wrapperRunner.runFailedTest(repository.toString(),
+                List.of("./mvnw", "verify", "-Pfast", "-DheadlessExecution=true"),
+                "", 1, false, false, List.of(), false, false, false, false, "driver", null);
+        assertEquals(McpHealerRunResult.Status.PASSED, result.status());
+    }
+
     private HealerService service() {
         return new HealerService(McpWorkspacePolicy.of(temp));
     }

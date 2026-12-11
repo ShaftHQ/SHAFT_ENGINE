@@ -473,7 +473,13 @@ public class PlaywrightElementActionsUnitTest {
             when(locator.count()).thenReturn(2);
             when(locator.isEnabled(any(Locator.IsEnabledOptions.class))).thenReturn(true);
             Assert.assertTrue(actions.waitUntilEnabled(shaft));
+            Assert.assertTrue(actions.waitUntilEnabled(by));
             Assert.assertTrue(actions.waitUntilEnabled(locator));
+            when(locator.isEnabled(any(Locator.IsEnabledOptions.class))).thenReturn(false);
+            Assert.assertTrue(actions.waitUntilDisabled(by));
+            when(locator.isEnabled(any(Locator.IsEnabledOptions.class)))
+                    .thenThrow(new com.microsoft.playwright.PlaywrightException("detached"));
+            Assert.assertFalse(actions.waitUntilEnabled(locator, java.time.Duration.ZERO));
             verify(locator, atLeastOnce()).first();
             reporter.verifyNoInteractions();
         }

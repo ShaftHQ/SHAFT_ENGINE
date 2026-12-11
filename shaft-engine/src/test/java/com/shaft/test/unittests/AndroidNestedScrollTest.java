@@ -192,6 +192,20 @@ public class AndroidNestedScrollTest {
         String horizBefore = "<hierarchy><node text=\"TAB 1\" bounds=\"[0,278][220,425]\"/></hierarchy>";
         String horizAfter = "<hierarchy><node text=\"TAB 1\" bounds=\"[-320,278][-100,425]\"/></hierarchy>";
         Assert.assertTrue(AndroidNestedScroll.hasViewportMoved(horizBefore, horizAfter, 80));
+
+        String horizSmallShift = "<hierarchy><node text=\"TAB 1\" bounds=\"[-20,278][200,425]\"/></hierarchy>";
+        Assert.assertFalse(AndroidNestedScroll.hasViewportMoved(horizBefore, horizSmallShift, 80));
+
+        String descBefore = "<hierarchy>"
+                + "<node resource-id=\"id/icon\" content-desc=\"Settings\" bounds=\"[0,100][100,200]\"/>"
+                + "<node resource-id=\"id/divider\" bounds=\"[0,200][1080,202]\"/>"
+                + "</hierarchy>";
+        String descAfter = "<hierarchy>"
+                + "<node resource-id=\"id/icon\" content-desc=\"Profile\" bounds=\"[0,100][100,200]\"/>"
+                + "<node resource-id=\"id/divider\" bounds=\"[0,200][1080,202]\"/>"
+                + "</hierarchy>";
+        Assert.assertTrue(AndroidNestedScroll.hasViewportMoved(descBefore, descAfter, 80));
+        Assert.assertEquals(AndroidNestedScroll.extractVisibleRowTops(descBefore).get("id/icon|Settings"), Integer.valueOf(100));
     }
 
     private static WebElement scrollable(String resourceId, int x, int y, int width, int height, boolean displayed) {
