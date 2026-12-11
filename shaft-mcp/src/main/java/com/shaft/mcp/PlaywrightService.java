@@ -799,18 +799,6 @@ public class PlaywrightService {
                 LocatorEvidence.UNVERIFIED);
     }
 
-    private McpMobileActionResult record(
-            String action,
-            locatorStrategy locatorStrategy,
-            String locatorValue,
-            Map<String, String> parameters,
-            String javaCode,
-            String redactedJavaCode,
-            boolean sensitive) {
-        return record(action, locatorStrategy, locatorValue, parameters, javaCode, redactedJavaCode, sensitive,
-                LocatorEvidence.UNVERIFIED);
-    }
-
     /**
      * Records a Playwright action together with the live-DOM evidence {@link #withLocator} computed
      * against the real driver at the moment the action executed (issue #4273): a real live-element

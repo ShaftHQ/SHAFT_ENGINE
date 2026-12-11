@@ -110,10 +110,26 @@ public class ElementActionsContractOfflineTest {
                 UnsupportedOperationException.class,
                 () -> actions.waitUntilEnabled(save, Duration.ZERO));
         Assert.assertTrue(enabled.getMessage().contains("waitUntilEnabled is not supported"), enabled.getMessage());
+        UnsupportedOperationException enabledDefault = Assert.expectThrows(
+                UnsupportedOperationException.class,
+                () -> actions.waitUntilEnabled(save));
+        Assert.assertTrue(enabledDefault.getMessage().contains("waitUntilEnabled is not supported"), enabledDefault.getMessage());
         UnsupportedOperationException disabled = Assert.expectThrows(
                 UnsupportedOperationException.class,
                 () -> actions.waitUntilDisabled(save, Duration.ZERO));
         Assert.assertTrue(disabled.getMessage().contains("waitUntilDisabled is not supported"), disabled.getMessage());
+        UnsupportedOperationException disabledDefault = Assert.expectThrows(
+                UnsupportedOperationException.class,
+                () -> actions.waitUntilDisabled(save));
+        Assert.assertTrue(disabledDefault.getMessage().contains("waitUntilDisabled is not supported"), disabledDefault.getMessage());
+        UnsupportedOperationException enabledByDefault = Assert.expectThrows(
+                UnsupportedOperationException.class,
+                () -> actions.waitUntilEnabled(By.id("footer")));
+        Assert.assertTrue(enabledByDefault.getMessage().contains("waitUntilEnabled is not supported"), enabledByDefault.getMessage());
+        UnsupportedOperationException disabledByDefault = Assert.expectThrows(
+                UnsupportedOperationException.class,
+                () -> actions.waitUntilDisabled(By.id("footer")));
+        Assert.assertTrue(disabledByDefault.getMessage().contains("waitUntilDisabled is not supported"), disabledByDefault.getMessage());
     }
 
     private void assertDelegated(ElementActionsContract returned, String name) {

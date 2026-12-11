@@ -665,6 +665,27 @@ class ManagedCaptureRecorderBrowserTest {
                     "One navigation must append exactly one \"Navigate to\" row - not one per "
                             + "redundant polling loop (#3393), and no phantom subframe row leaked "
                             + "through shared page storage (#3432). Rows: " + actionRowTexts(js));
+            // #8310: a user_reported navigation must survive a stale server step sync before
+            // the POST navigation event is ingested, and clear its pending flag once confirmed.
+            assertEquals(Boolean.TRUE, js.executeScript("""
+                    const ui = globalThis.__shaftCaptureUiState;
+                    const apply = globalThis.__shaftCaptureApplyServerSteps;
+                    const nav = ui.actions.find(item => /^Navigate to /.test(String(item.text || "")));
+                    if (!nav) return false;
+                    nav.pendingNavigation = true;
+                    const navId = String(nav.remoteId || "").trim() || (ui.instanceId + "-" + nav.id);
+                    const open = ui.actions[0];
+                    const openId = String(open.remoteId || "").trim() || (ui.instanceId + "-" + open.id);
+                    apply([{clientActionId: openId, description: open.text, sequence: 1}]);
+                    const survived = ui.actions.some(item => item.id === nav.id && item.pendingNavigation);
+                    apply([
+                      {clientActionId: openId, description: open.text, sequence: 1},
+                      {clientActionId: navId, description: nav.text, sequence: 2}
+                    ]);
+                    const confirmed = ui.actions.find(item => /^Navigate to /.test(String(item.text || "")));
+                    return survived && Boolean(confirmed) && !confirmed.pendingNavigation;
+                    """),
+                    "user_reported Navigate to row must survive a stale sync before confirmation (#8310).");
 
             recorder.stop(false);
         } finally {

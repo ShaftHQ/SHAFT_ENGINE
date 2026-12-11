@@ -122,38 +122,6 @@ public class JavaScriptWaitManager {
     }
 
     /**
-     * Evaluates whether the network has remained idle for the configured quiet window.
-     * <p>
-     * State machine behavior:
-     * <ul>
-     *   <li>If there has been no observed network activity, the method waits for one follow-up poll.</li>
-     *   <li>After observing {@code activeRequests > 0}, the first zero-activity poll captures the quiet-window start time.</li>
-     *   <li>On subsequent zero-activity polls, the method returns {@code true} once the quiet window is reached.</li>
-     * </ul>
-     *
-     * @param activeRequests          current number of active network requests
-     * @param idleSinceMillis         single-element state holder for quiet-window start timestamp
-     * @param networkActivityObserved single-element state holder that tracks whether any request was observed
-     * @param nowMillis               current time in milliseconds
-     * @return {@code true} when the quiet window has been satisfied, otherwise {@code false}
-     */
-    private static boolean hasMetMinimumIdleWindow(long activeRequests, long[] idleSinceMillis, boolean[] networkActivityObserved, long nowMillis) {
-        if (activeRequests > 0) {
-            networkActivityObserved[0] = true;
-            idleSinceMillis[0] = IDLE_WINDOW_NOT_STARTED;
-            return false;
-        }
-
-        if (idleSinceMillis[0] == IDLE_WINDOW_NOT_STARTED) {
-            idleSinceMillis[0] = nowMillis;
-            return false;
-        }
-
-        var requiredIdleWindow = networkActivityObserved[0] ? minimumIdleWindow() : initialIdleObservationWindow();
-        return (nowMillis - idleSinceMillis[0]) >= requiredIdleWindow.toMillis();
-    }
-
-    /**
      * Folds a healthy {@link BidiNetworkActivitySource}'s advisory signal into the JS-derived
      * network-activity marker consumed by {@link #hasMetMinimumIdleWindow(long, String, long[],
      * String[], boolean[], long)} (issue #3749, Increment B).

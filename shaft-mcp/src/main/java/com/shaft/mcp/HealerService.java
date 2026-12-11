@@ -455,52 +455,20 @@ public class HealerService {
         if (command.isEmpty()) {
             throw new IllegalArgumentException("Validation command arguments are required.");
         }
-        String requestedExecutable = command.getFirst().replace('\\', '/').toLowerCase(Locale.ROOT);
-        String executable = Path.of(command.getFirst()).getFileName().toString().toLowerCase(Locale.ROOT);
-        if (!Set.of("mvn", "mvn.cmd", "mvnw", "mvnw.cmd").contains(executable)) {
-            throw new IllegalArgumentException("Only tokenized Maven validation commands are allowed.");
-        }
-        if (requestedExecutable.contains("/")
-                && !Set.of("./mvnw", "./mvnw.cmd").contains(requestedExecutable)) {
-            throw new IllegalArgumentException("Maven validation executable paths must use the repository wrapper.");
-        }
+        validateMavenExecutable(command.getFirst());
         boolean hasGoal = false;
         boolean runsTests = false;
         boolean headless = false;
         for (int index = 1; index < command.size(); index++) {
             String argument = command.get(index);
-            if (argument == null || argument.isBlank() || argument.length() > 2_000
-                    || containsShellSyntax(argument)) {
-                throw new IllegalArgumentException("Validation command contains an unsafe argument.");
-            }
-            String normalized = argument.toLowerCase(Locale.ROOT);
-            if (normalized.equals("-f") || normalized.startsWith("--file")
-                    || normalized.equals("-s") || normalized.startsWith("--settings")
-                    || normalized.equals("-gs") || normalized.startsWith("--global-settings")
-                    || normalized.equals("-t") || normalized.startsWith("--toolchains")
-                    || normalized.startsWith("-dmaven.ext.class.path")
-                    || normalized.startsWith("-dmaven.multimoduleprojectdirectory")) {
-                throw new IllegalArgumentException(
-                        "Validation commands cannot redirect Maven outside the approved worktree.");
-            }
-            if (normalized.startsWith("-p") && normalized.contains("release")) {
-                throw new IllegalArgumentException("Release Maven profiles are forbidden.");
-            }
-            if (normalized.startsWith("-dheadlessexecution=")) {
-                if (!"-dheadlessexecution=true".equals(normalized)) {
-                    throw new IllegalArgumentException("Doctor browser validation must run headlessly.");
-                }
+            String normalized = validateCommandArgument(argument);
+            if ("-dheadlessexecution=true".equals(normalized)) {
                 headless = true;
             }
             if (!argument.startsWith("-")) {
-                if (normalized.contains("deploy") || normalized.contains("release")
-                        || normalized.startsWith("scm:") || normalized.startsWith("versions:")) {
-                    throw new IllegalArgumentException("Release and destructive Maven goals are forbidden.");
-                }
                 if (ALLOWED_GOALS.contains(normalized)) {
                     hasGoal = true;
-                    runsTests |= normalized.contains("test") || Set.of("verify", "package", "install")
-                            .contains(normalized);
+                    runsTests |= isTestGoal(normalized);
                 } else if (!previousOptionTakesValue(command, index)) {
                     throw new IllegalArgumentException("Maven validation goal is not allowlisted: " + argument);
                 }
@@ -517,6 +485,63 @@ public class HealerService {
             command.add("--offline");
         }
         return List.copyOf(command);
+    }
+
+    private static void validateMavenExecutable(String firstArgument) {
+        String requestedExecutable = firstArgument.replace('\\', '/').toLowerCase(Locale.ROOT);
+        Path executableName = Path.of(firstArgument).getFileName();
+        String executable = executableName == null ? "" : executableName.toString().toLowerCase(Locale.ROOT);
+        if (!Set.of("mvn", "mvn.cmd", "mvnw", "mvnw.cmd").contains(executable)) {
+            throw new IllegalArgumentException("Only tokenized Maven validation commands are allowed.");
+        }
+        if (requestedExecutable.contains("/")
+                && !Set.of("./mvnw", "./mvnw.cmd").contains(requestedExecutable)) {
+            throw new IllegalArgumentException("Maven validation executable paths must use the repository wrapper.");
+        }
+    }
+
+    private static String validateCommandArgument(String argument) {
+        if (argument == null || argument.isBlank() || argument.length() > 2_000
+                || containsShellSyntax(argument)) {
+            throw new IllegalArgumentException("Validation command contains an unsafe argument.");
+        }
+        String normalized = argument.toLowerCase(Locale.ROOT);
+        validateOptionRestrictions(normalized);
+        if (!argument.startsWith("-") && isForbiddenGoal(normalized)) {
+            throw new IllegalArgumentException("Release and destructive Maven goals are forbidden.");
+        }
+        return normalized;
+    }
+
+    private static void validateOptionRestrictions(String normalized) {
+        if (redirectsMavenOutsideWorktree(normalized)) {
+            throw new IllegalArgumentException(
+                    "Validation commands cannot redirect Maven outside the approved worktree.");
+        }
+        if (normalized.startsWith("-p") && normalized.contains("release")) {
+            throw new IllegalArgumentException("Release Maven profiles are forbidden.");
+        }
+        if (normalized.startsWith("-dheadlessexecution=") && !"-dheadlessexecution=true".equals(normalized)) {
+            throw new IllegalArgumentException("Doctor browser validation must run headlessly.");
+        }
+    }
+
+    private static boolean redirectsMavenOutsideWorktree(String normalized) {
+        return normalized.equals("-f") || normalized.startsWith("--file")
+                || normalized.equals("-s") || normalized.startsWith("--settings")
+                || normalized.equals("-gs") || normalized.startsWith("--global-settings")
+                || normalized.equals("-t") || normalized.startsWith("--toolchains")
+                || normalized.startsWith("-dmaven.ext.class.path")
+                || normalized.startsWith("-dmaven.multimoduleprojectdirectory");
+    }
+
+    private static boolean isForbiddenGoal(String normalized) {
+        return normalized.contains("deploy") || normalized.contains("release")
+                || normalized.startsWith("scm:") || normalized.startsWith("versions:");
+    }
+
+    private static boolean isTestGoal(String normalized) {
+        return normalized.contains("test") || Set.of("verify", "package", "install").contains(normalized);
     }
 
     private static boolean expectsAllure(List<String> command) {
@@ -594,7 +619,10 @@ public class HealerService {
         try (Stream<Path> paths = Files.walk(root)) {
             for (Path path : paths
                     .filter(Files::isRegularFile)
-                    .filter(value -> value.getFileName().toString().endsWith("-result.json"))
+                    .filter(value -> {
+                        Path fileName = value.getFileName();
+                        return fileName != null && fileName.toString().endsWith("-result.json");
+                    })
                     .toList()) {
                 try {
                     JsonNode result = JSON.readTree(Files.readString(path, StandardCharsets.UTF_8));

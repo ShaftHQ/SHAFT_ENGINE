@@ -124,7 +124,8 @@ public final class ElementClassifier {
             return false;
         }
         if (DriverFactoryHelper.isMobileNativeExecution()) {
-            if (!isFlutterIntegration() && "false".equalsIgnoreCase(safeNativeAttribute(element, "enabled"))) {
+            String nativeEnabled = safeNativeAttribute(element, "enabled");
+            if (!isFlutterIntegration() && nativeEnabled != null && "false".equalsIgnoreCase(nativeEnabled.trim())) {
                 return false;
             }
             return element.isEnabled();
@@ -405,7 +406,7 @@ public final class ElementClassifier {
                 null,
                 null,
                 null,
-                "false".equalsIgnoreCase(enabled) ? "true" : null,
+                enabled != null && "false".equalsIgnoreCase(enabled.trim()) ? "true" : null,
                 null,
                 null,
                 null,

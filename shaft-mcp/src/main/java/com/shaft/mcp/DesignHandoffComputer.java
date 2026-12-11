@@ -156,12 +156,14 @@ final class DesignHandoffComputer {
         Map<String, String> prefill = new LinkedHashMap<>();
         prefill.put("intent", scenarios.isEmpty() ? "Ready Design pack" : String.join("; ", scenarios));
         prefill.put("acceptanceCriteria", String.join(",", acIds));
-        String oracleText = "";
+        StringBuilder oracleText = new StringBuilder();
         for (McpDesignOracle item : oracles) {
-            String piece = item.acId() + ":" + item.oracle();
-            oracleText = oracleText.isEmpty() ? piece : oracleText + " | " + piece;
+            if (!oracleText.isEmpty()) {
+                oracleText.append(" | ");
+            }
+            oracleText.append(item.acId()).append(':').append(item.oracle());
         }
-        prefill.put("oracles", oracleText);
+        prefill.put("oracles", oracleText.toString());
         if (!url.isEmpty()) {
             prefill.put("url", url);
         }

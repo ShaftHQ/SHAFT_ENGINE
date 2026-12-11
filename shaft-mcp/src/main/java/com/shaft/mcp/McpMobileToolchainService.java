@@ -679,10 +679,6 @@ final class McpMobileToolchainService {
         return List.of(directory.resolve(name));
     }
 
-    private Map<String, String> androidEnvironment() {
-        return androidEnvironment(androidSdkRoot(), androidAvdHome());
-    }
-
     private Map<String, String> androidEnvironment(Path sdkRoot, Path avdHome) {
         return mergedEnvironment(Map.of("ANDROID_HOME", sdkRoot.toString(),
                 "ANDROID_SDK_ROOT", sdkRoot.toString(), "ANDROID_AVD_HOME", avdHome.toString()));

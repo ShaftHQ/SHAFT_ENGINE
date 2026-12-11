@@ -448,6 +448,43 @@ public class PlaywrightElementActionsUnitTest {
         verify(locator, atLeastOnce()).dragTo(destination);
     }
 
+    @Test
+    public void waitUntilEnabledAndDisabledSupportByShaftLocatorAndPlaywrightLocator() {
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(1);
+        PlaywrightSession session = mock(PlaywrightSession.class);
+        Page page = mock(Page.class);
+        Locator locator = mock(Locator.class);
+        when(session.page()).thenReturn(page);
+        when(page.locator("[id=\"btn\"]")).thenReturn(locator);
+        when(locator.first()).thenReturn(locator);
+        when(locator.count()).thenReturn(0, 1, 2, 1, 1);
+        when(locator.isEnabled(any(Locator.IsEnabledOptions.class))).thenReturn(false, true, false);
+
+        ElementActions actions = new ElementActions(session);
+        By by = By.id("btn");
+        ShaftLocator shaft = ShaftLocator.from(by);
+
+        try (var reporter = Mockito.mockStatic(com.shaft.tools.io.internal.ReportManagerHelper.class)) {
+            Assert.assertTrue(actions.waitUntilEnabled(by, java.time.Duration.ofSeconds(2)));
+            Assert.assertTrue(actions.waitUntilDisabled(shaft));
+            Assert.assertTrue(actions.waitUntilDisabled(locator, java.time.Duration.ZERO));
+            Assert.assertFalse(actions.waitUntilEnabled(locator, java.time.Duration.ZERO));
+
+            when(locator.count()).thenReturn(2);
+            when(locator.isEnabled(any(Locator.IsEnabledOptions.class))).thenReturn(true);
+            Assert.assertTrue(actions.waitUntilEnabled(shaft));
+            Assert.assertTrue(actions.waitUntilEnabled(by));
+            Assert.assertTrue(actions.waitUntilEnabled(locator));
+            when(locator.isEnabled(any(Locator.IsEnabledOptions.class))).thenReturn(false);
+            Assert.assertTrue(actions.waitUntilDisabled(by));
+            when(locator.isEnabled(any(Locator.IsEnabledOptions.class)))
+                    .thenThrow(new com.microsoft.playwright.PlaywrightException("detached"));
+            Assert.assertFalse(actions.waitUntilEnabled(locator, java.time.Duration.ZERO));
+            verify(locator, atLeastOnce()).first();
+            reporter.verifyNoInteractions();
+        }
+    }
+
     private static final class TestCompositeLocator extends By implements CompositeLocator {
         private final List<By> alternatives;
 

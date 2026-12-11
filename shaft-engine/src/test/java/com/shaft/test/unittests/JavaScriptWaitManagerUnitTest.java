@@ -28,24 +28,12 @@ public class JavaScriptWaitManagerUnitTest {
         return field.getLong(null);
     }
 
-    private static Method getHasMetMinimumIdleWindowMethod() throws Exception {
-        Method method = Class.forName("com.shaft.gui.browser.internal.JavaScriptWaitManager")
-                .getDeclaredMethod("hasMetMinimumIdleWindow", long.class, long[].class, boolean[].class, long.class);
-        method.setAccessible(true);
-        return method;
-    }
-
     private static Method getHasMetMinimumIdleWindowWithMarkerMethod() throws Exception {
         Method method = Class.forName("com.shaft.gui.browser.internal.JavaScriptWaitManager")
                 .getDeclaredMethod("hasMetMinimumIdleWindow", long.class, String.class, long[].class, String[].class,
                         boolean[].class, long.class);
         method.setAccessible(true);
         return method;
-    }
-
-    private static boolean hasMetMinimumIdleWindow(Method method, long activeRequests, long[] idleSinceMillis,
-                                                  boolean[] networkActivityObserved, long nowMillis) throws Exception {
-        return (boolean) method.invoke(null, activeRequests, idleSinceMillis, networkActivityObserved, nowMillis);
     }
 
     private static boolean hasMetMinimumIdleWindow(Method method, long activeRequests, String networkActivityMarker,
@@ -163,11 +151,14 @@ public class JavaScriptWaitManagerUnitTest {
 
     @Test(description = "Verify idle window check uses a short observation window when there were no network requests")
     public void testShortObservationWindowWhenIdle() throws Exception {
-        Method method = getHasMetMinimumIdleWindowMethod();
+        Method method = getHasMetMinimumIdleWindowWithMarkerMethod();
         long[] idleSinceMillis = {getIdleWindowNotStartedMarker()};
+        String[] lastNetworkActivityMarker = {null};
         boolean[] networkActivityObserved = {false};
-        boolean firstIdlePoll = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1000L);
-        boolean secondIdlePoll = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1200L);
+        boolean firstIdlePoll = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1000L);
+        boolean secondIdlePoll = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1200L);
 
         Assert.assertFalse(firstIdlePoll, "First zero-request poll should not complete before a follow-up observation");
         Assert.assertTrue(secondIdlePoll, "No network activity should only wait for the short initial observation window");
@@ -176,14 +167,20 @@ public class JavaScriptWaitManagerUnitTest {
 
     @Test(description = "Verify deferred network activity after an idle first poll is still synchronized")
     public void testDeferredNetworkActivityDetection() throws Exception {
-        Method method = getHasMetMinimumIdleWindowMethod();
+        Method method = getHasMetMinimumIdleWindowWithMarkerMethod();
         long[] idleSinceMillis = {getIdleWindowNotStartedMarker()};
+        String[] lastNetworkActivityMarker = {null};
         boolean[] networkActivityObserved = {false};
-        boolean firstIdlePoll = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1000L);
-        boolean deferredActivityPoll = hasMetMinimumIdleWindow(method, 1L, idleSinceMillis, networkActivityObserved, 1200L);
-        boolean firstIdlePollAfterActivity = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1400L);
-        boolean beforeQuietWindowEnds = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1800L);
-        boolean afterQuietWindowEnds = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1900L);
+        boolean firstIdlePoll = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1000L);
+        boolean deferredActivityPoll = hasMetMinimumIdleWindow(
+                method, 1L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1200L);
+        boolean firstIdlePollAfterActivity = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1400L);
+        boolean beforeQuietWindowEnds = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1800L);
+        boolean afterQuietWindowEnds = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1900L);
 
         Assert.assertFalse(firstIdlePoll, "First zero-request poll should not bypass deferred network startup");
         Assert.assertFalse(deferredActivityPoll, "Should not pass while deferred requests are in flight");
@@ -194,13 +191,18 @@ public class JavaScriptWaitManagerUnitTest {
 
     @Test(description = "Verify idle window still applies after real network activity is observed")
     public void testIdleWindowAppliesAfterNetworkActivity() throws Exception {
-        Method method = getHasMetMinimumIdleWindowMethod();
+        Method method = getHasMetMinimumIdleWindowWithMarkerMethod();
         long[] idleSinceMillis = {getIdleWindowNotStartedMarker()};
+        String[] lastNetworkActivityMarker = {null};
         boolean[] networkActivityObserved = {false};
-        boolean duringActivity = hasMetMinimumIdleWindow(method, 2L, idleSinceMillis, networkActivityObserved, 1000L);
-        boolean firstIdlePoll = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1200L);
-        boolean beforeQuietWindowEnds = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1600L);
-        boolean afterQuietWindowEnds = hasMetMinimumIdleWindow(method, 0L, idleSinceMillis, networkActivityObserved, 1800L);
+        boolean duringActivity = hasMetMinimumIdleWindow(
+                method, 2L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1000L);
+        boolean firstIdlePoll = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1200L);
+        boolean beforeQuietWindowEnds = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1600L);
+        boolean afterQuietWindowEnds = hasMetMinimumIdleWindow(
+                method, 0L, "0:0:0", idleSinceMillis, lastNetworkActivityMarker, networkActivityObserved, 1800L);
 
         Assert.assertFalse(duringActivity, "Should not pass while active requests are still in flight");
         Assert.assertFalse(firstIdlePoll, "First idle poll after network activity should start the quiet window");

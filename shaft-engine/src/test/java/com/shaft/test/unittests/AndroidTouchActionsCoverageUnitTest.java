@@ -2052,4 +2052,72 @@ public class AndroidTouchActionsCoverageUnitTest {
         explicitActions.swipeElementIntoView(By.id("explicitScroll"), By.id("missingTarget"), TouchActions.SwipeDirection.DOWN);
         verify(explicitScrollDriver, atLeastOnce()).perform(anyList());
     }
+
+    @Test
+    public void androidExplicitScrollableDoesNotFallBackToSiblingContainerAndHorizontalKeepsGestureMovement() throws Exception {
+        AndroidDriver siblingDriver = createMockAndroidDriver();
+        when(siblingDriver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+
+        RemoteWebElement wrongFirst = mock(RemoteWebElement.class);
+        when(wrongFirst.getId()).thenReturn("list1-id");
+        when(wrongFirst.isDisplayed()).thenReturn(true);
+        when(wrongFirst.getRect()).thenReturn(new org.openqa.selenium.Rectangle(0, 100, 1800, 500));
+
+        RemoteWebElement requestedSecond = mock(RemoteWebElement.class);
+        when(requestedSecond.getId()).thenReturn("list2-id");
+        when(requestedSecond.isDisplayed()).thenReturn(true);
+        when(requestedSecond.getRect()).thenReturn(new org.openqa.selenium.Rectangle(540, 100, 1800, 500));
+
+        String staticXml = "<hierarchy><node resource-id=\"row_0\" bounds=\"[540,400][1040,580]\"/></hierarchy>";
+        // full-source-justified: minimal unchanged hierarchy exercises explicit container fallback without switching to sibling scrollables
+        when(siblingDriver.getPageSource()).thenReturn(staticXml);
+        when(siblingDriver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (String.valueOf(by).contains("scrollable")) {
+                return List.of(wrongFirst, requestedSecond);
+            }
+            if (By.id("io.appium.android.apis:id/list2").equals(by)) {
+                return List.of(requestedSecond);
+            }
+            return List.of();
+        });
+        doReturn(false).when(siblingDriver).executeScript(eq("mobile: scrollGesture"), anyMap());
+
+        ElementActionsHelper helper = screenshotHelper();
+        when(helper.identifyUniqueElement(any(), eq(By.id("io.appium.android.apis:id/list2"))))
+                .thenReturn(List.of("list2", requestedSecond));
+        TouchActions siblingActions = new TouchActions(siblingDriver);
+        injectElementActionsHelper(siblingActions, helper);
+        siblingActions.swipeElementIntoView(
+                By.id("io.appium.android.apis:id/list2"), By.id("missingTarget"), TouchActions.SwipeDirection.DOWN);
+
+        List<Map<Object, Object>> gestures = capturedGestureMaps(siblingDriver, "mobile: scrollGesture");
+        Assert.assertFalse(gestures.isEmpty());
+        for (Map<Object, Object> map : gestures) {
+            Assert.assertEquals(map.get("elementId"), "list2-id");
+        }
+
+        AndroidDriver horizDriver = createMockAndroidDriver();
+        when(horizDriver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+        // full-source-justified: minimal unchanged hierarchy verifies horizontal scroll honors gestureMoved when rows keep y-bounds
+        when(horizDriver.getPageSource()).thenReturn(staticXml);
+        doReturn(true).doReturn(false).when(horizDriver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        WebElement target = onScreenElement();
+        AtomicInteger calls = new AtomicInteger();
+        when(horizDriver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (By.xpath("//android.widget.HorizontalScrollView").equals(by)) {
+                return List.of(requestedSecond);
+            }
+            return calls.incrementAndGet() >= 2 ? List.of(target) : List.of();
+        });
+        ElementActionsHelper horizHelper = screenshotHelper();
+        when(horizHelper.identifyUniqueElement(any(), eq(By.xpath("//android.widget.HorizontalScrollView"))))
+                .thenReturn(List.of("horiz", requestedSecond));
+        TouchActions horizActions = new TouchActions(horizDriver);
+        injectElementActionsHelper(horizActions, horizHelper);
+        horizActions.swipeElementIntoView(
+                By.xpath("//android.widget.HorizontalScrollView"), By.id("tab12"), TouchActions.SwipeDirection.RIGHT);
+        verify(horizHelper, never()).failAction(any(WebDriver.class), anyString(), any(), any(Throwable.class));
+    }
 }

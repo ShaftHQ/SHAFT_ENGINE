@@ -284,8 +284,9 @@ public final class InProcessStatelessEngine {
         String content = optText(args, "content", "");
         boolean append = args.path("append").asBoolean(false);
         try {
-            if (path.getParent() != null) {
-                Files.createDirectories(path.getParent());
+            Path parent = path.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
             }
             if (append) {
                 Files.writeString(path, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);

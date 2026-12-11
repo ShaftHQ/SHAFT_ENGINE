@@ -262,8 +262,8 @@ final class McpElementInspector {
         try {
             return HexFormat.of().formatHex(
                     MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (Exception ex) {
-            return Integer.toHexString(value.hashCode());
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            return String.format(Locale.ROOT, "%08x", value.hashCode());
         }
     }
 

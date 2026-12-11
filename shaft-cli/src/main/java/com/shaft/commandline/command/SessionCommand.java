@@ -156,12 +156,12 @@ public final class SessionCommand implements Callable<Integer> {
             SessionStatus status = (sessionName == null || sessionName.isBlank())
                     ? manager.status()
                     : manager.status(sessionName);
-            if (status.info() == null) {
+            SessionInfo info = status.info();
+            if (info == null) {
                 out.println("No shaft-cli session recorded.");
                 out.flush();
                 return 0;
             }
-            SessionInfo info = status.info();
             out.println((status.running() ? "running" : "stopped")
                     + " — port " + info.port() + ", pid " + info.pid() + ", started " + info.startedAt());
             out.flush();
@@ -219,11 +219,12 @@ public final class SessionCommand implements Callable<Integer> {
                 out.println("No shaft-cli sessions recorded.");
             } else {
                 for (SessionManager.NamedSessionStatus entry : entries) {
+                    SessionInfo info = entry.info();
                     out.printf("%s %-16s pid=%s port=%s running=%s%n",
                             entry.active() ? "*" : " ",
                             entry.name(),
-                            entry.info() == null ? "-" : entry.info().pid(),
-                            entry.info() == null ? "-" : entry.info().port(),
+                            info == null ? "-" : info.pid(),
+                            info == null ? "-" : info.port(),
                             entry.running());
                 }
             }

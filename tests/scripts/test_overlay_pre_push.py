@@ -497,3 +497,67 @@ class OverlayScrubLoadDoesNotShadowTestsTest(unittest.TestCase):
             self.assertEqual(opp.client_name_scrub_failures(root, environ={}), ["stub-ran"])
             self.assertEqual(_sys.path, before)
             self.assertNotIn(str(overlay), _sys.path)
+
+
+class WorktreeChaosEngineFallbackTest(unittest.TestCase):
+    """#8311: linked worktrees resolve primary-checkout or user-payload ChaosEngine gates."""
+
+    def test_remote_credential_failures_uses_primary_checkout_when_worktree_lacks_overlay(self) -> None:
+        from unittest.mock import patch
+
+        git = shutil.which("git") or "git"
+
+        def run_git(*args: str) -> None:
+            subprocess.run([git, *args], check=True, capture_output=True)  # nosec B603 - fixed git commands on temp repo.
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            primary = base / "primary"
+            primary.mkdir()
+            run_git("init", str(primary))
+            run_git("-C", str(primary), "config", "user.email", "test@example.com")
+            run_git("-C", str(primary), "config", "user.name", "Test")
+            (primary / "chaos-engine").mkdir()
+            (primary / "chaos-engine" / "install.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+            (primary / "README.md").write_text("hi\n", encoding="utf-8")
+            run_git("-C", str(primary), "add", ".")
+            run_git("-C", str(primary), "commit", "-m", "init")
+
+            guard = primary / ".chaos-engine" / "rules" / "remote_credential_guard.py"
+            guard.parent.mkdir(parents=True)
+            guard.write_text(
+                "def pre_push_failures(root):\n    return []\n",
+                encoding="utf-8",
+            )
+
+            worktree = base / "wt"
+            run_git("-C", str(primary), "worktree", "add", "-b", "wt-branch", str(worktree))
+            self.assertFalse((worktree / ".chaos-engine").exists())
+            with patch.dict("os.environ", {"CHAOS_ENGINE_USER_PAYLOAD": ""}, clear=False):
+                self.assertEqual([], opp.remote_credential_failures(worktree))
+
+            # User-scope fallback works even when primary lacks .chaos-engine/
+            guard.unlink()
+            user_payload = base / "user-payload"
+            user_guard = user_payload / "rules" / "remote_credential_guard.py"
+            user_guard.parent.mkdir(parents=True)
+            user_guard.write_text(
+                "def pre_push_failures(root):\n    return ['from-user-payload']\n",
+                encoding="utf-8",
+            )
+            with patch.dict("os.environ", {"CHAOS_ENGINE_USER_PAYLOAD": str(user_payload)}, clear=False):
+                self.assertEqual(["from-user-payload"], opp.remote_credential_failures(worktree))
+
+    def test_added_test_left_off_selector_respects_shared_non_unit_allowlist(self) -> None:
+        self.assertEqual(
+            ["shaft-engine/src/test/java/com/x/MobileCrashDetectorTest.java"],
+            opp._added_test_left_off_selector(
+                "com/shaft/test/unittests/*",
+                [
+                    "shaft-engine/src/test/java/com/shaft/api/ApiPerformanceReportTest.java",
+                    "shaft-engine/src/test/java/testPackage/ManagedAndroidTest.java",
+                    "shaft-engine/src/test/java/com/x/BrowserE2eTest.java",
+                    "shaft-engine/src/test/java/com/x/MobileCrashDetectorTest.java",
+                ],
+            ),
+        )
