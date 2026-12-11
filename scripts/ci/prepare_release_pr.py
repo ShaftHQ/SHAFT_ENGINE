@@ -22,7 +22,6 @@ SHAFT_VERSION_PROPERTY = re.compile(r"(<shaft\.version>)[^<]+(</shaft\.version>)
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 UNSTABLE_VERSION = re.compile(r"(?i)(alpha|beta|rc|cr|m[0-9]+|ea|preview|milestone|snapshot)")
 ANDROID_COMMAND_LINE_TOOLS = re.compile(r"commandlinetools-linux-(\d+)_latest\.zip")
-PLUGIN_VERSION = re.compile(r"^pluginVersion=.*$", re.MULTILINE)
 SHAFT_SKILLS_EVIDENCE = re.compile(
     r"(?P<prefix>`shaft-skills` )"
     r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:\.[1-9][0-9]*)?"
@@ -37,9 +36,7 @@ NPM_INTERNAL_VERSIONS = {
     "appiumUiAutomator2DriverVersion": ("appium-uiautomator2-driver", None),
     "appiumXcuitestDriverVersion": ("appium-xcuitest-driver", None),
 }
-EXTRA_VERSION_REFERENCES = (
-    Path("shaft-intellij/src/test/java/com/shaft/intellij/ui/ShaftPluginScreenshotRendererTest.java"),
-)
+EXTRA_VERSION_REFERENCES: tuple[Path, ...] = ()
 
 
 def _text(element: ET.Element, path: str) -> str:
@@ -322,15 +319,6 @@ def prepare_release(
     for method, version in (internal_versions or latest_internal_versions()).items():
         if _replace(internal, _internal_default_pattern(method), rf"\g<1>{version}\g<2>"):
             changed.append(internal)
-
-    intellij_properties = root / "shaft-intellij/gradle.properties"
-    if _replace(intellij_properties, PLUGIN_VERSION, f"pluginVersion={release_version}"):
-        changed.append(intellij_properties)
-
-    for relative in EXTRA_VERSION_REFERENCES:
-        path = root / relative
-        if path.is_file() and _replace_literal(path, current_version, release_version):
-            changed.append(path)
 
     plugin_release = root / "agent-plugins/release.json"
     if _update_agent_plugin_versions(plugin_release, release_version):

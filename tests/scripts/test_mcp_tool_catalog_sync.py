@@ -2,12 +2,11 @@
 Guards MCP tool-catalog drift from one static-scan source of truth.
 
 Every surface below claims to expose or route shaft-mcp @Tool names by string literal: the
-manifest fixture consumed by ShaftMcpApplicationTests, the IntelliJ plugin's ToolTemplates panel,
-the shaft-cli command ACTIONS alias maps, and (once present) AssistantCommand.java's
-intent-keyword table. This test reuses the same @Tool scanner as
+manifest fixture consumed by ShaftMcpApplicationTests and
+the shaft-cli command ACTIONS alias maps. This test reuses the same @Tool scanner as
 scripts/mcp/generate_shaft_skills_tool_catalog.py (via its importable
 ``scanned_tool_names()`` helper) so there is exactly one source of truth for "what tools exist",
-instead of four hand-maintained lists that can silently drift apart (see issues fixed by
+instead of hand-maintained lists that can silently drift apart (see issues fixed by
 PRs #3460/#3464 after drift incidents in #3454/#3459/#3462).
 """
 
@@ -23,33 +22,8 @@ GENERATOR_MODULE_PATH = REPO_ROOT / "scripts" / "mcp" / "generate_shaft_skills_t
 MANIFEST_PATH = (
     REPO_ROOT / "shaft-mcp" / "src" / "test" / "resources" / "fixtures" / "mcp-tool-manifest.json"
 )
-TOOL_TEMPLATES_PATH = (
-    REPO_ROOT / "shaft-intellij" / "src" / "main" / "java" / "com" / "shaft" / "intellij" / "ui" / "ToolTemplates.java"
-)
 CLI_COMMAND_DIR = REPO_ROOT / "shaft-cli" / "src" / "main" / "java" / "com" / "shaft" / "commandline" / "command"
-ASSISTANT_COMMAND_PATH = (
-    REPO_ROOT / "shaft-intellij" / "src" / "main" / "java" / "com" / "shaft" / "intellij" / "ui" / "AssistantCommand.java"
-)
-SHAFT_ASSISTANT_PANEL_PATH = (
-    REPO_ROOT / "shaft-intellij" / "src" / "main" / "java" / "com" / "shaft" / "intellij" / "ui" / "ShaftAssistantPanel.java"
-)
-GUIDED_WORKFLOW_PANEL_PATH = (
-    REPO_ROOT / "shaft-intellij" / "src" / "main" / "java" / "com" / "shaft" / "intellij" / "ui" / "GuidedWorkflowPanel.java"
-)
-# Gate 1e (issue #3866 A4): the three IntelliJ UI classes that actually compose/pass an MCP tool
-# name into a tools/call dispatch method. Deliberately narrow to these five dispatch call sites --
-# NOT a blanket string scan of the file -- so lookup tables like AssistantCommand's INTENT_KEYWORDS
-# (dictionary keys such as "mobile_record_start" used only for natural-language phrase matching,
-# never passed to a dispatch call) can never trip this gate.
-DISPATCH_UI_CLASS_PATHS = (ASSISTANT_COMMAND_PATH, SHAFT_ASSISTANT_PANEL_PATH, GUIDED_WORKFLOW_PANEL_PATH)
 
-# The other half of issue #3506: AssistantCommand.java is being refactored (concurrently with this
-# gate) to a single static intent-keyword table. That table is expected to carry this exact marker
-# comment directly above it. Until it lands, gate 1d's phrase check degrades to a named skip
-# instead of failing the whole suite.
-INTENT_TABLE_MARKER = "intent-keyword table (gated by tests/scripts/test_mcp_tool_catalog_sync.py)"
-
-TOOL_TEMPLATE_PATTERN = re.compile(r'template\(\s*"[^"]*"\s*,\s*"([A-Za-z_][A-Za-z0-9_]*)"')
 ACTIONS_BLOCK_PATTERN = re.compile(
     r"private\s+static\s+final\s+Map<String,\s*String>\s+ACTIONS\s*=\s*Map\.of\((.*?)\);",
     re.DOTALL,
@@ -75,15 +49,6 @@ GENERATOR = _load_generator_module()
 
 def _load_manifest() -> dict:
     return json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-
-
-def _tool_template_names(text: str) -> set[str]:
-    """
-    Return every tool-name literal from ToolTemplates.java's factory calls.
-
-    The names are the second argument of the private `template(label, toolName, ...)` methods.
-    """
-    return set(TOOL_TEMPLATE_PATTERN.findall(text))
 
 
 def _cli_alias_tool_names(text: str) -> set[str]:
@@ -215,23 +180,6 @@ class McpToolCatalogSyncTest(unittest.TestCase):
         )
 
 
-class ToolTemplatesSubsetTest(unittest.TestCase):
-
-    """Gate 1b: every ToolTemplates.java toolName literal must be a real, scanned tool."""
-
-    def test_tool_templates_are_subset_of_scanned_tools(self):
-        scanned = GENERATOR.scanned_tool_names()
-        template_names = _tool_template_names(TOOL_TEMPLATES_PATH.read_text(encoding="utf-8"))
-
-        self.assertTrue(template_names, "No template(...) tool names were parsed from ToolTemplates.java")
-        unknown = sorted(template_names - scanned)
-        self.assertEqual(
-            [],
-            unknown,
-            f"ToolTemplates.java references tool name(s) not found in shaft-mcp @Tool annotations: {unknown}",
-        )
-
-
 class CliAliasSubsetTest(unittest.TestCase):
 
     """Gate 1c: every shaft-cli *Command.java ACTIONS map value must be a real, scanned tool."""
@@ -272,31 +220,6 @@ class IntentKeywordsValidityTest(unittest.TestCase):
             unknown,
             "mcp-tool-manifest.json intentKeywords reference tool name(s) not found in shaft-mcp "
             f"@Tool annotations: {unknown}",
-        )
-
-    def test_intent_keyword_phrases_appear_in_assistant_command_table(self):
-        text = ASSISTANT_COMMAND_PATH.read_text(encoding="utf-8")
-        marker_index = text.find(INTENT_TABLE_MARKER)
-        if marker_index == -1:
-            self.skipTest(
-                "SKIPPED (not failed): AssistantCommand.java does not yet contain the "
-                f"'{INTENT_TABLE_MARKER}' marker comment above its intent-keyword table. "
-                "TODO(#3506): remove this skip once the marker/table lands and re-run this check."
-            )
-            return
-
-        table_text = _normalize(text[marker_index:])
-        missing = []
-        for tool in _load_manifest()["tools"]:
-            for phrase in tool.get("intentKeywords", []):
-                if _normalize(phrase) not in table_text:
-                    missing.append(f"{tool['name']}: {phrase!r}")
-
-        self.assertEqual(
-            [],
-            missing,
-            "mcp-tool-manifest.json intentKeywords phrase(s) not found in the AssistantCommand.java "
-            f"intent-keyword table (after the marker comment): {missing}",
         )
 
 
@@ -342,30 +265,6 @@ class DispatchToolNameScannerTest(unittest.TestCase):
         )
         violations = dispatch_tool_name_violations(text, scanned_tools=set())
         self.assertEqual([], violations)
-
-
-class DispatchToolNameSubsetTest(unittest.TestCase):
-
-    """
-    Gate 1e (issue #3866 A4): every literal MCP tool name dispatched from AssistantCommand.java,
-    ShaftAssistantPanel.java, or GuidedWorkflowPanel.java must be a real, currently scanned tool,
-    and none may be composed via string concatenation of an engine/backend prefix (the exact shape
-    of the Finding-1 regression this gate exists to catch).
-    """
-
-    def test_no_dispatched_tool_name_is_stale_or_prefix_concatenated(self):
-        scanned = GENERATOR.scanned_tool_names()
-        violations: list[str] = []
-        for path in DISPATCH_UI_CLASS_PATHS:
-            for violation in dispatch_tool_name_violations(path.read_text(encoding="utf-8"), scanned):
-                violations.append(f"{path.name}: {violation}")
-
-        self.assertEqual(
-            [],
-            violations,
-            "MCP dispatch call(s) reference a stale/deleted tool name or build one via string "
-            f"concatenation: {violations}",
-        )
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-WRAPPERS = ("shaft-intellij/gradlew", "shaft-mcp/mvnw")
+WRAPPERS = ("shaft-mcp/mvnw",)
 WORKFLOWS = ROOT / ".github/workflows"
 BARE_WRAPPER = re.compile(r"^\s*(?:-\s*)?run:\s*\./(?:gradlew|mvnw)\b", re.M)
 

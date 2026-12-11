@@ -18,11 +18,10 @@
 #    check, issue #3814): a single path-conditioned gate whose legs include
 #    ``dependency-review`` (``actions/dependency-review-action`` against
 #    ``.github/dependency-review-config.yml``, moved here out of
-#    ``security.yml``) plus path-filtered docs-boundary, IntelliJ installer
-#    verification, IntelliJ Gradle ``check buildPlugin verifyPlugin``,
+#    ``security.yml``) plus path-filtered docs-boundary,
 #    shaft-cli build/test, SHAFT Capture browser E2E, and Template Coupling
 #    legs. Out of scope for this script, which only mirrors the Maven
-#    reactor gates; run Gradle directly for ``shaft-intellij`` changes.
+#    reactor gates.
 # 3. The Maven Enforcer rules that fire on every ``mvn verify``/``package``/
 #    ``install`` in the reactor:
 #    - Root ``pom.xml`` ``<pluginManagement>`` (~line 555-605, execution id

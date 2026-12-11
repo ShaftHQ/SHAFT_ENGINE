@@ -365,14 +365,7 @@ class BuildRetryScriptTest(unittest.TestCase):
         self.assertIn("Prefetch kind into the runner tool cache", window)
         self.assertIn(command, window)
 
-    def test_live_tools_gradle_steps_call_build_retry(self):
-        # Run 42472115062 invoked gradlew directly, so a 504 was not retried.
-        workflow = (REPO_ROOT / ".github/workflows/live-tools-nightly.yml").read_text(encoding="utf-8")
-        gradlew_lines = [line.strip() for line in workflow.splitlines() if "shaft-intellij/gradlew" in line]
-        self.assertGreaterEqual(len(gradlew_lines), 1)
-        for line in gradlew_lines:
-            self.assertIn("scripts/ci/build_retry.sh", line)
-
+    # assert-justified: shaft-intellij Gradle jobs retired from live-tools-nightly.yml in Wave 4
     def test_a_genuine_verifier_finding_is_not_retried(self):
         # A deprecated-API usage is the gate doing its job. Retrying it costs
         # another full IDE verification to reach the same verdict.

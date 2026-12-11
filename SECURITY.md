@@ -58,7 +58,6 @@ You will be credited in the release notes unless you prefer to stay anonymous.
 - Source code of every published `io.github.shafthq` artifact (`*/src/main/`).
 - Official `shaft-mcp` container images and their deployment files.
 - Installer scripts and bootstrappers under `scripts/mcp/`.
-- The IntelliJ plugin under `shaft-intellij-plugin/`.
 - Unsafe configuration or property defaults that could expose user data.
 - Dependency vulnerabilities with a direct exploitable path through SHAFT's
   public API.

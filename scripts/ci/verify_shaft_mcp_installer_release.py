@@ -17,7 +17,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-INSTALLER_CLIENTS = {"claude-desktop", "copilot", "copilot-intellij", "intellij-plugin"}
+INSTALLER_CLIENTS = {"claude-desktop", "copilot", "copilot-intellij"}
 INSTALLER_RETRY_ATTEMPTS = 3
 INSTALLER_RETRY_DELAY_SECONDS = 3.0
 SHAFT_CLI_METADATA_URL = (
@@ -283,17 +283,17 @@ def verify_shaft_cli_result(result: dict[str, object], launcher: Path) -> None:
 
 
 def verify_plugin_json(result: dict[str, object], java: Path, args: Path) -> None:
-    if result.get("client") != "intellij-plugin":
-        raise RuntimeError(f"Unexpected IntelliJ plugin installer target: {result}")
+    if result.get("client") != "copilot-intellij":
+        raise RuntimeError(f"Unexpected copilot-intellij installer target: {result}")
     if result.get("server") != "shaft-mcp":
-        raise RuntimeError(f"Unexpected MCP server name in IntelliJ plugin installer output: {result}")
+        raise RuntimeError(f"Unexpected MCP server name in copilot-intellij installer output: {result}")
     if Path(str(result.get("command"))).resolve() != java.resolve():
-        raise RuntimeError(f"Unexpected Java command in IntelliJ plugin installer output: {result}")
+        raise RuntimeError(f"Unexpected Java command in copilot-intellij installer output: {result}")
     if result.get("args") != [f"@{args}"]:
-        raise RuntimeError(f"Unexpected SHAFT MCP arguments in IntelliJ plugin installer output: {result}")
+        raise RuntimeError(f"Unexpected SHAFT MCP arguments in copilot-intellij installer output: {result}")
     shaft_skills = result.get("shaftSkills")
     if not isinstance(shaft_skills, dict) or shaft_skills.get("installed") is not True:
-        raise RuntimeError(f"Expected IntelliJ plugin installer to install SHAFT skills by default: {result}")
+        raise RuntimeError(f"Expected copilot-intellij installer to install SHAFT skills by default: {result}")
 
 
 def main() -> int:
@@ -335,7 +335,7 @@ def main() -> int:
             )
         shaft_cli_args = ("--install-shaft-cli",) if verify_shaft_cli else ()
         plugin_install = run_installer(
-            installer_command("intellij-plugin", *shaft_cli_args, "--install-shaft-skills", "--json"),
+            installer_command("copilot-intellij", *shaft_cli_args, "--install-shaft-skills", "--json"),
             cwd=root,
             environment=environment,
             capture=True,

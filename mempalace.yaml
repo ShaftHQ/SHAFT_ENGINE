@@ -40,11 +40,6 @@ rooms:
   keywords:
   - shaft_infrastructure
   - shaft-infrastructure
-- name: shaft_intellij
-  description: Files from shaft-intellij/
-  keywords:
-  - shaft_intellij
-  - shaft-intellij
 - name: shaft_mcp
   description: Files from shaft-mcp/
   keywords:

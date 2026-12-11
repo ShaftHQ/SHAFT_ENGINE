@@ -171,16 +171,9 @@ class CodeqlScopeTest(unittest.TestCase):
 
 
 class QualityConfigurationGuardTest(unittest.TestCase):
-    """#6206: the quality validator runs in PR Gate and the release leg uploads coverage."""
+    """#6206: the quality validator runs in PR Gate."""
 
-    def test_release_intellij_verify_uploads_coverage_after_the_build(self) -> None:
-        steps = load("mavenCentral_cd.yml")["jobs"]["cd_intellij_verify"]["steps"]
-        uses = [step.get("uses", "") for step in steps]
-        verify = uses.index("./.github/actions/intellij-verify")
-        upload = uses.index("./.github/actions/upload-jacoco-coverage")
-        self.assertGreater(upload, verify)
-        self.assertTrue(steps[upload]["if"].startswith("always()"))
-
+    # assert-justified: cd_intellij_verify retired from mavenCentral_cd.yml with shaft-intellij in Wave 4
     def test_pr_gate_runs_the_quality_validator_on_workflow_and_pom_edits(self) -> None:
         job = load("pr-gate.yml")["jobs"]["workflow-timeouts"]
         runs = " ".join(step.get("run", "") for step in job["steps"])

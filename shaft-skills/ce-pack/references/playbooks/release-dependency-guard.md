@@ -31,9 +31,8 @@ Never run deployment or publication commands locally.
    compatibility review; do not treat alpha, beta, RC,
    milestone, or snapshot releases as upgrades.
 6. Validate release metadata and publication rules with existing scripts,
-   including Maven Central POM/JAR/classifier/signature, the IntelliJ IDEA
-   plugin release candidate, and canonical, combined-module, and
-   legacy-relocation consumer checks.
+   including Maven Central POM/JAR/classifier/signature and canonical,
+   combined-module, and legacy-relocation consumer checks.
 7. Run one compile/package pass after metadata is aligned. Do not rerun broad
    product tests for metadata-only changes unless source/test behavior changed.
 8. Verify the release version is newer than any immutable Maven Central

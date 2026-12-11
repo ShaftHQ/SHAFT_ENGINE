@@ -4,12 +4,12 @@ Evidence applies to `shaft-skills` 10.4.20261211 as of 2026-12-11. Package versi
 
 ## Host matrix
 
-Installers, `shaft_project_init_agents`, and the IntelliJ setup wizard share one host registry. They install `shaft-developer` into the host skill root and do not copy contributor packs or CI scorecards.
+Installers and `shaft_project_init_agents` share one host registry. They install `shaft-developer` into the host skill root and do not copy contributor packs or CI scorecards.
 
 | Host | Skill root | Instruction file |
 | --- | --- | --- |
 | Claude Code, Claude Desktop | `.claude/skills` | `CLAUDE.md` for Claude Code |
-| Codex, Cursor, Grok, Antigravity, Gemini, GitHub Copilot CLI, SHAFT IntelliJ plugin | `.agents/skills` | `AGENTS.md` |
+| Codex, Cursor, Grok, Antigravity, Gemini, GitHub Copilot CLI | `.agents/skills` | `AGENTS.md` |
 | VS Code | `.agents/skills` | `.github/copilot-instructions.md` |
 | GitHub Copilot for IntelliJ IDEA | `.agents/skills` | Skills only. Copilot IntelliJ reads `.agents/skills` and does not use `.github/copilot-instructions.md`. |
 | OpenCode | `.opencode/skills` | `AGENTS.md` |

@@ -225,7 +225,7 @@ INSTALL_SHAFT_MCP_PY = """# shaft-mcp installer implementation
 # reads shaft.mcp.fallbackWorkspaceRoot
 # uses ThreadPoolExecutor for parallel downloads
 # USER_GUIDE_URL = "https://example.invalid/guide"
-# supports copilot-intellij, claude-desktop, intellij-plugin clients
+# supports copilot-intellij, claude-desktop clients
 # --json output mode
 # probe_stdio() checks server readiness
 """
@@ -244,7 +244,7 @@ echo "progress: downloading"
 """
 
 VERIFY_INSTALLER_PY = """# verifies public shaft-mcp installer release
-# covers claude-desktop, copilot-intellij, intellij-plugin clients
+# covers claude-desktop, copilot-intellij clients
 # asserts shaft.mcp.fallbackWorkspaceRoot argfile entry:
 # "must not pin per-project entries"
 """

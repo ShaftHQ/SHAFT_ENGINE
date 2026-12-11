@@ -6,13 +6,14 @@ import os
 from pathlib import Path
 import sys
 
-try:
-    from scripts.ci.readme_contract import (
-        destinations,
-        validate_readme_contract,
-    )
-except ModuleNotFoundError:  # Direct script execution adds scripts/ci to sys.path.
-    from readme_contract import destinations, validate_readme_contract
+_ROOT = Path(__file__).resolve().parents[2]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))  # noqa: E402 - self-locating under python3 -I (#7197)
+
+from scripts.ci.readme_contract import (
+    destinations,
+    validate_readme_contract,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 RELEASES_URL = "https://github.com/ShaftHQ/SHAFT_ENGINE/releases"
@@ -43,7 +44,6 @@ ALLOWED_EXACT = {
     "agent-plugins/shaft-skills/candidate-intake/README.md",
     "agent-plugins/shaft-skills/evals/README.md",
     "shaft-mcp/.github/copilot-instructions.md",
-    "tools/intellij-plugin-recording/README.md",
     "tools/local-ai-poc/README.md",
     "tools/repository-map/README.md",
     "GEMINI.md",
@@ -70,7 +70,6 @@ ALLOWED_EXACT = {
     "report-aggregate/README.md",
     "shaft-bom/README.md",
     "legacy-shaft-engine/README.md",
-    "shaft-intellij/README.md",
     "shaft-skills/README.md",
     ".chaos-engine/profiles/README.md",
     ".chaos-engine/THIRD_PARTY_NOTICES.md",

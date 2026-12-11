@@ -98,15 +98,6 @@
       "initAgentsSupported": true,
       "installerTarget": true,
       "intellijTarget": "CURSOR"
-    },
-    {
-      "id": "intellij-plugin",
-      "displayName": "SHAFT IntelliJ IDEA plugin",
-      "skillRoot": ".agents/skills",
-      "instructionFile": null,
-      "initAgentsSupported": false,
-      "installerTarget": true,
-      "intellijTarget": "INTELLIJ_PLUGIN"
     }
   ],
   "retiredSkillDirectories": [

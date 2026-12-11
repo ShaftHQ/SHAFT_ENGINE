@@ -10,12 +10,12 @@ know. Infer the row from what they asked for.
 ## Always, before any row
 
 Take the depth the entrypoint's triage already selected, loading
-consult-first (`.chaos-engine/references/consult-first.md`) only when that triage sends you
-there. Apply the entrypoint's Caveman, Ponytail, and TDD rules; use
+consult (`.chaos-engine/references/work-github-playbook.md#consult`) only when that triage sends you
+there. Apply the entrypoint's style, ethics, and TDD rules; use
 delegation (`.chaos-engine/references/delegation.md`) before dispatch and roles (`.chaos-engine/references/roles.md`) for role
 boundaries. When the change involves a mock, a method a production class gains
 only for a test, or an argument for writing the code first, add
-TDD failure modes (`.chaos-engine/references/tdd-failure-modes.md`).
+TDD workflow checks (`.chaos-engine/references/execution-workflows.md#tdd-failure-modes`).
 
 ## Knowledge before discovery
 
@@ -94,17 +94,10 @@ incident history that is expensive to re-derive.
 | Mobile recording and replay, emulators, Appium or WinAppDriver CI | [Appium mobile](shaft-mastery/appium-mobile.md) |
 | Versioning, Central publishing, BOM, dependency convergence | [Maven release](shaft-mastery/maven-release.md) |
 | Listeners, forked JVMs, properties precedence, scoped runs | [TestNG lifecycle](shaft-mastery/testng-lifecycle.md) |
-| The IntelliJ plugin, its desktop UI, tool windows, Gradle or JDK setup | [IntelliJ plugin development](playbooks/intellij-plugin-development.md) |
-| IntelliJ Design/Automation MCP tools that paint IDE state | [Design/Automation apply paths](playbooks/intellij-design-automation-apply-paths.md) |
-| IntelliJ plugin UI tests, icon-only controls | [IntelliJ UI test conventions](playbooks/intellij-ui-test-conventions.md) |
 | MCP tools, stdio transport, workspace roots, clients | [MCP protocol](shaft-mastery/mcp-protocol.md) |
 | Red CI runs, scheduled suites, workflow YAML, sharding | [CI forensics](shaft-mastery/ci-forensics.md) |
 | Races, synchronization, deterministic reproduction | [Wait strategies](shaft-mastery/wait-strategies.md) |
 | Locator choice, semantic selectors, healer or doctor | [Locator healing](shaft-mastery/locator-healing.md) |
-
-The plugin-development playbook loads the
-[IntelliJ plugin](shaft-mastery/intellij-plugin.md) mastery chapter and must
-not duplicate it.
 
 ## SHAFT product and test authoring
 

@@ -67,7 +67,7 @@ flowchart LR
 
 ### 1. One-line Agentic Tools Installer (`shaft-mcp` + `shaft-cli` + `shaft-skills`)
 
-Install rootless JDK `25`+, AppCDS-accelerated `shaft-cli` (`--stateless` and persistent `--session` daemon), `shaft-mcp` (188 tools across all 6 surfaces), and `shaft-skills` across Claude Code, Codex, Gemini CLI, Cursor, Windsurf/Antigravity, Copilot, OpenCode, and IntelliJ:
+Install rootless JDK `25`+, AppCDS-accelerated `shaft-cli` (`--stateless` and persistent `--session` daemon), `shaft-mcp` (188 tools across all 6 surfaces), and `shaft-skills` across Claude Code, Codex, Gemini CLI, Cursor, Windsurf/Antigravity, Copilot (CLI & IntelliJ), Grok, and OpenCode:
 
 ```bash
 curl -fsSL "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.sh" | bash
@@ -110,7 +110,7 @@ Looking for an end-to-end engineering & QA harness to orchestrate AI coding agen
 ## Where to next
 
 - **Writing tests:** the **[User Guide](https://shafthq.github.io/)** has setup, the full API, and examples.
-- **Using IntelliJ:** [shaft-intellij](shaft-intellij/README.md).
+- **Archived IntelliJ plugin:** [ShaftHQ/SHAFT_INTELLIJ](https://github.com/ShaftHQ/SHAFT_INTELLIJ) (use [GitHub Copilot for IntelliJ](agent-plugins/shaft-skills/COMPATIBILITY.md) with `shaft-skills` and `shaft-mcp`).
 - **Contributing or maintaining:** [CONTRIBUTING.md](CONTRIBUTING.md) is the entry point to the maintainers guide.
 - **AI agents:** [AGENTS.md](AGENTS.md). Start with `$shaft-developer`, then the [MCP tools](shaft-skills/shaft-developer/references/shaft-mcp-tools.md) or [CLI commands](shaft-skills/shaft-developer/references/shaft-cli-commands.md).
 - **Training:** hands-on courses at [automatest.org](https://www.automatest.org).

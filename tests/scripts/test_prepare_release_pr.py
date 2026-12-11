@@ -30,7 +30,6 @@ def _write_release_fixture(root: Path, current: str, compatibility: str | None) 
         f'@DefaultValue("{current}")\nString shaftEngineVersion();\n\n'
         '@DefaultValue("1.0.0")\nString dummyVersion();\n}\n',
     )
-    _write(root / "shaft-intellij/gradle.properties", f"pluginVersion={current}\n")
     _write(
         root / "agent-plugins/release.json",
         '{"packages":[{"name":"shaft-skills","version":"' + current + '"}]}',
@@ -100,7 +99,6 @@ String androidCommandLineToolsVersion();
 }
 """,
             )
-            _write(root / "shaft-intellij/gradle.properties", "pluginVersion=10.2.20260630\n")
             _write(root / "modular-era-feature-catalog.md", "Plugin 10.2.20260630\n")
             _write(
                 root / "agent-plugins/release.json",
@@ -175,7 +173,6 @@ String androidCommandLineToolsVersion();
                 f'@DefaultValue("{current}")\nString shaftEngineVersion();\n\n'
                 '@DefaultValue("1.0.0")\nString dummyVersion();\n}\n',
             )
-            _write(root / "shaft-intellij/gradle.properties", f"pluginVersion={current}\n")
             _write(
                 root / "agent-plugins/release.json",
                 '{"packages":[{"name":"shaft-skills","version":"' + current + '"}]}',

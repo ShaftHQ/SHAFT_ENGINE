@@ -31,17 +31,17 @@ flowchart TD
     E["<b>ChaosEngine</b><br/>always loaded"]
     E --> T{"Triage<br/>blast radius x reversibility"}
 
-    T -->|"one file, reversible"| GO["<b>consult-first</b><br/>concise complete receipt"]
-    T -->|"one module"| C["<b>consult-first</b><br/>normal full pass"]
-    T -->|"public contract,<br/>hard to reverse"| CF["<b>consult-first</b><br/>executable specification"]
+    T -->|"one file, reversible"| GO["<b>research-receipt</b><br/>concise complete receipt"]
+    T -->|"one module"| C["<b>research-receipt</b><br/>normal full pass"]
+    T -->|"public contract,<br/>hard to reverse"| CF["<b>research-receipt</b><br/>executable specification"]
 
     GO --> R
     C --> R
     CF --> R
 
     R["<b>routing</b><br/>deliverable to one surface"]
-    R --> P["Repository playbooks<br/><i>15</i>"]
-    R --> M["SHAFT mastery chapters<br/><i>10</i>"]
+    R --> P["Repository playbooks<br/><i>12</i>"]
+    R --> M["SHAFT mastery chapters<br/><i>9</i>"]
     R --> D["Method references"]
     E --> D
     R --> S["<b>shaft-developer</b><br/>product test-authoring pack"]
@@ -57,7 +57,7 @@ sequenceDiagram
     participant U as Contributor
     participant A as Agent
     participant E as ChaosEngine
-    participant G as consult-first
+    participant G as ResearchReceipt
     participant W as Work surface
 
     U->>A: a task
@@ -294,13 +294,10 @@ list is the inventory, not a second copy of the triggers.
 - [UI design](../../shaft-skills/ce-pack/references/playbooks/shaft-ui-design.md)
 - [marketing](../../shaft-skills/ce-pack/references/playbooks/shaft-marketing-ad-producer.md)
 - [workstation local coding](../../shaft-skills/ce-pack/references/playbooks/workstation-local-coding-agent.md)
-- [IntelliJ plugin development](../../shaft-skills/ce-pack/references/playbooks/intellij-plugin-development.md)
-- [intellij design automation apply paths](../../shaft-skills/ce-pack/references/playbooks/intellij-design-automation-apply-paths.md)
-- [intellij ui test conventions](../../shaft-skills/ce-pack/references/playbooks/intellij-ui-test-conventions.md)
 
 ### SHAFT mastery chapters
 
-Ten expert domains. Each encodes incident history that is expensive to
+Nine expert domains. Each encodes incident history that is expensive to
 re-derive, so read the one the task touches and skip the rest — which one that
 is, [routing](../../shaft-skills/ce-pack/references/routing.md) says.
 
@@ -309,7 +306,6 @@ is, [routing](../../shaft-skills/ce-pack/references/routing.md) says.
 - [Appium mobile](../../shaft-skills/ce-pack/references/shaft-mastery/appium-mobile.md)
 - [Maven release](../../shaft-skills/ce-pack/references/shaft-mastery/maven-release.md)
 - [TestNG lifecycle](../../shaft-skills/ce-pack/references/shaft-mastery/testng-lifecycle.md)
-- [IntelliJ plugin](../../shaft-skills/ce-pack/references/shaft-mastery/intellij-plugin.md)
 - [MCP protocol](../../shaft-skills/ce-pack/references/shaft-mastery/mcp-protocol.md)
 - [CI forensics](../../shaft-skills/ce-pack/references/shaft-mastery/ci-forensics.md)
 - [Wait strategies](../../shaft-skills/ce-pack/references/shaft-mastery/wait-strategies.md)
