@@ -145,7 +145,7 @@ and inverted or empty clip bounds until a real nested scrollable moves. Null-con
  int&nbsp;minPixelShift)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns <code>true</code> when an Android scroll step either changed the visible row label set or shifted
-any tracked row vertically by at least <code>minPixelShift</code> pixels (#8277).</div>
+any tracked row vertically or horizontally by at least <code>minPixelShift</code> pixels (#8277).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="AndroidNestedScroll.TargetPresence.html" title="class in com.shaft.gui.element.internal">AndroidNestedScroll.TargetPresence</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#inspect(org.openqa.selenium.WebElement)" class="member-name-link">inspect</a><wbr>(org.openqa.selenium.WebElement&nbsp;element)</code></div>
@@ -277,12 +277,12 @@ Inspecting all visible rows prevents sticky or top-clamped Row-0 headers from ma
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;afterPageSource,
  int&nbsp;minPixelShift)</span></div>
 <div class="block">Returns <code>true</code> when an Android scroll step either changed the visible row label set or shifted
-any tracked row vertically by at least <code>minPixelShift</code> pixels (#8277).</div>
+any tracked row vertically or horizontally by at least <code>minPixelShift</code> pixels (#8277).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>beforePageSource</code> - XML page source before the scroll gesture</dd>
 <dd><code>afterPageSource</code> - XML page source after the scroll gesture</dd>
-<dd><code>minPixelShift</code> - minimum vertical pixel delta to count as movement</dd>
+<dd><code>minPixelShift</code> - minimum pixel delta to count as movement</dd>
 <dt>Returns:</dt>
 <dd><code>true</code> when viewport progress occurred or page source was unavailable</dd>
 </dl>

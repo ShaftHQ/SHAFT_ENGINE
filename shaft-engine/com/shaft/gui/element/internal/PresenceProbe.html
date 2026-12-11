@@ -51,6 +51,8 @@
 <li><a href="#firstPresent(org.openqa.selenium.SearchContext,java.time.Duration,org.openqa.selenium.By...)" tabindex="0">firstPresent(SearchContext, Duration, By...)</a></li>
 <li><a href="#waitUntilEnabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilEnabled(SearchContext, By, Duration)</a></li>
 <li><a href="#waitUntilDisabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilDisabled(SearchContext, By, Duration)</a></li>
+<li><a href="#defaultWaitDuration()" tabindex="0">defaultWaitDuration()</a></li>
+<li><a href="#pollUntil(java.time.Duration,java.util.function.BooleanSupplier)" tabindex="0">pollUntil(Duration, BooleanSupplier)</a></li>
 </ol>
 </li>
 </ol>
@@ -86,12 +88,23 @@ and mobile native sessions without failing or logging a report step.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;org.openqa.selenium.By&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#firstPresent(org.openqa.selenium.SearchContext,java.time.Duration,org.openqa.selenium.By...)" class="member-name-link">firstPresent</a><wbr>(org.openqa.selenium.SearchContext&nbsp;context,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#defaultWaitDuration()" class="member-name-link">defaultWaitDuration</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Resolves the default wait duration from <code>defaultElementIdentificationTimeout</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;org.openqa.selenium.By&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#firstPresent(org.openqa.selenium.SearchContext,java.time.Duration,org.openqa.selenium.By...)" class="member-name-link">firstPresent</a><wbr>(org.openqa.selenium.SearchContext&nbsp;context,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout,
  org.openqa.selenium.By...&nbsp;locators)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Polls until any locator matches at least one element or the timeout elapses.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#pollUntil(java.time.Duration,java.util.function.BooleanSupplier)" class="member-name-link">pollUntil</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BooleanSupplier.html" title="class or interface in java.util.function" class="external-link">BooleanSupplier</a>&nbsp;condition)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Polls until <code>condition</code> returns <code>true</code> or <code>timeout</code> elapses.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#waitUntilDisabled(org.openqa.selenium.SearchContext,org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilDisabled</a><wbr>(org.openqa.selenium.SearchContext&nbsp;context,
@@ -178,6 +191,25 @@ and mobile native sessions without failing or logging a report step.</div>
 <dt>Returns:</dt>
 <dd><code>true</code> when the element became disabled within <code>timeout</code>; <code>false</code> otherwise</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="defaultWaitDuration()">
+<h3>defaultWaitDuration</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">defaultWaitDuration</span>()</div>
+<div class="block">Resolves the default wait duration from <code>defaultElementIdentificationTimeout</code>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="pollUntil(java.time.Duration,java.util.function.BooleanSupplier)">
+<h3>pollUntil</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">pollUntil</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/BooleanSupplier.html" title="class or interface in java.util.function" class="external-link">BooleanSupplier</a>&nbsp;condition)</span></div>
+<div class="block">Polls until <code>condition</code> returns <code>true</code> or <code>timeout</code> elapses.</div>
 </div>
 </section>
 </li>

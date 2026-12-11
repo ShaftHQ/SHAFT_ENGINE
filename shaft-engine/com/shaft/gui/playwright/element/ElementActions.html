@@ -66,6 +66,14 @@
 <li><a href="#getElementsCount(org.openqa.selenium.By)" tabindex="0">getElementsCount(By)</a></li>
 <li><a href="#getElementsCount(com.shaft.gui.driver.ShaftLocator)" tabindex="0">getElementsCount(ShaftLocator)</a></li>
 <li><a href="#getElementsCount(com.microsoft.playwright.Locator)" tabindex="0">getElementsCount(Locator)</a></li>
+<li><a href="#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilEnabled(By, Duration)</a></li>
+<li><a href="#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" tabindex="0">waitUntilEnabled(ShaftLocator, Duration)</a></li>
+<li><a href="#waitUntilEnabled(com.microsoft.playwright.Locator,java.time.Duration)" tabindex="0">waitUntilEnabled(Locator, Duration)</a></li>
+<li><a href="#waitUntilEnabled(com.microsoft.playwright.Locator)" tabindex="0">waitUntilEnabled(Locator)</a></li>
+<li><a href="#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)" tabindex="0">waitUntilDisabled(By, Duration)</a></li>
+<li><a href="#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" tabindex="0">waitUntilDisabled(ShaftLocator, Duration)</a></li>
+<li><a href="#waitUntilDisabled(com.microsoft.playwright.Locator,java.time.Duration)" tabindex="0">waitUntilDisabled(Locator, Duration)</a></li>
+<li><a href="#waitUntilDisabled(com.microsoft.playwright.Locator)" tabindex="0">waitUntilDisabled(Locator)</a></li>
 <li><a href="#executeNativeMobileCommand(java.lang.String,java.util.Map)" tabindex="0">executeNativeMobileCommand(String, Map)</a></li>
 <li><a href="#click(org.openqa.selenium.By)" tabindex="0">click(By)</a></li>
 <li><a href="#click(com.shaft.gui.driver.ShaftLocator)" tabindex="0">click(ShaftLocator)</a></li>
@@ -631,6 +639,54 @@ SHAFT locator.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Starts a soft verification on the located element.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilDisabled(com.microsoft.playwright.Locator)" class="member-name-link">waitUntilDisabled</a><wbr>(com.microsoft.playwright.Locator&nbsp;elementLocator)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Polls without reporting a failed step until the Playwright locator exists and is disabled,
+using <code>defaultElementIdentificationTimeout</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilDisabled(com.microsoft.playwright.Locator,java.time.Duration)" class="member-name-link">waitUntilDisabled</a><wbr>(com.microsoft.playwright.Locator&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Polls without reporting a failed step until the Playwright locator exists and is disabled.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" class="member-name-link">waitUntilDisabled</a><wbr>(<a href="../../driver/ShaftLocator.html" title="class in com.shaft.gui.driver">ShaftLocator</a>&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Polls without reporting a failed step until the element found by the SHAFT locator is disabled.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilDisabled</a><wbr>(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Polls without reporting a failed step until the located element exists and is disabled.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilEnabled(com.microsoft.playwright.Locator)" class="member-name-link">waitUntilEnabled</a><wbr>(com.microsoft.playwright.Locator&nbsp;elementLocator)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Polls without reporting a failed step until the Playwright locator exists and is enabled,
+using <code>defaultElementIdentificationTimeout</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilEnabled(com.microsoft.playwright.Locator,java.time.Duration)" class="member-name-link">waitUntilEnabled</a><wbr>(com.microsoft.playwright.Locator&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Polls without reporting a failed step until the Playwright locator exists and is enabled.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" class="member-name-link">waitUntilEnabled</a><wbr>(<a href="../../driver/ShaftLocator.html" title="class in com.shaft.gui.driver">ShaftLocator</a>&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Polls without reporting a failed step until the element found by the SHAFT locator is enabled.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)" class="member-name-link">waitUntilEnabled</a><wbr>(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Polls without reporting a failed step until the located element exists and is enabled.</div>
+</div>
 </div>
 </div>
 </div>
@@ -639,7 +695,7 @@ SHAFT locator.</div>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-com.shaft.gui.driver.ElementActionsContract">Methods inherited from interface&nbsp;<a href="../../driver/ElementActionsContract.html#method-summary" title="interface in com.shaft.gui.driver">ElementActionsContract</a></h3>
-<code><a href="../../driver/ElementActionsContract.html#getPageSourceElementsCount(org.openqa.selenium.By)" title="getPageSourceElementsCount(By)">getPageSourceElementsCount</a>, <a href="../../driver/ElementActionsContract.html#isPresentInPageSource(org.openqa.selenium.By)" title="isPresentInPageSource(By)">isPresentInPageSource</a>, <a href="../../driver/ElementActionsContract.html#switchToIframe(com.shaft.gui.driver.ShaftLocator)" title="switchToIframe(ShaftLocator)">switchToIframe</a>, <a href="../../driver/ElementActionsContract.html#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" title="waitUntilDisabled(ShaftLocator, Duration)">waitUntilDisabled</a>, <a href="../../driver/ElementActionsContract.html#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)" title="waitUntilDisabled(By, Duration)">waitUntilDisabled</a>, <a href="../../driver/ElementActionsContract.html#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)" title="waitUntilEnabled(ShaftLocator, Duration)">waitUntilEnabled</a>, <a href="../../driver/ElementActionsContract.html#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)" title="waitUntilEnabled(By, Duration)">waitUntilEnabled</a></code></div>
+<code><a href="../../driver/ElementActionsContract.html#getPageSourceElementsCount(org.openqa.selenium.By)" title="getPageSourceElementsCount(By)">getPageSourceElementsCount</a>, <a href="../../driver/ElementActionsContract.html#isPresentInPageSource(org.openqa.selenium.By)" title="isPresentInPageSource(By)">isPresentInPageSource</a>, <a href="../../driver/ElementActionsContract.html#switchToIframe(com.shaft.gui.driver.ShaftLocator)" title="switchToIframe(ShaftLocator)">switchToIframe</a>, <a href="../../driver/ElementActionsContract.html#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator)" title="waitUntilDisabled(ShaftLocator)">waitUntilDisabled</a>, <a href="../../driver/ElementActionsContract.html#waitUntilDisabled(org.openqa.selenium.By)" title="waitUntilDisabled(By)">waitUntilDisabled</a>, <a href="../../driver/ElementActionsContract.html#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator)" title="waitUntilEnabled(ShaftLocator)">waitUntilEnabled</a>, <a href="../../driver/ElementActionsContract.html#waitUntilEnabled(org.openqa.selenium.By)" title="waitUntilEnabled(By)">waitUntilEnabled</a></code></div>
 </section>
 </li>
 </ul>
@@ -826,6 +882,126 @@ SHAFT locator.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">getElementsCount</span><wbr><span class="parameters">(com.microsoft.playwright.Locator&nbsp;elementLocator)</span></div>
 <div class="block">Returns how many elements match the locator.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/ElementActionsContract.html#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)">ElementActionsContract</a></code></span></div>
+<div class="block">Polls without reporting a failed step until the located element exists and is enabled.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/ElementActionsContract.html#waitUntilEnabled(org.openqa.selenium.By,java.time.Duration)">waitUntilEnabled</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/ElementActionsContract.html" title="interface in com.shaft.gui.driver">ElementActionsContract</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the target element locator</dd>
+<dd><code>timeout</code> - maximum wait duration; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became enabled before <code>timeout</code> elapsed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(<a href="../../driver/ShaftLocator.html" title="class in com.shaft.gui.driver">ShaftLocator</a>&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/ElementActionsContract.html#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)">ElementActionsContract</a></code></span></div>
+<div class="block">Polls without reporting a failed step until the element found by the SHAFT locator is enabled.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/ElementActionsContract.html#waitUntilEnabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)">waitUntilEnabled</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/ElementActionsContract.html" title="interface in com.shaft.gui.driver">ElementActionsContract</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the SHAFT target locator</dd>
+<dd><code>timeout</code> - maximum wait duration; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became enabled before <code>timeout</code> elapsed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(com.microsoft.playwright.Locator,java.time.Duration)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(com.microsoft.playwright.Locator&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Polls without reporting a failed step until the Playwright locator exists and is enabled.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilEnabled(com.microsoft.playwright.Locator)">
+<h3>waitUntilEnabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilEnabled</span><wbr><span class="parameters">(com.microsoft.playwright.Locator&nbsp;elementLocator)</span></div>
+<div class="block">Polls without reporting a failed step until the Playwright locator exists and is enabled,
+using <code>defaultElementIdentificationTimeout</code>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(org.openqa.selenium.By&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/ElementActionsContract.html#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)">ElementActionsContract</a></code></span></div>
+<div class="block">Polls without reporting a failed step until the located element exists and is disabled.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/ElementActionsContract.html#waitUntilDisabled(org.openqa.selenium.By,java.time.Duration)">waitUntilDisabled</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/ElementActionsContract.html" title="interface in com.shaft.gui.driver">ElementActionsContract</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the target element locator</dd>
+<dd><code>timeout</code> - maximum wait duration; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became disabled before <code>timeout</code> elapsed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(<a href="../../driver/ShaftLocator.html" title="class in com.shaft.gui.driver">ShaftLocator</a>&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../driver/ElementActionsContract.html#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)">ElementActionsContract</a></code></span></div>
+<div class="block">Polls without reporting a failed step until the element found by the SHAFT locator is disabled.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../driver/ElementActionsContract.html#waitUntilDisabled(com.shaft.gui.driver.ShaftLocator,java.time.Duration)">waitUntilDisabled</a></code>&nbsp;in interface&nbsp;<code><a href="../../driver/ElementActionsContract.html" title="interface in com.shaft.gui.driver">ElementActionsContract</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>elementLocator</code> - the SHAFT target locator</dd>
+<dd><code>timeout</code> - maximum wait duration; <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html#ZERO" title="class or interface in java.time" class="external-link"><code>Duration.ZERO</code></a> checks once</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> when the element became disabled before <code>timeout</code> elapsed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(com.microsoft.playwright.Locator,java.time.Duration)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(com.microsoft.playwright.Locator&nbsp;elementLocator,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
+<div class="block">Polls without reporting a failed step until the Playwright locator exists and is disabled.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="waitUntilDisabled(com.microsoft.playwright.Locator)">
+<h3>waitUntilDisabled</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">waitUntilDisabled</span><wbr><span class="parameters">(com.microsoft.playwright.Locator&nbsp;elementLocator)</span></div>
+<div class="block">Polls without reporting a failed step until the Playwright locator exists and is disabled,
+using <code>defaultElementIdentificationTimeout</code>.</div>
 </div>
 </section>
 </li>
