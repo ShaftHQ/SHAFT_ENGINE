@@ -366,20 +366,34 @@ def _validate_local_references(skills_root: Path, canonical_names: set[str]) -> 
 
 
 def _validate_tool_catalog(skills_root: Path, canonical_names: set[str]) -> list[str]:
-    catalog_path = skills_root / "shaft-developer" / "references" / "shaft-mcp-tools.md"
+    refs_dir = skills_root / "shaft-developer" / "references"
+    catalog_path = refs_dir / "shaft-mcp-tools.md"
     if not catalog_path.is_file():
         return ["shaft-developer/references/shaft-mcp-tools.md: generated MCP catalog is required"]
 
-    catalog_names = CATALOG_TOOL_PATTERN.findall(catalog_path.read_text(encoding="utf-8"))
+    catalog_files = [catalog_path]
+    tools_dir = refs_dir / "tools"
+    if tools_dir.is_dir():
+        catalog_files.extend(sorted(tools_dir.glob("*.md")))
+
+    problems: list[str] = []
+    catalog_names: list[str] = []
+    for file_path in catalog_files:
+        raw = file_path.read_text(encoding="utf-8")
+        if len(raw.encode("utf-8")) > 16384:
+            rel = file_path.relative_to(skills_root).as_posix()
+            problems.append(f"{rel}: exceeds 16,384 B limit ({len(raw.encode('utf-8'))} B)")
+        catalog_names.extend(CATALOG_TOOL_PATTERN.findall(raw))
+
     missing = sorted(canonical_names - set(catalog_names))
     extra = sorted(set(catalog_names) - canonical_names)
     duplicates = sorted(name for name in set(catalog_names) if catalog_names.count(name) > 1)
     if missing or extra or duplicates:
-        return [
+        problems.append(
             "shaft-developer/references/shaft-mcp-tools.md: generated catalog differs from canonical tool-index.json "
             f"(missing={missing}, extra={extra}, duplicates={duplicates})"
-        ]
-    return []
+        )
+    return problems
 
 
 def _specialist_identity(raw: str) -> str:

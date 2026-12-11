@@ -14,28 +14,28 @@ is a client of MCP `capture_*` plus CLI `shaft-cli capture` / offline `shaft-cli
 — never invent a plugin-only recording protocol. Reporting uses MCP `report_*` /
 CLI `shaft-cli report` plus `shaft-cli doctor`. Healer and Doctor flake analytics stay
 in Reporting (Stage 3); do not fold heal into record or codegen. ChaosEngine's
-installer is a separate product and must not publish `shaft-mcp` into CE
-`.mcp.json`.
+installer is a separate product; prefer `shaft-cli` (`0 B` MCP overhead) or opt-in `--client` gateway registration (`SHAFT_MCP_TOOLSETS=gateway`) rather than unscoped server configs.
 
 ## Lifecycle specialists
 
 | Immediate output | Load exactly this reference |
 | --- | --- |
-| Testable requirements, acceptance criteria, gaps, or traceability | [`shaft-requirements-analysis`](specialists/requirements-analysis.md) |
-| Test strategy, scope, risk, estimates, schedule, entry, or exit criteria | [`shaft-test-planning`](specialists/test-planning.md) |
-| Manual or automatable test cases, scenarios, steps, or expected results | [`shaft-test-case-design`](specialists/test-case-design.md) |
-| Test datasets, factories, privacy, reset, or cleanup rules | [`shaft-test-data-design`](specialists/test-data-design.md) |
-| Browser, device, service, dependency, configuration, or environment readiness | [`shaft-test-environment`](specialists/test-environment.md) |
-| Run approved tests and capture trustworthy execution evidence | [`shaft-test-execution`](specialists/test-execution.md) |
-| Monitor progress, gates, coverage, duration, retries, or execution health | [`shaft-test-monitoring`](specialists/test-monitoring.md) |
-| Close a cycle: exit criteria, residual risk, archive, testware retirement, handover, or lessons | [`shaft-test-completion`](specialists/test-completion.md) |
-| Allure failure analysis of one consistent failed or broken result and its root cause | [`shaft-failure-analysis`](specialists/failure-analysis.md) |
-| Diagnose inconsistent pass/fail outcomes under equivalent conditions | [`shaft-flaky-test-analysis`](specialists/flaky-test-analysis.md) |
-| File or improve a reproducible product defect report | [`shaft-defect-reporting`](specialists/defect-reporting.md) |
-| Produce an engineering-facing execution or failure report | [`shaft-execution-reporting`](specialists/execution-reporting.md) |
-| Produce a business-facing quality, risk, or release decision report | [`shaft-stakeholder-reporting`](specialists/stakeholder-reporting.md) |
-| Design or assess WCAG, keyboard, assistive-technology, or mobile accessibility tests | [`shaft-accessibility-testing`](specialists/accessibility-testing.md) |
-| Design performance, security, reliability, compatibility, recovery, or other quality tests | [`shaft-nonfunctional-test-design`](specialists/nonfunctional-test-design.md) |
+| Testable requirements, acceptance criteria, gaps, or traceability | [shaft-requirements-analysis](specialists/requirements-analysis.md) |
+| Map requirements, scenarios, and automation coverage status | [journey-coverage-map](specialists/journey-coverage-map.md) |
+| Test strategy, scope, risk, estimates, schedule, entry, or exit criteria | [shaft-test-planning](specialists/test-planning.md) |
+| Manual or automatable test cases, scenarios, steps, or expected results | [shaft-test-case-design](specialists/test-case-design.md) |
+| Test datasets, factories, privacy, reset, or cleanup rules | [shaft-test-data-design](specialists/test-data-design.md) |
+| Browser, device, service, dependency, configuration, or environment readiness | [shaft-test-environment](specialists/test-environment.md) |
+| Run approved tests and capture trustworthy execution evidence | [shaft-test-execution](specialists/test-execution.md) |
+| Monitor progress, gates, coverage, duration, retries, or execution health | [shaft-test-monitoring](specialists/test-monitoring.md) |
+| Close a cycle: exit criteria, residual risk, archive, testware retirement, handover, or lessons | [shaft-test-completion](specialists/test-completion.md) |
+| Allure failure analysis of one consistent failed or broken result and its root cause | [shaft-failure-analysis](specialists/failure-analysis.md) |
+| Diagnose inconsistent pass/fail outcomes under equivalent conditions | [shaft-flaky-test-analysis](specialists/flaky-test-analysis.md) |
+| File or improve a reproducible product defect report | [shaft-defect-reporting](specialists/defect-reporting.md) |
+| Produce an engineering-facing execution or failure report | [shaft-execution-reporting](specialists/execution-reporting.md) |
+| Produce a business-facing quality, risk, or release decision report | [shaft-stakeholder-reporting](specialists/stakeholder-reporting.md) |
+| Design or assess WCAG, keyboard, assistive-technology, or mobile accessibility tests | [shaft-accessibility-testing](specialists/accessibility-testing.md) |
+| Design performance, security, reliability, compatibility, recovery, or other quality tests | [shaft-nonfunctional-test-design](specialists/nonfunctional-test-design.md) |
 
 ## Implementation specialists
 
@@ -44,40 +44,41 @@ of duplicating their guidance.
 
 | Immediate output | Load exactly this reference |
 | --- | --- |
-| Implement or repair automated SHAFT test code | [`shaft-automated-test-authoring`](specialists/automated-test-authoring.md) |
-| Design or refactor page/component objects | [`shaft-page-objects`](specialists/page-objects.md) |
-| Compose or correct SHAFT fluent chains | [`shaft-fluent-api`](specialists/web-actions.md#fluent-chains) |
-| Identify, rank, verify, or repair element locators | [`shaft-locator-design`](specialists/locator-design.md) |
-| Use SHAFT browser or element actions | [`shaft-web-actions`](specialists/web-actions.md) |
-| Automate native Windows, macOS, or Linux desktop windows, OCR, or image matching | [`shaft-desktop-automation`](specialists/desktop-automation.md) |
-| Test a CLI product under test, SSH command, or workspace file (PDF/CSV/Excel) | [`shaft-terminal-and-file-testing`](specialists/terminal-and-file-testing.md) |
-| Use SHAFT mobile or touch actions | [`shaft-mobile-actions`](specialists/mobile-actions.md) |
-| Set up or repair local mobile JDK/Appium/SDK/emulator | [`shaft-mobile-env`](specialists/mobile-runtime.md#local-environment) |
-| Configure BrowserStack App Automate native runs | [`shaft-browserstack-native`](specialists/mobile-runtime.md#browserstack-app-automate) |
-| Gate an iOS IPA before cloud upload | [`shaft-ios-ipa-acceptance`](specialists/mobile-runtime.md#ios-ipa-acceptance) |
-| Choose universal vs ABI-split Android APK | [`shaft-android-apk-select`](specialists/mobile-runtime.md#android-apk-selection) |
-| Keep plan/journey/issue docs vocabulary and hours consistent | [`shaft-docs-hygiene`](specialists/shaft-docs-hygiene.md) |
-| Triage mobile retest map/picker/bytecode/journal failures | [`shaft-mobile-retest-hygiene`](specialists/mobile-retest-hygiene.md) |
-| Implement SHAFT API tests | [`shaft-api-testing`](specialists/api-testing.md) |
-| Implement SHAFT database tests | [`shaft-database-testing`](specialists/database-testing.md) |
-| Implement element, browser, API, or other SHAFT assertions | [`shaft-assertions`](specialists/assertions.md) |
-| Search and ground syntax in the current official SHAFT guide | [`shaft-guide-search`](specialists/cli.md#guide-search) ([command forms](shaft-cli-commands.md)) |
-| Record and playback of a live web or mobile flow | [`shaft-test-recording`](specialists/test-recording.md) |
-| Code generation from a persisted recording | [`shaft-recording-codegen`](specialists/recording-codegen.md) |
-| Preview, guardrail-check, apply, or verify a generated change | [`shaft-change-verification`](specialists/change-verification.md) |
+| Implement or repair automated SHAFT test code | [shaft-automated-test-authoring](specialists/automated-test-authoring.md) |
+| Design or refactor page/component objects | [shaft-page-objects](specialists/page-objects.md) |
+| Compose or correct SHAFT fluent chains | [shaft-fluent-api](specialists/web-actions.md#fluent-chains) |
+| Identify, rank, verify, or repair element locators | [shaft-locator-design](specialists/locator-design.md) |
+| Use SHAFT browser or element actions | [shaft-web-actions](specialists/web-actions.md) |
+| Automate native Windows, macOS, or Linux desktop windows, OCR, or image matching | [shaft-desktop-automation](specialists/desktop-automation.md) |
+| Test a CLI product under test, SSH command, or workspace file (PDF/CSV/Excel) | [shaft-terminal-and-file-testing](specialists/terminal-and-file-testing.md) |
+| Use SHAFT mobile or touch actions | [shaft-mobile-actions](specialists/mobile-actions.md) |
+| Set up or repair local mobile JDK/Appium/SDK/emulator | [shaft-mobile-env](specialists/mobile-runtime.md#local-environment) |
+| Configure BrowserStack App Automate native runs | [shaft-browserstack-native](specialists/mobile-runtime.md#browserstack-app-automate) |
+| Gate an iOS IPA before cloud upload | [shaft-ios-ipa-acceptance](specialists/mobile-runtime.md#ios-ipa-acceptance) |
+| Choose universal vs ABI-split Android APK | [shaft-android-apk-select](specialists/mobile-runtime.md#android-apk-selection) |
+| Keep plan/journey/issue docs vocabulary and hours consistent | [shaft-docs-hygiene](specialists/shaft-docs-hygiene.md) |
+| Triage mobile retest map/picker/bytecode/journal failures | [shaft-mobile-retest-hygiene](specialists/mobile-retest-hygiene.md) |
+| Implement SHAFT API tests | [shaft-api-testing](specialists/api-testing.md) |
+| Implement SHAFT database tests | [shaft-database-testing](specialists/database-testing.md) |
+| Inspect, validate, or resolve SHAFT properties, profiles, or secret hygiene | [shaft-properties-and-profiles](specialists/properties-and-profiles.md) |
+| Implement element, browser, API, or other SHAFT assertions | [shaft-assertions](specialists/assertions.md) |
+| Search and ground syntax in the current official SHAFT guide | [shaft-guide-search](specialists/cli.md#guide-search) ([command forms](shaft-cli-commands.md)) |
+| Record and playback of a live web or mobile flow | [shaft-test-recording](specialists/test-recording.md) |
+| Code generation from a persisted recording | [shaft-recording-codegen](specialists/recording-codegen.md) |
+| Preview, guardrail-check, apply, or verify a generated change | [shaft-change-verification](specialists/change-verification.md) |
 
 ## Tool specialists
 
 | Immediate output | Load exactly this reference |
 | --- | --- |
-| Select or call an interactive, stateful, exploratory SHAFT MCP capability | [`shaft-mcp`](specialists/mcp.md) |
-| Select or run a deterministic one-shot SHAFT CLI command | [`shaft-cli`](specialists/cli.md) |
-| Choose MCP vs CLI, `--stateless` vs `--session`, or `headed` vs `headless` display mode | [`shaft-execution-modes`](specialists/execution-modes.md) |
+| Select or call an interactive, stateful, exploratory SHAFT MCP capability | [shaft-mcp](specialists/mcp.md) |
+| Select or run a deterministic one-shot SHAFT CLI command | [shaft-cli](specialists/cli.md) |
+| Choose MCP vs CLI, `--stateless` vs `--session`, or `headed` vs `headless` display mode | [shaft-execution-modes](specialists/execution-modes.md) |
 
 When the requested output is generated test code from a natural-language web,
 mobile, or API scenario and no persisted recording exists, load
-[`shaft-test-recording`](specialists/test-recording.md) first. After the recording is persisted and replay-proven,
-return here and load [`shaft-recording-codegen`](specialists/recording-codegen.md). Do not send that request to
+[shaft-test-recording](specialists/test-recording.md) first. After the recording is persisted and replay-proven,
+return here and load [shaft-recording-codegen](specialists/recording-codegen.md). Do not send that request to
 `shaft-automated-test-authoring`.
 
 Do not infer exact MCP names, parameters, or CLI flags from this map. Resolve

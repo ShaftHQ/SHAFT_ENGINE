@@ -7,7 +7,7 @@ Knowledge stores: `scripts/agents/knowledge_stores.py` (`status`, `search`;
 MemPalace path via `tools/repository-map/resolve_mempalace.py`;
 Graphify: [graphify](references/graphify.md)). Watch PRs with one
 blocking `scripts/ci/watch_pr_checks.py` call per push.
-Reflection (`.chaos-engine/references/reflection-checkpoints.md`) applies unchanged.
+Reflection (`.chaos-engine/references/harness-learn.md#reflection-checkpoints`) applies unchanged.
 
 - Repository: `ShaftHQ/SHAFT_ENGINE`; default branch: `main`.
 - Personal authorizations (commit-signing key, owner email attribution,

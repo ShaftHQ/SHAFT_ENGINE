@@ -454,6 +454,22 @@ class DeliveredSkillContractTest(unittest.TestCase):
         self.assertTrue(any("missing required section Boundary" in problem for problem in problems), problems)
         self.assertTrue(any("missing required examples" in problem for problem in problems), problems)
 
+    def test_sharded_tool_catalog_validates_bytes_and_combined_tools(self):
+        refs = self.skills_root / "shaft-developer" / "references"
+        self._write("shaft-developer/references/shaft-mcp-tools.md", "# Hub\n\n- [Shard](tools/shard.md)\n")
+        self._write(
+            "shaft-developer/references/tools/shard.md",
+            "# Shard\n\n| Tool | When | Key args |\n| --- | --- | --- |\n"
+            "| `shaft_guide_search` | search | query |\n",
+        )
+        self.assertEqual([], MODULE._validate_tool_catalog(self.skills_root, {"shaft_guide_search"}))
+
+        oversized = "# Shard\n\n| `shaft_guide_search` | " + ("x" * 16400) + " | query |\n"
+        self._write("shaft-developer/references/tools/shard.md", oversized)
+        problems = MODULE._validate_tool_catalog(self.skills_root, {"shaft_guide_search"})
+        self.assertTrue(any("exceeds 16,384 B limit" in p for p in problems), problems)
+        self.assertEqual(1, (refs / "tools" / "shard.md").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
