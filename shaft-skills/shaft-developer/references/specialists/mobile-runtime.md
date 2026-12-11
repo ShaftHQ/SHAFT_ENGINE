@@ -35,11 +35,12 @@ Headless qemu RSS, the managed 8 GiB cap, the manual `MemoryMax=10G` scope, and 
 
 ## Session repair checklist (FR-5)
 
-1. `shaft-cli setup doctor --profile MOBILE_ANDROID` (or project `env-check`).
-2. Fix only reported gaps (JDK major, SDK vars, Appium `/status`, AVD alive).
+1. `shaft-cli setup doctor --profile MOBILE_ANDROID` (or project `env-check`) and inspect devices/emulators via `shaft-cli mobile devices` / `shaft-cli mobile emulator-list` (or Xcode `xcrun simctl` / `instruments` on macOS for iOS).
+2. Fix only reported gaps (JDK major, SDK vars, ADB/Xcode pairing, Appium `/status`, AVD alive).
 3. Re-run doctor until clean.
-4. One smoke method with retry 0 on the owned session.
-5. Stop the Appium this agent started when the suite ends. The stop rule is in [the mobile session policy](../mobile-session-policy.md).
+4. One smoke method with retry 0 on the owned session; inspect native trees or capture flows via `shaft-cli mobile inspector-start --platform android|ios`.
+5. For cloud runs, check slot concurrency with `shaft-cli setup cloud-status --provider browserstack|lambdatest` and stage builds via `shaft-cli setup cloud-upload --app <path>`.
+6. Stop the Appium this agent started when the suite ends. The stop rule is in [the mobile session policy](../mobile-session-policy.md).
 
 ## Valid examples
 

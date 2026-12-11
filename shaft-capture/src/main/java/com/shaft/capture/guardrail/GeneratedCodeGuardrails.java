@@ -1,10 +1,15 @@
 package com.shaft.capture.guardrail;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Lexical guardrail rules for generated or agent-authored SHAFT test code, shared by any caller
@@ -94,6 +99,8 @@ public final class GeneratedCodeGuardrails {
     private static final String NO_POM_VIOLATION = "Do not declare locators (SHAFT.GUI.Locator.* or By.xpath) inside a"
             + " class that also has @Test methods; move locators/actions into a Page Object class and keep"
             + " orchestration in the test.";
+    private static final Pattern DEPRECATED_VALIDATIONS_IMPORT = Pattern.compile(
+            "\\bcom\\.shaft\\.validation\\.Validations\\b");
 
     private GeneratedCodeGuardrails() {
     }
@@ -120,8 +127,69 @@ public final class GeneratedCodeGuardrails {
         addDirectSystemPropertyWarnings(source, violations);
         addHardcodedSecretViolations(source, violations);
         addIncompleteAssertionViolations(source, violations);
+        addDeprecatedApiWarnings(source, violations);
         boolean passed = violations.stream().noneMatch(violation -> "ERROR".equals(violation.severity()));
         return new GuardrailCheckResult(passed, violations);
+    }
+
+    /**
+     * Recursively scans a workspace {@code .java}/{@code .kt} file or directory for guardrails (#8339).
+     *
+     * @param target file or directory path to scan
+     * @return aggregated guardrail check result
+     */
+    public static GuardrailCheckResult checkPath(Path target) {
+        if (target == null || !Files.exists(target)) {
+            throw new IllegalArgumentException("Guardrail target path does not exist: " + target);
+        }
+        List<GuardrailViolation> aggregated = new ArrayList<>();
+        for (Path file : collectSourceFiles(target)) {
+            Path fileName = file.getFileName();
+            String label = fileName == null ? file.toString() : fileName.toString();
+            try {
+                String content = Files.readString(file, StandardCharsets.UTF_8);
+                GuardrailCheckResult fileRes = check(content);
+                for (GuardrailViolation v : fileRes.violations()) {
+                    aggregated.add(new GuardrailViolation(
+                            v.kind(), v.severity(),
+                            label + ": " + v.message(),
+                            v.line(), v.snippet()));
+                }
+            } catch (IOException ignored) {
+                // Unreadable source file skipped after listing.
+            }
+        }
+        boolean passed = aggregated.stream().noneMatch(v -> "ERROR".equals(v.severity()));
+        return new GuardrailCheckResult(passed, List.copyOf(aggregated));
+    }
+
+    private static List<Path> collectSourceFiles(Path target) {
+        if (Files.isRegularFile(target)) {
+            return List.of(target);
+        }
+        try (Stream<Path> walk = Files.walk(target, 12)) {
+            return walk.filter(Files::isRegularFile)
+                    .filter(GeneratedCodeGuardrails::isJavaOrKotlinSource)
+                    .sorted()
+                    .toList();
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to walk guardrail path " + target, exception);
+        }
+    }
+
+    private static boolean isJavaOrKotlinSource(Path path) {
+        Path fileName = path.getFileName();
+        if (fileName == null) {
+            return false;
+        }
+        String lower = fileName.toString().toLowerCase(Locale.ROOT);
+        return lower.endsWith(".java") || lower.endsWith(".kt");
+    }
+
+    private static void addDeprecatedApiWarnings(String source, List<GuardrailViolation> violations) {
+        addPatternViolations(source, violations, DEPRECATED_VALIDATIONS_IMPORT,
+                "DEPRECATED_SHAFT_API", "WARNING",
+                "Prefer fluent SHAFT.Validations.assertThat() instead of legacy com.shaft.validation.Validations (SHAFT.Validations).");
     }
 
     private static void addThreadSleepViolations(String source, List<GuardrailViolation> violations) {
