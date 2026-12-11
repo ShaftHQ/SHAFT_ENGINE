@@ -38,9 +38,9 @@ class PrBodyPreflightTest(unittest.TestCase):
             body = Path(temporary, "good.md")
             body.write_text("<!-- chaos-engine:agentic -->\nx\n\n## Plan\nspec-x.md\n\n## Scope\n- scripts/\n\nretrieve: mempalace used\nretrieve: graphify skipped index is stale\n\n"
                             "## Riskiest assumption\nThat y. Targeted test: `test_y`.\n", encoding="utf-8")
-            self.assertEqual("", self.guard._pr_body_block((f"gh pr create --body-file {body}",)))
+            self.assertEqual("", self.guard._pr_body_block((f"gh pr create --head ChaosEngine/example --body-file {body}",)))
         self.assertEqual("", self.guard._pr_body_block(
-            ("gh pr create --body '<!-- chaos-engine:agentic -->\n## Plan\nsteps\n## Scope\n- scripts/\nretrieve: mempalace used\n\n## Riskiest assumption\nN/A'",)))
+            ("gh pr create --head ChaosEngine/example --body '<!-- chaos-engine:agentic -->\n## Plan\nsteps\n## Scope\n- scripts/\nretrieve: mempalace used\n\n## Riskiest assumption\nN/A'",)))
 
     def test_missing_plan_or_receipt_is_blocked(self) -> None:
         no_plan = "gh pr create --body '<!-- chaos-engine:agentic -->\nretrieve: mempalace used\n\n## Riskiest assumption\nN/A'"

@@ -668,7 +668,8 @@ _ISOLATED_THIRD_PARTY = re.compile(r"No module named '(?:yaml|jsonschema|request
 def isolated_import_probe_failures(
     root: Path, changed: list[str], *, all_modules: bool = False
 ) -> list[str]:
-    """Probe ``tests/scripts/test_*.py`` with ``python3 -I``.
+    """
+    Probe ``tests/scripts/test_*.py`` with ``python3 -I``.
 
     When ``all_modules`` is False, probes only changed test files; when True
     (pre-push enforcement for #8326 / #7197), probes every ``test_*.py`` module.

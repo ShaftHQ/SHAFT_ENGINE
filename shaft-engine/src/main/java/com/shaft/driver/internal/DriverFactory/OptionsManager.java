@@ -44,6 +44,10 @@ import java.util.Map;
 public class OptionsManager {
 
     private static final Object SE_CONFIG_LOCK = new Object();
+    private static final Set<String> ANDROID_ONLY_MOBILE_PROPERTIES = Set.of(
+            "mobile_appPackage", "mobile_appActivity", "mobile_appWaitActivity", "mobile_appWaitPackage",
+            "mobile_avd", "mobile_avdLaunchTimeout", "mobile_avdReadyTimeout",
+            "mobile_autoGrantPermissions", "mobile_androidInstallTimeout", "mobile_chromedriverExecutable");
 
     private ChromeOptions chOptions;
     private FirefoxOptions ffOptions;
@@ -669,11 +673,6 @@ public class OptionsManager {
         }
         return directory;
     }
-
-    private static final Set<String> ANDROID_ONLY_MOBILE_PROPERTIES = Set.of(
-            "mobile_appPackage", "mobile_appActivity", "mobile_appWaitActivity", "mobile_appWaitPackage",
-            "mobile_avd", "mobile_avdLaunchTimeout", "mobile_avdReadyTimeout",
-            "mobile_autoGrantPermissions", "mobile_androidInstallTimeout", "mobile_chromedriverExecutable");
 
     /**
      * Appium capabilities that the W3C/Appium schemas type as strings. Values such as {@code 16} must stay

@@ -592,7 +592,6 @@ class WorktreeChaosEngineFallbackTest(unittest.TestCase):
             self.assertIn("test_missing_7197.py", failures[0])
 
     def test_operation_disk_failures_isolates_foreign_operation_boundary_pkg(self) -> None:
-        import sys
         import types
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -615,14 +614,14 @@ class WorktreeChaosEngineFallbackTest(unittest.TestCase):
             poison_pkg = types.ModuleType("operation_boundary_pkg")
             poison_policy = types.ModuleType("operation_boundary_pkg.policy")
             poison_policy.disk_blocks = lambda *_a, **_kw: ["poison-from-foreign-repo"]
-            original = {k: sys.modules.pop(k) for k in ("operation_boundary_pkg", "operation_boundary_pkg.policy") if k in sys.modules}
-            sys.modules["operation_boundary_pkg"] = poison_pkg
-            sys.modules["operation_boundary_pkg.policy"] = poison_policy
+            original = {k: _sys.modules.pop(k) for k in ("operation_boundary_pkg", "operation_boundary_pkg.policy") if k in _sys.modules}
+            _sys.modules["operation_boundary_pkg"] = poison_pkg
+            _sys.modules["operation_boundary_pkg.policy"] = poison_policy
             try:
                 failures = opp._operation_disk_failures(root, ["scripts/ci/overlay_pre_push.py"])
                 self.assertEqual(["operation boundary: from-real-tree"], failures)
-                self.assertIs(sys.modules["operation_boundary_pkg.policy"], poison_policy)
+                self.assertIs(_sys.modules["operation_boundary_pkg.policy"], poison_policy)
             finally:
-                sys.modules.pop("operation_boundary_pkg", None)
-                sys.modules.pop("operation_boundary_pkg.policy", None)
-                sys.modules.update(original)
+                _sys.modules.pop("operation_boundary_pkg", None)
+                _sys.modules.pop("operation_boundary_pkg.policy", None)
+                _sys.modules.update(original)

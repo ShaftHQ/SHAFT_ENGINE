@@ -22,8 +22,8 @@ from scripts.ci.prepare_installer_release_assets import INSTALLER_FILES, stage_i
 
 
 class _QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, format: str, *args: object) -> None:
-        del format, args
+    def log_message(self, fmt: str, *args: object) -> None:
+        del fmt, args
 
 
 class PrepareInstallerReleaseAssetsTest(unittest.TestCase):

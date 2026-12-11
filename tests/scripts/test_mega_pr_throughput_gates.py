@@ -238,7 +238,7 @@ class LessonsCard20261102bTest(unittest.TestCase):
         bot = (ROOT / ".chaos-engine/references/bot-entry.md").read_text(encoding="utf-8")
         self.assertIn("execution-workflows.md", bot)
         self.assertNotIn("../../scripts/ci/mega-pr-throughput-20261102b.md", bot)
-        eco = (ROOT / ".chaos-engine/references/ci-status-economy.md").read_text(encoding="utf-8")
+        eco = (ROOT / ".chaos-engine/references/workflows/09-ci-status-economy-b.md").read_text(encoding="utf-8")
         self.assertIn("scripts/ci/mega-pr-throughput-20261102b.md", eco)
         self.assertNotIn("../../scripts/ci/mega-pr-throughput-20261102b.md", eco)
 
@@ -254,10 +254,10 @@ class LessonsCard20261102cTest(unittest.TestCase):
         self.assertIn("15", text)
         bot = (ROOT / ".chaos-engine/references/bot-entry.md").read_text(encoding="utf-8")
         self.assertNotIn("../../scripts/ci/mega-pr-throughput-20261102c.md", bot)
-        eco = (ROOT / ".chaos-engine/references/ci-status-economy.md").read_text(encoding="utf-8")
+        eco = (ROOT / ".chaos-engine/references/workflows/09-ci-status-economy-b.md").read_text(encoding="utf-8")
         self.assertIn("scripts/ci/mega-pr-throughput-20261102c.md", eco)
-        skill = (ROOT / ".chaos-engine/skills/ci-cd/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("unresolved_review_threads.py", skill)
+        playbook = (ROOT / ".chaos-engine/skills/ci-cd/references/ci-cd-playbook.md").read_text(encoding="utf-8")
+        self.assertIn("unresolved_review_threads.py", playbook)
 
 
 if __name__ == "__main__":

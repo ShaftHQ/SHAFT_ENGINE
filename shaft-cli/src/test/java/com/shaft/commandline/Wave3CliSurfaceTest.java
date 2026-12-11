@@ -10,6 +10,11 @@ import com.shaft.commandline.command.HealerCommand;
 import com.shaft.commandline.command.MobileCommand;
 import com.shaft.commandline.command.ProjectCommand;
 import com.shaft.commandline.command.TerminalCommand;
+import com.shaft.commandline.mcp.CallToolResult;
+import com.shaft.commandline.mcp.Content;
+import com.shaft.commandline.mcp.InitializeResult;
+import com.shaft.commandline.mcp.McpClient;
+import com.shaft.commandline.mcp.Tool;
 import com.shaft.commandline.runtime.ConnectionFactory;
 import com.shaft.commandline.runtime.InProcessStatelessEngine;
 import com.shaft.commandline.runtime.McpConnector;
@@ -24,6 +29,7 @@ import com.shaft.commandline.util.Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.PrintWriter;
@@ -747,19 +753,19 @@ class Wave3CliSurfaceTest {
     void toolInvokerFiltersSessionHeadlessAndStatelessByDeclaredSchemaParams() {
         List<String> observedTools = new java.util.ArrayList<>();
         List<ObjectNode> observedArgs = new java.util.ArrayList<>();
-        McpConnector captureConn = (reqSession, stdio) -> new com.shaft.commandline.mcp.McpClient() {
-            @Override public com.shaft.commandline.mcp.InitializeResult initialize() {
-                return new com.shaft.commandline.mcp.InitializeResult("shaft-mcp", "2.0", "");
+        McpConnector captureConn = (reqSession, stdio) -> new McpClient() {
+            @Override public InitializeResult initialize() {
+                return new InitializeResult("shaft-mcp", "2.0", "");
             }
-            @Override public List<com.shaft.commandline.mcp.Tool> listTools() { return List.of(); }
-            @Override public com.shaft.commandline.mcp.CallToolResult callTool(String name, ObjectNode args) {
+            @Override public List<Tool> listTools() { return List.of(); }
+            @Override public CallToolResult callTool(String name, ObjectNode args) {
                 observedTools.add(name);
                 observedArgs.add(args);
-                return new com.shaft.commandline.mcp.CallToolResult(
-                        List.of(new com.shaft.commandline.mcp.Content("text", "ok")), false);
+                return new CallToolResult(
+                        List.of(new Content("text", "ok")), false);
             }
-            @Override public tools.jackson.databind.JsonNode listToolsRaw() { return Json.newObject(); }
-            @Override public tools.jackson.databind.JsonNode callToolRaw(String name, ObjectNode args) { return Json.newObject(); }
+            @Override public JsonNode listToolsRaw() { return Json.newObject(); }
+            @Override public JsonNode callToolRaw(String name, ObjectNode args) { return Json.newObject(); }
             @Override public void close() {}
         };
 

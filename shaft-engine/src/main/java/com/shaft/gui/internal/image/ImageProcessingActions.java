@@ -38,6 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ImageProcessingActions {
     private static final String DIRECTORY_PROCESSING = "/processingDirectory/";
     private static final String DIRECTORY_FAILED = "/failedImagesDirectory/";
+    private static final int HIGHLIGHT_OUTLINE_THICKNESS = 5;
     private static final ThreadLocal<String> aiFolderPath = ThreadLocal.withInitial(() -> "");
 
     private ImageProcessingActions() {
@@ -95,8 +96,6 @@ public class ImageProcessingActions {
      * from {@code logicalWindowSize} to the PNG pixel dimensions so Retina {@code @2x}/{@code @3x}
      * mobile screenshots align accurately (#8336).
      */
-    private static final int HIGHLIGHT_OUTLINE_THICKNESS = 5;
-
     public static byte[] highlightElementInScreenshot(byte[] targetScreenshot,
                                                       org.openqa.selenium.Rectangle elementLocation, Color highlightColor,
                                                       @Nullable org.openqa.selenium.Dimension logicalWindowSize) {
