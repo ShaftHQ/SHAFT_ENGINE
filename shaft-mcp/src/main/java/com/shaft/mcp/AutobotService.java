@@ -223,7 +223,7 @@ public class AutobotService {
     }
 
     /**
-     * Reports the configured SHAFT cloud provider readiness for the IntelliJ status view.
+     * Reports the configured SHAFT cloud provider readiness.
      *
      * <p>Never exposes the API key value; only whether the provider key is present in the environment.</p>
      *

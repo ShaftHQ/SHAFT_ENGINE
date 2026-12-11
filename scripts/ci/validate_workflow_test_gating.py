@@ -20,9 +20,7 @@ _ASSERTION = re.compile(
     r"post-test-report|testng-results\.xml|surefire-reports|failsafe-reports|TEST-\*\.xml|summary\.json"
 )
 # Steps that are deliberately non-gating; each entry is "workflow:job:step name".
-ALLOWED = frozenset({
-    "live-tools-nightly.yml:intellij-tools-authoring:Run authoring externally-networked tests (non-gating)",
-})
+ALLOWED: frozenset[str] = frozenset()
 
 
 def ignores_failures(root: Path, run: str) -> bool:

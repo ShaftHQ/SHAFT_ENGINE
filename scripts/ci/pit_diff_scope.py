@@ -30,7 +30,7 @@ def scope(paths: list[str], max_modules: int = MAX_MODULES, max_classes: int = M
           reactor: set[str] | None = None) -> dict[str, list[str]]:
     """Map module -> FQCNs of changed main classes, skipping deleted/non-module files.
 
-    Directories outside the Maven reactor (shaft-intellij is Gradle, benchmarks/jmh is standalone) are skipped.
+    Directories outside the Maven reactor (e.g. benchmarks/jmh is standalone) are skipped.
     """
     result: dict[str, list[str]] = {}
     for raw in paths:

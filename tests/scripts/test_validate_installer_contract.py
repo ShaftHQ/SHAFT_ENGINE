@@ -15,44 +15,15 @@ SPEC.loader.exec_module(MODULE)
 
 class ValidateInstallerContractTest(unittest.TestCase):
     def test_valid_contract_passes(self):
-        """In-sync targets, Java mapping, and scripts should pass."""
+        """In-sync targets and installer scripts should pass."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "scripts" / "mcp").mkdir(parents=True, exist_ok=True)
-            (root / "shaft-intellij" / "src" / "main" / "java" / "com" / "shaft" / "intellij" / "ui").mkdir(
-                parents=True, exist_ok=True)
 
             # Write matching Python TARGETS
             py_installer = root / "scripts/mcp/install_shaft_mcp.py"
             py_installer.write_text(
-                'TARGETS = ("codex", "claude", "claude-desktop", "copilot", "copilot-intellij", "intellij-plugin")\n',
-                encoding="utf-8"
-            )
-
-            # Write matching Java installerArgumentFor
-            java_setup = root / "shaft-intellij/src/main/java/com/shaft/intellij/ui/ShaftMcpSetupPanel.java"
-            java_setup.write_text(
-                '''
-                private static final String[] INSTALLER_TARGETS = {
-                    "CODEX",
-                    "CLAUDE_CODE",
-                    "CLAUDE_DESKTOP",
-                    "COPILOT_CLI",
-                    "COPILOT_INTELLIJ",
-                    "INTELLIJ_PLUGIN"
-                };
-
-                private static String installerArgumentFor(String target) {
-                    return switch (normalize(target, "CODEX")) {
-                        case "CLAUDE_CODE" -> "claude";
-                        case "CLAUDE_DESKTOP" -> "claude-desktop";
-                        case "COPILOT_CLI" -> "copilot";
-                        case "COPILOT_INTELLIJ" -> "copilot-intellij";
-                        case "INTELLIJ_PLUGIN" -> "intellij-plugin";
-                        default -> "codex";
-                    };
-                }
-                ''',
+                'TARGETS = ("codex", "claude", "claude-desktop", "copilot", "copilot-intellij")\n',
                 encoding="utf-8"
             )
 
@@ -61,174 +32,34 @@ class ValidateInstallerContractTest(unittest.TestCase):
             (root / "scripts/mcp/install-shaft-mcp.ps1").write_text("# deprecated shim", encoding="utf-8")
             (root / "scripts/mcp/install-shaft-mcp.sh").write_text("#!/bin/bash\n# deprecated shim", encoding="utf-8")
 
-            # Write a minimal Java file referencing the installer command
-            java_setup.write_text(
-                '''
-                private static final String[] INSTALLER_TARGETS = {
-                    "CODEX",
-                    "CLAUDE_CODE",
-                    "CLAUDE_DESKTOP",
-                    "COPILOT_CLI",
-                    "COPILOT_INTELLIJ",
-                    "INTELLIJ_PLUGIN"
-                };
-
-                private static String installerArgumentFor(String target) {
-                    return switch (normalize(target, "CODEX")) {
-                        case "CLAUDE_CODE" -> "claude";
-                        case "CLAUDE_DESKTOP" -> "claude-desktop";
-                        case "COPILOT_CLI" -> "copilot";
-                        case "COPILOT_INTELLIJ" -> "copilot-intellij";
-                        case "INTELLIJ_PLUGIN" -> "intellij-plugin";
-                        default -> "codex";
-                    };
-                }
-
-                private static String installerCommandFor(String target) {
-                    String url = "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main"
-                            + "/scripts/mcp/install-shaft-agentic-tools";
-                    if (isWindows()) {
-                        return "powershell ...";
-                    }
-                    return "curl ... " + url + ".sh";
-                }
-                ''',
-                encoding="utf-8"
-            )
-
             errors = MODULE.validate(root)
             self.assertEqual([], errors, f"Unexpected errors: {errors}")
 
-    def test_target_missing_from_targets_fails(self):
-        """A target in Java mapping but missing from TARGETS should fail."""
+    def test_empty_targets_fails(self):
+        """Empty TARGETS in the Python installer should fail."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "scripts" / "mcp").mkdir(parents=True, exist_ok=True)
-            (root / "shaft-intellij" / "src" / "main" / "java" / "com" / "shaft" / "intellij" / "ui").mkdir(
-                parents=True, exist_ok=True)
-
-            # Write Python TARGETS missing "extra-target"
             py_installer = root / "scripts/mcp/install_shaft_mcp.py"
-            py_installer.write_text(
-                'TARGETS = ("codex", "claude", "claude-desktop")\n',
-                encoding="utf-8"
-            )
-
-            # Write Java with extra target that maps to something
-            java_setup = root / "shaft-intellij/src/main/java/com/shaft/intellij/ui/ShaftMcpSetupPanel.java"
-            java_setup.write_text(
-                '''
-                private static final String[] INSTALLER_TARGETS = {
-                    "CODEX",
-                    "CLAUDE_CODE",
-                    "CLAUDE_DESKTOP",
-                    "COPILOT_CLI"
-                };
-
-                private static String installerArgumentFor(String target) {
-                    return switch (normalize(target, "CODEX")) {
-                        case "CLAUDE_CODE" -> "claude";
-                        case "CLAUDE_DESKTOP" -> "claude-desktop";
-                        case "COPILOT_CLI" -> "copilot";
-                        default -> "codex";
-                    };
-                }
-
-                private static String installerCommandFor(String target) {
-                    return "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install-shaft-agentic-tools";
-                }
-                ''',
-                encoding="utf-8"
-            )
-
-            # Write installer scripts
-            (root / "scripts/mcp/install-shaft-mcp.ps1").write_text("# PowerShell", encoding="utf-8")
-            (root / "scripts/mcp/install-shaft-mcp.sh").write_text("#!/bin/bash", encoding="utf-8")
+            py_installer.write_text('TARGETS = ()\n', encoding="utf-8")
+            (root / "scripts/mcp/install-shaft-agentic-tools.ps1").write_text("# PowerShell", encoding="utf-8")
+            (root / "scripts/mcp/install-shaft-agentic-tools.sh").write_text("#!/bin/bash", encoding="utf-8")
+            (root / "scripts/mcp/install-shaft-mcp.ps1").write_text("# deprecated shim", encoding="utf-8")
+            (root / "scripts/mcp/install-shaft-mcp.sh").write_text("#!/bin/bash\n# deprecated shim", encoding="utf-8")
 
             errors = MODULE.validate(root)
-            self.assertTrue(any("copilot" in e.lower() and "missing from TARGETS" in e for e in errors),
-                            f"Expected error about missing copilot target in TARGETS, got: {errors}")
-
-    def test_target_missing_from_java_mapping_fails(self):
-        """A target in TARGETS but missing from Java mapping should fail."""
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "scripts" / "mcp").mkdir(parents=True, exist_ok=True)
-            (root / "shaft-intellij" / "src" / "main" / "java" / "com" / "shaft" / "intellij" / "ui").mkdir(
-                parents=True, exist_ok=True)
-
-            # Write Python TARGETS with extra target
-            py_installer = root / "scripts/mcp/install_shaft_mcp.py"
-            py_installer.write_text(
-                'TARGETS = ("codex", "claude", "missing-target")\n',
-                encoding="utf-8"
-            )
-
-            # Write Java missing the mapping
-            java_setup = root / "shaft-intellij/src/main/java/com/shaft/intellij/ui/ShaftMcpSetupPanel.java"
-            java_setup.write_text(
-                '''
-                private static final String[] INSTALLER_TARGETS = {
-                    "CODEX",
-                    "CLAUDE_CODE"
-                };
-
-                private static String installerArgumentFor(String target) {
-                    return switch (normalize(target, "CODEX")) {
-                        case "CLAUDE_CODE" -> "claude";
-                        default -> "codex";
-                    };
-                }
-
-                private static String installerCommandFor(String target) {
-                    return "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install-shaft-agentic-tools";
-                }
-                ''',
-                encoding="utf-8"
-            )
-
-            # Write installer scripts
-            (root / "scripts/mcp/install-shaft-mcp.ps1").write_text("# PowerShell", encoding="utf-8")
-            (root / "scripts/mcp/install-shaft-mcp.sh").write_text("#!/bin/bash", encoding="utf-8")
-
-            errors = MODULE.validate(root)
-            self.assertTrue(any("missing-target" in e.lower() and "missing from installerArgumentFor" in e for e in errors),
-                            f"Expected error about missing-target missing from Java mapping, got: {errors}")
+            self.assertTrue(any("unable to parse TARGETS" in e for e in errors), errors)
 
     def test_missing_installer_script_fails(self):
         """Missing .ps1 or .sh installer script should fail."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "scripts" / "mcp").mkdir(parents=True, exist_ok=True)
-            (root / "shaft-intellij" / "src" / "main" / "java" / "com" / "shaft" / "intellij" / "ui").mkdir(
-                parents=True, exist_ok=True)
 
-            # Write valid matching Python and Java
+            # Write valid matching Python TARGETS
             py_installer = root / "scripts/mcp/install_shaft_mcp.py"
             py_installer.write_text(
                 'TARGETS = ("codex", "claude")\n',
-                encoding="utf-8"
-            )
-
-            java_setup = root / "shaft-intellij/src/main/java/com/shaft/intellij/ui/ShaftMcpSetupPanel.java"
-            java_setup.write_text(
-                '''
-                private static final String[] INSTALLER_TARGETS = {
-                    "CODEX",
-                    "CLAUDE_CODE"
-                };
-
-                private static String installerArgumentFor(String target) {
-                    return switch (normalize(target, "CODEX")) {
-                        case "CLAUDE_CODE" -> "claude";
-                        default -> "codex";
-                    };
-                }
-
-                private static String installerCommandFor(String target) {
-                    return "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install-shaft-agentic-tools";
-                }
-                ''',
                 encoding="utf-8"
             )
 

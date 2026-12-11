@@ -251,7 +251,7 @@ def validate(root: Path = ROOT) -> list[str]:
         installer_implementation_text = installer_implementation.read_text(encoding="utf-8")
         for required in ("maven-metadata.xml", ".sha256", "runtime-dependencies.txt", "shaft-mcp.args",
                          "shaft.mcp.fallbackWorkspaceRoot", "ThreadPoolExecutor", "USER_GUIDE_URL",
-                         "copilot-intellij", "claude-desktop", "intellij-plugin", "--json", "probe_stdio"):
+                         "copilot-intellij", "claude-desktop", "--json", "probe_stdio"):
             if required not in installer_implementation_text:
                 errors.append(f"shared Python MCP installer must contain standalone support for {required}")
         for forbidden_argfile_pin in ('f"-Duser.dir=', 'f"-D{WORKSPACE_SYSTEM_PROPERTY}='):
@@ -297,7 +297,7 @@ def validate(root: Path = ROOT) -> list[str]:
         errors.append("public shaft-mcp installer verification must not depend on the Maven exec plugin")
     if "SHAFT_MCP_FORCE_BOOTSTRAP_MAVEN" in public_installer:
         errors.append("public shaft-mcp installer verification must not exercise Maven bootstrapping")
-    for required_client in ("claude-desktop", "copilot-intellij", "intellij-plugin"):
+    for required_client in ("claude-desktop", "copilot-intellij"):
         if required_client not in public_installer:
             errors.append(f"public shaft-mcp installer verification must cover {required_client}")
     for required_token in ("shaft.mcp.fallbackWorkspaceRoot", "must not pin per-project entries"):

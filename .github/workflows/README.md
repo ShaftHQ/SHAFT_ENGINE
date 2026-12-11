@@ -50,13 +50,11 @@ changing that token silently breaks both distribution publishers.
 | `copilot-setup-steps.yml` | manual; push/pull request touching itself | Copilot cloud setup job: opens the pending ChaosEngine research receipt before the agent's first read (#6218). |
 | `chaos-gauge-public-canary.yml` | manual | Runs one excluded public two-arm ChaosGauge canary through private draft evidence retention; never launches the pilot. |
 | `security.yml` | Maven Java pull request, push to `main`, weekly, manual | CodeQL Java analysis; PRs only when Java/POM/resources change, `main` and the weekly scan cover everything (#6192). |
-| `shaft-pilot-release.yml` | release-relevant pull request, nightly, manual | Rehearses the release contract, consumers, IntelliJ candidate, Capture, MCP transports, container, and a release-prep dry run; a failed nightly run files or recovers one `nightly-failure:release-candidate` issue. |
+| `shaft-pilot-release.yml` | release-relevant pull request, nightly, manual | Rehearses the release contract, consumers, Capture, MCP transports, container, and a release-prep dry run; a failed nightly run files or recovers one `nightly-failure:release-candidate` issue. |
 | `mavenCentral_cd.yml` | release-relevant push to `main`, manual | Validates, signs, publishes, verifies, releases with minimal notes from `scripts/ci/render_release_notes.py` (#6232), dispatches the guide, and announces. Released jars and the aggregate SBOM get SLSA build provenance, and the SBOM is attached to the GitHub Release (#7003); verify with `gh attestation verify <jar> --repo ShaftHQ/SHAFT_ENGINE`. |
 | `maven-central-reconcile.yml` | manual only | Safely completes a partially published immutable Maven Central version; dry-run defaults on. |
 | `prepare-release-pr.yml` | manual only | Updates the dated reactor and tool versions and opens the release PR. |
 | `publishJavaDocs.yml` | successful Maven Central workflow, manual | Publishes aggregate JavaDocs to the `javadoc` branch. |
-| `intellij-eap-verify.yml` | nightly schedule, manual | Builds and tests the IntelliJ plugin against the latest EAP snapshot (`-PverifyEap`). |
-| `publish-intellij-plugin.yml` | published GitHub release, manual | Checks out the release tag, verifies, signs, and publishes the IntelliJ plugin. |
 | `publish-shaft-mcp.yml` | published GitHub release, manual | Publishes MCP images and registry metadata. |
 | `deploy-shaft-mcp.yml` | successful MCP distribution workflow, manual | Deploys configured MCP services and records optional-provider handoffs. |
 | `codecoverage-failure-notifier.yml` | completed coverage-producing workflow on `main` | Consolidates coverage failure artifacts into one manually closed tracking issue. |
@@ -65,8 +63,7 @@ changing that token silently breaks both distribution publishers.
 | `e2eLocalTests.yml` | nightly, manual | Windows and macOS local browser and desktop coverage. |
 | `lambdatestTests.yml` | manual | Serial LambdaTest app upload plus native and desktop suites. |
 | `shaft-mcp.yml` | nightly, manual | Public installer matrix, MCP packaging, coverage, and container smoke. |
-| `guided-workflows-live.yml` | nightly, manual | Live IntelliJ guided Web, mobile-emulation, and Doctor flows through real MCP. |
-| `live-tools-nightly.yml` | nightly, manual | Live SHAFT CLI and IntelliJ assistant tool calls that cannot run in the PR gate. |
+| `live-tools-nightly.yml` | nightly, manual | Live SHAFT CLI tool calls that cannot run in the PR gate. |
 | `trace-viewer-acceptance.yml` | trace-relevant pull request and push to `main` | Native Playwright trace parity across engines plus offline Chromium viewer acceptance. |
 | `agent-plugin-acceptance.yml` | weekly (all jobs), daily (3-OS ChaosEngine installer jobs), manual | Native-client routing, external guardrail-corpus scoring, agnix conformance, and the 3-OS installer acceptance that carries macOS off the PR path; files a tracking issue on a scheduled failure. |
 | `update-selenium-grid-versions.yml` | weekly, manual | Updates Selenium Grid image references and opens a validated PR. |
@@ -88,9 +85,7 @@ table. Remove a row only in the same change that deletes its workflow.
 - `e2eTests.yml`, `e2eLocalTests.yml`, and `shaft-mcp.yml` intentionally share
   the `01:00 UTC` nightly slot; configuration validators enforce the literal
   MCP schedule.
-- `guided-workflows-live.yml` runs at `02:30 UTC`, followed by
-  `live-tools-nightly.yml` at `03:30 UTC` so resource-heavy live lanes do not
-  collide.
+- `live-tools-nightly.yml` runs at `03:30 UTC` so resource-heavy live lanes do not collide.
 - `pr-gate.yml` intentionally has no `workflow_dispatch`: its path filter needs
   a pull-request or push diff and a manual run could pass vacuously.
 - `pr-gate.yml` cancels superseded pull-request runs only. Each `main` push
@@ -158,7 +153,7 @@ Release workflows keep their full verify. A red post-merge leg is tracked by
 
 `scripts/ci/chaos_installer_tier.py` resolves the live post-merge legs from PR
 labels; adding one re-runs PR Gate via `installer-macos-rerun.yml` (#6208).
-- `publish-intellij-plugin.yml` and `publish-shaft-mcp.yml` listen for an actual
+- `publish-shaft-mcp.yml` listens for an actual
   published release rather than the Maven workflow conclusion, because an
   already-published version is a successful no-op delivery.
 - Coverage-producing jobs upload complete JaCoCo/Gradle XML evidence on `main`.

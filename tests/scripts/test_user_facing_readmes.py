@@ -22,7 +22,6 @@ TOUCHED = (
     "chaos-engine/README.md",
     ".github/workflows/README.md",
     "scripts/agents/user-harness/README.md",
-    "tools/intellij-plugin-recording/README.md",
     "tools/local-ai-poc/README.md",
     "tools/repository-map/README.md",
     "shaft-skills/README.md",
@@ -32,16 +31,13 @@ TOUCHED = (
 
 
 def reactor_readme_dirs() -> list[str]:
-    """Maven modules from the root reactor, plus the Gradle IntelliJ plugin."""
+    """Maven modules from the root reactor."""
     root_pom = ET.parse(ROOT / "pom.xml").getroot()
-    modules = [
+    return [
         element.text.strip()
         for element in root_pom.findall("m:modules/m:module", POM_NS)
         if element.text and element.text.strip()
     ]
-    if "shaft-intellij" not in modules:
-        modules.append("shaft-intellij")
-    return modules
 
 
 def scan_relative_links(relative_path: str) -> tuple[int, list[str]]:
@@ -71,7 +67,6 @@ class UserFacingReadmeTest(unittest.TestCase):
         modules = reactor_readme_dirs()
         self.assertGreaterEqual(len(modules), 19)
         self.assertIn("shaft-engine", modules)
-        self.assertIn("shaft-intellij", modules)
         self.assertNotIn("allure-cucumber8-jvm", modules)
         for module in modules:
             readme = ROOT / module / "README.md"
@@ -167,7 +162,6 @@ class UserFacingReadmeTest(unittest.TestCase):
 - Source code of every published `io.github.shafthq` artifact (`*/src/main/`).
 - Official `shaft-mcp` container images and their deployment files.
 - Installer scripts and bootstrappers under `scripts/mcp/`.
-- The IntelliJ plugin under `shaft-intellij-plugin/`.
 - Unsafe configuration or property defaults that could expose user data.
 - Dependency vulnerabilities with a direct exploitable path through SHAFT's
   public API.

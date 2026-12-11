@@ -24,8 +24,7 @@
   a NEW failure at stage N+1 that no run has ever reached before.
 
 ## SHAFT-specific gates
-PR-blocking: CodeQL + dependency-review, path-filtered intellij-plugin,
-shaft-pilot-release. E2E suites run on their existing nightly schedules; the
+PR-blocking: CodeQL + dependency-review, shaft-pilot-release. E2E suites run on their existing nightly schedules; the
 guidance validator is manual. So "CI is green" on a PR proves much less than
 it suggests — run `scripts/ci/local_gate.py` (changed-module verify) and the
 relevant scoped tests yourself.

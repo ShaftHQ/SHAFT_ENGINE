@@ -6,7 +6,7 @@
 
 Every prompt below is a routing case for the single discoverable product skill `shaft-developer`. The `$shaft-...` token names the one specialist reference to load, not a second discoverable skill.
 
-Use these prompts through IntelliJ Assistant `/partner` or Guided `Plan coding partner` first. Fresh agent sessions are fallback coverage when subagent or model-evaluation access is approved. They are not a substitute for the repo validation checks; they pressure-test whether agents apply the skills under realistic drift.
+Use these prompts in fresh agent sessions when subagent or model-evaluation access is approved. They are not a substitute for the repo validation checks; they pressure-test whether agents apply the skills under realistic drift.
 
 ## `shaft-automated-test-authoring`
 

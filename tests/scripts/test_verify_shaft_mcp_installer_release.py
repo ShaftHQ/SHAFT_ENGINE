@@ -76,7 +76,7 @@ class PluginInstallContractTest(unittest.TestCase):
         source = Path(verify.__file__).read_text(encoding="utf-8")
 
         self.assertIn(
-            'installer_command("intellij-plugin", *shaft_cli_args, "--install-shaft-skills", "--json")',
+            'installer_command("copilot-intellij", *shaft_cli_args, "--install-shaft-skills", "--json")',
             source,
         )
 

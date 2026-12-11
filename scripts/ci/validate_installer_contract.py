@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-JAVA_SETUP = Path("shaft-intellij/src/main/java/com/shaft/intellij/ui/ShaftMcpSetupPanel.java")
 JAVA_SERVICE = Path("shaft-mcp/src/main/java/com/shaft/mcp/ShaftProjectService.java")
 ASSEMBLER = Path("scripts/ci/assemble_shaft_skills_plugin.py")
 HOST_REGISTRY = Path("scripts/mcp/agent_hosts.json")
@@ -140,10 +139,8 @@ def validate(root: Path = ROOT) -> list[str]:
         errors.append(f"missing Python installer: {root / 'scripts/mcp/install_shaft_agentic_tools.py'}")
         return errors
     targets = parse_targets_from_python(py_installer)
-    java_setup = root / JAVA_SETUP
-    errors.extend(validate_target_parity(py_installer, java_setup, targets))
-    if java_setup.is_file():
-        errors.extend(validate_installer_command(java_setup))
+    if not targets:
+        errors.append(f"unable to parse TARGETS from {py_installer}")
     errors.extend(validate_installer_scripts(root))
     errors.extend(validate_registry_parity(root, py_installer))
     return errors
@@ -237,7 +234,6 @@ def validate_registry_parity(root: Path, py_installer: Path) -> list[str]:
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     errors = embedded_registry_errors(py_installer, registry)
     errors.extend(service_registry_errors(root / JAVA_SERVICE, registry))
-    errors.extend(panel_registry_errors(root / JAVA_SETUP, registry))
     errors.extend(assembler_registry_errors(root / ASSEMBLER, registry))
     return errors
 
