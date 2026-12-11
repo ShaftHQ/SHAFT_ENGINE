@@ -242,4 +242,67 @@ class CaptureCommandTest {
         assertEquals(2, new CommandLine(new CaptureCommand(connector))
                 .execute("record-at-target", "https://example.test"));
     }
+
+    @Test
+    void capturePickLocatorPollingAndRecordFallbackBranches() {
+        List<String> calls = new ArrayList<>();
+        McpConnector pollConn = (allowFallback, stdioOk) -> new McpClient() {
+            @Override public InitializeResult initialize() {
+                return new InitializeResult("1.0", "fake", "1");
+            }
+            @Override public List<Tool> listTools() {
+                return List.of();
+            }
+            @Override public CallToolResult callTool(String name, ObjectNode args) {
+                calls.add(name);
+                if ("capture_pick_locator".equals(name)) {
+                    return new CallToolResult(
+                            List.of(new Content("text", "{\"snippet\":\"By.id(\\\"ok\\\")\"}")), false);
+                }
+                if ("capture_status".equals(name)) {
+                    return new CallToolResult(List.of(new Content("text", "{\"state\":\"INCOMPLETE\"}")), false);
+                }
+                if ("capture_stop".equals(name)) {
+                    return new CallToolResult(
+                            List.of(new Content("text", "{\"outputPath\":\"recordings/stopped.json\"}")), false);
+                }
+                return new CallToolResult(List.of(new Content("text", "{}")), false);
+            }
+            @Override public JsonNode listToolsRaw() {
+                return Json.newObject();
+            }
+            @Override public JsonNode callToolRaw(String name, ObjectNode args) {
+                return Json.newObject();
+            }
+            @Override public void close() {
+                // No-op mock transport.
+            }
+        };
+
+        StringWriter pickOut = new StringWriter();
+        int pickExit = new CommandLine(new CaptureCommand(pollConn))
+                .setOut(new PrintWriter(pickOut, true))
+                .execute("pick-locator", "--wait-seconds", "1", "--highlight");
+        assertEquals(0, pickExit);
+        assertTrue(calls.contains("element_highlight"));
+
+        List<String> genArgs = new ArrayList<>();
+        StringWriter recOut = new StringWriter();
+        int recExit = new CommandLine(new CaptureCommand(pollConn, (args, prefix) -> {
+            genArgs.addAll(Arrays.asList(args));
+            return 0;
+        })).setOut(new PrintWriter(recOut, true))
+                .execute("record-at-target", "--url", "https://example.test",
+                        "--browser", "chrome", "--output-dir", "out",
+                        "--target-source", "LoginTest.java", "--target-method", "login");
+        assertEquals(0, recExit);
+        assertTrue(genArgs.contains("--target-source"));
+        assertTrue(genArgs.contains("login"));
+        assertTrue(recOut.toString().contains("recordings/stopped.json"));
+
+        assertEquals(0, new CommandLine(new CaptureCommand(connector))
+                .execute("start", "https://example.test"));
+        assertEquals(0, new CommandLine(new CaptureCommand(connector))
+                .execute("checkpoint", "manual"));
+    }
 }
