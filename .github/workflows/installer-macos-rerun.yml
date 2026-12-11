@@ -21,7 +21,7 @@ concurrency:
 jobs:
   rerun:
     name: Re-run PR Gate for a live opt-in label
-    if: contains(fromJSON('["ci:full","ci:capture-e2e","ci:intellij-verify","ci:cli-windows"]'), github.event.label.name) && github.event.pull_request.head.repo.full_name == github.repository
+    if: contains(fromJSON('["ci:full","ci:capture-e2e","ci:cli-windows"]'), github.event.label.name) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     permissions:

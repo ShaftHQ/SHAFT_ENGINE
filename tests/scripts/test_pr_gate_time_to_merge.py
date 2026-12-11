@@ -38,17 +38,16 @@ class MacosInstallerTierTest(unittest.TestCase):
         pr = dict(line.split("=", 1) for line in tier.outputs("pull_request", set()).splitlines())
         self.assertEqual('["ubuntu-22.04"]', pr["cli_os"])
         self.assertEqual("false", pr["run_capture_browser"])
-        self.assertEqual("false", pr["run_intellij_verify"])
         push = dict(line.split("=", 1) for line in tier.outputs("push", set()).splitlines())
         self.assertEqual('["ubuntu-22.04", "windows-2025"]', push["cli_os"])
         self.assertEqual("true", push["run_capture_browser"])
         full = dict(line.split("=", 1) for line in tier.outputs("pull_request", {"ci:full"}).splitlines())
-        self.assertEqual("true", full["run_intellij_verify"])
+        self.assertEqual("true", full["run_capture_browser"])
         self.assertIn("macos-15", full["installer_os"])
         self.assertEqual("true", tier.outputs("pull_request", {"ci:capture-e2e"}).splitlines()[3].split("=")[1])
         rerun = (ROOT / ".github/workflows/installer-macos-rerun.yml").read_text(encoding="utf-8")
         job_if = load("installer-macos-rerun.yml")["jobs"]["rerun"]["if"]
-        for label in ("ci:full", "ci:capture-e2e", "ci:intellij-verify", "ci:cli-windows"):
+        for label in ("ci:full", "ci:capture-e2e", "ci:cli-windows"):
             self.assertIn(label, job_if)
         for label in ("ci:installer-macos", "ci:installer-windows"):
             self.assertNotIn(label, job_if)

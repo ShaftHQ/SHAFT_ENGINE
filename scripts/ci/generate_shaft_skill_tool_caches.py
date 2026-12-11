@@ -56,7 +56,6 @@ TOOLSET_PRESETS: dict[str, tuple[str, ...]] = {
 
 IN_PROCESS_STATELESS_TOOLS = frozenset({
     "api_request",
-    "api_generate_snippet",
     "api_graphql",
     "api_compare_json",
     "api_sse_sample",

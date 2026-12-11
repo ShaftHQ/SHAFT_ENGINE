@@ -1,10 +1,14 @@
 package com.shaft.commandline.command;
 
+import com.shaft.commandline.ShaftCli;
+import com.shaft.commandline.runtime.InProcessStatelessEngine;
 import com.shaft.commandline.runtime.McpConnector;
 import com.shaft.commandline.testsupport.InProcessMcp;
+import com.shaft.commandline.util.Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -18,10 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Wave 2 CLI parity tests for WS-2 owned commands (TestCommand, DoctorCommand, TraceCommand,
- * ReportCommand, ProjectCommand).
- * Note: VisualCommand, PropertiesCommand, and InProcessStatelessEngine / ShaftCli top-level
- * subcommand wiring assertions are completed during Integration once sibling workstreams merge.
+ * Wave 2 CLI parity tests covering TestCommand, DoctorCommand, TraceCommand, ReportCommand,
+ * ProjectCommand, PropertiesCommand, VisualCommand, ShaftCli subcommand wiring, and
+ * InProcessStatelessEngine Wave 2 tools.
  */
 class Wave2CliParityTest {
 
@@ -105,5 +108,35 @@ class Wave2CliParityTest {
                 .execute("init-ci", "--browsers", "chrome,edge");
         assertEquals(0, exit);
         assertTrue(out.toString().contains("called shaft_project_init_ci"));
+
+        out = new StringWriter();
+        exit = new CommandLine(new PropertiesCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("list", "--category", "web");
+        assertEquals(0, exit);
+        assertTrue(out.toString().contains("called properties_list"));
+
+        out = new StringWriter();
+        exit = new CommandLine(new VisualCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("list", "--project-dir", temp.toString());
+        assertEquals(0, exit);
+        assertTrue(out.toString().contains("called visual_baselines_list"));
+    }
+
+    @Test
+    void shaftCliRegistersWave2SubcommandsAndStatelessEngineSupportsWave2Tools(@TempDir Path temp) {
+        CommandLine root = new CommandLine(new ShaftCli());
+        for (String sub : List.of("properties", "visual", "test", "trace")) {
+            assertTrue(root.getSubcommands().containsKey(sub), "ShaftCli missing subcommand: " + sub);
+        }
+        assertTrue(InProcessStatelessEngine.supports("properties_list"));
+        assertTrue(InProcessStatelessEngine.supports("visual_baselines_list"));
+        assertTrue(InProcessStatelessEngine.supports("test_code_guardrails_check"));
+        assertTrue(InProcessStatelessEngine.supports("shaft_project_init_ci"));
+
+        ObjectNode propsArgs = Json.newObject();
+        propsArgs.put("category", "web");
+        InProcessStatelessEngine.ExecutionResult res = InProcessStatelessEngine.execute("properties_list", propsArgs);
+        assertEquals(0, res.exitCode());
+        assertTrue(res.payload().path("count").asInt() >= 1);
     }
 }

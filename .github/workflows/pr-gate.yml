@@ -59,7 +59,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs: ${{ steps.filter.outputs.docs }}
-      intellij: ${{ steps.filter.outputs.intellij }}
+      mcp_installer: ${{ steps.filter.outputs.mcp_installer }}
       cli: ${{ steps.filter.outputs.cli }}
       capture: ${{ steps.filter.outputs.capture }}
       templates: ${{ steps.filter.outputs.templates }}
@@ -78,7 +78,6 @@ jobs:
       # #6990 phase 3: heavy legs are post-merge unless the PR opts in by label.
       cli_os: ${{ steps.installer-tier.outputs.cli_os }}
       run_capture_browser: ${{ steps.installer-tier.outputs.run_capture_browser }}
-      run_intellij_verify: ${{ steps.installer-tier.outputs.run_intellij_verify }}
       # Empty on pull_request and push. true only for an already-green merge-queue tree.
       same_tree: ${{ steps.same-tree.outputs.same_tree }}
     permissions:
@@ -180,7 +179,6 @@ jobs:
               - 'tests/scripts/test_chaos_engine_portable_core.py'
               - 'tests/scripts/test_chaos_engine_research.py'
               # #6240: previously unselected suites that drifted red on main.
-              - 'tests/scripts/test_intellij_plugin_development_skill.py'
               - 'tests/scripts/test_chaos_engine_s3_self_improve.py'
               - 'tests/scripts/test_chaos_engine_one_source_overlay_5713.py'
               - 'tests/scripts/test_guard_nul_corruption.py'
@@ -195,8 +193,6 @@ jobs:
               - 'tests/scripts/test_chaos_engine_runtime.py'
               - 'tests/scripts/test_assemble_shaft_skills_plugin.py'
               - 'tests/scripts/test_validate_agent_setup.py'
-              - 'tests/scripts/test_intellij_recording_powershell.py'
-              - 'tools/intellij-plugin-recording/**'
               - 'tests/scripts/test_worktree_hygiene.py'
               - 'tests/scripts/test_session_worktree.py'
               - 'tests/scripts/test_resolve_graph_out.py'
@@ -259,14 +255,12 @@ jobs:
               - 'scripts/ci/flutter_emulator_preflight.sh'
               - 'scripts/ci/run_ubuntu_flutter_emulator_e2e.sh'
               - 'tests/scripts/test_visual_ocr_workflow.py'
-            intellij:
-              - 'shaft-intellij/**'
+            mcp_installer:
               # Issue #6438: the shaft-mcp contract validator ran only nightly, so a
               # Dockerfile it rejects merged unseen. Its inputs gate this job too.
               - 'shaft-mcp/Dockerfile*'
               - 'scripts/ci/validate_shaft_mcp_configuration.py'
               - 'tests/scripts/test_validate_shaft_mcp_configuration.py'
-              - '.github/workflows/publish-intellij-plugin.yml'
               - 'scripts/mcp/**'
               - 'tests/scripts/test_install_shaft_mcp.py'
               - 'scripts/ci/verify_shaft_mcp_installer_release.py'
@@ -403,16 +397,6 @@ jobs:
               - '.github/workflows/**'
               - 'scripts/ci/validate_orphaned_suite_files.py'
               - 'tests/scripts/test_validate_orphaned_suite_files.py'
-              # Issue #4494's guard asserts a property of every workflow that
-              # calls the intellij-verify action -- that it allows the retried
-              # build a second attempt -- so it belongs to the same filter that
-              # re-runs on any workflow edit, not to the agent-guidance one.
-              - 'tests/scripts/test_intellij_verify_retry.py'
-              # Issue #5221: a 20-minute verify+publish job cancelled before
-              # Marketplace. These pins live next to the timeout guard so a
-              # workflow edit cannot drop the split, receipt, or miss tracker.
-              - 'scripts/ci/assert_intellij_marketplace_receipt.py'
-              - 'tests/scripts/test_assert_intellij_marketplace_receipt.py'
               - 'scripts/ci/validate_shaft_pilot_release.py'
               - 'tests/scripts/test_validate_shaft_pilot_release.py'
               # #7924: the Codecov receipt guard must re-run when the script or
@@ -632,13 +616,10 @@ jobs:
           path: harness-pr-gate.json
           if-no-files-found: error
 
-  # intellij-plugin.yml runs two independent PR jobs today (installer
-  # verification across three OSes, and the Gradle plugin build); both are
-  # replicated faithfully here rather than folded into one job.
   installer-verify:
     name: Installer verification (${{ matrix.os }})
     needs: changes
-    if: needs.changes.outputs.same_tree != 'true' && (needs.changes.outputs.intellij == 'true' || needs.changes.outputs.infra == 'true')
+    if: needs.changes.outputs.same_tree != 'true' && (needs.changes.outputs.mcp_installer == 'true' || needs.changes.outputs.infra == 'true')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
@@ -676,61 +657,6 @@ jobs:
       - name: Verify installer release
         run: python scripts/ci/verify_shaft_mcp_installer_release.py
 
-  intellij-build:
-    name: Build IntelliJ plugin
-    needs: changes
-    if: needs.changes.outputs.same_tree != 'true' && (needs.changes.outputs.intellij == 'true' || needs.changes.outputs.infra == 'true' || needs.changes.outputs.coverage_all == 'true')
-    runs-on: ubuntu-22.04
-    # A clean build takes ~5m and a connect timeout at :verifyPlugin dependency
-    # resolution takes ~2m40s to surface, so the second attempt issue #4494 buys
-    # does not fit under ten minutes: the retry would only trade a red check for
-    # a timed-out one.
-    timeout-minutes: 20
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build IntelliJ plugin
-        uses: ./.github/actions/intellij-verify
-        with:
-          verify: build
-      - name: Upload IntelliJ coverage to Codecov
-        if: always()
-        continue-on-error: true
-        uses: ./.github/actions/upload-jacoco-coverage
-        with:
-          codecov-token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./shaft-intellij/build/reports/jacoco/test/jacocoTestReport.xml
-          required-files: ./shaft-intellij/build/reports/jacoco/test/jacocoTestReport.xml
-          source-id: pr-gate-intellij-build
-          flags: shaft-intellij
-      - name: Upload plugin distribution
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: shaft-intellij-plugin
-          path: shaft-intellij/build/distributions/*.zip
-          if-no-files-found: error
-
-  # Issue #6189: :verifyPlugin (~2.6-2.9 min of the 6.5 min build) runs as its
-  # own parallel job. The verifier IDEs resolve through Gradle artifact
-  # transforms that setup-gradle already restores from the Gradle User Home
-  # cache, so no second multi-GB cache is added. The two jobs together run
-  # exactly `check buildPlugin verifyPlugin`. shaft-pilot-release.yml runs the
-  # same two modes in parallel (#7835). mavenCentral_cd.yml keeps the combined
-  # retried build on the sequential deploy path.
-  intellij-verify-plugin:
-    name: Verify IntelliJ plugin (Plugin Verifier)
-    needs: changes
-    if: needs.changes.outputs.same_tree != 'true' && (needs.changes.outputs.intellij == 'true' || needs.changes.outputs.infra == 'true') && needs.changes.outputs.run_intellij_verify == 'true'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Run IntelliJ Plugin Verifier
-        uses: ./.github/actions/intellij-verify
-        with:
-          verify: plugin
-
   cli:
     name: shaft-cli (${{ matrix.os }})
     needs: changes
@@ -763,13 +689,13 @@ jobs:
       # second package lifecycle in this 10-minute Windows job (#4606).
       - name: Install shaft-cli reactor dependencies and package binary
         run: mvn --batch-mode -pl shaft-cli -am -DskipTests install -q '-DheadlessExecution=true' '-Dgpg.skip' '-Dcyclonedx.skip'
-      # -Dshaft.intellij.liveToolE2E=true with no liveMcpCommand set (issue #3932a):
+      # -Dshaft.cli.liveToolE2E=true with no liveMcpCommand set (issue #3932a):
       # exercises ShaftCliLiveE2ETest's 3 offline methods (tools --cached, codegen,
       # session status) for real on every PR; its 3 live-server methods still
       # self-skip via Assumptions.assumeTrue (ShaftCliLiveE2ETest.java:144-160) --
       # the live-server trio only runs in live-tools-nightly.yml.
       - name: Test shaft-cli
-        run: mvn --batch-mode -pl shaft-cli test '-DheadlessExecution=true' '-Dshaft.intellij.liveToolE2E=true'
+        run: mvn --batch-mode -pl shaft-cli test '-DheadlessExecution=true' '-Dshaft.cli.liveToolE2E=true'
       - name: Upload shaft-cli coverage to Codecov
         if: always()
         continue-on-error: true
@@ -957,7 +883,7 @@ jobs:
           mvn --batch-mode
           -pl shaft-engine test
           "-Dtest=$(python3 scripts/ci/shard_test_selector.py --index "$SHARD_INDEX" --total 5 --selector
-          '-Dtest=com/shaft/test/unittests/*, DriverFactoryHelperAugmentationUnitTest, DriverFactoryHelperCoverageUnitTest, DriverFactoryHelperStorageStateUnitTest, OptionsManagerCoverageUnitTest, RemoteGridPreflightUnitTest, ActionsCoverageUnitTest, WebScrollTest, ActionsExceptionDetailsUnitTest, ElementInformationCoverageUnitTest, ElementsHelperCoverageUnitTest, AriaSnapshotHelperUnitTest, MobileAccessibilityTreeConverterUnitTest, AnimatedGifManagerCoverageUnitTest, ImageProcessingActionsReportingUnitTest, ImageProcessingActionsScreenshotBaselineUnitTest, ScreenshotHelperCoverageUnitTest, ScreenshotManagerCoverageUnitTest, LocatorHealthReporterUnitTest, RecordManagerCoverageUnitTest, PlaywrightSessionFactoryStorageStateUnitTest, PlaywrightNaturalActionExecutorTest, ShardPartitionerUnitTest, AutomaticRunLabelsUnitTest, TestNgTagLabelsUnitTest, UpdateCheckerUnitTest, LightHouseGenerateReportCoverageUnitTest, PropertiesHelperDownloadRetryUnitTest, PropertyFileManagerInternalUnitTest, PropertyContractCoverageUnitTest, AllureManagerCoverageUnitTest, BrowserPerformanceExecutionReportUnitTest, FlakeProfilerUnitTest, ProgressBarLoggerCoverageUnitTest, ValidationsHelperCoverageUnitTest, ValidationsHelperNewPatternCoverageUnitTest, MatchesReferenceImageNotFoundUnitTest, ArchitectureRulesUnitTest, ParserFuzzSeedsUnitTest, VisualValidationsBuilderUnitTest, WebDriverElementValidationsBuilderAriaSnapshotUnitTest, WebDriverElementValidationsBuilderCoverageUnitTest, AssertionEvidenceReporterTest, FailureTraceReporterTest, com.shaft.tools.io.internal.Rfc8259SiblingEscapeJsonTest, JourneyCoverageFixtureTest, testPackage.ThreadLocalGuiTeardownGuardTest, JsonActionsTests, MultipleElementsFailureTest, TouchMultipleElementsFailureTest, LazyLoadingFixtureLiveTest, HealingActionsIntegrationTest, ClickTypeMicrobenchTest, DesktopInteractionStrategiesTest, ElementClassifierTest, InteractionStrategiesActionsTest, MobileInteractionStrategiesTest, MobileGestureActionsTest, HttpContractRecorderTest, FileActionsCoverageUnitTest, MobileEvidenceActionsTest, PlaywrightTraceArchiveLoaderTest, PlaywrightTraceImporterTest, GuiValidationContractTest, TraceArchiveWriterTest, ApiValidationDslTest, AllureListenerCoverageUnitTest, JunitListenerEngineFilterTest, AllureReportRebuildTest, SecretScreenMaskTest, MobilePreflightUnitTest, AndroidTransientOverlayTest, MobilePreflightPropertiesUnitTest, RunningLocaleCheckUnitTest, InfraFailureGuardUnitTest, KeyboardCoverGuardUnitTest, SecretScreenMaskWrappedTextUnitTest, ApiPropertyRawValueUnitTest, BrowserStackSdkPassThroughUnitTest, BrowserStackHelperUnitTest, AllureReportLaunchTest, AllureHtmlChromeTest, ClassifiedFailureIdTest, BrowserStackAppPlatformTest, IosAccessibilityFocusUnitTest, PlaywrightSecretScreenMaskTest, AllureSecretLeakTest, ReportSecretsTest, FailureDiagnosticsReporterTest, FailureBriefReporterTest, MobileEvidenceBundleTest, RestActionsCoverageUnitTest, AccessibilityHelperCoverageUnitTest, SshShellSessionUnitTest, PlaywrightBrowserActionsUnitTest, PlaywrightElementActionsUnitTest, PlaywrightInteractionStrategiesUnitTest, DatabaseActionsMockedTests, ApiActionsMockedTests, ElementActionsMockedTests, PlaywrightBrowserValidationTest, PlaywrightElementValidationTargetTest, PlaywrightElementVisualValidationTest, SemanticMatchInspectorUnitTest, VisualTargetTouchActionsTest, TouchActionsDisplayedExactTextTest, PlaywrightConsoleBridgeTest, PlaywrightDownloadBridgeTest, PlaywrightSessionSensitiveTraceTest, TraceSchemaSerializerTest, BrowserEmulationNamespaceTest, RestActionsComprehensiveTests, WebDriverBrowserValidationTest, BrowserDownloadsNamespaceTest, BrowserObservabilityRecorderSessionTest, RequestBuilderTests, TraceArtifactManifestTest, AllureActionStepReportingTest, BrowserStateNamespaceTest, ApiStatusCodeFlagFamilyUnitTest, BrowserPermissionsNamespaceTest, CheckpointCounterJsonUnitTest, PdfFileManagerDocumentContractTest, AuthUnitTest, PlaywrightNetworkInterceptorTest, BrowserAuthenticationNamespaceTest, SecurityMockedTests, OcrTargetResolverTest, LocatorMockedTests, CucumberMockedTests, ElementTargetTest, BrowserStorageStateManagerTest, PlaywrightStorageStateManagerTest, JavaScriptWaitManagerUnitTest, BrowserEmulationNamespaceTraceTest, BrowserStateNamespaceTraceTest, BrowserAuthenticationNamespaceTraceTest, BrowserScriptNamespaceTraceTest, BrowserDownloadsNamespaceTraceTest, BrowserStorageNamespaceTraceTest, NetworkNamespaceTraceTest, YAMLFileManagerTests, LocatorBuilderTest, OcrGuiActionContractTest, IOActionsMockedTests, ValidationsMockedTests, WebDriverMobileValidationTest, MobileNamespaceTest, MobileRecordingActionsTest, MobileLogActionsTest, MobileEvidenceCollectorTest, MobilePerformanceActionsTest, MobileSessionStateManagerTest, MobileFileNamespaceTraceTest, MobilePerformanceNamespaceTraceTest, IosNonHittableTapTest, LiveSessionSupportUnitTest, IosElementReadTest, BrowserStorageNamespaceTest, OpenApiCoverageReporterUnitTest, NaturalActionPlannerRegistryTest, SemanticLocatorResolverUnitTest, GoogleTinkApiCoverageUnitTest, NewValidationHelperTests, ActionsCoverageTests, AllureSuiteIdentityPathTest, AllureSuiteWidgetReaderTest, ApiPerformanceExecutionReportUnitTest, CdpWebSocketTraceSourceTest, CustomReportMessageFailurePathTest, ElementStepsCoverageUnitTest, FailureTraceReporterTest, NaturalActionExecutorTest, NightlyEvidencePathHardeningUnitTest, OcrProcessingProviderRegistryTest, PlatformThreadsTest, PlaywrightDeviceDescriptorTest, PlaywrightTraceArchiveLoaderTest, PlaywrightTraceImporterTest, ReportPublishGuardTest, RestActionsBytecodeCompatibilityTest, ScrollSweepPlannerUnitTest, ShaftLocatorSemanticUnitTest, TraceArchiveReaderTest, TraceScreenshotDownscalerTest, PlaywrightBrowserValidationTest, PlaywrightElementValidationTargetTest, PlaywrightElementVisualValidationTest, AsyncElementActionsCoverageUnitTest, BidiConsoleLogSourceTest, BrowserConsoleErrorGateTest, BrowserConsoleNamespaceTest, BrowserConsoleNamespaceTraceTest, BrowserScriptNamespaceTest, CSVFileManagerTest, CdpWorkersTest, ChecksumTests, CreateFileRaceConditionTests, DesktopVideoRecordingProviderRegistryTest, FileActionsTests, HealeniumTests, HealingStrategyTest, HealingTests, ImageCoordinateMapperTest, ImagePublicContractTest, InternalTests, JSONFileManagerTests, JiraTests, JsonCompareWithSpecialCharactersTests, LocalShellTests, Log4jTests, ManagedLocalAiPropertiesTest, MobileEvidenceNamespaceTraceTest, MobilePerformanceSampleTest, MobileRecordingOptionsTest, MobileTests, NaturalActionsTests, OcrAssertionContractTest, OcrCoordinateMapperTest, OcrPublicContractTest, PDFTests, PathParamTest, PathsTests, PatternTests, PerformanceTests, PlatformTests, PlaywrightManagedRuntimeTest, ReportThemeConsistencyTest, ReportingAccessibleNameTest, Rfc8259SiblingEscapeJsonTest, SwaggerContractTest, TestNGTests, TimeoutsTests, TinkeyTests, TraceSessionTest, VisualProcessingProviderRegistryTest, VisualStabilityWaitUnitTest, VisualsTests, WebTests, WizardTestDataTests, BidiNetworkActivitySourceUnitTest, BrowserPermissionsNamespaceTraceTest, CdpPassiveNetworkObserverTest, DeterministicNaturalActionPlannerTest, ElementActionabilityDiagnosticsTest, FailureEvidenceTest, HarReplayRulesTest, HealingFingerprintSeedingTest, HttpContractBrowserReplayTest, PlaywrightTraceParityAcceptanceTest, BidiNetworkTraceSourceTest, BrowserNetworkInterceptorTest, CloudAppBinaryTest, ImageProcessingActionsPlaywrightVisualTest, NativeSessionBrowserCommandGuardTest, OcrPropertiesContractTest, PlaywrightTraceViewerAssetsTest, ShaftSkillsEfficiencyContractTest, TraceViewerParityMatrixTest, TraceViewerScriptTest, SourceCodeContextTest, TraceViewerHtmlLineEndingTest, CLIWizardTests, FlagsTests, InfrastructurePropertiesTests, ReportingTests, ScrollMotionBoxPathTest, SkipDueToIssueTests, TestDataTests, ThreadLocalGuiTeardownGuardTest, UnknownPropertyKeysTest, PlaywrightTraceOfflineRenderTest, ImageProcessingActionsOfflineCoverageTest, PlaywrightTraceOfflineBudgetTest, PlaywrightTraceOfflineRenderLimitTest, AttachmentTypeGuardTest, CdpFetchRuleInterceptorUnitTest, AssertionFailureFormatterUnitTest, JiraHelperCoverageUnitTest, NetworkActionsCoverageUnitTest, PlaywrightSessionFactoryCoverageUnitTest, TypeStrategiesCoverageUnitTest, SHAFTFacadeCoverageUnitTest, PlaywrightSessionCoverageUnitTest, PlaywrightElementValidationsBuilderCoverageUnitTest, MobileBiometricActionsTest, ModernApiFluencyUnitTest, ModernDatabaseActionsUnitTest, ModernBrowserFluencyUnitTest, PollerUnitTest, ExecutionSummaryReportV2UnitTest, JunitExtensionLifecycleTest, MobilePlatformLocatorUnitTest, AllureAndVisualOptionsUnitTest, MobileCrashDetectorTest, TestNGListenerConcurrencyTest, PageSourcePresenceTest, IosXcuiAttributeNamesCoverageTest, JsonEscapesTest, ValidationFailureTextTest, NativeSessionTraceCommandsTest, BrowserNamespaceTest, RecordManagerDesktopProviderTest, MobileFileActionsTest, MobileApplicationNamespaceTraceTest, MobileBiometricNamespaceTraceTest, MobileContextNamespaceTraceTest, MobileDeviceNamespaceTraceTest, MobileGestureNamespaceTraceTest, MobileLogNamespaceTraceTest, MobileRecordingNamespaceTraceTest, ManagedAndroidBootstrapTest, JunitExtensionRetryTimeoutTest, !RestValidationsBuilderUnitTest'
+          '-Dtest=com/shaft/test/unittests/*, DriverFactoryHelperAugmentationUnitTest, DriverFactoryHelperCoverageUnitTest, DriverFactoryHelperStorageStateUnitTest, OptionsManagerCoverageUnitTest, RemoteGridPreflightUnitTest, ActionsCoverageUnitTest, WebScrollTest, ActionsExceptionDetailsUnitTest, ElementInformationCoverageUnitTest, ElementsHelperCoverageUnitTest, AriaSnapshotHelperUnitTest, MobileAccessibilityTreeConverterUnitTest, AnimatedGifManagerCoverageUnitTest, ImageProcessingActionsReportingUnitTest, ImageProcessingActionsScreenshotBaselineUnitTest, ScreenshotHelperCoverageUnitTest, ScreenshotManagerCoverageUnitTest, LocatorHealthReporterUnitTest, RecordManagerCoverageUnitTest, PlaywrightSessionFactoryStorageStateUnitTest, PlaywrightNaturalActionExecutorTest, ShardPartitionerUnitTest, AutomaticRunLabelsUnitTest, TestNgTagLabelsUnitTest, UpdateCheckerUnitTest, LightHouseGenerateReportCoverageUnitTest, PropertiesHelperDownloadRetryUnitTest, PropertyFileManagerInternalUnitTest, PropertyContractCoverageUnitTest, AllureManagerCoverageUnitTest, BrowserPerformanceExecutionReportUnitTest, FlakeProfilerUnitTest, ProgressBarLoggerCoverageUnitTest, ValidationsHelperCoverageUnitTest, ValidationsHelperNewPatternCoverageUnitTest, MatchesReferenceImageNotFoundUnitTest, ArchitectureRulesUnitTest, ParserFuzzSeedsUnitTest, VisualValidationsBuilderUnitTest, WebDriverElementValidationsBuilderAriaSnapshotUnitTest, WebDriverElementValidationsBuilderCoverageUnitTest, AssertionEvidenceReporterTest, FailureTraceReporterTest, com.shaft.tools.io.internal.Rfc8259SiblingEscapeJsonTest, JourneyCoverageFixtureTest, testPackage.ThreadLocalGuiTeardownGuardTest, JsonActionsTests, MultipleElementsFailureTest, TouchMultipleElementsFailureTest, LazyLoadingFixtureLiveTest, HealingActionsIntegrationTest, ClickTypeMicrobenchTest, DesktopInteractionStrategiesTest, ElementClassifierTest, InteractionStrategiesActionsTest, MobileInteractionStrategiesTest, MobileGestureActionsTest, HttpContractRecorderTest, FileActionsCoverageUnitTest, MobileEvidenceActionsTest, PlaywrightTraceArchiveLoaderTest, PlaywrightTraceImporterTest, GuiValidationContractTest, TraceArchiveWriterTest, ApiValidationDslTest, AllureListenerCoverageUnitTest, JunitListenerEngineFilterTest, AllureReportRebuildTest, SecretScreenMaskTest, MobilePreflightUnitTest, AndroidTransientOverlayTest, MobilePreflightPropertiesUnitTest, RunningLocaleCheckUnitTest, InfraFailureGuardUnitTest, KeyboardCoverGuardUnitTest, SecretScreenMaskWrappedTextUnitTest, ApiPropertyRawValueUnitTest, BrowserStackSdkPassThroughUnitTest, BrowserStackHelperUnitTest, AllureReportLaunchTest, AllureHtmlChromeTest, ClassifiedFailureIdTest, BrowserStackAppPlatformTest, IosAccessibilityFocusUnitTest, PlaywrightSecretScreenMaskTest, AllureSecretLeakTest, ReportSecretsTest, FailureDiagnosticsReporterTest, FailureBriefReporterTest, MobileEvidenceBundleTest, RestActionsCoverageUnitTest, AccessibilityHelperCoverageUnitTest, SshShellSessionUnitTest, PlaywrightBrowserActionsUnitTest, PlaywrightElementActionsUnitTest, PlaywrightInteractionStrategiesUnitTest, DatabaseActionsMockedTests, ApiActionsMockedTests, ElementActionsMockedTests, PlaywrightBrowserValidationTest, PlaywrightElementValidationTargetTest, PlaywrightElementVisualValidationTest, SemanticMatchInspectorUnitTest, VisualTargetTouchActionsTest, TouchActionsDisplayedExactTextTest, PlaywrightConsoleBridgeTest, PlaywrightDownloadBridgeTest, PlaywrightSessionSensitiveTraceTest, TraceSchemaSerializerTest, BrowserEmulationNamespaceTest, RestActionsComprehensiveTests, WebDriverBrowserValidationTest, BrowserDownloadsNamespaceTest, BrowserObservabilityRecorderSessionTest, RequestBuilderTests, TraceArtifactManifestTest, AllureActionStepReportingTest, BrowserStateNamespaceTest, ApiStatusCodeFlagFamilyUnitTest, BrowserPermissionsNamespaceTest, CheckpointCounterJsonUnitTest, PdfFileManagerDocumentContractTest, AuthUnitTest, PlaywrightNetworkInterceptorTest, BrowserAuthenticationNamespaceTest, SecurityMockedTests, OcrTargetResolverTest, LocatorMockedTests, CucumberMockedTests, ElementTargetTest, BrowserStorageStateManagerTest, PlaywrightStorageStateManagerTest, JavaScriptWaitManagerUnitTest, BrowserEmulationNamespaceTraceTest, BrowserStateNamespaceTraceTest, BrowserAuthenticationNamespaceTraceTest, BrowserScriptNamespaceTraceTest, BrowserDownloadsNamespaceTraceTest, BrowserStorageNamespaceTraceTest, NetworkNamespaceTraceTest, YAMLFileManagerTests, LocatorBuilderTest, OcrGuiActionContractTest, IOActionsMockedTests, ValidationsMockedTests, WebDriverMobileValidationTest, MobileNamespaceTest, MobileRecordingActionsTest, MobileLogActionsTest, MobileEvidenceCollectorTest, MobilePerformanceActionsTest, MobileSessionStateManagerTest, MobileFileNamespaceTraceTest, MobilePerformanceNamespaceTraceTest, IosNonHittableTapTest, LiveSessionSupportUnitTest, IosElementReadTest, BrowserStorageNamespaceTest, OpenApiCoverageReporterUnitTest, NaturalActionPlannerRegistryTest, SemanticLocatorResolverUnitTest, GoogleTinkApiCoverageUnitTest, NewValidationHelperTests, ActionsCoverageTests, AllureSuiteIdentityPathTest, AllureSuiteWidgetReaderTest, ApiPerformanceExecutionReportUnitTest, CdpWebSocketTraceSourceTest, CustomReportMessageFailurePathTest, ElementStepsCoverageUnitTest, FailureTraceReporterTest, NaturalActionExecutorTest, NightlyEvidencePathHardeningUnitTest, OcrProcessingProviderRegistryTest, PlatformThreadsTest, PlaywrightDeviceDescriptorTest, PlaywrightTraceArchiveLoaderTest, PlaywrightTraceImporterTest, ReportPublishGuardTest, RestActionsBytecodeCompatibilityTest, ScrollSweepPlannerUnitTest, ShaftLocatorSemanticUnitTest, TraceArchiveReaderTest, TraceScreenshotDownscalerTest, PlaywrightBrowserValidationTest, PlaywrightElementValidationTargetTest, PlaywrightElementVisualValidationTest, AsyncElementActionsCoverageUnitTest, BidiConsoleLogSourceTest, BrowserConsoleErrorGateTest, BrowserConsoleNamespaceTest, BrowserConsoleNamespaceTraceTest, BrowserScriptNamespaceTest, CSVFileManagerTest, CdpWorkersTest, ChecksumTests, CreateFileRaceConditionTests, DesktopVideoRecordingProviderRegistryTest, FileActionsTests, HealeniumTests, HealingStrategyTest, HealingTests, ImageCoordinateMapperTest, ImagePublicContractTest, InternalTests, JSONFileManagerTests, JiraTests, JsonCompareWithSpecialCharactersTests, LocalShellTests, Log4jTests, ManagedLocalAiPropertiesTest, MobileEvidenceNamespaceTraceTest, MobilePerformanceSampleTest, MobileRecordingOptionsTest, MobileTests, NaturalActionsTests, OcrAssertionContractTest, OcrCoordinateMapperTest, OcrPublicContractTest, PDFTests, PathParamTest, PathsTests, PatternTests, PerformanceTests, PlatformTests, PlaywrightManagedRuntimeTest, ReportThemeConsistencyTest, ReportingAccessibleNameTest, Rfc8259SiblingEscapeJsonTest, SwaggerContractTest, TestNGTests, TimeoutsTests, TinkeyTests, TraceSessionTest, VisualProcessingProviderRegistryTest, VisualStabilityWaitUnitTest, VisualsTests, WebTests, WizardTestDataTests, BidiNetworkActivitySourceUnitTest, BrowserPermissionsNamespaceTraceTest, CdpPassiveNetworkObserverTest, DeterministicNaturalActionPlannerTest, ElementActionabilityDiagnosticsTest, FailureEvidenceTest, HarReplayRulesTest, HealingFingerprintSeedingTest, HttpContractBrowserReplayTest, PlaywrightTraceParityAcceptanceTest, BidiNetworkTraceSourceTest, BrowserNetworkInterceptorTest, CloudAppBinaryTest, ImageProcessingActionsPlaywrightVisualTest, NativeSessionBrowserCommandGuardTest, OcrPropertiesContractTest, PlaywrightTraceViewerAssetsTest, ShaftSkillsEfficiencyContractTest, TraceViewerParityMatrixTest, TraceViewerScriptTest, SourceCodeContextTest, TraceViewerHtmlLineEndingTest, CLIWizardTests, FlagsTests, InfrastructurePropertiesTests, ReportingTests, ScrollMotionBoxPathTest, SkipDueToIssueTests, TestDataTests, ThreadLocalGuiTeardownGuardTest, UnknownPropertyKeysTest, PlaywrightTraceOfflineRenderTest, ImageProcessingActionsOfflineCoverageTest, PlaywrightTraceOfflineBudgetTest, PlaywrightTraceOfflineRenderLimitTest, AttachmentTypeGuardTest, CdpFetchRuleInterceptorUnitTest, AssertionFailureFormatterUnitTest, JiraHelperCoverageUnitTest, NetworkActionsCoverageUnitTest, PlaywrightSessionFactoryCoverageUnitTest, TypeStrategiesCoverageUnitTest, SHAFTFacadeCoverageUnitTest, PlaywrightSessionCoverageUnitTest, PlaywrightElementValidationsBuilderCoverageUnitTest, MobileBiometricActionsTest, ModernApiFluencyUnitTest, ModernDatabaseActionsUnitTest, ModernBrowserFluencyUnitTest, PollerUnitTest, ExecutionSummaryReportV2UnitTest, JunitExtensionLifecycleTest, MobilePlatformLocatorUnitTest, AllureAndVisualOptionsUnitTest, MobileCrashDetectorTest, TestNGListenerConcurrencyTest, PageSourcePresenceTest, IosXcuiAttributeNamesCoverageTest, JsonEscapesTest, ValidationFailureTextTest, NativeSessionTraceCommandsTest, BrowserNamespaceTest, RecordManagerDesktopProviderTest, MobileFileActionsTest, MobileApplicationNamespaceTraceTest, MobileBiometricNamespaceTraceTest, MobileContextNamespaceTraceTest, MobileDeviceNamespaceTraceTest, MobileGestureNamespaceTraceTest, MobileLogNamespaceTraceTest, MobileRecordingNamespaceTraceTest, ManagedAndroidBootstrapTest, JunitExtensionRetryTimeoutTest, PropertyCatalogServiceTest, VisualBaselinesManagerTest, !RestValidationsBuilderUnitTest'
           )"
           -Dsurefire.failIfNoSpecifiedTests=false
           '-DheadlessExecution=true' '-Dallure.automaticallyOpen=false' -Dgpg.skip
@@ -1289,7 +1215,6 @@ jobs:
           tests.scripts.test_validate_workflow_timeouts
           tests.scripts.test_validate_workflow_test_gating
           tests.scripts.test_epic_autoclose
-          tests.scripts.test_intellij_verify_retry
           tests.scripts.test_pit_diff_scope
           tests.scripts.test_flaky_report
           tests.scripts.test_consumer_transitive_pins
@@ -1297,7 +1222,6 @@ jobs:
           tests.scripts.test_validate_npm_lock_advisories
           tests.scripts.test_pr_title_lint
           tests.scripts.test_jmh_compare
-          tests.scripts.test_assert_intellij_marketplace_receipt
           tests.scripts.test_validate_shaft_pilot_release
           tests.scripts.test_upload_jacoco_coverage
           tests.scripts.test_codecov_status_gate
@@ -1559,7 +1483,6 @@ jobs:
     needs:
       - changes
       - unit-tests
-      - intellij-build
       - cli
       - capture-e2e
       - template-coupling
@@ -1569,11 +1492,10 @@ jobs:
       needs.changes.outputs.same_tree != 'true' &&
       github.event_name == 'pull_request' &&
       (needs.unit-tests.result == 'success' || needs.unit-tests.result == 'skipped') &&
-      (needs.intellij-build.result == 'success' || needs.intellij-build.result == 'skipped') &&
       (needs.cli.result == 'success' || needs.cli.result == 'skipped') &&
       (needs.capture-e2e.result == 'success' || needs.capture-e2e.result == 'skipped') &&
       (needs.template-coupling.result == 'success' || needs.template-coupling.result == 'skipped') &&
-      (needs.unit-tests.result == 'success' || needs.intellij-build.result == 'success' || needs.cli.result == 'success' || needs.capture-e2e.result == 'success' || needs.template-coupling.result == 'success')
+      (needs.unit-tests.result == 'success' || needs.cli.result == 'success' || needs.capture-e2e.result == 'success' || needs.template-coupling.result == 'success')
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     permissions:
@@ -1602,8 +1524,6 @@ jobs:
       - chaos-gauge
       - agent-guidance
       - installer-verify
-      - intellij-build
-      - intellij-verify-plugin
       - cli
       - capture-e2e
       - unit-tests
@@ -1635,8 +1555,6 @@ jobs:
           CHAOS_GAUGE_RESULT: ${{ needs.chaos-gauge.result }}
           AGENT_GUIDANCE_RESULT: ${{ needs.agent-guidance.result }}
           INTELLIJ_VERIFY_RESULT: ${{ needs.installer-verify.result }}
-          INTELLIJ_BUILD_RESULT: ${{ needs.intellij-build.result }}
-          INTELLIJ_VERIFY_PLUGIN_RESULT: ${{ needs.intellij-verify-plugin.result }}
           CLI_RESULT: ${{ needs.cli.result }}
           CAPTURE_RESULT: ${{ needs.capture-e2e.result }}
           UNIT_TESTS_RESULT: ${{ needs.unit-tests.result }}
@@ -1664,8 +1582,6 @@ jobs:
             echo "| chaos-gauge | ${CHAOS_GAUGE_RESULT} |"
             echo "| agent-guidance | ${AGENT_GUIDANCE_RESULT} |"
             echo "| installer-verify | ${INTELLIJ_VERIFY_RESULT} |"
-            echo "| intellij-build | ${INTELLIJ_BUILD_RESULT} |"
-            echo "| intellij-verify-plugin | ${INTELLIJ_VERIFY_PLUGIN_RESULT} |"
             echo "| cli | ${CLI_RESULT} |"
             echo "| capture-e2e | ${CAPTURE_RESULT} |"
             echo "| unit-tests | ${UNIT_TESTS_RESULT} |"
@@ -1690,7 +1606,7 @@ jobs:
           fi
 
           status=0
-            for result in "${DOCS_RESULT}" "${CHAOS_GAUGE_RESULT}" "${AGENT_GUIDANCE_RESULT}" "${INTELLIJ_VERIFY_RESULT}" "${INTELLIJ_BUILD_RESULT}" "${INTELLIJ_VERIFY_PLUGIN_RESULT}" "${CLI_RESULT}" "${CAPTURE_RESULT}" "${UNIT_TESTS_RESULT}" "${TEMPLATES_RESULT}" "${WORKFLOW_TIMEOUTS_RESULT}" "${API_COMPAT_RESULT}" "${BUG_ANALYSIS_RESULT}" "${WORKFLOW_SECURITY_RESULT}" "${MODULE_BOUNDARY_RESULT}" "${JAVADOC_COVERAGE_RESULT}" "${ORPHANED_SUITE_FILES_RESULT}" "${STATIC_ANALYSIS_RESULT}" "${PR_BODY_AUTOCLOSE_GUARD_RESULT}" "${DEPENDENCY_CHANGES_RESULT}" "${DEPENDENCY_REVIEW_RESULT}" "${CODECOV_GATE_RESULT}"; do
+            for result in "${DOCS_RESULT}" "${CHAOS_GAUGE_RESULT}" "${AGENT_GUIDANCE_RESULT}" "${INTELLIJ_VERIFY_RESULT}" "${CLI_RESULT}" "${CAPTURE_RESULT}" "${UNIT_TESTS_RESULT}" "${TEMPLATES_RESULT}" "${WORKFLOW_TIMEOUTS_RESULT}" "${API_COMPAT_RESULT}" "${BUG_ANALYSIS_RESULT}" "${WORKFLOW_SECURITY_RESULT}" "${MODULE_BOUNDARY_RESULT}" "${JAVADOC_COVERAGE_RESULT}" "${ORPHANED_SUITE_FILES_RESULT}" "${STATIC_ANALYSIS_RESULT}" "${PR_BODY_AUTOCLOSE_GUARD_RESULT}" "${DEPENDENCY_CHANGES_RESULT}" "${DEPENDENCY_REVIEW_RESULT}" "${CODECOV_GATE_RESULT}"; do
             case "$result" in
               success|skipped) ;;
               *)

@@ -14,9 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Wave 2 MCP parity tests for WS-2 owned services (Healer, Doctor, Guardrails, Project CI, Cloud).
- * Note: PropertiesMcpService and VisualMcpService parity assertions are wired during Integration
- * once their workstreams merge.
+ * Wave 2 MCP parity tests covering Healer, Doctor, Guardrails, Project CI, Cloud, Properties, and Visual tools.
  */
 class Wave2McpParityTest {
 
@@ -110,5 +108,22 @@ class Wave2McpParityTest {
         } catch (IllegalStateException expectedMissingEnv) {
             assertTrue(String.valueOf(expectedMissingEnv.getMessage()).contains("credentials"));
         }
+    }
+
+    @Test
+    void propertiesAndVisualMcpServicesExposeWave2Tools(@TempDir Path temp) throws Exception {
+        Files.createDirectories(temp.resolve("src/test/resources/properties"));
+        Files.writeString(temp.resolve("src/test/resources/properties/execution.properties"), "targetBrowserName=chrome\n");
+
+        PropertiesMcpService props = new PropertiesMcpService(McpWorkspacePolicy.of(temp));
+        Map<String, Object> listed = props.listProperties("web", "targetBrowserName");
+        assertTrue(((List<?>) listed.get("properties")).size() >= 1);
+
+        Map<String, Object> validated = props.validateProperties(".", null, "web", "local", null, null);
+        assertEquals(Boolean.TRUE, validated.get("passed"));
+
+        VisualMcpService visual = new VisualMcpService(McpWorkspacePolicy.of(temp));
+        Map<String, Object> diffs = visual.listDiffs(".");
+        assertEquals(0, diffs.get("diffCount"));
     }
 }

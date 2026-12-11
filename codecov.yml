@@ -54,8 +54,6 @@ flag_management:
       carryforward: true
     - name: shaft-infrastructure
       carryforward: true
-    - name: shaft-intellij
-      carryforward: true
     - name: shaft-mcp
       carryforward: true
     - name: shaft-ocr

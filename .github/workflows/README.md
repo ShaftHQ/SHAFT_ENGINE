@@ -21,7 +21,6 @@ flowchart TD
   CD --> RELEASE[GitHub Release]
   CD --> JAVADOCS[JavaDocs Publisher]
   CD --> GUIDE[User Guide dispatch]
-  RELEASE --> IDEA[Publish IntelliJ Plugin]
   RELEASE --> MCP[Publish shaft-mcp Distributions]
   MCP --> DEPLOY[Deploy shaft-mcp]
   COVERAGE[Coverage artifact] --> COVERAGE_ISSUE[Coverage failure notifier]
@@ -45,7 +44,7 @@ changing that token silently breaks both distribution publishers.
 | `setup-lock-pins.yml` | pull request touching setup lockfiles/planners/tooling | Checks that planner lock SHA-256 pins match the bundled `package-lock.json` files. On same-repo Dependabot PRs, `compute` (no secrets) runs the base `rewrite_npm_lock_advisories.py --write` and then `refresh_setup_lock_pins.py --write` against the PR tree and uploads that patch as an artifact for `setup-lock-pins-push.yml` (#6357, #7035). |
 | `setup-lock-pins-push.yml` | `workflow_run` of Setup Lock Pins (same-repo Dependabot PRs) | Privileged half (#7035): re-reads the PR from the API, accepts only `*SetupPlanner.java` and managed Appium `package-lock.json` advisory rewrites, applies the patch as data (hooks off, no PR code run), re-checks the rewrite and pins with the base scripts and pushes with `BOT_TOKEN` so PR Gate reruns. First checks the token has push access and fails with a named error if missing or expired (#6370). Fallback: run `python3 scripts/ci/rewrite_npm_lock_advisories.py --write` and `python3 scripts/ci/refresh_setup_lock_pins.py --write` on the PR branch and push. |
 | `dependabot-auto-merge.yml` | `schedule` every 20m; `workflow_dispatch`; Dependabot `pull_request_target` (`opened`, `reopened`, `synchronize`) | Schedule and dispatch are a read-only merge-queue inventory (synthetic merge-group SHA, `PR Gate Summary`, `Release-note governance`) and do not enable auto-merge, dequeue, or re-arm. A failed inventory exits non-zero. The Dependabot event job enables auto-merge with `BOT_TOKEN` when `dependabot_enqueue_decision` returns `enqueue`. `GITHUB_TOKEN` is not the enqueue credential: events it creates start no merge_group workflows, so the queue times out. A `dependabot-hold` label skips enqueue. Workflow `permissions` stay read. GitHub may still show the workflow as `disabled_manually` until a maintainer enables it after this file is on the default branch. |
-| `installer-macos-rerun.yml` | pull request `labeled` | Adding `ci:full`, `ci:capture-e2e`, `ci:intellij-verify`, or `ci:cli-windows` re-runs the newest PR Gate run for the head commit (cancelling it first if running). The moved installer labels do not (#6208, #8057). |
+| `installer-macos-rerun.yml` | pull request `labeled` | Adding `ci:full`, `ci:capture-e2e`, or `ci:cli-windows` re-runs the newest PR Gate run for the head commit (cancelling it first if running). The moved installer labels do not (#6208, #8057). |
 | `release-note-governance.yml` | pull request (incl. label/body edits), push to `main` | Required `Release-note governance` check: exactly one release-note classification label, release template placeholders, and the release-notes renderer tests; always reports, no path filter (#6190, #6232). |
 | `copilot-setup-steps.yml` | manual; push/pull request touching itself | Copilot cloud setup job: opens the pending ChaosEngine research receipt before the agent's first read (#6218). |
 | `chaos-gauge-public-canary.yml` | manual | Runs one excluded public two-arm ChaosGauge canary through private draft evidence retention; never launches the pilot. |
@@ -117,18 +116,10 @@ table. Remove a row only in the same change that deletes its workflow.
   whose module is red on main because of tracked drift carries `known_drift`
   (the issue number): its failure is reported as `known-drift` and does not
   block, and once it passes the receipt tells the author to clear `known_drift`.
-- `Build IntelliJ plugin` (`check buildPlugin`, coverage, artifact) and
-  `Verify IntelliJ plugin (Plugin Verifier)` (`verifyPlugin`) run in parallel
-  through `intellij-verify` modes `build`/`plugin`, both retried (#6189).
-  `shaft-pilot-release.yml` uses those same two modes as parallel release
-  jobs (#7835). `mavenCentral_cd.yml` keeps the combined `verify: true`
-  build on the sequential deploy path.
-
 The fresh-installer OS tiers (#6187) are not jobs in this repository anymore.
-`scripts/ci/chaos_installer_tier.py` still resolves `cli_os`, Capture browser
-E2E, and IntelliJ plugin verification from live labels. Adding `ci:full`,
-`ci:capture-e2e`, `ci:intellij-verify`, or `ci:cli-windows` re-runs PR Gate
-via `installer-macos-rerun.yml` (#6208).
+`scripts/ci/chaos_installer_tier.py` still resolves `cli_os` and Capture
+browser E2E from live labels. Adding `ci:full`, `ci:capture-e2e`, or
+`ci:cli-windows` re-runs PR Gate via `installer-macos-rerun.yml` (#6208).
 
 ### Merge queue readiness (#6990 phase 4)
 
@@ -144,7 +135,6 @@ app does not, so drop it from the required list (keep it as a PR check) first.
 | Leg | Pull request | Push to `main` (path-scoped) | PR opt-in label |
 |---|---|---|---|
 | SHAFT Capture Browser E2E | skipped | runs | `ci:capture-e2e` |
-| Verify IntelliJ plugin (Plugin Verifier) | skipped (Build IntelliJ plugin still runs) | runs | `ci:intellij-verify` |
 | shaft-cli | ubuntu-22.04 | ubuntu-22.04, windows-2025 | `ci:cli-windows` |
 | All remaining post-merge legs | — | — | `ci:full` |
 

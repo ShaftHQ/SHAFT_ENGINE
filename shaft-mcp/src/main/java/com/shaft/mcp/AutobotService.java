@@ -231,12 +231,7 @@ public class AutobotService {
      * @param model configured model, or blank when none is set
      * @return read-only provider status
      */
-    @Tool(name = "autobot_provider_status",
-            description = "reports the configured SHAFT cloud provider, model, API-key presence (never the value),"
-                    + " and structured-output support for the IntelliJ readiness view")
-    /**
-     * Reports whether the given AI provider and model are reachable and configured.
-     */
+    @Tool(name = "autobot_provider_status", description = "reports the configured SHAFT cloud provider, model, API-key presence (never the value), and structured-output support for client readiness checks")
     public AutobotProviderStatus providerStatus(String provider, String model) {
         String normalizedProvider = normalizeProvider(provider);
         String environmentVariable = keyEnvironmentVariable(normalizedProvider);

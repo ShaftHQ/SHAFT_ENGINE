@@ -1,10 +1,10 @@
 # MCP cache
 
-Do not paste the full 203-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<groups>` for a focused session.
+Do not paste the full 202-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<groups>` for a focused session.
 
 | Service | Toolset | Tools |
 | --- | --- | --- |
-| ApiMcpService | api | 7 |
+| ApiMcpService | api | 6 |
 | AutobotService | autobot | 5 |
 | BrowserService | browser | 24 |
 | CaptureService | capture | 22 |

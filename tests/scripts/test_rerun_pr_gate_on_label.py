@@ -64,7 +64,7 @@ class WorkflowTest(unittest.TestCase):
         workflow = self.workflow()
         self.assertEqual({"pull_request": {"types": ["labeled"]}}, workflow["on"])
         job = workflow["jobs"]["rerun"]
-        for label in ("ci:full", "ci:capture-e2e", "ci:intellij-verify", "ci:cli-windows"):
+        for label in ("ci:full", "ci:capture-e2e", "ci:cli-windows"):
             self.assertIn(f'"{label}"', job["if"])
         for label in ("ci:installer-macos", "ci:installer-windows"):
             self.assertNotIn(label, job["if"])

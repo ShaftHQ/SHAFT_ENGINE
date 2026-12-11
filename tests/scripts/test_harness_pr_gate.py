@@ -702,7 +702,7 @@ class OutputAndWorkflowTest(unittest.TestCase):
         self.assertEqual(set(), referenced - outputs)
         # Tier outputs come from the installer-tier step, coverage_all from the
         # event, and same_tree from the same-tree step, not the path filter (#6990).
-        tier_outputs = {"cli_os", "run_capture_browser", "run_intellij_verify", "coverage_all", "same_tree"}
+        tier_outputs = {"cli_os", "run_capture_browser", "coverage_all", "same_tree"}
         self.assertNotIn("chaos_installer", outputs)
         self.assertNotIn("installer_os", outputs)
         self.assertNotIn("installer_contracts_os", outputs)
@@ -714,7 +714,6 @@ class OutputAndWorkflowTest(unittest.TestCase):
         filters = self.filters()
         product_jobs = (
             "installer-verify",
-            "intellij-build",
             "cli",
             "capture-e2e",
             "unit-tests",

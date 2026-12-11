@@ -13,11 +13,10 @@ request that carries ``ci:installer-windows`` (#6990). The same UX modules
 still run on Linux inside Agent Guidance on every PR, and the Windows fresh
 installer still runs on every installer PR.
 
-#6990 phase 3 also moves three heavy PR legs to post-merge ``main`` (scoped
+#6990 phase 3 also moves two heavy PR legs to post-merge ``main`` (scoped
 by the same path filters, never cancelled, tracked by Main red reaction):
-SHAFT Capture Browser E2E (``ci:capture-e2e``), the IntelliJ Plugin Verifier
-(``ci:intellij-verify``) and the Windows shaft-cli leg (``ci:cli-windows``).
-``ci:full`` opts a pull request into every post-merge leg.
+SHAFT Capture Browser E2E (``ci:capture-e2e``) and the Windows shaft-cli leg
+(``ci:cli-windows``). ``ci:full`` opts a pull request into every post-merge leg.
 """
 
 from __future__ import annotations
@@ -37,7 +36,6 @@ FULL_LABEL = "ci:full"
 PR_TIER_EVENTS = frozenset({"pull_request", "merge_group"})
 POST_MERGE_LEGS = {
     "run_capture_browser": "ci:capture-e2e",
-    "run_intellij_verify": "ci:intellij-verify",
 }
 CLI_WINDOWS_LABEL = "ci:cli-windows"
 OPT_IN_LABELS = (OPT_IN_LABEL, WINDOWS_OPT_IN_LABEL, FULL_LABEL, CLI_WINDOWS_LABEL, *POST_MERGE_LEGS.values())

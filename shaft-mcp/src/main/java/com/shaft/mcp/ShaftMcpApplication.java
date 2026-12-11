@@ -130,11 +130,11 @@ public class ShaftMcpApplication {
     }
 
     /**
-     * Registers all 20 SHAFT MCP service callbacks across the 6 supported surfaces.
+     * Registers all 20 SHAFT MCP service callbacks across the 6 supported surfaces (compatibility overload).
      *
      * @return filtered Spring AI tool callbacks
      */
-    @Bean
+    @SuppressWarnings("PMD.ExcessiveParameterList")
     public List<ToolCallback> shaftTools(
             EngineService engineService,
             BrowserService browserService,
@@ -156,6 +156,117 @@ public class ShaftMcpApplication {
             DatabaseMcpService databaseMcpService,
             DesktopMcpService desktopMcpService,
             TerminalFileMcpService terminalFileMcpService) {
+        return shaftTools(
+                engineService,
+                browserService,
+                elementService,
+                mobileService,
+                captureService,
+                doctorService,
+                traceService,
+                healerService,
+                guideService,
+                shaftProjectService,
+                testAutomationService,
+                codingPartnerService,
+                autobotService,
+                plannerService,
+                infrastructureMcpService,
+                designService,
+                apiMcpService,
+                databaseMcpService,
+                desktopMcpService,
+                terminalFileMcpService,
+                new PropertiesMcpService(),
+                new VisualMcpService());
+    }
+
+    /**
+     * 22-arg compatibility overload bridging Wave 2 callers to the 23-service Spring Boot bean.
+     *
+     * @return filtered Spring AI tool callbacks
+     */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public List<ToolCallback> shaftTools(
+            EngineService engineService,
+            BrowserService browserService,
+            ElementService elementService,
+            MobileService mobileService,
+            CaptureService captureService,
+            DoctorService doctorService,
+            TraceService traceService,
+            HealerService healerService,
+            GuideService guideService,
+            ShaftProjectService shaftProjectService,
+            TestAutomationService testAutomationService,
+            CodingPartnerService codingPartnerService,
+            AutobotService autobotService,
+            PlannerService plannerService,
+            InfrastructureMcpService infrastructureMcpService,
+            DesignService designService,
+            ApiMcpService apiMcpService,
+            DatabaseMcpService databaseMcpService,
+            DesktopMcpService desktopMcpService,
+            TerminalFileMcpService terminalFileMcpService,
+            PropertiesMcpService propertiesMcpService,
+            VisualMcpService visualMcpService) {
+        return shaftTools(
+                engineService,
+                browserService,
+                elementService,
+                mobileService,
+                captureService,
+                doctorService,
+                traceService,
+                healerService,
+                guideService,
+                shaftProjectService,
+                testAutomationService,
+                codingPartnerService,
+                autobotService,
+                plannerService,
+                infrastructureMcpService,
+                designService,
+                apiMcpService,
+                databaseMcpService,
+                desktopMcpService,
+                terminalFileMcpService,
+                propertiesMcpService,
+                visualMcpService,
+                new GatewayMcpService());
+    }
+
+    /**
+     * Registers all 23 SHAFT MCP service callbacks (22 domain services + lazy gateway).
+     *
+     * @return filtered Spring AI tool callbacks
+     */
+    @Bean
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public List<ToolCallback> shaftTools(
+            EngineService engineService,
+            BrowserService browserService,
+            ElementService elementService,
+            MobileService mobileService,
+            CaptureService captureService,
+            DoctorService doctorService,
+            TraceService traceService,
+            HealerService healerService,
+            GuideService guideService,
+            ShaftProjectService shaftProjectService,
+            TestAutomationService testAutomationService,
+            CodingPartnerService codingPartnerService,
+            AutobotService autobotService,
+            PlannerService plannerService,
+            InfrastructureMcpService infrastructureMcpService,
+            DesignService designService,
+            ApiMcpService apiMcpService,
+            DatabaseMcpService databaseMcpService,
+            DesktopMcpService desktopMcpService,
+            TerminalFileMcpService terminalFileMcpService,
+            PropertiesMcpService propertiesMcpService,
+            VisualMcpService visualMcpService,
+            GatewayMcpService gatewayMcpService) {
         return McpToolsets.exposeCallbacks(selectedToolsets(), McpToolsets.groupServices(List.of(
                 engineService,
                 browserService,
@@ -176,7 +287,10 @@ public class ShaftMcpApplication {
                 apiMcpService,
                 databaseMcpService,
                 desktopMcpService,
-                terminalFileMcpService)));
+                terminalFileMcpService,
+                propertiesMcpService,
+                visualMcpService,
+                gatewayMcpService)));
 	}
 
     private String selectedToolsets() {

@@ -1727,54 +1727,22 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
         for pattern in ("entities.json", "graphify-out/", "**/target/"):
             self.assertIn(pattern, ignore)
 
-    def test_grok_rules_match_overlay_publish_and_stay_inside_the_repo(self) -> None:
-        source = ROOT / ".chaos-engine" / "runtime" / "grok_model_load.py"
-        if not source.is_file():
-            source = ROOT / ".chaos-engine" / "grok_model_load.py"
-        self.assertTrue(source.is_file(), source)
-        spec = importlib.util.spec_from_file_location("chaos_engine_grok_model_load", source)
-        self.assertIsNotNone(spec)
-        self.assertIsNotNone(spec.loader)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        with tempfile.TemporaryDirectory() as tmp:
-            project = Path(tmp)
-            identity_src = project / ".chaos-engine" / "identity.md"
-            entry_src = project / ".chaos-engine" / "skills" / "chaos-engine" / "SKILL.md"
-            identity_src.parent.mkdir(parents=True)
-            entry_src.parent.mkdir(parents=True)
-            identity_src.write_bytes((ROOT / ".chaos-engine" / "identity.md").read_bytes())
-            entry_src.write_bytes(
-                (ROOT / ".chaos-engine" / "skills" / "chaos-engine" / "SKILL.md").read_bytes()
-            )
-            rules = project / ".grok" / "rules"
-            rules.mkdir(parents=True)
-            rendered = {
-                "identity.md": module._linked_bytes(identity_src, rules / "identity.md"),
-                "entrypoint.md": module._linked_bytes(entry_src, rules / "entrypoint.md"),
-            }
-        link = re.compile(r"\[[^\]]*\]\(([^)]*)\)")
-        for name, payload in rendered.items():
-            self.assertEqual((ROOT / ".grok" / "rules" / name).read_bytes(), payload, name)
-            self.assertNotIn(b"/tmp/", payload)
-            for target in link.findall(payload.decode("utf-8")):
-                path = target.strip().split(" ", 1)[0]
-                if path.startswith("#") or "://" in path or path.startswith("mailto:"):
-                    continue
-                self.assertTrue(path.startswith("../../.chaos-engine/"), path)
+    # assert-justified: .grok/rules/ retired in Wave 3 in favor of .grok/config.toml
+    def test_grok_config_disables_legacy_compat_and_rules_are_retired(self) -> None:
+        config_path = ROOT / ".grok" / "config.toml"
+        self.assertTrue(config_path.is_file(), config_path)
+        config_text = config_path.read_text(encoding="utf-8")
+        self.assertIn("claude = false", config_text)
+        self.assertIn("cursor = false", config_text)
+        self.assertFalse((ROOT / ".grok" / "rules").exists())
 
+    # assert-justified: .grok/rules/companions.md retired in Wave 3 in favor of .grok/config.toml
     def test_moved_tree_docs_point_at_the_overlay_or_the_harness(self) -> None:
         """#8056: the removed chaos-engine/ tree is not a read target.
 
         The forwarding shim stays on disk and stays out of the guidance element
         set. An exemption is not how that is recorded.
         """
-        companions = (ROOT / ".grok/rules/companions.md").read_text(encoding="utf-8")
-        removed = re.compile(r"(?<!\.)chaos-engine/(?:skills|references|companions)/")
-        self.assertIsNone(removed.search(companions), removed.findall(companions))
-        self.assertIn(".chaos-engine/skills/", companions)
-        self.assertIn(".chaos-engine/references/roles.md", companions)
-        self.assertIn(".chaos-engine/companions/ethics-card.md", companions)
         readme = (ROOT / ".agents/skills/README.md").read_text(encoding="utf-8")
         link = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
         local = [
