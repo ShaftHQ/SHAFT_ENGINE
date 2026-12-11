@@ -14,6 +14,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -32,7 +33,7 @@ public class XrayIntegrationHelper {
     private static final String authType = SHAFT.Properties.jira.authType() + " ";
     private static final String _ProjectKey = SHAFT.Properties.jira.projectKey();
     private static String _JiraAuthorization = SHAFT.Properties.jira.authorization();
-    private static String _TestExecutionID = null;
+    private static @Nullable String _TestExecutionID = null;
 
     private static String authorizationHeader() {
         String configuredType = SHAFT.Properties.jira.authType();
@@ -183,7 +184,7 @@ public class XrayIntegrationHelper {
      * @param description  --> the failed test case execution log
      * @return String bugID
      */
-    public static String createIssue(List<String> files, String testCaseName, String description) {
+    public static @Nullable String createIssue(List<String> files, String testCaseName, String description) {
         try {
             String issueRequestBody = """
                     {

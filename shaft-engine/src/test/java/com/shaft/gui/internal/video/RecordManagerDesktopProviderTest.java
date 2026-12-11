@@ -4,6 +4,7 @@ import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.driver.MobileRecordingActionsContract;
 import com.shaft.properties.internal.Properties;
+import com.shaft.properties.internal.PropertiesHelper;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.AndroidStartScreenRecordingOptions;
 import io.appium.java_client.ios.IOSDriver;
@@ -35,6 +36,7 @@ public class RecordManagerDesktopProviderTest {
     private boolean headlessExecution;
     private String targetPlatform;
     private String mobileBrowserName;
+    private String evidenceLevel;
 
     @BeforeMethod(alwaysRun = true)
     public void captureProperties() {
@@ -44,10 +46,12 @@ public class RecordManagerDesktopProviderTest {
         headlessExecution = SHAFT.Properties.web.headlessExecution();
         targetPlatform = SHAFT.Properties.platform.targetPlatform();
         mobileBrowserName = SHAFT.Properties.mobile.browserName();
+        evidenceLevel = SHAFT.Properties.reporting.evidenceLevel();
     }
 
     @AfterMethod(alwaysRun = true)
     public void resetState() {
+        RecordManager.resetForTesting();
         DesktopVideoRecordingProviderRegistry.resetProviderForTesting();
         SHAFT.Properties.visuals.set().videoParamsRecordVideo(videoRecording);
         SHAFT.Properties.visuals.set().videoParamsScope(videoScope);
@@ -55,6 +59,7 @@ public class RecordManagerDesktopProviderTest {
         SHAFT.Properties.platform.set().targetPlatform(targetPlatform);
         SHAFT.Properties.mobile.set().browserName(mobileBrowserName);
         SHAFT.Properties.web.set().headlessExecution(headlessExecution);
+        SHAFT.Properties.reporting.set().evidenceLevel(evidenceLevel);
         Properties.clearForCurrentThread();
     }
 
@@ -265,13 +270,36 @@ public class RecordManagerDesktopProviderTest {
         verify(driver).stopRecordingScreen();
     }
 
+    @Test
+    public void propertiesReinitBeforeDriverStartShouldNotSuppressStartedAutomaticRecording() throws Exception {
+        PropertiesHelper.initialize();
+        try {
+            enableNativeMobileRecording();
+            AndroidDriver driver = mock(AndroidDriver.class);
+            when(driver.getSessionId()).thenReturn(new SessionId("late-post-processing-owner"));
+            when(driver.stopRecordingScreen()).thenReturn(encodedVideo("post-processed"));
+
+            RecordManager.startVideoRecording(driver);
+            new SHAFT.GUI.WebDriver(driver);
+            try (InputStream recording = RecordManager.getVideoRecording()) {
+                Assert.assertNotNull(recording);
+                Assert.assertEquals(new String(recording.readAllBytes(), StandardCharsets.UTF_8), "post-processed");
+            }
+            verify(driver, times(1)).stopRecordingScreen();
+        } finally {
+            PropertiesHelper.postProcessing();
+        }
+    }
+
     private void enableDesktopRecording() {
+        SHAFT.Properties.reporting.set().evidenceLevel("CUSTOM");
         SHAFT.Properties.visuals.set().videoParamsRecordVideo(true);
         SHAFT.Properties.platform.set().executionAddress("local");
         SHAFT.Properties.web.set().headlessExecution(false);
     }
 
     private void enableNativeMobileRecording() {
+        SHAFT.Properties.reporting.set().evidenceLevel("CUSTOM");
         SHAFT.Properties.visuals.set().videoParamsRecordVideo(true);
         SHAFT.Properties.platform.set().targetPlatform("Android");
         SHAFT.Properties.mobile.set().browserName("");

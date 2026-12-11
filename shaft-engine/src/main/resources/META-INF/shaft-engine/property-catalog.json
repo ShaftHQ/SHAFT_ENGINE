@@ -1,0 +1,5418 @@
+{
+  "properties": [
+    {
+      "category": "paths",
+      "defaultValue": "",
+      "description": "Workspace root for SHAFT agent tooling.",
+      "enumValues": [],
+      "key": "aiAgentWorkspaceRoot",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "true",
+      "description": "Whether Allure history data should be accumulated across test runs, enabling trend graphs and historical comparison in the report. Property key: allure.accumulateHistory — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.accumulateHistory",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "true",
+      "description": "Whether generated Allure HTML report files should accumulate in the report directory rather than being replaced on each run. Property key: allure.accumulateReports — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.accumulateReports",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "true",
+      "description": "Whether the Allure report HTML file should be opened automatically in the default browser after the test run completes. Property key: allure.automaticallyOpen — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.automaticallyOpen",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "true",
+      "description": "Whether every test result gets automatic os, sut and location labels and key:value tags derived from the run configuration (#7053). Property key: allure.automaticRunLabels — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.automaticRunLabels",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "true",
+      "description": "Whether the Allure results directory should be cleaned before a new test run starts. Disable this when you want to merge results from multiple partial runs. Property key: allure.cleanResultsDirectory — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.cleanResultsDirectory",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "4096",
+      "description": "Maximum V8 old-space heap size in MiB injected via NODE_OPTIONS=--max-old-space-size= when launching the Node-based Allure 3 CLI (#8279). Prevents V8 Zone Allocation OOM (exit 134) on multi-retry mobile suites with large base64 attachments. Property key: allure.cliMaxOldSpaceSizeMb — default: 4096",
+      "enumValues": [],
+      "key": "allure.cliMaxOldSpaceSizeMb",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "https://github.com/ShaftHQ/SHAFT_ENGINE/blob/main/shaft-engine/src/main/resources/images/shaft_report_logo.png?raw=true",
+      "description": "URL pointing to a custom logo image that replaces the default SHAFT logo in the Allure report. Property key: allure.customLogo — default: SHAFT report logo on GitHub",
+      "enumValues": [],
+      "key": "allure.customLogo",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "SHAFT-powered test report",
+      "description": "Custom title displayed in the header of the generated Allure report. Property key: allure.customTitle — default: \"Test run report\"",
+      "enumValues": [],
+      "key": "allure.customTitle",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "true",
+      "description": "Deprecated alias that always forces managed Allure 3 CLI resolution (SHAFT.Properties.internal.allure3Version()). Property key: allure.forceConfiguredCliVersion — default: true After allure-bom 3.0.0 (#5793 / #5798 / #5801), SHAFT always ignores user-installed allure binaries on PATH (including Allure 2.x) for generate/open/serve and uses managed Allure 3 only, preferring a Maven-provisioned CLI under ~/.m2/repository/allure/allure-cli/&lt;allure3Version&gt;/, then npx --yes allure@&lt;allure3Version&gt; (or portable Node.js under ~/.m2/repository/nodejs/). Operators / CI: pre-warm the Maven cache with mvn -Pprovision-allure-cli -pl shaft-engine -am initialize (npm) or mvn -Pprovision-allure-cli-maven -pl shaft-engine -am initialize (air-gap unpack of io.github.shafthq:allure-cli:&lt;allure.cli.version&gt;:zip). Override the cache root with -Dallure.cli.cacheRoot=..., the zip path with -Dallure.cli.mavenZip=.... Skip runtime provision with -Dallure.cli.skipProvision=true. Setting this property to false is a no-op that logs a discrete deprecation note; PATH allure remains ignored. Prefer leaving the default true or removing the property from configs.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.forceConfiguredCliVersion",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "false",
+      "description": "Whether a self-contained ZIP archive of the generated Allure report should be created after the test run. Useful for sharing or archiving reports in CI pipelines. Property key: allure.generateArchive — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.generateArchive",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "true",
+      "description": "Whether SHAFT should generate the Allure HTML report after the test run. Disable this for local or CI runs that only need raw allure-results and must avoid generated report files. Property key: allure.generateReport — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.generateReport",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "package,testClass",
+      "description": "Controls the Allure 3 awesome plugin groupBy values written to allurerc.yaml. Supply values as a comma-separated list. Property key: allure.groupBy — default: package,testClass",
+      "enumValues": [],
+      "key": "allure.groupBy",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "false",
+      "description": "Opt-in incremental per-test pass store (#7335): after each run, passed results (with attachments and fixture containers) are copied to target/passed-results/ / / with a validity manifest (git SHA, app sha256, files-hash, SHAFT version); failures are appended to failures.jsonl. Property key: allure.incrementalStore — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.incrementalStore",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "pom.xml,src/main/java/**,src/test/java/**/base/**,src/test/resources/**",
+      "description": "Comma-separated globs (relative to the project root) of shared sources hashed into every stored pass's files-hash, in addition to the test class source. Property key: allure.incrementalStoreHashGlobs",
+      "enumValues": [],
+      "key": "allure.incrementalStoreHashGlobs",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "default",
+      "description": "Journey (sub-folder) name used by the incremental pass store. Property key: allure.incrementalStoreJourney — default: default",
+      "enumValues": [],
+      "key": "allure.incrementalStoreJourney",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "false",
+      "description": "Merge the still-valid stored passes into the results folder before the report is generated (#7335); stale and flagged passes are logged and left out. Property key: allure.incrementalStoreMerge — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.incrementalStoreMerge",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "5",
+      "description": "Maximum number of timestamped *_AllureReport.html files retained in allure-report/ when #accumulateReports() is enabled (#8279). Set 0 or negative to keep all reports. Property key: allure.keepLatestReports — default: 5",
+      "enumValues": [],
+      "key": "allure.keepLatestReports",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "{}",
+      "description": "Pattern for custom links in Allure reports. Default: {}. Possible values: URL pattern.",
+      "enumValues": [],
+      "key": "allure.link.custom.pattern",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pattern",
+      "defaultValue": "",
+      "description": "URL pattern used to turn @Issue/@Issues annotation values into clickable links in the Allure report; use {} as the issue-ID placeholder.",
+      "enumValues": [],
+      "key": "allure.link.issue.pattern",
+      "ownerInterface": "Pattern",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "https:///{}",
+      "description": "Pattern for TMS (Test Management System) links in Allure. Default: https:///{}. Possible values: URL pattern.",
+      "enumValues": [],
+      "key": "allure.link.tms.pattern",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "false",
+      "description": "Controls the Allure 3 awesome plugin open option written to allurerc.yaml. Property key: allure.open — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.open",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "false",
+      "description": "Enables SHAFT-managed real-time Allure 3 report monitoring via allure watch. Property key: allure.realtimeMonitoring — default: false When enabled, SHAFT starts monitoring when managed Allure 3 CLI resolution succeeds.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.realtimeMonitoring",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "en",
+      "description": "Controls the Allure 3 awesome plugin reportLanguage option written to allurerc.yaml. Property key: allure.reportLanguage — default: en",
+      "enumValues": [],
+      "key": "allure.reportLanguage",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "true",
+      "description": "Controls the Allure 3 awesome plugin singleFile option written to allurerc.yaml. Property key: allure.singleFile — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "allure.singleFile",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "allure",
+      "defaultValue": "auto",
+      "description": "Controls the default Allure 3 Awesome report color theme. Property key: allure.theme — default: auto",
+      "enumValues": [],
+      "key": "allure.theme",
+      "ownerInterface": "Allure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "3.34.1",
+      "description": "Version of the Allure 3 npm CLI package used by managed report generation (#5801/#5815). Keep this aligned with the Allure 3 CLI you expect in CI (independent of allure-bom Java adapter coordinates), root POM allure.cli.version, and allure-cli/pom.xml. SHAFT prefers a Maven-provisioned copy under ~/.m2/repository/allure/allure-cli/&lt;version&gt;/ (optionally unpacked from io.github.shafthq:allure-cli:&lt;version&gt;:zip); otherwise it falls back to npx --yes allure@&lt;version&gt; (or portable Node under ~/.m2/repository/nodejs/). User PATH allure is never used. Update this value to upgrade the pinned CLI across the engine, the provision-allure-cli / provision-allure-cli-maven profiles, and the zip module. Latest releases: Allure3Releases",
+      "enumValues": [],
+      "key": "allure3Version",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "allure-results/",
+      "description": "Path to the Allure results output folder. Default: allure-results/.",
+      "enumValues": [],
+      "key": "allureResultsFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Always log discreetly without detailed output. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "alwaysLogDiscreetly",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "17093898",
+      "description": "Android command-line tools build number used by SHAFT MCP when no Android SDK tools are already available on the machine.",
+      "enumValues": [],
+      "key": "androidCommandLineToolsVersion",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "36",
+      "description": "Default Android API level proposed for SHAFT-managed emulator creation.",
+      "enumValues": [],
+      "key": "androidEmulatorApiLevel",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "2",
+      "description": "Default Android emulator CPU core count.",
+      "enumValues": [],
+      "key": "androidEmulatorCores",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "pixel_8",
+      "description": "Default Android virtual device profile proposed for SHAFT-managed emulators.",
+      "enumValues": [],
+      "key": "androidEmulatorDeviceProfile",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "google_apis",
+      "description": "Default Android system image tag proposed for SHAFT-managed emulators.",
+      "enumValues": [],
+      "key": "androidEmulatorImageTag",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "4096",
+      "description": "Default Android emulator memory size in MB.",
+      "enumValues": [],
+      "key": "androidEmulatorRamMb",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "500",
+      "description": "Delay between frames in animated GIF. Default: 500. Possible values: milliseconds.",
+      "enumValues": [
+        "milliseconds"
+      ],
+      "key": "animatedGif_frameDelay",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds to acquire a pooled API connection. Read per request, per thread; 0 means no timeout, maximum 2147483. Invalid values fail with a Fix: line. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "apiConnectionManagerTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds to establish API connections. Read per request, per thread; 0 means no timeout, maximum 2147483. Invalid values fail with a Fix: line. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "apiConnectionTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "performance",
+      "defaultValue": "",
+      "description": "Returns comma-separated per-endpoint API p95 performance budgets in milliseconds. Use normalized endpoint names as report keys, for example users=500,orders/{id=750}. Blank means no endpoint budgets are configured.",
+      "enumValues": [],
+      "key": "apiEndpointPerformanceBudgets",
+      "ownerInterface": "Performance",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for API socket reads. Read per request, per thread; 0 means no timeout, maximum 2147483. Invalid values fail with a Fix: line. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "apiSocketTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "info",
+      "description": "Minimum log level written to the console; messages below this level are suppressed. Default: info. Possible values: fatal, error, warn, info, debug, trace.",
+      "enumValues": [
+        "fatal",
+        "error",
+        "warn",
+        "info",
+        "debug",
+        "trace"
+      ],
+      "key": "appender.console.filter.threshold.level",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "ThresholdFilter",
+      "description": "Log4j2 filter type applied to the console appender (ThresholdFilter). Default: ThresholdFilter.",
+      "enumValues": [],
+      "key": "appender.console.filter.threshold.type",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "UTF-8",
+      "description": "Character encoding used when writing console log output. Default: UTF-8.",
+      "enumValues": [],
+      "key": "appender.console.layout.charset",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "false",
+      "description": "Disables ANSI color codes in console log output. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "appender.console.layout.disableAnsi",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "false",
+      "description": "Automatically disables ANSI colors when output isn't attached to a real console (e.g. redirected to a file). Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "appender.console.layout.noConsoleNoAnsi",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "%highlight{[%p]}{FATAL=red blink, ERROR=red bold, WARN=yellow bold, INFO=fg_#0060a8 bold, DEBUG=fg_#43b02a bold, TRACE=black} %style{%d{HH:mm:ss}}{bright_black} %style{|}{bright_black} %m%n",
+      "description": "Log4j2 pattern layout reference. Default: %highlight{[%p]{FATAL=red blink, ERROR=red bold, WARN=yellow bold, INFO=fg_#0060a8 bold, DEBUG=fg_#43b02a bold, TRACE=black} %style{%d{HH:mm:ss}}{bright_black} %style{|}{bright_black} %m%n}.",
+      "enumValues": [],
+      "key": "appender.console.layout.pattern",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "PatternLayout",
+      "description": "Log4j2 layout implementation used to format console log lines (PatternLayout). Default: PatternLayout.",
+      "enumValues": [],
+      "key": "appender.console.layout.type",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "STDOUT",
+      "description": "Reference name of the console appender, used by rootLogger and other loggers to attach to it. Default: STDOUT.",
+      "enumValues": [],
+      "key": "appender.console.name",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "Console",
+      "description": "Log4j2 appender type for the console output target (Console). Default: Console.",
+      "enumValues": [],
+      "key": "appender.console.type",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "target/logs/log4j.log",
+      "description": "Path to the active log file that SHAFT writes execution logs to. Default: target/logs/log4j.log.",
+      "enumValues": [],
+      "key": "appender.file.fileName",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "debug",
+      "description": "Minimum log level written to the log file; messages below this level are suppressed. Default: debug. Possible values: fatal, error, warn, info, debug, trace.",
+      "enumValues": [
+        "fatal",
+        "error",
+        "warn",
+        "info",
+        "debug",
+        "trace"
+      ],
+      "key": "appender.file.filter.threshold.level",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "ThresholdFilter",
+      "description": "Log4j2 filter type applied to the file appender (ThresholdFilter). Default: ThresholdFilter.",
+      "enumValues": [],
+      "key": "appender.file.filter.threshold.type",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "UTF-8",
+      "description": "Character encoding used when writing the log file. Default: UTF-8.",
+      "enumValues": [],
+      "key": "appender.file.layout.charset",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "[%-5level] %d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %c{1} - %msg%n",
+      "description": "Log4j2 PatternLayout string controlling the format of each file log line. Default: [%-5level] %d{yyyy-MM-dd HH:mm:ss.SSS [%t] %c{1} - %msg%n}.",
+      "enumValues": [],
+      "key": "appender.file.layout.pattern",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "PatternLayout",
+      "description": "Log4j2 layout implementation used to format file log lines (PatternLayout). Default: PatternLayout.",
+      "enumValues": [],
+      "key": "appender.file.layout.type",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "LOGFILE",
+      "description": "Reference name of the file appender, used by rootLogger and other loggers to attach to it. Default: LOGFILE.",
+      "enumValues": [],
+      "key": "appender.file.name",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "File",
+      "description": "Log4j2 appender type for the rolling log file (RollingFile). Default: File.",
+      "enumValues": [],
+      "key": "appender.file.type",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Append generated Markdown execution summary to $GITHUB_STEP_SUMMARY when available. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "appendGithubStepSummary",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "2026.12.1",
+      "description": "Appium Inspector plugin npm package version used by SHAFT MCP for wrapped mobile recording sessions.",
+      "enumValues": [],
+      "key": "appiumInspectorPluginVersion",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "4.1.0",
+      "description": "Appium server npm package version used by SHAFT MCP when it needs to bootstrap a local Appium server without requiring administrator-installed tools.",
+      "enumValues": [],
+      "key": "appiumServerVersion",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "10.8.0",
+      "description": "Appium UiAutomator2 driver npm package version used by SHAFT MCP for Android.",
+      "enumValues": [],
+      "key": "appiumUiAutomator2DriverVersion",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "13.9.3",
+      "description": "Appium XCUITest driver npm package version used by SHAFT MCP for iOS attach and recording flows on macOS.",
+      "enumValues": [],
+      "key": "appiumXcuitestDriverVersion",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "",
+      "description": "Applitools API key for visual AI testing integration.",
+      "enumValues": [],
+      "key": "applitoolsApiKey",
+      "ownerInterface": "Paths",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "src/test/resources/aria/",
+      "description": "Folder that holds saved ARIA-snapshot baselines used for accessibility-tree comparisons; regenerate with -Dshaft.updateSnapshots=true. Default: src/test/resources/aria/.",
+      "enumValues": [],
+      "key": "ariaSnapshotFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "",
+      "description": "Default assignee for reported bugs. Possible values: String.",
+      "enumValues": [
+        "String"
+      ],
+      "key": "assignee",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Attach one redacted \"Failure evidence\" JSON (at most 256 KB) when an element action fails: locator, match counts per frame, nearest candidates, URL, title, and screenshot reference. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "attachFailureEvidence",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Attach a streamed, deduplicated snapshot of the full engine log to the Allure report after test execution without deleting the live log file. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "attachFullLog",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Click the element before typing when clearBeforeTypingMode is not native. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "attemptToClickBeforeTyping",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "target/auth-cache/",
+      "description": "Folder that holds SHAFT.Auth.setup(name, flow) storage-state cache files (one JSON file per name, using the same schema as BrowserActions.saveStorageState).",
+      "enumValues": [],
+      "key": "authCacheFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "jira",
+      "defaultValue": ":",
+      "description": "Jira authorization credentials (username:token or username:password). Possible values: username:token.",
+      "enumValues": [
+        "username:token"
+      ],
+      "key": "authorization",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "basic",
+      "description": "Authorization type for Jira API. Default: basic. Possible values: basic, bearer.",
+      "enumValues": [
+        "basic",
+        "bearer"
+      ],
+      "key": "authType",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "Automatically close driver instance after test execution. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "autoCloseDriverInstance",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Automatically add recommended Chrome options for better stability. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "automaticallyAddRecommendedChromeOptions",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "Whether an API request without an explicit target status code must return 2xx. An explicit setTargetStatusCode(n) is asserted regardless of this flag (#6326). Accepts true/false in any case; read when each request is performed. Property key: automaticallyAssertResponseStatusCode - default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "automaticallyAssertResponseStatusCode",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "Automatically maximize browser window on launch. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "autoMaximizeBrowserWindow",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "web",
+      "defaultValue": "",
+      "description": "Base URL for the application under test. Possible values: example: https://github.com/ShaftHQ/SHAFT_ENGINE.",
+      "enumValues": [
+        "github"
+      ],
+      "key": "baseURL",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "performance",
+      "defaultValue": "",
+      "description": "Returns comma-separated Playwright browser action p95 performance budgets in milliseconds. Use metric names such as playwright.element.click=750 or *=1000 to apply a default budget to every recorded browser action.",
+      "enumValues": [],
+      "key": "browserActionPerformanceBudgets",
+      "ownerInterface": "Performance",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "web",
+      "defaultValue": "",
+      "description": "Java regular expression for console errors that never fail a test; combine several patterns with |, for example favicon\\.ico|ResizeObserver loop. Default: empty (nothing is allowlisted).",
+      "enumValues": [],
+      "key": "browserConsoleErrorAllowlist",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: chrome, Chromium, Browser, Safari, samsung.",
+      "enumValues": [
+        "chrome",
+        "Chromium",
+        "Browser",
+        "Safari",
+        "samsung"
+      ],
+      "key": "browserName",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for browser navigation. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "browserNavigationTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "true",
+      "description": "Whether to accept insecure SSL certificates during test execution on BrowserStack. Property key: browserStack.acceptInsecureCerts — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "browserStack.acceptInsecureCerts",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "8K4Eukj3pii3tD2vuti9",
+      "description": "BrowserStack access key used for authentication alongside #userName(). Property key: browserStack.accessKey — default: the project's shared test account key. Override via a properties file or system property for your own account.",
+      "enumValues": [],
+      "key": "browserStack.accessKey",
+      "ownerInterface": "BrowserStack",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "3.1.0",
+      "description": "Appium version to use on BrowserStack App Automate for mobile native testing. Property key: browserStack.appiumVersion — default: \"3.1.0\"",
+      "enumValues": [],
+      "key": "browserStack.appiumVersion",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Name assigned to a new app file being uploaded to BrowserStack App Automate. Used together with #appRelativeFilePath(). Property key: browserStack.appName — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.appName",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Relative file path of the app to be uploaded to BrowserStack App Automate. Used together with #appName(). Property key: browserStack.appRelativeFilePath — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.appRelativeFilePath",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Immutable id of one uploaded app on BrowserStack App Automate (bs://...). The session capability is this id. A latest-upload alias is not the capability. Property key: browserStack.appUrl — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.appUrl",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "true",
+      "description": "Whether BrowserStack Automation is enabled in the SDK configuration. When set to true, the SDK intercepts WebDriver creation and routes tests to BrowserStack. When false, the SDK only provides integrations (e.g., Observability, Percy) without redirecting WebDriver sessions. Property key: browserStack.browserstackAutomation — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "browserStack.browserstackAutomation",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Target browser version for desktop web testing on BrowserStack Automate. When empty, BrowserStack selects an available version at random. Property key: browserStack.browserVersion — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.browserVersion",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Custom build name for BrowserStack dashboard reporting. When empty, a name is auto-generated from the project directory and current timestamp. Property key: browserStack.buildName — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.buildName",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Path to a custom browserstack.yml file to use instead of auto-generating one from SHAFT properties. When set to a non-empty value, the specified file is copied to the project root as browserstack.yml and all SHAFT BrowserStack properties are ignored by the SDK YAML generator. This allows advanced users to maintain full control over the SDK configuration by providing their own YAML file, bypassing SHAFT's property-to-YAML mapping entirely. Property key: browserStack.customBrowserStackYmlPath — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.customBrowserStackYmlPath",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Upload label sent with a new app file. It tracks the latest upload and must not be copied into the session capability. The capability stays the immutable id returned by that upload. Property key: browserStack.customID — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.customID",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "false",
+      "description": "Whether BrowserStack debug mode is enabled, capturing additional screenshots to aid in diagnosing test failures. Property key: browserStack.debug — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "browserStack.debug",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Target device name for mobile app testing on BrowserStack App Automate (e.g., \"Samsung Galaxy S21\"). Property key: browserStack.deviceName — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.deviceName",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Geographic location code for IP geolocation testing on BrowserStack (enterprise accounts only). Refer to BrowserStack IP Geolocation for supported location codes. Property key: browserStack.geoLocation — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.geoLocation",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "false",
+      "description": "Whether BrowserStack Local testing is enabled for accessing localhost or internal servers. Requires the BrowserStack Local binary to be running. Property key: browserStack.local — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "browserStack.local",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "false",
+      "description": "Whether network log capture is enabled during test execution on BrowserStack. Property key: browserStack.networkLogs — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "browserStack.networkLogs",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Target operating system version for desktop web testing on BrowserStack Automate (e.g., \"10\" for Windows 10). Property key: browserStack.osVersion — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.osVersion",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "1",
+      "description": "Number of parallel test threads to run per platform on BrowserStack. Used by the BrowserStack SDK for parallelization. When set to 0 or less, parallelization is not configured in the SDK YAML. Property key: browserStack.parallelsPerPlatform — default: 1",
+      "enumValues": [],
+      "key": "browserStack.parallelsPerPlatform",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "JSON array defining multiple platform entries for parallel testing across different devices or browsers on BrowserStack. When set to a non-empty value, this overrides the single-platform configuration derived from #deviceName(), #osVersion(), #browserVersion(), etc. Each entry in the JSON array is a map of platform attributes. For mobile native: [ {\"deviceName\": \"Samsung Galaxy S22\", \"osVersion\": \"12.0\", \"platformName\": \"android\", {\"deviceName\": \"Google Pixel 6\", \"osVersion\": \"12.0\", \"platformName\": \"android\"} ] } For desktop web: [ {\"os\": \"Windows\", \"osVersion\": \"10\", \"browserName\": \"Chrome\", \"browserVersion\": \"latest\", {\"os\": \"OS X\", \"osVersion\": \"Monterey\", \"browserName\": \"Safari\", \"browserVersion\": \"latest\"} ] } Property key: browserStack.platformsList — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.platformsList",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Target mobile platform version for native app testing on BrowserStack App Automate (e.g., \"11\" for Android 11). Property key: browserStack.platformVersion — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.platformVersion",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "",
+      "description": "Custom project name for BrowserStack dashboard reporting. When empty, the current test class name is used. Property key: browserStack.projectName — default: \"\"",
+      "enumValues": [],
+      "key": "browserStack.projectName",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "4.40.0",
+      "description": "Selenium version to use on BrowserStack Automate. Property key: browserStack.seleniumVersion — default: \"4.41.0\"",
+      "enumValues": [],
+      "key": "browserStack.seleniumVersion",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "browserstack",
+      "defaultValue": "mohabmohie1",
+      "description": "BrowserStack account username used for authentication. Property key: browserStack.userName. The default value is the project's shared test account; override via a properties file or system property for your own account.",
+      "enumValues": [],
+      "key": "browserStack.userName",
+      "ownerInterface": "BrowserStack",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "web",
+      "defaultValue": "1080",
+      "description": "Won't work if autoMaximizeBrowserWindow is enabled. Default: 1080.",
+      "enumValues": [],
+      "key": "browserWindowHeight",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "web",
+      "defaultValue": "1920",
+      "description": "Won't work if autoMaximizeBrowserWindow is enabled. Default: 1920.",
+      "enumValues": [],
+      "key": "browserWindowWidth",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "capture",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "capture.api.enabled",
+      "ownerInterface": "Capture",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "capture",
+      "defaultValue": "true",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "capture.api.firstPartyOnly",
+      "ownerInterface": "Capture",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "capture",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "capture.api.includeAssets",
+      "ownerInterface": "Capture",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "capture",
+      "defaultValue": "1048576",
+      "description": "",
+      "enumValues": [],
+      "key": "capture.api.maxBodyBytes",
+      "ownerInterface": "Capture",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "capture",
+      "defaultValue": "500",
+      "description": "",
+      "enumValues": [],
+      "key": "capture.api.maxTransactions",
+      "ownerInterface": "Capture",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "capture",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "capture.api.storeSecretsLocally",
+      "ownerInterface": "Capture",
+      "secret": true,
+      "type": "boolean"
+    },
+    {
+      "category": "capture",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "capture.api.urlExcludeGlobs",
+      "ownerInterface": "Capture",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "capture",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "capture.api.urlIncludeGlobs",
+      "ownerInterface": "Capture",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Capture element name in reports for better readability. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "captureElementName",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Capture WebDriver logs for debugging purposes. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "captureWebDriverLogs",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Clean summary reports directory before execution. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "cleanSummaryReportsDirectoryBeforeExecution",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "native",
+      "description": "Replaces both deprecated attemptClearBeforeTyping and attemptClearBeforeTypingUsingBackspace flags. native = clear using native Selenium method, backspace = clear by deleting letter by letter, off = no clearing before typing. Default: native. Possible values: native, backspace, off.",
+      "enumValues": [
+        "native",
+        "backspace",
+        "off"
+      ],
+      "key": "clearBeforeTypingMode",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Fallback to JavaScript click when native WebDriver click fails, including invalid-state and intercepted-click failures. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "clickUsingJavascriptWhenWebDriverClickFails",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "",
+      "description": "Used to configure testing behind a proxy. e.g. corporate proxy. Possible values: host:port.",
+      "enumValues": [
+        "host:port"
+      ],
+      "key": "com.SHAFT.proxySettings",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "standard",
+      "description": "Console output verbosity tier for engine and step logs. Default: standard. Possible values: minimal, standard, verbose.",
+      "enumValues": [
+        "minimal",
+        "standard",
+        "verbose"
+      ],
+      "key": "consoleVerbosity",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "false",
+      "description": "Granular GIF policy. Profile levels except CUSTOM override this after property loading; retry attempts can enable GIFs automatically. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "createAnimatedGif",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "false",
+      "description": "Whether ANSI color output is disabled in Cucumber's console output. Property key: cucumber.ansi-colors.disabled — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "cucumber.ansi-colors.disabled",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "false",
+      "description": "Whether Cucumber runs in dry-run mode, parsing but not executing step definitions. Property key: cucumber.execution.dry-run — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "cucumber.execution.dry-run",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "",
+      "description": "Maximum number of scenarios to execute. An empty value means no limit. Property key: cucumber.execution.limit — default: \"\"",
+      "enumValues": [],
+      "key": "cucumber.execution.limit",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "lexical",
+      "description": "Order in which Cucumber scenarios are executed (e.g., \"lexical\" or \"random\"). Property key: cucumber.execution.order — default: \"lexical\"",
+      "enumValues": [],
+      "key": "cucumber.execution.order",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "true",
+      "description": "Whether Cucumber runs in strict mode, treating undefined and pending steps as failures. Property key: cucumber.execution.strict — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "cucumber.execution.strict",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "false",
+      "description": "Whether Cucumber runs in WIP (work-in-progress) mode, failing if any scenario passes. Property key: cucumber.execution.wip — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "cucumber.execution.wip",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "src/test/resources",
+      "description": "Path(s) to the feature files or directories containing Cucumber feature files. Property key: cucumber.features — default: \"src/test/resources\"",
+      "enumValues": [],
+      "key": "cucumber.features",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "",
+      "description": "Regular expression filter to select scenarios by name. An empty value runs all scenarios. Property key: cucumber.filter.name — default: \"\"",
+      "enumValues": [],
+      "key": "cucumber.filter.name",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "",
+      "description": "Tag expression used to filter which scenarios are executed (e.g., \"@smoke and not @slow\"). An empty value runs all scenarios. Property key: cucumber.filter.tags — default: \"\"",
+      "enumValues": [],
+      "key": "cucumber.filter.tags",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "customCucumberSteps, com.shaft.cucumber",
+      "description": "Comma-separated list of packages to scan for Cucumber step definitions and hooks. Property key: cucumber.glue — default: \"customCucumberSteps, com.shaft.cucumber\"",
+      "enumValues": [],
+      "key": "cucumber.glue",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "",
+      "description": "Fully qualified class name of a custom Cucumber object factory for dependency injection. An empty value uses the default object factory. Property key: cucumber.object-factory — default: \"\"",
+      "enumValues": [],
+      "key": "cucumber.object-factory",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "pretty, json:allure-results/cucumber.json, html:allure-results/cucumberReport.html, com.shaft.listeners.CucumberTestRunnerListener",
+      "description": "Comma-separated list of Cucumber plugins used for reporting and listeners. Property key: cucumber.plugin — default: pretty, JSON, HTML, and SHAFT listener",
+      "enumValues": [],
+      "key": "cucumber.plugin",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "true",
+      "description": "Whether the Cucumber publish report banner is suppressed from console output. Property key: cucumber.publish.quiet — default: true",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "cucumber.publish.quiet",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "cucumber",
+      "defaultValue": "underscore",
+      "description": "Snippet style used when generating missing step definition stubs (e.g., \"underscore\" or \"camelcase\"). Property key: cucumber.snippet-type — default: \"underscore\"",
+      "enumValues": [],
+      "key": "cucumber.snippet-type",
+      "ownerInterface": "Cucumber",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for database login. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "databaseLoginTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for database network operations. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "databaseNetworkTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for database queries. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "databaseQueryTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Enable debug mode for verbose logging. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "debugMode",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "10",
+      "description": "Default timeout in seconds for element identification. Default: 10. Unit: seconds.",
+      "enumValues": [],
+      "key": "defaultElementIdentificationTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "double"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "src/main/resources/properties/default",
+      "description": "Path to the default properties files folder. Default: src/main/resources/properties/default.",
+      "enumValues": [],
+      "key": "defaultPropertiesFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "To disable the cache in a browser session. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "disableCache",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Disable all logging output. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "disableLogging",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Disable SSL certificate validation. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "disableSslCertificateCheck",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "",
+      "enumValues": [],
+      "key": "dockerCommandTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "target/downloadedFiles",
+      "description": "Path to the folder for downloaded files. Default: target/downloadedFiles.",
+      "enumValues": [],
+      "key": "downloadsFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "true",
+      "description": "To enable or disable the driver proxy. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "driverProxySettings",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "src/main/resources/dynamicObjectRepository/",
+      "description": "Path to the dynamic object repository folder. Default: src/main/resources/dynamicObjectRepository/.",
+      "enumValues": [],
+      "key": "dynamicObjectRepositoryPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "true",
+      "description": "To enable or disable the WebDriver BiDi protocol. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "enableBiDi",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Enable true native mode for mobile testing. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "enableTrueNativeMode",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "FAILURE_ONLY",
+      "description": "Select the evidence profile. Profile values except CUSTOM override granular screenshot, page- source, GIF, video, WebDriver-log, full-log, diagnostics, and trace controls. Default: FAILURE_ONLY. Possible values: FAILURE_ONLY, BALANCED, FAST, FULL, CUSTOM.",
+      "enumValues": [
+        "FAILURE_ONLY",
+        "BALANCED",
+        "FAST",
+        "FULL",
+        "CUSTOM"
+      ],
+      "key": "evidenceLevel",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "local",
+      "description": "For Appium, set the below settings and move to the Mobile tab to continue. For BrowserStack, set the \"Target Operating System\" below, and the \"Automation Name\" in the Mobile tab, then configure the \"browserStack.properties\" file in your project directory. Default: local. Possible values: local, dockerized, testcontainers, browserstack, host:port, http://host:port/wd/hub.",
+      "enumValues": [
+        "local",
+        "dockerized",
+        "testcontainers",
+        "browserstack",
+        "host:port",
+        "http:",
+        "wd",
+        "hub"
+      ],
+      "key": "executionAddress",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "",
+      "description": "Description for test execution in Jira/Xray. Possible values: String.",
+      "enumValues": [
+        "String"
+      ],
+      "key": "ExecutionDescription",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "",
+      "description": "Name for test execution in Jira/Xray. Possible values: String.",
+      "enumValues": [
+        "String"
+      ],
+      "key": "ExecutionName",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "execution-summary/",
+      "description": "Path to the execution summary report folder. Default: execution-summary/.",
+      "enumValues": [],
+      "key": "executionSummaryReportFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "extent-reports/",
+      "description": "Path to the Extent reports output folder. Default: extent-reports/.",
+      "enumValues": [],
+      "key": "extentReportsFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "performance",
+      "defaultValue": "false",
+      "description": "Returns whether API p95 budget violations should fail the run instead of warning only.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "failOnApiPerformanceBudgetViolation",
+      "ownerInterface": "Performance",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "web",
+      "defaultValue": "false",
+      "description": "Fail a passing test when the browser console captured error-level messages that do not match browserConsoleErrorAllowlist. The messages are attached to the report. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "failOnBrowserConsoleErrors",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "performance",
+      "defaultValue": "false",
+      "description": "Returns whether browser p95 budget violations should fail the run instead of warning only.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "failOnBrowserPerformanceBudgetViolation",
+      "ownerInterface": "Performance",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Fail the run when locator health warnings are present. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "failOnLocatorHealthWarnings",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "web",
+      "defaultValue": "false",
+      "description": "This only works for Chrome and Firefox. Allows Selenium Manager to download a Chrome for Testing browser build compatible with the current Selenium/browser resolution flow. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "forceBrowserDownload",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "When retrying a failed test, enable GIF/video/log evidence for the retry attempt. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "forceCaptureSupportingEvidenceOnRetry",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "Force check that element locator returns only one element. This is still enforced on every retry within the identification timeout; only once that timeout is exhausted does SHAFT make one last- resort attempt to auto-resolve to a single displayed-and-enabled match before throwing MultipleElementsFoundException (#4321). Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "forceCheckElementLocatorIsUnique",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "Legacy configuration property with no current runtime consumer. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "forceCheckForElementVisibility",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Force check that navigation to URL was successful. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "forceCheckNavigationWasSuccessful",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Force check status of remote server before execution. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "forceCheckStatusOfRemoteServer",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "In WebDriver element actions, after type, typeSecure, or typeAppend, compare the final element value/text with the expected typed text. SHAFT skips this comparison for special key sequences such as Keys.ENTER. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "forceCheckTextWasTypedCorrectly",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "nzK22pHiTZWu8FGgvDVtnA",
+      "description": "Google Analytics 4 API Secret used for the Measurement Protocol. Found in the GA4 console under Admin &gt; Data Streams &gt; choose your stream &gt; Measurement Protocol &gt; Create. Override in internal.properties to supply a fresh secret after rotation. Note : if you override this with your own GA4 property's secret, rotate the secret regularly via the GA4 console to prevent abuse; the new value can then be supplied via internal.properties without a SHAFT release.",
+      "enumValues": [],
+      "key": "ga4ApiSecret",
+      "ownerInterface": "Internal",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "G-4L9L79WZBV",
+      "description": "Google Analytics 4 Measurement ID used for anonymous telemetry. Found in the GA4 console under Admin &gt; Data Streams &gt; choose your stream &gt; Measurement ID. Override in internal.properties to route telemetry to a different GA4 property.",
+      "enumValues": [],
+      "key": "ga4MeasurementId",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "performance",
+      "defaultValue": "true",
+      "description": "Generate API and browser performance report files when timing data exists. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "generatePerformanceReport",
+      "ownerInterface": "Performance",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "Handle non-select dropdown elements. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "handleNonSelectDropDown",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "web",
+      "defaultValue": "false",
+      "description": "This only works for Chrome, Firefox and Edge. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "headlessExecution",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "healenium",
+      "defaultValue": "false",
+      "description": "Enable the Healenium self-healing proxy for this run. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "heal-enabled",
+      "ownerInterface": "Healenium",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "healing.ai.enabled",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "ambiguous",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.ai.trigger",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "0.10",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.ambiguityMargin",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "double"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "accessibility,label,test-id,stable-id-name,semantic,dom-fingerprint,native-state,ancestor-context,history",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.evidenceCategories",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "true",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "healing.history.enabled",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "500",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.history.maxEntries",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "target/shaft-heal/history.json",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.history.path",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "30",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.history.retentionDays",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "0",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.ladder.budgetSeconds",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "0.75",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.minimumConfidence",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "double"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "-1",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.minimumTrustPercentage",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "healing.sourcePatch.enabled",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "disabled",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.strategy",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "data-testid,data-test,data-qa",
+      "description": "",
+      "enumValues": [],
+      "key": "healing.testIdAttributes",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healing",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "healing.visual.enabled",
+      "ownerInterface": "Healing",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "When true, hide the native soft keyboard after a successful mobile-native type(). Default false preserves historical behavior; iOS hideKeyboard can be unreliable.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "hideKeyboardAfterTyping",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "healenium",
+      "defaultValue": "8000",
+      "description": "Local port SHAFT uses so Healenium can intercept browser traffic. Default: 8000. Possible values: port number.",
+      "enumValues": [],
+      "key": "imitatePort",
+      "ownerInterface": "Healenium",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "web",
+      "defaultValue": "false",
+      "description": "Enable browser incognito/private mode. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "incognitoMode",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "false",
+      "description": "Requests startup for providers that own a service. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "infrastructure.autoStart",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "",
+      "description": "Overrides SHAFT-owned setup storage when non-empty. Possible values: absolute path.",
+      "enumValues": [],
+      "key": "infrastructure.cacheDirectory",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "EXTERNAL",
+      "description": "Selects setup ownership; EXTERNAL is non-mutating. Default: EXTERNAL. Possible values: EXTERNAL, MANAGED, HYBRID.",
+      "enumValues": [
+        "EXTERNAL",
+        "MANAGED",
+        "HYBRID"
+      ],
+      "key": "infrastructure.mode",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "SetupMode"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "false",
+      "description": "Requires verified cached artifacts and disables network access. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "infrastructure.offline",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "true",
+      "description": "Allows supporting providers to prefer compatible host tools. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "infrastructure.preferSystemTools",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "REPORTING",
+      "description": "Selects the profile used by SHAFT.Infrastructure. Default: REPORTING. Possible values: setup profile name.",
+      "enumValues": [],
+      "key": "infrastructure.profile",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "SetupProfile"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "true",
+      "description": "Allows supporting providers to reuse compatible SHAFT-owned processes. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "infrastructure.reuseOwnedProcesses",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "PT30S",
+      "description": "Sets the shutdown timeout for supporting lifecycle providers. Default: PT30S. Possible values: positive ISO-8601 duration.",
+      "enumValues": [],
+      "key": "infrastructure.shutdownTimeout",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "infrastructure",
+      "defaultValue": "PT2M",
+      "description": "Sets the startup timeout for supporting lifecycle providers. Default: PT2M. Possible values: positive ISO-8601 duration.",
+      "enumValues": [],
+      "key": "infrastructure.startupTimeout",
+      "ownerInterface": "Infrastructure",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "When true on iOS XCUITest, treat a blank/absent hittable attribute the same as explicit hittable=false: run the post-click effect check / recovery and fail loud when the page is unchanged (#7706). Default off until false-positive rate is measured. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "iosObserveBlankHittableTapEffect",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "web",
+      "defaultValue": "false",
+      "description": "This only works for Chrome and Edge. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "isMobileEmulation",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "false",
+      "description": "Enable Jira integration for test management. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "jiraInteraction",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "https://",
+      "description": "Jira instance URL. Default: https://. Possible values: URL.",
+      "enumValues": [
+        "URL"
+      ],
+      "key": "jiraUrl",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "true",
+      "description": "To enable or disable the JVM proxy. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "jvmProxySettings",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "true",
+      "description": "Accept insecure SSL certificates on LambdaTest. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.acceptInsecureCerts",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "LambdaTest access key for authentication.",
+      "enumValues": [],
+      "key": "LambdaTest.accessKey",
+      "ownerInterface": "LambdaTest",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "3.0.2",
+      "description": "Appium version to use on LambdaTest for mobile testing. Default: 3.0.2.",
+      "enumValues": [],
+      "key": "LambdaTest.appiumVersion",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Use appName and appRelativeFilePath to upload a new app file and test it.",
+      "enumValues": [],
+      "key": "LambdaTest.appName",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Enable app profiling during mobile testing. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.appProfiling",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Use appName and appRelativeFilePath to upload a new app file and test it.",
+      "enumValues": [],
+      "key": "LambdaTest.appRelativeFilePath",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Immutable id of one uploaded app. The session capability is this id. A latest-upload alias is not the capability.",
+      "enumValues": [],
+      "key": "LambdaTest.appUrl",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "true",
+      "description": "Automatically accept alerts on mobile devices. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.autoAcceptAlerts",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "true",
+      "description": "Automatically grant app permissions on mobile devices. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.autoGrantPermissions",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Browser version, optional, uses random by default.",
+      "enumValues": [],
+      "key": "LambdaTest.browserVersion",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "Build Name",
+      "description": "Build name to group test runs in the LambdaTest dashboard. Default: Build Name.",
+      "enumValues": [],
+      "key": "LambdaTest.build",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Build name used in the LambdaTest SDK configuration. Use this instead of LambdaTest.build when using the LambdaTest SDK (automate-config.yml).",
+      "enumValues": [],
+      "key": "LambdaTest.buildName",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Enable console log capture on LambdaTest. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.console",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Upload label for a new app file. It tracks the latest upload and must not be copied into the session capability.",
+      "enumValues": [],
+      "key": "LambdaTest.customID",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Enable debug mode (command logs) on LambdaTest. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.debug",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Mobile device name for LambdaTest execution.",
+      "enumValues": [],
+      "key": "LambdaTest.deviceName",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Browser driver version to use on LambdaTest.",
+      "enumValues": [],
+      "key": "LambdaTest.driver_version",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Geolocation for test execution (e.g. US, IN).",
+      "enumValues": [],
+      "key": "LambdaTest.geoLocation",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Enable headless browser execution on LambdaTest. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.headless",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "true",
+      "description": "Run tests on real mobile devices (as opposed to emulators/simulators). Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.isRealMobile",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Enable network logs capture on LambdaTest. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.networkLogs",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "OS version for desktop browser testing on LambdaTest.",
+      "enumValues": [],
+      "key": "LambdaTest.osVersion",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Mobile platform version for LambdaTest execution.",
+      "enumValues": [],
+      "key": "LambdaTest.platformVersion",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "shaft-engine",
+      "description": "Project name to group builds in the LambdaTest dashboard. Default: shaft-engine.",
+      "enumValues": [],
+      "key": "LambdaTest.project",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Screen resolution for desktop browser testing (e.g. 1920x1080).",
+      "enumValues": [],
+      "key": "LambdaTest.resolution",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Selenium version to use on LambdaTest.",
+      "enumValues": [],
+      "key": "LambdaTest.selenium_version",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "Timezone for test execution on LambdaTest (e.g. UTC+5:30).",
+      "enumValues": [],
+      "key": "LambdaTest.timezone",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Enable LambdaTest tunnel for testing locally hosted applications. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.tunnel",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Name of the LambdaTest tunnel to use when LambdaTest.tunnel is enabled. Default: false.",
+      "enumValues": [],
+      "key": "LambdaTest.tunnelName",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "",
+      "description": "LambdaTest username for authentication.",
+      "enumValues": [],
+      "key": "LambdaTest.username",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Enable video recording on LambdaTest. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.video",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "false",
+      "description": "Enable visual logs (screenshots) on LambdaTest. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.visual",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "lambdatest",
+      "defaultValue": "true",
+      "description": "Enable W3C WebDriver protocol on LambdaTest. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "LambdaTest.w3c",
+      "ownerInterface": "LambdaTest",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "300",
+      "description": "Required DOM-mutation quiet window in milliseconds applied after navigation (waitForLazyLoadingAfterNavigation / public BrowserActions.waitForLazyLoading). Independent of #lazyLoadingDomStabilityQuietWindowMillis(), which stays 0 so cheap per-action waits do not fold DOM stability by default.",
+      "enumValues": [],
+      "key": "lazyLoadingDomStabilityOnNavigationQuietWindowMillis",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "0",
+      "description": "Required DOM-mutation quiet window in milliseconds before the browser-readiness wait treats the DOM as stable. 0 (default) disables DOM-stability folding entirely, preserving today's behavior bit-for-bit: the readiness wait then never reads the DOM-mutation marker as part of its pass condition.",
+      "enumValues": [],
+      "key": "lazyLoadingDomStabilityQuietWindowMillis",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "200",
+      "description": "Initial network observation window in milliseconds when no requests were seen.",
+      "enumValues": [],
+      "key": "lazyLoadingNetworkIdleInitialObservationMillis",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "500",
+      "description": "Required network quiet window in milliseconds after observed activity.",
+      "enumValues": [],
+      "key": "lazyLoadingNetworkIdleQuietWindowMillis",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "200",
+      "description": "Polling interval in milliseconds for the browser-readiness fluentWait loop.",
+      "enumValues": [],
+      "key": "lazyLoadingPollingIntervalMillis",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "20",
+      "description": "Maximum number of progressive-scroll steps that BrowserActions.scrollToLoadAll() will perform while sweeping a page for scroll-triggered lazy content, bounding its worst-case cost regardless of how far the page keeps growing.",
+      "enumValues": [],
+      "key": "lazyLoadingScrollSweepMaxSteps",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "performance",
+      "defaultValue": "false",
+      "description": "Enable WebDriver Lighthouse performance testing execution. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "lightHouseExecution",
+      "ownerInterface": "Performance",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "performance",
+      "defaultValue": "8888",
+      "description": "Port to use for Lighthouse performance testing. Default: 8888. Possible values: port number.",
+      "enumValues": [],
+      "key": "lightHouseExecution.port",
+      "ownerInterface": "Performance",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Generate end-of-run HTML/JSON locator health reports and attach them to Allure. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "locatorHealthReportEnabled",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "WARN",
+      "description": "Log level applied to the logger named by logger.app.name, used to quiet noisy third-party libraries. Default: WARN.",
+      "enumValues": [],
+      "key": "logger.app.level",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "org.apache.http.impl.client",
+      "description": "Fully qualified logger name whose level is overridden by logger.app.level (defaults to a noisy third-party logger). Default: org.apache.http.impl.client.",
+      "enumValues": [],
+      "key": "logger.app.name",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "managedlocalai",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "managedLocalAi.cacheDirectory",
+      "ownerInterface": "ManagedLocalAi",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "managedlocalai",
+      "defaultValue": "900",
+      "description": "",
+      "enumValues": [],
+      "key": "managedLocalAi.downloadTimeoutSeconds",
+      "ownerInterface": "ManagedLocalAi",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "managedlocalai",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "managedLocalAi.enabled",
+      "ownerInterface": "ManagedLocalAi",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "managedlocalai",
+      "defaultValue": "120",
+      "description": "",
+      "enumValues": [],
+      "key": "managedLocalAi.launchTimeoutSeconds",
+      "ownerInterface": "ManagedLocalAi",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "managedlocalai",
+      "defaultValue": "30",
+      "description": "",
+      "enumValues": [],
+      "key": "managedLocalAi.lockTimeoutSeconds",
+      "ownerInterface": "ManagedLocalAi",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "managedlocalai",
+      "defaultValue": "auto",
+      "description": "",
+      "enumValues": [],
+      "key": "managedLocalAi.model",
+      "ownerInterface": "ManagedLocalAi",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "managedlocalai",
+      "defaultValue": "true",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "managedLocalAi.transparentProvisioning",
+      "ownerInterface": "ManagedLocalAi",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "0",
+      "description": "0 → Disabled, 1 → Without Headless Execution, 2 → With Headless Execution Enabling maximumPerformanceMode will disable all complementary features to ensure the fastest execution possible with a 400% calculated performance boost. Default: 0. Possible values: 0, 1, 2.",
+      "enumValues": [
+        "0",
+        "1",
+        "2"
+      ],
+      "key": "maximumPerformanceMode",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: relativePath/to/myApp.apk, absolutePath/to/myApp.apk, http://myapp.com/app.ipa.",
+      "enumValues": [
+        "relativePath",
+        "to",
+        "myApp"
+      ],
+      "key": "mobile_app",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: example: .MainActivity.",
+      "enumValues": [
+        "example:"
+      ],
+      "key": "mobile_appActivity",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: example: com.example.android.myApp.",
+      "enumValues": [],
+      "key": "mobile_appPackage",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Default: UiAutomator2. Possible values: UiAutomator2, Espresso, XCUITest.",
+      "enumValues": [
+        "UiAutomator2",
+        "Espresso",
+        "XCUITest"
+      ],
+      "key": "mobile_automationName",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "iOS bundle identifier for launching an already installed app without providing mobile_app. You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: example: com.example.ios.myApp.",
+      "enumValues": [],
+      "key": "mobile_bundleId",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: example: ANDROID_EMULATOR.",
+      "enumValues": [],
+      "key": "mobile_deviceName",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "60",
+      "description": "Maximum time in seconds to wait for a Flutter element. Zero keeps the default wait behavior.",
+      "enumValues": [],
+      "key": "mobile_flutterElementWaitTimeout",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "false",
+      "description": "Whether Flutter tests use a mocked camera instead of the device camera.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "mobile_flutterEnableMockCamera",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "60",
+      "description": "Maximum time in seconds to wait for the Flutter driver server to start.",
+      "enumValues": [],
+      "key": "mobile_flutterServerLaunchTimeout",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "0",
+      "description": "Local system port used by the Flutter driver; zero lets the driver choose.",
+      "enumValues": [],
+      "key": "mobile_flutterSystemPort",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "Language the Appium session should run the app in, sent as the appium:language capability. Unlike an adb app-locale change, it survives Appium's default app reset and also works on BrowserStack. Leave empty to keep the device language. Possible values: example: ar, en.",
+      "enumValues": [
+        "en"
+      ],
+      "key": "mobile_language",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "Locale (region) the Appium session should run the app in, sent as the appium:locale capability. Use together with #language(). Leave empty to keep the device locale. Possible values: example: EG, US.",
+      "enumValues": [
+        "US"
+      ],
+      "key": "mobile_locale",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: example: 11.0, 13.0.",
+      "enumValues": [],
+      "key": "mobile_platformVersion",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "true",
+      "description": "Runs a cheap preflight before each new native mobile session endpoint: Appium /status is ready and, for a local Appium with adb, the device finished booting and resolves every host in #preflightResolveHosts(). Fails fast with one Preflight: message.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "mobile_preflight",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "Comma-separated host names the device must resolve before the first mobile session, checked with adb shell ping by its PING host (ip) header. Empty skips the DNS check. Possible values: example: api.example.com,auth.example.com.",
+      "enumValues": [],
+      "key": "mobile_preflightResolveHosts",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "Unique device identifier of the connected physical device (leave empty if not applicable). You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: example: RQ3005TAQP.",
+      "enumValues": [],
+      "key": "mobile_udid",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "true",
+      "description": "After an Android session starts with #language() set, reads the running locale from mobile: deviceInfo and fails fast when the device still runs another language.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "mobile_verifyRunningLocale",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "The WebDriver executable version compatible with the target mobile browser. Check Selenium driver requirements for browser-specific compatibility. You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: example: 83.0.4103.39.",
+      "enumValues": [],
+      "key": "MobileBrowserVersion",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "web",
+      "defaultValue": "",
+      "description": "This only works for Chrome and Edge. Possible values: blackberryZ30, BlackberryPlayBook, galaxyNote3, galaxyNoteII, galaxySIII, galaxyS5, galaxyS8, samsungGalaxyS8+, galaxyS9+, galaxyTabS4, galaxyFold, samsungGalaxyS20Ultra, samsungGalaxyA51/71, kindleFireHDX, lgOptimusL70, microsoftLumia550, microsoftLumia950, motoG4, nexus10, nexus4, nexus5, nexus5X, nexus6, nexus6P, nexus7, nokiaLumia520, nokiaN9, nestHub, nestHubMax, pixel2, pixel2XL, pixel3, pixel3XL, pixel4, pixel5, jioPhone2, iPhone4, iPhone5/SE, iPhone6/7/8, iPhone6/7/8Plus, iPhoneSE, iPhoneX, iPhoneXR, iPhone12Pro, iPad, iPadPro, iPadAir, iPadMini, surfacePro7, surfaceDuo.",
+      "enumValues": [
+        "blackberryZ30",
+        "BlackberryPlayBook",
+        "galaxyNote3",
+        "galaxyNoteII",
+        "galaxySIII",
+        "galaxyS5",
+        "galaxyS8",
+        "samsungGalaxyS8+",
+        "galaxyS9+",
+        "galaxyTabS4",
+        "galaxyFold",
+        "samsungGalaxyS20Ultra",
+        "samsungGalaxyA51",
+        "71",
+        "kindleFireHDX",
+        "lgOptimusL70",
+        "microsoftLumia550",
+        "microsoftLumia950",
+        "motoG4",
+        "nexus10",
+        "nexus4",
+        "nexus5",
+        "nexus5X",
+        "nexus6",
+        "nexus6P",
+        "nexus7",
+        "nokiaLumia520",
+        "nokiaN9",
+        "nestHub",
+        "nestHubMax",
+        "pixel2",
+        "pixel2XL",
+        "pixel3",
+        "pixel3XL",
+        "pixel4",
+        "pixel5",
+        "jioPhone2",
+        "iPhone4",
+        "iPhone5",
+        "SE",
+        "iPhone6",
+        "7",
+        "8",
+        "8Plus",
+        "iPhoneSE",
+        "iPhoneX",
+        "iPhoneXR",
+        "iPhone12Pro",
+        "iPad",
+        "iPadPro",
+        "iPadAir",
+        "iPadMini",
+        "surfacePro7",
+        "surfaceDuo"
+      ],
+      "key": "mobileEmulation.deviceName",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "web",
+      "defaultValue": "",
+      "description": "This only works for Chrome and Edge. Possible values: example: 600.",
+      "enumValues": [],
+      "key": "mobileEmulation.height",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "web",
+      "defaultValue": "false",
+      "description": "This only works for Chrome and Edge. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "mobileEmulation.isCustomDevice",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "web",
+      "defaultValue": "1.0",
+      "description": "This only works for Chrome and Edge. Default: 1.0. Possible values: example: 2.0.",
+      "enumValues": [],
+      "key": "mobileEmulation.pixelRatio",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "double"
+    },
+    {
+      "category": "web",
+      "defaultValue": "",
+      "description": "This only works for Chrome and Edge. Possible values: example: Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:35.0) Gecko/20100101 Firefox/35.0.",
+      "enumValues": [
+        "5"
+      ],
+      "key": "mobileEmulation.userAgent",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "web",
+      "defaultValue": "",
+      "description": "This only works for Chrome and Edge. Possible values: example: 360.",
+      "enumValues": [],
+      "key": "mobileEmulation.width",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "target/mobile-session-cache/",
+      "description": "Folder that holds TouchActions.saveSessionCapabilities/saveAppState JSON snapshots used to reuse Appium session capabilities and mobile app state across test runs.",
+      "enumValues": [],
+      "key": "mobileSessionCacheFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "PropertiesConfig",
+      "description": "Log4j2 configuration name, used internally as this configuration's identifier. Default: PropertiesConfig.",
+      "enumValues": [],
+      "key": "name",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "naturalactions",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "naturalActions.aiFallback.enabled",
+      "ownerInterface": "NaturalActions",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "naturalactions",
+      "defaultValue": "0",
+      "description": "",
+      "enumValues": [],
+      "key": "naturalActions.aiFallback.threshold",
+      "ownerInterface": "NaturalActions",
+      "secret": false,
+      "type": "double"
+    },
+    {
+      "category": "naturalactions",
+      "defaultValue": "browser,element,touch",
+      "description": "",
+      "enumValues": [],
+      "key": "naturalActions.allowedActions",
+      "ownerInterface": "NaturalActions",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "naturalactions",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "naturalActions.enabled",
+      "ownerInterface": "NaturalActions",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "naturalactions",
+      "defaultValue": "85",
+      "description": "",
+      "enumValues": [],
+      "key": "naturalActions.minimumTrustPercentage",
+      "ownerInterface": "NaturalActions",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "naturalactions",
+      "defaultValue": "deterministic",
+      "description": "",
+      "enumValues": [],
+      "key": "naturalActions.planner",
+      "ownerInterface": "NaturalActions",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "26.15.0",
+      "description": "Version of the portable Node.js LTS distribution that SHAFT downloads when neither node/npx is available on PATH, or when provisioning the Maven-cached Allure 3 CLI (#5801). The archive is cached in ~/.m2/repository/nodejs/ so it is only downloaded once per machine. Update this value here to upgrade the bundled Node.js runtime. Latest LTS: NodeJsLTS",
+      "enumValues": [],
+      "key": "nodeLtsVersion",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "api",
+      "defaultValue": "false",
+      "description": "Whether SHAFT should summarize OpenAPI operation coverage at the end of execution. When enabled, API calls are matched against #swaggerValidationUrl() and grouped by tag, path, and method. Property key: openapi.coverage.report.enabled - default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "openapi.coverage.report.enabled",
+      "ownerInterface": "API",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "api",
+      "defaultValue": "0",
+      "description": "Minimum OpenAPI operation coverage percentage required for a passing run. A value of 0 disables threshold enforcement. Property key: openapi.coverage.threshold - default: 0",
+      "enumValues": [],
+      "key": "openapi.coverage.threshold",
+      "ownerInterface": "API",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Open execution summary report after test execution. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "openExecutionSummaryReportAfterExecution",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Open Lighthouse performance report during execution. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "openLighthouseReportWhileExecution",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "performance",
+      "defaultValue": "",
+      "description": "Returns comma-separated Playwright page-load p95 performance budgets in milliseconds. Use navigated URLs as keys, for example https://example.com=3000, or *=3000 to apply one default budget to every recorded page load.",
+      "enumValues": [],
+      "key": "pageLoadPerformanceBudgets",
+      "ownerInterface": "Performance",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "web",
+      "defaultValue": "eager",
+      "description": "Controls when Selenium considers the page loaded. Default eager waits until DOMContentLoaded. Default: eager. Possible values: none, eager, normal.",
+      "enumValues": [
+        "none",
+        "eager",
+        "normal"
+      ],
+      "key": "pageLoadStrategy",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for page load. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "pageLoadTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "performanceReport/",
+      "description": "Path to the performance (Lighthouse) report output folder. Default: performanceReport/.",
+      "enumValues": [],
+      "key": "PerformanceReportFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.allowedEvidenceCategories",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "ANTHROPIC_API_KEY",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.anthropic.apiKeyEnvironmentVariable",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "https://api.anthropic.com/v1/messages",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.anthropic.endpoint",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.anthropic.model",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "remote",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.anthropic.processingLocation",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "2023-06-01",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.anthropic.version",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "60",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.circuitBreaker.cooldownSeconds",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "3",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.circuitBreaker.failureThreshold",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "pilot.ai.consent.local",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "pilot.ai.consent.onPrem",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "pilot.ai.consent.remote",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "pilot.ai.enabled",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "GEMINI_API_KEY",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.gemini.apiKeyEnvironmentVariable",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "https://generativelanguage.googleapis.com/v1beta/models",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.gemini.endpoint",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "gemini-3.5-flash",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.gemini.model",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "remote",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.gemini.processingLocation",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "GITHUB_TOKEN",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.github.apiKeyEnvironmentVariable",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "https://models.github.ai/inference/chat/completions",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.github.endpoint",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.github.model",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "remote",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.github.processingLocation",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.lmstudio.apiKeyEnvironmentVariable",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "http://127.0.0.1:1234/v1/responses",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.lmstudio.endpoint",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.lmstudio.model",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "2",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.maxConcurrency",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "0",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.maxCostUsd",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "16000",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.maxInputTokens",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "int"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "8000",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.maxOutputTokens",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "int"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "1048576",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.maxRequestBytes",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.ollama.apiKeyEnvironmentVariable",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "Authorization",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.ollama.apiKeyHeader",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "Bearer ",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.ollama.apiKeyPrefix",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "http://127.0.0.1:11434/api/chat",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.ollama.endpoint",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.ollama.model",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "local",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.ollama.processingLocation",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "OPENAI_API_KEY",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.openai.apiKeyEnvironmentVariable",
+      "ownerInterface": "Pilot",
+      "secret": true,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "https://api.openai.com/v1/responses",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.openai.endpoint",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.openai.model",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "remote",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.openai.processingLocation",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "none",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.provider",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "authorization,cookie,set-cookie,password,passwd,secret,token,api-key,apikey,access-key",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.redaction.attributes",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.redaction.patterns",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "input[type=password],[autocomplete=current-password],[autocomplete=new-password]",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.redaction.selectors",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "2",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.retryMaxAttempts",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "false",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "pilot.ai.telemetry.enabled",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "pilot",
+      "defaultValue": "300",
+      "description": "",
+      "enumValues": [],
+      "key": "pilot.ai.timeoutSeconds",
+      "ownerInterface": "Pilot",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "",
+      "description": "Raw Appium platformName capability. Usually derived automatically from targetOperatingSystem; set this to override it directly. Possible values: example: Android, iOS.",
+      "enumValues": [
+        "iOS"
+      ],
+      "key": "platformName",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "true",
+      "description": "Allow Playwright browser contexts to accept downloads. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "playwright.acceptDownloads",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "target/playwright-artifacts",
+      "description": "Directory for Playwright traces and artifacts. Default: target/playwright-artifacts. Possible values: relative or absolute path.",
+      "enumValues": [
+        "relative"
+      ],
+      "key": "playwright.artifactsDirectory",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "",
+      "description": "Optional Playwright browser engine override. When empty, SHAFT uses the device descriptor browser type or falls back to targetBrowserName. Possible values: chromium, chrome, firefox, webkit, safari, edge.",
+      "enumValues": [
+        "chromium",
+        "chrome",
+        "firefox",
+        "webkit",
+        "safari",
+        "edge"
+      ],
+      "key": "playwright.browserName",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "",
+      "description": "Optional Chromium channel passed to Playwright launch options. Possible values: Chromium channel such as chrome or msedge.",
+      "enumValues": [
+        "msedge"
+      ],
+      "key": "playwright.channel",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "local",
+      "description": "Launch a local browser, connect over Playwright protocol, or connect over CDP. Default: local. Possible values: local, connect, connectOverCDP.",
+      "enumValues": [
+        "local",
+        "connect",
+        "connectOverCDP"
+      ],
+      "key": "playwright.connectionMode",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "30000",
+      "description": "Default timeout applied to Playwright page actions. Default: 30000. Possible values: milliseconds.",
+      "enumValues": [
+        "milliseconds"
+      ],
+      "key": "playwright.defaultTimeoutMilliseconds",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "",
+      "description": "Playwright device descriptor name to apply when creating a browser context. Matches Playwright registry names when available, plus SHAFT-provided latest device aliases for pinned Playwright versions.",
+      "enumValues": [],
+      "key": "playwright.deviceName",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "",
+      "description": "Optional downloads directory. Empty uses Playwright defaults. Possible values: relative or absolute path.",
+      "enumValues": [
+        "relative"
+      ],
+      "key": "playwright.downloadsDirectory",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "",
+      "description": "Remote endpoint used when connectionMode is connect or connectOverCDP. Possible values: WebSocket or CDP endpoint.",
+      "enumValues": [
+        "WebSocket"
+      ],
+      "key": "playwright.endpoint",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "true",
+      "description": "",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "playwright.javaScriptEnabled",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "30000",
+      "description": "Timeout for launching or connecting to a browser. Default: 30000. Possible values: milliseconds.",
+      "enumValues": [
+        "milliseconds"
+      ],
+      "key": "playwright.launchTimeoutMilliseconds",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "playwright.locale",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "30000",
+      "description": "Default timeout applied to Playwright page navigation. Default: 30000. Possible values: milliseconds.",
+      "enumValues": [
+        "milliseconds"
+      ],
+      "key": "playwright.navigationTimeoutMilliseconds",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "0",
+      "description": "Slow motion delay for Playwright actions. Default: 0. Possible values: milliseconds.",
+      "enumValues": [
+        "milliseconds"
+      ],
+      "key": "playwright.slowMo",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "playwright.timezoneId",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "false",
+      "description": "Start Playwright tracing for the session. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "playwright.tracing.enabled",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "true",
+      "description": "Enable tracing automatically only during SHAFT retry evidence capture. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "playwright.tracing.onRetryOnly",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "true",
+      "description": "Include screenshots in trace artifacts. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "playwright.tracing.screenshots",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "true",
+      "description": "Include DOM snapshots in trace artifacts. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "playwright.tracing.snapshots",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "true",
+      "description": "Include source files in trace artifacts. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "playwright.tracing.sources",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "playwright",
+      "defaultValue": "",
+      "description": "",
+      "enumValues": [],
+      "key": "playwright.userAgent",
+      "ownerInterface": "Playwright",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "",
+      "description": "Jira project key. Possible values: String.",
+      "enumValues": [
+        "String"
+      ],
+      "key": "projectKey",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "src/main/resources/properties/",
+      "description": "Path to the custom properties files folder. Default: src/main/resources/properties/.",
+      "enumValues": [],
+      "key": "propertiesFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "web",
+      "defaultValue": "interactive",
+      "description": "Controls the document readiness state to wait for on BiDi navigation. Default interactive. Default: interactive. Possible values: interactive, none, complete.",
+      "enumValues": [
+        "interactive",
+        "none",
+        "complete"
+      ],
+      "key": "readinessState",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healenium",
+      "defaultValue": "1",
+      "description": "Number of Healenium self-healing recovery attempts before giving up on a broken locator. Default: 1. Possible values: positive integer.",
+      "enumValues": [],
+      "key": "recovery-tries",
+      "ownerInterface": "Healenium",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "false",
+      "description": "Enables per-endpoint session throttling based on detected Selenium Grid slot capacity.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "remoteAdaptiveSessionThrottling",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "false",
+      "description": "Enables Selenium Grid status and GraphQL preflight checks before remote session creation.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "remotePreflightEnabled",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "false",
+      "description": "Fails remote session startup when Grid preflight proves the requested capabilities cannot run.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "remotePreflightFailFast",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "5",
+      "description": "Timeout, in seconds, for each Selenium Grid preflight endpoint call.",
+      "enumValues": [],
+      "key": "remotePreflightTimeoutSeconds",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "120",
+      "description": "Timeout in seconds for a single HTTP connect/read attempt made by the underlying HTTP client while creating a remote WebDriver session. Decoupled from #remoteServerInstanceCreationTimeout(), which bounds only the overall retry budget (in minutes) across all attempts: this property bounds one connection attempt, so an unreachable or saturated grid fails an attempt fast and the retry loop actually gets to retry within the overall budget, instead of one attempt burning the whole window (issue #3811). The default stays deliberately generous because a healthy-but-busy grid holds the new-session POST open while the request waits in its session queue; a timed-out attempt that gets retried enqueues a duplicate request. Lower this (e.g. to 10-30) only where fail-fast matters more than queue tolerance, such as CI with adaptive throttling.",
+      "enumValues": [],
+      "key": "remoteServerConnectionAttemptTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "5",
+      "description": "Timeout in minutes for the overall remote WebDriver session-creation retry budget: the total time DriverFactoryHelper keeps retrying failed connection attempts before giving up. Does not bound a single HTTP connect/read attempt against the grid -- see #remoteServerConnectionAttemptTimeout() for that. Prior to introducing that property, this single value simultaneously bounded the per-attempt HTTP client timeout, the outer retry budget, and the progress bar, so one hung attempt could silently consume the entire budget without the retry loop ever getting a chance to retry (issue #3811). A cloud iOS session start is often longer than 90 seconds and can approach this cap. The default stays 5 minutes, the 300 second instantiate cap in DriverFactoryHelper. When SHAFT's own timeout fires, the failure message includes BS-TIMEOUT. An external SIGKILL cannot be classified after the process is dead.",
+      "enumValues": [],
+      "key": "remoteServerInstanceCreationTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "false",
+      "description": "Automatically report bugs to Jira on test failures. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "ReportBugs",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "target/surefire-reports/testng-results.xml",
+      "description": "Path to test results file for Jira/Xray reporting. Default: target/surefire-reports/testng-results.xml. Possible values: File path.",
+      "enumValues": [],
+      "key": "reportPath",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "jira",
+      "defaultValue": "false",
+      "description": "Report test case execution results to Jira/Xray. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "reportTestCasesExecution",
+      "ownerInterface": "Jira",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "Respect built-in waits when using native mode. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "respectBuiltInWaitsInNativeMode",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "0",
+      "description": "Maximum number of retry attempts after the first failed execution. JUnit retries run after @AfterEach cleanup and execute @BeforeEach again for isolated retry state. Default: 0. Possible values: example: 0, 1, 2, 3, 4, ...etc.",
+      "enumValues": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "key": "retryMaximumNumberOfAttempts",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Reuse one browser per thread within a test class. quit() resets state (cookies, storage, extra tabs, about:blank) and the real quit happens when the class finishes. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "reuseBrowserSession",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "log4j",
+      "defaultValue": "info, ASYNC_STDOUT, ASYNC_LOGFILE, ASYNC_REPORT_PORTAL",
+      "description": "Uses asynchronous appenders for console, file, and ReportPortal logging. Default: info, ASYNC_STDOUT, ASYNC_LOGFILE, ASYNC_REPORT_PORTAL.",
+      "enumValues": [],
+      "key": "rootLogger",
+      "ownerInterface": "Log4j",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healenium",
+      "defaultValue": "0.5",
+      "description": "Minimum Healenium similarity score required to accept a healed locator candidate. Default: 0.5. Possible values: 0.0 to 1.0.",
+      "enumValues": [
+        "0"
+      ],
+      "key": "score-cap",
+      "ownerInterface": "Healenium",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "true",
+      "description": "Highlight elements in screenshots. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "screenshotParams_highlightElements",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "AI",
+      "description": "Method for highlighting elements in screenshots. Default: AI. Possible values: AI, NATIVE.",
+      "enumValues": [
+        "AI",
+        "NATIVE"
+      ],
+      "key": "screenshotParams_highlightMethod",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "1.0",
+      "description": "Scaling factor for screenshots. Default: 1.0. Possible values: example: 1.0, 0.5, 2.0.",
+      "enumValues": [],
+      "key": "screenshotParams_scalingFactor",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "double"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "fullPage",
+      "description": "Type of screenshot to capture. Default: fullPage. Possible values: fullPage, regular, element.",
+      "enumValues": [
+        "fullPage",
+        "regular",
+        "element"
+      ],
+      "key": "screenshotParams_screenshotType",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "",
+      "description": "Elements to skip/hide when taking screenshots. Possible values: CSS selectors separated by commas.",
+      "enumValues": [],
+      "key": "screenshotParams_skippedElementsFromScreenshot",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "true",
+      "description": "Add watermark to screenshots. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "screenshotParams_watermark",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "0.2",
+      "description": "Opacity level for screenshot watermark. Default: 0.2. Possible values: 0.0 to 1.0.",
+      "enumValues": [
+        "0"
+      ],
+      "key": "screenshotParams_watermarkOpacity",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "float"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "ValidationPointsOnly",
+      "description": "Granular screenshot policy. Profile levels except CUSTOM override this after property loading. Default: ValidationPointsOnly. Possible values: Always, ValidationPointsOnly, FailuresOnly, Never.",
+      "enumValues": [
+        "Always",
+        "ValidationPointsOnly",
+        "FailuresOnly",
+        "Never"
+      ],
+      "key": "screenshotParams_whenToTakeAScreenshot",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for script execution. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "scriptExecutionTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "javascript",
+      "description": "Mode for scrolling to elements. Default: javascript. Possible values: javascript, native.",
+      "enumValues": [
+        "javascript",
+        "native"
+      ],
+      "key": "scrollingMode",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healenium",
+      "defaultValue": "localhost",
+      "description": "Hostname of the Healenium server that scores locator-healing candidates. Default: localhost. Possible values: hostname.",
+      "enumValues": [
+        "hostname"
+      ],
+      "key": "serverHost",
+      "ownerInterface": "Healenium",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "healenium",
+      "defaultValue": "7878",
+      "description": "Port of the Healenium server that scores locator-healing candidates. Default: 7878. Possible values: port number.",
+      "enumValues": [],
+      "key": "serverPort",
+      "ownerInterface": "Healenium",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "target/generated-test-services/META-INF/services/",
+      "description": "Path to the META-INF services folder for generated service registrations. Default: target/generated-test-services/META-INF/services/.",
+      "enumValues": [],
+      "key": "servicesFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "testng",
+      "defaultValue": "1",
+      "description": "Number of threads TestNG uses to run @DataProvider-fed test invocations in parallel. Default: 1.",
+      "enumValues": [],
+      "key": "setDataProviderThreadCount",
+      "ownerInterface": "TestNG",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "testng",
+      "defaultValue": "false",
+      "description": "Group parallel test methods by instance instead of running them independently. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "setGroupByInstances",
+      "ownerInterface": "TestNG",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "testng",
+      "defaultValue": "NONE",
+      "description": "TestNG parallel execution mode (maps to the generated suite's parallel attribute). Default: NONE. Possible values: METHODS, CLASSES, TESTS, INSTANCES.",
+      "enumValues": [
+        "METHODS",
+        "CLASSES",
+        "TESTS",
+        "INSTANCES"
+      ],
+      "key": "setParallel",
+      "ownerInterface": "TestNG",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "testng",
+      "defaultValue": "STATIC",
+      "description": "Selects how setThreadCount is applied: STATIC uses it as-is, DYNAMIC multiplies it by the available processor cores. Default: STATIC. Possible values: STATIC, DYNAMIC.",
+      "enumValues": [
+        "STATIC",
+        "DYNAMIC"
+      ],
+      "key": "setParallelMode",
+      "ownerInterface": "TestNG",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "testng",
+      "defaultValue": "false",
+      "description": "Preserve declaration order of test methods/classes instead of TestNG's default ordering. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "setPreserveOrder",
+      "ownerInterface": "TestNG",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "testng",
+      "defaultValue": "1.0d",
+      "description": "ThreadCount is used as-is in case of STATIC mode. Total ThreadCount is automatically calculated for DYNAMIC mode; (Total ThreadCount = Number of available processor cores * setThreadCount). Default: 1.0d.",
+      "enumValues": [],
+      "key": "setThreadCount",
+      "ownerInterface": "TestNG",
+      "secret": false,
+      "type": "double"
+    },
+    {
+      "category": "testng",
+      "defaultValue": "0",
+      "description": "TestNG verbose logging level for the generated suite (0 = silent). Default: 0.",
+      "enumValues": [],
+      "key": "setVerbose",
+      "ownerInterface": "TestNG",
+      "secret": false,
+      "type": "Integer"
+    },
+    {
+      "category": "api",
+      "defaultValue": "authorization,cookie,set-cookie,password,passwd,secret,token,api-key,apikey,access-key,accesskey",
+      "description": "Comma-separated request, response, header, query, or JSON body keys redacted in HTTP contracts. Property key: shaft.contract.sensitiveKeys",
+      "enumValues": [],
+      "key": "shaft.contract.sensitiveKeys",
+      "ownerInterface": "API",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "api",
+      "defaultValue": "requestId,traceId,spanId,sessionId,nonce,timestamp,createdAt,updatedAt,expiresAt,date,etag",
+      "description": "Comma-separated request, response, header, query, or JSON body keys normalized in HTTP contracts. Property key: shaft.contract.volatileKeys",
+      "enumValues": [],
+      "key": "shaft.contract.volatileKeys",
+      "ownerInterface": "API",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "off",
+      "description": "Cross Browser Mode allows SHAFT to run your test class against Chrome, Firefox, and Safari! You need to have 'Docker Desktop' installed on your machine, and configured to use Linux images. Off → Your tests will run normally and respect your configuration. Sequential → Your tests will run on Chrome, Firefox, and Safari in sequence. Parallelized → Your tests will run on Chrome, Firefox and Safari in parallel. And for each browser they will run in sequence. Default: off. Possible values: off, sequential, parallelized.",
+      "enumValues": [
+        "off",
+        "sequential",
+        "parallelized"
+      ],
+      "key": "SHAFT.CrossBrowserMode",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Attach shaft-diagnostics.zip with sanitized diagnostics.json for failed and broken tests. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.diagnostics.enabled",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "50",
+      "description": "Maximum size for a single diagnostics ZIP entry. Default: 50. Possible values: Integer megabytes.",
+      "enumValues": [],
+      "key": "shaft.diagnostics.maxArtifactMb",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Attach each test's JSON/HTML profile when profiler signals exist. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.flakeProfiler.attachPerTest",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Attach opt-in flake and auto-wait timing profiles to Allure. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.flakeProfiler.enabled",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Fail the run when severe flake-risk actions are found. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.flakeProfiler.failOnSevereFlakeRisk",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "2000",
+      "description": "Duration threshold used to flag slow and severe-risk actions. Default: 2000. Possible values: Integer milliseconds.",
+      "enumValues": [],
+      "key": "shaft.flakeProfiler.slowActionThresholdMs",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Attach the HTML locator health dashboard to Allure. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.locatorHealth.attachDashboard",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "false",
+      "description": "Generate end-of-run locator health reports. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.locatorHealth.enabled",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "-1",
+      "description": "Fail the run when any locator score is below this threshold; -1 disables score-based failure. Default: -1. Possible values: -1 or 0 to 100.",
+      "enumValues": [
+        "-1"
+      ],
+      "key": "shaft.locatorHealth.failBelowScore",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "70",
+      "description": "Mark locators below this health score as risky in the dashboard. Default: 70. Possible values: 0 to 100.",
+      "enumValues": [],
+      "key": "shaft.locatorHealth.warnBelowScore",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "",
+      "description": "Optional OCR runtime cache override. Empty uses the platform default. Possible values: absolute path or empty.",
+      "enumValues": [
+        "empty"
+      ],
+      "key": "shaft.ocr.cacheDirectory",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "4",
+      "description": "Number of pages processed in parallel. Default: 4. Possible values: Integer.",
+      "enumValues": [
+        "Integer"
+      ],
+      "key": "shaft.ocr.document.batchParallelism",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "26214400",
+      "description": "Largest OCR artifact attached to Allure (25 MB). Default: 26214400. Possible values: Integer bytes.",
+      "enumValues": [],
+      "key": "shaft.ocr.document.maximumAllureArtifactBytes",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "long"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "268435456",
+      "description": "Memory cap for rasterized pages held at once (256 MB). Default: 268435456. Possible values: Integer bytes.",
+      "enumValues": [],
+      "key": "shaft.ocr.document.maximumInFlightRasterBytes",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "long"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "536870912",
+      "description": "Largest document file accepted for OCR (512 MB). Default: 536870912. Possible values: Integer bytes.",
+      "enumValues": [],
+      "key": "shaft.ocr.document.maximumInputBytes",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "long"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "1000",
+      "description": "Maximum number of pages processed per document. Default: 1000. Possible values: Integer.",
+      "enumValues": [
+        "Integer"
+      ],
+      "key": "shaft.ocr.document.maximumPages",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "40000000",
+      "description": "Maximum rasterized pixels per page; larger pages are rejected. Default: 40000000. Possible values: Integer pixels.",
+      "enumValues": [],
+      "key": "shaft.ocr.document.maximumPixelsPerPage",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "long"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "120",
+      "description": "Time limit for OCR of a single page. Default: 120. Possible values: Integer seconds.",
+      "enumValues": [],
+      "key": "shaft.ocr.document.pageTimeoutSeconds",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "long"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "300",
+      "description": "Resolution used to rasterize document pages (for example PDF) before OCR. Default: 300. Possible values: Integer DPI.",
+      "enumValues": [],
+      "key": "shaft.ocr.document.renderDpi",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "ocr",
+      "defaultValue": "true",
+      "description": "Allows a missing verified OCR runtime to be downloaded. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.ocr.downloadEnabled",
+      "ownerInterface": "Ocr",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Attach the SHAFT failure trace viewer archive to Allure. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.enabled",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Include the best matching project source-code frame and snippet. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.includeCodeContext",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Reserve console evidence in the trace metadata. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.includeConsole",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Include DOM snapshots in the SHAFT failure trace bundle when available. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.includeDomSnapshots",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Include web page snapshots when available. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.includeFullPageSnapshots",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Include native mobile page source when available. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.includeNativePageSource",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Reserve network evidence in the trace metadata. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.includeNetwork",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Include screenshots in the SHAFT failure trace bundle when available. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.includeScreenshots",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "50",
+      "description": "Maximum size for a single trace bundle entry. Default: 50. Possible values: Integer megabytes.",
+      "enumValues": [],
+      "key": "shaft.trace.maxArtifactMb",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "512",
+      "description": "Maximum total size of the trace bundle for one test session. Default: 512. Possible values: Integer megabytes.",
+      "enumValues": [],
+      "key": "shaft.trace.maxSessionMb",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "auto",
+      "description": "Control trace generation: auto is retry-aware (resolves to retry when retryMaximumNumberOfAttempts &gt; 0, otherwise failure). Default: auto. Possible values: auto, failure, retry, always.",
+      "enumValues": [
+        "auto",
+        "failure",
+        "retry",
+        "always"
+      ],
+      "key": "shaft.trace.mode",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "true",
+      "description": "Retain failed-attempt trace archives under attempt-indexed names when retries are enabled. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.trace.retainFailedAttempts",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "false",
+      "description": "When true, regenerates visual and ARIA-snapshot baselines instead of comparing new captures against the existing ones. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "shaft.updateSnapshots",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "10.4.20261211",
+      "description": "Engine version used by update checks, telemetry metadata, and internal tooling. Default: 10.3.20260930. Possible values: version string.",
+      "enumValues": [],
+      "key": "shaftEngineVersion",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for shell session. Default: 30. Unit: seconds.",
+      "enumValues": [],
+      "key": "shellSessionTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "long"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "It is recommended to leave this feature disabled unless you explicitly want to skip any tests that have the @Issue or @Issues annotation. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "skipTestsWithLinkedIssues",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "750",
+      "description": "Mark locator lookups at or above this duration as slow warnings. Default: 750. Possible values: Integer milliseconds.",
+      "enumValues": [],
+      "key": "slowLocatorThresholdMillis",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "60",
+      "description": "JSch ServerAliveInterval in seconds for remote SSH sessions. Values <= 0 disable keep-alive packets.",
+      "enumValues": [],
+      "key": "sshServerAliveInterval",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "web",
+      "defaultValue": "",
+      "description": "Path to a storage-state JSON file (the schema produced by BrowserActions.saveStorageState) that a freshly-initialized driver should automatically load, restoring cookies and, when possible, localStorage/sessionStorage. At driver-init time there is no page loaded yet, so cookies cannot simply be added for an arbitrary domain. SHAFT reads the origin recorded inside the storage-state file (falling back to #baseURL() when the file has none) and navigates the fresh driver there first, mirroring how loadStorageState recommends navigating before loading. Origin-scoped localStorage/sessionStorage is therefore restored correctly only when an origin could be resolved; if neither is available, only cookies that the driver accepts without a page navigation are restored. A failure to load (missing file, unreachable origin, etc.) is logged as a warning and does not fail driver initialization. Default is blank, meaning the feature is disabled.",
+      "enumValues": [],
+      "key": "storageStatePath",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "api",
+      "defaultValue": "false",
+      "description": "Whether automatic Swagger/OpenAPI response-schema validation is enabled for all API calls. When enabled, each response is validated against the schema defined at #swaggerValidationUrl(). Property key: swagger.validation.enabled — default: false",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "swagger.validation.enabled",
+      "ownerInterface": "API",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "api",
+      "defaultValue": "",
+      "description": "The URL of the Swagger/OpenAPI specification document used for response validation. Only relevant when #swaggerValidationEnabled() returns true. Property key: swagger.validation.url — default: \"\"",
+      "enumValues": [],
+      "key": "swagger.validation.url",
+      "ownerInterface": "API",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "web",
+      "defaultValue": "chrome",
+      "description": "The target web browser for test execution. Default: chrome. Possible values: chrome, firefox, safari, edge.",
+      "enumValues": [
+        "chrome",
+        "firefox",
+        "safari",
+        "edge"
+      ],
+      "key": "targetBrowserName",
+      "ownerInterface": "Web",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "platform",
+      "defaultValue": "Linux",
+      "description": "The target operating system for test execution. Default: Linux. Possible values: Linux, Windows, Mac, Android, iOS.",
+      "enumValues": [
+        "Linux",
+        "Windows",
+        "Mac",
+        "Android",
+        "iOS"
+      ],
+      "key": "targetOperatingSystem",
+      "ownerInterface": "Platform",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "true",
+      "description": "Enable telemetry data collection for SHAFT usage analytics. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "telemetry.enabled",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "pattern",
+      "defaultValue": "Data",
+      "description": "Prefix used when naming generated data-provider parameters in test reports. Default: Data.",
+      "enumValues": [],
+      "key": "testDataColumnNamePrefix",
+      "ownerInterface": "Pattern",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "src/test/resources/testDataFiles/",
+      "description": "Path to the test data files folder. Default: src/test/resources/testDataFiles/.",
+      "enumValues": [],
+      "key": "testDataFolderPath",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "testng",
+      "defaultValue": "1440",
+      "description": "Test Suite Timeout in Minutes Default is 1440 minutes == 24 hours",
+      "enumValues": [],
+      "key": "testSuiteTimeout",
+      "ownerInterface": "TestNG",
+      "secret": false,
+      "type": "long"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "1",
+      "description": "Timeout in seconds for remote server to be up. Default: 1. Unit: seconds.",
+      "enumValues": [],
+      "key": "timeoutForRemoteServerToBeUp",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "tinkey",
+      "defaultValue": "",
+      "description": "Path to the Google Tink keyset file used to encrypt/decrypt sensitive test data.",
+      "enumValues": [],
+      "key": "tinkey.keysetFilename",
+      "ownerInterface": "Tinkey",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "tinkey",
+      "defaultValue": "",
+      "description": "Path to the KMS provider credential file used to access the remote master key.",
+      "enumValues": [],
+      "key": "tinkey.kms.credentialPath",
+      "ownerInterface": "Tinkey",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "tinkey",
+      "defaultValue": "",
+      "description": "URI of the remote KMS master key used to encrypt/decrypt the local Tink keyset.",
+      "enumValues": [],
+      "key": "tinkey.kms.masterKeyUri",
+      "ownerInterface": "Tinkey",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "tinkey",
+      "defaultValue": "",
+      "description": "Key Management Service provider backing the Tink keyset (e.g. gcp-kms, aws-kms).",
+      "enumValues": [],
+      "key": "tinkey.kms.serverType",
+      "ownerInterface": "Tinkey",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "flags",
+      "defaultValue": "false",
+      "description": "Validate swipe to element action on mobile. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "validateSwipeToElement",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "paths",
+      "defaultValue": "allure-results/videos",
+      "description": "Path to the folder where recorded videos and generated animated GIF files are saved. Default: allure-results/videos.",
+      "enumValues": [],
+      "key": "video.folder",
+      "ownerInterface": "Paths",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "false",
+      "description": "Granular video policy. Profile levels except CUSTOM override this after property loading. Native Appium recording is local only: on BrowserStack, LambdaTest and Sauce Labs the provider session video is used instead. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "videoParams_recordVideo",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "boolean"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "DriverSession",
+      "description": "Scope for video recording. Default: DriverSession. Possible values: DriverSession, TestMethod.",
+      "enumValues": [
+        "DriverSession",
+        "TestMethod"
+      ],
+      "key": "videoParams_scope",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "0.90",
+      "description": "Visual matching threshold for AI powered element identification. Default: 0.90. Possible values: any decimal value between 0.00 and 1.00.",
+      "enumValues": [],
+      "key": "visualMatchingThreshold",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "double"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "true",
+      "description": "Especially useful for modern/responsive web apps using React, Vue, Angular, ...etc. Default: true. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "waitForLazyLoading",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "Boolean"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "30",
+      "description": "Timeout in seconds for SHAFT's browser lazy-loading synchronization.",
+      "enumValues": [],
+      "key": "waitForLazyLoadingTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "false",
+      "description": "Wait for remote server to be up before execution. Default: false. Possible values: true, false.",
+      "enumValues": [
+        "true",
+        "false"
+      ],
+      "key": "waitForRemoteServerToBeUp",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "Boolean"
+    },
+    {
+      "category": "timeouts",
+      "defaultValue": "600",
+      "description": "Timeout in seconds for default UI state waits.",
+      "enumValues": [],
+      "key": "waitForUiStateTimeout",
+      "ownerInterface": "Timeouts",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "internal",
+      "defaultValue": "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/shaft-engine/src/main/resources/images/shaft_white_bg.png",
+      "description": "Default watermark image used by screenshot processing. Default: https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/shaft- engine/src/main/resources/images/shaft_white_bg.png. Possible values: URL or file path.",
+      "enumValues": [
+        "URL"
+      ],
+      "key": "watermarkImagePath",
+      "ownerInterface": "Internal",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "Never",
+      "description": "Attach the user call site to individual Allure action and validation steps. Default: Never. Possible values: Always, ValidationPointsOnly, FailuresOnly, Never. ValidationPointsOnly includes assertions/verifications and failed or broken actions. Never disables the attachment, including on failure. This opt-in control is independent of evidenceLevel and trace code context. Source files must be available on the test runner; known secrets are redacted, but arbitrary hardcoded secrets in surrounding source cannot always be detected.",
+      "enumValues": [
+        "Always",
+        "ValidationPointsOnly",
+        "FailuresOnly",
+        "Never"
+      ],
+      "key": "whenToAttachSourceCode",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "visuals",
+      "defaultValue": "Never",
+      "description": "Granular page-source policy. Profile levels except CUSTOM override this after property loading. Default: Never. Possible values: Never, Always, FailuresOnly.",
+      "enumValues": [
+        "Never",
+        "Always",
+        "FailuresOnly"
+      ],
+      "key": "whenToTakePageSourceSnapshot",
+      "ownerInterface": "Visuals",
+      "secret": false,
+      "type": "String"
+    }
+  ],
+  "propertyCount": 470,
+  "schemaVersion": "1.0"
+}

@@ -15,6 +15,7 @@ import org.apache.commons.io.filefilter.TrueFileFilter;
 import org.apache.commons.lang3.SystemUtils;
 import org.openqa.selenium.Platform;
 
+import javax.annotation.Nullable;
 import java.io.*;
 import java.net.JarURLConnection;
 import java.net.URI;
@@ -804,7 +805,7 @@ public class FileActions {
      *
      * @return the URL of the downloaded file
      */
-    public URL downloadFile(String targetFileURL, String destinationFilePath) {
+    public @Nullable URL downloadFile(String targetFileURL, String destinationFilePath) {
         return downloadFile(targetFileURL, destinationFilePath, 0, 0);
     }
 
@@ -814,7 +815,7 @@ public class FileActions {
      *
      * @return the URL of the downloaded file
      */
-    public URL downloadFile(String targetFileURL, String destinationFilePath, int connectionTimeout,
+    public @Nullable URL downloadFile(String targetFileURL, String destinationFilePath, int connectionTimeout,
                             int readTimeout) {
         if (targetFileURL != null && destinationFilePath != null) {
             // force discrete logging
@@ -872,20 +873,20 @@ public class FileActions {
         failAction(actionName, null, rootCauseException);
     }
 
-    private void failAction(String actionName, String testData, Exception... rootCauseException) {
+    private void failAction(String actionName, @Nullable String testData, Exception... rootCauseException) {
         Exception cause = getRootCauseException(testData, rootCauseException);
         String message = reportActionResult(actionName, testData, null, false, cause);
         FailureReporter.fail(FileActions.class, message, cause);
     }
 
-    private Exception getRootCauseException(String testData, Exception... rootCauseException) {
+    private Exception getRootCauseException(@Nullable String testData, Exception... rootCauseException) {
         if (rootCauseException != null && rootCauseException.length > 0 && rootCauseException[0] != null) {
             return rootCauseException[0];
         }
         return new IllegalStateException(testData == null || testData.isBlank() ? "File action failed." : testData);
     }
 
-    private String reportActionResult(String actionName, String testData, String log, Boolean passFailStatus, Exception... rootCauseException) {
+    private String reportActionResult(String actionName, @Nullable String testData, @Nullable String log, Boolean passFailStatus, Exception... rootCauseException) {
         actionName = actionName.substring(0, 1).toUpperCase() + actionName.substring(1);
         String message;
         if (Boolean.TRUE.equals(passFailStatus)) {
@@ -924,7 +925,7 @@ public class FileActions {
             if (!attachments.isEmpty()) {
                 ReportManagerHelper.log(message, attachments, status);
             } else {
-                ReportManagerHelper.log(message, null, status);
+                ReportManagerHelper.log(message, List.of(), status);
             }
         }
 
