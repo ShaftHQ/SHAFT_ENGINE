@@ -231,10 +231,12 @@ public class PresenceCheckUnitTest {
                     "aria-disabled with surrounding whitespace should still count as disabled");
             Assert.assertTrue(actions.waitUntilEnabled(HOME),
                     "Should retry past StaleElementReferenceException during aria-disabled read");
+            Assert.assertTrue(actions.waitUntilEnabled(saveLocator));
             Assert.assertTrue(actions.waitUntilEnabled(saveLocator, Duration.ofSeconds(1)));
 
             when(staleThenReady.getDomAttribute("aria-disabled")).thenReturn(" true ");
             Assert.assertTrue(actions.waitUntilDisabled(HOME));
+            Assert.assertTrue(actions.waitUntilDisabled(saveLocator));
             Assert.assertTrue(actions.waitUntilDisabled(saveLocator, Duration.ofSeconds(1)));
             reporter.verifyNoInteractions();
         }

@@ -365,7 +365,7 @@ public class DesktopMcpService {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 ImageIO.write(img, "png", baos);
                 return baos.toByteArray();
-            } catch (Exception ignored) {
+            } catch (java.awt.AWTException | IOException ignored) {
                 // Fall through to Xvfb capture if available.
             }
         }
@@ -435,8 +435,8 @@ public class DesktopMcpService {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
-        } catch (Exception ex) {
-            return Integer.toHexString(value.hashCode());
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            return String.format(Locale.ROOT, "%08x", value.hashCode());
         }
     }
 }

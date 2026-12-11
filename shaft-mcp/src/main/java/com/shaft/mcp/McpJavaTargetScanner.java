@@ -29,7 +29,10 @@ final class McpJavaTargetScanner {
         try (var stream = Files.walk(root, 8)) {
             return stream
                     .filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().endsWith(".java"))
+                    .filter(path -> {
+                        Path fileName = path.getFileName();
+                        return fileName != null && fileName.toString().endsWith(".java");
+                    })
                     .filter(path -> !ignored(path))
                     .sorted(Comparator.comparing(path -> root.relativize(path).toString()))
                     .map(path -> candidate(root, path))

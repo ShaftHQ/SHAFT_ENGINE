@@ -208,6 +208,8 @@
         const existing = localByRemoteId.get(step.clientActionId);
         if (existing) {
           existing.text = text(step.description) || existing.text;
+          existing.pendingTraversal = false;
+          existing.pendingNavigation = false;
           return existing;
         }
         return {
@@ -228,10 +230,10 @@
       const split = String(serverId).lastIndexOf(":");
       return split >= 0 && serverId.slice(split + 1) === localId;
     };
-    const pendingTraversal = uiState.actions.filter(item =>
-      item && item.pendingTraversal
+    const pendingNavigation = uiState.actions.filter(item =>
+      item && (item.pendingTraversal || item.pendingNavigation)
         && !serverIds.some(serverId => sameAction(serverId, clientActionId(item))));
-    uiState.actions = merged.concat(pendingTraversal).slice(-80);
+    uiState.actions = merged.concat(pendingNavigation).slice(-80);
     const changed = uiState.actions.map(clientActionId).join("|") !== previousKeys;
     uiState.currentInputActionKey = "";
     persist();
@@ -2856,6 +2858,7 @@
       const item = announce(description);
       if (item) {
         if (source === "user_traversal") item.pendingTraversal = true;
+        if (source === "user_traversal" || source === "user_reported") item.pendingNavigation = true;
         data.clientActionId = clientActionId(item);
         data.stepDescription = item.text;
       }

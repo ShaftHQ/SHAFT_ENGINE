@@ -448,6 +448,35 @@ public class PlaywrightElementActionsUnitTest {
         verify(locator, atLeastOnce()).dragTo(destination);
     }
 
+    @Test
+    public void waitUntilEnabledAndDisabledSupportByShaftLocatorAndPlaywrightLocator() {
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(1);
+        PlaywrightSession session = mock(PlaywrightSession.class);
+        Page page = mock(Page.class);
+        Locator locator = mock(Locator.class);
+        when(session.page()).thenReturn(page);
+        when(page.locator("[id=\"btn\"]")).thenReturn(locator);
+        when(locator.count()).thenReturn(0, 1, 1, 1, 1);
+        when(locator.isEnabled()).thenReturn(false, true, false);
+
+        ElementActions actions = new ElementActions(session);
+        By by = By.id("btn");
+        ShaftLocator shaft = ShaftLocator.from(by);
+
+        try (var reporter = Mockito.mockStatic(com.shaft.tools.io.internal.ReportManagerHelper.class)) {
+            Assert.assertTrue(actions.waitUntilEnabled(by, java.time.Duration.ofSeconds(2)));
+            Assert.assertTrue(actions.waitUntilDisabled(shaft));
+            Assert.assertTrue(actions.waitUntilDisabled(locator, java.time.Duration.ZERO));
+            Assert.assertFalse(actions.waitUntilEnabled(locator, java.time.Duration.ZERO));
+
+            when(locator.count()).thenReturn(1);
+            when(locator.isEnabled()).thenReturn(true);
+            Assert.assertTrue(actions.waitUntilEnabled(shaft));
+            Assert.assertTrue(actions.waitUntilEnabled(locator));
+            reporter.verifyNoInteractions();
+        }
+    }
+
     private static final class TestCompositeLocator extends By implements CompositeLocator {
         private final List<By> alternatives;
 

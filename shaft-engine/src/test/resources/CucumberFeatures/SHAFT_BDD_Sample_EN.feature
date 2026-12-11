@@ -28,5 +28,5 @@ Feature: Basic SHAFT_Engine BDD POC
   Scenario: Element visual assertions
     Given I Open the target browser
     When I Navigate to "https://shafthq.github.io/"
-    Then I Assert that the element found by "xpath": "(//img[@alt='SHAFT_Engine'])[1]", does exist
+    Then I Assert that the element found by "xpath": "(//img[@alt='SHAFT Engine'])[1]", does exist
     And I Close the current window

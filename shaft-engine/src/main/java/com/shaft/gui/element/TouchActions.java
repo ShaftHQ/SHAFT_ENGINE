@@ -2035,10 +2035,10 @@ public class TouchActions extends FluentWebDriverAction {
             return true;
         }
         if (activeDirection[0] != SwipeDirection.UP && activeDirection[0] != SwipeDirection.DOWN) {
-            return false;
+            return gestureMoved;
         }
         return performAndroidPointerDrag(
-                androidDriver, activeDirection[0], scrollableElementLocator, recoveredScrollable, afterSource);
+                androidDriver, activeDirection[0], scrollableElementLocator, recoveredScrollable, beforeSource);
     }
 
     private boolean performAndroidPointerDrag(AndroidDriver androidDriver,
@@ -2093,6 +2093,13 @@ public class TouchActions extends FluentWebDriverAction {
                                                   By scrollableElementLocator,
                                                   WebElement[] recoveredScrollable,
                                                   @Nullable Dimension window) {
+        if (recoveredScrollable[0] != null) {
+            return recoveredScrollable[0];
+        }
+        if (scrollableElementLocator != null) {
+            List<WebElement> matches = ElementActionsHelper.safeFindElements(androidDriver, scrollableElementLocator);
+            return (matches == null || matches.isEmpty()) ? null : matches.getFirst();
+        }
         if (window != null) {
             List<WebElement> scrollables = ElementActionsHelper.safeFindElements(androidDriver, AndroidNestedScroll.SCROLLABLE);
             WebElement picked = AndroidNestedScroll.pickScrollable(scrollables, window.getWidth(), window.getHeight());
@@ -2101,11 +2108,7 @@ public class TouchActions extends FluentWebDriverAction {
                 return picked;
             }
         }
-        if (recoveredScrollable[0] != null || scrollableElementLocator == null) {
-            return recoveredScrollable[0];
-        }
-        List<WebElement> matches = ElementActionsHelper.safeFindElements(androidDriver, scrollableElementLocator);
-        return (matches == null || matches.isEmpty()) ? null : matches.getFirst();
+        return null;
     }
 
     @Nullable

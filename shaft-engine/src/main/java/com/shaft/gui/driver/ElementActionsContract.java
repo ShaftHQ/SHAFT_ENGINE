@@ -1,6 +1,7 @@
 package com.shaft.gui.driver;
 
 import com.google.common.annotations.Beta;
+import com.shaft.gui.element.internal.PresenceProbe;
 import com.shaft.gui.internal.locator.SmartLocators;
 import com.shaft.gui.ocr.OcrTarget;
 import org.openqa.selenium.By;
@@ -104,6 +105,17 @@ public interface ElementActionsContract {
     }
 
     /**
+     * Polls without reporting a failed step until the located element exists and is enabled,
+     * using {@code defaultElementIdentificationTimeout}.
+     *
+     * @param elementLocator the target element locator
+     * @return {@code true} when the element became enabled before the default timeout elapsed
+     */
+    default boolean waitUntilEnabled(By elementLocator) {
+        return waitUntilEnabled(elementLocator, PresenceProbe.defaultWaitDuration());
+    }
+
+    /**
      * Polls without reporting a failed step until the element found by the SHAFT locator is enabled.
      *
      * @param elementLocator the SHAFT target locator
@@ -112,6 +124,17 @@ public interface ElementActionsContract {
      */
     default boolean waitUntilEnabled(ShaftLocator elementLocator, Duration timeout) {
         return waitUntilEnabled(elementLocator.toBy(), timeout);
+    }
+
+    /**
+     * Polls without reporting a failed step until the element found by the SHAFT locator is enabled,
+     * using {@code defaultElementIdentificationTimeout}.
+     *
+     * @param elementLocator the SHAFT target locator
+     * @return {@code true} when the element became enabled before the default timeout elapsed
+     */
+    default boolean waitUntilEnabled(ShaftLocator elementLocator) {
+        return waitUntilEnabled(elementLocator, PresenceProbe.defaultWaitDuration());
     }
 
     /**
@@ -127,6 +150,17 @@ public interface ElementActionsContract {
     }
 
     /**
+     * Polls without reporting a failed step until the located element exists and is disabled,
+     * using {@code defaultElementIdentificationTimeout}.
+     *
+     * @param elementLocator the target element locator
+     * @return {@code true} when the element became disabled before the default timeout elapsed
+     */
+    default boolean waitUntilDisabled(By elementLocator) {
+        return waitUntilDisabled(elementLocator, PresenceProbe.defaultWaitDuration());
+    }
+
+    /**
      * Polls without reporting a failed step until the element found by the SHAFT locator is disabled.
      *
      * @param elementLocator the SHAFT target locator
@@ -135,6 +169,17 @@ public interface ElementActionsContract {
      */
     default boolean waitUntilDisabled(ShaftLocator elementLocator, Duration timeout) {
         return waitUntilDisabled(elementLocator.toBy(), timeout);
+    }
+
+    /**
+     * Polls without reporting a failed step until the element found by the SHAFT locator is disabled,
+     * using {@code defaultElementIdentificationTimeout}.
+     *
+     * @param elementLocator the SHAFT target locator
+     * @return {@code true} when the element became disabled before the default timeout elapsed
+     */
+    default boolean waitUntilDisabled(ShaftLocator elementLocator) {
+        return waitUntilDisabled(elementLocator, PresenceProbe.defaultWaitDuration());
     }
 
     /**

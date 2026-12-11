@@ -200,8 +200,9 @@ public class ElementClassifierTest {
             WebElement disabled = mock(WebElement.class);
             when(disabled.getTagName()).thenReturn("android.widget.Button");
             when(disabled.getDomAttribute("class")).thenReturn("android.widget.Button");
-            when(disabled.getDomAttribute("enabled")).thenReturn("false");
+            when(disabled.getDomAttribute("enabled")).thenReturn(" false ");
             Assert.assertEquals(ElementClassifier.classify(disabled), ElementKind.DISABLED);
+            Assert.assertFalse(ElementClassifier.isElementEnabled(disabled));
 
             org.mockito.Mockito.verify(button, org.mockito.Mockito.times(1)).getDomAttribute("class");
             org.mockito.Mockito.verify(button, org.mockito.Mockito.times(1)).getDomAttribute("enabled");

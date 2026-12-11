@@ -146,7 +146,10 @@ public final class ToolInvoker {
             }
             Instant cutoff = Instant.now().minusSeconds(24L * 3600L);
             try (var stream = Files.list(dir)) {
-                stream.filter(p -> p.getFileName().toString().startsWith("cli-payload-"))
+                stream.filter(p -> {
+                            Path fileName = p.getFileName();
+                            return fileName != null && fileName.toString().startsWith("cli-payload-");
+                        })
                         .filter(p -> {
                             try {
                                 return Files.getLastModifiedTime(p).toInstant().isBefore(cutoff);

@@ -8,8 +8,9 @@ from pathlib import Path
 
 import yaml
 
+import sys as _sys; from pathlib import Path as _Path; _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))  # noqa: E402,E702 - self-locating under python3 -I (#7197)
 from scripts.ci.shard_test_selector import entries, shard_entries
-from scripts.ci.unit_test_discovery import iter_unit_test_sources
+from scripts.ci.unit_test_discovery import iter_shardable_unit_test_sources
 from scripts.ci.validate_quality_configuration import _pr_gate_unit_selectors
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,16 +33,16 @@ UNIT_TEST_ROOT = ROOT / "shaft-engine/src/test/java"
 
 
 def unselected_unit_test_classes(selector: str, test_root: Path = UNIT_TEST_ROOT) -> list[str]:
-    """Return *UnitTest classes no PR Gate shard runs (#7310).
+    """Return unit-test classes no PR Gate shard runs (#7310, #8309).
 
     Classes under ``com/shaft/test/unittests`` ride the shard-1 glob; any other
-    ``*UnitTest`` class runs only when the selector names it. Discovery keeps a
-    case-sensitive ``UnitTest.java`` suffix so Windows ``rglob`` cannot treat
-    ``JunitTest.java`` as a unit-test class (#7627).
+    ``*UnitTest`` or non-allowlisted ``*Test`` class runs only when the selector
+    names it. Discovery keeps a case-sensitive ``Test.java`` suffix so Windows
+    ``rglob`` cannot misclassify non-matching suffixes (#7627).
     """
-    named = {entry.strip() for entry in selector.removeprefix("-Dtest=").split(",")}
+    named = {entry.strip().rsplit(".", 1)[-1] for entry in selector.removeprefix("-Dtest=").split(",")}
     missing = []
-    for path in iter_unit_test_sources(test_root):
+    for path in iter_shardable_unit_test_sources(test_root):
         relative = path.relative_to(test_root).as_posix()
         if relative.startswith("com/shaft/test/unittests/") or path.stem in named:
             continue
@@ -70,20 +71,24 @@ class ShardSelectorTest(unittest.TestCase):
                 "com/shaft/test/unittests/GlobbedUnitTest.java",
                 "com/x/NamedUnitTest.java",
                 "com/x/ForgottenUnitTest.java",
+                "com/x/MobileCrashDetectorTest.java",
                 "com/x/BrowserE2eTest.java",
+                "com/x/BrowserCaptureAcceptanceTest.java",
                 "junitTestPackage/JunitTest.java",
+                "testPackage/ManagedAndroidE2ETest.java",
+                "com/shaft/api/ApiPerformanceReportTest.java",
             ):
                 (root / relative).parent.mkdir(parents=True, exist_ok=True)
                 (root / relative).write_text("class X {}", encoding="utf-8")
             self.assertEqual(
                 unselected_unit_test_classes("-Dtest=com/shaft/test/unittests/*, NamedUnitTest", root),
-                ["com/x/ForgottenUnitTest.java"],
+                ["com/x/ForgottenUnitTest.java", "com/x/MobileCrashDetectorTest.java"],
             )
-            # Case-sensitive suffix: JunitTest.java must never require shard registration (#7627).
-            self.assertNotIn(
-                "junitTestPackage/JunitTest.java",
-                unselected_unit_test_classes("-Dtest=com/shaft/test/unittests/*", root),
-            )
+            # Case-sensitive suffix and allowlist: non-unit/allowlisted suites stay off shard requirement (#7627, #8309).
+            selected = unselected_unit_test_classes("-Dtest=com/shaft/test/unittests/*", root)
+            self.assertNotIn("junitTestPackage/JunitTest.java", selected)
+            self.assertNotIn("com/shaft/api/ApiPerformanceReportTest.java", selected)
+            self.assertIn("com/x/MobileCrashDetectorTest.java", selected)
 
     def test_union_of_shards_is_exactly_the_selector(self) -> None:
         selector = workflow_selector()

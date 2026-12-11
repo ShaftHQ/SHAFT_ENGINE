@@ -230,7 +230,10 @@ public final class SessionManager {
 
     private Process launch(List<String> command, Path logFile) {
         try {
-            Files.createDirectories(logFile.getParent());
+            Path parent = logFile.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
             ProcessBuilder builder = new ProcessBuilder(command)
                     .redirectOutput(ProcessBuilder.Redirect.appendTo(logFile.toFile()))
                     .redirectError(ProcessBuilder.Redirect.appendTo(logFile.toFile()));

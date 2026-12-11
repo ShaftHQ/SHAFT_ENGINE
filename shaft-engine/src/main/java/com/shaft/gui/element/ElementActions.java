@@ -202,8 +202,9 @@ public class ElementActions extends FluentWebDriverAction implements com.shaft.g
      * @param elementLocator the locator of the target element
      * @return {@code true} when the element became enabled before the default identification timeout elapsed
      */
+    @Override
     public boolean waitUntilEnabled(By elementLocator) {
-        return waitUntilEnabled(elementLocator, defaultWaitDuration());
+        return waitUntilEnabled(elementLocator, PresenceProbe.defaultWaitDuration());
     }
 
     /**
@@ -225,13 +226,9 @@ public class ElementActions extends FluentWebDriverAction implements com.shaft.g
      * @param elementLocator the locator of the target element
      * @return {@code true} when the element became disabled before the default identification timeout elapsed
      */
+    @Override
     public boolean waitUntilDisabled(By elementLocator) {
-        return waitUntilDisabled(elementLocator, defaultWaitDuration());
-    }
-
-    private static Duration defaultWaitDuration() {
-        return Duration.ofMillis(Math.max(
-                0L, Math.round(SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000.0)));
+        return waitUntilDisabled(elementLocator, PresenceProbe.defaultWaitDuration());
     }
 
     /**

@@ -102,7 +102,8 @@ public final class McpLauncherLocator {
         if (Files.isRegularFile(sibling)) {
             return new LaunchSpec(List.of(javaExe, "@" + sibling), target.toString());
         }
-        if (target.getFileName().toString().endsWith(".args")) {
+        Path fileName = target.getFileName();
+        if (fileName != null && fileName.toString().endsWith(".args")) {
             return new LaunchSpec(List.of(javaExe, "@" + target), target.toString());
         }
         return new LaunchSpec(List.of(javaExe, "-cp", target.toString(), MAIN_CLASS), target.toString());
@@ -135,7 +136,7 @@ public final class McpLauncherLocator {
             return entries
                     .filter(Files::isDirectory)
                     .filter(dir -> Files.isRegularFile(dir.resolve(ARGS_FILE_NAME)))
-                    .max(Comparator.comparing(dir -> dir.getFileName().toString()));
+                    .max(Comparator.comparing(dir -> java.util.Objects.toString(dir.getFileName(), "")));
         } catch (IOException exception) {
             return Optional.empty();
         }
@@ -187,10 +188,11 @@ public final class McpLauncherLocator {
             return entries
                     .filter(Files::isRegularFile)
                     .filter(path -> {
-                        String name = path.getFileName().toString();
+                        Path fileName = path.getFileName();
+                        String name = fileName == null ? "" : fileName.toString();
                         return name.startsWith("shaft-mcp-") && name.endsWith(".jar");
                     })
-                    .max(Comparator.comparing(path -> path.getFileName().toString()));
+                    .max(Comparator.comparing(path -> java.util.Objects.toString(path.getFileName(), "")));
         } catch (IOException exception) {
             return Optional.empty();
         }
@@ -312,7 +314,8 @@ public final class McpLauncherLocator {
     }
 
     private static boolean looksLikeJava(String command) {
-        String fileName = Path.of(command).getFileName().toString().toLowerCase(Locale.ROOT);
+        Path fileNamePath = Path.of(command).getFileName();
+        String fileName = fileNamePath == null ? "" : fileNamePath.toString().toLowerCase(Locale.ROOT);
         return fileName.equals("java") || fileName.equals("java.exe");
     }
 }

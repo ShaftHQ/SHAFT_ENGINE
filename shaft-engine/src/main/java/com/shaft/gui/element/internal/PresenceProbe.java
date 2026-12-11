@@ -1,5 +1,6 @@
 package com.shaft.gui.element.internal;
 
+import com.shaft.driver.SHAFT;
 import com.shaft.gui.element.internal.interaction.ElementClassifier;
 import org.openqa.selenium.By;
 import org.openqa.selenium.InvalidSelectorException;
@@ -11,6 +12,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -72,6 +74,24 @@ public final class PresenceProbe {
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(elementLocator, "elementLocator");
         return pollUntil(timeout, poll, () -> matchEnabledState(context, elementLocator, expectedEnabled))
+                .isPresent();
+    }
+
+    /**
+     * Resolves the default wait duration from {@code defaultElementIdentificationTimeout}.
+     */
+    public static Duration defaultWaitDuration() {
+        return Duration.ofMillis(Math.max(
+                0L, Math.round(SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000.0)));
+    }
+
+    /**
+     * Polls until {@code condition} returns {@code true} or {@code timeout} elapses.
+     */
+    public static boolean pollUntil(Duration timeout, BooleanSupplier condition) {
+        Objects.requireNonNull(condition, "condition");
+        return pollUntil(timeout, POLL_INTERVAL,
+                () -> condition.getAsBoolean() ? Optional.of(Boolean.TRUE) : Optional.empty())
                 .isPresent();
     }
 

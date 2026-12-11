@@ -160,6 +160,14 @@ public final class AndroidNestedScroll {
      */
     public static Map<String, Integer> extractVisibleRowTops(String pageSource) {
         Map<String, Integer> rows = new LinkedHashMap<>();
+        for (Map.Entry<String, RowOrigin> entry : extractVisibleRowOrigins(pageSource).entrySet()) {
+            rows.put(entry.getKey(), entry.getValue().top());
+        }
+        return rows;
+    }
+
+    private static Map<String, RowOrigin> extractVisibleRowOrigins(@Nullable String pageSource) {
+        Map<String, RowOrigin> rows = new LinkedHashMap<>();
         if (pageSource == null || pageSource.isBlank()) {
             return rows;
         }
@@ -186,11 +194,11 @@ public final class AndroidNestedScroll {
             if (right <= left || bottom <= top) {
                 continue;
             }
-            String label = firstNonBlankAttr(tag);
+            String label = rowLabel(tag);
             if (!label.isBlank()) {
                 int occurrence = counts.merge(label, 1, Integer::sum);
                 String key = occurrence == 1 ? label : label + "#" + occurrence;
-                rows.put(key, top);
+                rows.put(key, new RowOrigin(left, top));
             }
         }
         return rows;
@@ -198,11 +206,11 @@ public final class AndroidNestedScroll {
 
     /**
      * Returns {@code true} when an Android scroll step either changed the visible row label set or shifted
-     * any tracked row vertically by at least {@code minPixelShift} pixels (#8277).
+     * any tracked row vertically or horizontally by at least {@code minPixelShift} pixels (#8277).
      *
      * @param beforePageSource XML page source before the scroll gesture
      * @param afterPageSource  XML page source after the scroll gesture
-     * @param minPixelShift    minimum vertical pixel delta to count as movement
+     * @param minPixelShift    minimum pixel delta to count as movement
      * @return {@code true} when viewport progress occurred or page source was unavailable
      */
     public static boolean hasViewportMoved(@Nullable String beforePageSource,
@@ -214,8 +222,8 @@ public final class AndroidNestedScroll {
         if (beforePageSource.equals(afterPageSource)) {
             return false;
         }
-        Map<String, Integer> beforeRows = extractVisibleRowTops(beforePageSource);
-        Map<String, Integer> afterRows = extractVisibleRowTops(afterPageSource);
+        Map<String, RowOrigin> beforeRows = extractVisibleRowOrigins(beforePageSource);
+        Map<String, RowOrigin> afterRows = extractVisibleRowOrigins(afterPageSource);
         if (beforeRows.isEmpty() && afterRows.isEmpty()) {
             return true;
         }
@@ -223,23 +231,44 @@ public final class AndroidNestedScroll {
             return true;
         }
         int threshold = Math.max(1, minPixelShift);
-        for (Map.Entry<String, Integer> entry : beforeRows.entrySet()) {
-            Integer afterTop = afterRows.get(entry.getKey());
-            if (afterTop != null && Math.abs(afterTop - entry.getValue()) >= threshold) {
+        for (Map.Entry<String, RowOrigin> entry : beforeRows.entrySet()) {
+            RowOrigin before = entry.getValue();
+            RowOrigin after = afterRows.get(entry.getKey());
+            if (after != null && (Math.abs(after.top() - before.top()) >= threshold
+                    || Math.abs(after.left() - before.left()) >= threshold)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static String firstNonBlankAttr(String tag) {
-        for (Pattern pattern : List.of(RESOURCE_ID_ATTR, TEXT_ATTR, DESC_ATTR)) {
-            Matcher matcher = pattern.matcher(tag);
-            if (matcher.find() && !matcher.group(1).isBlank()) {
-                return matcher.group(1).trim();
+    private static String rowLabel(String tag) {
+        // Combine resource-id with text/content-desc so uniform Android ListView item ids
+        // (e.g. android:id/text1) stay distinct across different visible rows.
+        String resourceId = firstMatch(RESOURCE_ID_ATTR, tag);
+        String text = firstMatch(TEXT_ATTR, tag);
+        String desc = firstMatch(DESC_ATTR, tag);
+        if (!resourceId.isBlank()) {
+            if (!text.isBlank()) {
+                return resourceId + "|" + text;
             }
+            if (!desc.isBlank()) {
+                return resourceId + "|" + desc;
+            }
+            return resourceId;
+        }
+        return !text.isBlank() ? text : desc;
+    }
+
+    private static String firstMatch(Pattern pattern, String tag) {
+        Matcher matcher = pattern.matcher(tag);
+        if (matcher.find() && !matcher.group(1).isBlank()) {
+            return matcher.group(1).trim();
         }
         return "";
+    }
+
+    private record RowOrigin(int left, int top) {
     }
 
     public static boolean looksLikeNestedScroll(String resourceId) {

@@ -43,7 +43,8 @@ final class ShaftProjectMarker {
     private static boolean hasShaftMarkerInChildDirectory(Path root) {
         try (DirectoryStream<Path> children = Files.newDirectoryStream(root, Files::isDirectory)) {
             for (Path child : children) {
-                String name = child.getFileName().toString();
+                Path fileName = child.getFileName();
+                String name = fileName == null ? "" : fileName.toString();
                 if (!name.startsWith(".") && !SKIPPED_DIRECTORY_NAMES.contains(name) && hasShaftMarker(child)) {
                     return true;
                 }

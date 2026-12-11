@@ -42,9 +42,10 @@ final class McpAllureResultsLocator {
             Files.walkFileTree(workspaceRoot, Set.of(), MAX_DEPTH, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
-                    String name = directory.getFileName() == null
+                    Path fileName = directory.getFileName();
+                    String name = fileName == null
                             ? ""
-                            : directory.getFileName().toString().toLowerCase(Locale.ROOT);
+                            : fileName.toString().toLowerCase(Locale.ROOT);
                     if (SKIPPED_DIRECTORIES.contains(name)) {
                         return FileVisitResult.SKIP_SUBTREE;
                     }
@@ -82,9 +83,10 @@ final class McpAllureResultsLocator {
             Files.walkFileTree(workspaceRoot, Set.of(), MAX_DEPTH, new SimpleFileVisitor<>() {
                 @Override
                 public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
-                    String name = directory.getFileName() == null
+                    Path fileName = directory.getFileName();
+                    String name = fileName == null
                             ? ""
-                            : directory.getFileName().toString().toLowerCase(Locale.ROOT);
+                            : fileName.toString().toLowerCase(Locale.ROOT);
                     return SKIPPED_DIRECTORIES.contains(name) ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
                 }
 
@@ -137,7 +139,10 @@ final class McpAllureResultsLocator {
     private static FileTime newestResultTime(Path directory) {
         try (var files = Files.list(directory)) {
             return files.filter(Files::isRegularFile)
-                    .filter(file -> file.getFileName().toString().endsWith("-result.json"))
+                    .filter(file -> {
+                        Path fileName = file.getFileName();
+                        return fileName != null && fileName.toString().endsWith("-result.json");
+                    })
                     .map(McpAllureResultsLocator::lastModified)
                     .max(Comparator.naturalOrder())
                     .orElse(null);

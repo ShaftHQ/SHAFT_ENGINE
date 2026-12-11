@@ -2,11 +2,13 @@ package com.shaft.gui.playwright.element;
 
 import com.shaft.gui.internal.image.SecretScreenMask;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.PlaywrightException;
 import com.microsoft.playwright.options.BoundingBox;
 import com.google.common.annotations.Beta;
 import com.shaft.gui.driver.ElementAssertions;
 import com.shaft.gui.driver.ElementTarget;
 import com.shaft.gui.driver.ShaftLocator;
+import com.shaft.gui.element.internal.PresenceProbe;
 import com.shaft.gui.element.internal.interaction.ElementClassifier;
 import com.shaft.gui.element.internal.interaction.ElementKind;
 import com.shaft.gui.element.internal.interaction.ElementSignals;
@@ -32,10 +34,13 @@ import java.io.ByteArrayInputStream;
 import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Playwright element actions. Click uses Playwright actionability waits (visible, stable,
@@ -154,6 +159,78 @@ public class ElementActions implements com.shaft.gui.driver.ElementActionsContra
      */
     public int getElementsCount(Locator elementLocator) {
         return elementLocator.count();
+    }
+
+    @Override
+    public boolean waitUntilEnabled(By elementLocator, Duration timeout) {
+        Objects.requireNonNull(elementLocator, "elementLocator");
+        return waitUntilEnabledState(() -> resolve(elementLocator), timeout, true);
+    }
+
+    @Override
+    public boolean waitUntilEnabled(ShaftLocator elementLocator, Duration timeout) {
+        Objects.requireNonNull(elementLocator, "elementLocator");
+        return waitUntilEnabledState(() -> resolve(elementLocator), timeout, true);
+    }
+
+    /**
+     * Polls without reporting a failed step until the Playwright locator exists and is enabled.
+     */
+    public boolean waitUntilEnabled(Locator elementLocator, Duration timeout) {
+        Objects.requireNonNull(elementLocator, "elementLocator");
+        return waitUntilEnabledState(() -> elementLocator, timeout, true);
+    }
+
+    /**
+     * Polls without reporting a failed step until the Playwright locator exists and is enabled,
+     * using {@code defaultElementIdentificationTimeout}.
+     */
+    public boolean waitUntilEnabled(Locator elementLocator) {
+        return waitUntilEnabled(elementLocator, PresenceProbe.defaultWaitDuration());
+    }
+
+    @Override
+    public boolean waitUntilDisabled(By elementLocator, Duration timeout) {
+        Objects.requireNonNull(elementLocator, "elementLocator");
+        return waitUntilEnabledState(() -> resolve(elementLocator), timeout, false);
+    }
+
+    @Override
+    public boolean waitUntilDisabled(ShaftLocator elementLocator, Duration timeout) {
+        Objects.requireNonNull(elementLocator, "elementLocator");
+        return waitUntilEnabledState(() -> resolve(elementLocator), timeout, false);
+    }
+
+    /**
+     * Polls without reporting a failed step until the Playwright locator exists and is disabled.
+     */
+    public boolean waitUntilDisabled(Locator elementLocator, Duration timeout) {
+        Objects.requireNonNull(elementLocator, "elementLocator");
+        return waitUntilEnabledState(() -> elementLocator, timeout, false);
+    }
+
+    /**
+     * Polls without reporting a failed step until the Playwright locator exists and is disabled,
+     * using {@code defaultElementIdentificationTimeout}.
+     */
+    public boolean waitUntilDisabled(Locator elementLocator) {
+        return waitUntilDisabled(elementLocator, PresenceProbe.defaultWaitDuration());
+    }
+
+    private static boolean waitUntilEnabledState(Supplier<Locator> locatorSupplier,
+                                                 Duration timeout,
+                                                 boolean expectedEnabled) {
+        return PresenceProbe.pollUntil(timeout, () -> {
+            try {
+                Locator locator = locatorSupplier.get();
+                if (locator.count() <= 0) {
+                    return false;
+                }
+                return locator.isEnabled() == expectedEnabled;
+            } catch (IllegalArgumentException | PlaywrightException transientLookupFailure) {
+                return false;
+            }
+        });
     }
 
     @Override

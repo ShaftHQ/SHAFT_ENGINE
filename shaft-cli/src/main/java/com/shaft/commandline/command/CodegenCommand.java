@@ -86,7 +86,10 @@ public final class CodegenCommand implements Callable<Integer> {
             return null;
         }
         try (Stream<Path> files = Files.list(dir)) {
-            return files.filter(file -> file.getFileName().toString().endsWith(".json"))
+            return files.filter(file -> {
+                        Path name = file.getFileName();
+                        return name != null && name.toString().endsWith(".json");
+                    })
                     .filter(Files::isRegularFile)
                     .max(Comparator.comparing(CodegenCommand::lastModified))
                     .orElse(null);

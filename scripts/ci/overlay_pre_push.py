@@ -544,7 +544,7 @@ def unselected_unit_test_failures(root: Path, changed: list[str]) -> list[str]:
     a case-sensitive ``UnitTest.java`` suffix so Windows ``rglob`` cannot treat
     ``JunitTest.java`` as a unit-test class (#7627).
     """
-    from scripts.ci.unit_test_discovery import is_unit_test_source_name, iter_unit_test_sources
+    from scripts.ci.unit_test_discovery import is_unit_test_source_name, iter_shardable_unit_test_sources
 
     normalized = [path.replace("\\", "/").removeprefix("./") for path in changed]
     if not any(
@@ -561,23 +561,28 @@ def unselected_unit_test_failures(root: Path, changed: list[str]) -> list[str]:
     match = re.search(r"'-Dtest=([^']*)'", pr_gate.read_text(encoding="utf-8"))
     if match is None:
         return ["PR Gate unit-test step lost its -Dtest selector"]
-    named = {entry.strip() for entry in match.group(1).split(",")}
-    missing = []
-    for path in iter_unit_test_sources(test_root):
-        relative = path.relative_to(test_root).as_posix()
-        if relative.startswith("com/shaft/test/unittests/") or path.stem in named:
-            continue
-        missing.append(relative)
+    named = {entry.strip().rsplit(".", 1)[-1] for entry in match.group(1).split(",")}
+    left_off = _added_test_left_off_selector(match.group(1), normalized)
+    left_off_relatives = {
+        path.removeprefix("shaft-engine/src/test/java/") for path in left_off
+    }
+    missing = [
+        relative
+        for path in iter_shardable_unit_test_sources(test_root)
+        for relative in (path.relative_to(test_root).as_posix(),)
+        if not relative.startswith("com/shaft/test/unittests/")
+        and path.stem not in named
+        and relative not in left_off_relatives
+    ]
     failures = []
     if missing:
         failures.append(
-            "UnitTest class not selected by PR Gate shards (#7310): "
+            "UnitTest class not selected by PR Gate shards (#7310, #8309): "
             + missing[0]
             + (" (+%d more)" % (len(missing) - 1) if len(missing) > 1 else "")
             + "; add the class name to -Dtest in .github/workflows/pr-gate.yml "
             "and a matching !%regex exclusion in e2eTests.yml / e2eLocalTests.yml"
         )
-    left_off = _added_test_left_off_selector(match.group(1), normalized)
     if left_off:
         failures.append(
             "Test class added off the PR Gate shard list (#8106): "
@@ -792,16 +797,55 @@ def evidence_pin_failures(root: Path) -> list[str]:
     return list(module.evidence_pin_failures(root))
 
 
+def _ce_primary_checkout(root: Path) -> Path | None:
+    """Return the primary checkout root when ``root`` is a linked git worktree (#8311)."""
+    if not (root / ".git").exists():
+        return None
+    try:
+        completed = subprocess.run(  # nosec B603 B607 - fixed git query on local repo root.
+            ["git", "-C", str(root), "rev-parse", "--git-common-dir"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if completed.returncode != 0:
+        return None
+    raw = completed.stdout.strip()
+    if not raw:
+        return None
+    common = Path(raw)
+    if not common.is_absolute():
+        common = root / common
+    primary = common.resolve().parent
+    return primary if primary != root.resolve() and primary.is_dir() else None
+
+
 def _ce_module_path(root: Path, relative: str) -> Path | None:
     """#8057: ChaosEngine moved to ShaftHQ/chaosengine-harness.
 
     Prefer a legacy ``chaos-engine/`` source tree, else the installed overlay
-    ``.chaos-engine/`` (the harness installer ships these gate modules).
+    ``.chaos-engine/`` (the harness installer ships these gate modules). When
+    running in a linked git worktree without a local ``.chaos-engine/``, fall
+    back to the primary checkout and ``CHAOS_ENGINE_USER_PAYLOAD`` (#8311).
     """
-    for base in ("chaos-engine", ".chaos-engine", ".chaos-engine/runtime"):
-        path = root / base / relative
-        if path.is_file():
-            return path
+    roots = [root]
+    primary = _ce_primary_checkout(root)
+    if primary is not None:
+        roots.append(primary)
+    for candidate_root in roots:
+        for base in ("chaos-engine", ".chaos-engine", ".chaos-engine/runtime"):
+            path = candidate_root / base / relative
+            if path.is_file():
+                return path
+    user_payload = os.environ.get("CHAOS_ENGINE_USER_PAYLOAD", "").strip()
+    if user_payload:
+        payload_root = Path(user_payload)
+        for candidate in (payload_root / relative, payload_root / "runtime" / relative):
+            if candidate.is_file():
+                return candidate
     return None
 
 

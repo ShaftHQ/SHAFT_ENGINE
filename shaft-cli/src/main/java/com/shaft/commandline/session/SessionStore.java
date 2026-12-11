@@ -78,7 +78,9 @@ public final class SessionStore {
             try (var stream = Files.list(sessionsRoot)) {
                 stream.filter(Files::isDirectory)
                         .filter(dir -> Files.isRegularFile(dir.resolve(FILE_NAME)))
-                        .map(dir -> dir.getFileName().toString())
+                        .map(Path::getFileName)
+                        .filter(java.util.Objects::nonNull)
+                        .map(Path::toString)
                         .sorted()
                         .forEach(names::add);
             } catch (IOException ignored) {
