@@ -43,6 +43,7 @@ import io.qameta.allure.model.StatusDetails;
 import lombok.NonNull;
 import org.apache.logging.log4j.Level;
 import org.openqa.selenium.*;
+import org.openqa.selenium.Dimension;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.interactions.Locatable;
 import org.openqa.selenium.interactions.Pause;
@@ -1762,7 +1763,7 @@ public class Actions extends ElementActions {
         if (elementLocation != null) {
             Color color = isPass ? new Color(67, 176, 42) : new Color(255, 0, 0);
             try {
-                org.openqa.selenium.Dimension windowSize = safeDriverWindowSize();
+                Dimension windowSize = safeDriverWindowSize();
                 byte[] highlighted = windowSize != null
                         ? ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color, windowSize)
                         : ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color);
@@ -1777,7 +1778,7 @@ public class Actions extends ElementActions {
     }
 
     @Nullable
-    private org.openqa.selenium.Dimension safeDriverWindowSize() {
+    private Dimension safeDriverWindowSize() {
         try {
             var driver = driverFactoryHelper.getDriver();
             var manage = driver == null ? null : driver.manage();

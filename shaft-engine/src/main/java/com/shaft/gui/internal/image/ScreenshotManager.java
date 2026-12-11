@@ -11,6 +11,7 @@ import com.shaft.tools.io.internal.FlakeProfiler;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import lombok.SneakyThrows;
 import org.openqa.selenium.*;
+import org.openqa.selenium.Dimension;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.support.locators.RelativeLocator;
 
@@ -274,7 +275,7 @@ public class ScreenshotManager {
         // Highlighting is best-effort: failures or empty outputs must never discard the captured screenshot.
         try {
             Color color = isPass ? new Color(67, 176, 42) : new Color(255, 0, 0);
-            org.openqa.selenium.Dimension windowSize = safeWindowSize(driver);
+            Dimension windowSize = safeWindowSize(driver);
             byte[] highlighted = windowSize != null
                     ? ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color, windowSize)
                     : ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color);
@@ -288,7 +289,7 @@ public class ScreenshotManager {
     }
 
     @Nullable
-    private static org.openqa.selenium.Dimension safeWindowSize(WebDriver driver) {
+    private static Dimension safeWindowSize(WebDriver driver) {
         try {
             var manage = driver == null ? null : driver.manage();
             var window = manage == null ? null : manage.window();
