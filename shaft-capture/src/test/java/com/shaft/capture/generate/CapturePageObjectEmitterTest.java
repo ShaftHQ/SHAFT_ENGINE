@@ -9,6 +9,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CapturePageObjectEmitterTest {
@@ -39,6 +40,47 @@ class CapturePageObjectEmitterTest {
         assertTrue(testCode.contains("new CheckoutFlowPage(driver).verifyCheckoutFlow();"), testCode);
         assertFalse(testCode.contains("By.id(\"username\")"), "Inline locators must be moved out of @Test");
         assertEquals("CheckoutFlowPage.java", pageFile.getFileName().toString());
+    }
+
+    @Test
+    void emitHandlesDefaultsReuseAndInvalidInputs(@TempDir Path tempDir) throws Exception {
+        assertThrows(IllegalArgumentException.class, () -> CapturePageObjectEmitter.emit(null, tempDir, ""));
+        assertThrows(IllegalArgumentException.class,
+                () -> CapturePageObjectEmitter.emit(tempDir.resolve("missing.java"), tempDir, ""));
+
+        Path noClass = tempDir.resolve("NoClass.java");
+        Files.writeString(noClass, noClassFixture(), StandardCharsets.UTF_8);
+        assertThrows(IllegalStateException.class, () -> CapturePageObjectEmitter.emit(noClass, tempDir, ""));
+
+        Path noTest = tempDir.resolve("NoTest.java");
+        Files.writeString(noTest, noTestFixture(), StandardCharsets.UTF_8);
+        assertThrows(IllegalStateException.class, () -> CapturePageObjectEmitter.emit(noTest, tempDir, ""));
+
+        Path plainFlow = tempDir.resolve("src/test/java/LoginFlow.java");
+        Files.createDirectories(plainFlow.getParent());
+        Files.writeString(plainFlow, plainFlowFixture(), StandardCharsets.UTF_8);
+        Path emitted = CapturePageObjectEmitter.emit(plainFlow, tempDir, "");
+        assertTrue(emitted.endsWith(Path.of("src/main/java/pages/LoginFlowPage.java")));
+    }
+
+    private static String noClassFixture() {
+        return "// empty\n";
+    }
+
+    private static String noTestFixture() {
+        return "public class NoTest { void helper() {} }\n";
+    }
+
+    private static String plainFlowFixture() {
+        return "public class LoginFlow {\n"
+                + "    private SHAFT.GUI.WebDriver driver;\n\n"
+                + "    @Test\n"
+                + "    public void verifyFlow() {\n"
+                + "        driver.browser().navigateToURL(\"https://example.test\");\n"
+                + "        driver.element().click(By.id(\"go\"));\n"
+                + "        driver.element().click(By.id(\"go\"));\n"
+                + "    }\n"
+                + "}\n";
     }
 
     private static String sampleGeneratedTest() {

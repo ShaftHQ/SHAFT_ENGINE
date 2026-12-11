@@ -455,6 +455,11 @@ class Wave2SurfaceServicesTest {
             assertTrue(String.valueOf(jsonMismatch.get("assertionError")).contains("WRONG"));
             assertThrows(AssertionError.class, () -> api.request(baseUrl, "/items", "POST", "{}",
                     "{\"k\":1}", "application/json", false, "api-sess-1", false, 201, "", false));
+            Map<String, Object> badJsonRule = api.request(baseUrl, "/items", "GET", "",
+                    "", "", false, "api-sess-1", true, 0, "noequals", true);
+            assertTrue(String.valueOf(badJsonRule.get("javaSnippet")).contains("api.get(\"/items\")"));
+            assertTrue(ApiMcpService.renderFluentApiJava("", "", "POST", Map.of(), "", "", 0, "badformat")
+                    .contains("api.post(\"\")"));
             assertEquals(200, api.graphql(baseUrl, "/graphql", "{ hello }", "{\"a\":1}", "HelloOp", "{\"X-G\":\"1\"}", "api-sess-1", false).get("statusCode"));
             Map<String, Object> grpcHttp = api.grpcUnary(baseUrl, "/items", "{}", null);
             assertEquals(true, grpcHttp.get("channelReachable"));
