@@ -415,9 +415,42 @@ public class OptionsManagerCoverageUnitTest {
         Assert.assertTrue(processArgs instanceof Map, "Expected structured Map but got: " + processArgs);
         @SuppressWarnings("unchecked")
         Map<String, Object> parsed = (Map<String, Object>) processArgs;
+        Assert.assertNotNull(parsed);
         Assert.assertEquals(parsed.get("args"), java.util.List.of("-AppleLanguages", "(en)"));
         Assert.assertThrows(IllegalArgumentException.class,
                 () -> OptionsManager.coerceAppiumCapabilityValue("appium:processArguments", "not-json"));
+        Assert.assertThrows(IllegalArgumentException.class,
+                () -> OptionsManager.coerceAppiumCapabilityValue("appium:processArguments", "{not-valid-json"));
+    }
+
+    @Test
+    public void browserStackMergeCapabilitiesHandlesNullEmptyAndNullBstackValues() {
+        MutableCapabilities base = new MutableCapabilities();
+        base.setCapability("browserName", "chrome");
+        Assert.assertSame(BrowserStackHelper.mergeCapabilities(base, null), base);
+
+        MutableCapabilities emptyCustom = new MutableCapabilities();
+        emptyCustom.setCapability("customFlag", true);
+        MutableCapabilities withoutBstack = BrowserStackHelper.mergeCapabilities(base, emptyCustom);
+        Assert.assertEquals(withoutBstack.getCapability("customFlag"), true);
+        Assert.assertNull(withoutBstack.getCapability("bstack:options"));
+
+        java.util.HashMap<String, Object> baseBstack = new java.util.HashMap<>();
+        baseBstack.put("local", true);
+        base.setCapability("bstack:options", baseBstack);
+        java.util.HashMap<String, Object> customBstack = new java.util.HashMap<>();
+        customBstack.put("sessionName", "smoke");
+        customBstack.put("ignoredNull", null);
+        MutableCapabilities customWithBstack = new MutableCapabilities();
+        customWithBstack.setCapability("bstack:options", customBstack);
+
+        MutableCapabilities merged = BrowserStackHelper.mergeCapabilities(base, customWithBstack);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> options = (Map<String, Object>) merged.getCapability("bstack:options");
+        Assert.assertNotNull(options);
+        Assert.assertEquals(options.get("local"), true);
+        Assert.assertEquals(options.get("sessionName"), "smoke");
+        Assert.assertFalse(options.containsKey("ignoredNull"));
     }
 
     private static String expectedDownloadsDirectory() {

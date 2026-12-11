@@ -256,6 +256,50 @@ class McpLauncherLocatorTest {
         assertEquals("@" + intact.resolve("shaft-mcp.args"), spec.baseCommand().get(1));
     }
 
+    @Test
+    void argsFileValidationHandlesClasspathFlagWildcardsMissingValuesAndCorruptThinFallback(@TempDir Path tempDir)
+            throws IOException {
+        Path versionsRoot = tempDir.resolve("versions");
+
+        // Trailing -classpath with no entry -> stale
+        Path missingNext = versionsRoot.resolve("2.0.0");
+        Files.createDirectories(missingNext);
+        Files.createFile(missingNext.resolve("shaft-mcp.jar"));
+        Files.writeString(missingNext.resolve("shaft-mcp.args"), "-classpath\n");
+
+        // Empty classpath line -> stale
+        Path emptyCp = versionsRoot.resolve("3.0.0");
+        Files.createDirectories(emptyCp);
+        Files.createFile(emptyCp.resolve("shaft-mcp.jar"));
+        Files.writeString(emptyCp.resolve("shaft-mcp.args"), "-cp\n   \ncom.shaft.mcp.ShaftMcpApplication\n");
+
+        // Wildcards (/* and \*) count as resolvable even without a concrete file lookup
+        Path wildcard = versionsRoot.resolve("1.0.0");
+        Files.createDirectories(wildcard);
+        Path wildcardJar = wildcard.resolve("shaft-mcp.jar");
+        Files.createFile(wildcardJar);
+        Files.writeString(wildcard.resolve("shaft-mcp.args"),
+                "-classpath\n" + wildcard.resolve("lib/*") + File.pathSeparator + "win\\*\n"
+                        + "com.shaft.mcp.ShaftMcpApplication\n");
+
+        LaunchSpec spec = new McpLauncherLocator(Map.of(), versionsRoot, tempDir.resolve("no-dev")).locate();
+        assertEquals(wildcardJar.toString(), spec.jarPath());
+
+        // Env override jar with sibling bad args falls through to corrupt zip check -> plain -cp fallback
+        Path badOverride = tempDir.resolve("override");
+        Files.createDirectories(badOverride);
+        Path corruptJar = badOverride.resolve("shaft-mcp.jar");
+        Files.writeString(corruptJar, "not-a-zip");
+        Files.writeString(badOverride.resolve("shaft-mcp.args"), "-cp\n" + tempDir.resolve("missing.jar") + "\n");
+
+        LaunchSpec fallbackSpec = new McpLauncherLocator(
+                Map.of("SHAFT_MCP_JAR", corruptJar.toString()),
+                tempDir.resolve("no-versions"),
+                tempDir.resolve("no-dev")).locate();
+        assertEquals(List.of(fallbackSpec.baseCommand().get(0), "-cp", corruptJar.toString(),
+                "com.shaft.mcp.ShaftMcpApplication"), fallbackSpec.baseCommand());
+    }
+
     private static Path devBase(Path thinJar) {
         return thinJar.getParent().getParent().getParent();
     }

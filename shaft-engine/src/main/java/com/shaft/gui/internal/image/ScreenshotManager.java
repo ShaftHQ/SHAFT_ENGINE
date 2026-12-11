@@ -14,6 +14,7 @@ import org.openqa.selenium.*;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.support.locators.RelativeLocator;
 
+import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -253,6 +254,7 @@ public class ScreenshotManager {
         return src;
     }
 
+    @Nullable
     private Rectangle resolveHighlightElementLocation(WebDriver driver, By elementLocator, boolean isPass) {
         if ((!Boolean.TRUE.equals(SHAFT.Properties.visuals.screenshotParamsHighlightElements()) && isPass)
                 || elementLocator == null) {
@@ -285,6 +287,7 @@ public class ScreenshotManager {
         return src;
     }
 
+    @Nullable
     private static org.openqa.selenium.Dimension safeWindowSize(WebDriver driver) {
         try {
             var manage = driver == null ? null : driver.manage();

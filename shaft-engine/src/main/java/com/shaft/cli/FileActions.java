@@ -771,7 +771,8 @@ public class FileActions {
             failAction("file: " + url.toString() + " to directory: " + destinationFolderPath);
         }
         File unpacked = null;
-        try (InputStream in = openArchiveStream(url)) {
+        try (InputStream raw = openArchiveConnection(url).getInputStream();
+             InputStream in = new BufferedInputStream(raw, 1024)) {
             String urlText = url.toString();
             int dot = urlText.lastIndexOf('.');
             String suffix = (dot >= 0 && urlText.length() - dot <= 5 && !urlText.substring(dot).contains("/"))
@@ -791,11 +792,11 @@ public class FileActions {
         return unpacked;
     }
 
-    private static InputStream openArchiveStream(URL url) throws IOException {
+    private static URLConnection openArchiveConnection(URL url) throws IOException {
         URLConnection connection = url.openConnection();
         connection.setConnectTimeout(30_000);
         connection.setReadTimeout(60_000);
-        return new BufferedInputStream(connection.getInputStream(), 1024);
+        return connection;
     }
 
     /**
@@ -1088,12 +1089,7 @@ public class FileActions {
 
     private void copyInputStream(InputStream in, OutputStream out) throws IOException {
         try (in; out) {
-            byte[] buffer = new byte[1024];
-            int len = in.read(buffer);
-            while (len >= 0) {
-                out.write(buffer, 0, len);
-                len = in.read(buffer);
-            }
+            in.transferTo(out);
         }
     }
 

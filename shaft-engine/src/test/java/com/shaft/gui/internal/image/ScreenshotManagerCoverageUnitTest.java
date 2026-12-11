@@ -292,6 +292,11 @@ public class ScreenshotManagerCoverageUnitTest {
 
             Assert.assertTrue(result.length > 0, "a highlight failure must not drop the captured screenshot");
             Assert.assertTrue(Arrays.equals(result, viewport), "should fall back to the un-highlighted viewport screenshot");
+
+            when(driver.manage()).thenThrow(new RuntimeException("window size unavailable"));
+            byte[] resultOnWindowError = manager.internalCaptureScreenshot(driver, By.id("x"), true);
+            Assert.assertTrue(Arrays.equals(resultOnWindowError, viewport),
+                    "safeWindowSize failure must still fall back cleanly");
         }
     }
 

@@ -11,6 +11,7 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.WebElement;
 
+import javax.annotation.Nullable;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
@@ -170,7 +171,7 @@ public final class PresenceProbe {
         });
     }
 
-    static boolean isWithinSafeViewport(Rectangle rect, Dimension window,
+    static boolean isWithinSafeViewport(@Nullable Rectangle rect, @Nullable Dimension window,
                                         double topInsetFraction, double bottomMaxFraction) {
         if (rect == null || window == null
                 || rect.getWidth() <= 0 || rect.getHeight() <= 0
@@ -208,17 +209,22 @@ public final class PresenceProbe {
 
     private static Optional<By> matchOnce(SearchContext context, By... locators) {
         for (By locator : locators) {
-            try {
-                if (!context.findElements(locator).isEmpty()) {
-                    return Optional.of(locator);
-                }
-            } catch (InvalidSelectorException invalidLocator) {
-                throw invalidLocator;
-            } catch (WebDriverException transientLookupFailure) {
-                // A stale or mid-transition page is "not present yet"; keep polling.
+            if (isLocatorMatch(context, locator)) {
+                return Optional.of(locator);
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean isLocatorMatch(SearchContext context, By locator) {
+        try {
+            return !context.findElements(locator).isEmpty();
+        } catch (InvalidSelectorException invalidLocator) {
+            throw invalidLocator;
+        } catch (WebDriverException transientLookupFailure) {
+            // A stale or mid-transition page is "not present yet"; keep polling.
+            return false;
+        }
     }
 
     private static <T> T withZeroImplicitWait(SearchContext context, Supplier<T> probe) {

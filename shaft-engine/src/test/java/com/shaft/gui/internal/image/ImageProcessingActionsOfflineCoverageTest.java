@@ -127,6 +127,20 @@ public class ImageProcessingActionsOfflineCoverageTest {
                 "Expected green outline at @3x y=595, got " + topEdgePixel);
         Assert.assertTrue(unscaled2xPixel.getRed() > 240 && unscaled2xPixel.getGreen() > 240 && unscaled2xPixel.getBlue() > 240,
                 "Expected white background at @2x y=395, got " + unscaled2xPixel);
+
+        // Tall letterbox/nav-bar ratio (scaleY > scaleX * 1.1) clamps scaleY to scaleX
+        byte[] tall = png(400, 1200, Color.WHITE, false);
+        byte[] tallHighlighted = ImageProcessingActions.highlightElementInScreenshot(
+                tall, new Rectangle(20, 40, 10, 10), Color.BLUE, new org.openqa.selenium.Dimension(200, 300));
+        Assert.assertTrue(tallHighlighted.length > 0);
+
+        // Zero logicalWindowSize falls back to platform scaling without divide-by-zero
+        byte[] fallbackHighlighted = ImageProcessingActions.highlightElementInScreenshot(
+                png(100, 100, Color.WHITE, false),
+                new Rectangle(10, 10, 10, 10),
+                Color.RED,
+                new org.openqa.selenium.Dimension(0, 0));
+        Assert.assertTrue(fallbackHighlighted.length > 0);
     }
 
     private static byte[] png(int width, int height, Color color, boolean alpha) throws IOException {

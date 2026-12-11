@@ -18,6 +18,7 @@ import org.openqa.selenium.Platform;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.remote.Browser;
 
+import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -98,7 +99,7 @@ public class ImageProcessingActions {
 
     public static byte[] highlightElementInScreenshot(byte[] targetScreenshot,
                                                       org.openqa.selenium.Rectangle elementLocation, Color highlightColor,
-                                                      org.openqa.selenium.Dimension logicalWindowSize) {
+                                                      @Nullable org.openqa.selenium.Dimension logicalWindowSize) {
         BufferedImage image = decodeOpaqueScreenshot(targetScreenshot);
         if (image == null) {
             return targetScreenshot == null ? new byte[0] : targetScreenshot;
@@ -115,6 +116,7 @@ public class ImageProcessingActions {
         return output.toByteArray();
     }
 
+    @Nullable
     private static BufferedImage decodeOpaqueScreenshot(byte[] targetScreenshot) {
         if (targetScreenshot == null) {
             return null;
@@ -143,7 +145,7 @@ public class ImageProcessingActions {
 
     private static double[] resolveHighlightRect(BufferedImage image,
                                                  org.openqa.selenium.Rectangle elementLocation,
-                                                 org.openqa.selenium.Dimension logicalWindowSize) {
+                                                 @Nullable org.openqa.selenium.Dimension logicalWindowSize) {
         double elementHeight = elementLocation.getHeight();
         double elementWidth = elementLocation.getWidth();
         double xPos = elementLocation.getX();

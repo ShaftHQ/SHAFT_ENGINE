@@ -793,6 +793,29 @@ class Wave3CliSurfaceTest {
         assertEquals("gemini-key", apiArgs.get("sessionId").asText());
         assertTrue(apiArgs.get("stateless").asBoolean());
         assertFalse(apiArgs.has("headless"));
+
+        // #8336 coverage: headed overrides headless=false on driver_initialize, blank sessionName is skipped,
+        // explicit JSON fields are never clobbered, and undeclared tool names skip flag injection.
+        ToolOptions headedOpts = new ToolOptions();
+        headedOpts.sessionName = "   ";
+        headedOpts.headed = true;
+        ObjectNode headedArgs = ToolInvoker.buildArguments("driver_initialize", headedOpts, List.of());
+        assertFalse(headedArgs.has("sessionId"));
+        assertFalse(headedArgs.get("headless").asBoolean());
+
+        ToolOptions explicitOpts = new ToolOptions();
+        explicitOpts.sessionName = "ignored";
+        explicitOpts.stateless = true;
+        explicitOpts.headless = Boolean.FALSE;
+        explicitOpts.argsJson = "{\"sessionId\":\"keep\",\"stateless\":false,\"headless\":true}";
+        ObjectNode keptApiArgs = ToolInvoker.buildArguments("api_request", explicitOpts, List.of());
+        assertEquals("keep", keptApiArgs.get("sessionId").asText());
+        assertFalse(keptApiArgs.get("stateless").asBoolean());
+        ObjectNode keptDriverArgs = ToolInvoker.buildArguments("driver_initialize", explicitOpts, List.of());
+        assertTrue(keptDriverArgs.get("headless").asBoolean());
+
+        ObjectNode unknownArgs = ToolInvoker.buildArguments("nonexistent_tool", headedOpts, List.of());
+        assertFalse(unknownArgs.has("headless"));
     }
 
     private static boolean dispatches(Object command, String expectedTool, String... args) {

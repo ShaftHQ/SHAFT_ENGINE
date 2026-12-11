@@ -340,6 +340,7 @@ public class BrowserStackHelperUnitTest {
             Mockito.verify(constructed).initializeDriver(Mockito.eq(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE), captor.capture());
             @SuppressWarnings("unchecked")
             Map<String, Object> options = (Map<String, Object>) captor.getValue().getCapability("bstack:options");
+            Assert.assertNotNull(options);
             Assert.assertEquals(options.get("sessionName"), "custom-session");
             Assert.assertEquals(options.get("idleTimeout"), 180);
             Assert.assertEquals(options.get("local"), true);

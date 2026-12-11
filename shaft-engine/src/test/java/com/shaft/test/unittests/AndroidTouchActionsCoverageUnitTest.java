@@ -2169,7 +2169,10 @@ public class AndroidTouchActionsCoverageUnitTest {
         when(container.getRect()).thenReturn(new org.openqa.selenium.Rectangle(0, 100, 1800, 1000));
         WebElement target = onScreenElement();
 
-        for (TouchActions.SwipeDirection dir : List.of(TouchActions.SwipeDirection.DOWN, TouchActions.SwipeDirection.UP)) {
+        for (TouchActions.SwipeDirection dir : List.of(
+                TouchActions.SwipeDirection.DOWN,
+                TouchActions.SwipeDirection.UP,
+                TouchActions.SwipeDirection.LEFT)) {
             AndroidDriver driver = createMockAndroidDriver();
             when(driver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
             // full-source-justified: minimal Android XML stub exercises vertical Compose W3C PointerInput fallback

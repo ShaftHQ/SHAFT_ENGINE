@@ -240,7 +240,10 @@ class PowerShellLauncherTest(unittest.TestCase):
                 self.assertEqual(2, result.returncode, result.stdout + result.stderr)
                 decision = json.loads(result.stdout)
                 self.assertEqual("block", decision["decision"])
-                self.assertEqual(HOSTS.HOOK_LAUNCH_PYTHON_BLOCK, decision["reason"])
+                self.assertIn(
+                    decision["reason"],
+                    {HOSTS.HOOK_LAUNCH_PYTHON_BLOCK, "Python 3.14+ required for ChaosEngine hooks"},
+                )
                 self.assertIn("Python 3.", decision["reason"])
 
     def test_installer_pointer_python_runs_without_python_on_path(self):

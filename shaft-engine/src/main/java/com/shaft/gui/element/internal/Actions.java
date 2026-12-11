@@ -1759,21 +1759,24 @@ public class Actions extends ElementActions {
         byte[] src = takeScreenshot(element);
 
         //highlightElement using OpenCV
-        Color color = isPass ? new Color(67, 176, 42) : new Color(255, 0, 0);
-        try {
-            org.openqa.selenium.Dimension windowSize = safeDriverWindowSize();
-            byte[] highlighted = windowSize != null
-                    ? ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color, windowSize)
-                    : ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color);
-            if (highlighted != null && highlighted.length > 0) {
-                src = highlighted;
+        if (elementLocation != null) {
+            Color color = isPass ? new Color(67, 176, 42) : new Color(255, 0, 0);
+            try {
+                org.openqa.selenium.Dimension windowSize = safeDriverWindowSize();
+                byte[] highlighted = windowSize != null
+                        ? ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color, windowSize)
+                        : ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color);
+                if (highlighted != null && highlighted.length > 0) {
+                    src = highlighted;
+                }
+            } catch (Exception highlightFailure) {
+                ReportManagerHelper.logDiscrete(highlightFailure);
             }
-        } catch (Exception highlightFailure) {
-            ReportManagerHelper.logDiscrete(highlightFailure);
         }
         return src;
     }
 
+    @Nullable
     private org.openqa.selenium.Dimension safeDriverWindowSize() {
         try {
             var driver = driverFactoryHelper.getDriver();

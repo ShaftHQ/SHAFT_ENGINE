@@ -395,6 +395,31 @@ public class FileActionsCoverageUnitTest {
         Assert.expectThrows(RuntimeException.class, () -> actions.copyFileFromJar(missingJarResourceUrl, tempDirectory.resolve("jar").toString(), "one.txt"));
     }
 
+    @Test
+    public void unpackArchiveDownloadsAndExtractsValidZipAndHandlesNoExtensionUrl() throws Exception {
+        FileActions actions = FileActions.getInstance(true);
+        Path sampleZip = tempDirectory.resolve("sample.zip");
+        try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(Files.newOutputStream(sampleZip))) {
+            zos.putNextEntry(new ZipEntry("nested/"));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("nested/hello.txt"));
+            zos.write("hello-archive".getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+        Path destA = tempDirectory.resolve("unpacked-a");
+        java.io.File unpackedZip = actions.unpackArchive(sampleZip.toUri().toURL(), destA.toString());
+        Assert.assertNotNull(unpackedZip);
+        Assert.assertEquals(Files.readString(destA.resolve("nested/hello.txt"), StandardCharsets.UTF_8), "hello-archive");
+
+        // URL ending without a short extension defaults temp suffix to ".zip"
+        Path extensionlessArchive = tempDirectory.resolve("archiveWithoutExtension");
+        Files.copy(sampleZip, extensionlessArchive);
+        Path destB = tempDirectory.resolve("unpacked-b");
+        java.io.File unpackedNoExt = actions.unpackArchive(extensionlessArchive.toUri().toURL(), destB.toString());
+        Assert.assertNotNull(unpackedNoExt);
+        Assert.assertEquals(Files.readString(destB.resolve("nested/hello.txt"), StandardCharsets.UTF_8), "hello-archive");
+    }
+
     private Path createJarWithResources() throws IOException {
         Path jar = tempDirectory.resolve("resources.jar");
         try (JarOutputStream outputStream = new JarOutputStream(Files.newOutputStream(jar))) {
