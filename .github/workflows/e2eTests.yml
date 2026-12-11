@@ -1483,6 +1483,8 @@ jobs:
       - name: Run JUnit E2E Tests
         continue-on-error: true
         shell: bash
+        env:
+          TEST_SELECTOR: ${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'Junit*,MoonTests,!JunitExtensionLifecycleTest,!JunitExtensionLifecycleTest$*,!JunitListenerEngineFilterTest,!JunitExtensionRetryTimeoutTest' }}
         run: |
           bash scripts/ci/build_retry.sh 2 60 \
           mvn -e -Pjunit -pl shaft-engine -am test \
@@ -1501,7 +1503,7 @@ jobs:
             "-DgenerateAllureReportArchive=true" \
             "-Dallure.automaticallyOpen=false" \
             "-Dallure.open=false" \
-            "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'Junit*,MoonTests,!JunitExtensionLifecycleTest,!JunitExtensionLifecycleTest$*,!JunitListenerEngineFilterTest,!JunitExtensionRetryTimeoutTest' }}"
+            "-Dtest=${TEST_SELECTOR}"
 
       - name: Verify JUnit Test Results Exist
         if: always()

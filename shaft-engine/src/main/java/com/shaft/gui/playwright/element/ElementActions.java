@@ -220,13 +220,18 @@ public class ElementActions implements com.shaft.gui.driver.ElementActionsContra
     private static boolean waitUntilEnabledState(Supplier<Locator> locatorSupplier,
                                                  Duration timeout,
                                                  boolean expectedEnabled) {
+        Objects.requireNonNull(timeout, "timeout");
+        long deadline = System.nanoTime() + Math.max(0L, timeout.toNanos());
         return PresenceProbe.pollUntil(timeout, () -> {
             try {
                 Locator locator = locatorSupplier.get();
                 if (locator.count() <= 0) {
                     return false;
                 }
-                return locator.isEnabled() == expectedEnabled;
+                long remainingMs = Math.max(0L, (deadline - System.nanoTime()) / 1_000_000L);
+                double probeTimeoutMs = Math.clamp(remainingMs, 1L, 250L);
+                return locator.first().isEnabled(
+                        new Locator.IsEnabledOptions().setTimeout(probeTimeoutMs)) == expectedEnabled;
             } catch (IllegalArgumentException | PlaywrightException transientLookupFailure) {
                 return false;
             }

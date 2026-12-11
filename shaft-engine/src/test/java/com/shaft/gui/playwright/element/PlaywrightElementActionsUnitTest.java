@@ -456,8 +456,9 @@ public class PlaywrightElementActionsUnitTest {
         Locator locator = mock(Locator.class);
         when(session.page()).thenReturn(page);
         when(page.locator("[id=\"btn\"]")).thenReturn(locator);
-        when(locator.count()).thenReturn(0, 1, 1, 1, 1);
-        when(locator.isEnabled()).thenReturn(false, true, false);
+        when(locator.first()).thenReturn(locator);
+        when(locator.count()).thenReturn(0, 1, 2, 1, 1);
+        when(locator.isEnabled(any(Locator.IsEnabledOptions.class))).thenReturn(false, true, false);
 
         ElementActions actions = new ElementActions(session);
         By by = By.id("btn");
@@ -469,10 +470,11 @@ public class PlaywrightElementActionsUnitTest {
             Assert.assertTrue(actions.waitUntilDisabled(locator, java.time.Duration.ZERO));
             Assert.assertFalse(actions.waitUntilEnabled(locator, java.time.Duration.ZERO));
 
-            when(locator.count()).thenReturn(1);
-            when(locator.isEnabled()).thenReturn(true);
+            when(locator.count()).thenReturn(2);
+            when(locator.isEnabled(any(Locator.IsEnabledOptions.class))).thenReturn(true);
             Assert.assertTrue(actions.waitUntilEnabled(shaft));
             Assert.assertTrue(actions.waitUntilEnabled(locator));
+            verify(locator, atLeastOnce()).first();
             reporter.verifyNoInteractions();
         }
     }

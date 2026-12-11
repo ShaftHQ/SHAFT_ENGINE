@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from scripts.ci.unit_test_discovery import is_non_unit_test_relative_path  # noqa: E402
 from scripts.ci.workflow_template_sync import stale_template_actions, touches_workflows  # noqa: E402
 
 PLAYBOOK = "chaos-engine/references/work-github-playbook.md"
@@ -524,10 +525,13 @@ def _added_test_left_off_selector(selector: str, paths: list[str]) -> list[str]:
         if not norm.startswith(prefix) or not norm.endswith("Test.java"):
             continue
         relative = norm[len(prefix):]
-        if relative.startswith("com/shaft/test/unittests/") or "junitTestPackage/" in relative:
+        if (
+            relative.startswith("com/shaft/test/unittests/")
+            or is_non_unit_test_relative_path(relative)
+        ):
             continue
         stem = relative.rsplit("/", 1)[-1][: -len(".java")]
-        if stem.endswith("UnitTest") or "E2E" in stem or "Acceptance" in stem:
+        if stem.endswith("UnitTest"):
             continue
         if stem not in named:
             missing.append(norm)
