@@ -493,8 +493,10 @@ public class BidiNetworkActivitySource implements AutoCloseable {
     private static byte[] readRequestBody(Function<Command<Map<String, Object>>, Map<String, Object>> exec, String collector, String requestId) {
         Map<String, Object> data = exec.apply(new Command<>("network.getData", Map.of(
                 "dataType", "request", "collector", collector, "request", requestId), Json.MAP_TYPE));
-        exec.apply(new Command<>("network.disownData", Map.of(
-                "dataType", "request", "collector", collector, "request", requestId), Json.MAP_TYPE));
+        if (exec.apply(new Command<>("network.disownData", Map.of(
+                "dataType", "request", "collector", collector, "request", requestId), Json.MAP_TYPE)) == null) {
+            ReportManagerHelper.logDiscrete("BiDi network.disownData returned null.", Level.DEBUG);
+        }
         return decodeBytesValue(data == null ? null : data.get("bytes"));
     }
 

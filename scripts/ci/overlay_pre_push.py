@@ -513,9 +513,7 @@ def _added_test_left_off_selector(selector: str, paths: list[str]) -> list[str]:
     named: set[str] = set()
     for entry in selector.split(","):
         name = entry.strip()
-        if name.startswith("!"):
-            name = name[1:]
-        if not name or "*" in name or "/" in name:
+        if not name or name.startswith("!") or "*" in name or "/" in name:
             continue
         named.add(name.rsplit(".", 1)[-1])
     prefix = "shaft-engine/src/test/java/"
