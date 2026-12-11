@@ -1262,62 +1262,64 @@ public class DriverFactoryHelper {
         }
     }
 
-    private void createNewRemoteDriverInstance(DriverType driverType) {
-        var initialLog = new StringBuilder();
-        initialLog.append("Starting remote WebDriver session: \"").append(Properties.platform.targetPlatform());
-
-        if (!Platform.ANDROID.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform()) && !Platform.IOS.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform())) {
-            initialLog.append(" | ").append(JavaHelper.convertToSentenceCase(driverType.getValue()));
+    void createNewRemoteDriverInstance(DriverType driverType) {
+        boolean isAppium = isAppiumDriverType(driverType);
+        if (isAppium) {
+            resolveLocalAppiumEndpointIfNeeded();
         }
-
-        initialLog.append(" | ").append(redactUriCredentials(getTargetHubUrl())).append("\"");
-
-        if (SHAFT.Properties.web.headlessExecution() && !Platform.ANDROID.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform()) && !Platform.IOS.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform())) {
-            initialLog.append(", headless");
-        }
-        ReportManager.log(initialLog + ".");
-
-        if (isAppiumDriverType(driverType)) {
+        ReportManager.log(formatRemoteSessionStartLog(driverType));
+        if (isAppium) {
             optionsManager.initializeMobileDesiredCapabilities();
         }
-
         var remoteSessionStartTime = System.currentTimeMillis();
         try {
             configureRemoteDriverInstance(driverType, optionsManager.getAppiumCapabilities());
         } catch (UnreachableBrowserException e) {
             killSwitch = true;
             failAction("Unreachable Browser, terminated test suite execution.", createSessionInitializationFailure(
-                    "remote session orchestration",
-                    remoteSessionStartTime,
-                    e,
-                    List.of(e),
-                    getTargetHubUrl()));
+                    "remote session orchestration", remoteSessionStartTime, e, List.of(e), getTargetHubUrl()));
         } catch (WebDriverException e) {
-            if (e.getMessage() !=null && e.getMessage().contains("Error forwarding the new session cannot find")) {
-                ReportManager.logDiscrete("Remote WebDriver session failed for \"" + Properties.platform.targetPlatform() + "\", \"" + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\", \"" + redactUriCredentials(getTargetHubUrl()) + "\".");
-                failAction("Error forwarding the new session: Couldn't find a node that matches the desired capabilities.", createSessionInitializationFailure(
-                        "remote session orchestration",
-                        remoteSessionStartTime,
-                        e,
-                        List.of(e),
-                        getTargetHubUrl()));
-            } else {
-                ReportManager.logDiscrete("Remote WebDriver session failed for \"" + Properties.platform.targetPlatform() + "\", \"" + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\", \"" + redactUriCredentials(getTargetHubUrl()) + "\".");
-                failAction("Unhandled Error.", createSessionInitializationFailure(
-                        "remote session orchestration",
-                        remoteSessionStartTime,
-                        e,
-                        List.of(e),
-                        getTargetHubUrl()));
-            }
+            failRemoteWebDriverInitialization(driverType, remoteSessionStartTime, e);
         } catch (NoClassDefFoundError e) {
             failAction("Failed to create Remote WebDriver instance", createSessionInitializationFailure(
-                    "remote session orchestration",
-                    remoteSessionStartTime,
-                    e,
-                    List.of(e),
-                    getTargetHubUrl()));
+                    "remote session orchestration", remoteSessionStartTime, e, List.of(e), getTargetHubUrl()));
         }
+    }
+
+    private String formatRemoteSessionStartLog(DriverType driverType) {
+        String targetPlatform = SHAFT.Properties.platform.targetPlatform();
+        boolean isMobile = Platform.ANDROID.toString().equalsIgnoreCase(targetPlatform)
+                || Platform.IOS.toString().equalsIgnoreCase(targetPlatform);
+        var initialLog = new StringBuilder("Starting remote WebDriver session: \"").append(Properties.platform.targetPlatform());
+        if (!isMobile) {
+            initialLog.append(" | ").append(JavaHelper.convertToSentenceCase(driverType.getValue()));
+        }
+        initialLog.append(" | ").append(redactUriCredentials(getTargetHubUrl())).append("\"");
+        if (SHAFT.Properties.web.headlessExecution() && !isMobile) {
+            initialLog.append(", headless");
+        }
+        return initialLog + ".";
+    }
+
+    private void resolveLocalAppiumEndpointIfNeeded() {
+        String executionAddress = SHAFT.Properties.platform.executionAddress();
+        if (executionAddress != null
+                && "local".equalsIgnoreCase(executionAddress.trim())
+                && managedAndroidSession == null) {
+            setTargetHubUrl("http://127.0.0.1:4723");
+            ReportManager.logDiscrete("Resolved mobile executionAddress=local to Appium endpoint http://127.0.0.1:4723 (#8336).");
+        }
+    }
+
+    private void failRemoteWebDriverInitialization(DriverType driverType, long startTime, WebDriverException e) {
+        ReportManager.logDiscrete("Remote WebDriver session failed for \"" + Properties.platform.targetPlatform()
+                + "\", \"" + JavaHelper.convertToSentenceCase(driverType.getValue())
+                + "\", \"" + redactUriCredentials(getTargetHubUrl()) + "\".");
+        String message = e.getMessage() != null && e.getMessage().contains("Error forwarding the new session cannot find")
+                ? "Error forwarding the new session: Couldn't find a node that matches the desired capabilities."
+                : "Unhandled Error.";
+        failAction(message, createSessionInitializationFailure(
+                "remote session orchestration", startTime, e, List.of(e), getTargetHubUrl()));
     }
 
     @Step("Setting up remote driver instance")

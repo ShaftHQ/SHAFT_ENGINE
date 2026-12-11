@@ -65,7 +65,7 @@ public class EngineService {
             {"propertiesFolderPath", "src/main/resources/properties/"},
             {"downloadsFolderPath", "target/downloadedFiles"},
             {"video.folder", "allure-results/videos"},
-            {"servicesFolderPath", "src/test/resources/META-INF/services/"},
+            {"servicesFolderPath", "target/generated-test-services/META-INF/services/"},
             {"dynamicObjectRepositoryPath", "src/main/resources/dynamicObjectRepository/"},
             {"testDataFolderPath", "src/test/resources/testDataFiles/"},
             {"extentReportsFolderPath", "extent-reports/"},

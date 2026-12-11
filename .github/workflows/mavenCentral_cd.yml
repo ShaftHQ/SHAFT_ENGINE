@@ -183,7 +183,7 @@ jobs:
       - name: Set up Maven
         uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0 # v5.1
         with:
-          maven-version: 3.10.2
+          maven-version: 3.10.3
       - name: Reject divergent SHAFT reactor versions
         run: python3 scripts/ci/validate_reactor_versions.py
       # Read the canonical release version from the reactor parent.
@@ -380,7 +380,7 @@ jobs:
       - name: Set up Maven
         uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0 # v5.1
         with:
-          maven-version: 3.10.2
+          maven-version: 3.10.3
       - name: Setup Prerequisites
         run: |
           git config --global user.signingKey "${{ secrets.GPG_KEYNAME }}"
@@ -544,6 +544,10 @@ jobs:
         with:
           # Full history and tags: the notes list first-parent PRs since the last release.
           fetch-depth: 0
+      - name: Set up Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
       # Issue #6232: minimal, user-facing notes (summary, install snippet, grouped
       # sections, collapsed internals). Falls back to GitHub-generated notes when
       # pull requests cannot be collected, so the release is never blocked.
@@ -569,6 +573,13 @@ jobs:
         with:
           name: release-sbom
           path: /tmp/agent-plugin-release-assets
+      - name: Prepare SHAFT Agentic Tools installer release assets
+        env:
+          RELEASE_VERSION: ${{ needs.build_release_and_deliver.outputs.release_version }}
+        run: >-
+          python3 scripts/ci/prepare_installer_release_assets.py
+          --version "${RELEASE_VERSION}"
+          --output /tmp/agent-plugin-release-assets
       - name: Create GitHub Release
         id: create_release
         uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0

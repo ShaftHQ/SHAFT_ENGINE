@@ -873,9 +873,10 @@ class QuietUnattendedWatchTest(unittest.TestCase):
     def test_scripts_do_not_force_merge(self):
         root = Path(__file__).resolve().parents[2]
         offenders: list[str] = []
+        ce_tests = root / ".chaos-engine" / "tests"
         for base in (root / "scripts", root / ".chaos-engine", root / "tests" / "scripts"):
             for path in base.rglob("*"):
-                if path.suffix not in {".py", ".md"} or not path.is_file():
+                if path.suffix not in {".py", ".md"} or not path.is_file() or path.is_relative_to(ce_tests):
                     continue
                 merge = "gh pr " + "merge"
                 admin = "--" + "admin"

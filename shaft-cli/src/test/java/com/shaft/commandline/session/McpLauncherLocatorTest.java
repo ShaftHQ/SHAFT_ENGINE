@@ -207,6 +207,55 @@ class McpLauncherLocatorTest {
         assertEquals("@" + argsFile.toAbsolutePath().normalize(), spec.baseCommand().get(1));
     }
 
+    @Test
+    void envOverridePointingAtThinJarBuildsDevClasspathArgfile(@TempDir Path tempDir) throws IOException {
+        Path repositoryJar = localRepositoryJar();
+        org.junit.jupiter.api.Assumptions.assumeTrue(repositoryJar != null,
+                "Maven local repository jar required to prove dependency resolution");
+        Path relative = Path.of(System.getProperty("user.home"), ".m2", "repository").relativize(repositoryJar);
+        int count = relative.getNameCount();
+        String artifact = relative.getName(count - 3).toString();
+        String version = relative.getName(count - 2).toString();
+        String group = relative.subpath(0, count - 3).toString().replace(File.separatorChar, '.');
+        String manifest = "The following files have been resolved:\n"
+                + group + ":" + artifact + ":jar:" + version + ":compile\n";
+        Path thinJar = thinJar(tempDir, "shaft-mcp-9.9.9.jar", manifest);
+
+        LaunchSpec spec = new McpLauncherLocator(
+                Map.of("SHAFT_MCP_JAR", thinJar.toString()),
+                tempDir.resolve("no-versions"),
+                tempDir.resolve("no-dev")).locate();
+
+        assertEquals(thinJar.toString(), spec.jarPath());
+        Path argsFile = thinJar.resolveSibling("shaft-mcp-dev.args");
+        assertTrue(Files.isRegularFile(argsFile));
+        assertEquals("@" + argsFile.toAbsolutePath().normalize(), spec.baseCommand().get(1));
+    }
+
+    @Test
+    void versionsDirectorySkipsStaleArgsWithMissingClasspathEntries(@TempDir Path tempDir) throws IOException {
+        Path versionsRoot = tempDir.resolve("versions");
+        Path intact = versionsRoot.resolve("1.0.0");
+        Files.createDirectories(intact);
+        Path intactJar = intact.resolve("shaft-mcp.jar");
+        Files.createFile(intactJar);
+        Files.writeString(intact.resolve("shaft-mcp.args"),
+                "-cp\n\"" + intactJar + "\"\ncom.shaft.mcp.ShaftMcpApplication\n");
+
+        Path stale = versionsRoot.resolve("2.0.0");
+        Files.createDirectories(stale);
+        Files.createFile(stale.resolve("shaft-mcp.jar"));
+        Path missingM2Jar = tempDir.resolve("deleted-m2/tomcat-embed-core-11.0.29.jar");
+        Files.writeString(stale.resolve("shaft-mcp.args"),
+                "-cp\n\"" + stale.resolve("shaft-mcp.jar") + File.pathSeparator + missingM2Jar + "\"\n"
+                        + "com.shaft.mcp.ShaftMcpApplication\n");
+
+        LaunchSpec spec = new McpLauncherLocator(Map.of(), versionsRoot, tempDir.resolve("no-dev")).locate();
+
+        assertEquals(intactJar.toString(), spec.jarPath());
+        assertEquals("@" + intact.resolve("shaft-mcp.args"), spec.baseCommand().get(1));
+    }
+
     private static Path devBase(Path thinJar) {
         return thinJar.getParent().getParent().getParent();
     }

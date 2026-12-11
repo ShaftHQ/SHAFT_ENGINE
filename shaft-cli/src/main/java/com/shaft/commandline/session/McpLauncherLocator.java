@@ -99,12 +99,15 @@ public final class McpLauncherLocator {
             throw new McpException("SHAFT_MCP_JAR is set to '" + override + "' but that file does not exist.");
         }
         Path sibling = target.resolveSibling(ARGS_FILE_NAME);
-        if (Files.isRegularFile(sibling)) {
+        if (Files.isRegularFile(sibling) && argsFileHasResolvableClasspath(sibling)) {
             return new LaunchSpec(List.of(javaExe, "@" + sibling), target.toString());
         }
         Path fileName = target.getFileName();
         if (fileName != null && fileName.toString().endsWith(".args")) {
             return new LaunchSpec(List.of(javaExe, "@" + target), target.toString());
+        }
+        if (hasRuntimeDependencyManifest(target)) {
+            return buildFromThinJar(target, javaExe);
         }
         return new LaunchSpec(List.of(javaExe, "-cp", target.toString(), MAIN_CLASS), target.toString());
     }
@@ -135,10 +138,59 @@ public final class McpLauncherLocator {
         try (Stream<Path> entries = Files.list(versionsRoot)) {
             return entries
                     .filter(Files::isDirectory)
-                    .filter(dir -> Files.isRegularFile(dir.resolve(ARGS_FILE_NAME)))
+                    .filter(dir -> {
+                        Path argsFile = dir.resolve(ARGS_FILE_NAME);
+                        return Files.isRegularFile(argsFile) && argsFileHasResolvableClasspath(argsFile);
+                    })
                     .max(Comparator.comparing(dir -> java.util.Objects.toString(dir.getFileName(), "")));
         } catch (IOException exception) {
             return Optional.empty();
+        }
+    }
+
+    private static boolean argsFileHasResolvableClasspath(Path argsFile) {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(argsFile, StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            return false;
+        }
+        for (int index = 0; index < lines.size(); index++) {
+            String arg = stripQuotes(lines.get(index).strip());
+            if ("-cp".equals(arg) || "-classpath".equals(arg)) {
+                if (index + 1 >= lines.size()) {
+                    return false;
+                }
+                String rawClasspath = stripQuotes(lines.get(index + 1).strip());
+                if (rawClasspath.isEmpty()) {
+                    return false;
+                }
+                for (String entry : rawClasspath.split(java.util.regex.Pattern.quote(File.pathSeparator))) {
+                    String trimmed = stripQuotes(entry.strip());
+                    if (trimmed.isEmpty() || trimmed.endsWith("/*") || trimmed.endsWith("\\*")) {
+                        continue;
+                    }
+                    if (!Files.exists(Path.of(trimmed))) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private static String stripQuotes(String value) {
+        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+            return value.substring(1, value.length() - 1);
+        }
+        return value;
+    }
+
+    private static boolean hasRuntimeDependencyManifest(Path target) {
+        try (ZipFile zip = new ZipFile(target.toFile())) {
+            return zip.getEntry(RUNTIME_DEPENDENCIES_ENTRY) != null;
+        } catch (IOException exception) {
+            return false;
         }
     }
 

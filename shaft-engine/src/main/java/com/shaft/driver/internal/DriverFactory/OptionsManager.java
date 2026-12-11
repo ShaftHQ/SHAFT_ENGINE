@@ -285,7 +285,20 @@ public class OptionsManager {
 
     @SuppressWarnings("SpellCheckingInspection")
     protected void initializeMobileDesiredCapabilities() {
-        switch (Properties.platform.targetPlatform().toLowerCase()) {
+        setMobilePlatformCapability(Properties.platform.targetPlatform().toLowerCase());
+        if (DriverFactoryHelper.isMobileWebExecution()) {
+            //https://chromedriver.chromium.org/capabilities
+            appiumCapabilities.setBrowserName(SHAFT.Properties.mobile.browserName());
+            appiumCapabilities.setCapability("pageLoadStrategy", this.pageLoadStrategy);
+        } else {
+            applyAppiumDesiredCapabilities();
+            applyAndroidSessionDefaults();
+        }
+        ReportManager.log(appiumCapabilities.toString());
+    }
+
+    private void setMobilePlatformCapability(String targetPlatform) {
+        switch (targetPlatform) {
             case "android" -> appiumCapabilities.setPlatform(Platform.ANDROID);
             case "ios" -> appiumCapabilities.setPlatform(Platform.IOS);
             case "windows" -> {
@@ -294,41 +307,42 @@ public class OptionsManager {
             }
             default -> appiumCapabilities.setPlatform(Platform.ANY);
         }
-        if (!DriverFactoryHelper.isMobileWebExecution()) {
-            Map<String, String> caps = PropertyFileManager.getAppiumDesiredCapabilities();
-            caps.forEach((capabilityName, value) -> {
-                if (!value.isBlank()) {
-                    String appiumCapabilityName = capabilityName.replace("mobile_", "appium:");
-                    // SHAFT stores these Flutter timeouts in seconds; Appium/FlutterDriverOptions expect millis.
-                    if ("mobile_flutterServerLaunchTimeout".equals(capabilityName)
-                            || "mobile_flutterElementWaitTimeout".equals(capabilityName)) {
-                        if (StringUtils.isStrictlyNumeric(value.trim())) {
-                            appiumCapabilities.setCapability(appiumCapabilityName, Integer.parseInt(value.trim()) * 1000);
-                        }
-                        return;
-                    }
-                    appiumCapabilities.setCapability(appiumCapabilityName, coerceAppiumCapabilityValue(appiumCapabilityName, value));
-                }
-            });
-            // Avoid UiAutomator2 stalling when the first resumed activity is not the declared appActivity (splash, etc.)
-            if ("android".equalsIgnoreCase(Properties.platform.targetPlatform())) {
-                Object appCap = appiumCapabilities.getCapability("appium:app");
-                if (appCap != null && !String.valueOf(appCap).isBlank()
-                        && appiumCapabilities.getCapability("appium:appWaitActivity") == null) {
-                    appiumCapabilities.setCapability("appium:appWaitActivity", "*");
-                }
-                // Flutter Android cold starts need a forced relaunch when the app is already backgrounded.
-                if (isFlutterMobileSession() && appiumCapabilities.getCapability("appium:forceAppLaunch") == null) {
-                    appiumCapabilities.setCapability("appium:forceAppLaunch", true);
-                }
-            }
-        }
+    }
 
-        if (DriverFactoryHelper.isMobileWebExecution()) {
-            //https://chromedriver.chromium.org/capabilities
-            appiumCapabilities.setBrowserName(SHAFT.Properties.mobile.browserName());
-            appiumCapabilities.setCapability("pageLoadStrategy", this.pageLoadStrategy);
+    private void applyAppiumDesiredCapabilities() {
+        boolean isIosTarget = "ios".equalsIgnoreCase(Properties.platform.targetPlatform());
+        PropertyFileManager.getAppiumDesiredCapabilities().forEach((capabilityName, value) -> {
+            if (value.isBlank() || (isIosTarget && ANDROID_ONLY_MOBILE_PROPERTIES.contains(capabilityName))) {
+                return;
+            }
+            String appiumCapabilityName = capabilityName.replace("mobile_", "appium:");
+            // SHAFT stores these Flutter timeouts in seconds; Appium/FlutterDriverOptions expect millis.
+            if ("mobile_flutterServerLaunchTimeout".equals(capabilityName)
+                    || "mobile_flutterElementWaitTimeout".equals(capabilityName)) {
+                if (StringUtils.isStrictlyNumeric(value.trim())) {
+                    appiumCapabilities.setCapability(appiumCapabilityName, Integer.parseInt(value.trim()) * 1000);
+                }
+                return;
+            }
+            appiumCapabilities.setCapability(appiumCapabilityName, coerceAppiumCapabilityValue(appiumCapabilityName, value));
+        });
+    }
+
+    private void applyAndroidSessionDefaults() {
+        if (!"android".equalsIgnoreCase(Properties.platform.targetPlatform())) {
+            return;
         }
+        // Avoid UiAutomator2 stalling when the first resumed activity is not the declared appActivity (splash, etc.)
+        Object appCap = appiumCapabilities.getCapability("appium:app");
+        if (appCap != null && !String.valueOf(appCap).isBlank()
+                && appiumCapabilities.getCapability("appium:appWaitActivity") == null) {
+            appiumCapabilities.setCapability("appium:appWaitActivity", "*");
+        }
+        // Flutter Android cold starts need a forced relaunch when the app is already backgrounded.
+        if (isFlutterMobileSession() && appiumCapabilities.getCapability("appium:forceAppLaunch") == null) {
+            appiumCapabilities.setCapability("appium:forceAppLaunch", true);
+        }
+    }
         /*
         if (!DriverFactoryHelper.isMobileWebExecution() && Platform.ANDROID.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform())) {
             // experimental android capabilities
@@ -380,9 +394,6 @@ public class OptionsManager {
                 appiumCapabilities.setCapability("appium:showChromedriverLog", true);
         }
          */
-
-        ReportManager.log(appiumCapabilities.toString());
-    }
 
     private boolean isFlutterMobileSession() {
         Object automationName = appiumCapabilities.getCapability("appium:automationName");
@@ -659,6 +670,11 @@ public class OptionsManager {
         return directory;
     }
 
+    private static final Set<String> ANDROID_ONLY_MOBILE_PROPERTIES = Set.of(
+            "mobile_appPackage", "mobile_appActivity", "mobile_appWaitActivity", "mobile_appWaitPackage",
+            "mobile_avd", "mobile_avdLaunchTimeout", "mobile_avdReadyTimeout",
+            "mobile_autoGrantPermissions", "mobile_androidInstallTimeout", "mobile_chromedriverExecutable");
+
     /**
      * Appium capabilities that the W3C/Appium schemas type as strings. Values such as {@code 16} must stay
      * JSON strings for these, or UiAutomator2 rejects the session (#7143).
@@ -674,10 +690,22 @@ public class OptionsManager {
      *
      * @param appiumCapabilityName the {@code appium:}-prefixed capability name
      * @param value the raw property value
-     * @return a Boolean, an Integer, or the original string
+     * @return a Boolean, an Integer, a structured Map (for {@code appium:processArguments}), or the original string
      */
     public static Object coerceAppiumCapabilityValue(String appiumCapabilityName, String value) {
         String trimmed = value.trim();
+        if ("appium:processArguments".equals(appiumCapabilityName)) {
+            if (!trimmed.startsWith("{")) {
+                throw new IllegalArgumentException(
+                        "mobile_processArguments must be a JSON object (e.g. {\"args\":[\"-flag\"]}), got: " + trimmed);
+            }
+            try {
+                return new Json().toType(trimmed, Json.MAP_TYPE);
+            } catch (RuntimeException exception) {
+                throw new IllegalArgumentException(
+                        "Invalid JSON for mobile_processArguments: " + exception.getMessage(), exception);
+            }
+        }
         if (STRING_TYPED_APPIUM_CAPABILITIES.contains(appiumCapabilityName)) {
             return trimmed;
         }

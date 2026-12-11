@@ -402,6 +402,7 @@ jobs:
           # api.github.com/repos/microsoft/winappdriver/releases unauthenticated and
           # 403s on Actions rate limits (#5697). Pin the MSI asset instead.
           & "$env:GITHUB_WORKSPACE/scripts/ci/install_winappdriver.ps1" -Version "1.2.1"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Start Appium server and run Windows desktop flow
         continue-on-error: true
         shell: powershell
@@ -732,9 +733,9 @@ jobs:
           set -euo pipefail
           cd appium-flutter-server/demo-app
           bash "$GITHUB_WORKSPACE/scripts/ci/prepare_flutter_demo_android.sh" .
-          dart pub global activate rps --version 0.8.0
-          bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 2 60 flutter build apk --debug
-          cd android && bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 2 60 ./gradlew app:assembleDebug -Ptarget="$(pwd)/../integration_test/appium.dart"
+          bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 15 dart pub global activate rps --version 0.8.0
+          bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 60 flutter build apk --debug
+          cd android && bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 60 ./gradlew app:assembleDebug -Ptarget="$(pwd)/../integration_test/appium.dart"
       - name: Copy freshly-built APK into FlutterTest path
         run: |
           set -euo pipefail

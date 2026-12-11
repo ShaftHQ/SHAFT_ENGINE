@@ -110,6 +110,25 @@ public class ImageProcessingActionsOfflineCoverageTest {
         }
     }
 
+    @Test
+    public void highlightScalesDynamicallyForRetina3xScreenshots() throws Exception {
+        byte[] retina3x = png(1179, 2556, Color.WHITE, false);
+        byte[] highlighted = ImageProcessingActions.highlightElementInScreenshot(
+                retina3x,
+                new Rectangle(100, 200, 50, 40),
+                Color.GREEN,
+                new org.openqa.selenium.Dimension(393, 852));
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(highlighted));
+        Assert.assertNotNull(decoded);
+        // Logical box (100, 200, 50x40) scaled @3x -> (300, 600, 150x120); outline around (300-5, 600-5)
+        Color topEdgePixel = new Color(decoded.getRGB(300, 595));
+        Color unscaled2xPixel = new Color(decoded.getRGB(200, 395));
+        Assert.assertTrue(topEdgePixel.getGreen() > 200 && topEdgePixel.getRed() < 50 && topEdgePixel.getBlue() < 50,
+                "Expected green outline at @3x y=595, got " + topEdgePixel);
+        Assert.assertTrue(unscaled2xPixel.getRed() > 240 && unscaled2xPixel.getGreen() > 240 && unscaled2xPixel.getBlue() > 240,
+                "Expected white background at @2x y=395, got " + unscaled2xPixel);
+    }
+
     private static byte[] png(int width, int height, Color color, boolean alpha) throws IOException {
         BufferedImage image = new BufferedImage(width, height,
                 alpha ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);

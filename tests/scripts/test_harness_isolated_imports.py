@@ -16,8 +16,9 @@ PROBE = "import runpy, sys; sys.path.insert(0, sys.argv[1].rsplit('/', 1)[0]); r
 
 
 def gate_modules() -> list[Path]:
-    names = sorted(set(re.findall(r'"(tests\.scripts\.test_\w+)"', GATE.read_text(encoding="utf-8"))))
-    return [path for path in (ROOT / (name.replace(".", "/") + ".py") for name in names) if path.is_file()]
+    # Enforce #7197 self-locating sys.path across every tests/scripts/test_*.py module (#8326),
+    # not only modules listed in harness_pr_gate.py.
+    return sorted((ROOT / "tests" / "scripts").glob("test_*.py"))
 
 
 class IsolatedImportsTest(unittest.TestCase):

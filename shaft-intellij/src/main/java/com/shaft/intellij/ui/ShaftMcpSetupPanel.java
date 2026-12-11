@@ -1788,8 +1788,8 @@ public final class ShaftMcpSetupPanel extends JPanel implements Disposable {
      * {@code ShaftPluginSecurityTest}, which forbids this plugin from spawning OS processes).
      */
     public static String installerScriptBody(String target, boolean installCli) {
-        String url = "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/" + INSTALLER_BRANCH
-                + "/scripts/mcp/install-shaft-agentic-tools";
+        String url = "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/"
+                + "install-shaft-agentic-tools";
         String flags = installCli ? "--install-shaft-skills --install-shaft-cli" : "--install-shaft-skills";
         if (isWindows()) {
             return "$installer=Join-Path $env:TEMP \"install-shaft-agentic-tools.ps1\"; "

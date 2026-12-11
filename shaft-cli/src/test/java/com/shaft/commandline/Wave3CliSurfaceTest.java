@@ -743,6 +743,58 @@ class Wave3CliSurfaceTest {
         }
     }
 
+    @Test
+    void toolInvokerFiltersSessionHeadlessAndStatelessByDeclaredSchemaParams() {
+        List<String> observedTools = new java.util.ArrayList<>();
+        List<ObjectNode> observedArgs = new java.util.ArrayList<>();
+        McpConnector captureConn = (reqSession, stdio) -> new com.shaft.commandline.mcp.McpClient() {
+            @Override public com.shaft.commandline.mcp.InitializeResult initialize() {
+                return new com.shaft.commandline.mcp.InitializeResult("shaft-mcp", "2.0", "");
+            }
+            @Override public List<com.shaft.commandline.mcp.Tool> listTools() { return List.of(); }
+            @Override public com.shaft.commandline.mcp.CallToolResult callTool(String name, ObjectNode args) {
+                observedTools.add(name);
+                observedArgs.add(args);
+                return new com.shaft.commandline.mcp.CallToolResult(
+                        List.of(new com.shaft.commandline.mcp.Content("text", "ok")), false);
+            }
+            @Override public tools.jackson.databind.JsonNode listToolsRaw() { return Json.newObject(); }
+            @Override public tools.jackson.databind.JsonNode callToolRaw(String name, ObjectNode args) { return Json.newObject(); }
+            @Override public void close() {}
+        };
+
+        ToolOptions opts = new ToolOptions();
+        opts.sessionName = "gemini-key";
+        opts.headless = Boolean.TRUE;
+        opts.stateless = true;
+
+        assertEquals(0, ToolInvoker.invoke(captureConn, "browser_navigate", opts,
+                List.of("targetUrl=https://example.test"), true,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        assertEquals(0, ToolInvoker.invoke(captureConn, "capture_start", opts, List.of(), true,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        assertEquals(0, ToolInvoker.invoke(captureConn, "driver_initialize", opts, List.of(), true,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        ObjectNode apiArgs = ToolInvoker.buildArguments("api_request", opts, List.of());
+
+        assertEquals(List.of("browser_navigate", "capture_start", "driver_initialize"), observedTools);
+        assertFalse(observedArgs.get(0).has("sessionId"), "browser_navigate must not receive sessionId");
+        assertFalse(observedArgs.get(0).has("headless"), "browser_navigate must not receive headless");
+        assertFalse(observedArgs.get(0).has("stateless"), "browser_navigate must not receive stateless");
+
+        assertFalse(observedArgs.get(1).has("sessionId"), "capture_start must not receive sessionId");
+        assertTrue(observedArgs.get(1).get("headless").asBoolean());
+        assertFalse(observedArgs.get(1).has("stateless"));
+
+        assertEquals("gemini-key", observedArgs.get(2).get("sessionId").asText());
+        assertTrue(observedArgs.get(2).get("headless").asBoolean());
+        assertFalse(observedArgs.get(2).has("stateless"));
+
+        assertEquals("gemini-key", apiArgs.get("sessionId").asText());
+        assertTrue(apiArgs.get("stateless").asBoolean());
+        assertFalse(apiArgs.has("headless"));
+    }
+
     private static boolean dispatches(Object command, String expectedTool, String... args) {
         StringWriter out = new StringWriter();
         StringWriter err = new StringWriter();

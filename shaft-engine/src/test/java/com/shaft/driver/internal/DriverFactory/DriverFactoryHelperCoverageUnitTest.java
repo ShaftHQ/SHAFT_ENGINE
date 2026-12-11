@@ -988,6 +988,37 @@ public class DriverFactoryHelperCoverageUnitTest {
     }
 
     @Test
+    public void createNewRemoteDriverInstanceResolvesLocalAppiumEndpointBeforeLoggingStart() throws Exception {
+        String previousAddress = SHAFT.Properties.platform.executionAddress();
+        String previousPlatform = SHAFT.Properties.platform.targetPlatform();
+        try {
+            SHAFT.Properties.platform.set().executionAddress("local");
+            SHAFT.Properties.platform.set().targetPlatform("Android");
+            DriverFactoryHelper.initializeSystemProperties();
+
+            DriverFactoryHelper helper = new DriverFactoryHelper();
+            OptionsManager mockedOptions = Mockito.mock(OptionsManager.class);
+            Mockito.when(mockedOptions.getAppiumCapabilities()).thenReturn(new DesiredCapabilities());
+            setOptionsManager(helper, mockedOptions);
+
+            try (var reportManagerMocked = Mockito.mockStatic(com.shaft.tools.io.ReportManager.class)) {
+                try {
+                    helper.createNewRemoteDriverInstance(DriverType.APPIUM_MOBILE_NATIVE);
+                } catch (Throwable expectedFailure) {
+                    Assert.assertNotNull(expectedFailure);
+                }
+                reportManagerMocked.verify(() -> com.shaft.tools.io.ReportManager.log(
+                        org.mockito.ArgumentMatchers.argThat(msg ->
+                                msg != null && msg.contains("http://127.0.0.1:4723") && !msg.contains("http://local"))));
+            }
+        } finally {
+            SHAFT.Properties.platform.set().executionAddress(previousAddress);
+            SHAFT.Properties.platform.set().targetPlatform(previousPlatform);
+            DriverFactoryHelper.initializeSystemProperties();
+        }
+    }
+
+    @Test
     public void createNewDockerizedDriverInstanceShouldCoverAdditionalBrowserAndFailureBranches() throws Exception {
         SHAFT.Properties.web.set().headlessExecution(true);
         DriverFactoryHelper helper = new DriverFactoryHelper();

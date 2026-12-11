@@ -104,6 +104,12 @@ class CodegenCommandTest {
                 "codegen --help must advertise offline / no MCP session");
     }
 
+    @Test
+    void defaultRecordingsDirectoryPointsToTargetShaftCaptureRecordings() {
+        CodegenCommand command = new CodegenCommand();
+        assertEquals(Path.of("target", "shaft-capture", "recordings"), command.recordingsDir());
+    }
+
     private static final class RecordingDelegate implements CaptureDelegate {
         private final int exitCode;
         private List<String> lastArgs;

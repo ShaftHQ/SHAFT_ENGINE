@@ -18,6 +18,7 @@ class FetchHarnessOverlayTests(unittest.TestCase):
         self.assertIn("core.hooksPath=/dev/null", text)
         self.assertIn("GIT_TERMINAL_PROMPT=0", text)
         self.assertIn('rm -rf "$dest"', text)
+        self.assertIn('if [[ -d "$dest/harness" ]]; then', text)
 
     def test_dangling_symlink_is_refused_before_init(self):
         with tempfile.TemporaryDirectory() as temporary:

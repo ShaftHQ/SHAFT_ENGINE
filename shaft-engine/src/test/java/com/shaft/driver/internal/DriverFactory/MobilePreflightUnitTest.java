@@ -174,5 +174,8 @@ public class MobilePreflightUnitTest {
             return Optional.empty();
         });
         Assert.assertEquals(MobilePreflight.hosts(" a.example , ,b.example"), List.of("a.example", "b.example"));
+        var localReject = Assert.expectThrows(SessionNotCreatedException.class,
+                () -> MobilePreflight.check("http://local", "", "", READY, cmd -> Optional.empty()));
+        Assert.assertTrue(localReject.getMessage().contains("127.0.0.1:4723"), localReject.getMessage());
     }
 }

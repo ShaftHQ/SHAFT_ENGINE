@@ -32,9 +32,12 @@ class BundledAppiumSecurityOverridesTest {
         String manifest = read(root + "package.json");
         String lock = read(root + "package-lock.json").replace("\r\n", "\n");
 
-        assertTrue(manifest.contains("\"axios\": \"1.20.0\""), bundle + " package.json overrides axios");
-        assertTrue(lock.matches("(?s).*\"node_modules/axios\"\\s*:\\s*\\{\\s*\"version\"\\s*:\\s*\"1\\.20\\.0\".*"),
-                bundle + " lockfile resolves axios 1.20.0");
+        JsonNode overrides = JSON.readTree(manifest).path("overrides");
+        assertTrue(compareVersions(overrides.path("axios").asText("0.0.0"), "1.20.0") >= 0,
+                bundle + " package.json overrides axios");
+        JsonNode packages = JSON.readTree(lock).path("packages");
+        assertEquals(List.of(), copiesBelowFloor(packages, "axios", "1.20.0"),
+                bundle + " lockfile resolves axios below 1.20.0");
         assertTrue(!lock.contains("axios-1.18.1.tgz"), bundle + " lockfile has no vulnerable axios 1.18.1");
     }
 
@@ -156,8 +159,8 @@ class BundledAppiumSecurityOverridesTest {
      */
     @Test
     void appiumWindowsOverridesFollowRedirectsAndNonBundledCopiesMeetTheFloor() throws Exception {
-        String manifest = read("/com/shaft/infrastructure/appium-windows/package.json");
-        assertTrue(manifest.contains("\"follow-redirects\": \"1.16.2\""),
+        JsonNode ov = JSON.readTree(read("/com/shaft/infrastructure/appium-windows/package.json")).path("overrides");
+        assertTrue(compareVersions(ov.path("follow-redirects").asText("0.0.0"), "1.16.2") >= 0,
                 "appium-windows package.json overrides follow-redirects");
         JsonNode packages = JSON.readTree(read("/com/shaft/infrastructure/appium-windows/package-lock.json"))
                 .path("packages");

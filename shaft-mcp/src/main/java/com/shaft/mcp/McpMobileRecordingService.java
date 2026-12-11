@@ -32,7 +32,7 @@ final class McpMobileRecordingService {
             throw new IllegalStateException("A mobile recording is already active.");
         }
         Path output = outputPath == null || outputPath.isBlank()
-                ? workspacePolicy.output("recordings/mobile-" + Instant.now().toString().replace(':', '-') + ".json",
+                ? workspacePolicy.output("target/shaft-capture/recordings/mobile-" + Instant.now().toString().replace(':', '-') + ".json",
                 "Mobile recording output path")
                 : workspacePolicy.output(outputPath, "Mobile recording output path");
         this.outputPath = output;

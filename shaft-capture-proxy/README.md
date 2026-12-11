@@ -2,7 +2,7 @@
 
 **Purpose:** Embedded MITM HTTP(S) proxy that records native mobile API traffic into SHAFT Capture sessions.
 
-**Use or skip:** Use this module for the capture proxy (Android and iOS emulators, simulators, and devices). Skip it unless mobile API recording is in scope.
+**Use or skip:** Use this module for the capture proxy (Android and iOS emulators, simulators, and devices). Skip it unless mobile API recording is in scope. Remove the trusted SHAFT capture root CA from your test device's certificate store after finishing capture testing.
 
 ## Humans
 

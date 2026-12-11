@@ -469,7 +469,7 @@ final class McpMobileToolchainService {
                 "--address", "127.0.0.1",
                 "--port", String.valueOf(port),
                 "--use-plugins=inspector"),
-                appiumRoot(), appiumEnvironment());
+                existingWorkingDirectory(appiumRoot()), appiumEnvironment());
     }
 
     String newConfirmationToken() {
@@ -573,7 +573,7 @@ final class McpMobileToolchainService {
 
     private List<McpMobileDevice> androidDevices(Path adb, Path sdkRoot, Path avdHome) {
         McpProcessRunner.ProcessResult result = runner.run(List.of(adb.toString(), "devices", "-l"),
-                sdkRoot, androidEnvironment(sdkRoot, avdHome), QUICK_TIMEOUT);
+                existingWorkingDirectory(sdkRoot), androidEnvironment(sdkRoot, avdHome), QUICK_TIMEOUT);
         if (result.exitCode() != 0 || result.timedOut()) {
             return List.of(new McpMobileDevice("", "", "Android", "unavailable", false,
                     List.of("adb devices failed: " + safeOutput(result.stdout(), result.stderr()))));
@@ -607,7 +607,7 @@ final class McpMobileToolchainService {
         Set<String> avds = new LinkedHashSet<>();
         if (emulator != null) {
             McpProcessRunner.ProcessResult result = runner.run(List.of(emulator.toString(), "-list-avds"),
-                    sdkRoot, androidEnvironment(sdkRoot, androidAvdHome), QUICK_TIMEOUT);
+                    existingWorkingDirectory(sdkRoot), androidEnvironment(sdkRoot, androidAvdHome), QUICK_TIMEOUT);
             if (result.exitCode() == 0 && !result.timedOut()) {
                 Arrays.stream(result.stdout().split("\\R"))
                         .map(String::trim)
@@ -635,7 +635,7 @@ final class McpMobileToolchainService {
 
     private boolean hasInspectorPlugin(Path appium, Path root, Path sdkRoot, Path avdHome) {
         McpProcessRunner.ProcessResult result = runner.run(List.of(appium.toString(), "plugin", "list", "--installed"),
-                root, appiumEnvironment(root, sdkRoot, avdHome), QUICK_TIMEOUT);
+                existingWorkingDirectory(root), appiumEnvironment(root, sdkRoot, avdHome), QUICK_TIMEOUT);
         return result.exitCode() == 0 && result.stdout().toLowerCase(Locale.ROOT).contains("inspector");
     }
 
@@ -644,8 +644,12 @@ final class McpMobileToolchainService {
             return "";
         }
         McpProcessRunner.ProcessResult result = runner.run(List.of(appium.toString(), "--version"),
-                root, appiumEnvironment(root, sdkRoot, avdHome), QUICK_TIMEOUT);
+                existingWorkingDirectory(root), appiumEnvironment(root, sdkRoot, avdHome), QUICK_TIMEOUT);
         return result.exitCode() == 0 ? result.stdout().trim() : "";
+    }
+
+    private static Path existingWorkingDirectory(Path root) {
+        return root != null && Files.isDirectory(root) ? root : null;
     }
 
     private Optional<Path> resolveExecutable(String name, List<Path> additionalDirectories) {

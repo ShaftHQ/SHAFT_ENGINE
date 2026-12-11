@@ -6,10 +6,10 @@ from unittest import TestCase, main
 
 ROOT = Path(__file__).resolve().parents[2]
 WINDOWS = (
-    'irm "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install.ps1" | iex'
+    'irm "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.ps1" | iex'
 )
 POSIX = (
-    'curl -fsSL "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install.sh" | bash'
+    'curl -fsSL "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.sh" | bash'
 )
 
 
@@ -31,6 +31,8 @@ class ShaftOneLinerInstallerTest(TestCase):
         shell = shell_path.read_text(encoding="utf-8")
         self.assertIn("install-shaft-agentic-tools.ps1", powershell)
         self.assertIn("install-shaft-agentic-tools.sh", shell)
+        self.assertIn("SHA256SUMS", powershell)
+        self.assertIn("SHA256SUMS", shell)
         self.assertIn("Invoke-WebRequest", powershell)
         self.assertIn("curl -fsSL", shell)
         for body in (powershell, shell):

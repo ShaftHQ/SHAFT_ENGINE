@@ -1,6 +1,7 @@
 package com.shaft.capture.proxy;
 
 import com.shaft.capture.storage.OwnerOnlyFilePermissions;
+import com.shaft.tools.io.ReportManager;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
@@ -47,7 +48,9 @@ import java.util.Date;
  */
 public final class CaptureCertificateAuthority {
     private static final String SUBJECT = "CN=SHAFT Capture Local CA, O=SHAFT, OU=capture-proxy";
-    private static final Duration VALIDITY = Duration.ofDays(3650);
+    private static final Duration VALIDITY = Duration.ofDays(365);
+    private static final Duration LEAF_VALIDITY = Duration.ofDays(365);
+    private static final Duration RENEWAL_WINDOW = Duration.ofDays(7);
     private static final String KEY_FILE = "ca-key.pk8.pem";
     private static final String CERT_FILE = "ca-cert.pem";
 
@@ -88,8 +91,20 @@ public final class CaptureCertificateAuthority {
             Path certPath = directory.resolve(CERT_FILE);
             if (Files.exists(keyPath) && Files.exists(certPath)) {
                 X509Certificate loadedCertificate = readCertificate(certPath);
-                this.certificate = loadedCertificate;
-                this.keyPair = readKeyPair(keyPath, loadedCertificate.getPublicKey());
+                if (!needsRenewal(loadedCertificate, Instant.now())) {
+                    this.certificate = loadedCertificate;
+                    this.keyPair = readKeyPair(keyPath, loadedCertificate.getPublicKey());
+                } else {
+                    ReportManager.logDiscrete(
+                            "Capture CA certificate under \"" + directory
+                                    + "\" is expired or near expiry; rotating CA key/certificate."
+                                    + " Re-trust the exported CA certificate on target devices and remove it when done.");
+                    Generated generated = generate();
+                    this.keyPair = generated.keyPair();
+                    this.certificate = generated.certificate();
+                    writeKeyPair(keyPath, this.keyPair);
+                    writeCertificate(certPath, this.certificate);
+                }
             } else {
                 Generated generated = generate();
                 this.keyPair = generated.keyPair();
@@ -157,7 +172,9 @@ public final class CaptureCertificateAuthority {
     public X509Certificate issueLeafCertificate(String hostname, java.security.PublicKey leafPublicKey) {
         try {
             Instant notBefore = Instant.now().minus(Duration.ofDays(1));
-            Instant notAfter = notBefore.plus(Duration.ofDays(825)); // under the ~825-day CA/Browser Forum cap
+            Instant caNotAfter = certificate.getNotAfter().toInstant();
+            Instant boundedLeafNotAfter = notBefore.plus(LEAF_VALIDITY);
+            Instant notAfter = boundedLeafNotAfter.isAfter(caNotAfter) ? caNotAfter : boundedLeafNotAfter;
             X500Name issuer = new X500Name(SUBJECT);
             X500Name subject = new X500Name("CN=" + hostname);
             BigInteger serial = new BigInteger(160, new SecureRandom());
@@ -193,7 +210,7 @@ public final class CaptureCertificateAuthority {
         X509v3CertificateBuilder builder = new JcaX509v3CertificateBuilder(
                 subject, serial, Date.from(notBefore), Date.from(notAfter), subject, keyPair.getPublic());
         try {
-            builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(true));
+            builder.addExtension(Extension.basicConstraints, true, new BasicConstraints(0));
             builder.addExtension(Extension.keyUsage, true,
                     new KeyUsage(KeyUsage.keyCertSign | KeyUsage.cRLSign | KeyUsage.digitalSignature));
         } catch (IOException extensionFailure) {
@@ -277,6 +294,10 @@ public final class CaptureCertificateAuthority {
             }
             return object.getContent();
         }
+    }
+
+    static boolean needsRenewal(X509Certificate candidate, Instant now) {
+        return candidate.getNotAfter().toInstant().isBefore(now.plus(RENEWAL_WINDOW));
     }
 
     private record Generated(KeyPair keyPair, X509Certificate certificate) {

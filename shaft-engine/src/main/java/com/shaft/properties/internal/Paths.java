@@ -167,14 +167,14 @@ public interface Paths extends EngineProperties<Paths> {
     String applitoolsApiKey();
 
     /**
-     * Path to the META-INF services folder for custom service implementations.
+     * Path to the META-INF services folder for generated service registrations.
      *
-     * <p>Default: {@code src/test/resources/META-INF/services/}.
+     * <p>Default: {@code target/generated-test-services/META-INF/services/}.
      *
      * @return the configured value of {@code servicesFolderPath}
      */
     @Key("servicesFolderPath")
-    @DefaultValue("src/test/resources/META-INF/services/")
+    @DefaultValue("target/generated-test-services/META-INF/services/")
     String services();
 
     /**

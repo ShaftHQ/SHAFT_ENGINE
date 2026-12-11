@@ -45,6 +45,10 @@ SHAFT_CLI_MAIN_CLASS = "com.shaft.commandline.ShaftCli"
 FALLBACK_WORKSPACE_SYSTEM_PROPERTY = "shaft.mcp.fallbackWorkspaceRoot"
 USER_GUIDE_URL = "https://shafthq.github.io/docs/agentic/mcp"
 BOOTSTRAP_BANNER_SHOWN = "SHAFT_MCP_BOOTSTRAP_BANNER_SHOWN"
+ADOPTIUM_ASSETS_API = "https://api.adoptium.net/v3/assets/latest/25/hotspot"
+GITHUB_LATEST_RELEASE_URL = "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest"
+DEFAULT_INSTALLER_REF = ""
+_LATEST_RELEASE_TAG_CACHE: str | None = None
 _OVERALL_TTY = [False]
 SHAFT_SKILLS_DIRECTORY = "shaft-skills"
 SHAFT_SKILLS_ROUTER = "shaft-developer"
@@ -1199,10 +1203,39 @@ def _probe_shaft_cli_status(record: dict[str, Any]) -> tuple[str, str | None]:
     return "healthy", None
 
 
+def _shaft_developer_layout_problem(skills_root: Path) -> str | None:
+    """Return a problem description when shaft-developer has layout drift or broken links (#8337)."""
+    router = skills_root / SHAFT_SKILLS_ROUTER
+    if not router.is_dir():
+        return "shaft-developer skill directory missing"
+    required = (
+        router / "SKILL.md",
+        router / "references" / "routing.md",
+        router / "references" / "mobile-session-policy.md",
+    )
+    for item in required:
+        if not item.is_file():
+            return f"missing {item.relative_to(skills_root).as_posix()}; run repair --component shaft-skills"
+    if not (router / "references" / "specialists").is_dir() or not (router / "scripts").is_dir():
+        return "missing shaft-developer specialists/ or scripts/; run repair --component shaft-skills"
+    try:
+        routing_text = (router / "references" / "routing.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return "unreadable shaft-developer/references/routing.md"
+    if "../../shaft-" in routing_text:
+        return "routing.md contains retired ../../shaft-*/SKILL.md links; run repair --component shaft-skills"
+    return None
+
+
 def _probe_shaft_skills_status(record: dict[str, Any]) -> tuple[str, str | None]:
     paths = record.get("paths") or []
-    if not paths or not any(Path(str(p)).exists() for p in paths):
+    existing = [Path(str(p)) for p in paths if Path(str(p)).exists()]
+    if not existing:
         return "recovery-required", "skills directory missing"
+    for root in existing:
+        problem = _shaft_developer_layout_problem(root)
+        if problem:
+            return "stale", problem
     return "healthy", None
 
 
@@ -1639,8 +1672,10 @@ def build_install_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--install-shaft-skills",
+        "--sync-skills",
         action="store_true",
-        help="Install SHAFT agent skills into the current directory without prompting.",
+        dest="install_shaft_skills",
+        help="Install or sync SHAFT agent skills into the current directory without prompting.",
     )
     parser.add_argument(
         "--skip-shaft-skills",
@@ -2165,13 +2200,74 @@ def find_cached_java(root: Path) -> Path | None:
     return None
 
 
+def _is_within_directory(base: Path, target: Path) -> bool:
+    try:
+        target.resolve().relative_to(base.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def _validate_zip_members(zip_file: zipfile.ZipFile, destination: Path) -> None:
+    base = destination.resolve()
+    for info in zip_file.infolist():
+        raw_name = info.filename.replace("\\", "/")
+        if not raw_name or raw_name.startswith("/"):
+            fail(f"Refusing unsafe zip entry path: {info.filename}", 3)
+        if len(raw_name) >= 2 and raw_name[1] == ":" and raw_name[0].isalpha():
+            fail(f"Refusing drive-prefixed zip entry path: {info.filename}", 3)
+        if stat.S_ISLNK(info.external_attr >> 16):
+            fail(f"Refusing symlink entry inside zip archive: {info.filename}", 3)
+        parts = Path(raw_name).parts
+        if ".." in parts:
+            fail(f"Refusing parent-traversal zip entry: {info.filename}", 3)
+        if not _is_within_directory(base, base / raw_name):
+            fail(f"Refusing escaping zip entry: {info.filename}", 3)
+
+
+def _safe_tar_members(tar_file: tarfile.TarFile, destination: Path) -> list[tarfile.TarInfo]:
+    base = destination.resolve()
+    safe: list[tarfile.TarInfo] = []
+    for member in tar_file.getmembers():
+        raw_name = member.name.replace("\\", "/")
+        if not raw_name or raw_name.startswith("/"):
+            fail(f"Refusing unsafe tar entry path: {member.name}", 3)
+        if len(raw_name) >= 2 and raw_name[1] == ":" and raw_name[0].isalpha():
+            fail(f"Refusing drive-prefixed tar entry path: {member.name}", 3)
+        parts = Path(raw_name).parts
+        if ".." in parts:
+            fail(f"Refusing parent-traversal tar entry: {member.name}", 3)
+        target = base / raw_name
+        if not _is_within_directory(base, target):
+            fail(f"Refusing escaping tar entry: {member.name}", 3)
+        if member.isdev() or member.isfifo() or member.ischr() or member.isblk():
+            fail(f"Refusing special file entry inside tar archive: {member.name}", 3)
+        if member.issym() or member.islnk():
+            link_raw = member.linkname.replace("\\", "/")
+            if not link_raw or link_raw.startswith("/"):
+                fail(f"Refusing absolute link target inside tar archive: {member.name}", 3)
+            anchor = target.parent if member.issym() else base
+            if not _is_within_directory(base, anchor / link_raw):
+                fail(f"Refusing escaping link target inside tar archive: {member.name}", 3)
+        safe.append(member)
+    return safe
+
+
 def extract_archive(archive: Path, destination: Path) -> None:
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as zip_file:
+            _validate_zip_members(zip_file, destination)
             zip_file.extractall(destination)
         return
     with tarfile.open(archive, "r:*") as tar_file:
-        tar_file.extractall(destination)
+        if hasattr(tarfile, "data_filter"):
+            try:
+                tar_file.extractall(destination, filter="data")
+                return
+            except tarfile.FilterError as exc:
+                fail(f"Refusing unsafe archive entry in {archive.name}: {exc}", 3)
+        safe_members = _safe_tar_members(tar_file, destination)
+        tar_file.extractall(destination, members=safe_members)  # nosec B202 - validated by _safe_tar_members above.
 
 
 def adoptium_os_arch() -> tuple[str, str, str]:
@@ -2184,6 +2280,31 @@ def adoptium_os_arch() -> tuple[str, str, str]:
     return "linux", arch, "tar.gz"
 
 
+def resolve_java25_asset(os_name: str, arch: str) -> tuple[str, str]:
+    query = urllib.parse.urlencode({
+        "os": os_name,
+        "architecture": arch,
+        "image_type": "jdk",
+        "vendor": "eclipse",
+    })
+    metadata_url = f"{ADOPTIUM_ASSETS_API}?{query}"
+    try:
+        payload = json.loads(download_bytes(metadata_url).decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        fail(f"Adoptium Java 25 metadata returned invalid JSON: {exc}", 3)
+    if not isinstance(payload, list) or not payload:
+        fail(f"Adoptium Java 25 metadata did not return any release asset for {os_name}/{arch}.", 3)
+    package = (payload[0].get("binary") or {}).get("package") if isinstance(payload[0], dict) else None
+    if not isinstance(package, dict):
+        fail("Adoptium Java 25 metadata omitted binary.package details.", 3)
+    link = str(package.get("link") or "").strip()
+    checksum = str(package.get("checksum") or "").strip().lower()
+    if not link or re.fullmatch(r"[0-9a-f]{64}", checksum) is None:
+        fail("Adoptium Java 25 metadata omitted a valid binary link or SHA-256 checksum.", 3)
+    require_allowed_url(link)
+    return link, checksum
+
+
 def download_java25(root: Path) -> Path:
     os_name, arch, extension = adoptium_os_arch()
     tools_dir = root / "tools"
@@ -2193,11 +2314,19 @@ def download_java25(root: Path) -> Path:
         return cached
 
     archive = root / "downloads" / f"temurin-jdk-25-{os_name}-{arch}.{extension}"
-    url = f"https://api.adoptium.net/v3/binary/latest/25/ga/{os_name}/{arch}/jdk/hotspot/normal/eclipse"
+    url, expected_checksum = resolve_java25_asset(os_name, arch)
     if java_root.exists():
         shutil.rmtree(java_root)
     java_root.mkdir(parents=True, exist_ok=True)
     download_file(url, archive, f"Java 25 for {os_name} {arch}")
+    actual_checksum = file_sha256(archive)
+    if actual_checksum != expected_checksum:
+        archive.unlink(missing_ok=True)
+        fail(
+            f"Checksum verification failed for Java 25 archive ({archive.name}): "
+            f"expected {expected_checksum}, got {actual_checksum}.",
+            3,
+        )
     extract_archive(archive, java_root)
     java = find_cached_java(java_root)
     if not java:
@@ -2524,7 +2653,7 @@ def is_shaft_skills_source(path: Path) -> bool:
 
 
 def is_owned_retired_shaft_skill(directory: Path, name: str) -> bool:
-    """Recognize the two-file signature used by SHAFT's retired skill packages."""
+    """Recognize retired SHAFT skill packages via two-file signature or verified SHAFT-owned SKILL.md."""
     skill = directory / "SKILL.md"
     agents = directory / "agents"
     descriptor = agents / "openai.yaml"
@@ -2533,18 +2662,50 @@ def is_owned_retired_shaft_skill(directory: Path, name: str) -> bool:
         or is_link_or_junction(skill)
         or is_link_or_junction(agents)
         or is_link_or_junction(descriptor)
-        or not (directory.is_dir() and skill.is_file() and descriptor.is_file())
+        or not (directory.is_dir() and skill.is_file())
     ):
         return False
     try:
         content = skill.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         return False
-    return re.search(rf"(?m)^name:\s*{re.escape(name)}\s*$", content) is not None
+    if re.search(rf"(?m)^name:\s*{re.escape(name)}\s*$", content) is None:
+        return False
+    if descriptor.is_file():
+        return True
+    # Older retired SHAFT skills without agents/openai.yaml carry explicit SHAFT markers.
+    return name.startswith("shaft-") and ("SHAFT" in content or "ShaftHQ" in content)
+
+
+def _prune_legacy_shaft_root_artifacts(target: Path) -> None:
+    """Remove retired SHAFT root artifacts (INVENTORY/QUALITY/evaluation-prompts/references) if SHAFT-owned."""
+    legacy_files = ("INVENTORY.md", "QUALITY.md", "evaluation-prompts.md")
+    for fname in legacy_files:
+        candidate = target / fname
+        if is_link_or_junction(candidate) or not candidate.is_file():
+            continue
+        try:
+            text = candidate.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if "SHAFT" in text or "shaft-" in text:
+            candidate.unlink(missing_ok=True)
+    refs = target / "references"
+    if not _removal_blocked_by_link(target, refs) and refs.is_dir():
+        markers = [refs / "SKILL.md", refs / "routing.md", refs / "shaft-mcp-tools.md"]
+        for marker in markers:
+            if marker.is_file():
+                try:
+                    if "SHAFT" in marker.read_text(encoding="utf-8") or "shaft-" in marker.read_text(encoding="utf-8"):
+                        shutil.rmtree(refs)
+                        break
+                except (OSError, UnicodeDecodeError):
+                    # Ignore unreadable or non-UTF8 marker files when checking legacy SHAFT ownership.
+                    continue
 
 
 def remove_retired_shaft_skills(target: Path) -> None:
-    """Remove only verifiably SHAFT-owned legacy skill directories from a target."""
+    """Remove only verifiably SHAFT-owned legacy skill directories and root artifacts from a target."""
     if is_link_or_junction(target):
         return
     target = Path(os.path.abspath(target))
@@ -2554,6 +2715,7 @@ def remove_retired_shaft_skills(target: Path) -> None:
             continue
         if is_owned_retired_shaft_skill(candidate, name):
             shutil.rmtree(candidate)
+    _prune_legacy_shaft_root_artifacts(target)
 
 
 def _removal_blocked_by_link(root: Path, candidate: Path) -> bool:
@@ -2597,9 +2759,47 @@ def shaft_skill_files(source: Path) -> tuple[str, ...]:
     ))
 
 
+def latest_release_tag() -> str:
+    """Resolve the latest GitHub Release tag without calling the tree API directly."""
+    global _LATEST_RELEASE_TAG_CACHE
+    if _LATEST_RELEASE_TAG_CACHE:
+        return _LATEST_RELEASE_TAG_CACHE
+    require_allowed_url(GITHUB_LATEST_RELEASE_URL)
+    request = urllib.request.Request(
+        GITHUB_LATEST_RELEASE_URL,
+        headers={"User-Agent": "shaft-agentic-tools-installer"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:  # nosec B310 - fixed https GitHub URL.
+            final_url = str(response.geturl() or "")
+    except (urllib.error.URLError, TimeoutError, ssl.SSLError) as exc:
+        fail(f"Unable to resolve the latest SHAFT_ENGINE release tag: {exc}", 4)
+    marker = "/releases/tag/"
+    if marker not in final_url:
+        fail(f"Unexpected redirect URL while resolving latest SHAFT_ENGINE release: {final_url}", 4)
+    tag = urllib.parse.unquote(final_url.split(marker, 1)[1].split("?", 1)[0].strip("/"))
+    if not tag:
+        fail("Resolved an empty latest SHAFT_ENGINE release tag.", 4)
+    _LATEST_RELEASE_TAG_CACHE = tag
+    return tag
+
+
+def resolve_installer_ref() -> str:
+    """Default to the pinned release tag; allow SHAFT_MCP_INSTALLER_REF=main for dev testing."""
+    explicit = os.environ.get("SHAFT_MCP_INSTALLER_REF", "").strip()
+    if explicit:
+        return explicit
+    release_tag = os.environ.get("SHAFT_MCP_RELEASE_TAG", "").strip()
+    if release_tag:
+        return release_tag
+    if DEFAULT_INSTALLER_REF.strip():
+        return DEFAULT_INSTALLER_REF.strip()
+    return latest_release_tag()
+
+
 def remote_shaft_skill_entries() -> tuple[tuple[str, str], ...]:
     """Discover the portable pack and each file's Git blob id. No file bodies."""
-    ref = os.environ.get("SHAFT_MCP_INSTALLER_REF", "main").strip() or "main"
+    ref = resolve_installer_ref()
     quoted_ref = urllib.parse.quote(ref, safe="")
     url = f"https://api.github.com/repos/ShaftHQ/SHAFT_ENGINE/git/trees/{quoted_ref}?recursive=1"
     try:
@@ -2719,13 +2919,30 @@ def _refuse_escaping_relative(relative: str, message: str) -> None:
         fail(message, 4)
 
 
+def _prune_stale_shaft_developer_files(target: Path, expected_relatives: set[str]) -> None:
+    """Remove stale files inside target/shaft-developer and legacy SHAFT skill leftovers (#8337)."""
+    remove_retired_shaft_skills(target)
+    router = _ensure_unlinked_destination(target, SHAFT_SKILLS_ROUTER)
+    if not router.is_dir():
+        return
+    for entry in sorted(router.rglob("*"), reverse=True):
+        if is_link_or_junction(entry):
+            continue
+        rel = entry.relative_to(target).as_posix()
+        if entry.is_file() and rel not in expected_relatives:
+            entry.unlink(missing_ok=True)
+        elif entry.is_dir() and not any(entry.iterdir()):
+            entry.rmdir()
+
+
 def copy_shaft_skills(source: Path, target: Path) -> Path:
     source = source.resolve()
     target = _ensure_unlinked_destination(target, "")
     if source == target:
         return target
     target.mkdir(parents=True, exist_ok=True)
-    for relative in shaft_skill_files(source):
+    relatives = shaft_skill_files(source)
+    for relative in relatives:
         destination = _ensure_unlinked_destination(target, relative)
         source_file = source / relative
         if _skip_skill_copy(source_file, destination, relative):
@@ -2733,6 +2950,7 @@ def copy_shaft_skills(source: Path, target: Path) -> Path:
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination = _ensure_unlinked_destination(target, relative)
         _atomic_copy_skill_file(source_file, destination)
+    _prune_stale_shaft_developer_files(target, set(relatives))
     return target
 
 
@@ -2751,14 +2969,14 @@ def _atomic_copy_skill_file(source_file: Path, destination: Path) -> None:
 
 
 def shaft_skills_raw_file_url(relative: str) -> str:
-    ref = os.environ.get("SHAFT_MCP_INSTALLER_REF", "main").strip() or "main"
+    ref = resolve_installer_ref()
     quoted_ref = urllib.parse.quote(ref, safe="/")
     quoted_relative = urllib.parse.quote(relative, safe="/")
     return f"https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/{quoted_ref}/{SHAFT_SKILLS_DIRECTORY}/{quoted_relative}"
 
 
 def shaft_agent_validation_raw_file_url(relative: str) -> str:
-    ref = os.environ.get("SHAFT_MCP_INSTALLER_REF", "main").strip() or "main"
+    ref = resolve_installer_ref()
     quoted_ref = urllib.parse.quote(ref, safe="/")
     quoted_relative = urllib.parse.quote(relative, safe="/")
     return f"https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/{quoted_ref}/{quoted_relative}"
@@ -2767,9 +2985,12 @@ def shaft_agent_validation_raw_file_url(relative: str) -> str:
 def download_shaft_skills_files(target: Path) -> Path:
     target = _ensure_unlinked_destination(target, "")
     target.mkdir(parents=True, exist_ok=True)
-    for relative, blob_sha in remote_shaft_skill_entries():
+    entries = remote_shaft_skill_entries()
+    expected_relatives: set[str] = set()
+    for relative, blob_sha in entries:
         if not consumer_skill_relative(relative):
             continue
+        expected_relatives.add(relative)
         _refuse_escaping_relative(relative, f"SHAFT skills manifest contains an unsafe path: {relative}")
         destination = _ensure_unlinked_destination(target, relative)
         if _keep_installed_skill_file(destination, relative, blob_sha):
@@ -2780,6 +3001,7 @@ def download_shaft_skills_files(target: Path) -> Path:
             f"SHAFT skills {relative}",
             show_progress=False,
         )
+    _prune_stale_shaft_developer_files(target, expected_relatives)
     if not is_shaft_skills_source(target):
         fail("SHAFT skills package did not contain the expected skill files.", 4)
     return target

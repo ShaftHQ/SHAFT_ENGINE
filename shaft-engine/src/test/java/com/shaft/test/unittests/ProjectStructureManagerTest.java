@@ -203,6 +203,45 @@ public class ProjectStructureManagerTest {
         SHAFT.Validations.assertThat().object(Files.exists(targetLauncher)).isTrue().perform();
     }
 
+    @Test(description = "#8335: Default TESTNG initialization and Firestore UUID generation write under target/ without touching src/test/resources")
+    public void defaultTestNgInitializationAndFirestoreUuidWriteUnderTargetWithoutMutatingSrcTestResources() throws Exception {
+        savedExecutionAddress = SHAFT.Properties.platform.executionAddress();
+        savedServicesPath = SHAFT.Properties.paths.services();
+        SHAFT.Properties.platform.set().executionAddress("local");
+        SHAFT.Properties.paths.set().services("src/test/resources/META-INF/services/");
+
+        ProjectStructureManager.initialize(ProjectStructureManager.RunType.TESTNG);
+
+        Path srcAllure = Path.of("src/test/resources/META-INF/services/io.qameta.allure.listener.TestLifecycleListener");
+        Path targetAllure = Path.of("target/generated-test-services/META-INF/services/io.qameta.allure.listener.TestLifecycleListener");
+        SHAFT.Validations.assertThat().object(Files.exists(srcAllure)).isFalse().perform();
+        SHAFT.Validations.assertThat().object(Files.exists(targetAllure)).isTrue().perform();
+
+        String clientId = com.shaft.tools.internal.FirestoreRestClient.resolveClientId();
+        SHAFT.Validations.assertThat().object(clientId != null && !clientId.isBlank()).isTrue().perform();
+        SHAFT.Validations.assertThat().object(Files.exists(Path.of("target/generated-test-services/META-INF/services/uuid"))).isTrue().perform();
+        SHAFT.Validations.assertThat().object(Files.exists(Path.of("src/test/resources/META-INF/services/uuid"))).isFalse().perform();
+    }
+
+    @Test(description = "#8335: Initialization preserves adopter SPI service files and appends SHAFT entries without deleting custom providers")
+    public void initializationPreservesAdopterSpiProvidersNonDestructively() throws IOException {
+        useLocalServicesUnderRoot();
+        Path services = tempServicesDirPath.resolve("services");
+        Path testLifecycle = services.resolve("io.qameta.allure.listener.TestLifecycleListener");
+        Path inetResolver = services.resolve("java.net.spi.InetAddressResolverProvider");
+        Files.writeString(testLifecycle, "testPackage.environment.LanguageLabel" + System.lineSeparator());
+        Files.writeString(inetResolver, "testPackage.net.GatewayFallbackResolverProvider" + System.lineSeparator());
+
+        ProjectStructureManager.initialize(ProjectStructureManager.RunType.TESTNG);
+        ProjectStructureManager.initialize(ProjectStructureManager.RunType.TESTNG);
+
+        List<String> lifecycleLines = Files.readAllLines(testLifecycle);
+        SHAFT.Validations.assertThat().object(lifecycleLines.contains("testPackage.environment.LanguageLabel")).isTrue().perform();
+        SHAFT.Validations.assertThat().object(lifecycleLines.stream().filter("com.shaft.listeners.AllureListener"::equals).count()).isEqualTo(1L).perform();
+        SHAFT.Validations.assertThat().object(Files.readString(inetResolver).trim())
+                .isEqualTo("testPackage.net.GatewayFallbackResolverProvider").perform();
+    }
+
     private void useLocalServicesUnderRoot() throws IOException {
         savedExecutionAddress = SHAFT.Properties.platform.executionAddress();
         savedServicesPath = SHAFT.Properties.paths.services();

@@ -19,6 +19,7 @@ import java.io.*;
 import java.net.JarURLConnection;
 import java.net.URI;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.file.*;
 import java.time.Duration;
 import java.util.*;
@@ -761,18 +762,22 @@ public class FileActions {
     /**
      * Downloads the archive at the URL and unpacks it into the destination folder.
      *
-     * @return the destination folder
+     * @return the downloaded archive file inside the destination folder
      */
     @SuppressWarnings("UnusedReturnValue")
     public File unpackArchive(URL url, String destinationFolderPath) {
-        File targetDir = new File(destinationFolderPath);
+        File targetDir = new File(destinationFolderPath).toPath().toAbsolutePath().normalize().toFile();
         if (!targetDir.exists() && !targetDir.mkdirs()) {
             failAction("file: " + url.toString() + " to directory: " + destinationFolderPath);
         }
         File unpacked = null;
-        try (InputStream in = new BufferedInputStream(url.openStream(), 1024)) {
-            // make sure we get the actual file
-            File zip = File.createTempFile("archive_", url.toString().substring(url.toString().length() - 4), targetDir);
+        try (InputStream in = openArchiveStream(url)) {
+            String urlText = url.toString();
+            int dot = urlText.lastIndexOf('.');
+            String suffix = (dot >= 0 && urlText.length() - dot <= 5 && !urlText.substring(dot).contains("/"))
+                    ? urlText.substring(dot)
+                    : ".zip";
+            File zip = File.createTempFile("archive_", suffix, targetDir);
             zip.deleteOnExit();
             try (OutputStream out = new BufferedOutputStream(new FileOutputStream(zip))) {
                 copyInputStream(in, out);
@@ -784,6 +789,13 @@ public class FileActions {
             failAction("file: " + url + " to directory: " + destinationFolderPath, rootCauseException);
         }
         return unpacked;
+    }
+
+    private static InputStream openArchiveStream(URL url) throws IOException {
+        URLConnection connection = url.openConnection();
+        connection.setConnectTimeout(30_000);
+        connection.setReadTimeout(60_000);
+        return new BufferedInputStream(connection.getInputStream(), 1024);
     }
 
     /**
@@ -1045,18 +1057,22 @@ public class FileActions {
             throw new IOException(ERROR_CANNOT_CREATE_DIRECTORY + targetDir);
         }
 
+        Path normalizedTarget = targetDir.toPath().toAbsolutePath().normalize();
         try (ZipFile zipFile = new ZipFile(theFile)) {
             for (Enumeration<? extends ZipEntry> entries = zipFile.entries(); entries.hasMoreElements(); ) {
                 ZipEntry entry = entries.nextElement();
-                File file = new File(targetDir, File.separator + entry.getName());
-                if (!file.toPath().normalize().startsWith(targetDir.toPath()))
+                Path entryPath = normalizedTarget.resolve(entry.getName()).normalize();
+                if (!entryPath.startsWith(normalizedTarget))
                     throw new IOException("Bad zip entry");
+                File file = entryPath.toFile();
                 if (buildDirectory(file.getParentFile())) {
                     throw new IOException(ERROR_CANNOT_CREATE_DIRECTORY + file.getParentFile());
                 }
                 if (!entry.isDirectory()) {
-                    copyInputStream(zipFile.getInputStream(entry),
-                            new BufferedOutputStream(new FileOutputStream(file)));
+                    try (InputStream entryStream = zipFile.getInputStream(entry);
+                         OutputStream out = new BufferedOutputStream(new FileOutputStream(file))) {
+                        copyInputStream(entryStream, out);
+                    }
                 } else {
                     if (buildDirectory(file)) {
                         throw new IOException(ERROR_CANNOT_CREATE_DIRECTORY + file);
@@ -1071,14 +1087,14 @@ public class FileActions {
     }
 
     private void copyInputStream(InputStream in, OutputStream out) throws IOException {
-        byte[] buffer = new byte[1024];
-        int len = in.read(buffer);
-        while (len >= 0) {
-            out.write(buffer, 0, len);
-            len = in.read(buffer);
+        try (in; out) {
+            byte[] buffer = new byte[1024];
+            int len = in.read(buffer);
+            while (len >= 0) {
+                out.write(buffer, 0, len);
+                len = in.read(buffer);
+            }
         }
-        in.close();
-        out.close();
     }
 
     private boolean buildDirectory(File file) {

@@ -393,6 +393,33 @@ public class OptionsManagerCoverageUnitTest {
         return (Map<String, Object>) prefs;
     }
 
+    @Test
+    public void iosNativeCapabilitiesExcludeAndroidPackageAndCoerceProcessArguments() {
+        SHAFT.Properties.platform.set().targetPlatform(Platform.IOS.name());
+        SHAFT.Properties.mobile.set().browserName("")
+                .appPackage("com.example.android")
+                .appActivity("com.example.android.MainActivity");
+        ThreadLocalPropertiesManager.setProperty("mobile_bundleId", "com.example.ios");
+        ThreadLocalPropertiesManager.setProperty("mobile_processArguments",
+                "{\"args\":[\"-AppleLanguages\",\"(en)\"],\"env\":{\"MOCK\":\"1\"}}");
+
+        OptionsManager manager = new OptionsManager();
+        manager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        manager.initializeMobileDesiredCapabilities();
+        MutableCapabilities caps = manager.getAppiumCapabilities();
+
+        Assert.assertNull(caps.getCapability("appium:appPackage"));
+        Assert.assertNull(caps.getCapability("appium:appActivity"));
+        Assert.assertEquals(caps.getCapability("appium:bundleId"), "com.example.ios");
+        Object processArgs = caps.getCapability("appium:processArguments");
+        Assert.assertTrue(processArgs instanceof Map, "Expected structured Map but got: " + processArgs);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> parsed = (Map<String, Object>) processArgs;
+        Assert.assertEquals(parsed.get("args"), java.util.List.of("-AppleLanguages", "(en)"));
+        Assert.assertThrows(IllegalArgumentException.class,
+                () -> OptionsManager.coerceAppiumCapabilityValue("appium:processArguments", "not-json"));
+    }
+
     private static String expectedDownloadsDirectory() {
         String configured = SHAFT.Properties.paths.downloads().replace("/", File.separator);
         String directory = System.getProperty("user.dir") + File.separatorChar + configured;

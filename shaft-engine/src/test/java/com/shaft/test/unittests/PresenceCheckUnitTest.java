@@ -242,6 +242,50 @@ public class PresenceCheckUnitTest {
         }
     }
 
+    @Test
+    public void isPresentImmediatelySuspendsImplicitWaitAndSafeViewportRejectsOccludedRows() {
+        WebDriver webDriver = driver();
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Timeouts timeouts = mock(WebDriver.Timeouts.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(webDriver.manage()).thenReturn(options);
+        when(options.timeouts()).thenReturn(timeouts);
+        when(options.window()).thenReturn(window);
+        when(timeouts.getImplicitWaitTimeout()).thenReturn(Duration.ofSeconds(8));
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
+
+        WebElement safeRow = mock(WebElement.class);
+        when(safeRow.isDisplayed()).thenReturn(true);
+        when(safeRow.getRect()).thenReturn(new org.openqa.selenium.Rectangle(16, 300, 60, 360));
+        WebElement occludedRow = mock(WebElement.class);
+        when(occludedRow.isDisplayed()).thenReturn(true);
+        when(occludedRow.getRect()).thenReturn(new org.openqa.selenium.Rectangle(16, 700, 60, 360)); // centerY=730 >= 83% of 852
+        WebElement offscreenRow = mock(WebElement.class);
+        when(offscreenRow.isDisplayed()).thenReturn(true);
+        when(offscreenRow.getRect()).thenReturn(new org.openqa.selenium.Rectangle(16, 900, 60, 360));
+
+        By safeLocator = By.id("safe");
+        By occludedLocator = By.id("occluded");
+        By offscreenLocator = By.id("offscreen");
+        when(webDriver.findElements(safeLocator)).thenReturn(List.of(safeRow));
+        when(webDriver.findElements(occludedLocator)).thenReturn(List.of(occludedRow));
+        when(webDriver.findElements(offscreenLocator)).thenReturn(List.of(offscreenRow));
+
+        ElementActions actions = new ElementActions(webDriver, true);
+        Assert.assertTrue(actions.isPresentImmediately(safeLocator));
+        Assert.assertTrue(actions.isDisplayedInViewport(safeLocator));
+        Assert.assertTrue(actions.isDisplayedInViewport(safeLocator, 0.25, 0.50));
+        Assert.assertFalse(actions.isDisplayedInViewport(safeLocator, 0.45, 0.80));
+        Assert.assertTrue(actions.isDisplayedInViewport(occludedLocator, 0.50, 0.90));
+        Assert.assertFalse(actions.isDisplayedInViewport(occludedLocator));
+        Assert.assertFalse(actions.isDisplayedInViewport(offscreenLocator));
+
+        var inOrder = Mockito.inOrder(timeouts, webDriver);
+        inOrder.verify(timeouts).implicitlyWait(Duration.ZERO);
+        inOrder.verify(webDriver).findElements(safeLocator);
+        inOrder.verify(timeouts).implicitlyWait(Duration.ofSeconds(8));
+    }
+
     private static By locator(String rendered) {
         return new By() {
             @Override

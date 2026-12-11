@@ -57,3 +57,6 @@ applyTo: "**/src/test/java/**/*.java"
   invocation, require a zero failed count from Surefire `TEST-*.xml` or TestNG
   `testng-results.xml` (and set `-Dmaven.test.failure.ignore=false` for defense
   in depth). Use `scripts/ci/assert_surefire_green.py` (repo-only).
+- `ManagedCaptureRecorderBrowserTest` in `shaft-capture` requires
+  `-DincludeCaptureBrowserE2E` to execute browser E2E scenarios locally.
+- Run both `-Perrorprone` and `-Pspotbugs` on edited Java modules before pushing.

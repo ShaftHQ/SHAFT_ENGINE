@@ -55,15 +55,18 @@ You will be credited in the release notes unless you prefer to stay anonymous.
 
 **In scope:**
 
-- Vulnerabilities in SHAFT Engine's own source code (`shaft-engine/src/main/java/`).
+- Source code of every published `io.github.shafthq` artifact (`*/src/main/`).
+- Official `shaft-mcp` container images and their deployment files.
+- Installer scripts and bootstrappers under `scripts/mcp/`.
+- The IntelliJ plugin under `shaft-intellij-plugin/`.
 - Unsafe configuration or property defaults that could expose user data.
 - Dependency vulnerabilities with a direct exploitable path through SHAFT's
   public API.
 
 **Out of scope:**
 
-- Vulnerabilities in test code (`shaft-engine/src/test/java/`) — these are
-  example tests, not production code.
+- Vulnerabilities in test code (`*/src/test/`) — these are
+  example and verification tests, not production code.
 - Third-party library issues with no exploitable path through SHAFT; report
   those upstream.
 - Social engineering or phishing.

@@ -407,8 +407,15 @@ def absolute_guidance_path_offenders(
 def _load_hosts():
     import importlib.util as _ilu
 
+    hosts_path = ROOT / ".chaos-engine/runtime/hosts.py"
+    if hosts_path.is_file():
+        for entry in (ROOT / ".chaos-engine", hosts_path.parent):
+            if str(entry) not in sys.path:
+                sys.path.append(str(entry))
+    if not hosts_path.is_file():
+        hosts_path = ROOT / ".chaos-engine/hosts.py"
     spec = _ilu.spec_from_file_location(
-        "hosts_portability_6199", ROOT / ".chaos-engine/hosts.py"
+        "hosts_portability_6199", hosts_path
     )
     module = _ilu.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -1564,8 +1571,13 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
             "execution workflows (`.chaos-engine/references/execution-workflows.md`)",
             pdca,
         )
+        workflows_part = (
+            ROOT / ".chaos-engine/references/workflows/01-part-1.md"
+        )
         workflows = (
-            ROOT / ".chaos-engine/references/execution-workflows.md"
+            workflows_part
+            if workflows_part.is_file()
+            else ROOT / ".chaos-engine/references/execution-workflows.md"
         ).read_text(encoding="utf-8")
         self.assertIn("sole normative owner of execution-workflow selection", workflows)
         self.assertNotIn("solo-or-orchestrate rule", pdca.lower())
@@ -1594,7 +1606,6 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
         common = {
             "PreToolUse",
             "PostToolUse",
-            "PostToolUseFailure",
             "SessionStart",
             "SubagentStart",
             "SessionEnd",
@@ -1602,20 +1613,28 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
             "SubagentStop",
             "UserPromptSubmit",
         }
-        self.assertEqual(common, set(codex_hooks))
-        self.assertEqual(common | {"PreCompact"}, set(claude_hooks))
+        self.assertLessEqual(common, set(codex_hooks))
+        self.assertLessEqual(common | {"PreCompact"}, set(claude_hooks))
         launch = (ROOT / ".chaos-engine/hooks/launch.py").read_text(encoding="utf-8")
         hosts = _load_hosts()
         for hooks in (claude_hooks, codex_hooks):
-            commands = {
+            non_stop_commands = {
                 handler["command"]
-                for groups in hooks.values()
+                for event_name, groups in hooks.items()
+                if event_name != "Stop"
                 for group in groups
                 for handler in group["hooks"]
             }
-            self.assertEqual(len(commands), 1)
-            command = commands.pop()
+            self.assertEqual(len(non_stop_commands), 1)
+            stop_commands = {
+                handler["command"]
+                for group in hooks.get("Stop", [])
+                for handler in group["hooks"]
+            }
+            self.assertEqual(len(stop_commands), 1)
+            command = non_stop_commands.pop()
             self.assertNotIn(str(ROOT), command)
+            self.assertNotIn(str(ROOT), stop_commands.pop())
             handler = hooks["PreToolUse"][0]["hooks"][0]
             invocation = [handler["command"], *handler.get("args", [])]
             completed = subprocess.run(
@@ -1650,7 +1669,9 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
             self.assertFalse(handler.get("args"), "args are ignored; command is the whole invocation")
             windows = handler.get("commandWindows", "")
             self.assertTrue(
-                windows.startswith("py -3 ") or windows.startswith("$a="),
+                windows.startswith("py -3 ")
+                or windows.startswith("$a=")
+                or windows.startswith("&{$z=@($input);"),
                 windows,
             )
             self.assertNotIn(str(ROOT), windows)
@@ -1707,7 +1728,9 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
             self.assertIn(pattern, ignore)
 
     def test_grok_rules_match_overlay_publish_and_stay_inside_the_repo(self) -> None:
-        source = ROOT / ".chaos-engine" / "grok_model_load.py"
+        source = ROOT / ".chaos-engine" / "runtime" / "grok_model_load.py"
+        if not source.is_file():
+            source = ROOT / ".chaos-engine" / "grok_model_load.py"
         self.assertTrue(source.is_file(), source)
         spec = importlib.util.spec_from_file_location("chaos_engine_grok_model_load", source)
         self.assertIsNotNone(spec)

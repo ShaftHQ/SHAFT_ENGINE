@@ -215,7 +215,7 @@ public class CaptureService {
         String requestedOutput = teamPolicy.applyOutputDirectory(
                 options.outputPath, "capture-" + FILE_TIME.format(Instant.now()) + ".json");
         Path output = requestedOutput.isBlank()
-                ? workspacePolicy.output("recordings/capture-" + FILE_TIME.format(Instant.now()) + ".json",
+                ? workspacePolicy.output("target/shaft-capture/recordings/capture-" + FILE_TIME.format(Instant.now()) + ".json",
                 "Capture output path")
                 : workspacePolicy.output(requestedOutput, "Capture output path");
         return manager.start(new CaptureStartRequest(
@@ -390,7 +390,8 @@ public class CaptureService {
                 + "pass a persisted recording JSON path to capture_generate_replay (replay-proven locators) "
                 + "or capture_code_blocks (faster, generate-only draft).");
         if (recent.isEmpty()) {
-            guidance.append(" No recordings were found under ").append(workspacePolicy.root().resolve("recordings"))
+            guidance.append(" No recordings were found under ")
+                    .append(workspacePolicy.root().resolve("target/shaft-capture/recordings"))
                     .append(". If the user described a scenario instead of providing a recording, start a fresh "
                             + "session with capture_start, perform the described actions, call capture_stop, "
                             + "then generate code from the persisted outputPath.");
@@ -401,7 +402,22 @@ public class CaptureService {
     }
 
     private List<String> recentRecordings() {
-        Path recordings = workspacePolicy.root().resolve("recordings");
+        com.shaft.capture.runtime.CaptureTeamPolicy teamPolicy =
+                com.shaft.capture.runtime.CaptureTeamPolicy.load(workspacePolicy.root());
+        if (!teamPolicy.outputDirectory().isBlank()) {
+            List<String> policyRecordings = listRecordingsIn(workspacePolicy.root().resolve(teamPolicy.outputDirectory()));
+            if (!policyRecordings.isEmpty()) {
+                return policyRecordings;
+            }
+        }
+        List<String> defaultRecordings = listRecordingsIn(workspacePolicy.root().resolve("target/shaft-capture/recordings"));
+        if (!defaultRecordings.isEmpty()) {
+            return defaultRecordings;
+        }
+        return listRecordingsIn(workspacePolicy.root().resolve("recordings"));
+    }
+
+    private static List<String> listRecordingsIn(Path recordings) {
         if (!Files.isDirectory(recordings)) {
             return List.of();
         }

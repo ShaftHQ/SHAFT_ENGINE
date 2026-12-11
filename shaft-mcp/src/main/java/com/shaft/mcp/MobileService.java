@@ -318,7 +318,7 @@ public class MobileService {
     public MobileApiCaptureStatus mobileApiRecordStart(String platform, String deviceLabel, String outputPath) {
         Path output = outputPath == null || outputPath.isBlank()
                 ? workspacePolicy.output(
-                        "recordings/mobile-api-" + Instant.now().toString().replace(':', '-') + ".json",
+                        "target/shaft-capture/recordings/mobile-api-" + Instant.now().toString().replace(':', '-') + ".json",
                         "Mobile API capture output path")
                 : workspacePolicy.output(outputPath, "Mobile API capture output path");
         return apiCaptureController.start(text(platform), text(deviceLabel), output);

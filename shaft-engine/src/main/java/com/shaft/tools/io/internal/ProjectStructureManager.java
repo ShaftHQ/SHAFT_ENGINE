@@ -157,25 +157,21 @@ public class ProjectStructureManager {
             FileActions.getInstance(true).createFolder(Properties.paths.dynamicObjectRepository());
             FileActions.getInstance(true).createFolder(Properties.paths.testData());
         }
-        // manually override listeners configuration
+        // Register SHAFT listeners non-destructively without wiping adopter SPI files
         if (Properties.platform.executionAddress().equals("local")) {
             String servicesDir = resolveServicesDirectory();
-            FileActions.getInstance(true).deleteFolder(servicesDir);
             switch (runType) {
                 case JUNIT -> {
-                    FileActions.getInstance(true).createFolder(servicesDir);
-                    FileActions.getInstance(true).writeToFile(servicesDir, "org.junit.platform.launcher.LauncherSessionListener", "com.shaft.listeners.JunitListener");
-                    FileActions.getInstance(true).writeToFile(servicesDir, "org.junit.jupiter.api.extension.Extension", "com.shaft.listeners.JunitExtension");
+                    ensureServiceEntry(servicesDir, "org.junit.platform.launcher.LauncherSessionListener", "com.shaft.listeners.JunitListener");
+                    ensureServiceEntry(servicesDir, "org.junit.jupiter.api.extension.Extension", "com.shaft.listeners.JunitExtension");
                     createOrUpdateJunitPlatformProperties(servicesDir);
                 }
                 case TESTNG, AI_AGENT, CUCUMBER -> {
-                    FileActions.getInstance(true).createFolder(servicesDir);
-                    FileActions.getInstance(true).writeToFile(servicesDir, "org.testng.ITestNGListener", "com.shaft.listeners.TestNGListener");
-                    FileActions.getInstance(true).writeToFile(servicesDir, "org.testng.IAnnotationTransformer", "com.shaft.listeners.TestNGListener");
+                    ensureServiceEntry(servicesDir, "org.testng.ITestNGListener", "com.shaft.listeners.TestNGListener");
+                    ensureServiceEntry(servicesDir, "org.testng.IAnnotationTransformer", "com.shaft.listeners.TestNGListener");
                 }
 //                case CUCUMBER -> {
-//                    FileActions.getInstance(true).createFolder(servicesDir);
-//                    FileActions.getInstance(true).writeToFile(servicesDir, "io.cucumber.plugin.ConcurrentEventListener", "com.shaft.listeners.CucumberFeatureListener");
+//                    ensureServiceEntry(servicesDir, "io.cucumber.plugin.ConcurrentEventListener", "com.shaft.listeners.CucumberFeatureListener");
 //                }
             }
             createAllureListenersMetaFiles(servicesDir);
@@ -184,25 +180,42 @@ public class ProjectStructureManager {
 
     private static String resolveServicesDirectory() {
         String configured = Properties.paths.services();
-        if ("src/test/resources/META-INF/services/".equals(configured) && isRunningInsideShaftEngineWorkspace()) {
+        if (configured == null || configured.isBlank()) {
+            return "target/generated-test-services/META-INF/services/";
+        }
+        String normalized = configured.trim().replace('\\', '/');
+        if ("src/test/resources/META-INF/services".equals(normalized)
+                || "src/test/resources/META-INF/services/".equals(normalized)) {
             return "target/generated-test-services/META-INF/services/";
         }
         return configured;
     }
 
-    private static boolean isRunningInsideShaftEngineWorkspace() {
-        Path cwd = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
-        if (cwd.getFileName() != null && "shaft-engine".equals(cwd.getFileName().toString())) {
-            return Files.isRegularFile(cwd.resolve("pom.xml"));
-        }
-        return Files.isDirectory(cwd.resolve("shaft-engine"))
-                && Files.isRegularFile(cwd.resolve("shaft-engine").resolve("pom.xml"));
+    private static void createAllureListenersMetaFiles(String servicesDir) {
+        Arrays.asList("io.qameta.allure.listener.ContainerLifecycleListener", "io.qameta.allure.listener.FixtureLifecycleListener",
+                "io.qameta.allure.listener.StepLifecycleListener", "io.qameta.allure.listener.TestLifecycleListener")
+                .forEach(fileName -> ensureServiceEntry(servicesDir, fileName, "com.shaft.listeners.AllureListener"));
     }
 
-    private static void createAllureListenersMetaFiles(String servicesDir) {
-        FileActions.getInstance(true).createFolder(servicesDir);
-        Arrays.asList("io.qameta.allure.listener.ContainerLifecycleListener", "io.qameta.allure.listener.FixtureLifecycleListener",
-                "io.qameta.allure.listener.StepLifecycleListener", "io.qameta.allure.listener.TestLifecycleListener").forEach(fileName -> FileActions.getInstance(true).writeToFile(servicesDir, fileName, "com.shaft.listeners.AllureListener"));
+    private static void ensureServiceEntry(String servicesDir, String serviceFileName, String implementationClass) {
+        Path dir = Paths.get(servicesDir);
+        Path serviceFile = dir.resolve(serviceFileName);
+        try {
+            Files.createDirectories(dir);
+            List<String> lines = Files.isRegularFile(serviceFile)
+                    ? new ArrayList<>(Files.readAllLines(serviceFile, StandardCharsets.UTF_8))
+                    : new ArrayList<>();
+            boolean alreadyRegistered = lines.stream()
+                    .map(String::trim)
+                    .anyMatch(implementationClass::equals);
+            if (!alreadyRegistered) {
+                lines.add(implementationClass);
+                String content = String.join(System.lineSeparator(), lines) + System.lineSeparator();
+                Files.writeString(serviceFile, content, StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            ReportManagerHelper.logDiscrete(e);
+        }
     }
 
     private static void createOrUpdateJunitPlatformProperties(String servicesDir) {

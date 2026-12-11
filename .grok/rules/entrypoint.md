@@ -1,113 +1,50 @@
 ---
 name: chaos-engine
 description: >-
-  Canonical provider-neutral skill router and working contract. Use at the start
-  of every task, on every host, in every main thread and delegate, before
-  discovery, planning, edits, or answering.
+  Use at task start on every host: canonical ChaosEngine router for main
+  threads and delegates.
 license: MIT
 ---
 
 # ChaosEngine
 
-Core card for every host and main thread; delegates load the
-[delegate card](../../.chaos-engine/references/delegate-card.md). Identity: [identity](../../.chaos-engine/identity.md).
-
 ## Iron laws
 
-1. Measure thrice, cut once: step back before retrieve, discovery, or the
-   first edit; name the goal, the larger context, and what a local hotfix
-   would miss; then research and plan before the first edit.
-2. Evidence over inference. Inspect or run before claiming.
-3. Never weaken, delete, or rewrite a test to reach green. New behavior starts
-   with a red test; if test and requirement disagree, stop and say which is wrong.
-4. Smallest correct change, industry-standard output. Complete implementation
-   before its consolidated Check phase.
-5. Never claim a check you did not run.
-6. Finish before starting: pull-based flow, WIP limits, explicit Definition of
-   Done ([kanban](../../.chaos-engine/skills/kanban/SKILL.md)). Every finding ends fixed in this
-   delivery or filed as an issue; filing is allowed only when it is outside
-   scope and not critical, blocker, or high severity.
-7. Safety and ethics control: preserve user work and secrets; irreversible or
-   externally visible actions need explicit owner authority
-   ([ethics card](../../.chaos-engine/companions/ethics-card.md)).
+[identity](../../.chaos-engine/identity.md). [ethics](../../.chaos-engine/companions/ethics-card.md). [style](../../.chaos-engine/companions/style-card.md). Irreversible: owner.
 
-## Bigger picture first
-
-Before Triage ([bigger picture first](../../.chaos-engine/references/bigger-picture-first.md)). One file and reversible: one line. If unsure, it is not trivial.
+Hosts: Claude Code, Codex, Grok CLI / Grok Build, GitHub Copilot CLI, OpenCode, Antigravity, Cursor, Gemini CLI.
 
 ## Triage
 
-Answer in one line each before task-specific discovery:
+|Tier|Frame|
+|-|-|
+|Trivial|1-line; No plan document.|
+|Scoped|Short plan, 2 options.|
+|Big/Vague/Contract|Architect Rephrase→Respec→Replan→Confirm; `ce-plan/v1`.|
 
-- **Blast radius**: one file, one module, or a public contract and its callers.
-- **Reversibility**: undone by deleting the diff, or touches persisted data, a
-  published artifact, or an external system?
+Issue-first: read `gh issue view <N>`, verify steps vs live code.
 
-| Worse answer | Depth |
-| --- | --- |
-| One file, reversible | Read, fix, prove. No plan document. |
-| One module, reversible | Short plan: premises, two options, chosen one, proof. |
-| Public contract or hard to reverse | Written spec, owner decisions asked, full proof. |
+Sticky task tracker is enabled by default (`plan.pane_mode`: auto/split-only/window/off). 2+ steps: `tool.py plan new`, pin `.chaos-engine-state/active-checklist.md`.
 
-Re-triage when a premise is false. Before a broad search, run one
-`python3 .chaos-engine/tool.py retrieve` and record `skipped(<reason>)`
-([retrieve-first](../../.chaos-engine/references/retrieve-first.md)). Gated: PR `## Plan` +
-`retrieve:` lines; `checkpoint --spec`.
-
-## Plan, then go
-
-Ask only what sources cannot answer. [delivery ledger](../../.chaos-engine/references/bot-entry.md#delivery-ledger) first (WIP limit). After approval, go unattended; stop for an owner decision or a contradicting request.
+Run `tool.py retrieve` before broad search; record `retrieve: used|skipped(<reason>)` ([retrieve-first](../../.chaos-engine/references/retrieve-first.md)). MemPalace: `tool.py retrieve --store mempalace`. Graphify: `tool.py brain explain`.
 
 ## Implement
 
-Companions at task start via `tool.py entry` ([bot entry](../../.chaos-engine/references/bot-entry.md)): [Caveman ultra](../../.chaos-engine/companions/caveman-ultra.md), [Ponytail ultra](../../.chaos-engine/companions/ponytail-ultra.md). Off only: `stop caveman`, `stop ponytail`, `normal mode`. Vendor bodies only on explicit invocation. Precedence: owner in chat > iron laws > this card > references > skills; deeper file wins on scope. Person-only outranks owner-in-chat for that class only.
+All 5 pillars active: caveman=ultra, ponytail=ultra, radio silence, mempalace, graphify, memory (off: `stop caveman`, `stop ponytail`, `normal mode`, `verbose mode`, `stop radio silence`).
+Architect sets design boundary; Ponytail minimizes inside it; Caveman fragments stay between bots. Briefs, respec/replan, owner questions stay full prose. Authority: ethics/safety, fact-grounded push-back, owner on reversible trade-offs.
+
+Lean parity: refactor/delete superseded code first, consolidate tests, keep 8-host/cross-OS parity & budgets.
+
+### Delegation ladder
+
+Default `single` (`--direct`|`--orchestrated`). Opt-in `orchestrated` ([cycle](../../.chaos-engine/references/delivery-cycle.md)): free-first at highest available reasoning effort (`free=unreachable-declined`|`free=too-complex`->cheapest paid, lowest viable tier); epic skips free (`epic-skips-free`, `epic-no-second-free`); fixer `high` (`follows-adv-or-ci-report`); reviewer `high`, not xhigh (quota miss stays at `high`).
 
 ## Check and deliver
 
-- One Check: new, edited, and impacted tests.
-- Architect, at most 3 PDCA, then two independent adversarial reviews (delivery-cycle.md).
-- Babysit every pull request: no retry cap. Stop and report a true external blocker.
-  Repeat-fail PDCA (bot-entry).
-- Status reports are always a Markdown table: deltas, at most 15 lines.
-  `tool.py usage`.
-- Learning Session after every final delivery. Never local queues.
-- Repository work is not done until the pull request is merged.
+Flow: Plan -> Goal -> branch `origin/<base>` (or worktree) -> commit/push -> Draft PR (`Closes #N`) -> fresh adversarial review -> Ready (`unpushed`: local review). Run `tool.py pre-done`/checks/shards pre-push; red CI: inspect every red job. PDCA cap is 3, not a quota. Do review 1 with the self-accept push. Reversible: one fresh-context adversarial review; hard-to-reverse: 2 sequential (Do not start both reviewers in one step). A second failed review ends the chain. The gate refuses another. Review with no product-file change is not a stall while delegate-log progress counts. A pending check is not success; stop at `blocking: unverifiable`. Learning Session after every final delivery. Do not read `.chaos-engine/hooks/*.py` or `runtime/*.py` to satisfy a gate; run the gate command or `--explain`. Two-Strike: 2 failed hotfixes lock edits until Architect RCA + `tool.py architect replan`.
 
 ## Route
 
 <!-- HARNESS-ROUTES:START -->
-| Route | Use when | Load |
-| --- | --- | --- |
-| Local LLM | local runtime or agents | [local-runtimes](../../.chaos-engine/skills/local-runtimes/SKILL.md), [local-agency](../../.chaos-engine/skills/local-agency/SKILL.md), [omniroute](../../.chaos-engine/skills/omniroute/SKILL.md), [freetoken](../../.chaos-engine/skills/freetoken/SKILL.md), [colibri](../../.chaos-engine/skills/colibri/SKILL.md), [local-openai-compat](../../.chaos-engine/skills/local-openai-compat/SKILL.md), [local-coding-delegate](../../.chaos-engine/skills/local-coding-delegate/SKILL.md) |
-| work-item | open or rewrite an issue or work item | [SKILL.md](../../.chaos-engine/skills/work-item/SKILL.md) |
-| self-improve | after final delivery | [SKILL.md](../../.chaos-engine/skills/self-improve/SKILL.md) |
-| kanban | several deliverables, tickets, or delegates | [SKILL.md](../../.chaos-engine/skills/kanban/SKILL.md) |
-| architect | design, API, risk, review | [SKILL.md](../../.chaos-engine/skills/architect/SKILL.md) |
-| Git cleanup | dirty worktree or stray branches | [SKILL.md](../../.chaos-engine/skills/git-cleanup/SKILL.md) |
-| CI | slow merges, CI | [SKILL.md](../../.chaos-engine/skills/ci-cd/SKILL.md) |
-| Zero-LLM first | install, doctor, repair by script | [zero-llm-catalog.md](../../.chaos-engine/references/zero-llm-catalog.md) |
-| Heal | drifted or unhealthy install | [heal-route.md](../../.chaos-engine/references/heal-route.md) |
-| Level-1 catalog | secondary skill or tool needed | [level-1-catalog.md](../../.chaos-engine/references/level-1-catalog.md) |
-| Context firewall | isolate broad research | [context-firewall.md](../../.chaos-engine/references/context-firewall.md) |
-| Harness learn | traces show the overlay should change | [harness-learn.md](../../.chaos-engine/references/harness-learn.md) |
-| Design loop | design doc needs review rounds | [design-loop.md](../../.chaos-engine/references/design-loop.md) |
-| Deep research | cited multi-source research | [deep-research.md](../../.chaos-engine/references/deep-research.md) |
-| UI delivery | user-visible UI | [ui-delivery.md](../../.chaos-engine/references/ui-delivery.md) |
-| Public landing | calling card or product page | [public-landing.md](../../.chaos-engine/references/public-landing.md) |
-| Learn traces | turn traces into lessons | [learn-traces.md](../../.chaos-engine/references/learn-traces.md) |
-| Meta-optimize | periodic offline log review | [meta-optimize.md](../../.chaos-engine/references/meta-optimize.md) |
-| Draft skill PR | opt-in eval-gated skill PR | [draft-skill-pr.md](../../.chaos-engine/references/draft-skill-pr.md) |
-| Token budget | lean, balanced, or deep | [token-budget-modes.md](../../.chaos-engine/references/token-budget-modes.md) |
-| Eliminate waste | a hop or retry adds no decision | [eliminate-waste.md](../../.chaos-engine/references/eliminate-waste.md) |
-| Prefer CLI over MCP | CLI and MCP both fit | [prefer-cli-over-mcp.md](../../.chaos-engine/references/prefer-cli-over-mcp.md) |
-| No proxy | a task would add a traffic proxy | [no-proxy.md](../../.chaos-engine/references/no-proxy.md) |
-| GAP-EXIT2 UX | host ignores exit-2 hard blocks | [host-parity-matrix.md](../../.chaos-engine/references/host-parity-matrix.md) |
-| Add-ons | design, video, or project pack | [addons.md](../../.chaos-engine/references/addons.md) |
-| Complexity gate | complexity gate | [complexity-gate.md](../../.chaos-engine/references/complexity-gate.md) |
-| Durable jobs | outlives the session | [durable-jobs.md](../../.chaos-engine/references/durable-jobs.md) |
-| Docs follow the change | a reader-facing contract changes | [docs-follow-change.md](../../.chaos-engine/references/docs-follow-change.md) |
+[local runtimes](../../.chaos-engine/skills/local-runtimes/SKILL.md). [local agency](../../.chaos-engine/skills/local-agency/SKILL.md). [work item](../../.chaos-engine/skills/work-item/SKILL.md). [self-improve](../../.chaos-engine/skills/self-improve/SKILL.md). [kanban](../../.chaos-engine/skills/kanban/SKILL.md). [architect](../../.chaos-engine/skills/architect/SKILL.md). [git cleanup](../../.chaos-engine/skills/git-cleanup/SKILL.md). [ci](../../.chaos-engine/skills/ci-cd/SKILL.md). [security audit](../../.chaos-engine/skills/security-audit/SKILL.md). [onboard](../../.chaos-engine/skills/codebase-onboarding/SKILL.md). [discover](../../.chaos-engine/skills/product-discovery/SKILL.md). [craft](../../.chaos-engine/skills/engineering-craft/SKILL.md). [rca](../../.chaos-engine/skills/incident-rca/SKILL.md). [sre](../../.chaos-engine/skills/sre-operations/SKILL.md). [data/ai](../../.chaos-engine/skills/data-and-ai-systems/SKILL.md). [explore](../../.chaos-engine/skills/explore/SKILL.md). [brain](../../.chaos-engine/skills/brain-retrieval/SKILL.md). [level-1 catalog](../../.chaos-engine/references/level-1-catalog.md). [catalog](../../.chaos-engine/references/catalog.md). [harness map](../../.chaos-engine/references/harness-map.md). [router contract](../../.chaos-engine/references/router-contract.md). [route table](../../.chaos-engine/skills/chaos-engine/route-table.md). [design loop](../../.chaos-engine/references/design-loop.md). [docs follow the change](../../.chaos-engine/references/docs-follow-change.md).
 <!-- HARNESS-ROUTES:END -->
-
-## Catalog
-
-On demand: [catalog](../../.chaos-engine/references/catalog.md), [harness map](../../.chaos-engine/references/harness-map.md), [router contract](../../.chaos-engine/references/router-contract.md).

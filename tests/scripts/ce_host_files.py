@@ -20,7 +20,13 @@ ROOT = Path(__file__).resolve().parents[2]
 @lru_cache(maxsize=1)
 def _rendered() -> dict[str, bytes]:
     name = "ce_host_files_hosts"
-    hosts_py = ROOT / ".chaos-engine" / "hosts.py"
+    hosts_py = ROOT / ".chaos-engine" / "runtime" / "hosts.py"
+    if hosts_py.is_file():
+        for entry in (ROOT / ".chaos-engine", hosts_py.parent):
+            if str(entry) not in sys.path:
+                sys.path.append(str(entry))
+    if not hosts_py.is_file():
+        hosts_py = ROOT / ".chaos-engine" / "hosts.py"
     if not hosts_py.is_file():
         raise ImportError("pinned overlay hosts.py is missing")
     spec = importlib.util.spec_from_file_location(name, hosts_py)

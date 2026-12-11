@@ -1759,14 +1759,12 @@ public class Actions extends ElementActions {
         byte[] src = takeScreenshot(element);
 
         //highlightElement using OpenCV
-        Color color;
-        if (isPass) {
-            color = new Color(67, 176, 42); // selenium-green
-        } else {
-            color = new Color(255, 0, 0); // red
-        }
+        Color color = isPass ? new Color(67, 176, 42) : new Color(255, 0, 0);
         try {
-            byte[] highlighted = ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color);
+            org.openqa.selenium.Dimension windowSize = safeDriverWindowSize();
+            byte[] highlighted = windowSize != null
+                    ? ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color, windowSize)
+                    : ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color);
             if (highlighted != null && highlighted.length > 0) {
                 src = highlighted;
             }
@@ -1774,6 +1772,17 @@ public class Actions extends ElementActions {
             ReportManagerHelper.logDiscrete(highlightFailure);
         }
         return src;
+    }
+
+    private org.openqa.selenium.Dimension safeDriverWindowSize() {
+        try {
+            var driver = driverFactoryHelper.getDriver();
+            var manage = driver == null ? null : driver.manage();
+            var window = manage == null ? null : manage.window();
+            return window == null ? null : window.getSize();
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     private byte[] takeJavaScriptHighlightedScreenshot(WebElement element, boolean isPass) {

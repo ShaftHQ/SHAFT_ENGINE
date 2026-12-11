@@ -479,7 +479,33 @@ class CaptureServiceTest {
         assertEquals(CaptureStatus.State.NOT_RUNNING, status.state());
         assertTrue(status.warnings().stream().anyMatch(warning ->
                 warning.contains("capture_start")
-                        && warning.contains("perform the described actions")));
+                        && warning.contains("perform the described actions")
+                        && warning.contains(temp.resolve("target/shaft-capture/recordings").toString())));
+    }
+
+    @Test
+    void statusAndCodeBlocksPreferTargetShaftCaptureRecordingsDirectory() throws Exception {
+        Path defaultRecordings = Files.createDirectories(temp.resolve("target/shaft-capture/recordings"));
+        Path recording = defaultRecordings.resolve("capture-default.json");
+        Files.copy(repositoryRoot().resolve(
+                "shaft-capture/src/test/resources/fixtures/golden-session-1.0.json"), recording);
+
+        CaptureService service = service();
+        try {
+            CaptureStatus status = service.status().webStatus();
+            assertTrue(status.warnings().stream().anyMatch(warning -> warning.contains(recording.toString())));
+
+            McpCaptureReplayResult result = service.codeBlocks(
+                    "",
+                    temp.resolve("generated-target-recordings").toString(),
+                    "generated.capture",
+                    "TargetRecordingsTest",
+                    false,
+                    "browser", null);
+            assertGeneratedUnconfirmed(result);
+        } finally {
+            service.close();
+        }
     }
 
     @Test

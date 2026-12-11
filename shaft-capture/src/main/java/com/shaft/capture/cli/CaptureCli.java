@@ -123,7 +123,7 @@ public final class CaptureCli {
         CaptureBrowser browser = CaptureBrowser.parse(options.value("browser", "chrome"));
         Path output = options.path(
                 "output",
-                Path.of("recordings", "capture-" + FILE_TIME.format(Instant.now()) + ".json"));
+                Path.of("target", "shaft-capture", "recordings", "capture-" + FILE_TIME.format(Instant.now()) + ".json"));
         CaptureStartRequest request = new CaptureStartRequest(
                 url,
                 browser,

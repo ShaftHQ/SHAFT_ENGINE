@@ -70,11 +70,11 @@ flowchart LR
 Install rootless JDK `25`+, AppCDS-accelerated `shaft-cli` (`--stateless` and persistent `--session` daemon), `shaft-mcp` (188 tools across all 6 surfaces), and `shaft-skills` across Claude Code, Codex, Gemini CLI, Cursor, Windsurf/Antigravity, Copilot, OpenCode, and IntelliJ:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install-shaft-agentic-tools.sh | bash
+curl -fsSL "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.sh" | bash
 ```
 
 ```powershell
-irm https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install-shaft-agentic-tools.ps1 | iex
+irm "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.ps1" | iex
 ```
 
 ### 2. Java / Maven Project

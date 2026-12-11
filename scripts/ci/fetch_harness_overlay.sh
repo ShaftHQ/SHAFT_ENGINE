@@ -30,4 +30,10 @@ if [[ "$actual" != "$pin" ]]; then
   rm -rf "$dest"
   exit 1
 fi
+if [[ -d "$dest/harness" ]]; then
+  cp -af "$dest/harness/." "$dest/"
+  if [[ -d "$dest/manifests" ]]; then
+    cp -af "$dest/manifests/." "$dest/"
+  fi
+fi
 echo "ChaosEngine harness overlay at $pin -> .chaos-engine/"

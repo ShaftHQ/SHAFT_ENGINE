@@ -2120,4 +2120,84 @@ public class AndroidTouchActionsCoverageUnitTest {
                 By.xpath("//android.widget.HorizontalScrollView"), By.id("tab12"), TouchActions.SwipeDirection.RIGHT);
         verify(horizHelper, never()).failAction(any(WebDriver.class), anyString(), any(), any(Throwable.class));
     }
+
+    @Test
+    public void composeLazyRowHorizontalSwipeFallsBackToW3cPointerInputWhenScrollGestureReturnsFalse() throws Exception {
+        // #8336: Compose LazyRow horizontal swipe falls back to W3C PointerInput when mobile: scrollGesture returns false
+        RemoteWebElement requestedContainer = mock(RemoteWebElement.class);
+        when(requestedContainer.getId()).thenReturn("composeRow-id");
+        when(requestedContainer.isDisplayed()).thenReturn(true);
+        when(requestedContainer.getRect()).thenReturn(new org.openqa.selenium.Rectangle(0, 100, 1800, 500));
+        WebElement target = onScreenElement();
+
+        AndroidDriver composeRowDriver = createMockAndroidDriver();
+        when(composeRowDriver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+        // full-source-justified: minimal Android XML stub exercises horizontal Compose W3C PointerInput fallback
+        when(composeRowDriver.getPageSource())
+                .thenReturn("<hierarchy><node resource-id=\"row_a\" bounds=\"[100,200][400,320]\"/></hierarchy>")
+                .thenReturn("<hierarchy><node resource-id=\"row_a\" bounds=\"[100,200][400,320]\"/></hierarchy>")
+                .thenReturn("<hierarchy><node resource-id=\"row_b\" bounds=\"[100,200][400,320]\"/></hierarchy>");
+        doReturn(false).when(composeRowDriver).executeScript(eq("mobile: scrollGesture"), anyMap());
+        AtomicInteger composeFindCalls = new AtomicInteger();
+        when(composeRowDriver.findElements(any(By.class))).thenAnswer(inv -> {
+            By by = inv.getArgument(0);
+            if (By.id("composeRow").equals(by)) {
+                return List.of(requestedContainer);
+            }
+            return composeFindCalls.incrementAndGet() >= 2 ? List.of(target) : List.of();
+        });
+        ElementActionsHelper composeHelper = screenshotHelper();
+        when(composeHelper.identifyUniqueElement(any(), eq(By.id("composeRow"))))
+                .thenReturn(List.of("composeRow", requestedContainer));
+        TouchActions composeActions = new TouchActions(composeRowDriver);
+        injectElementActionsHelper(composeActions, composeHelper);
+        composeActions.swipeElementIntoView(By.id("composeRow"), By.id("rowB"), TouchActions.SwipeDirection.RIGHT);
+        ArgumentCaptor<Collection<Sequence>> performCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(composeRowDriver, atLeastOnce()).perform(performCaptor.capture());
+        Collection<Sequence> performed = performCaptor.getValue();
+        Assert.assertEquals(performed.size(), 1);
+        Assert.assertFalse(performed.iterator().next().toJson().isEmpty());
+        verify(composeHelper, never()).failAction(any(WebDriver.class), anyString(), any(), any(Throwable.class));
+    }
+
+    @Test
+    public void composeLazyColumnVerticalSwipeFallsBackToW3cPointerInputWhenScrollGestureReturnsFalse() throws Exception {
+        // #8336: Compose vertical UP/DOWN swipe falls back to W3C PointerInput when mobile: scrollGesture returns false
+        RemoteWebElement container = mock(RemoteWebElement.class);
+        when(container.getId()).thenReturn("composeCol-id");
+        when(container.isDisplayed()).thenReturn(true);
+        when(container.getRect()).thenReturn(new org.openqa.selenium.Rectangle(0, 100, 1800, 1000));
+        WebElement target = onScreenElement();
+
+        for (TouchActions.SwipeDirection dir : List.of(TouchActions.SwipeDirection.DOWN, TouchActions.SwipeDirection.UP)) {
+            AndroidDriver driver = createMockAndroidDriver();
+            when(driver.manage().window().getSize()).thenReturn(new Dimension(1080, 2400));
+            // full-source-justified: minimal Android XML stub exercises vertical Compose W3C PointerInput fallback
+            when(driver.getPageSource())
+                    .thenReturn("<hierarchy><node resource-id=\"item_1\" bounds=\"[100,200][400,320]\"/></hierarchy>")
+                    .thenReturn("<hierarchy><node resource-id=\"item_1\" bounds=\"[100,200][400,320]\"/></hierarchy>")
+                    .thenReturn("<hierarchy><node resource-id=\"item_2\" bounds=\"[100,200][400,320]\"/></hierarchy>");
+            doReturn(false).when(driver).executeScript(eq("mobile: scrollGesture"), anyMap());
+            AtomicInteger findCalls = new AtomicInteger();
+            when(driver.findElements(any(By.class))).thenAnswer(inv -> {
+                By by = inv.getArgument(0);
+                if (By.id("composeCol").equals(by)) {
+                    return List.of(container);
+                }
+                return findCalls.incrementAndGet() >= 2 ? List.of(target) : List.of();
+            });
+            ElementActionsHelper helper = screenshotHelper();
+            when(helper.identifyUniqueElement(any(), eq(By.id("composeCol"))))
+                    .thenReturn(List.of("composeCol", container));
+            TouchActions actions = new TouchActions(driver);
+            injectElementActionsHelper(actions, helper);
+            actions.swipeElementIntoView(By.id("composeCol"), By.id("item2"), dir);
+            ArgumentCaptor<Collection<Sequence>> performCaptor = ArgumentCaptor.forClass(Collection.class);
+            verify(driver, atLeastOnce()).perform(performCaptor.capture());
+            Collection<Sequence> performed = performCaptor.getValue();
+            Assert.assertEquals(performed.size(), 1);
+            Assert.assertFalse(performed.iterator().next().toJson().isEmpty());
+            verify(helper, never()).failAction(any(WebDriver.class), anyString(), any(), any(Throwable.class));
+        }
+    }
 }

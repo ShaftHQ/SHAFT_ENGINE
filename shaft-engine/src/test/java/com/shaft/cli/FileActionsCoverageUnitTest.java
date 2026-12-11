@@ -230,6 +230,12 @@ public class FileActionsCoverageUnitTest {
         Assert.assertEquals(actions.unpackArchive(zip.toUri().toURL(), unpacked.toString()).getParentFile().toPath(), unpacked);
         Assert.assertTrue(Files.exists(unpacked.resolve("archive-source/child/payload.txt")));
 
+        Path dotDest = Files.createDirectories(tempDirectory.resolve("dot-unpacked"));
+        actions.unpackArchive(zip.toUri().toURL(), dotDest + "/./nested");
+        Assert.assertTrue(Files.exists(dotDest.resolve("nested/archive-source/child/payload.txt")));
+        actions.unpackArchive(zip.toUri().toURL(), tempDirectory + "/sub/../parent-unpacked");
+        Assert.assertTrue(Files.exists(tempDirectory.resolve("parent-unpacked/archive-source/child/payload.txt")));
+
         Path downloaded = tempDirectory.resolve("downloaded.zip");
         URL downloadedUrl = actions.downloadFile(zip.toUri().toURL().toString(), downloaded.toString());
         Assert.assertNotNull(downloadedUrl);
@@ -237,6 +243,7 @@ public class FileActionsCoverageUnitTest {
 
         Path maliciousZip = createZipWithTraversalEntry();
         Assert.expectThrows(RuntimeException.class, () -> actions.unpackArchive(maliciousZip.toUri().toURL(), tempDirectory.resolve("malicious-unpack").toString()));
+        Assert.expectThrows(RuntimeException.class, () -> actions.unpackArchive(maliciousZip.toUri().toURL(), dotDest + "/./malicious-dot"));
         Path zipDestinationDirectory = tempDirectory.resolve("zip-destination-directory");
         Files.createDirectory(zipDestinationDirectory);
         Assert.expectThrows(RuntimeException.class, () -> actions.zipFiles(archiveSource.toString(), zipDestinationDirectory.toString()));

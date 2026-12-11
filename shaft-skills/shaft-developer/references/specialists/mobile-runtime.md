@@ -119,7 +119,7 @@ Manual interim: unzip the IPA, locate `Payload/*.app/Info.plist`, convert with `
 
 ## Consumer swipe note
 
-iOS SwiftUI swipe may need a tallest `XCUIElementTypeScrollView` + `mobile: dragFromToForDuration` fallback until the weekly release that ships #7680 / PR #7681 is on the pom; then drop the fallback. See [mobile retest hygiene](mobile-retest-hygiene.md).
+SHAFT ships `#7680` / `#7681` (tallest `XCUIElementTypeScrollView` + `mobile: dragFromToForDuration`) and `#8336` (vertical/horizontal W3C `PointerInput` fallback on Compose); however, tall SwiftUI and UIKit forms where container bounds or virtualized cells mask viewport progress still benefit from keeping bounded `mobile: dragFromToForDuration` fallbacks rather than dropping them blindly (#8337). See [mobile retest hygiene](mobile-retest-hygiene.md).
 
 ## Valid examples
 
@@ -178,6 +178,18 @@ Rules:
 
 - Upload a debug Android APK and start an App Automate session with the project's non-prod capabilities, never a release build that strips content-descriptions.
 - After a failed iOS cloud run, download the App Automate session video and device logs before retrying so the next attempt can cite evidence instead of guessing.
+
+## Local Emulator Setup & Hardware/Thermal Monitoring (#8337)
+
+Multi-hour software-rendered emulator runs (`-gpu swiftshader_indirect`) can overheat laptops (`>= 95 C` `k10temp Tctl` hardware reboots) and saturate discrete VRAM if switched blindly to `-gpu host`. Enforce these bounds on every local Android emulator setup:
+
+- **AVD geometry:** Prefer `<= 1080x2340` phone AVDs (e.g. `Pixel_5`) for `-gpu swiftshader_indirect` (37% fewer pixels than `1344x2992` `Pixel_9_Pro_XL`).
+- **Bounded compute & memory:** Launch with `-cores 4 -memory 2048`, `nice -n 10`, `taskset` core pinning, and systemd cgroup `MemoryMax=4G` (`MemorySwapMax=0`).
+- **Quickboot over cold boot:** Prefer Quickboot snapshots (`-no-snapshot-save` after one clean seed) over repeated `-no-snapshot` cold boots unless the snapshot or renderer is wedged.
+- **GPU isolation:** Preserve `-gpu swiftshader_indirect`; never switch to `-gpu host` when discrete GPU VRAM is occupied by resident workloads (e.g. local LLM servers).
+- **Single-emulator & EXIT shutdown:** Enforce one live emulator (`pgrep '^qemu-system'`) and register a mandatory `EXIT` trap (`adb -s emulator-5554 emu kill`, no relaunch loops).
+- **Thermal guard:** Poll `sensors` (`Tctl` / thermal zones) pre-boot and every 30s; pause the test runner (`SIGSTOP`) above `88 C`; kill the emulator at `>= 92 C` and wait until `< 75 C` before resuming.
+- **Syncing adopter skills:** Run the cached adopter installer (`~/.cache/shafthq/shaft-mcp-bootstrap/install_shaft_agentic_tools.py repair --component shaft-skills`) or the public installer one-liner (`--sync-skills` on `install`) in adopter repos so `.agents/skills/shaft-developer/` stays current with `routing.md`, `specialists/`, `mobile-session-policy.md`, and `scripts/`.
 
 ## Boundary
 

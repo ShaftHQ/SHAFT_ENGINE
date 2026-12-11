@@ -29,6 +29,7 @@ The [tool cache](../mcp-cache.md) lists service groups only; do not paste the ca
 - Record an approved flow through `capture_start`, `capture_checkpoint`, `capture_status`, and `capture_stop` without losing recorder state.
 - Call stateless `shaft_guide_search` directly when the client already exposes its schema and the answer will guide an interactive task.
 - Check `mobile_toolchain_status` between long mobile suites. The memory warning and cold-restart decision are in [the mobile session policy](../mobile-session-policy.md).
+- Before calling `mobile_emulator_start`, enforce single-emulator (`pgrep '^qemu-system'`), `<= 1080x2340` AVD geometry with `-gpu swiftshader_indirect` / `-cores 4 -memory 2048`, `EXIT` cleanup via `mobile_emulator_stop` (`adb -s emulator-5554 emu kill`), and thermal polling (`sensors` `Tctl`: `SIGSTOP` > `88 C`, kill >= `92 C`, resume < `75 C`); see [Local Emulator Setup & Hardware/Thermal Monitoring](mobile-runtime.md#local-emulator-setup--hardwarethermal-monitoring-8337).
 
 ## Boundary
 

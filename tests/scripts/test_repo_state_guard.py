@@ -264,11 +264,16 @@ class UnittestRepoStateGuardTest(FixtureRepository):
         self.assertNotIn("repository under test", completed.stderr)
 
 
+def _stores_path() -> Path:
+    runtime = ROOT / ".chaos-engine" / "runtime" / "stores.py"
+    return runtime if runtime.is_file() else ROOT / ".chaos-engine" / "stores.py"
+
+
 class StoreRefreshAndUnifiedGuardTest(FixtureRepository):
     """Spawn honors the repo guard, and protection reads that one variable."""
 
     def test_hook_spawn_skips_when_the_repo_guard_is_set(self):
-        path = ROOT / ".chaos-engine" / "stores.py"
+        path = _stores_path()
         spec = importlib.util.spec_from_file_location("ce_stores_guard_6249", path)
         if spec is None or spec.loader is None:
             raise AssertionError("cannot load chaos-engine/stores.py")
@@ -287,7 +292,7 @@ class StoreRefreshAndUnifiedGuardTest(FixtureRepository):
             )
 
     def test_explicit_refresh_still_spawns_under_the_guard(self):
-        path = ROOT / ".chaos-engine" / "stores.py"
+        path = _stores_path()
         spec = importlib.util.spec_from_file_location("ce_stores_guard_6249_on", path)
         if spec is None or spec.loader is None:
             raise AssertionError("cannot load chaos-engine/stores.py")
