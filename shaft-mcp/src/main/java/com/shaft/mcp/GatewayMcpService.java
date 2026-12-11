@@ -127,23 +127,31 @@ public final class GatewayMcpService {
         if (callback == null) {
             throw new IllegalArgumentException("No active handler registered for tool `" + target + "`.");
         }
+        return dispatchCallback(target, callback, safeArgs);
+    }
+
+    private static Object dispatchCallback(
+            String target, ToolCallback callback, Map<String, Object> safeArgs) {
         try {
             String argsJson = MAPPER.writeValueAsString(safeArgs);
-            String rawResult = callback.call(argsJson);
-            if (rawResult == null || rawResult.isBlank()) {
-                return Map.of("tool", target, "status", "ok");
-            }
-            String trimmed = rawResult.trim();
-            if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-                Object parsed = MAPPER.readValue(trimmed, Object.class);
-                return parsed == null ? Map.of("tool", target, "status", "ok") : parsed;
-            }
-            return Map.of("tool", target, "result", rawResult);
+            return parseCallbackResponse(target, callback.call(argsJson));
         } catch (RuntimeException ex) {
             throw ex;
         } catch (Exception ex) {
             throw new IllegalStateException("Gateway dispatch failed for `" + target + "`: " + ex.getMessage(), ex);
         }
+    }
+
+    private static Object parseCallbackResponse(String target, @Nullable String rawResult) throws Exception {
+        if (rawResult == null || rawResult.isBlank()) {
+            return Map.of("tool", target, "status", "ok");
+        }
+        String trimmed = rawResult.trim();
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+            Object parsed = MAPPER.readValue(trimmed, Object.class);
+            return parsed == null ? Map.of("tool", target, "status", "ok") : parsed;
+        }
+        return Map.of("tool", target, "result", rawResult);
     }
 
     private Object dispatchCaptureReplay(Map<String, Object> args) {
