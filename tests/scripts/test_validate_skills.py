@@ -717,6 +717,130 @@ class SourceShapeTest(unittest.TestCase):
                     f"{source!r} must be rejected on every platform, not just one",
                 )
 
+
+class Wave3SkillValidationTest(unittest.TestCase):
+    """#8340 L1/L2 contracts: <=140c desc, <=16,384 B cap, <=2-hop BFS, 0 sync contradictions."""
+
+    def setUp(self):
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary_directory.name)
+        self.budget_path = self.root / "scripts/ci/agent_guidance_budget.json"
+        self.write(
+            "scripts/ci/agent_guidance_budget.json",
+            json.dumps({"skill_budgets": {".agents/skills": {"max_skill_md_bytes": 20000}}}),
+        )
+        self.write(
+            ".agents/skills/example/SKILL.md",
+            "---\nname: example\ndescription: Use when testing Wave 3 validation.\n---\n\n# Example\n",
+        )
+        self.write(
+            "shaft-skills/shaft-developer/SKILL.md",
+            "---\nname: shaft-developer\n"
+            "description: Use when any SHAFT testing task starts, to load one specialist.\n"
+            "---\n\n# Hub\n\nSee [Routing](references/routing.md).\n",
+        )
+        self.write(
+            "shaft-skills/shaft-developer/references/routing.md",
+            "# Routing\n\n| Action | Ref |\n| --- | --- |\n"
+            "| Web | [shaft-web](specialists/web.md) |\n",
+        )
+        self.write(
+            "shaft-skills/shaft-developer/references/specialists/web.md",
+            "# Web specialist\n\nUse when automating web.\n",
+        )
+        self.write(
+            "shaft-skills/ce-pack/entrypoint.md",
+            "# CE pack\n\nReflection (`.chaos-engine/references/harness-learn.md#reflection-checkpoints`) applies.\n",
+        )
+        self.write(
+            "shaft-skills/ce-pack/references/routing.md",
+            "# CE routing\n\nClean routing.\n",
+        )
+        self.write(
+            "shaft-skills/ce-pack/references/playbooks/agentic-pdca-loop.md",
+            "# PDCA\n\nRisk-tiered independent adversarial review.\n",
+        )
+
+    def tearDown(self):
+        self.temporary_directory.cleanup()
+
+    def write(self, relative_path: str, content: str) -> None:
+        path = self.root / relative_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    def codes(self) -> set[str]:
+        return {error["code"] for error in validate_repository(self.root, self.budget_path)}
+
+    def test_valid_wave3_tree_passes(self):
+        self.assertEqual(validate_repository(self.root, self.budget_path), [])
+
+    def test_rejects_hub_description_over_140_chars(self):
+        long_desc = "Use when " + ("a" * 135)
+        self.write(
+            "shaft-skills/shaft-developer/SKILL.md",
+            f"---\nname: shaft-developer\ndescription: {long_desc}\n---\n\n"
+            "# Hub\n\nSee [Routing](references/routing.md).\n",
+        )
+        self.assertIn("description-too-long", self.codes())
+
+    def test_rejects_oversized_reference_over_16384_bytes(self):
+        self.write(
+            "shaft-skills/shaft-developer/references/specialists/web.md",
+            "# Web\n\n" + ("x" * 16400),
+        )
+        self.assertIn("reference-byte-budget", self.codes())
+
+    def test_rejects_unreachable_and_3hop_l2_files(self):
+        self.write(
+            "shaft-skills/shaft-developer/references/specialists/web.md",
+            "# Web\n\nSee [deep](deep.md).\n",
+        )
+        self.write(
+            "shaft-skills/shaft-developer/references/specialists/deep.md",
+            "# 3-hop file\n",
+        )
+        self.write(
+            "shaft-skills/shaft-developer/references/orphan.md",
+            "# Unreachable file\n",
+        )
+        errors = validate_repository(self.root, self.budget_path)
+        hop3 = [e for e in errors if e["code"] == "unreachable-or-3hop-l2"]
+        paths = {e["path"] for e in hop3}
+        self.assertIn("shaft-skills/shaft-developer/references/specialists/deep.md", paths)
+        self.assertIn("shaft-skills/shaft-developer/references/orphan.md", paths)
+
+    def test_rejects_sync_contradictions(self):
+        self.write(
+            "shaft-skills/ce-pack/entrypoint.md",
+            "Reflection (`.chaos-engine/references/reflection-checkpoints.md`) applies unchanged.\n",
+        )
+        self.write(
+            "shaft-skills/ce-pack/references/routing.md",
+            "Load consult-first.md and tdd-failure-modes.md.\n",
+        )
+        self.write(
+            "shaft-skills/ce-pack/references/playbooks/agentic-pdca-loop.md",
+            "At most 3 PDCA iterations, then two independent adversarial reviews.\n",
+        )
+        self.write(
+            "shaft-skills/shaft-developer/references/routing.md",
+            "Installer must not publish into `.mcp.json`.\n\n"
+            "| Web | [shaft-web](specialists/web.md) |\n",
+        )
+        errors = [e for e in validate_repository(self.root, self.budget_path) if e["code"] == "sync-contradiction"]
+        paths = {e["path"] for e in errors}
+        self.assertEqual(
+            paths,
+            {
+                "shaft-skills/ce-pack/entrypoint.md",
+                "shaft-skills/ce-pack/references/routing.md",
+                "shaft-skills/ce-pack/references/playbooks/agentic-pdca-loop.md",
+                "shaft-skills/shaft-developer/references/routing.md",
+            },
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
 

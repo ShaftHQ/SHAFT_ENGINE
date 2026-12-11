@@ -1,0 +1,19 @@
+# Project Grok policy: deduplicate sibling Claude/Cursor surfaces (#8340)
+respect_gitignore = true
+worktree_inherits_main_approvals = false
+
+# SHAFT-GROK-LEAN:START
+[compat.claude]
+skills = false
+rules = false
+agents = false
+mcps = false
+hooks = false
+
+[compat.cursor]
+skills = false
+rules = false
+agents = false
+mcps = false
+hooks = false
+# SHAFT-GROK-LEAN:END

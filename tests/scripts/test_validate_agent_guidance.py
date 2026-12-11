@@ -1022,3 +1022,12 @@ class TokenEconomyWave2GuidanceParityTest(unittest.TestCase):
             with self.subTest(file=relative):
                 self.assertNotIn("prefer a READY loopback coder", text)
                 self.assertNotIn("Keep long work-machine writers", text)
+
+    def test_lean_chain_adopter_overhead_and_overlay_paths(self):
+        root = Path(__file__).resolve().parents[2]
+        budget = json.loads((root / "scripts/ci/agent_guidance_budget.json").read_text(encoding="utf-8"))
+        lean = budget["lean_chain"]
+        self.assertEqual(0, lean.get("always_loaded_overhead_bytes_for_adopters"))
+        for bucket in ("common", "orchestrate", "on_trigger"):
+            for entry in lean.get(bucket, []):
+                self.assertTrue(entry.startswith(".chaos-engine/"), f"{bucket}: {entry}")

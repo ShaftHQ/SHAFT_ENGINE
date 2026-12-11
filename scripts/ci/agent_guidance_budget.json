@@ -293,27 +293,28 @@
     }
   },
   "lean_chain": {
-    "notes": "Epic #6342: bytes a host carries on the implement path (pointer files + core card + identity + selected profile + companion cards + measured SessionStart) and on the orchestrate path (+ kanban + delegate card). Links before the router's Route section may only target files listed here.",
+    "notes": "Epic #6342 & #8340: bytes a host carries on the implement path (pointer files + core card + identity + selected profile + companion cards + measured SessionStart) and on the orchestrate path (+ kanban + delegate card). Links before the router's Route section may only target files listed here.",
+    "always_loaded_overhead_bytes_for_adopters": 0,
     "implement_max_bytes": 16384,
     "orchestrate_max_bytes": 32768,
     "session_start_max_bytes": 600,
     "common": [
-      "chaos-engine/skills/chaos-engine/SKILL.md",
-      "chaos-engine/identity.md",
-      "chaos-engine/companions/caveman-ultra.md",
-      "chaos-engine/companions/ponytail-ultra.md"
+      ".chaos-engine/skills/chaos-engine/SKILL.md",
+      ".chaos-engine/identity.md",
+      ".chaos-engine/companions/style-card.md"
     ],
     "profile": "shaft-skills/ce-pack/entrypoint.md",
     "orchestrate": [
-      "chaos-engine/skills/kanban/SKILL.md",
-      "chaos-engine/references/delegate-card.md"
+      ".chaos-engine/skills/kanban/SKILL.md",
+      ".chaos-engine/references/delegate-card.md"
     ],
     "on_trigger": [
-      "chaos-engine/skills/self-improve/SKILL.md",
-      "chaos-engine/references/retrieve-first.md",
-      "chaos-engine/references/bigger-picture-first.md",
-      "chaos-engine/references/bot-entry.md",
-      "chaos-engine/companions/ethics-card.md"
+      ".chaos-engine/skills/self-improve/SKILL.md",
+      ".chaos-engine/references/retrieve-first.md",
+      ".chaos-engine/references/harness-learn.md",
+      ".chaos-engine/references/work-github-playbook.md",
+      ".chaos-engine/references/bot-entry.md",
+      ".chaos-engine/companions/ethics-card.md"
     ],
     "hosts": {
       "claude": [
