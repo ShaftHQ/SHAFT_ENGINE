@@ -442,10 +442,15 @@ class CaptureServiceDispatchTest {
         assertEquals("record", service.setMode(""));
         service.checkpoint("Welcome", "assert_text");
         service.checkpoint("", "assert_visible");
+        service.checkpoint("", "assert_text");
+        service.checkpoint("", "screenshot");
+        service.checkpoint("", "");
+        service.checkpoint("explicit", "USER_MARKER");
         service.checkpoint("https://example.test", "assert_url");
         service.checkpoint("after login", "screenshot");
         verify(manager).checkpoint("assert_text: Welcome", com.shaft.capture.model.Checkpoint.CheckpointKind.ASSERTION);
         verify(manager).checkpoint("assert_visible", com.shaft.capture.model.Checkpoint.CheckpointKind.ASSERTION);
         verify(manager).checkpoint("screenshot: after login", com.shaft.capture.model.Checkpoint.CheckpointKind.USER_MARKER);
+        verify(manager).checkpoint("explicit", com.shaft.capture.model.Checkpoint.CheckpointKind.USER_MARKER);
     }
 }

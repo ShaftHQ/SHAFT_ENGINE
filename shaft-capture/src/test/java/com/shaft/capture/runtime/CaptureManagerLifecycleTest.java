@@ -318,6 +318,16 @@ class CaptureManagerLifecycleTest {
         }
 
         @Override
+        List<com.shaft.capture.model.CaptureStep> deleteStep(String stepId) {
+            return List.of();
+        }
+
+        @Override
+        List<com.shaft.capture.model.CaptureStep> reorderStep(String stepId, String direction) {
+            return List.of();
+        }
+
+        @Override
         boolean isBrowserAlive() {
             return state == CaptureStatus.State.ACTIVE;
         }
@@ -414,6 +424,15 @@ class CaptureManagerLifecycleTest {
         assertEquals(2, realRecorder.reorderStep("act-2", "up").size());
         assertEquals(1, realRecorder.reorderStep("act-2", "down").get(0).sequence());
         assertEquals(1, realRecorder.deleteStep("act-1").size());
+
+        CaptureManager fakeMgr = new CaptureManager(FakeRecorder::new);
+        assertEquals(CaptureStatus.State.ACTIVE, fakeMgr.start(request("mgr-mode.json")).state());
+        assertEquals("paused", fakeMgr.setMode("paused"));
+        assertEquals("record", fakeMgr.setMode("record"));
+        assertTrue(fakeMgr.deleteStep("x").isEmpty());
+        assertTrue(fakeMgr.reorderStep("x", "up").isEmpty());
+        assertEquals(CaptureStatus.State.COMPLETED, fakeMgr.stop(false).state());
+        fakeMgr.close();
     }
 
     private static final class FailingRecorder extends FakeRecorder {

@@ -14,6 +14,8 @@ import picocli.CommandLine;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
@@ -286,10 +288,10 @@ class CaptureCommandTest {
 
     @Test
     void captureMobileAndApiErrorAndEdgeBranches() {
-        McpConnector errConn = scriptedConnector((name, args) ->
-                ("capture_start".equals(name) || "mobile_inspector_record_start".equals(name))
-                        ? new CallToolResult(List.of(new Content("text", "boom")), true)
-                        : okResult("not-json"));
+        McpConnector errConn = mapConnector(java.util.Map.of(
+                "capture_start", new CallToolResult(List.of(new Content("text", "boom")), true),
+                "mobile_inspector_record_start", new CallToolResult(List.of(new Content("text", "boom")), true)),
+                okResult("not-json"));
         assertEquals(1, new CommandLine(new CaptureCommand(errConn)).execute("record", "https://example.test"));
         assertEquals(1, new CommandLine(new MobileCommand(errConn)).execute("inspector-record", "--platform", "iOS"));
         assertEquals(0, new CommandLine(new MobileCommand(connector)).execute("emulator-list"));
@@ -299,14 +301,13 @@ class CaptureCommandTest {
         assertEquals(0, new CommandLine(new ApiCommand(connector)).execute("request", "GET", "not a url"));
 
         final int[] pollStep = {0};
-        McpConnector edgeConn = scriptedConnector((name, args) -> switch (name) {
-            case "capture_pick_locator" -> okResult("{\"snippet\":\"\"}");
-            case "capture_start" -> okResult("{\"outputPath\":\"\"}");
-            case "capture_status" -> okResult("{\"state\":\"FAILED\"}");
-            case "mobile_inspector_record_status" -> okResult("{\"active\":" + (pollStep[0]++ == 0) + "}");
-            case "mobile_inspector_record_stop" -> okResult("{\"active\":false}");
-            default -> okResult("{}");
-        });
+        McpConnector edgeConn = scriptedConnector((name, args) -> "mobile_inspector_record_status".equals(name)
+                ? okResult("{\"active\":" + (pollStep[0]++ == 0) + "}")
+                : java.util.Map.of(
+                        "capture_pick_locator", okResult("{\"snippet\":\"\"}"),
+                        "capture_start", okResult("{\"outputPath\":\"\"}"),
+                        "capture_status", okResult("{\"state\":\"FAILED\"}"),
+                        "mobile_inspector_record_stop", okResult("{\"active\":false}")).getOrDefault(name, okResult("{}")));
         assertEquals(0, new CommandLine(new CaptureCommand(edgeConn))
                 .execute("pick-locator", "--wait-seconds", "1", "--poll-interval-ms", "100"));
         assertEquals(1, new CommandLine(new CaptureCommand(edgeConn))
@@ -318,22 +319,43 @@ class CaptureCommandTest {
         assertEquals(2, new CommandLine(new CaptureCommand(connector)).execute("unknown-action"));
         assertEquals(0, new CommandLine(new MobileCommand(edgeConn)).execute("inspector-record", "--json"));
         assertEquals(0, new CommandLine(new MobileCommand(connector)).execute("toolchain"));
+    }
 
-        McpConnector mobErrConn = scriptedConnector((name, args) -> switch (name) {
-            case "capture_generate_replay" ->
-                    new CallToolResult(List.of(new Content("text", "gen-err")), true);
-            case "mobile_inspector_record_status" -> okResult("{\"active\":false}");
-            case "mobile_inspector_record_stop" -> okResult("{\"outputPath\":\"r.json\"}");
-            case "capture_start" -> okResult("{}");
-            case "capture_status" -> okResult("{\"overlayStopRequested\":true,\"outputPath\":\"rec.json\",\"state\":\"ACTIVE\"}");
-            case "capture_stop" -> okResult("{}");
-            default -> okResult("{}");
-        });
-        assertEquals(1, new CommandLine(new MobileCommand(mobErrConn))
-                .execute("inspector-record", "--json"));
+    @Test
+    void captureAndMobileOverlayEnterAndReplayErrorBranches() {
+        McpConnector mobErrConn = mapConnector(java.util.Map.of(
+                "capture_generate_replay", new CallToolResult(List.of(new Content("text", "gen-err")), true),
+                "mobile_inspector_record_status", okResult("{\"active\":false}"),
+                "mobile_inspector_record_stop", okResult("{\"outputPath\":\"r.json\"}"),
+                "capture_start", okResult("{}"),
+                "capture_status", okResult("{\"overlayStopRequested\":true,\"outputPath\":\"rec.json\",\"state\":\"ACTIVE\"}"),
+                "capture_stop", okResult("{}")), okResult("{}"));
+        assertEquals(1, new CommandLine(new MobileCommand(mobErrConn)).execute("inspector-record", "--json"));
         assertEquals(0, new CommandLine(new CaptureCommand(mobErrConn, (a, p) -> 0))
                 .execute("record", "https://example.test", "--package", "p", "--class-name", "C",
                         "--emit-page-object", "--pages-package", "pp", "--replay"));
+
+        InputStream oldIn = System.in;
+        try {
+            System.setIn(new ByteArrayInputStream("\n\n".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            McpConnector enterConn = mapConnector(java.util.Map.of(
+                    "capture_start", okResult("{\"webStatus\":{\"outputPath\":\"nested.json\"}}"),
+                    "capture_stop", okResult("not-json"),
+                    "mobile_inspector_record_stop", new CallToolResult(List.of(new Content("text", "err")), true)),
+                    okResult(""));
+            assertEquals(0, new CommandLine(new CaptureCommand(enterConn, (a, p) -> 0))
+                    .execute("record", "https://example.test"));
+            assertEquals(1, new CommandLine(new MobileCommand(enterConn))
+                    .execute("inspector-record", "--app", "a.apk", "--json"));
+            assertEquals(0, new CommandLine(new MobileCommand(connector))
+                    .execute("tap", "--app", "a.apk", "element=btn"));
+        } finally {
+            System.setIn(oldIn);
+        }
+    }
+
+    private static McpConnector mapConnector(java.util.Map<String, CallToolResult> responses, CallToolResult fallback) {
+        return scriptedConnector((name, args) -> responses.getOrDefault(name, fallback));
     }
 
     private static CallToolResult okResult(String json) {
