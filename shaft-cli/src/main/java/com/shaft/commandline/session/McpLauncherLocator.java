@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -165,12 +166,17 @@ public final class McpLauncherLocator {
                 if (rawClasspath.isEmpty()) {
                     return false;
                 }
-                for (String entry : rawClasspath.split(java.util.regex.Pattern.quote(File.pathSeparator))) {
+                for (String entry : rawClasspath.split(java.util.regex.Pattern.quote(File.pathSeparator), -1)) {
                     String trimmed = stripQuotes(entry.strip());
-                    if (trimmed.isEmpty() || trimmed.endsWith("/*") || trimmed.endsWith("\\*")) {
+                    if (trimmed.isEmpty() || "*".equals(trimmed)
+                            || trimmed.endsWith("/*") || trimmed.endsWith("\\*")) {
                         continue;
                     }
-                    if (!Files.exists(Path.of(trimmed))) {
+                    try {
+                        if (!Files.exists(Path.of(trimmed))) {
+                            return false;
+                        }
+                    } catch (InvalidPathException exception) {
                         return false;
                     }
                 }
