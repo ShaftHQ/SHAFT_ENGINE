@@ -1,5 +1,6 @@
 package com.shaft.capture.generate;
 
+import javax.annotation.Nullable;
 import java.nio.file.Path;
 
 /**
@@ -15,8 +16,18 @@ public record CaptureGenerationResult(
         Path sourcePath,
         Path testDataPath,
         Path reportPath,
-        Path enrichmentPreviewPath,
-        CaptureGenerationReport report) {
+        @Nullable Path enrichmentPreviewPath,
+        CaptureGenerationReport report,
+        @Nullable Path pageObjectPath) {
+    /** Compatibility constructor omitting optional standalone Page Object output path. */
+    public CaptureGenerationResult(
+            Path sourcePath,
+            Path testDataPath,
+            Path reportPath,
+            Path enrichmentPreviewPath,
+            CaptureGenerationReport report) {
+        this(sourcePath, testDataPath, reportPath, enrichmentPreviewPath, report, null);
+    }
     /**
      * Returns whether generation and all requested validations succeeded.
      *

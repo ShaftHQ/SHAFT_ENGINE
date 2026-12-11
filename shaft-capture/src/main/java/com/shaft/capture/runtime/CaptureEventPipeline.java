@@ -181,7 +181,7 @@ final class CaptureEventPipeline implements AutoCloseable {
                 case "navigation" -> {
                     if (signal.dataString("navigationSource").isBlank()) {
                         pendingNavigations.put(
-                                "navigation-" + (++pendingNavigationSequence), signal);
+                                "navigation-" + ++pendingNavigationSequence, signal);
                     } else {
                         // history/user_annotation/user_traversal/user_reported are authoritative
                         // (user_traversal in particular must never be delayed or swallowed): keep
@@ -862,12 +862,26 @@ final class CaptureEventPipeline implements AutoCloseable {
             warningConsumer.accept("A browser step deletion was ignored because it was incomplete.");
             return;
         }
-        deletedClientActionIds.add(clientActionId);
+        deleteStepById(clientActionId);
+    }
+
+    /** Deletes a captured step matched by {@code clientActionId}, {@code s<seq>}, or numeric sequence. */
+    synchronized boolean deleteStepById(String stepId) {
+        if (stepId == null || stepId.isBlank()) {
+            return false;
+        }
+        String key = stepId.trim();
         Set<String> removedReferenceIds = new LinkedHashSet<>();
+        List<Boolean> changed = new ArrayList<>(1);
         store.updateEvents(events -> events.stream()
                 .filter(event -> {
-                    boolean remove = clientActionId.equals(extensionText(event.context(), "clientActionId"));
+                    boolean remove = matchesStepId(event, key);
                     if (remove) {
+                        changed.add(Boolean.TRUE);
+                        String actionId = extensionText(event.context(), "clientActionId");
+                        if (!actionId.isBlank()) {
+                            deletedClientActionIds.add(actionId);
+                        }
                         eventReferences(event).forEach(reference -> removedReferenceIds.add(reference.id()));
                     }
                     return !remove;
@@ -877,6 +891,7 @@ final class CaptureEventPipeline implements AutoCloseable {
             classifiedValues.removeIf(value -> removedReferenceIds.contains(value.reference().id()));
             dataWriter.write(dataPath, classifiedValues);
         }
+        return !changed.isEmpty();
     }
 
     private void reorderStep(BrowserSignal signal) {
@@ -886,25 +901,53 @@ final class CaptureEventPipeline implements AutoCloseable {
             warningConsumer.accept("A browser step reorder was ignored because it was incomplete.");
             return;
         }
-        store.updateEvents(events -> {
-            List<CaptureEvent> updated = new ArrayList<>(events);
-            int index = -1;
-            for (int position = 0; position < updated.size(); position++) {
-                if (clientActionId.equals(extensionText(updated.get(position).context(), "clientActionId"))) {
-                    index = position;
-                    break;
-                }
+        reorderStepById(clientActionId, direction);
+    }
+
+    /** Moves a captured step up or down inside the session store. */
+    synchronized boolean reorderStepById(String stepId, String direction) {
+        String key = stepId == null ? "" : stepId.trim();
+        String dir = direction == null ? "" : direction.trim().toLowerCase(Locale.ROOT);
+        if (key.isEmpty() || (!"up".equals(dir) && !"down".equals(dir))) {
+            return false;
+        }
+        List<Boolean> changed = new ArrayList<>(1);
+        store.updateEvents(events -> swapStepOrder(events, key, dir, changed));
+        return !changed.isEmpty();
+    }
+
+    private List<CaptureEvent> swapStepOrder(
+            List<CaptureEvent> events, String key, String dir, List<Boolean> changed) {
+        List<CaptureEvent> updated = new ArrayList<>(events);
+        int index = findStepIndex(updated, key);
+        int targetIndex = "up".equals(dir) ? index - 1 : index + 1;
+        if (index < 0 || targetIndex < 0 || targetIndex >= updated.size()) {
+            return events;
+        }
+        CaptureEvent current = updated.get(index);
+        CaptureEvent adjacent = updated.get(targetIndex);
+        updated.set(index, withContext(current, withSequence(current.context(), adjacent.context().sequence())));
+        updated.set(targetIndex, withContext(adjacent, withSequence(adjacent.context(), current.context().sequence())));
+        changed.add(Boolean.TRUE);
+        return updated;
+    }
+
+    private static int findStepIndex(List<CaptureEvent> events, String key) {
+        for (int position = 0; position < events.size(); position++) {
+            if (matchesStepId(events.get(position), key)) {
+                return position;
             }
-            int targetIndex = direction.equals("up") ? index - 1 : index + 1;
-            if (index < 0 || targetIndex < 0 || targetIndex >= updated.size()) {
-                return events;
-            }
-            CaptureEvent current = updated.get(index);
-            CaptureEvent adjacent = updated.get(targetIndex);
-            updated.set(index, withContext(current, withSequence(current.context(), adjacent.context().sequence())));
-            updated.set(targetIndex, withContext(adjacent, withSequence(adjacent.context(), current.context().sequence())));
-            return updated;
-        });
+        }
+        return -1;
+    }
+
+    private static boolean matchesStepId(CaptureEvent event, String key) {
+        String clientActionId = extensionText(event.context(), "clientActionId");
+        if (key.equals(clientActionId)) {
+            return true;
+        }
+        String seq = String.valueOf(event.context().sequence());
+        return key.equals(seq) || key.equalsIgnoreCase("s" + seq);
     }
 
     private List<LocatorCandidate> applyLocatorPreference(

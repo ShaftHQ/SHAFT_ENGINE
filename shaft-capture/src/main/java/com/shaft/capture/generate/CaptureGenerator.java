@@ -26,6 +26,7 @@ import com.shaft.gui.internal.healing.HealingFingerprintSeed;
 import com.shaft.gui.internal.healing.HealingManager;
 import org.openqa.selenium.By;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
@@ -174,13 +175,14 @@ public final class CaptureGenerator {
         // overwrite has happened yet without being resolved (issue #4202): compile/replay must
         // still read the real, convention-based path, so unlike the staged .java source, the data
         // JSON is restored/removed AFTER a failed validation rather than staged beforehand.
-        byte[] previousDataBytes = null;
+        @Nullable byte[] previousDataBytes = null;
         boolean dataWritePendingValidation = false;
         // The staged pre-validation copy of the generated source (issue #4166), hoisted here so a
         // RuntimeException escaping compile()/replay() (issue #4206) can still find and delete it
         // in the catch block below -- deleteStagedSourceQuietly() is a no-op if it was never
         // created or was already cleaned up on the normal success/failure path.
-        Path stagedSource = null;
+        @Nullable Path stagedSource = null;
+        @Nullable Path stagedPageObject = null;
         // Names the pipeline phase reached when a RuntimeException escapes to the catch block below,
         // so a failure never collapses to a bare, stage-less message (issue #4029).
         String stage = "reading the capture session";
@@ -308,66 +310,39 @@ public final class CaptureGenerator {
                 paths = artifactPaths(outputRoot, request.packageName(), className);
             }
             stage = "rendering the final test source";
-            String source = renderSource(session, request.packageName(), className, methodName,
+            String initialSource = renderSource(session, request.packageName(), className, methodName,
                     state.targets(), state.data(), finalElementNames, appliedProposal.assertions(), targetBackend,
                     request.fallbackLocators(), appliedControlFlowGuards, healingHistoryPath);
+            PageObjectPlan pagePlan = buildPageObjectPlan(request, outputRoot, className, initialSource);
+            String source = pagePlan.testSource();
+            String pageObjectSource = pagePlan.pageSource();
+            Path pageObjectPath = pagePlan.pagePath();
+            String pageClassName = pagePlan.pageClassName();
             String dataJson = writeJson(state.data().root());
 
             stage = "checking generated artifacts for privacy findings and validating output paths";
-            List<String> privacy = new ArrayList<>();
-            privacy.addAll(privacyFindings(codec.write(session), privacyRoot));
-            privacy.addAll(privacyFindings(source, privacyRoot));
-            privacy.addAll(privacyFindings(dataJson, privacyRoot));
-            privacy.stream().distinct().forEach(state.unsupported()::add);
-            // Issue #4239 P1.3: belt-and-braces, not primary enforcement -- the P1.4-decision ladder
-            // (see the per-target rung-1/rung-2 filtering above) already makes a locator-strategy
-            // guardrail violation unreachable by construction. This defends the OTHER shared rules
-            // (Thread.sleep, POM violations, hardcoded secrets, ...) against a future regression in
-            // codegen ever rendering something the guardrail library would reject.
-            guardrailUnsupportedFindings(source).forEach(state.unsupported()::add);
-            validateOutputs(paths, request.overwrite(), state.unsupported());
+            collectPrivacyAndGuardrailFindings(
+                    session, privacyRoot, source, pageObjectSource, dataJson, paths, pageObjectPath, request, state);
 
             if (!state.unsupported().isEmpty()) {
                 return failedBeforeCompilation(session, paths, state, enrichment, reportPath, request, reporter);
             }
 
-            // Issue #4166: compile() and replay() run against a STAGED copy of the source, never
-            // against paths.source() itself, so a failed regeneration can never clobber a
-            // previously-good generated test the user already had. The test-data JSON must still be
-            // written to its real path here -- the replay subprocess loads it by the deterministic
-            // SHAFT.TestData.JSON(dataFileName(className)) convention, not from a staged location.
             stage = "writing generated artifacts to disk";
             stagedSource = stagingSourcePath(outputRoot, request.packageName(), className);
             atomicWrite(stagedSource, source);
+            stagedPageObject = stagePageObjectIfNeeded(outputRoot, request, pageClassName, pageObjectSource);
             previousDataBytes = readDataSnapshot(paths.data());
             atomicWrite(paths.data(), dataJson);
             dataWritePendingValidation = true;
             stage = "compiling the generated test";
-            CaptureGenerationReport.Validation compilation = request.compile()
-                    ? validator.compile(stagedSource, paths.classes())
-                    : CaptureGenerationReport.Validation.skipped("Compilation was not requested.");
+            CaptureGenerationReport.Validation compilation = runCompileValidation(
+                    request, stagedPageObject, stagedSource, paths);
             reporter.accept(request.replay() ? 0.75 : 0.9, "Compiled generated test: " + compilation.status());
             stage = "replaying the generated test";
-            CaptureGenerationReport.Validation replay = CaptureGenerationReport.Validation.skipped(
-                    "Replay was not requested.");
-            if (request.replay()
-                    && compilation.status() == CaptureGenerationReport.Validation.ValidationStatus.PASSED) {
-                replay = validator.replay(
-                        request.packageName() + "." + className,
-                        paths.classes(),
-                        outputRoot.resolve("src/test/resources"),
-                        outputRoot,
-                        request.replayTimeout());
-                reporter.accept(0.9, "Replayed generated test: " + replay.status());
-                if (replay.status() == CaptureGenerationReport.Validation.ValidationStatus.PASSED) {
-                    seedHealingHistory(state.targets(), healingHistoryPath,
-                            request.fallbackLocators() && hasFallbackTargets(state.targets()));
-                }
-            } else if (request.replay()) {
-                replay = CaptureGenerationReport.Validation.skipped(
-                        "Replay was skipped because compilation failed.");
-                reporter.accept(0.9, "Replay skipped: compilation failed");
-            }
+            CaptureGenerationReport.Validation replay = runReplayValidation(
+                    request, compilation, className, paths, outputRoot, state,
+                    healingHistoryPath, reporter);
             // Issue #4029: compile/replay neither failed outright, so the generated artifacts are
             // safe to promote -- but "safe to promote" is not the same claim as "proven to run".
             // generationOk gates promotion/rollback exactly as `successful` used to; `status` is
@@ -386,18 +361,10 @@ public final class CaptureGenerator {
             // source-promotion write below, so the flag must not still be true if that write throws
             // and reaches the outer catch block.
             dataWritePendingValidation = false;
-            if (generationOk) {
-                stage = "promoting the validated generated source to its final path";
-                atomicWrite(paths.source(), source);
-            } else {
-                if (Files.exists(paths.source())) {
-                    state.warnings().add("Generated test source was not written: compilation or replay failed, "
-                            + "so the existing file at " + relative(paths.root(), paths.source())
-                            + " was left unchanged.");
-                }
-                restoreOrRemoveDataFile(paths.data(), previousDataBytes, paths.root(), state.warnings());
-            }
-            deleteStagedSourceQuietly(stagedSource);
+            stage = promoteOrRestoreGeneratedOutputs(
+                    generationOk, paths, source, pageObjectPath, pageObjectSource,
+                    previousDataBytes, state.warnings());
+            deleteStagedSources(stagedSource, stagedPageObject);
             stage = "writing the generation report";
             CaptureGenerationReport report = report(
                     session,
@@ -420,13 +387,13 @@ public final class CaptureGenerator {
                         enrichment);
                 atomicWrite(reportPath, writeJson(privacyFailure));
                 reporter.accept(1.0, "Generation complete: FAILED");
-                return result(paths.source(), paths.data(), reportPath,
-                        request.enrichmentPreviewPath(), privacyFailure);
+                return new CaptureGenerationResult(paths.source(), paths.data(), reportPath,
+                        request.enrichmentPreviewPath(), privacyFailure, generationOk ? pageObjectPath : null);
             }
             atomicWrite(reportPath, reportJson);
             reporter.accept(1.0, "Generation complete: " + status);
             return result(paths.source(), paths.data(), reportPath,
-                    request.enrichmentPreviewPath(), report);
+                    request.enrichmentPreviewPath(), report, generationOk ? pageObjectPath : null);
         } catch (RuntimeException exception) {
             String sessionId = session == null ? "" : session.sessionId();
             ArtifactPaths safePaths = paths == null
@@ -434,9 +401,7 @@ public final class CaptureGenerator {
                     : paths;
             GenerationState failure = GenerationState.failure(
                     "Generation failed while " + stage + ": " + safeMessage(exception));
-            if (stagedSource != null) {
-                deleteStagedSourceQuietly(stagedSource);
-            }
+            deleteStagedSources(stagedSource, stagedPageObject);
             if (dataWritePendingValidation && paths != null) {
                 restoreOrRemoveDataFile(paths.data(), previousDataBytes, paths.root(), failure.warnings());
             }
@@ -452,6 +417,149 @@ public final class CaptureGenerator {
             reporter.accept(1.0, "Generation complete: FAILED");
             return result(safePaths.source(), safePaths.data(), reportPath,
                     request.enrichmentPreviewPath(), report);
+        }
+    }
+
+    private record PageObjectPlan(
+            String testSource,
+            @Nullable String pageSource,
+            @Nullable Path pagePath,
+            String pageClassName) {
+    }
+
+    private PageObjectPlan buildPageObjectPlan(
+            CaptureGenerationRequest request, Path outputRoot, String className, String renderedSource) {
+        if (!request.emitPageObject()) {
+            return new PageObjectPlan(renderedSource, null, null, "");
+        }
+        String pagesPkg = request.pagesPackage();
+        validatePackage(pagesPkg);
+        PageObjectGenerator.GeneratedPagePair pair = PageObjectGenerator.fromRenderedTestSource(
+                request.packageName(), pagesPkg, className, renderedSource);
+        Path pageObjectPath = outputRoot.resolve("src/main/java")
+                .resolve(pagesPkg.replace('.', '/'))
+                .resolve(pair.pageClassName() + ".java")
+                .normalize();
+        ensureWithin(outputRoot, pageObjectPath);
+        return new PageObjectPlan(pair.testSource(), pair.pageSource(), pageObjectPath, pair.pageClassName());
+    }
+
+    private void collectPrivacyAndGuardrailFindings(
+            CaptureSession session,
+            Path privacyRoot,
+            String source,
+            @Nullable String pageObjectSource,
+            String dataJson,
+            ArtifactPaths paths,
+            @Nullable Path pageObjectPath,
+            CaptureGenerationRequest request,
+            GenerationState state) {
+        List<String> privacy = new ArrayList<>();
+        privacy.addAll(privacyFindings(codec.write(session), privacyRoot));
+        privacy.addAll(privacyFindings(source, privacyRoot));
+        if (pageObjectSource != null) {
+            privacy.addAll(privacyFindings(pageObjectSource, privacyRoot));
+        }
+        privacy.addAll(privacyFindings(dataJson, privacyRoot));
+        privacy.stream().distinct().forEach(state.unsupported()::add);
+        guardrailUnsupportedFindings(source).forEach(state.unsupported()::add);
+        if (pageObjectSource != null) {
+            guardrailUnsupportedFindings(pageObjectSource).forEach(state.unsupported()::add);
+        }
+        validateOutputs(paths, request.overwrite(), state.unsupported());
+        if (pageObjectPath != null && Files.exists(pageObjectPath) && !request.overwrite()) {
+            state.unsupported().add("output: " + relative(paths.root(), pageObjectPath)
+                    + " already exists. Supply an explicit output directory and overwrite approval.");
+        }
+    }
+
+    private @Nullable Path stagePageObjectIfNeeded(
+            Path outputRoot,
+            CaptureGenerationRequest request,
+            String pageClassName,
+            @Nullable String pageObjectSource) {
+        if (pageObjectSource == null) {
+            return null;
+        }
+        Path stagedPageObject = stagingSourcePath(outputRoot, request.pagesPackage(), pageClassName);
+        atomicWrite(stagedPageObject, pageObjectSource);
+        return stagedPageObject;
+    }
+
+    private CaptureGenerationReport.Validation runCompileValidation(
+            CaptureGenerationRequest request,
+            @Nullable Path stagedPageObject,
+            Path stagedSource,
+            ArtifactPaths paths) {
+        if (!request.compile()) {
+            return CaptureGenerationReport.Validation.skipped("Compilation was not requested.");
+        }
+        if (stagedPageObject == null) {
+            return validator.compile(stagedSource, paths.classes());
+        }
+        return validator.compileAll(List.of(stagedPageObject, stagedSource), paths.classes());
+    }
+
+    private CaptureGenerationReport.Validation runReplayValidation(
+            CaptureGenerationRequest request,
+            CaptureGenerationReport.Validation compilation,
+            String className,
+            ArtifactPaths paths,
+            Path outputRoot,
+            GenerationState state,
+            Path healingHistoryPath,
+            BiConsumer<Double, String> reporter) {
+        if (!request.replay()) {
+            return CaptureGenerationReport.Validation.skipped("Replay was not requested.");
+        }
+        if (compilation.status() != CaptureGenerationReport.Validation.ValidationStatus.PASSED) {
+            reporter.accept(0.9, "Replay skipped: compilation failed");
+            return CaptureGenerationReport.Validation.skipped("Replay was skipped because compilation failed.");
+        }
+        CaptureGenerationReport.Validation replay = validator.replay(
+                request.packageName() + "." + className,
+                paths.classes(),
+                outputRoot.resolve("src/test/resources"),
+                outputRoot,
+                request.replayTimeout());
+        reporter.accept(0.9, "Replayed generated test: " + replay.status());
+        if (replay.status() == CaptureGenerationReport.Validation.ValidationStatus.PASSED) {
+            seedHealingHistory(state.targets(), healingHistoryPath,
+                    request.fallbackLocators() && hasFallbackTargets(state.targets()));
+        }
+        return replay;
+    }
+
+    private String promoteOrRestoreGeneratedOutputs(
+            boolean generationOk,
+            ArtifactPaths paths,
+            String source,
+            @Nullable Path pageObjectPath,
+            @Nullable String pageObjectSource,
+            @Nullable byte[] previousDataBytes,
+            List<String> warnings) {
+        if (generationOk) {
+            if (pageObjectPath != null && pageObjectSource != null) {
+                atomicWrite(pageObjectPath, pageObjectSource);
+            }
+            atomicWrite(paths.source(), source);
+            return "promoting the validated generated source to its final path";
+        }
+        if (Files.exists(paths.source())) {
+            warnings.add("Generated test source was not written: compilation or replay failed, "
+                    + "so the existing file at " + relative(paths.root(), paths.source())
+                    + " was left unchanged.");
+        }
+        restoreOrRemoveDataFile(paths.data(), previousDataBytes, paths.root(), warnings);
+        return "compiling or replaying the generated test";
+    }
+
+    private void deleteStagedSources(@Nullable Path stagedSource, @Nullable Path stagedPageObject) {
+        if (stagedSource != null) {
+            deleteStagedSourceQuietly(stagedSource);
+        }
+        if (stagedPageObject != null) {
+            deleteStagedSourceQuietly(stagedPageObject);
         }
     }
 
@@ -1016,7 +1124,12 @@ public final class CaptureGenerator {
             String key = uniqueDataKey(reference.logicalName(), usedKeys);
             keys.put(reference.id(), key);
             if (reference.source() == ExternalTestDataReference.DataSource.JSON) {
-                Path source = sessionPath.getParent().resolve(reference.relativePath()).normalize();
+                Path parentDir = sessionPath.getParent();
+                if (parentDir == null) {
+                    required.add(reference.id() + ": source test data directory is unavailable.");
+                    continue;
+                }
+                Path source = parentDir.resolve(reference.relativePath()).normalize();
                 try {
                     JsonNode sourceRoot = sourceFiles.computeIfAbsent(source, CaptureGenerator::readJsonUnchecked);
                     JsonNode value = sourceRoot.at(JsonPointer.compile(reference.jsonPointer()));
@@ -1282,8 +1395,11 @@ public final class CaptureGenerator {
         }
         for (CaptureEnrichmentPreview.AssertionSuggestion assertion :
                 assertions.getOrDefault(event.context().sequence(), List.of())) {
-            renderSuggestedAssertion(source, eventsBySequence.get(assertion.eventSequence()),
-                    assertion, targets, elementNames, backend, fallbackReplay);
+            CaptureEvent anchoredEvent = eventsBySequence.get(assertion.eventSequence());
+            if (anchoredEvent != null) {
+                renderSuggestedAssertion(source, anchoredEvent,
+                        assertion, targets, elementNames, backend, fallbackReplay);
+            }
         }
     }
 
@@ -1403,7 +1519,7 @@ public final class CaptureGenerator {
             StringBuilder source,
             CaptureEvent.WaitEvent value,
             String locator,
-            DataPlan data,
+            @Nullable DataPlan data,
             CodegenBackend backend) {
         long seconds = Math.max(1, value.timeout().toSeconds());
         if (backend == CodegenBackend.PLAYWRIGHT) {
@@ -1453,11 +1569,11 @@ public final class CaptureGenerator {
             StringBuilder source,
             CaptureEvent.VerificationKind verification,
             ElementSnapshot target,
-            ExternalTestDataReference expected,
+            @Nullable ExternalTestDataReference expected,
             boolean negated,
             EventContext context,
             String locator,
-            DataPlan data,
+            @Nullable DataPlan data,
             CodegenBackend backend) {
         switch (verification) {
             case ELEMENT_PRESENT -> line(source, "        driver.element().assertThat(" + locator + ")."
@@ -1575,7 +1691,7 @@ public final class CaptureGenerator {
     private static HealingFingerprintSeed fingerprintSeed(ElementSnapshot target) {
         Map<String, String> attributes = target.normalizedAttributes();
         Map<String, String> testIds = new LinkedHashMap<>();
-        for (String attribute : SHAFT.Properties.healing.testIdAttributes().split(",")) {
+        for (String attribute : SHAFT.Properties.healing.testIdAttributes().split(",", -1)) {
             String key = attribute.trim();
             String value = attributes.getOrDefault(key, "");
             if (!key.isEmpty() && !value.isBlank()) {
@@ -1690,6 +1806,7 @@ public final class CaptureGenerator {
      * Issue #4271: the tier {@link LocatorPolicy} admitted this target's selected candidate under.
      * {@code null} only for the defensive no-plan case {@link #ladderSelection} already excludes.
      */
+    @Nullable
     private static LocatorPolicy.Tier tier(TargetPlan plan) {
         return plan.selection().selected().tier().orElse(null);
     }
@@ -1744,14 +1861,14 @@ public final class CaptureGenerator {
         return "captureReplayLocator(" + primary + ", " + alternatives + ")";
     }
 
-    private static String dataExpression(ExternalTestDataReference reference, DataPlan data) {
-        if (reference == null) {
+    private static String dataExpression(@Nullable ExternalTestDataReference reference, @Nullable DataPlan data) {
+        if (reference == null || data == null) {
             return "\"\"";
         }
         return switch (reference.source()) {
-            case JSON -> "requiredData(\"" + javaString(data.keys().get(reference.id())) + "\")";
+            case JSON -> "requiredData(\"" + javaString(data.keys().getOrDefault(reference.id(), "")) + "\")";
             case ENVIRONMENT, SECRET_PROVIDER -> "requiredEnvironment(\""
-                    + javaString(data.environment().get(reference.id())) + "\")";
+                    + javaString(data.environment().getOrDefault(reference.id(), "")) + "\")";
             case FILE_FIXTURE -> "Path.of(\"src/test/resources/"
                     + javaString(reference.relativePath()) + "\").toString()";
         };
@@ -2167,10 +2284,20 @@ public final class CaptureGenerator {
             Path sourcePath,
             Path testDataPath,
             Path reportPath,
-            Path enrichmentPreviewPath,
+            @Nullable Path enrichmentPreviewPath,
             CaptureGenerationReport report) {
+        return result(sourcePath, testDataPath, reportPath, enrichmentPreviewPath, report, null);
+    }
+
+    private static CaptureGenerationResult result(
+            Path sourcePath,
+            Path testDataPath,
+            Path reportPath,
+            @Nullable Path enrichmentPreviewPath,
+            CaptureGenerationReport report,
+            @Nullable Path pageObjectPath) {
         CaptureGenerationResult result = new CaptureGenerationResult(
-                sourcePath, testDataPath, reportPath, enrichmentPreviewPath, report);
+                sourcePath, testDataPath, reportPath, enrichmentPreviewPath, report, pageObjectPath);
         CaptureReview review = review(report);
         writeReviewIfPossible(result.reviewPath(), review);
         writeWorkbenchIfPossible(result.reviewUiPath(), sourcePath, report, review);
@@ -2366,7 +2493,7 @@ public final class CaptureGenerator {
             if (space < 0) {
                 continue;
             }
-            String[] header = warning.substring("review/".length(), space).split("/");
+            String[] header = warning.substring("review/".length(), space).split("/", -1);
             String category = header.length > 0 ? header[0] : "";
             String severity = header.length > 1 ? header[1] : "WARNING";
             String body = warning.substring(space + 1);
@@ -2586,6 +2713,7 @@ public final class CaptureGenerator {
      * (issue #4202). {@code null} means no previous data file existed at that path -- this is the
      * first generation for that target.
      */
+    @Nullable
     private static byte[] readDataSnapshot(Path dataPath) {
         try {
             return Files.exists(dataPath) ? Files.readAllBytes(dataPath) : null;
@@ -2603,7 +2731,7 @@ public final class CaptureGenerator {
      * leaving it in place.
      */
     private static void restoreOrRemoveDataFile(
-            Path dataPath, byte[] previousBytes, Path root, List<String> warnings) {
+            Path dataPath, @Nullable byte[] previousBytes, Path root, List<String> warnings) {
         try {
             if (previousBytes != null) {
                 Files.write(dataPath, previousBytes);

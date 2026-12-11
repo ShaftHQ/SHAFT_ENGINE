@@ -342,6 +342,20 @@ class ManagedCaptureRecorder {
         pipeline.checkpoint(description, kind);
     }
 
+    synchronized boolean deleteStep(String stepId) {
+        ensureActive();
+        return pipeline.deleteStepById(stepId);
+    }
+
+    synchronized boolean reorderStep(String stepId, String direction) {
+        ensureActive();
+        return pipeline.reorderStepById(stepId, direction);
+    }
+
+    boolean isUiStopRequested() {
+        return uiStopRequested;
+    }
+
     synchronized CaptureStatus stop(boolean discard) {
         if (state != CaptureStatus.State.ACTIVE && state != CaptureStatus.State.STOPPING) {
             return status();

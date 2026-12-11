@@ -3,7 +3,7 @@
   "commands": [
     {
       "name": "api",
-      "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff."
+      "description": "API shortcuts: request | snippet | graphql | grpc | sse | schema-check | diff."
     },
     {
       "name": "browser",
@@ -15,11 +15,11 @@
     },
     {
       "name": "capture",
-      "description": "Capture shortcuts: start | stop | status | code | step-delete | step-reorder. Start auth reuse: loadStoragePath / saveStoragePath / userDataDirectory (CLI --load-storage / --save-storage / --user-data-dir)."
+      "description": "Capture shortcuts: start | stop | status | record | record-at-target | checkpoint | mode | pick-locator | candidates | code | step-delete | step-reorder | api-start | api-status | api-transactions | api-leaves | api-stop | api-generate. Start auth reuse: loadStoragePath / saveStoragePath / userDataDirectory (CLI --load-storage / --save-storage / --user-data-dir)."
     },
     {
       "name": "codegen",
-      "description": "Generate SHAFT fluent Java only from a capture recording (deterministic, no MCP session; --target is metadata only)."
+      "description": "Generate SHAFT fluent Java only (and optional Page Object with --emit-page-object) from a capture recording (deterministic, no MCP session; --target is metadata only)."
     },
     {
       "name": "completion",
@@ -39,7 +39,7 @@
     },
     {
       "name": "doctor",
-      "description": "Doctor shortcuts: analyze | suggest | local-ai-status | cause-label."
+      "description": "Doctor shortcuts: analyze | analyze-allure | analyze-trace | suggest | local-ai-status | cause-label."
     },
     {
       "name": "element",
@@ -71,15 +71,19 @@
     },
     {
       "name": "mobile",
-      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain."
+      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain | inspector-start | inspector-status | inspector-stop | inspector-record."
     },
     {
       "name": "project",
-      "description": "Project shortcuts: create | upgrade | init-agents | guardrails | scenarios | verify."
+      "description": "Project shortcuts: create | upgrade | init-agents | init-ci | guardrails | scenarios | verify."
+    },
+    {
+      "name": "properties",
+      "description": "Properties shortcuts: list | validate | effective | profiles | init-secrets."
     },
     {
       "name": "report",
-      "description": "Reporting shortcuts: generate, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line."
+      "description": "Reporting shortcuts: generate, merge, clean, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line."
     },
     {
       "name": "session",
@@ -94,12 +98,24 @@
       "description": "Terminal shortcuts: exec | run."
     },
     {
+      "name": "test",
+      "description": "Test runner shortcuts: run | rerun-failed | matrix (Maven + Gradle with --headed, --profile, and merged Allure shards)."
+    },
+    {
       "name": "tools",
       "description": "List the tools exposed by shaft-mcp. Filter with --group, print one line per tool with --compact, or run describe <tool> for one tool."
     },
     {
+      "name": "trace",
+      "description": "Trace shortcuts: latest | read | summarize | open."
+    },
+    {
       "name": "triage",
       "description": "Offline failure triage from execution-summary.json, allure-results, and healing history (no MCP session)."
+    },
+    {
+      "name": "visual",
+      "description": "Visual baseline shortcuts: list | accept | reject."
     }
   ]
 }

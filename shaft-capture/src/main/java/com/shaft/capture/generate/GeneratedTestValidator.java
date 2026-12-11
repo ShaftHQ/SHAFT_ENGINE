@@ -42,6 +42,18 @@ public class GeneratedTestValidator {
      * @return compilation result
      */
     public CaptureGenerationReport.Validation compile(Path source, Path classesDirectory) {
+        return compileAll(List.of(source), classesDirectory);
+    }
+
+    /**
+     * Compiles one or more generated Java sources (such as a Page Object and companion TestNG test)
+     * together against the current SHAFT runtime.
+     *
+     * @param sources generated Java sources
+     * @param classesDirectory isolated class output
+     * @return compilation result
+     */
+    public CaptureGenerationReport.Validation compileAll(List<Path> sources, Path classesDirectory) {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
             return failed("A full Java 25 JDK is required to compile generated tests.");
@@ -52,7 +64,7 @@ public class GeneratedTestValidator {
             try (StandardJavaFileManager files = compiler.getStandardFileManager(
                     diagnostics, Locale.ROOT, StandardCharsets.UTF_8)) {
                 Iterable<? extends JavaFileObject> units =
-                        files.getJavaFileObjectsFromPaths(List.of(source));
+                        files.getJavaFileObjectsFromPaths(sources);
                 List<String> options = List.of(
                         "--release", "25",
                         "-classpath", resolvedClasspath(classesDirectory),
@@ -342,16 +354,16 @@ public class GeneratedTestValidator {
     private static String resolvedClasspath(Path classesDirectory) {
         List<String> resolved = new ArrayList<>();
         for (String entry : System.getProperty("java.class.path", "").split(
-                java.util.regex.Pattern.quote(File.pathSeparator))) {
+                java.util.regex.Pattern.quote(File.pathSeparator), -1)) {
             if (entry.isBlank()) {
                 continue;
             }
             Path path = Path.of(entry).toAbsolutePath().normalize();
-            if (isSpringBootArchive(path)) {
+            Path classesParent = classesDirectory.toAbsolutePath().normalize().getParent();
+            if (isSpringBootArchive(path) && classesParent != null) {
                 resolved.addAll(extractSpringBootClasspath(
                         path,
-                        classesDirectory.toAbsolutePath().normalize().getParent()
-                                .resolve("runtime-classpath")));
+                        classesParent.resolve("runtime-classpath")));
             } else {
                 resolved.add(path.toString());
             }

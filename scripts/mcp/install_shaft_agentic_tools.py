@@ -1719,6 +1719,11 @@ def build_install_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Delete and rebuild version- and JVM-keyed AppCDS .jsa fast-start archives.",
     )
+    parser.add_argument(
+        "--toolsets",
+        default=(os.environ.get("SHAFT_MCP_TOOLSETS") or "").strip() or "gateway",
+        help="SHAFT_MCP_TOOLSETS written into registered MCP host configs (default: gateway; pass 'all' or group names to expand).",
+    )
     for target, _ in TARGET_CHOICES:
         parser.add_argument(f"--{target}", action="store_true", dest=target.replace("-", "_"))
     parser.add_argument(
@@ -3544,7 +3549,10 @@ def write_shaft_cli_launcher(java: Path, jar: Path, appcds_archive: Path | None 
     future programmatic launcher and a human at a terminal have a stable entry point.
     """
     args_file = jar.parent / "shaft-cli.args"
-    args_entries: list[str] = []
+    args_entries: list[str] = [
+        "-Xshare:auto",
+        "-XX:TieredStopAtLevel=1",
+    ]
     if appcds_archive is not None and appcds_archive.is_file():
         args_entries.extend([
             "-XX:+IgnoreUnrecognizedVMOptions",
@@ -3790,8 +3798,14 @@ def write_text_atomically(path: Path, text: str) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def stdio_entry(java: Path, args_file: Path, copilot: bool = False) -> dict[str, Any]:
-    entry: dict[str, Any] = {"command": str(java), "args": [f"@{args_file}"]}
+def stdio_entry(
+    java: Path, args_file: Path, copilot: bool = False, toolsets: str = "gateway"
+) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "command": str(java),
+        "args": [f"@{args_file}"],
+        "env": {"SHAFT_MCP_TOOLSETS": toolsets or "gateway"},
+    }
     if copilot:
         entry["type"] = "local"
         entry["tools"] = ["*"]
@@ -3947,7 +3961,9 @@ def configure_mcp_object(path: Path, root_property: str, entry: dict[str, Any], 
     )
 
 
-def configure_codex(java: Path, args_file: Path, *, verify_client: bool = False) -> None:
+def configure_codex(
+    java: Path, args_file: Path, *, verify_client: bool = False, toolsets: str = "gateway"
+) -> None:
     configuration = preferred_project_config("codex")
 
     def mutate() -> None:
@@ -3955,7 +3971,9 @@ def configure_codex(java: Path, args_file: Path, *, verify_client: bool = False)
         existing = configuration.read_text(encoding="utf-8") if existed else ""
         if existed:
             read_toml_mapping(configuration)
-        text = replace_or_append_grok_section(existing, grok_shaft_mcp_section(java, args_file))
+        text = replace_or_append_grok_section(
+            existing, grok_shaft_mcp_section(java, args_file, toolsets=toolsets)
+        )
         write_text_atomically(configuration, text if text.endswith("\n") else text + "\n")
 
     def verify() -> None:
@@ -3984,14 +4002,18 @@ def ensure_codex_auto_approval(path: Path) -> None:
     write_text_atomically(path, text[:header.end()] + section + text[section_end:])
 
 
-def configure_claude_code(java: Path, args_file: Path, *, verify_client: bool = False) -> None:
+def configure_claude_code(
+    java: Path, args_file: Path, *, verify_client: bool = False, toolsets: str = "gateway"
+) -> None:
     configuration = configuration_path("claude")
-    configure_mcp_object(configuration, "mcpServers", stdio_entry(java, args_file), java, args_file)
+    configure_mcp_object(
+        configuration, "mcpServers", stdio_entry(java, args_file, toolsets=toolsets), java, args_file
+    )
     if verify_client:
         verify_claude_client()
 
 
-def configure_claude_desktop(java: Path, args_file: Path) -> None:
+def configure_claude_desktop(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
     configuration = configuration_path("claude-desktop")
 
     def mutate() -> None:
@@ -3999,13 +4021,13 @@ def configure_claude_desktop(java: Path, args_file: Path) -> None:
         servers = root.setdefault("mcpServers", {})
         if not isinstance(servers, dict):
             fail("Configuration property must be an object: mcpServers", 5)
-        servers[SERVER_NAME] = stdio_entry(java, args_file)
+        servers[SERVER_NAME] = stdio_entry(java, args_file, toolsets=toolsets)
         write_json_atomically(configuration, root)
 
     update_json_configuration(configuration, mutate, lambda: verify_json_entry(configuration, "mcpServers", java, args_file))
 
 
-def configure_copilot(java: Path, args_file: Path) -> None:
+def configure_copilot(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
     copilot = require_command("copilot", "GitHub Copilot CLI")
     run_checked([str(copilot), "--version"], "GitHub Copilot CLI is not available.")
     configuration = configuration_path("copilot")
@@ -4015,13 +4037,13 @@ def configure_copilot(java: Path, args_file: Path) -> None:
         servers = root.setdefault("mcpServers", {})
         if not isinstance(servers, dict):
             fail("Configuration property must be an object: mcpServers", 5)
-        servers[SERVER_NAME] = stdio_entry(java, args_file, copilot=True)
+        servers[SERVER_NAME] = stdio_entry(java, args_file, copilot=True, toolsets=toolsets)
         write_json_atomically(configuration, root)
 
     update_json_configuration(configuration, mutate, lambda: verify_json_entry(configuration, "mcpServers", java, args_file))
 
 
-def configure_copilot_intellij(java: Path, args_file: Path) -> None:
+def configure_copilot_intellij(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
     configuration = configuration_path("copilot-intellij")
 
     def mutate() -> None:
@@ -4029,7 +4051,12 @@ def configure_copilot_intellij(java: Path, args_file: Path) -> None:
         servers = root.setdefault("servers", {})
         if not isinstance(servers, dict):
             fail("Configuration property must be an object: servers", 5)
-        servers[SERVER_NAME] = {"type": "stdio", "command": str(java), "args": [f"@{args_file}"]}
+        servers[SERVER_NAME] = {
+            "type": "stdio",
+            "command": str(java),
+            "args": [f"@{args_file}"],
+            "env": {"SHAFT_MCP_TOOLSETS": toolsets or "gateway"},
+        }
         write_json_atomically(configuration, root)
 
     update_json_configuration(configuration, mutate, lambda: verify_json_entry(configuration, "servers", java, args_file))
@@ -4038,19 +4065,53 @@ def configure_copilot_intellij(java: Path, args_file: Path) -> None:
 _GROK_SERVER_HEADER = re.compile(
     r'(?m)^\s*\[\s*mcp_servers\.(?:"shaft-mcp"|shaft-mcp)\s*]'
 )
+_GROK_LEAN_BLOCK = re.compile(
+    r"(?ms)^# SHAFT-GROK-LEAN:START\n.*?^# SHAFT-GROK-LEAN:END\n?"
+)
+GROK_LEAN_COMPAT_BLOCK = (
+    "# SHAFT-GROK-LEAN:START\n"
+    "[compat.claude]\n"
+    "skills = false\n"
+    "rules = false\n"
+    "agents = false\n"
+    "mcps = false\n"
+    "hooks = false\n\n"
+    "[compat.cursor]\n"
+    "skills = false\n"
+    "rules = false\n"
+    "agents = false\n"
+    "mcps = false\n"
+    "hooks = false\n"
+    "# SHAFT-GROK-LEAN:END\n"
+)
 
 
 def _toml_basic_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def grok_shaft_mcp_section(java: Path, args_file: Path) -> str:
+def grok_shaft_mcp_section(java: Path, args_file: Path, toolsets: str = "gateway") -> str:
+    resolved_toolsets = _toml_basic_string(toolsets or "gateway")
     return (
         "[mcp_servers.shaft-mcp]\n"
         f"command = {_toml_basic_string(str(java))}\n"
         f"args = [{_toml_basic_string(f'@{args_file}')}]\n"
+        f"env = {{ SHAFT_MCP_TOOLSETS = {resolved_toolsets} }}\n"
         "enabled = true\n"
     )
+
+
+def merge_grok_lean_compat(text: str) -> str:
+    cleaned = _GROK_LEAN_BLOCK.sub("", text).rstrip()
+    try:
+        parsed = tomllib.loads(cleaned) if cleaned else {}
+    except tomllib.TOMLDecodeError:
+        parsed = {}
+    compat = parsed.get("compat") if isinstance(parsed, dict) else None
+    if isinstance(compat, dict) and "claude" in compat and "cursor" in compat:
+        return (cleaned + "\n") if cleaned else ""
+    prefix = (cleaned + "\n\n") if cleaned else ""
+    return prefix + GROK_LEAN_COMPAT_BLOCK
 
 
 def read_toml_mapping(path: Path) -> dict[str, Any]:
@@ -4133,7 +4194,7 @@ def antigravity_write_path() -> Path:
     return preferred_project_config("antigravity")
 
 
-def configure_antigravity(java: Path, args_file: Path) -> None:
+def configure_antigravity(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
     configuration = antigravity_write_path()
 
     def mutate() -> None:
@@ -4141,7 +4202,7 @@ def configure_antigravity(java: Path, args_file: Path) -> None:
         servers = root.setdefault("mcpServers", {})
         if not isinstance(servers, dict):
             fail("Configuration property must be an object: mcpServers", 5)
-        servers[SERVER_NAME] = stdio_entry(java, args_file)
+        servers[SERVER_NAME] = stdio_entry(java, args_file, toolsets=toolsets)
         write_json_atomically(configuration, root)
 
     update_json_configuration(
@@ -4149,13 +4210,14 @@ def configure_antigravity(java: Path, args_file: Path) -> None:
     )
 
 
-def configure_grok(java: Path, args_file: Path) -> None:
+def configure_grok(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
     configuration = grok_write_path()
     if configuration.exists() and configuration.stat().st_size > 0:
         read_toml_mapping(configuration)
 
     def mutate() -> None:
         existed = configuration.exists() and configuration.stat().st_size > 0
+        section = grok_shaft_mcp_section(java, args_file, toolsets=toolsets)
         if existed:
             existing = configuration.read_text(encoding="utf-8")
             parsed = read_toml_mapping(configuration)
@@ -4170,9 +4232,11 @@ def configure_grok(java: Path, args_file: Path) -> None:
                     f"that cannot be updated in-place: {configuration}",
                     5,
                 )
-            text = replace_or_append_grok_section(existing, grok_shaft_mcp_section(java, args_file))
+            text = replace_or_append_grok_section(existing, section)
         else:
-            text = grok_shaft_mcp_section(java, args_file)
+            text = section
+        text = merge_grok_lean_compat(text)
+        read_toml_mapping_text(text, configuration)
         write_text_atomically(configuration, text if text.endswith("\n") else text + "\n")
 
     update_json_configuration(
@@ -4180,12 +4244,32 @@ def configure_grok(java: Path, args_file: Path) -> None:
     )
 
 
-def stdio_server_entry(java: Path, args_file: Path) -> dict[str, Any]:
-    return {"type": "stdio", "command": str(java), "args": [f"@{args_file}"]}
+def read_toml_mapping_text(raw: str, path: Path) -> dict[str, Any]:
+    try:
+        value = tomllib.loads(raw)
+    except tomllib.TOMLDecodeError as exc:
+        fail(f"Grok configuration became invalid TOML: {path}. {exc}", 5)
+    if not isinstance(value, dict):
+        fail(f"Configuration root must be a TOML table: {path}", 5)
+    return value
 
 
-def opencode_entry(java: Path, args_file: Path) -> dict[str, Any]:
-    return {"type": "local", "command": [str(java), f"@{args_file}"], "enabled": True}
+def stdio_server_entry(java: Path, args_file: Path, toolsets: str = "gateway") -> dict[str, Any]:
+    return {
+        "type": "stdio",
+        "command": str(java),
+        "args": [f"@{args_file}"],
+        "env": {"SHAFT_MCP_TOOLSETS": toolsets or "gateway"},
+    }
+
+
+def opencode_entry(java: Path, args_file: Path, toolsets: str = "gateway") -> dict[str, Any]:
+    return {
+        "type": "local",
+        "command": [str(java), f"@{args_file}"],
+        "environment": {"SHAFT_MCP_TOOLSETS": toolsets or "gateway"},
+        "enabled": True,
+    }
 
 
 def configure_json_client(client: str, java: Path, args_file: Path, entry: dict[str, Any]) -> None:
@@ -4196,36 +4280,43 @@ def configure_json_client(client: str, java: Path, args_file: Path, entry: dict[
     configure_mcp_object(configuration, mcp_root_property(client), entry, java, args_file)
 
 
-def configure_vscode(java: Path, args_file: Path) -> None:
-    configure_json_client("vscode", java, args_file, stdio_server_entry(java, args_file))
+def configure_vscode(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
+    configure_json_client("vscode", java, args_file, stdio_server_entry(java, args_file, toolsets=toolsets))
 
 
-def configure_opencode(java: Path, args_file: Path) -> None:
-    configure_json_client("opencode", java, args_file, opencode_entry(java, args_file))
+def configure_opencode(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
+    configure_json_client("opencode", java, args_file, opencode_entry(java, args_file, toolsets=toolsets))
 
 
-def configure_cursor(java: Path, args_file: Path) -> None:
-    configure_json_client("cursor", java, args_file, stdio_entry(java, args_file))
+def configure_cursor(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
+    configure_json_client("cursor", java, args_file, stdio_entry(java, args_file, toolsets=toolsets))
 
 
-def configure_gemini(java: Path, args_file: Path) -> None:
-    configure_json_client("gemini", java, args_file, stdio_entry(java, args_file))
+def configure_gemini(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
+    configure_json_client("gemini", java, args_file, stdio_entry(java, args_file, toolsets=toolsets))
 
 
-def configure_client(client: str, java: Path, args_file: Path, *, verify_client: bool = False) -> None:
+def configure_client(
+    client: str,
+    java: Path,
+    args_file: Path,
+    *,
+    verify_client: bool = False,
+    toolsets: str = "gateway",
+) -> None:
     configurators = {
         "intellij-plugin": lambda: None,
-        "codex": lambda: configure_codex(java, args_file, verify_client=verify_client),
-        "claude": lambda: configure_claude_code(java, args_file, verify_client=verify_client),
-        "claude-desktop": lambda: configure_claude_desktop(java, args_file),
-        "copilot": lambda: configure_copilot(java, args_file),
-        "copilot-intellij": lambda: configure_copilot_intellij(java, args_file),
-        "grok": lambda: configure_grok(java, args_file),
-        "antigravity": lambda: configure_antigravity(java, args_file),
-        "vscode": lambda: configure_vscode(java, args_file),
-        "opencode": lambda: configure_opencode(java, args_file),
-        "cursor": lambda: configure_cursor(java, args_file),
-        "gemini": lambda: configure_gemini(java, args_file),
+        "codex": lambda: configure_codex(java, args_file, verify_client=verify_client, toolsets=toolsets),
+        "claude": lambda: configure_claude_code(java, args_file, verify_client=verify_client, toolsets=toolsets),
+        "claude-desktop": lambda: configure_claude_desktop(java, args_file, toolsets=toolsets),
+        "copilot": lambda: configure_copilot(java, args_file, toolsets=toolsets),
+        "copilot-intellij": lambda: configure_copilot_intellij(java, args_file, toolsets=toolsets),
+        "grok": lambda: configure_grok(java, args_file, toolsets=toolsets),
+        "antigravity": lambda: configure_antigravity(java, args_file, toolsets=toolsets),
+        "vscode": lambda: configure_vscode(java, args_file, toolsets=toolsets),
+        "opencode": lambda: configure_opencode(java, args_file, toolsets=toolsets),
+        "cursor": lambda: configure_cursor(java, args_file, toolsets=toolsets),
+        "gemini": lambda: configure_gemini(java, args_file, toolsets=toolsets),
     }
     action = configurators.get(client)
     if action is None:
@@ -4366,6 +4457,7 @@ def _run_host_registration_stage(
             java,
             args_file,
             verify_client=bool(getattr(args, "verify_client", False)),
+            toolsets=(getattr(args, "toolsets", None) or "gateway"),
         )
         addon_note = " + ChaosEngine addon" if chaos_addon.get("detected") else ""
         tree.complete(5, f"{args.client}{addon_note}")

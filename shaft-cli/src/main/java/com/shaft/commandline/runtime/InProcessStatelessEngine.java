@@ -3,9 +3,15 @@ package com.shaft.commandline.runtime;
 import com.shaft.api.GraphQlRequestBuilder;
 import com.shaft.api.RequestBuilder;
 import com.shaft.api.SseEvent;
+import com.shaft.capture.generate.ApiCodeGenerator;
+import com.shaft.capture.guardrail.GeneratedCodeGuardrails;
+import com.shaft.capture.guardrail.GithubWorkflowScaffolder;
+import com.shaft.capture.guardrail.GuardrailCheckResult;
 import com.shaft.commandline.mcp.McpException;
 import com.shaft.commandline.util.Json;
 import com.shaft.driver.SHAFT;
+import com.shaft.gui.internal.image.VisualBaselinesManager;
+import com.shaft.properties.internal.PropertyCatalogService;
 import com.shaft.tools.io.PdfFileManager;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -43,6 +49,7 @@ import java.util.regex.Pattern;
 public final class InProcessStatelessEngine {
     private static final Set<String> SUPPORTED_TOOLS = Set.of(
             "api_request",
+            "api_generate_snippet",
             "api_graphql",
             "api_compare_json",
             "api_sse_sample",
@@ -52,7 +59,16 @@ public final class InProcessStatelessEngine {
             "file_write",
             "file_assert",
             "terminal_exec",
-            "tools_search");
+            "tools_search",
+            "properties_list",
+            "properties_validate",
+            "properties_effective",
+            "properties_profiles",
+            "properties_init_secrets",
+            "visual_baselines_list",
+            "visual_baselines_resolve",
+            "test_code_guardrails_check",
+            "shaft_project_init_ci");
 
     private static final Pattern SECRET_PATTERN = Pattern.compile(
             "(?i)(password|passwd|token|secret|api[-_]?key|access[-_]?token|authorization)\\s*[=:]\\s*(?!Bearer\\s+\\*\\*\\*)\\S+");
@@ -71,6 +87,7 @@ public final class InProcessStatelessEngine {
         ObjectNode safeArgs = args == null ? Json.newObject() : args;
         return switch (toolName) {
             case "api_request" -> apiRequest(safeArgs);
+            case "api_generate_snippet" -> apiGenerateSnippet(safeArgs);
             case "api_graphql" -> apiGraphql(safeArgs);
             case "api_compare_json" -> apiCompareJson(safeArgs);
             case "api_sse_sample" -> apiSseSample(safeArgs);
@@ -81,6 +98,15 @@ public final class InProcessStatelessEngine {
             case "file_assert" -> fileAssert(safeArgs);
             case "terminal_exec" -> terminalExec(safeArgs);
             case "tools_search" -> toolsSearch(safeArgs);
+            case "properties_list" -> propertiesList(safeArgs);
+            case "properties_validate" -> propertiesValidate(safeArgs);
+            case "properties_effective" -> propertiesEffective(safeArgs);
+            case "properties_profiles" -> propertiesProfiles(safeArgs);
+            case "properties_init_secrets" -> propertiesInitSecrets(safeArgs);
+            case "visual_baselines_list" -> visualBaselinesList(safeArgs);
+            case "visual_baselines_resolve" -> visualBaselinesResolve(safeArgs);
+            case "test_code_guardrails_check" -> testCodeGuardrailsCheck(safeArgs);
+            case "shaft_project_init_ci" -> projectInitCi(safeArgs);
             default -> throw new McpException("Unsupported in-process stateless tool: " + toolName);
         };
     }
@@ -90,21 +116,12 @@ public final class InProcessStatelessEngine {
         String endpoint = optText(args, "endpoint", "");
         String method = optText(args, "method", "GET").toUpperCase(Locale.ROOT);
         SHAFT.API client = new SHAFT.API(baseUrl);
-        RequestBuilder builder = switch (method) {
-            case "POST" -> client.post(endpoint);
-            case "PUT" -> client.put(endpoint);
-            case "PATCH" -> client.patch(endpoint);
-            case "DELETE" -> client.delete(endpoint);
-            default -> client.get(endpoint);
-        };
-        String headersJson = optText(args, "headersJson", "");
-        if (!headersJson.isBlank()) {
-            JsonNode h = Json.MAPPER.readTree(headersJson);
-            h.properties().forEach(e -> builder.addHeader(e.getKey(), e.getValue().asText()));
-        }
+        RequestBuilder builder = startRequest(client, method, endpoint);
+        Map<String, String> headers = applyHeaders(args, builder);
         String body = optText(args, "body", "");
+        String contentType = optText(args, "contentType", body.isBlank() ? "" : ContentType.JSON.toString());
         if (!body.isBlank()) {
-            builder.setContentType(optText(args, "contentType", ContentType.JSON.toString()));
+            builder.setContentType(contentType);
             builder.setRequestBody(body);
         }
         builder.performRequest();
@@ -113,6 +130,71 @@ public final class InProcessStatelessEngine {
         out.put("statusCode", resp.getStatusCode());
         out.put("responseTimeMs", resp.getTime());
         out.put("body", resp.getBody() == null ? "" : resp.getBody().asString());
+        maybePutJavaSnippet(args, out, baseUrl, endpoint, method, headers, body, contentType);
+        return ExecutionResult.ok(out);
+    }
+
+    private static RequestBuilder startRequest(SHAFT.API client, String method, String endpoint) {
+        return switch (method) {
+            case "POST" -> client.post(endpoint);
+            case "PUT" -> client.put(endpoint);
+            case "PATCH" -> client.patch(endpoint);
+            case "DELETE" -> client.delete(endpoint);
+            default -> client.get(endpoint);
+        };
+    }
+
+    private static Map<String, String> applyHeaders(ObjectNode args, RequestBuilder builder) {
+        Map<String, String> headers = new LinkedHashMap<>();
+        String headersJson = optText(args, "headersJson", "");
+        if (!headersJson.isBlank()) {
+            JsonNode h = Json.MAPPER.readTree(headersJson);
+            h.properties().forEach(e -> {
+                String value = e.getValue().asText();
+                headers.put(e.getKey(), value);
+                builder.addHeader(e.getKey(), value);
+            });
+        }
+        return headers;
+    }
+
+    private static void maybePutJavaSnippet(
+            ObjectNode args,
+            ObjectNode out,
+            String baseUrl,
+            String endpoint,
+            String method,
+            Map<String, String> headers,
+            String body,
+            String contentType) {
+        if (!args.path("emitJava").asBoolean(false)) {
+            return;
+        }
+        Integer assertStatus = args.hasNonNull("assertStatus") ? args.get("assertStatus").asInt() : null;
+        String assertJson = optText(args, "assertJson", "");
+        out.put("javaSnippet", ApiCodeGenerator.generateSnippet(
+                baseUrl, endpoint, method, headers, body, contentType,
+                assertStatus, ApiCodeGenerator.parseAssertions(assertJson)));
+    }
+
+    private static ExecutionResult apiGenerateSnippet(ObjectNode args) {
+        String baseUrl = optText(args, "baseUrl", "https://api.example.com");
+        String endpoint = optText(args, "endpoint", "");
+        String method = optText(args, "method", "GET");
+        Map<String, String> headers = new LinkedHashMap<>();
+        String headersJson = optText(args, "headersJson", "");
+        if (!headersJson.isBlank()) {
+            JsonNode h = Json.MAPPER.readTree(headersJson);
+            h.properties().forEach(e -> headers.put(e.getKey(), e.getValue().asText()));
+        }
+        String body = optText(args, "body", "");
+        String contentType = optText(args, "contentType", "");
+        Integer assertStatus = args.hasNonNull("assertStatus") ? args.get("assertStatus").asInt() : null;
+        String assertJson = optText(args, "assertJson", "");
+        ObjectNode out = Json.newObject();
+        out.put("javaSnippet", ApiCodeGenerator.generateSnippet(
+                baseUrl, endpoint, method, headers, body, contentType,
+                assertStatus, ApiCodeGenerator.parseAssertions(assertJson)));
         return ExecutionResult.ok(out);
     }
 
@@ -430,6 +512,105 @@ public final class InProcessStatelessEngine {
         } catch (IOException ex) {
             throw new McpException("Unable to verify workspace path: " + raw, ex);
         }
+    }
+
+    private static ExecutionResult propertiesList(ObjectNode args) {
+        String category = optText(args, "category", "");
+        String query = optText(args, "query", "");
+        List<PropertyCatalogService.PropertyEntry> entries = PropertyCatalogService.list(category, query);
+        ObjectNode out = Json.newObject();
+        out.put("schemaVersion", "1.0");
+        out.put("count", entries.size());
+        out.set("properties", Json.MAPPER.valueToTree(entries));
+        return ExecutionResult.ok(out);
+    }
+
+    private static ExecutionResult propertiesValidate(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        Map<String, Object> result = PropertyCatalogService.validate(
+                root,
+                optText(args, "profile", ""),
+                optText(args, "platform", ""),
+                optText(args, "execution", ""),
+                optText(args, "deviceOs", ""),
+                optText(args, "appAlias", ""));
+        ObjectNode node = (ObjectNode) Json.MAPPER.valueToTree(result);
+        return Boolean.TRUE.equals(result.get("passed"))
+                ? ExecutionResult.ok(node)
+                : ExecutionResult.assertionFailure(node);
+    }
+
+    private static ExecutionResult propertiesEffective(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        Map<String, String> overrides = new LinkedHashMap<>();
+        String overridesJson = optText(args, "jvmOverridesJson", "");
+        if (!overridesJson.isBlank()) {
+            JsonNode tree = Json.MAPPER.readTree(overridesJson);
+            tree.properties().forEach(e -> overrides.put(e.getKey(), e.getValue().asText()));
+        }
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(
+                PropertyCatalogService.effective(root, optText(args, "profile", ""), overrides)));
+    }
+
+    private static ExecutionResult propertiesProfiles(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(PropertyCatalogService.profiles(root)));
+    }
+
+    private static ExecutionResult propertiesInitSecrets(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(PropertyCatalogService.initSecrets(root)));
+    }
+
+    private static ExecutionResult visualBaselinesList(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(root);
+        ObjectNode out = Json.newObject();
+        out.put("schemaVersion", "1.0");
+        out.put("diffCount", diffs.size());
+        out.set("diffs", Json.MAPPER.valueToTree(diffs));
+        return ExecutionResult.ok(out);
+    }
+
+    private static ExecutionResult visualBaselinesResolve(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        String action = optText(args, "action", "accept");
+        boolean all = args.path("all").asBoolean(false);
+        List<String> keys = new ArrayList<>();
+        if (args.has("keys") && args.get("keys").isArray()) {
+            args.get("keys").forEach(k -> keys.add(k.asText("")));
+        }
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(
+                VisualBaselinesManager.resolve(root, action, keys, all)));
+    }
+
+    private static ExecutionResult testCodeGuardrailsCheck(ObjectNode args) {
+        String pathArg = optText(args, "path", "");
+        GuardrailCheckResult res = pathArg.isBlank()
+                ? GeneratedCodeGuardrails.check(optText(args, "code", ""))
+                : GeneratedCodeGuardrails.checkPath(Path.of(pathArg));
+        ObjectNode out = Json.newObject();
+        out.put("schemaVersion", "1.0");
+        out.put("language", optText(args, "language", "java"));
+        out.put("passed", res.passed());
+        out.set("violations", Json.MAPPER.valueToTree(res.violations()));
+        return res.passed() ? ExecutionResult.ok(out) : ExecutionResult.assertionFailure(out);
+    }
+
+    private static ExecutionResult projectInitCi(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        List<String> browsers = new ArrayList<>();
+        if (args.has("browsers") && args.get("browsers").isArray()) {
+            args.get("browsers").forEach(b -> browsers.add(b.asText("")));
+        }
+        Map<String, Object> result = GithubWorkflowScaffolder.initCi(
+                root,
+                browsers,
+                optText(args, "javaVersion", "25"),
+                optText(args, "buildTool", "auto"),
+                optText(args, "os", "ubuntu-latest"),
+                args.path("overwrite").asBoolean(false));
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(result));
     }
 
     private static byte[] readStreamQuietly(InputStream in) {

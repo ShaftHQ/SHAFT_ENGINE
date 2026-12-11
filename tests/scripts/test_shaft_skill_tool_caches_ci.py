@@ -27,11 +27,17 @@ class ShaftSkillToolCachesCiTest(unittest.TestCase):
             )
         )
         self.assertEqual(len(tool_index["tools"]), mcp_digest["toolCount"])
-        self.assertEqual(20, mcp_digest["serviceCount"])
-        for preset in ("web", "mobile", "api-db", "desktop", "cli-file", "triage", "authoring"):
+        self.assertEqual(23, mcp_digest["serviceCount"])
+        for preset in ("web", "mobile", "api-db", "desktop", "cli-file", "triage", "authoring", "config"):
             self.assertIn(preset, mcp_digest["presets"])
         self.assertEqual("@e", mcp_digest["tier3DeltaProtocol"]["elementRefPrefix"])
         self.assertEqual(64, len(mcp_digest["digestSha256"]))
+        fluent = ROOT / "shaft-skills/cache/fluent-api.digest.json"
+        props = ROOT / "shaft-skills/cache/properties.digest.json"
+        skill_index = ROOT / "shaft-skills/skill-index.json"
+        self.assertTrue(fluent.is_file() and fluent.stat().st_size <= 14336)
+        self.assertTrue(props.is_file() and props.stat().st_size <= 8192)
+        self.assertTrue(skill_index.is_file())
 
     def test_cli_digest_covers_all_commands_and_modes(self):
         cli_digest = json.loads(

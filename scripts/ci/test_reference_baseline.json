@@ -43,7 +43,6 @@
   "shaft-infrastructure/src/main/java/com/shaft/infrastructure/SetupExecutionException.java": 1,
   "shaft-infrastructure/src/main/java/com/shaft/infrastructure/StaleSetupApprovalException.java": 1,
   "shaft-mcp/src/main/java/com/shaft/mcp/AutobotProviderChatResponse.java": 1,
-  "shaft-mcp/src/main/java/com/shaft/mcp/InfrastructureMcpService.java": 1,
   "shaft-mcp/src/main/java/com/shaft/mcp/McpAllureResultsLocator.java": 5,
   "shaft-mcp/src/main/java/com/shaft/mcp/McpCodingPartnerPlan.java": 2,
   "shaft-mcp/src/main/java/com/shaft/mcp/McpJavaTargetScanner.java": 1,

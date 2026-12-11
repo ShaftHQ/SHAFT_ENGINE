@@ -4,7 +4,9 @@ import com.shaft.commandline.runtime.ConnectionFactory;
 import com.shaft.commandline.runtime.McpConnector;
 import com.shaft.commandline.runtime.ToolInvoker;
 import com.shaft.commandline.runtime.ToolOptions;
+import com.shaft.commandline.util.Json;
 import com.shaft.driver.SHAFT;
+import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Model.CommandSpec;
@@ -12,8 +14,11 @@ import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,12 +36,14 @@ import java.util.concurrent.Callable;
  */
 @Command(mixinStandardHelpOptions = true,
         name = "report",
-        description = "Reporting shortcuts: generate, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. "
+        description = "Reporting shortcuts: generate, merge, clean, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. "
                 + "generate rebuilds the single-file Allure report from an existing results directory "
                 + "inside this shaded jar, so Windows does not put the test classpath on the java command line.")
 public final class ReportCommand implements Callable<Integer> {
 
     private static final Map<String, String> ACTIONS = Map.ofEntries(
+            Map.entry("merge", "report_merge_shards"),
+            Map.entry("clean", "report_clean"),
             Map.entry("open", "report_open"),
             Map.entry("summary", "report_summary"),
             Map.entry("history", "report_history"),
@@ -49,7 +56,7 @@ public final class ReportCommand implements Callable<Integer> {
             Map.entry("mutes", "report_mute"));
 
     @Parameters(index = "0", paramLabel = "ACTION",
-            description = "generate, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes")
+            description = "generate, merge, clean, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes")
     private String action;
 
     @Parameters(index = "1..*", paramLabel = "key=value",
@@ -63,6 +70,10 @@ public final class ReportCommand implements Callable<Integer> {
     @Option(names = "--single-file",
             description = "Force allure.singleFile=true for generate. The default SHAFT report is already one HTML file.")
     private boolean singleFile;
+
+    @Option(names = "--output",
+            description = "Merged output directory for report merge.")
+    private @Nullable Path outputDirectory;
 
     @Mixin
     private ToolOptions options;
@@ -84,23 +95,78 @@ public final class ReportCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
-        if ("generate".equals(normalizedAction())) {
+        String normalized = normalizedAction();
+        if ("generate".equals(normalized)) {
             return generateFromResults();
+        }
+        if ("clean".equals(normalized)) {
+            return cleanReportDirectories();
         }
         String tool = AliasSupport.resolve(ACTIONS, action, "report", spec.commandLine().getErr());
         if (tool == null) {
             return 2;
         }
         List<String> args = new ArrayList<>(keyValues);
-        String normalized = action == null ? "" : action.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("merge".equals(normalized)) {
+            appendMergeArgs(args);
+        }
         if ("mute".equals(normalized) || "unmute".equals(normalized) || "mutes".equals(normalized)) {
-            String muteAction = "mutes".equals(normalized) ? "list" : normalized;
-            if (args.stream().noneMatch(v -> v != null && v.startsWith("action="))) {
-                args.add(0, "action=" + muteAction);
-            }
+            prependMuteAction(normalized, args);
         }
         return ToolInvoker.invoke(factory, tool, options, args, false,
                 spec.commandLine().getOut(), spec.commandLine().getErr());
+    }
+
+    private void appendMergeArgs(List<String> args) {
+        List<String> shards = keyValues.stream().filter(s -> !s.contains("=")).toList();
+        if (!shards.isEmpty() && args.stream().noneMatch(s -> s.startsWith("shardBlobPaths="))) {
+            args.removeAll(shards);
+            args.add("shardBlobPaths=" + Json.MAPPER.writeValueAsString(shards));
+        }
+        if (outputDirectory != null && args.stream().noneMatch(s -> s.startsWith("outputDirectory="))) {
+            args.add("outputDirectory=" + outputDirectory);
+        }
+    }
+
+    private static void prependMuteAction(String normalized, List<String> args) {
+        String muteAction = "mutes".equals(normalized) ? "list" : normalized;
+        if (args.stream().noneMatch(v -> v != null && v.startsWith("action="))) {
+            args.add(0, "action=" + muteAction);
+        }
+    }
+
+    private int cleanReportDirectories() {
+        List<Path> targets = resultsDirectory()
+                .map(List::of)
+                .orElseGet(() -> List.of(
+                        Path.of("allure-results"),
+                        Path.of("target", "allure-results"),
+                        Path.of("target", "shaft-merged-report"),
+                        Path.of("allure-report")));
+        List<String> removed = new ArrayList<>();
+        for (Path target : targets) {
+            if (Files.exists(target)) {
+                deleteRecursively(target);
+                removed.add(target.toString());
+            }
+        }
+        spec.commandLine().getOut().println(Json.MAPPER.writeValueAsString(
+                Map.of("action", "clean", "removed", removed)));
+        return 0;
+    }
+
+    private static void deleteRecursively(Path root) {
+        try (var walk = Files.walk(root)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (IOException ignored) {
+                    // Best-effort cleanup of stale report files.
+                }
+            });
+        } catch (IOException ignored) {
+            // Unreadable path ignored during report cleanup.
+        }
     }
 
     private String normalizedAction() {

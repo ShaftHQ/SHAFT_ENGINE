@@ -24,6 +24,7 @@ import com.shaft.pilot.ai.EvidenceCategory;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.PreDestroy;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.mcp.annotation.McpProgressToken;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -128,8 +129,8 @@ public class CaptureService {
      * @param targetUrl initial http, https, or file URL; WEB/NONE only
      * @param browser Chrome or Edge; blank selects Chrome; WEB/NONE only
      * @param outputPath recording/capture JSON path; blank selects a timestamped recording
-     * @param headless whether to launch without a visible window; unspecified defaults to headless
-     *                  per repo policy, matching {@link #apiStart}; WEB/NONE only
+     * @param headless whether to launch without a visible window; unspecified defaults to {@code false}
+     *                  (headed interactive browser with recorder overlay); WEB/NONE only
      * @param sessionGoal WEB/NONE: optional user intent for the journey, drives generated test class
      *                     and method names; PLAYWRIGHT/mobile: used as the recorder's descriptive mode label
      * @return union recorder status; {@link McpCaptureUnionStatus#engine()} names the dispatched engine
@@ -146,7 +147,7 @@ public class CaptureService {
             String browser,
             @ToolParam(required = false, description = "recording/capture JSON path; blank selects a timestamped recording")
             String outputPath,
-            @ToolParam(required = false, description = "whether to launch without a visible window; blank/omitted defaults to headless per repo policy; WEB/NONE only")
+            @ToolParam(required = false, description = "whether to launch without a visible window; blank/omitted defaults to headed (false) for interactive capture; WEB/NONE only")
             Boolean headless,
             @ToolParam(required = false, description = "optional user intent for the journey; drives generated test class and method names on WEB, or the recorder's mode label on PLAYWRIGHT/mobile")
             String sessionGoal,
@@ -167,10 +168,11 @@ public class CaptureService {
                     request.targetUrl = targetUrl;
                     request.browser = browser;
                     request.outputPath = outputPath;
-                    request.headless = resolveHeadless(headless);
+                    request.headless = resolveInteractiveHeadless(headless);
                     request.sessionGoal = sessionGoal;
                 }
-                yield new McpCaptureUnionStatus(ActiveEngine.WEB, startWithOptions(request), null, null);
+                yield new McpCaptureUnionStatus(
+                        ActiveEngine.WEB, startWithOptions(request), null, null, manager.isRecorderStoppedByUser());
             }
         };
     }
@@ -350,7 +352,8 @@ public class CaptureService {
             case PLAYWRIGHT -> new McpCaptureUnionStatus(engine, null, playwrightService.recordStatus(), null);
             case MOBILE_NATIVE, MOBILE_WEB ->
                     new McpCaptureUnionStatus(engine, null, null, mobileService.recordStatus());
-            case WEB, NONE, DESKTOP -> new McpCaptureUnionStatus(ActiveEngine.WEB, webStatus(), null, null);
+            case WEB, NONE, DESKTOP -> new McpCaptureUnionStatus(
+                    ActiveEngine.WEB, webStatus(), null, null, manager.isRecorderStoppedByUser());
         };
     }
 
@@ -492,7 +495,7 @@ public class CaptureService {
      * @return updated recorder status for the active engine
      */
     @Tool(name = "capture_step_delete",
-            description = "deletes a Playwright or mobile recorded step by stepId; a WEB CDP recording has no step editor")
+            description = "deletes a recorded Playwright, mobile, or active WEB Capture step by stepId")
     /**
      * Deletes a recorded step.
      */
@@ -501,21 +504,26 @@ public class CaptureService {
         return switch (engine) {
             case PLAYWRIGHT -> playwrightService.stepDelete(stepId);
             case MOBILE_NATIVE, MOBILE_WEB -> mobileService.stepDelete(stepId);
-            case WEB, NONE, DESKTOP -> throw noStepEditorFor(engine, "capture_step_delete");
+            case WEB -> {
+                if (!manager.hasActiveRecorder()) {
+                    throw noStepEditorFor(engine, "capture_step_delete");
+                }
+                yield toWebRecordingStatus(manager.deleteStep(stepId));
+            }
+            case NONE, DESKTOP -> throw noStepEditorFor(engine, "capture_step_delete");
         };
     }
 
     /**
-     * Moves a recorded step up or down by its stable stepId within the active Playwright or mobile
-     * recording, dispatching on the MCP session's active engine; see {@link #stepDelete(String)} for
-     * why a WEB CDP session returns an actionable error instead.
+     * Moves a recorded step up or down by its stable stepId within the active Playwright, mobile,
+     * or WEB capture recording, dispatching on the MCP session's active engine.
      *
-     * @param stepId stable step id (e.g. "m2"), as surfaced in recorder status
+     * @param stepId stable step id (e.g. "m2" or "action-2"), as surfaced in recorder status
      * @param direction "up" or "down"
      * @return updated recorder status for the active engine
      */
     @Tool(name = "capture_step_reorder",
-            description = "moves a Playwright or mobile recorded step up or down by stepId; a WEB CDP recording has no step editor")
+            description = "moves a recorded Playwright, mobile, or active WEB Capture step up or down by stepId")
     /**
      * Moves a recorded step up or down.
      */
@@ -524,8 +532,37 @@ public class CaptureService {
         return switch (engine) {
             case PLAYWRIGHT -> playwrightService.stepReorder(stepId, direction);
             case MOBILE_NATIVE, MOBILE_WEB -> mobileService.stepReorder(stepId, direction);
-            case WEB, NONE, DESKTOP -> throw noStepEditorFor(engine, "capture_step_reorder");
+            case WEB -> {
+                if (!manager.hasActiveRecorder()) {
+                    throw noStepEditorFor(engine, "capture_step_reorder");
+                }
+                yield toWebRecordingStatus(manager.reorderStep(stepId, direction));
+            }
+            case NONE, DESKTOP -> throw noStepEditorFor(engine, "capture_step_reorder");
         };
+    }
+
+    private McpMobileRecordingStatus toWebRecordingStatus(List<com.shaft.capture.model.CaptureStep> steps) {
+        CaptureStatus status = manager.status();
+        List<McpMobileStepSummary> summaries = steps.stream()
+                .map(step -> new McpMobileStepSummary(
+                        step.clientActionId(),
+                        step.sequence(),
+                        step.description(),
+                        "",
+                        "",
+                        false,
+                        List.of()))
+                .toList();
+        return new McpMobileRecordingStatus(
+                true,
+                status.outputPath().isBlank() ? null : Path.of(status.outputPath()),
+                manager.mode(),
+                summaries.size(),
+                false,
+                status.warnings(),
+                status.readiness(),
+                summaries);
     }
 
     /**
@@ -585,8 +622,16 @@ public class CaptureService {
     }
 
     /**
-     * Resolves the effective headless flag, defaulting to headless execution per repo policy
-     * when the caller does not specify a value.
+     * Resolves interactive {@code capture_start} headless preference: omitted/{@code null}
+     * opens a headed browser ({@code false}) with visible recorder overlay (#8338).
+     */
+    static boolean resolveInteractiveHeadless(Boolean headless) {
+        return Boolean.TRUE.equals(headless);
+    }
+
+    /**
+     * Resolves the effective headless flag for background API capture, defaulting to headless
+     * execution when the caller does not specify a value.
      *
      * @param headless caller-supplied headless preference, or {@code null} when unspecified
      * @return {@code true} unless the caller explicitly requested a visible window
@@ -811,10 +856,23 @@ public class CaptureService {
      * Adds a checkpoint to the active recording.
      */
     public CaptureStatus checkpoint(String description, String kind) {
-        Checkpoint.CheckpointKind checkpointKind = kind == null || kind.isBlank()
-                ? Checkpoint.CheckpointKind.USER_MARKER
-                : Checkpoint.CheckpointKind.valueOf(kind.trim().toUpperCase(java.util.Locale.ROOT));
-        return manager.checkpoint(description, checkpointKind);
+        Checkpoint.CheckpointKind checkpointKind = resolveCheckpointKind(kind);
+        String resolvedDescription = (description == null || description.isBlank())
+                ? (kind == null || kind.isBlank() ? "User checkpoint" : "Checkpoint: " + kind.trim())
+                : description.trim();
+        return manager.checkpoint(resolvedDescription, checkpointKind);
+    }
+
+    private static Checkpoint.CheckpointKind resolveCheckpointKind(String kind) {
+        if (kind == null || kind.isBlank()) {
+            return Checkpoint.CheckpointKind.USER_MARKER;
+        }
+        String normalized = kind.trim().toUpperCase(Locale.ROOT);
+        return switch (normalized) {
+            case "ASSERT_TEXT", "ASSERT_VISIBLE", "ASSERT_URL" -> Checkpoint.CheckpointKind.ASSERTION;
+            case "SCREENSHOT" -> Checkpoint.CheckpointKind.USER_MARKER;
+            default -> Checkpoint.CheckpointKind.valueOf(normalized);
+        };
     }
 
     /**
@@ -825,7 +883,7 @@ public class CaptureService {
      * @return the mode now in effect
      */
     @Tool(name = "capture_set_mode",
-            description = "reads or toggles the active recorder's live authoring mode: record (default) or inspect")
+            description = "reads or toggles the active recorder's live authoring mode: record (default), inspect, assert, or paused")
     /**
      * Switches the active recording between modes, such as record and assert.
      */
@@ -983,16 +1041,16 @@ public class CaptureService {
      * @return generation report plus copy-paste code blocks
      */
     public McpCaptureReplayResult generateReplay(
-            String sessionPath,
-            String outputDirectory,
-            String packageName,
-            String className,
+            @Nullable String sessionPath,
+            @Nullable String outputDirectory,
+            @Nullable String packageName,
+            @Nullable String className,
             boolean overwrite,
             boolean replay,
             boolean useAi,
             boolean allowLocalAi,
             boolean allowRemoteAi,
-            String driverVariableName) {
+            @Nullable String driverVariableName) {
         return generateReplay(sessionPath, outputDirectory, packageName, className, overwrite, replay, useAi,
                 allowLocalAi, allowRemoteAi, driverVariableName, null, null, null);
     }
@@ -1029,16 +1087,16 @@ public class CaptureService {
             // it silently kept sessionPath required. @McpToolParam is the equivalent for this path.
             @McpToolParam(required = false, description = "persisted Capture JSON path inside the MCP workspace; "
                     + "blank uses the most recently modified recording under recordings/")
-            String sessionPath,
+            @Nullable String sessionPath,
             @McpToolParam(required = false, description = "generated project root inside the MCP workspace; "
                     + "blank defaults to generated-tests under the workspace")
-            String outputDirectory,
+            @Nullable String outputDirectory,
             @McpToolParam(required = false, description = "generated Java package; "
                     + "blank defaults to generated.capture")
-            String packageName,
+            @Nullable String packageName,
             @McpToolParam(required = false, description = "generated Java class name; "
                     + "blank derives a name from the recorded session (its goal, or a seeded name), suffixed Test")
-            String className,
+            @Nullable String className,
             @McpToolParam(required = false, description = "whether existing generated source and test-data files "
                     + "may be replaced; status reports are always refreshed; defaults to false")
             boolean overwrite,
@@ -1055,12 +1113,12 @@ public class CaptureService {
             boolean allowRemoteAi,
             @McpToolParam(required = false, description = "Java driver variable name used in extracted snippets; "
                     + "blank defaults to driver")
-            String driverVariableName,
+            @Nullable String driverVariableName,
             @McpToolParam(required = false, description = "codegen target: web (default) | playwright | mobile; "
                     + "blank infers from the active engine")
-            String backend,
-            @McpProgressToken String progressToken,
-            McpSyncServerExchange exchange) {
+            @Nullable String backend,
+            @McpProgressToken @Nullable String progressToken,
+            @Nullable McpSyncServerExchange exchange) {
         String resolvedDriverVariableName = defaultIfBlank(driverVariableName, "driver");
         CodegenTarget target = resolveCodegenTarget(backend, resolveSessionPath(sessionPath));
         if (target == CodegenTarget.MOBILE) {

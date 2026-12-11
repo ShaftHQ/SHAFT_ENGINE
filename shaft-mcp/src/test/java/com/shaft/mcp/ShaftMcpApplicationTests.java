@@ -70,10 +70,16 @@ class ShaftMcpApplicationTests {
             assertNoGenericParameterNames(tool);
         }
 
-        Set<String> expected = expectedTools();
+        Set<String> expected = expectedTools().stream()
+                .filter(name -> !Set.of(
+                        "shaft_list_toolsets",
+                        "shaft_find_tools",
+                        "shaft_describe_tool",
+                        "shaft_call_tool").contains(name))
+                .collect(Collectors.toCollection(HashSet::new));
         assertEquals(expected, toolNames);
-        assertEquals(188, toolNames.size(), "the Wave 4 agentic revamp exposes 188 tools; "
-                + "update the manifest fixture deliberately, never silently");
+        assertEquals(199, toolNames.size(), "default SHAFT_MCP_TOOLSETS=all exposes 199 domain tools "
+                + "(excluding the 4 lazy gateway tools under SHAFT_MCP_TOOLSETS=gateway)");
         assertTrue(toolNames.contains("design_ingest"));
         assertTrue(toolNames.contains("design_analyze"));
         assertTrue(toolNames.contains("design_gherkin_draft"));
@@ -616,7 +622,7 @@ class ShaftMcpApplicationTests {
     @Test
     void exposedToolDescriptionsAreShortAndSchemasOmitTheDialectUrl() throws Exception {
         List<McpToolsets.ToolView> views = exposedViews();
-        assertEquals(188, views.size());
+        assertEquals(199, views.size());
         int closedSchemas = 0;
         ObjectMapper mapper = new ObjectMapper();
         for (McpToolsets.ToolView view : views) {
@@ -634,22 +640,27 @@ class ShaftMcpApplicationTests {
                         view.name() + " additionalProperties changed: " + additionalProperties);
             }
         }
-        assertEquals(187, closedSchemas);
+        assertEquals(198, closedSchemas);
     }
 
     @Test
     void defaultToolsetStaysCompleteAndANamedSubsetShrinksTheToolsList() {
         Map<String, List<ToolCallback>> grouped = groupedServices();
-        assertEquals(187, McpToolsets.filter(null, grouped).size());
-        assertEquals(187, McpToolsets.filter("", grouped).size());
-        assertEquals(187, McpToolsets.filter("all", grouped).size());
+        assertEquals(198, McpToolsets.filter(null, grouped).size());
+        assertEquals(198, McpToolsets.filter("", grouped).size());
+        assertEquals(198, McpToolsets.filter("all", grouped).size());
+
+        List<ToolCallback> gatewayCallbacks = McpToolsets.exposeCallbacks("gateway", grouped);
+        assertEquals(4, gatewayCallbacks.size());
+        int gatewayBytes = McpToolsets.compactToolsListBytes(McpToolsets.views(gatewayCallbacks, List.of()));
+        assertTrue(gatewayBytes <= 2_048, "gateway compact tools/list is " + gatewayBytes + " bytes");
 
         List<McpToolsets.ToolView> exposed = exposedViews();
         int defaultBytes = McpToolsets.compactToolsListBytes(exposed);
         assertTrue(defaultBytes <= 125_000, "compact tools/list is " + defaultBytes + " bytes");
 
         List<ToolCallback> apiDbSubset = McpToolsets.filter("api-db", grouped);
-        assertEquals(12, apiDbSubset.size());
+        assertEquals(13, apiDbSubset.size());
         List<?> specs = context.getBean("toolSpecs", List.class);
         Object filteredApiDbSpecs = McpToolsets.exposeToolSpecs("api-db", specs);
         int apiDbBytes = McpToolsets.compactToolsListBytes(
@@ -736,6 +747,9 @@ class ShaftMcpApplicationTests {
                 context.getBean(ApiMcpService.class),
                 context.getBean(DatabaseMcpService.class),
                 context.getBean(DesktopMcpService.class),
-                context.getBean(TerminalFileMcpService.class)));
+                context.getBean(TerminalFileMcpService.class),
+                context.getBean(PropertiesMcpService.class),
+                context.getBean(VisualMcpService.class),
+                context.getBean(GatewayMcpService.class)));
     }
 }

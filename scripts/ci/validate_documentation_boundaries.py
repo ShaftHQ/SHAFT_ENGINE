@@ -6,13 +6,14 @@ import os
 from pathlib import Path
 import sys
 
-try:
-    from scripts.ci.readme_contract import (
-        destinations,
-        validate_readme_contract,
-    )
-except ModuleNotFoundError:  # Direct script execution adds scripts/ci to sys.path.
-    from readme_contract import destinations, validate_readme_contract
+_ROOT = Path(__file__).resolve().parents[2]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))  # noqa: E402 - self-locating under python3 -I (#7197)
+
+from scripts.ci.readme_contract import (
+    destinations,
+    validate_readme_contract,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 RELEASES_URL = "https://github.com/ShaftHQ/SHAFT_ENGINE/releases"

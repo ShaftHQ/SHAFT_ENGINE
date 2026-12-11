@@ -39,7 +39,9 @@ public record CaptureGenerationRequest(
         ApprovalPolicy aiApprovalPolicy,
         boolean fallbackLocators,
         ControlFlowMode controlFlowMode,
-        Path controlFlowPreviewPath) {
+        Path controlFlowPreviewPath,
+        boolean emitPageObject,
+        String pagesPackage) {
     /**
      * AI enrichment lifecycle.
      */
@@ -87,6 +89,29 @@ public record CaptureGenerationRequest(
         if (enrichmentMode == EnrichmentMode.APPLY && !enrichmentApproved) {
             throw new IllegalArgumentException("Applying AI enrichment requires explicit approval.");
         }
+        pagesPackage = pagesPackage == null || pagesPackage.isBlank() ? "pages" : pagesPackage.trim();
+    }
+
+    /** Compatibility constructor omitting Page Object emission (defaults {@code emitPageObject=false}). */
+    public CaptureGenerationRequest(
+            Path sessionPath,
+            Path outputDirectory,
+            String packageName,
+            String className,
+            boolean overwrite,
+            boolean compile,
+            boolean replay,
+            Duration replayTimeout,
+            EnrichmentMode enrichmentMode,
+            Path enrichmentPreviewPath,
+            boolean enrichmentApproved,
+            ApprovalPolicy aiApprovalPolicy,
+            boolean fallbackLocators,
+            ControlFlowMode controlFlowMode,
+            Path controlFlowPreviewPath) {
+        this(sessionPath, outputDirectory, packageName, className, overwrite, compile, replay, replayTimeout,
+                enrichmentMode, enrichmentPreviewPath, enrichmentApproved, aiApprovalPolicy, fallbackLocators,
+                controlFlowMode, controlFlowPreviewPath, false, "pages");
     }
 
     /**
@@ -122,7 +147,7 @@ public record CaptureGenerationRequest(
             boolean fallbackLocators) {
         this(sessionPath, outputDirectory, packageName, className, overwrite, compile, replay, replayTimeout,
                 enrichmentMode, enrichmentPreviewPath, enrichmentApproved, aiApprovalPolicy, fallbackLocators,
-                ControlFlowMode.NONE, null);
+                ControlFlowMode.NONE, defaultPreviewPath(outputDirectory, "control-flow-preview.json"));
     }
 
     /**
@@ -157,7 +182,7 @@ public record CaptureGenerationRequest(
             ApprovalPolicy aiApprovalPolicy) {
         this(sessionPath, outputDirectory, packageName, className, overwrite, compile, replay, replayTimeout,
                 enrichmentMode, enrichmentPreviewPath, enrichmentApproved, aiApprovalPolicy, true,
-                ControlFlowMode.NONE, null);
+                ControlFlowMode.NONE, defaultPreviewPath(outputDirectory, "control-flow-preview.json"));
     }
 
     /**
@@ -167,9 +192,10 @@ public record CaptureGenerationRequest(
      * @return default request
      */
     public static CaptureGenerationRequest defaults(Path sessionPath) {
+        Path defaultDir = Path.of("generated-tests");
         return new CaptureGenerationRequest(
                 sessionPath,
-                Path.of("generated-tests"),
+                defaultDir,
                 "generated.capture",
                 "",
                 false,
@@ -177,11 +203,16 @@ public record CaptureGenerationRequest(
                 false,
                 Duration.ofMinutes(5),
                 EnrichmentMode.NONE,
-                null,
+                defaultPreviewPath(defaultDir, "enrichment-preview.json"),
                 false,
                 ApprovalPolicy.denyAll(),
                 true,
                 ControlFlowMode.NONE,
-                null);
+                defaultPreviewPath(defaultDir, "control-flow-preview.json"));
+    }
+
+    private static Path defaultPreviewPath(Path outputDirectory, String filename) {
+        Path dir = outputDirectory == null ? Path.of("generated-tests") : outputDirectory;
+        return dir.resolve("target/shaft-capture/" + filename);
     }
 }

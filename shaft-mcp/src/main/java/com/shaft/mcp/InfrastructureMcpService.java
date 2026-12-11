@@ -13,12 +13,27 @@ import com.shaft.infrastructure.SetupReceipt;
 import com.shaft.infrastructure.SetupReport;
 import com.shaft.infrastructure.SetupSelection;
 import com.shaft.infrastructure.SetupTarget;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -28,7 +43,19 @@ import java.util.Objects;
 /** MCP adapter over the provider-neutral setup coordinator. */
 @Service
 public final class InfrastructureMcpService {
+    private static final ObjectMapper MAPPER = new ObjectMapper();
     private final InfrastructureSetupService coordinator;
+    private final McpWorkspacePolicy workspacePolicy;
+    private final CloudHttpExecutor cloudExecutor;
+
+    @FunctionalInterface
+    interface CloudHttpExecutor {
+        HttpResponseSnapshot execute(String method, String uri, String basicAuthUser, String basicAuthKey, @Nullable Path uploadFile)
+                throws IOException, InterruptedException;
+    }
+
+    record HttpResponseSnapshot(int statusCode, String body) {
+    }
 
     /**
      * Creates the setup tool service with the built-in providers.
@@ -38,14 +65,176 @@ public final class InfrastructureMcpService {
     }
 
     InfrastructureMcpService(InfrastructureSetupService coordinator) {
-        this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
+        this(coordinator, McpWorkspacePolicy.current(), defaultCloudExecutor());
     }
 
-    @Tool(name = "setup_catalog",
-            description = "returns the deterministic SHAFT setup profiles, targets, and capabilities")
-    /**
-     * Returns the catalog of setup providers.
-     */
+    InfrastructureMcpService(
+            InfrastructureSetupService coordinator,
+            McpWorkspacePolicy workspacePolicy,
+            CloudHttpExecutor cloudExecutor) {
+        this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
+        this.workspacePolicy = Objects.requireNonNull(workspacePolicy, "workspacePolicy");
+        this.cloudExecutor = Objects.requireNonNull(cloudExecutor, "cloudExecutor");
+    }
+
+    /** Queries active/queued parallel session capacity for BrowserStack or LambdaTest using env credentials only (#8339). */
+    @Tool(name = "cloud_session_status", description = "queries active and queued cloud test sessions for BrowserStack or LambdaTest using environment credentials without logging secrets")
+    public Map<String, Object> cloudSessionStatus(
+            @ToolParam(description = "cloud provider: browserstack or lambdatest") String provider) {
+        String prov = normalizeCloudProvider(provider);
+        String user = System.getenv("browserstack".equals(prov) ? "BROWSERSTACK_USERNAME" : "LT_USERNAME");
+        String key = System.getenv("browserstack".equals(prov) ? "BROWSERSTACK_ACCESS_KEY" : "LT_ACCESS_KEY");
+        if (user == null || user.isBlank() || key == null || key.isBlank()) {
+            Map<String, Object> missing = new LinkedHashMap<>();
+            missing.put("provider", prov);
+            missing.put("configured", false);
+            missing.put("status", "CREDENTIALS_MISSING");
+            missing.put("message", "Set env vars for `" + prov + "` (`"
+                    + ("browserstack".equals(prov) ? "BROWSERSTACK_USERNAME/BROWSERSTACK_ACCESS_KEY" : "LT_USERNAME/LT_ACCESS_KEY") + "`).");
+            return missing;
+        }
+        String url = "browserstack".equals(prov)
+                ? "https://api.browserstack.com/automate/plan.json"
+                : "https://api.lambdatest.com/automation/api/v1/org/concurrency";
+        try {
+            HttpResponseSnapshot res = cloudExecutor.execute("GET", url, user, key, null);
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("provider", prov);
+            out.put("configured", true);
+            out.put("httpStatus", res.statusCode());
+            out.put("payload", safeJsonOrText(res.body()));
+            return out;
+        } catch (IOException | InterruptedException exception) {
+            if (exception instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new IllegalStateException("Failed to query cloud session status for " + prov, exception);
+        }
+    }
+
+    /** Computes app SHA-256, uploads or stages a mobile app to BrowserStack/LambdaTest, and records alias metadata in .shaft/cloud-apps.json (#8339). */
+    @Tool(name = "cloud_app_upload", description = "uploads a mobile .apk/.ipa app to BrowserStack or LambdaTest via env credentials and records its app URL + SHA-256 in .shaft/cloud-apps.json")
+    public Map<String, Object> cloudAppUpload(
+            @ToolParam(description = "cloud provider: browserstack or lambdatest") String provider,
+            @ToolParam(description = "workspace-relative .apk/.ipa/.zip path") String appPath,
+            @ToolParam(required = false, description = "optional friendly alias id") String customId) {
+        String prov = normalizeCloudProvider(provider);
+        Path resolvedApp = workspacePolicy.existing(appPath, "Cloud app binary path");
+        String sha256 = sha256Hex(resolvedApp);
+        String alias = isBlankText(customId) ? resolvedApp.getFileName().toString() : customId.trim();
+        String user = requireCloudEnv("browserstack".equals(prov) ? "BROWSERSTACK_USERNAME" : "LT_USERNAME", prov);
+        String key = requireCloudEnv("browserstack".equals(prov) ? "BROWSERSTACK_ACCESS_KEY" : "LT_ACCESS_KEY", prov);
+        String url = "browserstack".equals(prov)
+                ? "https://api-cloud.browserstack.com/app-automate/upload"
+                : "https://manual-api.lambdatest.com/app/upload/realDevice";
+        String appUrl = executeCloudUpload(prov, url, user, key, resolvedApp);
+        return recordUploadedApp(prov, alias, appUrl, sha256);
+    }
+
+    private static String requireCloudEnv(String varName, String prov) {
+        String value = System.getenv(varName);
+        if (isBlankText(value)) {
+            throw new IllegalStateException("Missing cloud credentials in environment for `" + prov + "`.");
+        }
+        return value;
+    }
+
+    private static boolean isBlankText(@Nullable String value) {
+        return value == null || value.isBlank();
+    }
+
+    private String executeCloudUpload(String prov, String url, String user, String key, Path resolvedApp) {
+        try {
+            HttpResponseSnapshot res = cloudExecutor.execute("POST", url, user, key, resolvedApp);
+            JsonNode bodyNode = MAPPER.readTree(res.body());
+            String appUrl = bodyNode.path("app_url").asText(bodyNode.path("data").path("app_url").asText(""));
+            if (res.statusCode() >= 400 || appUrl.isBlank()) {
+                throw new IllegalStateException("Cloud upload failed (" + res.statusCode() + "): " + res.body());
+            }
+            return appUrl;
+        } catch (IOException | InterruptedException exception) {
+            if (exception instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new IllegalStateException("Cloud app upload failed for " + prov, exception);
+        }
+    }
+
+    private Map<String, Object> recordUploadedApp(String prov, String alias, String appUrl, String sha256) {
+        try {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("provider", prov);
+            entry.put("customId", alias);
+            entry.put("appUrl", appUrl);
+            entry.put("sha256", sha256);
+            entry.put("uploadedAt", Instant.now().toString());
+            persistCloudAppRegistry(workspacePolicy.root(), alias, entry);
+            return entry;
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to persist cloud app registry for " + prov, exception);
+        }
+    }
+
+    private static String normalizeCloudProvider(String provider) {
+        if (provider == null || provider.isBlank()) {
+            return "browserstack";
+        }
+        String lower = provider.trim().toLowerCase(Locale.ROOT);
+        if (!"browserstack".equals(lower) && !"lambdatest".equals(lower)) {
+            throw new IllegalArgumentException("Unsupported cloud provider: " + provider);
+        }
+        return lower;
+    }
+
+    private static void persistCloudAppRegistry(Path root, String alias, Map<String, Object> entry) throws IOException {
+        Path registry = root.resolve(".shaft/cloud-apps.json").normalize();
+        Files.createDirectories(registry.getParent());
+        Map<String, Object> current = new LinkedHashMap<>();
+        if (Files.isRegularFile(registry)) {
+            current.putAll(MAPPER.readValue(Files.readString(registry, StandardCharsets.UTF_8), Map.class));
+        }
+        current.put(alias, entry);
+        Files.writeString(registry, MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(current), StandardCharsets.UTF_8);
+    }
+
+    private static Object safeJsonOrText(String body) {
+        try {
+            return MAPPER.readValue(body, Object.class);
+        } catch (Exception ignored) {
+            // Fall back to bounded plain string when upstream response is non-JSON.
+            return body == null ? "" : body;
+        }
+    }
+
+    private static String sha256Hex(Path file) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest(Files.readAllBytes(file)));
+        } catch (Exception exception) {
+            throw new IllegalStateException("Failed to hash cloud app artifact", exception);
+        }
+    }
+
+    private static CloudHttpExecutor defaultCloudExecutor() {
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+        return (method, uri, user, key, file) -> {
+            String auth = Base64.getEncoder().encodeToString((user + ":" + key).getBytes(StandardCharsets.UTF_8));
+            HttpRequest.Builder req = HttpRequest.newBuilder(URI.create(uri))
+                    .timeout(Duration.ofSeconds(60))
+                    .header("Authorization", "Basic " + auth);
+            if ("POST".equals(method) && file != null) {
+                req.header("Content-Type", "application/octet-stream")
+                        .POST(HttpRequest.BodyPublishers.ofFile(file));
+            } else {
+                req.GET();
+            }
+            HttpResponse<String> resp = client.send(req.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            return new HttpResponseSnapshot(resp.statusCode(), resp.body());
+        };
+    }
+
+    /** Returns the catalog of setup providers. */
+    @Tool(name = "setup_catalog", description = "returns the deterministic SHAFT setup profiles, targets, and capabilities")
     public SetupCatalog setupCatalog() {
         return coordinator.catalog();
     }

@@ -17,12 +17,13 @@ Use when an approved live web, Playwright, native-mobile, mobile-web, Appium Ins
 
 ## Valid examples
 
-- Record a managed desktop checkout with `capture_start`, element actions, two checkpoints, `capture_status`, and `capture_stop`.
+- Run the one-command blocking recorder with `shaft-cli capture record https://example.test --class-name CheckoutFlowTest --emit-page-object`, or slice into an existing test with `shaft-cli capture record-at-target https://example.test --target-source src/test/java/LoginTest.java --target-method login`.
+- Record a managed desktop checkout with `capture_start` (headed interactive default), element actions, `capture_checkpoint` (`assert_text`, `assert_visible`, `assert_url`, `screenshot`), `capture_set_mode` (`record`, `inspect`, `assert`, `paused`), `capture_status`, and `capture_stop`.
 - Initialize `mobile_native`, record an accessibility-ID sign-in flow, checkpoint the home view, stop, and quit the driver.
-- Wrap an approved Appium Inspector flow with `mobile_inspector_record_start`, `mobile_inspector_record_status`, and `mobile_inspector_record_stop`.
-- Capture service traffic with `capture_api_start`, review redacted `capture_api_transactions`, then stop the API recording.
+- Wrap an approved Appium Inspector flow with `shaft-cli mobile inspector-start`, `inspector-status`, `inspector-stop`, or `inspector-record`.
+- Capture Web CDP or mobile MITM API traffic with `shaft-cli capture api-start`, inspect `api-transactions` / `api-leaves`, stop with `api-stop`, and generate fluent `SHAFT.API` tests with `api-generate`.
 
 ## Boundary
 
 - Recording produces evidence, not production-ready source; route persisted artifacts to `shaft-recording-codegen` and all proposed edits to `shaft-change-verification`.
-- IntelliJ Automation Live record is a client of the same MCP `capture_*` tools (and CLI `shaft capture`); there is no plugin-only recording protocol. Healer stays Reporting Stage 3.
+- Every UI/API/mobile recorder uses the shared `capture_*` MCP tools and `shaft-cli capture` / `shaft-cli mobile` commands; Healer stays Reporting Stage 3.

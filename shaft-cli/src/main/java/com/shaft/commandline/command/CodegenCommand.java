@@ -2,6 +2,7 @@ package com.shaft.commandline.command;
 
 import com.shaft.capture.cli.CaptureCli;
 import com.shaft.commandline.runtime.CaptureDelegate;
+import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Spec;
@@ -29,13 +30,13 @@ import java.util.stream.Stream;
  * through unchanged.
  */
 @Command(mixinStandardHelpOptions = true, name = "codegen",
-        description = "Generate SHAFT fluent Java only from a capture recording"
-                + " (deterministic, no MCP session; --target is metadata only).")
+        description = "Generate SHAFT fluent Java only (and optional Page Object with --emit-page-object) from a capture recording (deterministic, no MCP session; --target is metadata only).")
 public final class CodegenCommand implements Callable<Integer> {
 
     @Unmatched
     private List<String> passthrough = new ArrayList<>();
 
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
@@ -92,7 +93,7 @@ public final class CodegenCommand implements Callable<Integer> {
         return "--session".equals(token) || token.startsWith("--session=");
     }
 
-    private static Path newestRecording(Path dir) {
+    static @Nullable Path newestRecording(Path dir) {
         if (!Files.isDirectory(dir)) {
             return null;
         }

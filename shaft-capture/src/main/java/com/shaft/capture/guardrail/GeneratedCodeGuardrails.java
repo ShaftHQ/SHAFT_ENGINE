@@ -1,10 +1,15 @@
 package com.shaft.capture.guardrail;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Lexical guardrail rules for generated or agent-authored SHAFT test code, shared by any caller
@@ -95,6 +100,9 @@ public final class GeneratedCodeGuardrails {
             + " class that also has @Test methods; move locators/actions into a Page Object class and keep"
             + " orchestration in the test.";
 
+    private static final Pattern DEPRECATED_VALIDATIONS_IMPORT = Pattern.compile(
+            "\\bcom\\.shaft\\.validation\\.Validations\\b");
+
     private GeneratedCodeGuardrails() {
     }
 
@@ -120,8 +128,55 @@ public final class GeneratedCodeGuardrails {
         addDirectSystemPropertyWarnings(source, violations);
         addHardcodedSecretViolations(source, violations);
         addIncompleteAssertionViolations(source, violations);
+        addDeprecatedApiWarnings(source, violations);
         boolean passed = violations.stream().noneMatch(violation -> "ERROR".equals(violation.severity()));
         return new GuardrailCheckResult(passed, violations);
+    }
+
+    /** Recursively scans a workspace {@code .java}/{@code .kt} file or directory for guardrails (#8339). */
+    public static GuardrailCheckResult checkPath(Path target) {
+        if (target == null || !Files.exists(target)) {
+            throw new IllegalArgumentException("Guardrail target path does not exist: " + target);
+        }
+        List<GuardrailViolation> aggregated = new ArrayList<>();
+        List<Path> files = new ArrayList<>();
+        if (Files.isRegularFile(target)) {
+            files.add(target);
+        } else {
+            try (Stream<Path> walk = Files.walk(target, 12)) {
+                walk.filter(Files::isRegularFile)
+                        .filter(p -> {
+                            String n = p.getFileName().toString().toLowerCase(Locale.ROOT);
+                            return n.endsWith(".java") || n.endsWith(".kt");
+                        })
+                        .sorted()
+                        .forEach(files::add);
+            } catch (IOException exception) {
+                throw new IllegalStateException("Failed to walk guardrail path " + target, exception);
+            }
+        }
+        for (Path file : files) {
+            try {
+                String content = Files.readString(file, StandardCharsets.UTF_8);
+                GuardrailCheckResult fileRes = check(content);
+                for (GuardrailViolation v : fileRes.violations()) {
+                    aggregated.add(new GuardrailViolation(
+                            v.kind(), v.severity(),
+                            file.getFileName() + ": " + v.message(),
+                            v.line(), v.snippet()));
+                }
+            } catch (IOException ignored) {
+                // Unreadable source file skipped after listing.
+            }
+        }
+        boolean passed = aggregated.stream().noneMatch(v -> "ERROR".equals(v.severity()));
+        return new GuardrailCheckResult(passed, List.copyOf(aggregated));
+    }
+
+    private static void addDeprecatedApiWarnings(String source, List<GuardrailViolation> violations) {
+        addPatternViolations(source, violations, DEPRECATED_VALIDATIONS_IMPORT,
+                "DEPRECATED_SHAFT_API", "WARNING",
+                "Prefer fluent SHAFT.Validations.assertThat() instead of legacy com.shaft.validation.Validations ({@link com.shaft.driver.SHAFT.Validations}).");
     }
 
     private static void addThreadSleepViolations(String source, List<GuardrailViolation> violations) {

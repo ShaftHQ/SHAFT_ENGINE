@@ -17,12 +17,13 @@ Use when a persisted SHAFT web, Playwright, mobile, or API recording must become
 
 ## Valid examples
 
-- Generate WebDriver Java with `shaft-cli codegen --session recordings/checkout.json --backend webdriver`, then integrate only the missing page method.
+- Generate WebDriver Java plus a companion Page Object (`src/main/java/pages/...`) with `shaft-cli codegen --session target/shaft-capture/recordings/checkout.json --backend webdriver --emit-page-object --pages-package pages.checkout`.
+- Capture and generate in one step using `shaft-cli capture record https://example.test --emit-page-object --replay`, or inspect targets via `shaft-cli capture candidates --source src/test/java`.
 - Call `capture_generate_replay` for a persisted mobile recording with backend `mobile` and review compilation/replay evidence.
 - Call `capture_record_at_target_code_blocks` against an existing `LoginPage` anchor after the coding-partner plan identifies it.
 - Do not generate `tapByCoordinates` or `mobile_tap_coordinates` from a recording.
 - Replay-proven code is required before a mobile tap snippet is treated as done.
-- Generate SHAFT.API blocks with `capture_api_generate` after reviewing sensitive and volatile response leaves.
+- Generate SHAFT.API blocks with `capture_api_generate` or `shaft-cli capture api-generate` after reviewing sensitive and volatile response leaves.
 
 ## Boundary
 

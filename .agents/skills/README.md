@@ -31,9 +31,9 @@ flowchart TD
     E["<b>ChaosEngine</b><br/>always loaded"]
     E --> T{"Triage<br/>blast radius x reversibility"}
 
-    T -->|"one file, reversible"| GO["<b>consult-first</b><br/>concise complete receipt"]
-    T -->|"one module"| C["<b>consult-first</b><br/>normal full pass"]
-    T -->|"public contract,<br/>hard to reverse"| CF["<b>consult-first</b><br/>executable specification"]
+    T -->|"one file, reversible"| GO["<b>research-receipt</b><br/>concise complete receipt"]
+    T -->|"one module"| C["<b>research-receipt</b><br/>normal full pass"]
+    T -->|"public contract,<br/>hard to reverse"| CF["<b>research-receipt</b><br/>executable specification"]
 
     GO --> R
     C --> R
@@ -57,7 +57,7 @@ sequenceDiagram
     participant U as Contributor
     participant A as Agent
     participant E as ChaosEngine
-    participant G as consult-first
+    participant G as ResearchReceipt
     participant W as Work surface
 
     U->>A: a task

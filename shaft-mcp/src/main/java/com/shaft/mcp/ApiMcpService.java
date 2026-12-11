@@ -49,18 +49,21 @@ public class ApiMcpService {
         this.workspacePolicy = workspacePolicy;
     }
 
-    /** Executes a REST API request via SHAFT.API with optional browser cookie bridging or stateless scope. */
-    @Tool(name = "api_request", description = "executes a REST API request via SHAFT.API with optional browser auth bridging, session jar, or stateless execution")
+    /** Executes a REST API request via SHAFT.API with optional browser cookie bridging, stateless scope, or fluent Java snippet output. */
+    @Tool(name = "api_request", description = "executes a REST API request via SHAFT.API with optional browser auth bridging, session jar, stateless execution, or fluent Java snippet output")
     public Map<String, Object> request(
             String baseUrl,
-            @ToolParam(required = false, description = "relative endpoint path e.g. /api/users") String endpoint,
-            @ToolParam(required = false, description = "HTTP method: GET (default), POST, PUT, PATCH, DELETE, HEAD") String method,
-            @ToolParam(required = false, description = "JSON object of request headers") String headersJson,
-            @ToolParam(required = false, description = "request body payload as JSON or text") String body,
-            @ToolParam(required = false, description = "content type e.g. application/json") String contentType,
-            @ToolParam(required = false, description = "import cookies from active browser session before sending") Boolean importBrowserCookies,
-            @ToolParam(required = false, description = "named session ID (defaults to active session)") String sessionId,
-            @ToolParam(required = false, description = "run in a single-shot stateless scope and dispose afterwards") Boolean stateless) {
+            @ToolParam(required = false, description = "relative endpoint path e.g. /api/users") @Nullable String endpoint,
+            @ToolParam(required = false, description = "HTTP method: GET (default), POST, PUT, PATCH, DELETE, HEAD") @Nullable String method,
+            @ToolParam(required = false, description = "JSON object of request headers") @Nullable String headersJson,
+            @ToolParam(required = false, description = "request body payload as JSON or text") @Nullable String body,
+            @ToolParam(required = false, description = "content type e.g. application/json") @Nullable String contentType,
+            @ToolParam(required = false, description = "import cookies from active browser session before sending") @Nullable Boolean importBrowserCookies,
+            @ToolParam(required = false, description = "named session ID (defaults to active session)") @Nullable String sessionId,
+            @ToolParam(required = false, description = "run in a single-shot stateless scope and dispose afterwards") @Nullable Boolean stateless,
+            @ToolParam(required = false, description = "emit copy-paste fluent SHAFT.API Java code in javaSnippet") @Nullable Boolean emitJava,
+            @ToolParam(required = false, description = "optional HTTP status code assertion to include in javaSnippet") @Nullable Integer assertStatus,
+            @ToolParam(required = false, description = "optional semicolon-separated jsonPath=expected assertions to include in javaSnippet") @Nullable String assertJson) {
         return McpSessionRegistry.runInScope(sessionId, stateless, () -> {
             McpSessionContext session = McpSessionRegistry.currentSession();
             SHAFT.API client = resolveClient(session, baseUrl, Boolean.TRUE.equals(importBrowserCookies));
@@ -68,13 +71,51 @@ public class ApiMcpService {
             RequestBuilder builder = prepareRequestBuilder(client, session, resolvedEndpoint, method, headersJson, body, contentType);
             builder.performRequest();
             Response response = client.getResponse();
-            return summarizeResponse(session.sessionId, response);
+            Map<String, Object> summary = new LinkedHashMap<>(summarizeResponse(session.sessionId, response));
+            if (Boolean.TRUE.equals(emitJava)) {
+                summary.put("javaSnippet", com.shaft.capture.generate.ApiCodeGenerator.generateSnippet(
+                        baseUrl, resolvedEndpoint, method, parseStringMap(headersJson), body, contentType,
+                        assertStatus, com.shaft.capture.generate.ApiCodeGenerator.parseAssertions(assertJson)));
+            }
+            return summary;
         });
+    }
+
+    /** Java compatibility overload omitting {@code emitJava}/{@code assertStatus}/{@code assertJson}. */
+    public Map<String, Object> request(
+            String baseUrl,
+            @Nullable String endpoint,
+            @Nullable String method,
+            @Nullable String headersJson,
+            @Nullable String body,
+            @Nullable String contentType,
+            @Nullable Boolean importBrowserCookies,
+            @Nullable String sessionId,
+            @Nullable Boolean stateless) {
+        return request(baseUrl, endpoint, method, headersJson, body, contentType,
+                importBrowserCookies, sessionId, stateless, null, null, null);
+    }
+
+    /** Generates a copy-paste fluent {@code SHAFT.API} Java snippet for a REST call and assertions. */
+    @Tool(name = "api_generate_snippet", description = "generates copy-paste fluent SHAFT.API Java code for a REST call and optional status/JSONPath assertions")
+    public Map<String, Object> generateSnippet(
+            String baseUrl,
+            @ToolParam(required = false, description = "relative endpoint path") @Nullable String endpoint,
+            @ToolParam(required = false, description = "HTTP method (default GET)") @Nullable String method,
+            @ToolParam(required = false, description = "JSON object of request headers") @Nullable String headersJson,
+            @ToolParam(required = false, description = "request body payload") @Nullable String body,
+            @ToolParam(required = false, description = "content type") @Nullable String contentType,
+            @ToolParam(required = false, description = "expected HTTP status code") @Nullable Integer assertStatus,
+            @ToolParam(required = false, description = "semicolon-separated jsonPath=expected assertions") @Nullable String assertJson) {
+        String snippet = com.shaft.capture.generate.ApiCodeGenerator.generateSnippet(
+                baseUrl, endpoint, method, parseStringMap(headersJson), body, contentType,
+                assertStatus, com.shaft.capture.generate.ApiCodeGenerator.parseAssertions(assertJson));
+        return Map.of("javaSnippet", snippet);
     }
 
     private static RequestBuilder prepareRequestBuilder(
             SHAFT.API client, McpSessionContext session, String resolvedEndpoint,
-            String method, String headersJson, String body, String contentType) {
+            @Nullable String method, @Nullable String headersJson, @Nullable String body, @Nullable String contentType) {
         RestActions.RequestType requestType = parseRequestType(method);
         RequestBuilder builder = switch (requestType) {
             case POST -> client.post(resolvedEndpoint);
@@ -95,7 +136,8 @@ public class ApiMcpService {
         return builder;
     }
 
-    private static void applyBodyAndContentType(RequestBuilder builder, String body, String contentType) {
+    private static void applyBodyAndContentType(
+            RequestBuilder builder, @Nullable String body, @Nullable String contentType) {
         boolean hasBody = body != null && !body.isBlank();
         if (contentType != null && !contentType.isBlank()) {
             builder.setContentType(contentType.trim());
@@ -378,7 +420,7 @@ public class ApiMcpService {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, String> parseStringMap(String json) {
+    private static Map<String, String> parseStringMap(@Nullable String json) {
         if (json == null || json.isBlank()) {
             return Map.of();
         }

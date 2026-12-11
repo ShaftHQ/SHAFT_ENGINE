@@ -2,6 +2,7 @@ package com.shaft.capture.cli;
 
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
+import javax.annotation.Nullable;
 import com.shaft.capture.control.CaptureControlClient;
 import com.shaft.capture.control.CaptureControlFiles;
 import com.shaft.capture.control.CaptureControlServer;
@@ -226,7 +227,9 @@ public final class CaptureCli {
                         approval,
                         !options.flag("disable-fallback-locators"),
                         controlFlowMode,
-                        controlFlowPreview),
+                        controlFlowPreview,
+                        options.flag("emit-page-object"),
+                        options.value("pages-package", "pages")),
                 generationBackend(options));
         CaptureGenerationReport.Status status = result.report() == null
                 ? CaptureGenerationReport.Status.FAILED
@@ -236,7 +239,7 @@ public final class CaptureCli {
                 throw new IllegalArgumentException(
                         "Capture record-at-target requires both --target-source and --insert-after.");
             }
-            CaptureTargetInsertionPlan insertion = status != CaptureGenerationReport.Status.FAILED
+            @Nullable CaptureTargetInsertionPlan insertion = status != CaptureGenerationReport.Status.FAILED
                     ? new CaptureTargetInsertionPlanner().plan(
                             result.sourcePath(),
                             options.pathRequired("target-source"),
@@ -488,7 +491,7 @@ public final class CaptureCli {
                 + "[--kind USER_MARKER|ASSERTION|PAGE_TRANSITION|RECOVERY|FLOW_START|FLOW_END] | "
                 + "generate --session <capture.json> [--backend webdriver|playwright] "
                 + "[--output-dir <path>] [--package <name>] "
-                + "[--class-name <name>] [--overwrite] [--skip-compile] [--replay] "
+                + "[--class-name <name>] [--emit-page-object [--pages-package <name>]] [--overwrite] [--skip-compile] [--replay] "
                 + "[--disable-fallback-locators] [--enable-fallback-locators] "
                 + "[--control-flow-preview] [--apply-control-flow-preview <path>] "
                 + "[--target-source <path> --insert-after <anchor> [--driver-variable <name>]] "
@@ -580,6 +583,7 @@ public final class CaptureCli {
                         "headless",
                         "discard",
                         "overwrite",
+                        "emit-page-object",
                         "skip-compile",
                         "replay",
                         "enable-fallback-locators",
@@ -631,6 +635,6 @@ public final class CaptureCli {
 
     private record CaptureGenerateAtTargetResult(
             CaptureGenerationResult generation,
-            CaptureTargetInsertionPlan insertion) {
+            @Nullable CaptureTargetInsertionPlan insertion) {
     }
 }

@@ -14,6 +14,12 @@
       "deprecated": false
     },
     {
+      "name": "api_generate_snippet",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "api_graphql",
       "mutation": true,
       "sensitive": true,
@@ -352,6 +358,18 @@
       "name": "capture_target_candidates",
       "mutation": false,
       "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "cloud_app_upload",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "cloud_session_status",
+      "mutation": false,
+      "sensitive": true,
       "deprecated": false
     },
     {
@@ -955,6 +973,36 @@
       "deprecated": false
     },
     {
+      "name": "properties_effective",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "properties_init_secrets",
+      "mutation": true,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "properties_list",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "properties_profiles",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "properties_validate",
+      "mutation": false,
+      "sensitive": true,
+      "deprecated": false
+    },
+    {
       "name": "report_clusters",
       "mutation": false,
       "sensitive": false,
@@ -1065,6 +1113,12 @@
       "deprecated": false
     },
     {
+      "name": "shaft_call_tool",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "shaft_coding_partner_diff",
       "mutation": false,
       "sensitive": false,
@@ -1084,6 +1138,18 @@
       ]
     },
     {
+      "name": "shaft_describe_tool",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "shaft_find_tools",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "shaft_guide_search",
       "mutation": false,
       "sensitive": false,
@@ -1100,6 +1166,12 @@
       ]
     },
     {
+      "name": "shaft_list_toolsets",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "shaft_project_create",
       "mutation": true,
       "sensitive": false,
@@ -1107,6 +1179,12 @@
     },
     {
       "name": "shaft_project_init_agents",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "shaft_project_init_ci",
       "mutation": true,
       "sensitive": false,
       "deprecated": false
@@ -1195,6 +1273,18 @@
       "name": "verify_run_focused",
       "mutation": true,
       "sensitive": true,
+      "deprecated": false
+    },
+    {
+      "name": "visual_baselines_list",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "visual_baselines_resolve",
+      "mutation": true,
+      "sensitive": false,
       "deprecated": false
     }
   ]

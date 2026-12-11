@@ -141,7 +141,16 @@ Shortcuts over `call`, same options:
 
 - `shaft-cli browser navigate|screenshot|dom|url` (session required)
 - `shaft-cli element click|type|hover` (session required)
-- `shaft-cli capture start|stop|status|code|step-delete|step-reorder` (session required)
+- `shaft-cli capture start|stop|status|record|record-at-target|checkpoint|mode|pick-locator|candidates|code|step-delete|step-reorder|api-start|api-status|api-transactions|api-leaves|api-stop|api-generate` (session required; `record` handles `--emit-page-object` & auto-session)
+- `shaft-cli mobile inspector-start|inspector-status|inspector-stop|inspector-record`
+- `shaft-cli api request|snippet|graphql|grpc|sse|schema-check|diff` (supports `--emit-java`, `--assert-status`, `--assert-json`)
+- `shaft-cli properties list|validate|effective|profiles|init-secrets` (stateless `<300 ms`)
+- `shaft-cli test run|rerun-failed` (`--tool auto|maven|gradle`, `--browser`, `--profile`, `--headed`, `--parallel`, `--json`)
+- `shaft-cli trace latest|read|summarize|open` (also `--max-chars <N>` on `read`, `--path-only` on `open`)
+- `shaft-cli visual list|accept|reject` (`--all` or visual baseline keys)
+- `shaft-cli setup catalog|profiles|doctor|status|verify|plan|install|start|stop|logs|cloud-status|cloud-upload`
+- `shaft-cli project init|upgrade|audit|init-ci` (`--browsers chrome,firefox`, `--java 25`, `--build-tool auto|maven|gradle`)
+- `shaft-cli report generate|merge|clean|open|summary|history|flake|tags|clusters|heal|mute|unmute|mutes`
 - `shaft-cli guide search` (stateless). Operating rules for `shaft-cli guide search` and `shaft_guide_search`: [cli guide search](specialists/cli.md#guide-search) and [MCP](specialists/mcp.md#guide-search).
 - `shaft-cli doctor analyze|suggest|local-ai-status|cause-label` (stateless)
 

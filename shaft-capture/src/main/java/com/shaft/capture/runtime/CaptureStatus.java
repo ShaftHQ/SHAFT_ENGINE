@@ -2,6 +2,7 @@ package com.shaft.capture.runtime;
 
 import com.shaft.capture.model.CaptureReadiness;
 
+import javax.annotation.Nullable;
 import java.time.Instant;
 import java.util.List;
 
@@ -35,7 +36,7 @@ public record CaptureStatus(
         String outputPath,
         boolean aiEnabled,
         long processId,
-        Instant startedAt,
+        @Nullable Instant startedAt,
         int networkTransactionCount,
         List<String> lastEndpoints,
         int pendingSignalCount,

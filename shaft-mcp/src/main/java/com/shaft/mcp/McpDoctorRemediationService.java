@@ -1,5 +1,6 @@
 package com.shaft.mcp;
 
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -71,7 +72,7 @@ final class McpDoctorRemediationService {
      */
     McpAnalysisReport build(
             DoctorAnalysisResult result,
-            Path repositoryRoot,
+            @Nullable Path repositoryRoot,
             List<String> allowedSourcePaths,
             boolean useAi,
             ApprovalPolicy approvalPolicy,
@@ -94,12 +95,12 @@ final class McpDoctorRemediationService {
      */
     McpAnalysisReport build(
             DoctorAnalysisResult result,
-            Path repositoryRoot,
+            @Nullable Path repositoryRoot,
             List<String> allowedSourcePaths,
             boolean useAi,
             ApprovalPolicy approvalPolicy,
             String driverVariableName,
-            CodegenBackend backend) {
+            @Nullable CodegenBackend backend) {
         CodegenBackend targetBackend = backend == null ? CodegenBackend.WEBDRIVER : backend;
         List<McpCodeBlock> blocks = new ArrayList<>(
                 deterministicBlocks(result.diagnosis(), driverVariableName, targetBackend));

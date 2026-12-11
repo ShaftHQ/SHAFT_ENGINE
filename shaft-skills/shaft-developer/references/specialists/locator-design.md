@@ -12,7 +12,7 @@ Use when identifying, ranking, repairing, or generating resilient SHAFT web or m
 6. Reject framework-generated IDs, positional selectors, layout classes, volatile text, and coordinates as primary identity. [`SELENIUM-PRACTICES`]
 7. Keep Smart Locators only for disposable human exploration; generated or repository code must resolve to a deterministic verified locator. [`SHAFT-GUIDE`]
 8. For mobile, prefer accessibility ID and platform accessibility semantics; inspect context before choosing native XML or web DOM evidence. [`APPIUM`, `ANDROID-TESTING`]
-9. Prove uniqueness and actionability with `browser_open_intent`, `browser_get_page_dom`, `browser_aria_snapshot`, or `mobile_get_accessibility_tree`, then perform the intended action. [`SHAFT-MCP`, `W3C-ACT`]
+9. Prove uniqueness and actionability with `browser_open_intent`, `browser_get_page_dom`, `browser_aria_snapshot`, `mobile_get_accessibility_tree`, or live hover-and-click picking (`shaft-cli capture pick-locator --highlight` + `element_inspect` `@eN` Set-of-Mark), then perform the intended action. [`SHAFT-MCP`, `W3C-ACT`]
 10. Run `test_code_guardrails_check` and the nearest affected test; a locator is accepted only when current behavior and the resulting source both pass. [`SHAFT-MCP`, `ISTQB-CTFL`]
 
 ## Valid examples

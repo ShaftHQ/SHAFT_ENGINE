@@ -27,6 +27,7 @@ import com.shaft.pilot.config.PilotConfiguration;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import com.shaft.capture.generate.CaptureGenerator.CodegenBackend;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -218,7 +219,7 @@ public class DoctorService {
             boolean allowLocalAi,
             boolean allowRemoteAi,
             String driverVariableName,
-            @ToolParam(required = false) String backend) {
+            @ToolParam(required = false) @Nullable String backend) {
         Path repository = repositoryRoot == null || repositoryRoot.isBlank()
                 ? null
                 : workspacePolicy.existing(repositoryRoot, "Repository root");
@@ -239,7 +240,7 @@ public class DoctorService {
                 DoctorAnalysisRequest.DEFAULT_MAX_BUNDLE_BYTES,
                 true);
         DoctorAnalysisResult result = new DoctorAnalyzer().analyze(request);
-        return isPlaywrightBackend(backend)
+        McpAnalysisReport report = isPlaywrightBackend(backend)
                 ? remediationService.build(
                         result,
                         repository,
@@ -255,6 +256,82 @@ public class DoctorService {
                         useAi,
                         approvalPolicy(allowLocalAi || useAi, allowRemoteAi || useAi, !sourceAllowlist.isEmpty()),
                         driverVariableName);
+        return enrichWithNoiseCollapsedFirstError(report);
+    }
+
+    private static McpAnalysisReport enrichWithNoiseCollapsedFirstError(McpAnalysisReport report) {
+        String first = firstRealError(report.summary());
+        if (first.isBlank()) {
+            return report;
+        }
+        List<String> warnings = new java.util.ArrayList<>(report.warnings());
+        String marker = "FIRST_ERROR: " + first;
+        if (!warnings.contains(marker)) {
+            warnings.add(0, marker);
+        }
+        return new McpAnalysisReport(
+                report.schemaVersion(),
+                report.status(),
+                report.bundleId(),
+                report.primaryCause(),
+                report.confidence(),
+                report.summary(),
+                report.diagnosis(),
+                report.actions(),
+                report.codeBlocks(),
+                report.providerFallback(),
+                report.bundlePath(),
+                report.jsonReportPath(),
+                report.markdownReportPath(),
+                List.copyOf(warnings));
+    }
+
+    /** Extracts the first non-noise Exception/Assertion error line from verbose triage output (#8339). */
+    public static String firstRealError(String log) {
+        if (log == null || log.isBlank()) {
+            return "";
+        }
+        for (String line : log.split("\\R")) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || isNoiseLine(trimmed)) {
+                continue;
+            }
+            if (trimmed.contains("Exception") || trimmed.contains("Error")
+                    || trimmed.contains("Failure") || trimmed.contains("expected:")
+                    || trimmed.contains("but was:")) {
+                return trimmed;
+            }
+        }
+        return "";
+    }
+
+    /** Collapses SLF4J/Maven noise lines to surface primary root-cause failure lines (#8339). */
+    public static List<String> collapseFailureNoise(String log, int maxLines) {
+        List<String> kept = new java.util.ArrayList<>();
+        if (log == null || log.isBlank()) {
+            return kept;
+        }
+        String first = firstRealError(log);
+        if (!first.isBlank()) {
+            kept.add("FIRST_ERROR: " + first);
+        }
+        int limit = Math.max(1, maxLines);
+        for (String line : log.split("\\R")) {
+            if (kept.size() >= limit) {
+                break;
+            }
+            String trimmed = line.trim();
+            if (!trimmed.isEmpty() && !isNoiseLine(trimmed) && !kept.contains(trimmed)) {
+                kept.add(trimmed);
+            }
+        }
+        return List.copyOf(kept);
+    }
+
+    private static boolean isNoiseLine(String line) {
+        String lower = line.toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("slf4j") || lower.contains("downloading from")
+                || lower.contains("progress (") || lower.startsWith("[info]") || lower.startsWith("[debug]");
     }
 
     /**
@@ -264,7 +341,7 @@ public class DoctorService {
      * @param backend explicit override ("web"/"playwright"), or blank for the web default
      * @return true when the caller requested the Playwright engine
      */
-    static boolean isPlaywrightBackend(String backend) {
+    static boolean isPlaywrightBackend(@Nullable String backend) {
         return backend != null && backend.trim().equalsIgnoreCase("playwright");
     }
 
@@ -352,13 +429,13 @@ public class DoctorService {
      */
     public McpAnalysisReport suggestFix(
             String jsonReportPath,
-            String repositoryRoot,
+            @Nullable String repositoryRoot,
             List<String> allowedSourcePaths,
             boolean useAi,
             boolean allowLocalAi,
             boolean allowRemoteAi,
             String driverVariableName,
-            @ToolParam(required = false) String backend) {
+            @ToolParam(required = false) @Nullable String backend) {
         Path report = workspacePolicy.existing(jsonReportPath, "Doctor JSON report");
         Path repository = repositoryRoot == null || repositoryRoot.isBlank()
                 ? null
@@ -456,51 +533,75 @@ public class DoctorService {
             String repositoryRoot,
             String baseSha,
             String diagnosisPath,
-            String evidenceBundlePath,
-            String issueReference,
+            @Nullable String evidenceBundlePath,
+            @Nullable String issueReference,
             List<String> allowedPaths,
-            List<DoctorRepairRequest.FilePatch> patches,
-            List<List<String>> validationCommands,
+            @Nullable List<DoctorRepairRequest.FilePatch> patches,
+            @Nullable List<List<String>> validationCommands,
             boolean networkValidationApproved,
-            String outputDirectory,
+            @Nullable String outputDirectory,
             boolean useAi) {
-        List<DoctorRepairRequest.FilePatch> resolvedPatches =
-                patches == null ? List.of() : List.copyOf(patches);
-        DoctorRepairPatchResult providerPatch = null;
-        if (useAi) {
-            PilotConfiguration configuration = currentConfiguration();
-            providerPatch = new DoctorRepairAiService().generate(
-                    Path.of(repositoryRoot),
-                    readDiagnosis(Path.of(diagnosisPath)),
-                    allowedPaths,
-                    DoctorRepairAiRequest.defaults(configuration == null
-                            ? com.shaft.pilot.ai.ApprovalPolicy.denyAll()
-                            : configuration.approvalPolicy()));
-            if (!providerPatch.successful()) {
-                return new DoctorRepairProposalResult(null, providerPatch);
-            }
-            resolvedPatches = providerPatch.patches();
+        @Nullable DoctorRepairPatchResult providerPatch = useAi
+                ? generateProviderPatch(repositoryRoot, diagnosisPath, allowedPaths)
+                : null;
+        if (providerPatch != null && !providerPatch.successful()) {
+            return new DoctorRepairProposalResult(null, providerPatch);
         }
+        List<DoctorRepairRequest.FilePatch> resolvedPatches = providerPatch != null
+                ? providerPatch.patches()
+                : safeFilePatches(patches);
         DoctorRepairRequest request = new DoctorRepairRequest(
                 Path.of(repositoryRoot),
                 baseSha,
                 Path.of(diagnosisPath),
-                evidenceBundlePath == null || evidenceBundlePath.isBlank()
-                        ? null : Path.of(evidenceBundlePath),
-                issueReference,
+                optionalPath(evidenceBundlePath),
+                safeText(issueReference),
                 allowedPaths,
                 resolvedPatches,
-                validationCommands == null ? List.of() : validationCommands.stream()
-                        .map(DoctorRepairRequest.ValidationCommand::new)
-                        .toList(),
+                validationCommands(validationCommands),
                 networkValidationApproved,
-                outputDirectory == null || outputDirectory.isBlank()
-                        ? Path.of("target", "shaft-doctor", "repairs")
-                        : Path.of(outputDirectory),
+                resolveRepairOutputDirectory(outputDirectory),
                 DoctorRepairRequest.DEFAULT_MAX_PATCH_BYTES,
                 DoctorRepairRequest.DEFAULT_COMMAND_TIMEOUT);
         return new DoctorRepairProposalResult(
                 new DoctorRepairService().propose(request), providerPatch);
+    }
+
+    private static DoctorRepairPatchResult generateProviderPatch(
+            String repositoryRoot, String diagnosisPath, List<String> allowedPaths) {
+        PilotConfiguration configuration = currentConfiguration();
+        return new DoctorRepairAiService().generate(
+                Path.of(repositoryRoot),
+                readDiagnosis(Path.of(diagnosisPath)),
+                allowedPaths,
+                DoctorRepairAiRequest.defaults(configuration == null
+                        ? ApprovalPolicy.denyAll()
+                        : configuration.approvalPolicy()));
+    }
+
+    private static List<DoctorRepairRequest.FilePatch> safeFilePatches(
+            @Nullable List<DoctorRepairRequest.FilePatch> patches) {
+        return patches == null ? List.of() : List.copyOf(patches);
+    }
+
+    private static @Nullable Path optionalPath(@Nullable String raw) {
+        return raw == null || raw.isBlank() ? null : Path.of(raw);
+    }
+
+    private static String safeText(@Nullable String raw) {
+        return raw == null ? "" : raw;
+    }
+
+    private static List<DoctorRepairRequest.ValidationCommand> validationCommands(
+            @Nullable List<List<String>> commands) {
+        return commands == null ? List.of()
+                : commands.stream().map(DoctorRepairRequest.ValidationCommand::new).toList();
+    }
+
+    private static Path resolveRepairOutputDirectory(@Nullable String outputDirectory) {
+        return outputDirectory == null || outputDirectory.isBlank()
+                ? Path.of("target", "shaft-doctor", "repairs")
+                : Path.of(outputDirectory);
     }
 
     /**
@@ -621,7 +722,7 @@ public class DoctorService {
         return new ApprovalPolicy(allowLocalAi, allowRemoteAi, categories);
     }
 
-    private static PilotConfiguration currentConfiguration() {
+    private static @Nullable PilotConfiguration currentConfiguration() {
         try {
             return PilotConfiguration.current();
         } catch (RuntimeException ignored) {

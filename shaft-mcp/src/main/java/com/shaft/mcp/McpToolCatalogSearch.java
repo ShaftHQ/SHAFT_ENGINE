@@ -79,6 +79,9 @@ final class McpToolCatalogSearch {
         List<ToolDescriptor> items = new ArrayList<>();
         for (Map.Entry<String, Class<?>> group : McpToolsets.registeredServiceTypes().entrySet()) {
             String key = group.getKey();
+            if ("gateway".equals(key)) {
+                continue;
+            }
             Class<?> type = group.getValue();
             for (Method method : type.getDeclaredMethods()) {
                 Tool tool = method.getAnnotation(Tool.class);

@@ -33,7 +33,7 @@ Use when investigating consistently failed SHAFT results through evidence, contr
 Return classification, timeline, hypotheses tested, root cause or unknowns,
 confidence, affected owner, corrective action, and verification check.
 
-Start Stage-3 triage from `execution-summary.json` or offline `shaft-cli triage --json` (which deduplicates failure signatures, proposes healed-locator diffs, and emits focused `mvn test -Dtest=...` rerun selectors) before opening raw Allure JSON or failure trace bundles.
+Start Stage-3 triage from `execution-summary.json`, `shaft-cli doctor analyze-allure --results-dir target/allure-results --collapse-noise`, `shaft-cli trace latest` / `shaft-cli trace summarize` / `shaft-cli trace open`, or offline `shaft-cli triage --json` (which deduplicates failure signatures, proposes healed-locator diffs, and emits focused rerun selectors) before opening raw Allure JSON or failure trace bundles. Triage visual diffs via `shaft-cli visual list` and `shaft-cli visual accept|reject`.
 
 ## Execution class
 

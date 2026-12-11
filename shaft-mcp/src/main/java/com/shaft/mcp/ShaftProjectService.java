@@ -1,7 +1,9 @@
 package com.shaft.mcp;
 
+import com.shaft.capture.guardrail.GithubWorkflowScaffolder;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -195,7 +197,8 @@ public class ShaftProjectService {
             boolean overwrite) {
         String selectedRunner = selectedRunner(runner);
         String selectedPlatform = selectedPlatform(selectedRunner, platform);
-        String templateProject = PROJECTS.get(selectedRunner).get(selectedPlatform);
+        Map<String, String> runnerProjects = PROJECTS.getOrDefault(selectedRunner, Map.of());
+        String templateProject = runnerProjects.getOrDefault(selectedPlatform, "");
         String projectArtifactId = text(artifactId).isBlank()
                 ? defaultArtifactId(selectedRunner, selectedPlatform)
                 : text(artifactId);
@@ -998,7 +1001,8 @@ public class ShaftProjectService {
 
     private static String selectedPlatform(String runner, String value) {
         String normalized = text(value).toLowerCase(Locale.ROOT);
-        if (!PROJECTS.get(runner).containsKey(normalized)) {
+        Map<String, String> runnerProjects = PROJECTS.get(runner);
+        if (runnerProjects == null || !runnerProjects.containsKey(normalized)) {
             throw new IllegalArgumentException("Unsupported SHAFT project platform for " + runner + ": " + value);
         }
         return normalized;
@@ -1350,6 +1354,22 @@ public class ShaftProjectService {
     private static String defaultText(String value, String defaultValue) {
         String text = text(value);
         return text.isBlank() ? defaultValue : text;
+    }
+
+    /** Generates a standalone GitHub Actions test workflow for an existing Maven or Gradle SHAFT repo (#8339). */
+    @Tool(name = "shaft_project_init_ci", description = "generates .github/workflows/shaft-tests.yml for an existing Maven or Gradle SHAFT repository with headless browser matrix and Allure upload")
+    public Map<String, Object> initCi(
+            @ToolParam(required = false, description = "workspace-relative project directory") String projectDir,
+            @ToolParam(required = false, description = "list of browser matrix targets e.g. [chrome, firefox]") List<String> browsers,
+            @ToolParam(required = false, description = "Java version (default 25)") String javaVersion,
+            @ToolParam(required = false, description = "auto|maven|gradle (default auto)") String buildTool,
+            @ToolParam(required = false, description = "GitHub Actions runner OS (default ubuntu-latest)") String os,
+            @ToolParam(required = false, description = "overwrite existing workflow if present") Boolean overwrite) {
+        Path root = (projectDir == null || projectDir.isBlank())
+                ? workspacePolicy.root()
+                : workspacePolicy.existing(projectDir, "Project CI root");
+        return GithubWorkflowScaffolder.initCi(
+                root, browsers, javaVersion, buildTool, os, Boolean.TRUE.equals(overwrite));
     }
 
     private static String text(String value) {

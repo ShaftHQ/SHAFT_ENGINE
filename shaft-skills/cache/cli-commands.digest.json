@@ -1,11 +1,12 @@
 {
-  "commandCount": 25,
+  "commandCount": 29,
   "commands": [
     {
-      "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff.",
+      "description": "API shortcuts: request | snippet | graphql | grpc | sse | schema-check | diff.",
       "name": "api",
       "subcommands": [
         "request",
+        "snippet",
         "graphql",
         "grpc",
         "sse",
@@ -56,21 +57,33 @@
       "supportsStateless": true
     },
     {
-      "description": "Capture shortcuts: start | stop | status | code | step-delete | step-reorder. Start auth reuse: loadStoragePath / saveStoragePath / userDataDirectory (CLI --load-storage / --save-storage / --user-data-dir).",
+      "description": "Capture shortcuts: start | stop | status | record | record-at-target | checkpoint | mode | pick-locator | candidates | code | step-delete | step-reorder | api-start | api-status | api-transactions | api-leaves | api-stop | api-generate. Start auth reuse: loadStoragePath / saveStoragePath / userDataDirectory (CLI --load-storage / --save-storage / --user-data-dir).",
       "name": "capture",
       "subcommands": [
         "start",
         "stop",
         "status",
+        "record",
+        "record-at-target",
+        "checkpoint",
+        "mode",
+        "pick-locator",
+        "candidates",
         "code",
         "step-delete",
-        "step-reorder"
+        "step-reorder",
+        "api-start",
+        "api-status",
+        "api-transactions",
+        "api-leaves",
+        "api-stop",
+        "api-generate"
       ],
       "supportsSession": true,
       "supportsStateless": false
     },
     {
-      "description": "Generate SHAFT fluent Java only from a capture recording (deterministic, no MCP session; --target is metadata only).",
+      "description": "Generate SHAFT fluent Java only (and optional Page Object with --emit-page-object) from a capture recording (deterministic, no MCP session; --target is metadata only).",
       "name": "codegen",
       "subcommands": [],
       "supportsSession": false,
@@ -133,10 +146,12 @@
       "supportsStateless": false
     },
     {
-      "description": "Doctor shortcuts: analyze | suggest | local-ai-status | cause-label.",
+      "description": "Doctor shortcuts: analyze | analyze-allure | analyze-trace | suggest | local-ai-status | cause-label.",
       "name": "doctor",
       "subcommands": [
         "analyze",
+        "analyze-allure",
+        "analyze-trace",
         "suggest",
         "local-ai-status",
         "cause-label"
@@ -246,7 +261,7 @@
       "supportsStateless": false
     },
     {
-      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain.",
+      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain | inspector-start | inspector-status | inspector-stop | inspector-record.",
       "name": "mobile",
       "subcommands": [
         "emulator-list",
@@ -272,18 +287,23 @@
         "biometrics",
         "logs",
         "file",
-        "toolchain"
+        "toolchain",
+        "inspector-start",
+        "inspector-status",
+        "inspector-stop",
+        "inspector-record"
       ],
       "supportsSession": true,
       "supportsStateless": false
     },
     {
-      "description": "Project shortcuts: create | upgrade | init-agents | guardrails | scenarios | verify.",
+      "description": "Project shortcuts: create | upgrade | init-agents | init-ci | guardrails | scenarios | verify.",
       "name": "project",
       "subcommands": [
         "create",
         "upgrade",
         "init-agents",
+        "init-ci",
         "guardrails",
         "scenarios",
         "verify"
@@ -292,7 +312,20 @@
       "supportsStateless": true
     },
     {
-      "description": "Reporting shortcuts: generate, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line.",
+      "description": "Properties shortcuts: list | validate | effective | profiles | init-secrets.",
+      "name": "properties",
+      "subcommands": [
+        "list",
+        "validate",
+        "effective",
+        "profiles",
+        "init-secrets"
+      ],
+      "supportsSession": false,
+      "supportsStateless": false
+    },
+    {
+      "description": "Reporting shortcuts: generate, merge, clean, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line.",
       "name": "report",
       "subcommands": [],
       "supportsSession": false,
@@ -323,6 +356,17 @@
       "supportsStateless": true
     },
     {
+      "description": "Test runner shortcuts: run | rerun-failed | matrix (Maven + Gradle with --headed, --profile, and merged Allure shards).",
+      "name": "test",
+      "subcommands": [
+        "run",
+        "rerun-failed",
+        "matrix (Maven + Gradle with --headed, --profile, and merged Allure shards)"
+      ],
+      "supportsSession": false,
+      "supportsStateless": false
+    },
+    {
       "description": "List the tools exposed by shaft-mcp. Filter with --group, print one line per tool with --compact, or run describe <tool> for one tool.",
       "name": "tools",
       "subcommands": [],
@@ -330,20 +374,44 @@
       "supportsStateless": true
     },
     {
+      "description": "Trace shortcuts: latest | read | summarize | open.",
+      "name": "trace",
+      "subcommands": [
+        "latest",
+        "read",
+        "summarize",
+        "open"
+      ],
+      "supportsSession": false,
+      "supportsStateless": false
+    },
+    {
       "description": "Offline failure triage from execution-summary.json, allure-results, and healing history (no MCP session).",
       "name": "triage",
       "subcommands": [],
       "supportsSession": false,
       "supportsStateless": true
+    },
+    {
+      "description": "Visual baseline shortcuts: list | accept | reject.",
+      "name": "visual",
+      "subcommands": [
+        "list",
+        "accept",
+        "reject"
+      ],
+      "supportsSession": false,
+      "supportsStateless": false
     }
   ],
-  "digestSha256": "6bdb8834e8b6c689ec0d276e6463062d8f69905efbbe9b84298f009ee3954532",
+  "digestSha256": "d37882e689bfa47fd1f6192a9586bfd5f0ec11f9b6d633783a188eea3ace52bc",
   "displayModes": [
     "headless",
     "headed"
   ],
   "inProcessStatelessTools": [
     "api_compare_json",
+    "api_generate_snippet",
     "api_graphql",
     "api_request",
     "api_sse_sample",
@@ -352,9 +420,18 @@
     "file_assert",
     "file_read",
     "file_write",
+    "properties_effective",
+    "properties_init_secrets",
+    "properties_list",
+    "properties_profiles",
+    "properties_validate",
+    "shaft_project_init_ci",
     "terminal_exec",
-    "tools_search"
+    "test_code_guardrails_check",
+    "tools_search",
+    "visual_baselines_list",
+    "visual_baselines_resolve"
   ],
   "schemaVersion": "2.0",
-  "sourceCommandIndexSha256": "5fb82cc181af86457c6ebec64e7287495818b89504ad32293ca15a5c426715b0"
+  "sourceCommandIndexSha256": "31c490af42408eedfc03b2501cbd56d3ec5a23baf9a77dbd5d836a8c0af571b9"
 }

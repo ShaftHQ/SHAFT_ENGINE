@@ -25,11 +25,21 @@ public record McpCaptureUnionStatus(
         ActiveEngine engine,
         CaptureStatus webStatus,
         McpMobileRecordingStatus playwrightStatus,
-        McpMobileRecordingStatus mobileStatus) {
+        McpMobileRecordingStatus mobileStatus,
+        boolean recorderStoppedByUser) {
     /**
      * Creates an immutable union status, normalizing a null {@code engine} to {@link ActiveEngine#WEB}.
      */
     public McpCaptureUnionStatus {
         engine = engine == null ? ActiveEngine.WEB : engine;
+    }
+
+    /** Back-compatible 4-arg constructor defaulting {@code recorderStoppedByUser=false}. */
+    public McpCaptureUnionStatus(
+            ActiveEngine engine,
+            CaptureStatus webStatus,
+            McpMobileRecordingStatus playwrightStatus,
+            McpMobileRecordingStatus mobileStatus) {
+        this(engine, webStatus, playwrightStatus, mobileStatus, false);
     }
 }

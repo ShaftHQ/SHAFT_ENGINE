@@ -40,13 +40,15 @@ public final class CaptureManager implements AutoCloseable {
         thread.setDaemon(false);
         return thread;
     });
-    private static final java.util.Set<String> SUPPORTED_MODES = java.util.Set.of("record", "inspect");
+    private static final java.util.Set<String> SUPPORTED_MODES =
+            java.util.Set.of("record", "inspect", "assert", "paused");
 
     private final Function<CaptureStartRequest, ManagedCaptureRecorder> recorderFactory;
     private final Duration operationTimeout;
     private volatile ManagedCaptureRecorder recorder;
     private volatile CaptureStatus lastStatus = CaptureStatus.notRunning();
     private volatile String mode = "record";
+    private volatile boolean recorderStoppedByUser;
     private CaptureSingleSessionLock sessionLock;
     private ScheduledFuture<?> healthCheck;
     private int consecutiveHealthFailures;
@@ -107,6 +109,7 @@ public final class CaptureManager implements AutoCloseable {
             recorder = null;
             releaseLock();
         }
+        recorderStoppedByUser = false;
         lastStatus = new CaptureStatus(
                 CaptureStatus.State.STARTING,
                 "",
@@ -296,6 +299,36 @@ public final class CaptureManager implements AutoCloseable {
         return regex.toString();
     }
 
+    /** Returns whether the active or most recent recording was stopped from the browser overlay button. */
+    public boolean isRecorderStoppedByUser() {
+        syncRecorderStatus();
+        return recorderStoppedByUser;
+    }
+
+    /** Returns whether a managed browser capture recorder is currently running. */
+    public boolean hasActiveRecorder() {
+        ManagedCaptureRecorder current = recorder;
+        return current != null && isActive(syncRecorderStatus().state());
+    }
+
+    /** Deletes a captured step by client action id or sequence from the active recording. */
+    public synchronized java.util.List<com.shaft.capture.model.CaptureStep> deleteStep(String stepId) {
+        return invoke("stepDelete", () -> {
+            requireRecorder().deleteStep(stepId);
+            lastStatus = recorder.status();
+            return steps();
+        });
+    }
+
+    /** Reorders a captured step up or down in the active recording. */
+    public synchronized java.util.List<com.shaft.capture.model.CaptureStep> reorderStep(String stepId, String direction) {
+        return invoke("stepReorder", () -> {
+            requireRecorder().reorderStep(stepId, direction);
+            lastStatus = recorder.status();
+            return steps();
+        });
+    }
+
     /**
      * Adds a human-review checkpoint to the active session.
      *
@@ -330,6 +363,9 @@ public final class CaptureManager implements AutoCloseable {
         return invoke("stop", () -> {
             cancelHealthCheck();
             try {
+                if (current.isUiStopRequested()) {
+                    recorderStoppedByUser = true;
+                }
                 lastStatus = current.stop(discard);
             } catch (RuntimeException stopFailure) {
                 // A failed stop must still release the session: without this, lastStatus stays
@@ -464,9 +500,15 @@ public final class CaptureManager implements AutoCloseable {
 
     private CaptureStatus syncRecorderStatus() {
         ManagedCaptureRecorder current = recorder;
+        if (current != null && current.isUiStopRequested()) {
+            recorderStoppedByUser = true;
+        }
         if (current != null && isActive(lastStatus.state())) {
             try {
                 lastStatus = current.status();
+                if (current.isUiStopRequested()) {
+                    recorderStoppedByUser = true;
+                }
             } catch (RuntimeException unreadableRecorder) {
                 // Keep the last known status: the recorder's own status() is hardened, and a
                 // manager-side throw here would wedge stop() before its teardown could run.

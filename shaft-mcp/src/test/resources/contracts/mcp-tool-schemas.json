@@ -39,6 +39,44 @@
     "required" : [ "expectedJson", "actualJson" ],
     "type" : "object"
   },
+  "api_generate_snippet" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "assertJson" : {
+        "description" : "semicolon-separated jsonPath=expected assertions",
+        "type" : "string"
+      },
+      "assertStatus" : {
+        "description" : "expected HTTP status code",
+        "type" : "integer"
+      },
+      "baseUrl" : {
+        "type" : "string"
+      },
+      "body" : {
+        "description" : "request body payload",
+        "type" : "string"
+      },
+      "contentType" : {
+        "description" : "content type",
+        "type" : "string"
+      },
+      "endpoint" : {
+        "description" : "relative endpoint path",
+        "type" : "string"
+      },
+      "headersJson" : {
+        "description" : "JSON object of request headers",
+        "type" : "string"
+      },
+      "method" : {
+        "description" : "HTTP method (default GET)",
+        "type" : "string"
+      }
+    },
+    "required" : [ "baseUrl" ],
+    "type" : "object"
+  },
   "api_graphql" : {
     "additionalProperties" : false,
     "properties" : {
@@ -101,6 +139,14 @@
   "api_request" : {
     "additionalProperties" : false,
     "properties" : {
+      "assertJson" : {
+        "description" : "optional semicolon-separated jsonPath=expected assertions to include in javaSnippet",
+        "type" : "string"
+      },
+      "assertStatus" : {
+        "description" : "optional HTTP status code assertion to include in javaSnippet",
+        "type" : "integer"
+      },
       "baseUrl" : {
         "type" : "string"
       },
@@ -111,6 +157,10 @@
       "contentType" : {
         "description" : "content type e.g. application/json",
         "type" : "string"
+      },
+      "emitJava" : {
+        "description" : "emit copy-paste fluent SHAFT.API Java code in javaSnippet",
+        "type" : "boolean"
       },
       "endpoint" : {
         "description" : "relative endpoint path e.g. /api/users",
@@ -1137,7 +1187,7 @@
         "type" : "object"
       },
       "headless" : {
-        "description" : "whether to launch without a visible window; blank/omitted defaults to headless per repo policy; WEB/NONE only",
+        "description" : "whether to launch without a visible window; blank/omitted defaults to headed (false) for interactive capture; WEB/NONE only",
         "type" : "boolean"
       },
       "outputPath" : {
@@ -1206,6 +1256,36 @@
       }
     },
     "required" : [ "repositoryPath", "maxResults" ],
+    "type" : "object"
+  },
+  "cloud_app_upload" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "appPath" : {
+        "description" : "workspace-relative .apk/.ipa/.zip path",
+        "type" : "string"
+      },
+      "customId" : {
+        "description" : "optional friendly alias id",
+        "type" : "string"
+      },
+      "provider" : {
+        "description" : "cloud provider: browserstack or lambdatest",
+        "type" : "string"
+      }
+    },
+    "required" : [ "provider", "appPath" ],
+    "type" : "object"
+  },
+  "cloud_session_status" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "provider" : {
+        "description" : "cloud provider: browserstack or lambdatest",
+        "type" : "string"
+      }
+    },
+    "required" : [ "provider" ],
     "type" : "object"
   },
   "codegen_fullstack" : {
@@ -3205,6 +3285,93 @@
     "required" : [ "platform", "appId" ],
     "type" : "object"
   },
+  "properties_effective" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "jvmOverridesJson" : {
+        "description" : "optional JSON object of JVM -D overrides",
+        "type" : "string"
+      },
+      "profile" : {
+        "description" : "optional profile subdirectory name",
+        "type" : "string"
+      },
+      "projectDir" : {
+        "description" : "workspace-relative project directory",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "properties_init_secrets" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "projectDir" : {
+        "description" : "workspace-relative project directory",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "properties_list" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "category" : {
+        "description" : "property interface category e.g. web, mobile, paths",
+        "type" : "string"
+      },
+      "query" : {
+        "description" : "substring filter matched against key or description",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "properties_profiles" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "projectDir" : {
+        "description" : "workspace-relative project directory",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "properties_validate" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "appAlias" : {
+        "description" : "optional cloud mobile app alias or URL",
+        "type" : "string"
+      },
+      "deviceOs" : {
+        "description" : "optional device or OS label",
+        "type" : "string"
+      },
+      "execution" : {
+        "description" : "optional execution mode (local|browserstack|lambdatest|saucelabs)",
+        "type" : "string"
+      },
+      "platform" : {
+        "description" : "optional target platform (web|android|ios)",
+        "type" : "string"
+      },
+      "profile" : {
+        "description" : "optional profile subdirectory name",
+        "type" : "string"
+      },
+      "projectDir" : {
+        "description" : "workspace-relative project directory",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "report_clusters" : {
     "additionalProperties" : false,
     "properties" : {
@@ -4023,6 +4190,40 @@
     "required" : [ "loop", "targetDirectory", "overwrite" ],
     "type" : "object"
   },
+  "shaft_project_init_ci" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "browsers" : {
+        "description" : "list of browser matrix targets e.g. [chrome, firefox]",
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "buildTool" : {
+        "description" : "auto|maven|gradle (default auto)",
+        "type" : "string"
+      },
+      "javaVersion" : {
+        "description" : "Java version (default 25)",
+        "type" : "string"
+      },
+      "os" : {
+        "description" : "GitHub Actions runner OS (default ubuntu-latest)",
+        "type" : "string"
+      },
+      "overwrite" : {
+        "description" : "overwrite existing workflow if present",
+        "type" : "boolean"
+      },
+      "projectDir" : {
+        "description" : "workspace-relative project directory",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "shaft_project_upgrade" : {
     "additionalProperties" : false,
     "properties" : {
@@ -4103,13 +4304,18 @@
     "additionalProperties" : false,
     "properties" : {
       "code" : {
+        "description" : "inline source code snippet to check",
         "type" : "string"
       },
       "language" : {
         "type" : "string"
+      },
+      "path" : {
+        "description" : "optional workspace file or directory path to scan recursively",
+        "type" : "string"
       }
     },
-    "required" : [ "language", "code" ],
+    "required" : [ "language" ],
     "type" : "object"
   },
   "test_plan_explore" : {
@@ -4210,6 +4416,43 @@
       }
     },
     "required" : [ "repositoryRoot", "command", "networkValidationApproved" ],
+    "type" : "object"
+  },
+  "visual_baselines_list" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "projectDir" : {
+        "description" : "workspace-relative project directory",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "visual_baselines_resolve" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "description" : "resolution action: accept or reject",
+        "type" : "string"
+      },
+      "all" : {
+        "description" : "apply action across all pending diffs",
+        "type" : "boolean"
+      },
+      "keys" : {
+        "description" : "list of visual diff keys to resolve",
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "projectDir" : {
+        "description" : "workspace-relative project directory",
+        "type" : "string"
+      }
+    },
+    "required" : [ "action" ],
     "type" : "object"
   }
 }

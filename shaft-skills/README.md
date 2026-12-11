@@ -42,6 +42,7 @@ shaft-developer
 │   ├── shaft-mobile-retest-hygiene — mobile retest map, picker, bytecode, journal
 │   ├── shaft-api-testing — HTTP API tests
 │   ├── shaft-database-testing — persisted-state checks
+│   ├── shaft-properties-and-profiles — properties catalog, validation, precedence, and secrets
 │   ├── shaft-assertions — hard assertions and soft verifications
 │   ├── shaft-guide-search — current official SHAFT guide
 │   ├── shaft-test-recording — Record and playback of a live flow

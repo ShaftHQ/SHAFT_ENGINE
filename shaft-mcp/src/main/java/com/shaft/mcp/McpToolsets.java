@@ -56,7 +56,10 @@ final class McpToolsets {
             new ServiceGroup("api", ApiMcpService.class, List.of("api")),
             new ServiceGroup("db", DatabaseMcpService.class, List.of("db", "database")),
             new ServiceGroup("desktop", DesktopMcpService.class, List.of("desktop")),
-            new ServiceGroup("cli", TerminalFileMcpService.class, List.of("cli", "terminal", "file")));
+            new ServiceGroup("cli", TerminalFileMcpService.class, List.of("cli", "terminal", "file")),
+            new ServiceGroup("properties", PropertiesMcpService.class, List.of("properties")),
+            new ServiceGroup("visual", VisualMcpService.class, List.of("visual")),
+            new ServiceGroup("gateway", GatewayMcpService.class, List.of("gateway")));
     private static final Map<String, List<String>> PRESETS = Map.of(
             "web", List.of("engine", "browser", "element"),
             "mobile", List.of("engine", "mobile", "element"),
@@ -192,7 +195,7 @@ final class McpToolsets {
     private static List<McpServerFeatures.SyncToolSpecification> filterToolSpecs(
             @Nullable String selector, List<McpServerFeatures.SyncToolSpecification> specs) {
         Set<String> selected = selectedServiceKeys(selector);
-        boolean everyService = selected.containsAll(serviceKeys());
+        boolean everyService = selected.containsAll(defaultServiceKeys());
         List<McpServerFeatures.SyncToolSpecification> exposed = new ArrayList<>();
         for (McpServerFeatures.SyncToolSpecification spec : specs) {
             String service = MCP_TOOL_SERVICES.get(spec.tool().name());
@@ -211,7 +214,7 @@ final class McpToolsets {
 
     private static Set<String> selectedServiceKeys(@Nullable String selector) {
         if (selector == null || selector.isBlank() || "all".equalsIgnoreCase(selector.trim())) {
-            return serviceKeys();
+            return defaultServiceKeys();
         }
         LinkedHashSet<String> selected = new LinkedHashSet<>();
         List<String> unknown = new ArrayList<>();
@@ -237,7 +240,7 @@ final class McpToolsets {
                     + String.join(", ", unknown) + ". Valid groups: " + VALID_GROUPS);
         }
         if (selected.isEmpty()) {
-            return serviceKeys();
+            return defaultServiceKeys();
         }
         return selected;
     }
@@ -258,6 +261,12 @@ final class McpToolsets {
         TreeMap<String, String> all = new TreeMap<>(ALIASES);
         PRESETS.keySet().forEach(p -> all.put(p, p));
         return String.join(", ", all.keySet());
+    }
+
+    private static Set<String> defaultServiceKeys() {
+        LinkedHashSet<String> keys = new LinkedHashSet<>(serviceKeys());
+        keys.remove("gateway");
+        return keys;
     }
 
     private static Set<String> serviceKeys() {

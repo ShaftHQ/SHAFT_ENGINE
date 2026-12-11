@@ -7,6 +7,7 @@ import com.shaft.doctor.internal.DoctorHashing;
 import com.shaft.doctor.model.Diagnosis;
 import com.shaft.doctor.model.EvidenceBundle;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -537,11 +538,11 @@ public final class DoctorRepairService {
         }
     }
 
-    private EvidenceBundle readBundle(Path path) {
+    private @Nullable EvidenceBundle readBundle(@Nullable Path path) {
         return path == null ? null : doctorJson.readBundle(path);
     }
 
-    private static Set<String> evidenceIds(Diagnosis diagnosis, EvidenceBundle bundle) {
+    private static Set<String> evidenceIds(Diagnosis diagnosis, @Nullable EvidenceBundle bundle) {
         Set<String> ids = new LinkedHashSet<>();
         diagnosis.findings().forEach(finding -> ids.addAll(finding.evidenceIds()));
         if (bundle != null) {

@@ -3,9 +3,12 @@ package com.shaft.mcp;
 import com.shaft.capture.guardrail.GeneratedCodeGuardrails;
 import com.shaft.capture.guardrail.GuardrailCheckResult;
 import com.shaft.capture.guardrail.GuardrailViolation;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
+
+import java.nio.file.Path;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,19 +115,43 @@ public class TestAutomationService {
                 warnings);
     }
 
+    private final McpWorkspacePolicy workspacePolicy;
+
+    /** Creates a {@link TestAutomationService} bound to the current workspace policy. */
+    public TestAutomationService() {
+        this(McpWorkspacePolicy.current());
+    }
+
+    TestAutomationService(McpWorkspacePolicy workspacePolicy) {
+        this.workspacePolicy = workspacePolicy;
+    }
+
     /**
-     * Checks generated or agent-authored code for SHAFT MCP guardrails.
+     * Checks generated or agent-authored code (or a workspace file/directory path) for SHAFT MCP guardrails.
      *
      * @param language source language label, usually java
-     * @param code source code to check
+     * @param code source code snippet (optional when {@code path} is supplied)
+     * @param path optional workspace file or directory path to scan recursively
      * @return code guardrail result
      */
-    @Tool(name = "test_code_guardrails_check",
-            description = "checks SHAFT test code for sleeps, brittle locators, raw driver calls, headed setup, direct properties, and obvious secrets")
-    /**
-     * Checks generated test code against SHAFT's guardrails.
-     */
-    public McpCodeGuardrailResult checkGeneratedCode(String language, String code) {
+    @Tool(name = "test_code_guardrails_check", description = "checks SHAFT test code or a workspace path for sleeps, brittle locators, raw driver calls, deprecated APIs, and secrets")
+    public McpCodeGuardrailResult checkGeneratedCode(
+            String language,
+            @ToolParam(required = false, description = "inline source code snippet to check") @Nullable String code,
+            @ToolParam(required = false, description = "optional workspace file or directory path to scan recursively") @Nullable String path) {
+        if (path != null && !path.isBlank()) {
+            Path resolved = workspacePolicy.existing(path, "Guardrail scan path");
+            GuardrailCheckResult pathResult = GeneratedCodeGuardrails.checkPath(resolved);
+            List<McpCodeGuardrailViolation> violations = pathResult.violations().stream()
+                    .map(TestAutomationService::toMcpViolation)
+                    .toList();
+            return new McpCodeGuardrailResult(
+                    McpCodeGuardrailResult.CURRENT_SCHEMA_VERSION,
+                    language,
+                    pathResult.passed(),
+                    violations,
+                    List.of("Scanned path `" + path + "` recursively for SHAFT guardrails."));
+        }
         String source = code == null ? "" : code;
         GuardrailCheckResult result = GeneratedCodeGuardrails.check(source);
         List<McpCodeGuardrailViolation> violations = result.violations().stream()
@@ -139,6 +166,11 @@ public class TestAutomationService {
                 result.passed(),
                 violations,
                 warnings);
+    }
+
+    /** Compatibility 2-arg helper for inline snippet guardrails without path scanning. */
+    public McpCodeGuardrailResult checkGeneratedCode(String language, String code) {
+        return checkGeneratedCode(language, code, null);
     }
 
     private static McpCodeGuardrailViolation toMcpViolation(GuardrailViolation violation) {

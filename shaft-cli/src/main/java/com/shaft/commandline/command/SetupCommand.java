@@ -19,6 +19,9 @@ import com.shaft.infrastructure.SetupReadiness;
 import com.shaft.infrastructure.SetupReport;
 import com.shaft.infrastructure.SetupSelection;
 import com.shaft.infrastructure.ShaftCachePaths;
+import com.shaft.commandline.runtime.ConnectionFactory;
+import com.shaft.commandline.runtime.ToolInvoker;
+import com.shaft.commandline.runtime.ToolOptions;
 import com.shaft.commandline.util.Json;
 import com.shaft.ai.local.ManagedLocalAiService;
 import picocli.CommandLine.Command;
@@ -30,6 +33,7 @@ import picocli.CommandLine.Model.CommandSpec;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -40,7 +44,8 @@ import java.util.List;
         description = "Plan and manage SHAFT-owned local infrastructure.", subcommands = {
         SetupCommand.Catalog.class, SetupCommand.Doctor.class, SetupCommand.Status.class,
         SetupCommand.Plan.class, SetupCommand.Install.class, SetupCommand.Verify.class,
-        SetupCommand.Start.class, SetupCommand.Stop.class, SetupCommand.Logs.class})
+        SetupCommand.Start.class, SetupCommand.Stop.class, SetupCommand.Logs.class,
+        SetupCommand.CloudStatus.class, SetupCommand.CloudUpload.class})
 public final class SetupCommand implements Runnable {
     @Spec
     private CommandSpec spec;
@@ -248,8 +253,9 @@ public final class SetupCommand implements Runnable {
         public Integer call() {
             try {
                 if (planFile == null || approvedDigest == null || approvedDigest.isBlank()) {
-                    throw new IllegalArgumentException("setup stop requires --plan and --approve; profile-only stop "
-                            + "cannot satisfy exact approval.");
+                    throw new IllegalArgumentException("setup stop requires --plan and --approve; profile-only stop"
+                            + (legacyProfile != null ? " (" + legacyProfile + ")" : "")
+                            + " cannot satisfy exact approval.");
                 }
                 SetupPlan plan = SetupPlanStore.read(planFile);
                 SetupSelection selection = selectionFromPlan(plan, languages, android);
@@ -530,5 +536,47 @@ public final class SetupCommand implements Runnable {
             }
         }
         return details.isEmpty() ? failure.getClass().getSimpleName() : details.toString();
+    }
+
+    @Command(name = "cloud-status", mixinStandardHelpOptions = true,
+            description = "Query active/queued BrowserStack or LambdaTest sessions via env credentials.")
+    static final class CloudStatus implements Callable<Integer> {
+        @Option(names = "--provider", defaultValue = "browserstack", description = "browserstack | lambdatest")
+        private String provider = "browserstack";
+        @Mixin
+        private ToolOptions options = new ToolOptions();
+        @Spec
+        private CommandSpec spec;
+
+        @Override
+        public Integer call() {
+            return ToolInvoker.invoke(new ConnectionFactory(), "cloud_session_status", options,
+                    List.of("provider=" + provider), false, spec.commandLine().getOut(), spec.commandLine().getErr());
+        }
+    }
+
+    @Command(name = "cloud-upload", mixinStandardHelpOptions = true,
+            description = "Upload an .apk/.ipa app to BrowserStack or LambdaTest and update .shaft/cloud-apps.json.")
+    static final class CloudUpload implements Callable<Integer> {
+        @Option(names = "--provider", defaultValue = "browserstack", description = "browserstack | lambdatest")
+        private String provider = "browserstack";
+        @Option(names = "--app", required = true, description = "Workspace path to .apk/.ipa/.zip artifact")
+        private String appPath = "";
+        @Option(names = "--custom-id", defaultValue = "", description = "Optional alias id")
+        private String customId = "";
+        @Mixin
+        private ToolOptions options = new ToolOptions();
+        @Spec
+        private CommandSpec spec;
+
+        @Override
+        public Integer call() {
+            List<String> kvs = new ArrayList<>(List.of("provider=" + provider, "appPath=" + appPath));
+            if (!customId.isBlank()) {
+                kvs.add("customId=" + customId.trim());
+            }
+            return ToolInvoker.invoke(new ConnectionFactory(), "cloud_app_upload", options,
+                    kvs, false, spec.commandLine().getOut(), spec.commandLine().getErr());
+        }
     }
 }

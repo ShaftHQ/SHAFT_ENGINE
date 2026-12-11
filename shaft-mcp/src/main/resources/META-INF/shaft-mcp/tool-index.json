@@ -77,6 +77,79 @@
       "example": null
     },
     {
+      "name": "api_generate_snippet",
+      "service": "ApiMcpService",
+      "description": "generates copy-paste fluent SHAFT.API Java code for a REST call and optional status/JSONPath assertions",
+      "params": [
+        {
+          "name": "assertJson",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "semicolon-separated jsonPath=expected assertions"
+        },
+        {
+          "name": "assertStatus",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "description": "expected HTTP status code"
+        },
+        {
+          "name": "baseUrl",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "body",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "request body payload"
+        },
+        {
+          "name": "contentType",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "content type"
+        },
+        {
+          "name": "endpoint",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "relative endpoint path"
+        },
+        {
+          "name": "headersJson",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "JSON object of request headers"
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "HTTP method (default GET)"
+        }
+      ],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [
+        "api",
+        "snippet",
+        "fluent"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli api snippet",
+      "example": null
+    },
+    {
       "name": "api_graphql",
       "service": "ApiMcpService",
       "description": "executes a GraphQL query or mutation via SHAFT GraphQlRequestBuilder with optional variables and headers",
@@ -189,8 +262,22 @@
     {
       "name": "api_request",
       "service": "ApiMcpService",
-      "description": "executes a REST API request via SHAFT.API with optional browser auth bridging, session jar, or stateless execution",
+      "description": "executes a REST API request via SHAFT.API with optional browser auth bridging, session jar, stateless execution, or fluent Java snippet output",
       "params": [
+        {
+          "name": "assertJson",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional semicolon-separated jsonPath=expected assertions to include in javaSnippet"
+        },
+        {
+          "name": "assertStatus",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "description": "optional HTTP status code assertion to include in javaSnippet"
+        },
         {
           "name": "baseUrl",
           "type": "string",
@@ -211,6 +298,13 @@
           "required": false,
           "default": null,
           "description": "content type e.g. application/json"
+        },
+        {
+          "name": "emitJava",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": "emit copy-paste fluent SHAFT.API Java code in javaSnippet"
         },
         {
           "name": "endpoint",
@@ -1859,7 +1953,7 @@
     {
       "name": "capture_set_mode",
       "service": "CaptureService",
-      "description": "reads or toggles the active recorder's live authoring mode: record (default) or inspect",
+      "description": "reads or toggles the active recorder's live authoring mode: record (default), inspect, assert, or paused",
       "params": [
         {
           "name": "mode",
@@ -1900,7 +1994,7 @@
           "type": "boolean",
           "required": false,
           "default": null,
-          "description": "whether to launch without a visible window; blank/omitted defaults to headless per repo policy; WEB/NONE only"
+          "description": "whether to launch without a visible window; blank/omitted defaults to headed (false) for interactive capture; WEB/NONE only"
         },
         {
           "name": "outputPath",
@@ -1967,7 +2061,7 @@
     {
       "name": "capture_step_delete",
       "service": "CaptureService",
-      "description": "deletes a Playwright or mobile recorded step by stepId; a WEB CDP recording has no step editor",
+      "description": "deletes a recorded Playwright, mobile, or active WEB Capture step by stepId",
       "params": [
         {
           "name": "stepId",
@@ -1987,7 +2081,7 @@
     {
       "name": "capture_step_reorder",
       "service": "CaptureService",
-      "description": "moves a Playwright or mobile recorded step up or down by stepId; a WEB CDP recording has no step editor",
+      "description": "moves a recorded Playwright, mobile, or active WEB Capture step up or down by stepId",
       "params": [
         {
           "name": "direction",
@@ -2061,6 +2155,69 @@
       "intentKeywords": [],
       "slashAlias": null,
       "cliCommand": null,
+      "example": null
+    },
+    {
+      "name": "cloud_app_upload",
+      "service": "InfrastructureMcpService",
+      "description": "uploads a mobile .apk/.ipa app to BrowserStack or LambdaTest via env credentials and records its app URL + SHA-256 in .shaft/cloud-apps.json",
+      "params": [
+        {
+          "name": "appPath",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "workspace-relative .apk/.ipa/.zip path"
+        },
+        {
+          "name": "customId",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional friendly alias id"
+        },
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "cloud provider: browserstack or lambdatest"
+        }
+      ],
+      "mutation": true,
+      "sensitive": true,
+      "intentKeywords": [
+        "cloud",
+        "upload",
+        "apk",
+        "ipa"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli setup cloud-upload",
+      "example": null
+    },
+    {
+      "name": "cloud_session_status",
+      "service": "InfrastructureMcpService",
+      "description": "queries active and queued cloud test sessions for BrowserStack or LambdaTest using environment credentials without logging secrets",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "cloud provider: browserstack or lambdatest"
+        }
+      ],
+      "mutation": false,
+      "sensitive": true,
+      "intentKeywords": [
+        "cloud",
+        "browserstack",
+        "lambdatest"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli setup cloud-status",
       "example": null
     },
     {
@@ -6055,6 +6212,182 @@
       "example": null
     },
     {
+      "name": "properties_effective",
+      "service": "PropertiesMcpService",
+      "description": "computes effective SHAFT properties across JVM -D overrides, profile, properties, and defaults with secrets redacted",
+      "params": [
+        {
+          "name": "jvmOverridesJson",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional JSON object of JVM -D overrides"
+        },
+        {
+          "name": "profile",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional profile subdirectory name"
+        },
+        {
+          "name": "projectDir",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "workspace-relative project directory"
+        }
+      ],
+      "mutation": false,
+      "sensitive": true,
+      "intentKeywords": [
+        "properties",
+        "effective",
+        "precedence"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli properties effective",
+      "example": null
+    },
+    {
+      "name": "properties_init_secrets",
+      "service": "PropertiesMcpService",
+      "description": "creates secrets.properties.example and gitignored secrets.properties guardrails without committing credentials",
+      "params": [
+        {
+          "name": "projectDir",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "workspace-relative project directory"
+        }
+      ],
+      "mutation": true,
+      "sensitive": true,
+      "intentKeywords": [
+        "properties",
+        "secrets",
+        "gitignore"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli properties init-secrets",
+      "example": null
+    },
+    {
+      "name": "properties_list",
+      "service": "PropertiesMcpService",
+      "description": "lists SHAFT @Key property definitions, types, allowed enum values, and defaults",
+      "params": [
+        {
+          "name": "category",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "property interface category e.g. web, mobile, paths"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "substring filter matched against key or description"
+        }
+      ],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [
+        "properties",
+        "catalog",
+        "key"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli properties list",
+      "example": null
+    },
+    {
+      "name": "properties_profiles",
+      "service": "PropertiesMcpService",
+      "description": "discovers environment profile subdirectories under src/{main,test}/resources/properties/*",
+      "params": [
+        {
+          "name": "projectDir",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "workspace-relative project directory"
+        }
+      ],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [
+        "properties",
+        "profiles",
+        "environment"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli properties profiles",
+      "example": null
+    },
+    {
+      "name": "properties_validate",
+      "service": "PropertiesMcpService",
+      "description": "validates *.properties files for misspelled keys, type mismatches, plaintext secrets, and Platform x Execution matrix errors",
+      "params": [
+        {
+          "name": "appAlias",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional cloud mobile app alias or URL"
+        },
+        {
+          "name": "deviceOs",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional device or OS label"
+        },
+        {
+          "name": "execution",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional execution mode (local|browserstack|lambdatest|saucelabs)"
+        },
+        {
+          "name": "platform",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional target platform (web|android|ios)"
+        },
+        {
+          "name": "profile",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional profile subdirectory name"
+        },
+        {
+          "name": "projectDir",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "workspace-relative project directory"
+        }
+      ],
+      "mutation": false,
+      "sensitive": true,
+      "intentKeywords": [
+        "properties",
+        "validate",
+        "matrix"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli properties validate",
+      "example": null
+    },
+    {
       "name": "report_clusters",
       "service": "TraceService",
       "description": "clusters failed Allure results by Doctor historical-signature keys into error \u2192 impacted tests; deterministic, no cloud ML; empty results are empty-state",
@@ -6774,6 +7107,37 @@
       "example": null
     },
     {
+      "name": "shaft_call_tool",
+      "service": "GatewayMcpService",
+      "description": "Validates args and runs any SHAFT MCP tool.",
+      "params": [
+        {
+          "name": "arguments",
+          "type": "object",
+          "required": false,
+          "default": null,
+          "description": "Tool argument map"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Exact tool name"
+        }
+      ],
+      "mutation": true,
+      "sensitive": false,
+      "intentKeywords": [
+        "gateway",
+        "call",
+        "dispatch"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli call",
+      "example": null
+    },
+    {
       "name": "shaft_coding_partner_diff",
       "service": "CodingPartnerService",
       "description": "previews a unified diff that inserts reviewed SHAFT code at a Java method or text anchor; never writes files",
@@ -6904,6 +7268,68 @@
       }
     },
     {
+      "name": "shaft_describe_tool",
+      "service": "GatewayMcpService",
+      "description": "Describes parameters and CLI form for one tool.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Exact tool name"
+        }
+      ],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [
+        "gateway",
+        "describe",
+        "schema"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli tools describe",
+      "example": null
+    },
+    {
+      "name": "shaft_find_tools",
+      "service": "GatewayMcpService",
+      "description": "Finds SHAFT MCP tools by query or toolset.",
+      "params": [
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": null,
+          "description": "Max results"
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "Search query"
+        },
+        {
+          "name": "toolset",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "Optional toolset"
+        }
+      ],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [
+        "gateway",
+        "find",
+        "search"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli tools --cached",
+      "example": null
+    },
+    {
       "name": "shaft_guide_search",
       "service": "GuideService",
       "description": "searches the live official SHAFT user guide before writing SHAFT tests, page objects, locators, API, GUI, CLI, mobile, troubleshooting, or best-practice code",
@@ -6944,6 +7370,22 @@
         },
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
+    },
+    {
+      "name": "shaft_list_toolsets",
+      "service": "GatewayMcpService",
+      "description": "Lists SHAFT MCP toolsets, counts, and presets.",
+      "params": [],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [
+        "gateway",
+        "toolsets",
+        "presets"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli tools",
+      "example": null
     },
     {
       "name": "shaft_project_create",
@@ -7090,6 +7532,65 @@
         },
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
+    },
+    {
+      "name": "shaft_project_init_ci",
+      "service": "ShaftProjectService",
+      "description": "generates .github/workflows/shaft-tests.yml for an existing Maven or Gradle SHAFT repository with headless browser matrix and Allure upload",
+      "params": [
+        {
+          "name": "browsers",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description": "list of browser matrix targets e.g. [chrome, firefox]"
+        },
+        {
+          "name": "buildTool",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "auto|maven|gradle (default auto)"
+        },
+        {
+          "name": "javaVersion",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "Java version (default 25)"
+        },
+        {
+          "name": "os",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "GitHub Actions runner OS (default ubuntu-latest)"
+        },
+        {
+          "name": "overwrite",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": "overwrite existing workflow if present"
+        },
+        {
+          "name": "projectDir",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "workspace-relative project directory"
+        }
+      ],
+      "mutation": true,
+      "sensitive": false,
+      "intentKeywords": [
+        "ci",
+        "github actions",
+        "workflow"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli project init-ci",
+      "example": null
     },
     {
       "name": "shaft_project_upgrade",
@@ -7284,14 +7785,14 @@
     {
       "name": "test_code_guardrails_check",
       "service": "TestAutomationService",
-      "description": "checks SHAFT test code for sleeps, brittle locators, raw driver calls, headed setup, direct properties, and obvious secrets",
+      "description": "checks SHAFT test code or a workspace path for sleeps, brittle locators, raw driver calls, deprecated APIs, and secrets",
       "params": [
         {
           "name": "code",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "inline source code snippet to check"
         },
         {
           "name": "language",
@@ -7299,6 +7800,13 @@
           "required": true,
           "default": null,
           "description": null
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional workspace file or directory path to scan recursively"
         }
       ],
       "mutation": false,
@@ -7497,7 +8005,7 @@
     {
       "name": "verify_run_focused",
       "service": "HealerService",
-      "description": "runs guarded Maven compile, test-compile, test, verify, or package in the workspace and returns a bounded pass or fail summary",
+      "description": "runs guarded Maven or Gradle compile, test, check, or verify in the workspace (supporting --headed and --online) and returns a bounded pass/fail summary",
       "params": [
         {
           "name": "command",
@@ -7538,6 +8046,75 @@
         },
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
+    },
+    {
+      "name": "visual_baselines_list",
+      "service": "VisualMcpService",
+      "description": "lists pending visual regression diffs, baseline/actual paths, dimensions, and mismatch ratios",
+      "params": [
+        {
+          "name": "projectDir",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "workspace-relative project directory"
+        }
+      ],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [
+        "visual",
+        "baseline",
+        "diff"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli visual list",
+      "example": null
+    },
+    {
+      "name": "visual_baselines_resolve",
+      "service": "VisualMcpService",
+      "description": "accepts or rejects visual baseline regression diffs by key list or all=true",
+      "params": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": "resolution action: accept or reject"
+        },
+        {
+          "name": "all",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": "apply action across all pending diffs"
+        },
+        {
+          "name": "keys",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description": "list of visual diff keys to resolve"
+        },
+        {
+          "name": "projectDir",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "workspace-relative project directory"
+        }
+      ],
+      "mutation": true,
+      "sensitive": false,
+      "intentKeywords": [
+        "visual",
+        "baseline",
+        "resolve"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli visual accept|reject",
+      "example": null
     }
   ]
 }

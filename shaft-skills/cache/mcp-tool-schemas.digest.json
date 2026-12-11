@@ -1,5 +1,5 @@
 {
-  "digestSha256": "f3c323f7b81499953bbff3e80dfd425cb997717f396c0d1abbd2a3b4fb5615f5",
+  "digestSha256": "ec9c607305ee20125d3b517e3ff37eefc1cd759cdd88d36e3f249fbd22639fa2",
   "presets": {
     "api-db": [
       "api",
@@ -16,6 +16,10 @@
     ],
     "cli-file": [
       "cli"
+    ],
+    "config": [
+      "properties",
+      "visual"
     ],
     "desktop": [
       "engine",
@@ -38,12 +42,13 @@
     ]
   },
   "schemaVersion": "2.0",
-  "serviceCount": 20,
+  "serviceCount": 23,
   "services": {
     "ApiMcpService": {
       "tools": [
         "api_assert_schema",
         "api_compare_json",
+        "api_generate_snippet",
         "api_graphql",
         "api_grpc_unary",
         "api_request",
@@ -217,6 +222,15 @@
       ],
       "toolset": "engine"
     },
+    "GatewayMcpService": {
+      "tools": [
+        "shaft_call_tool",
+        "shaft_describe_tool",
+        "shaft_find_tools",
+        "shaft_list_toolsets"
+      ],
+      "toolset": "gateway"
+    },
     "GuideService": {
       "tools": [
         "shaft_guide_search"
@@ -233,6 +247,8 @@
     },
     "InfrastructureMcpService": {
       "tools": [
+        "cloud_app_upload",
+        "cloud_session_status",
         "setup_catalog",
         "setup_doctor",
         "setup_install",
@@ -284,10 +300,21 @@
       ],
       "toolset": "planner"
     },
+    "PropertiesMcpService": {
+      "tools": [
+        "properties_effective",
+        "properties_init_secrets",
+        "properties_list",
+        "properties_profiles",
+        "properties_validate"
+      ],
+      "toolset": "properties"
+    },
     "ShaftProjectService": {
       "tools": [
         "shaft_project_create",
         "shaft_project_init_agents",
+        "shaft_project_init_ci",
         "shaft_project_upgrade"
       ],
       "toolset": "project"
@@ -327,15 +354,22 @@
         "trace_summarize"
       ],
       "toolset": "trace"
+    },
+    "VisualMcpService": {
+      "tools": [
+        "visual_baselines_list",
+        "visual_baselines_resolve"
+      ],
+      "toolset": "visual"
     }
   },
-  "sourceSchemaSha256": "20910fe685b4c3084b08a7ed2aec8d2c27e7adbb3ae6378944b466b7275c7468",
+  "sourceSchemaSha256": "74d5274a659aae696cf576a1a490eff4f8817c0821b3e2d7ecf7973d828b31b4",
   "tier3DeltaProtocol": {
     "elementRefPrefix": "@e",
     "etagHeader": "x-shaft-snapshot-etag",
     "unchangedField": "unchanged"
   },
-  "toolCount": 188,
+  "toolCount": 203,
   "tools": [
     {
       "name": "api_assert_schema",
@@ -359,6 +393,24 @@
       "required": [
         "actualJson",
         "expectedJson"
+      ],
+      "service": "ApiMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "api_generate_snippet",
+      "params": [
+        "assertJson",
+        "assertStatus",
+        "baseUrl",
+        "body",
+        "contentType",
+        "endpoint",
+        "headersJson",
+        "method"
+      ],
+      "required": [
+        "baseUrl"
       ],
       "service": "ApiMcpService",
       "statelessHint": true
@@ -399,9 +451,12 @@
     {
       "name": "api_request",
       "params": [
+        "assertJson",
+        "assertStatus",
         "baseUrl",
         "body",
         "contentType",
+        "emitJava",
         "endpoint",
         "headersJson",
         "importBrowserCookies",
@@ -1091,6 +1146,31 @@
         "repositoryPath"
       ],
       "service": "CaptureService",
+      "statelessHint": false
+    },
+    {
+      "name": "cloud_app_upload",
+      "params": [
+        "appPath",
+        "customId",
+        "provider"
+      ],
+      "required": [
+        "appPath",
+        "provider"
+      ],
+      "service": "InfrastructureMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "cloud_session_status",
+      "params": [
+        "provider"
+      ],
+      "required": [
+        "provider"
+      ],
+      "service": "InfrastructureMcpService",
       "statelessHint": false
     },
     {
@@ -2524,6 +2604,59 @@
       "statelessHint": false
     },
     {
+      "name": "properties_effective",
+      "params": [
+        "jvmOverridesJson",
+        "profile",
+        "projectDir"
+      ],
+      "required": [],
+      "service": "PropertiesMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "properties_init_secrets",
+      "params": [
+        "projectDir"
+      ],
+      "required": [],
+      "service": "PropertiesMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "properties_list",
+      "params": [
+        "category",
+        "query"
+      ],
+      "required": [],
+      "service": "PropertiesMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "properties_profiles",
+      "params": [
+        "projectDir"
+      ],
+      "required": [],
+      "service": "PropertiesMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "properties_validate",
+      "params": [
+        "appAlias",
+        "deviceOs",
+        "execution",
+        "platform",
+        "profile",
+        "projectDir"
+      ],
+      "required": [],
+      "service": "PropertiesMcpService",
+      "statelessHint": true
+    },
+    {
       "name": "report_clusters",
       "params": [
         "allureResultsPath",
@@ -2738,6 +2871,18 @@
       "statelessHint": false
     },
     {
+      "name": "shaft_call_tool",
+      "params": [
+        "arguments",
+        "name"
+      ],
+      "required": [
+        "name"
+      ],
+      "service": "GatewayMcpService",
+      "statelessHint": false
+    },
+    {
       "name": "shaft_coding_partner_diff",
       "params": [
         "codeBlocks",
@@ -2778,6 +2923,30 @@
       "statelessHint": false
     },
     {
+      "name": "shaft_describe_tool",
+      "params": [
+        "name"
+      ],
+      "required": [
+        "name"
+      ],
+      "service": "GatewayMcpService",
+      "statelessHint": false
+    },
+    {
+      "name": "shaft_find_tools",
+      "params": [
+        "limit",
+        "query",
+        "toolset"
+      ],
+      "required": [
+        "query"
+      ],
+      "service": "GatewayMcpService",
+      "statelessHint": false
+    },
+    {
       "name": "shaft_guide_search",
       "params": [
         "maxResults",
@@ -2788,6 +2957,13 @@
         "query"
       ],
       "service": "GuideService",
+      "statelessHint": false
+    },
+    {
+      "name": "shaft_list_toolsets",
+      "params": [],
+      "required": [],
+      "service": "GatewayMcpService",
       "statelessHint": false
     },
     {
@@ -2835,6 +3011,20 @@
       ],
       "service": "ShaftProjectService",
       "statelessHint": false
+    },
+    {
+      "name": "shaft_project_init_ci",
+      "params": [
+        "browsers",
+        "buildTool",
+        "javaVersion",
+        "os",
+        "overwrite",
+        "projectDir"
+      ],
+      "required": [],
+      "service": "ShaftProjectService",
+      "statelessHint": true
     },
     {
       "name": "shaft_project_upgrade",
@@ -2897,14 +3087,14 @@
       "name": "test_code_guardrails_check",
       "params": [
         "code",
-        "language"
+        "language",
+        "path"
       ],
       "required": [
-        "code",
         "language"
       ],
       "service": "TestAutomationService",
-      "statelessHint": false
+      "statelessHint": true
     },
     {
       "name": "test_plan_explore",
@@ -2994,6 +3184,29 @@
       ],
       "service": "HealerService",
       "statelessHint": false
+    },
+    {
+      "name": "visual_baselines_list",
+      "params": [
+        "projectDir"
+      ],
+      "required": [],
+      "service": "VisualMcpService",
+      "statelessHint": true
+    },
+    {
+      "name": "visual_baselines_resolve",
+      "params": [
+        "action",
+        "all",
+        "keys",
+        "projectDir"
+      ],
+      "required": [
+        "action"
+      ],
+      "service": "VisualMcpService",
+      "statelessHint": true
     }
   ]
 }

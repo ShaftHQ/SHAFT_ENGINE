@@ -1,0 +1,547 @@
+{
+  "entries": [
+    {
+      "bytes": 1887,
+      "hopDistance": 1,
+      "keywords": [
+        "cli",
+        "cache"
+      ],
+      "path": "references/cli-cache.md",
+      "sha256": "6bfca674041960e618cb707539303572c49960b6100b44a438f689e2983c6aca",
+      "tier": "L2"
+    },
+    {
+      "bytes": 1192,
+      "hopDistance": 1,
+      "keywords": [
+        "mcp",
+        "cache"
+      ],
+      "path": "references/mcp-cache.md",
+      "sha256": "3331e552833316ce55068467031f6bf76555416422371276c6ff5720b4dc22fc",
+      "tier": "L2"
+    },
+    {
+      "bytes": 4256,
+      "hopDistance": 1,
+      "keywords": [
+        "mobile",
+        "session",
+        "policy"
+      ],
+      "path": "references/mobile-session-policy.md",
+      "sha256": "9a00b4c2c2bade98f6a74f1740e93a68e02f98593c29c4efebfdf3ff3dae63a7",
+      "tier": "L2"
+    },
+    {
+      "bytes": 11320,
+      "hopDistance": 1,
+      "keywords": [
+        "routing"
+      ],
+      "path": "references/routing.md",
+      "sha256": "dde8b48ae133a04460f6efbb4a9f418fd23e5d4655f76359f0da9eeded11c192",
+      "tier": "L2"
+    },
+    {
+      "bytes": 8562,
+      "hopDistance": 1,
+      "keywords": [
+        "shaft",
+        "cli",
+        "commands"
+      ],
+      "path": "references/shaft-cli-commands.md",
+      "sha256": "a22d0db955e87022ffa0de2d13d00ac0b38afa051f0bce4db0af70ee879dbe14",
+      "tier": "L2"
+    },
+    {
+      "bytes": 1295,
+      "hopDistance": 1,
+      "keywords": [
+        "shaft",
+        "mcp",
+        "tools"
+      ],
+      "path": "references/shaft-mcp-tools.md",
+      "sha256": "fbf4a9dada8d5ea0073fe1d23b5f6907e1ed6520b3d23df5115cf777027e7a81",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3418,
+      "hopDistance": 1,
+      "keywords": [
+        "sources"
+      ],
+      "path": "references/sources.md",
+      "sha256": "040d0d1e414ebb723928d72599632c537e8a1d68fed0a812a77794b090f4a234",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2359,
+      "hopDistance": 2,
+      "keywords": [
+        "accessibility",
+        "testing"
+      ],
+      "path": "references/specialists/accessibility-testing.md",
+      "sha256": "ddea631c2401df32915d8bb06e9865972b05c35af845a5be80f43bf332004b62",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3579,
+      "hopDistance": 2,
+      "keywords": [
+        "api",
+        "testing"
+      ],
+      "path": "references/specialists/api-testing.md",
+      "sha256": "5e677e60bd3bc00d0a714dd306c2c3b3e8417dae9ae65683aeb9333b1340ef6e",
+      "tier": "L2"
+    },
+    {
+      "bytes": 4542,
+      "hopDistance": 2,
+      "keywords": [
+        "assertions"
+      ],
+      "path": "references/specialists/assertions.md",
+      "sha256": "576b0e2e52f089fd84a949f2dd5fe89e0ff4973a753d6129a2d8e4bc777b45a5",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2915,
+      "hopDistance": 2,
+      "keywords": [
+        "automated",
+        "test",
+        "authoring"
+      ],
+      "path": "references/specialists/automated-test-authoring.md",
+      "sha256": "896cf65525f0cebdcbebcb8f511871adc81bea52d16ff7c46b9019a00fd55944",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2688,
+      "hopDistance": 2,
+      "keywords": [
+        "change",
+        "verification"
+      ],
+      "path": "references/specialists/change-verification.md",
+      "sha256": "4ac329478100373d0831c234ef894b94a62a88d5eb85d618447d20f706b7bbd6",
+      "tier": "L2"
+    },
+    {
+      "bytes": 7319,
+      "hopDistance": 2,
+      "keywords": [
+        "cli"
+      ],
+      "path": "references/specialists/cli.md",
+      "sha256": "00887cb2e0557295afc1d24fca1a2e31cd87fce10e04f88cff22701004d44097",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2741,
+      "hopDistance": 2,
+      "keywords": [
+        "database",
+        "testing"
+      ],
+      "path": "references/specialists/database-testing.md",
+      "sha256": "3bfa5a871a2ad094f887ca13e130b8cc8ff5be7f4e13c56dec390a313552c185",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3275,
+      "hopDistance": 2,
+      "keywords": [
+        "defect",
+        "reporting"
+      ],
+      "path": "references/specialists/defect-reporting.md",
+      "sha256": "7700e5766ee69dad499103693366dfaabdc54a6a412e09c68c1cd136ae5e8cb8",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3001,
+      "hopDistance": 2,
+      "keywords": [
+        "desktop",
+        "automation"
+      ],
+      "path": "references/specialists/desktop-automation.md",
+      "sha256": "3d273db26a73924c9f23dfdf126fec91d5e91cf90d2d80933167da6a4a4c1388",
+      "tier": "L2"
+    },
+    {
+      "bytes": 4643,
+      "hopDistance": 2,
+      "keywords": [
+        "execution",
+        "modes"
+      ],
+      "path": "references/specialists/execution-modes.md",
+      "sha256": "1bdfa2d7898e146bedbfadb79332c2bf3852cab62cd37be83ef81ba45e08509f",
+      "tier": "L2"
+    },
+    {
+      "bytes": 6526,
+      "hopDistance": 2,
+      "keywords": [
+        "execution",
+        "reporting"
+      ],
+      "path": "references/specialists/execution-reporting.md",
+      "sha256": "4b2ad02a1b0c2dc3d94a418fc67c789282803fc415ad5aa171c4bd918dba03c5",
+      "tier": "L2"
+    },
+    {
+      "bytes": 4502,
+      "hopDistance": 2,
+      "keywords": [
+        "failure",
+        "analysis"
+      ],
+      "path": "references/specialists/failure-analysis.md",
+      "sha256": "1fc2f6d2357e419a98ab55848c91f9896912d39c1ef8b75e0f6dcfb10450d16d",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2704,
+      "hopDistance": 2,
+      "keywords": [
+        "flaky",
+        "test",
+        "analysis"
+      ],
+      "path": "references/specialists/flaky-test-analysis.md",
+      "sha256": "c4257e5c325f2a2774d8d439e4e5eec893fd2bbe72dd12531d027cfaf078df9b",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3924,
+      "hopDistance": 2,
+      "keywords": [
+        "journey",
+        "coverage",
+        "map"
+      ],
+      "path": "references/specialists/journey-coverage-map.md",
+      "sha256": "0e13c6238ccbd81872de86157fac8219d171545bd04ab56073acd82a989480dc",
+      "tier": "L2"
+    },
+    {
+      "bytes": 4590,
+      "hopDistance": 2,
+      "keywords": [
+        "locator",
+        "design"
+      ],
+      "path": "references/specialists/locator-design.md",
+      "sha256": "df5af2c47df43d94e671b9f13943cc1766133e6c6f8b25f34eeac76d42b5beeb",
+      "tier": "L2"
+    },
+    {
+      "bytes": 4977,
+      "hopDistance": 2,
+      "keywords": [
+        "mcp"
+      ],
+      "path": "references/specialists/mcp.md",
+      "sha256": "1888d7ff52462a1c043c7cbe799cc4b8359cef7c3e43351b25c354043723f4b5",
+      "tier": "L2"
+    },
+    {
+      "bytes": 9581,
+      "hopDistance": 2,
+      "keywords": [
+        "mobile",
+        "actions"
+      ],
+      "path": "references/specialists/mobile-actions.md",
+      "sha256": "25c797ea693d92c23805d29141acba35a160274524930f5463162d18e2ab39ea",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2986,
+      "hopDistance": 2,
+      "keywords": [
+        "mobile",
+        "retest",
+        "hygiene"
+      ],
+      "path": "references/specialists/mobile-retest-hygiene.md",
+      "sha256": "3237d3148281f41c2011c2cccdb2dd861fc5965eb9b7967809166ac466c8e20e",
+      "tier": "L2"
+    },
+    {
+      "bytes": 10869,
+      "hopDistance": 2,
+      "keywords": [
+        "mobile",
+        "runtime"
+      ],
+      "path": "references/specialists/mobile-runtime.md",
+      "sha256": "d19610e461f33fd2674a1d2452ab5466e634b9e6c6cf0fc7f26b6046f135ae90",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2623,
+      "hopDistance": 2,
+      "keywords": [
+        "nonfunctional",
+        "test",
+        "design"
+      ],
+      "path": "references/specialists/nonfunctional-test-design.md",
+      "sha256": "7a6ed28945f9500d9b3574a5054ca723b9e6e785a92894c76ce69c27228cadee",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2549,
+      "hopDistance": 2,
+      "keywords": [
+        "page",
+        "objects"
+      ],
+      "path": "references/specialists/page-objects.md",
+      "sha256": "96aee8a16169dd3d6d332a233c45d5c21988ee3b1a85199ab5cd813e6343e59b",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2199,
+      "hopDistance": 2,
+      "keywords": [
+        "properties",
+        "and",
+        "profiles"
+      ],
+      "path": "references/specialists/properties-and-profiles.md",
+      "sha256": "45f80daf83f7263ad39ee611930e4bfb3dbe3b09eadb0e66bcee51c4af59cf0a",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3485,
+      "hopDistance": 2,
+      "keywords": [
+        "recording",
+        "codegen"
+      ],
+      "path": "references/specialists/recording-codegen.md",
+      "sha256": "3dc01822eccafc840073afa42b3720aa42b9be7c9faf8ecd816fc46b9dc0b377",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2210,
+      "hopDistance": 2,
+      "keywords": [
+        "requirements",
+        "analysis"
+      ],
+      "path": "references/specialists/requirements-analysis.md",
+      "sha256": "b3aaf88ad6a431733da3f173fb836fb3b40de7c0683458dd617f4b94bd872e97",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3090,
+      "hopDistance": 2,
+      "keywords": [
+        "shaft",
+        "docs",
+        "hygiene"
+      ],
+      "path": "references/specialists/shaft-docs-hygiene.md",
+      "sha256": "d629166896ce4c17020ecc20f0931d4b8e21e3e672f06e776dbf9d6ee61bb663",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2803,
+      "hopDistance": 2,
+      "keywords": [
+        "stakeholder",
+        "reporting"
+      ],
+      "path": "references/specialists/stakeholder-reporting.md",
+      "sha256": "335fb1ace6d44a033f1d7375a943cabc0f2ec946fb6ad2a67cf7f848acc21917",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3164,
+      "hopDistance": 2,
+      "keywords": [
+        "terminal",
+        "and",
+        "file",
+        "testing"
+      ],
+      "path": "references/specialists/terminal-and-file-testing.md",
+      "sha256": "e1c95add35cb21201be429ffdbc567a122f94b641402d1a5427525652427774e",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2316,
+      "hopDistance": 2,
+      "keywords": [
+        "test",
+        "case",
+        "design"
+      ],
+      "path": "references/specialists/test-case-design.md",
+      "sha256": "34c95578c92281d214aa437fe4b126dce6cad0ee75ee00d2e8fef4ecaf30869f",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2424,
+      "hopDistance": 2,
+      "keywords": [
+        "test",
+        "completion"
+      ],
+      "path": "references/specialists/test-completion.md",
+      "sha256": "c4c56f051ebd5c4be13bf919ca62b0ca960786db14abb326d4728e941f6365af",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2312,
+      "hopDistance": 2,
+      "keywords": [
+        "test",
+        "data",
+        "design"
+      ],
+      "path": "references/specialists/test-data-design.md",
+      "sha256": "6510db870555be782687057b2481c48d466658f02dc1626c06bb43177f6bf216",
+      "tier": "L2"
+    },
+    {
+      "bytes": 4043,
+      "hopDistance": 2,
+      "keywords": [
+        "test",
+        "environment"
+      ],
+      "path": "references/specialists/test-environment.md",
+      "sha256": "e508115684c4944e4b387093bdc5228fc5825a88bef1768b0c17c684b17ca509",
+      "tier": "L2"
+    },
+    {
+      "bytes": 8128,
+      "hopDistance": 2,
+      "keywords": [
+        "test",
+        "execution"
+      ],
+      "path": "references/specialists/test-execution.md",
+      "sha256": "20a8920bc37012bd600699d17d25de67c95b7f1027a094300a7f861d5f807750",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2709,
+      "hopDistance": 2,
+      "keywords": [
+        "test",
+        "monitoring"
+      ],
+      "path": "references/specialists/test-monitoring.md",
+      "sha256": "909c6fb7a8fb620d96caab3c2deb0e063175915b756661a66af975d1692e5c6e",
+      "tier": "L2"
+    },
+    {
+      "bytes": 2251,
+      "hopDistance": 2,
+      "keywords": [
+        "test",
+        "planning"
+      ],
+      "path": "references/specialists/test-planning.md",
+      "sha256": "281bb479ee6dac63ce9295cea786630a2f5924d6a63fc9981ecc4627f38ceb5c",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3379,
+      "hopDistance": 2,
+      "keywords": [
+        "test",
+        "recording"
+      ],
+      "path": "references/specialists/test-recording.md",
+      "sha256": "153429ffd0ed4813059d0a6d0f6fab52b574733cc7904b01256940c485177e96",
+      "tier": "L2"
+    },
+    {
+      "bytes": 5977,
+      "hopDistance": 2,
+      "keywords": [
+        "web",
+        "actions"
+      ],
+      "path": "references/specialists/web-actions.md",
+      "sha256": "4a4fc6010cd733a61bd1266c44ba3850299dabef8f831869ccfb4a9a2103cb19",
+      "tier": "L2"
+    },
+    {
+      "bytes": 7380,
+      "hopDistance": 2,
+      "keywords": [
+        "tools",
+        "api",
+        "db",
+        "cli"
+      ],
+      "path": "references/tools/tools-api-db-cli.md",
+      "sha256": "19b6d8258e26e56541ebcc95aefb8da9b89b9a020038f4d4b4ccb90e01066f53",
+      "tier": "L2"
+    },
+    {
+      "bytes": 14760,
+      "hopDistance": 2,
+      "keywords": [
+        "tools",
+        "design",
+        "capture",
+        "report"
+      ],
+      "path": "references/tools/tools-design-capture-report.md",
+      "sha256": "a85a7bcc42b59a070fb98ef995c9e433baa26fe95db5bdcb7858910dca283727",
+      "tier": "L2"
+    },
+    {
+      "bytes": 3953,
+      "hopDistance": 2,
+      "keywords": [
+        "tools",
+        "mobile"
+      ],
+      "path": "references/tools/tools-mobile.md",
+      "sha256": "cc0f1b03aee4d7941dc40147a64fd77f40837a1e0caf4ef31d81b625d8ebeb38",
+      "tier": "L2"
+    },
+    {
+      "bytes": 11467,
+      "hopDistance": 2,
+      "keywords": [
+        "tools",
+        "web",
+        "desktop"
+      ],
+      "path": "references/tools/tools-web-desktop.md",
+      "sha256": "f1a6ed4262da6dea87617297f97deee402f061a6899c1fc09222262d16c2799d",
+      "tier": "L2"
+    },
+    {
+      "bytes": 1543,
+      "hopDistance": 0,
+      "keywords": [
+        "skill"
+      ],
+      "path": "SKILL.md",
+      "sha256": "28458d07f061647ae614dc9ed866fdccdff5ea344d170229f2224f3e14b4d773",
+      "tier": "L1"
+    }
+  ],
+  "entryCount": 48,
+  "schemaVersion": "1.0"
+}

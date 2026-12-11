@@ -1,0 +1,267 @@
+{
+  "categories": {
+    "allure": {
+      "count": 22,
+      "keys": [
+        "allure.accumulateHistory",
+        "allure.accumulateReports",
+        "allure.automaticallyOpen",
+        "allure.automaticRunLabels"
+      ]
+    },
+    "api": {
+      "count": 6,
+      "keys": [
+        "openapi.coverage.report.enabled",
+        "openapi.coverage.threshold",
+        "shaft.contract.sensitiveKeys",
+        "shaft.contract.volatileKeys"
+      ]
+    },
+    "browserstack": {
+      "count": 23,
+      "keys": [
+        "browserStack.acceptInsecureCerts",
+        "browserStack.accessKey",
+        "browserStack.appiumVersion",
+        "browserStack.appName"
+      ]
+    },
+    "capture": {
+      "count": 8,
+      "keys": [
+        "capture.api.enabled",
+        "capture.api.firstPartyOnly",
+        "capture.api.includeAssets",
+        "capture.api.maxBodyBytes"
+      ]
+    },
+    "cucumber": {
+      "count": 14,
+      "keys": [
+        "cucumber.ansi-colors.disabled",
+        "cucumber.execution.dry-run",
+        "cucumber.execution.limit",
+        "cucumber.execution.order"
+      ]
+    },
+    "flags": {
+      "count": 27,
+      "keys": [
+        "attemptToClickBeforeTyping",
+        "autoCloseDriverInstance",
+        "automaticallyAddRecommendedChromeOptions",
+        "automaticallyAssertResponseStatusCode"
+      ]
+    },
+    "healenium": {
+      "count": 6,
+      "keys": [
+        "heal-enabled",
+        "imitatePort",
+        "recovery-tries",
+        "score-cap"
+      ]
+    },
+    "healing": {
+      "count": 15,
+      "keys": [
+        "healing.ai.enabled",
+        "healing.ai.trigger",
+        "healing.ambiguityMargin",
+        "healing.evidenceCategories"
+      ]
+    },
+    "infrastructure": {
+      "count": 9,
+      "keys": [
+        "infrastructure.autoStart",
+        "infrastructure.cacheDirectory",
+        "infrastructure.mode",
+        "infrastructure.offline"
+      ]
+    },
+    "internal": {
+      "count": 16,
+      "keys": [
+        "allure3Version",
+        "androidCommandLineToolsVersion",
+        "androidEmulatorApiLevel",
+        "androidEmulatorCores"
+      ]
+    },
+    "jira": {
+      "count": 13,
+      "keys": [
+        "allure.link.custom.pattern",
+        "allure.link.tms.pattern",
+        "assignee",
+        "authorization"
+      ]
+    },
+    "lambdatest": {
+      "count": 33,
+      "keys": [
+        "LambdaTest.acceptInsecureCerts",
+        "LambdaTest.accessKey",
+        "LambdaTest.appiumVersion",
+        "LambdaTest.appName"
+      ]
+    },
+    "log4j": {
+      "count": 21,
+      "keys": [
+        "appender.console.filter.threshold.level",
+        "appender.console.filter.threshold.type",
+        "appender.console.layout.charset",
+        "appender.console.layout.disableAnsi"
+      ]
+    },
+    "managedlocalai": {
+      "count": 7,
+      "keys": [
+        "managedLocalAi.cacheDirectory",
+        "managedLocalAi.downloadTimeoutSeconds",
+        "managedLocalAi.enabled",
+        "managedLocalAi.launchTimeoutSeconds"
+      ]
+    },
+    "mobile": {
+      "count": 20,
+      "keys": [
+        "browserName",
+        "mobile_app",
+        "mobile_appActivity",
+        "mobile_appPackage"
+      ]
+    },
+    "naturalactions": {
+      "count": 6,
+      "keys": [
+        "naturalActions.aiFallback.enabled",
+        "naturalActions.aiFallback.threshold",
+        "naturalActions.allowedActions",
+        "naturalActions.enabled"
+      ]
+    },
+    "ocr": {
+      "count": 10,
+      "keys": [
+        "shaft.ocr.cacheDirectory",
+        "shaft.ocr.document.batchParallelism",
+        "shaft.ocr.document.maximumAllureArtifactBytes",
+        "shaft.ocr.document.maximumInFlightRasterBytes"
+      ]
+    },
+    "paths": {
+      "count": 16,
+      "keys": [
+        "aiAgentWorkspaceRoot",
+        "allureResultsFolderPath",
+        "applitoolsApiKey",
+        "ariaSnapshotFolderPath"
+      ]
+    },
+    "pattern": {
+      "count": 2,
+      "keys": [
+        "allure.link.issue.pattern",
+        "testDataColumnNamePrefix"
+      ]
+    },
+    "performance": {
+      "count": 8,
+      "keys": [
+        "apiEndpointPerformanceBudgets",
+        "browserActionPerformanceBudgets",
+        "failOnApiPerformanceBudgetViolation",
+        "failOnBrowserPerformanceBudgetViolation"
+      ]
+    },
+    "pilot": {
+      "count": 45,
+      "keys": [
+        "pilot.ai.allowedEvidenceCategories",
+        "pilot.ai.anthropic.apiKeyEnvironmentVariable",
+        "pilot.ai.anthropic.endpoint",
+        "pilot.ai.anthropic.model"
+      ]
+    },
+    "platform": {
+      "count": 11,
+      "keys": [
+        "com.SHAFT.proxySettings",
+        "driverProxySettings",
+        "enableBiDi",
+        "executionAddress"
+      ]
+    },
+    "playwright": {
+      "count": 21,
+      "keys": [
+        "playwright.acceptDownloads",
+        "playwright.artifactsDirectory",
+        "playwright.browserName",
+        "playwright.channel"
+      ]
+    },
+    "reporting": {
+      "count": 39,
+      "keys": [
+        "alwaysLogDiscreetly",
+        "appendGithubStepSummary",
+        "attachFailureEvidence",
+        "attachFullLog"
+      ]
+    },
+    "testng": {
+      "count": 8,
+      "keys": [
+        "setDataProviderThreadCount",
+        "setGroupByInstances",
+        "setParallel",
+        "setParallelMode"
+      ]
+    },
+    "timeouts": {
+      "count": 26,
+      "keys": [
+        "apiConnectionManagerTimeout",
+        "apiConnectionTimeout",
+        "apiSocketTimeout",
+        "browserNavigationTimeout"
+      ]
+    },
+    "tinkey": {
+      "count": 4,
+      "keys": [
+        "tinkey.keysetFilename",
+        "tinkey.kms.credentialPath",
+        "tinkey.kms.masterKeyUri",
+        "tinkey.kms.serverType"
+      ]
+    },
+    "visuals": {
+      "count": 15,
+      "keys": [
+        "animatedGif_frameDelay",
+        "createAnimatedGif",
+        "screenshotParams_highlightElements",
+        "screenshotParams_highlightMethod"
+      ]
+    },
+    "web": {
+      "count": 19,
+      "keys": [
+        "baseURL",
+        "browserConsoleErrorAllowlist",
+        "browserWindowHeight",
+        "browserWindowWidth"
+      ]
+    }
+  },
+  "digestSha256": "f0c02ff549d608851790eb5c19d52b40c50978e0a36d597bc2f589f4517798e2",
+  "propertyCount": 470,
+  "schemaVersion": "1.0",
+  "sourceCatalogSha256": "4b8e3046270be6812cbd6ec5dadefbc3e4b92436650fb4f306f60ca9b339f172"
+}

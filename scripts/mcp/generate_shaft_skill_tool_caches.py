@@ -35,15 +35,18 @@ SERVICE_TOOLSETS = {
     "DoctorService": "doctor",
     "ElementService": "element",
     "EngineService": "engine",
+    "GatewayMcpService": "gateway",
     "GuideService": "guide",
     "HealerService": "healer, heal",
     "InfrastructureMcpService": "infrastructure, setup",
     "MobileService": "mobile",
     "PlannerService": "planner",
+    "PropertiesMcpService": "properties",
     "ShaftProjectService": "project",
     "TerminalFileMcpService": "cli, terminal, file",
     "TestAutomationService": "test-automation, report",
     "TraceService": "trace",
+    "VisualMcpService": "visual",
 }
 COLLISION_TOOLS = (
     "generate_test_report",
@@ -121,7 +124,7 @@ def render_mcp(index: dict) -> str:
     lines.extend([
         "",
         (
-            f"Names and summaries: {CATALOG_LINK}. "
+            f"Names and summaries: {CATALOG_LINK} (default `SHAFT_MCP_TOOLSETS=gateway`). "
             "One schema: `shaft-cli tools describe <tool> [--json]`."
         ),
         "",
@@ -176,7 +179,7 @@ def _load(path: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--check", "--verify", dest="check", action="store_true")
     parser.add_argument("--tool-index", type=Path, default=TOOL_INDEX)
     args = parser.parse_args(argv)
     try:

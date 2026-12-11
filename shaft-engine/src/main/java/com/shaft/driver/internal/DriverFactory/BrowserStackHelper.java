@@ -96,7 +96,7 @@ public class BrowserStackHelper {
         if (!BrowserStackAppPlatform.isMobileTarget(target)) {
             return;
         }
-        String resolvedName = null;
+        String resolvedName = "";
         if (appReference != null && appReference.startsWith("bs://")) {
             resolvedName = BrowserStackAppPlatform.lookupAppName(appReference,
                     SHAFT.Properties.browserStack.userName(), SHAFT.Properties.browserStack.accessKey());

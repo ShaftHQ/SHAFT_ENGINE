@@ -10,12 +10,12 @@ know. Infer the row from what they asked for.
 ## Always, before any row
 
 Take the depth the entrypoint's triage already selected, loading
-consult-first (`.chaos-engine/references/consult-first.md`) only when that triage sends you
-there. Apply the entrypoint's Caveman, Ponytail, and TDD rules; use
+consult (`.chaos-engine/references/work-github-playbook.md#consult`) only when that triage sends you
+there. Apply the entrypoint's style, ethics, and TDD rules; use
 delegation (`.chaos-engine/references/delegation.md`) before dispatch and roles (`.chaos-engine/references/roles.md`) for role
 boundaries. When the change involves a mock, a method a production class gains
 only for a test, or an argument for writing the code first, add
-TDD failure modes (`.chaos-engine/references/tdd-failure-modes.md`).
+TDD workflow checks (`.chaos-engine/references/execution-workflows.md#tdd-failure-modes`).
 
 ## Knowledge before discovery
 
