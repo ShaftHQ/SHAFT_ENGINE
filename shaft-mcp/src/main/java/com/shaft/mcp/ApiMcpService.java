@@ -92,8 +92,13 @@ public class ApiMcpService {
             Map<String, Object> summary = new LinkedHashMap<>(summarizeResponse(session.sessionId, response));
             recordStatusAssertion(assertStatus, response.getStatusCode(), summary);
             recordJsonAssertion(client, assertJson, summary);
-            maybeAttachJavaSnippet(emitJava, session, baseUrl, resolvedEndpoint, method, headersJson, body, contentType,
-                    assertStatus, response.getStatusCode(), assertJson, summary);
+            if (Boolean.TRUE.equals(emitJava)) {
+                int statusTarget = assertStatus != null && assertStatus > 0 ? assertStatus : response.getStatusCode();
+                Map<String, String> mergedHeaders = new LinkedHashMap<>(session.apiDefaultHeaders());
+                mergedHeaders.putAll(parseStringMap(headersJson));
+                summary.put("javaSnippet", renderFluentApiJava(
+                        baseUrl, resolvedEndpoint, method, mergedHeaders, body, contentType, statusTarget, assertJson));
+            }
             return Map.copyOf(summary);
         });
     }
@@ -121,29 +126,6 @@ public class ApiMcpService {
         if (!expectedVal.equals(String.valueOf(actualVal))) {
             summary.put("assertionError", "Expected " + jsonPath + "=" + expectedVal + " got " + actualVal);
         }
-    }
-
-    private void maybeAttachJavaSnippet(
-            Boolean emitJava,
-            McpSessionContext session,
-            String baseUrl,
-            String endpoint,
-            String method,
-            String headersJson,
-            String body,
-            String contentType,
-            Integer assertStatus,
-            int responseStatus,
-            String assertJson,
-            Map<String, Object> summary) {
-        if (!Boolean.TRUE.equals(emitJava)) {
-            return;
-        }
-        Map<String, String> mergedHeaders = new LinkedHashMap<>(session.apiDefaultHeaders());
-        mergedHeaders.putAll(parseStringMap(headersJson));
-        int statusTarget = assertStatus != null && assertStatus > 0 ? assertStatus : responseStatus;
-        summary.put("javaSnippet", renderFluentApiJava(
-                baseUrl, endpoint, method, mergedHeaders, body, contentType, statusTarget, assertJson));
     }
 
     static String renderFluentApiJava(

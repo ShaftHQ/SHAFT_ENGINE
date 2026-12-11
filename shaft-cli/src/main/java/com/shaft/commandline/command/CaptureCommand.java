@@ -21,7 +21,6 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -29,7 +28,7 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 
 /**
- * Curated capture shortcuts & blocking interactive live recorder ({@code shaft-cli capture record})
+ * Curated capture shortcuts and blocking interactive live recorder ({@code shaft-cli capture record})
  * for Web, API, and Mobile sessions (#8338).
  */
 @Command(mixinStandardHelpOptions = true,
@@ -366,7 +365,7 @@ public final class CaptureCommand implements Callable<Integer> {
         String lastState = "ACTIVE";
         while (!enterPressedNonBlocking()) {
             JsonNode webStatus = unwrapWebStatus(tryParseJson(extractText(client.callTool("capture_status", Json.newObject()))));
-            if (webStatus != null) {
+            if (!webStatus.isEmpty()) {
                 outputPath = outputPath.isBlank() ? webStatus.path("outputPath").asText("") : outputPath;
                 lastState = webStatus.path("state").asText("");
                 if (isTerminalOrOverlayStop(webStatus, lastState)) {
@@ -379,9 +378,6 @@ public final class CaptureCommand implements Callable<Integer> {
     }
 
     private static JsonNode unwrapWebStatus(JsonNode statusJson) {
-        if (statusJson == null) {
-            return null;
-        }
         return statusJson.has("webStatus") && statusJson.get("webStatus").isObject()
                 ? statusJson.get("webStatus")
                 : statusJson;
@@ -496,12 +492,12 @@ public final class CaptureCommand implements Callable<Integer> {
 
     private static JsonNode tryParseJson(String text) {
         if (text == null || text.isBlank()) {
-            return null;
+            return Json.newObject();
         }
         try {
             return Json.MAPPER.readTree(text);
         } catch (RuntimeException ignored) {
-            return null;
+            return Json.newObject();
         }
     }
 

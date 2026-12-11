@@ -156,7 +156,7 @@ public final class MobileCommand implements Callable<Integer> {
         while (System.nanoTime() < deadline && !enterPressedNonBlocking()) {
             CallToolResult st = client.callTool("mobile_inspector_record_status", Json.newObject());
             JsonNode parsed = tryParse(extractText(st));
-            if (parsed != null && !parsed.path("active").asBoolean(true)) {
+            if (!parsed.isEmpty() && !parsed.path("active").asBoolean(true)) {
                 return;
             }
             Thread.sleep(500L);
@@ -166,7 +166,7 @@ public final class MobileCommand implements Callable<Integer> {
     private int emitInspectorResult(McpClient client, CallToolResult stopRes, PrintWriter out) {
         String stopText = extractText(stopRes);
         JsonNode stopJson = tryParse(stopText);
-        String recordingPath = stopJson == null ? "" : stopJson.path("outputPath").asText("");
+        String recordingPath = stopJson.path("outputPath").asText("");
         if (recordingPath.isBlank()) {
             out.println(stopText);
             out.flush();
@@ -215,12 +215,12 @@ public final class MobileCommand implements Callable<Integer> {
 
     private static JsonNode tryParse(String text) {
         if (text == null || text.isBlank()) {
-            return null;
+            return Json.newObject();
         }
         try {
             return Json.MAPPER.readTree(text);
         } catch (RuntimeException ignored) {
-            return null;
+            return Json.newObject();
         }
     }
 }

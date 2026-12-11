@@ -43,6 +43,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.Optional;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -252,7 +253,7 @@ public final class CaptureCli {
             CaptureGenerationResult result,
             CaptureGenerationReport.Status status,
             Path output) {
-        Path pageObjectPath = maybeEmitPageObject(options, result, status, output);
+        Optional<Path> pageObjectPath = maybeEmitPageObject(options, result, status, output);
         if (options.values().containsKey("target-source") || options.values().containsKey("insert-after")) {
             if (!options.values().containsKey("target-source") || !options.values().containsKey("insert-after")) {
                 throw new IllegalArgumentException(
@@ -267,8 +268,8 @@ public final class CaptureCli {
                             options.value("driver-variable", "driver"));
             printJson(new CaptureGenerateAtTargetResult(result, insertion, pageObjectPath),
                     "Capture record-at-target result could not be serialized.");
-        } else if (pageObjectPath != null) {
-            printJson(new CaptureGenerateWithPageObjectResult(result, pageObjectPath),
+        } else if (pageObjectPath.isPresent()) {
+            printJson(new CaptureGenerateWithPageObjectResult(result, pageObjectPath.get()),
                     "Capture Page Object generation result could not be serialized.");
         } else {
             print(result);
@@ -280,7 +281,7 @@ public final class CaptureCli {
         }
     }
 
-    private static Path maybeEmitPageObject(
+    private static Optional<Path> maybeEmitPageObject(
             Arguments options,
             CaptureGenerationResult result,
             CaptureGenerationReport.Status status,
@@ -289,10 +290,10 @@ public final class CaptureCli {
                 || status == CaptureGenerationReport.Status.FAILED
                 || result.sourcePath() == null
                 || !Files.isRegularFile(result.sourcePath())) {
-            return null;
+            return Optional.empty();
         }
-        return CapturePageObjectEmitter.emit(
-                result.sourcePath(), output, options.value("pages-package", "pages"));
+        return Optional.of(CapturePageObjectEmitter.emit(
+                result.sourcePath(), output, options.value("pages-package", "pages")));
     }
 
     private static int features() {
@@ -666,7 +667,7 @@ public final class CaptureCli {
     private record CaptureGenerateAtTargetResult(
             CaptureGenerationResult generation,
             CaptureTargetInsertionPlan insertion,
-            Path pageObjectPath) {
+            Optional<Path> pageObjectPath) {
     }
 
     private record CaptureGenerateWithPageObjectResult(

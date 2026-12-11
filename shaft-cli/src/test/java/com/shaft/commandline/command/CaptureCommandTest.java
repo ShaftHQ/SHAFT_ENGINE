@@ -132,7 +132,10 @@ class CaptureCommandTest {
             @Override public JsonNode callToolRaw(String name, ObjectNode args) {
                 return Json.newObject();
             }
-            @Override public void close() {}
+            @Override
+            public void close() {
+                // No-op mock transport.
+            }
         };
         CaptureDelegate delegate = (args, prefix) -> {
             genArgs.addAll(Arrays.asList(args));

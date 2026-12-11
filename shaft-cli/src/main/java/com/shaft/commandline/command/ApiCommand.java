@@ -2,7 +2,6 @@ package com.shaft.commandline.command;
 
 import com.shaft.commandline.runtime.ConnectionFactory;
 import com.shaft.commandline.runtime.McpConnector;
-import com.shaft.commandline.runtime.ToolInvoker;
 import com.shaft.commandline.runtime.ToolOptions;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
@@ -41,7 +40,7 @@ public final class ApiCommand implements Callable<Integer> {
     private List<String> keyValues = new ArrayList<>();
 
     @Option(names = "--assert-status", description = "Expected HTTP status code for response assertion / Java snippet.")
-    private Integer assertStatus;
+    private int assertStatus;
 
     @Option(names = "--assert-json", description = "JSONPath=expected assertion e.g. $.id=123.")
     private String assertJson = "";
@@ -95,7 +94,7 @@ public final class ApiCommand implements Callable<Integer> {
     }
 
     private void appendRequestOptions(List<String> resolved) {
-        if (assertStatus != null && assertStatus > 0) {
+        if (assertStatus > 0) {
             resolved.add("assertStatus=" + assertStatus);
         }
         addNonBlank(resolved, "assertJson", assertJson);
