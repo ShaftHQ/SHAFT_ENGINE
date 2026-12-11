@@ -22,7 +22,7 @@ Use when implementing or repairing SHAFT.API tests for HTTP requests, authentica
 - Test a create/read/delete workflow with unique data and guaranteed deletion in cleanup.
 - Verify an unauthorized request returns the specified status and safe error shape without logging the credential.
 - Validate an eventually consistent job with bounded polling for the documented terminal state.
-- Compose typed GraphQL queries with `GraphQlRequestBuilder` (`SHAFT.API`), stream server-sent events with `SseEvent`, or run fast stateless checks via `api_request` / `shaft-cli api request --stateless`. [`SHAFT-GUIDE`, `SHAFT-MCP`]
+- Compose typed GraphQL queries with `GraphQlRequestBuilder` (`SHAFT.API`), stream server-sent events with `SseEvent`, or run fast stateless checks and emit fluent Java snippets via `api_request` (`emitJava=true`) / `shaft-cli api request METHOD URL --assert-status 200 --assert-json '$.id' --emit-java`. [`SHAFT-GUIDE`, `SHAFT-MCP`]
 
 ## Status-code contract
 

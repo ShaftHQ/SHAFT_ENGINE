@@ -101,6 +101,14 @@
   "api_request" : {
     "additionalProperties" : false,
     "properties" : {
+      "assertJson" : {
+        "description" : "optional JSONPath=expected assertion e.g. $.id=123",
+        "type" : "string"
+      },
+      "assertStatus" : {
+        "description" : "optional expected HTTP status code for assertion / codegen",
+        "type" : "integer"
+      },
       "baseUrl" : {
         "type" : "string"
       },
@@ -111,6 +119,10 @@
       "contentType" : {
         "description" : "content type e.g. application/json",
         "type" : "string"
+      },
+      "emitJava" : {
+        "description" : "when true, include fluent SHAFT.API Java code in javaSnippet",
+        "type" : "boolean"
       },
       "endpoint" : {
         "description" : "relative endpoint path e.g. /api/users",
@@ -1137,7 +1149,7 @@
         "type" : "object"
       },
       "headless" : {
-        "description" : "whether to launch without a visible window; blank/omitted defaults to headless per repo policy; WEB/NONE only",
+        "description" : "whether to launch without a visible window; blank/omitted defaults to headed (headless=false) for interactive recording; WEB/NONE only",
         "type" : "boolean"
       },
       "outputPath" : {

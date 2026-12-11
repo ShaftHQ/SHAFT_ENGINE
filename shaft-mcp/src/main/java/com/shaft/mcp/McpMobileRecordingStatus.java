@@ -1,6 +1,7 @@
 package com.shaft.mcp;
 
 import com.shaft.capture.model.CaptureReadiness;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -19,7 +20,7 @@ import java.util.List;
  */
 public record McpMobileRecordingStatus(
         boolean active,
-        Path outputPath,
+        @Nullable Path outputPath,
         String mode,
         int actionCount,
         boolean includeSensitiveValues,
@@ -42,7 +43,7 @@ public record McpMobileRecordingStatus(
      */
     public McpMobileRecordingStatus(
             boolean active,
-            Path outputPath,
+            @Nullable Path outputPath,
             String mode,
             int actionCount,
             boolean includeSensitiveValues,
@@ -57,7 +58,7 @@ public record McpMobileRecordingStatus(
      */
     public McpMobileRecordingStatus(
             boolean active,
-            Path outputPath,
+            @Nullable Path outputPath,
             String mode,
             int actionCount,
             boolean includeSensitiveValues,

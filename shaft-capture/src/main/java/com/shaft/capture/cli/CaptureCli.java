@@ -9,6 +9,7 @@ import com.shaft.capture.generate.CaptureGenerationReport;
 import com.shaft.capture.generate.CaptureGenerationRequest;
 import com.shaft.capture.generate.CaptureGenerationResult;
 import com.shaft.capture.generate.CaptureGenerator;
+import com.shaft.capture.generate.CapturePageObjectEmitter;
 import com.shaft.capture.generate.CaptureTargetInsertionPlan;
 import com.shaft.capture.generate.CaptureTargetInsertionPlanner;
 import com.shaft.capture.generate.CodegenFeatureCatalog;
@@ -42,6 +43,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.Optional;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -184,23 +186,22 @@ public final class CaptureCli {
     }
 
     private static int generate(Arguments options) {
-        CaptureGenerationRequest.EnrichmentMode enrichmentMode =
-                options.flag("ai-preview")
-                        ? CaptureGenerationRequest.EnrichmentMode.PREVIEW
-                        : options.values().containsKey("apply-enrichment")
-                        ? CaptureGenerationRequest.EnrichmentMode.APPLY
-                        : CaptureGenerationRequest.EnrichmentMode.NONE;
         Path output = options.path("output-dir", Path.of("generated-tests"));
+        CaptureGenerationResult result = new CaptureGenerator().generate(
+                buildGenerationRequest(options, output), generationBackend(options));
+        CaptureGenerationReport.Status status = result.report() == null
+                ? CaptureGenerationReport.Status.FAILED
+                : result.report().status();
+        emitGenerateOutput(options, result, status, output);
+        return status == CaptureGenerationReport.Status.FAILED ? 1 : 0;
+    }
+
+    private static CaptureGenerationRequest buildGenerationRequest(Arguments options, Path output) {
+        CaptureGenerationRequest.EnrichmentMode enrichmentMode = enrichmentMode(options);
         Path preview = enrichmentMode == CaptureGenerationRequest.EnrichmentMode.APPLY
                 ? options.pathRequired("apply-enrichment")
-                : options.path("enrichment-preview",
-                output.resolve("target/shaft-capture/enrichment-preview.json"));
-        CaptureGenerationRequest.ControlFlowMode controlFlowMode =
-                options.values().containsKey("apply-control-flow-preview")
-                        ? CaptureGenerationRequest.ControlFlowMode.APPLY
-                        : options.flag("control-flow-preview")
-                        ? CaptureGenerationRequest.ControlFlowMode.PREVIEW
-                        : CaptureGenerationRequest.ControlFlowMode.NONE;
+                : options.path("enrichment-preview", output.resolve("target/shaft-capture/enrichment-preview.json"));
+        CaptureGenerationRequest.ControlFlowMode controlFlowMode = controlFlowMode(options);
         Path controlFlowPreview = controlFlowMode == CaptureGenerationRequest.ControlFlowMode.APPLY
                 ? options.pathRequired("apply-control-flow-preview")
                 : output.resolve("target/shaft-capture/control-flow-preview.json");
@@ -211,55 +212,88 @@ public final class CaptureCli {
         long timeoutSeconds = parsePositiveLong(
                 options.value("replay-timeout-seconds", "300"),
                 "replay-timeout-seconds");
-        CaptureGenerationResult result = new CaptureGenerator().generate(new CaptureGenerationRequest(
-                        options.pathRequired("session"),
-                        output,
-                        options.value("package", "generated.capture"),
-                        options.value("class-name", ""),
-                        options.flag("overwrite"),
-                        !options.flag("skip-compile"),
-                        options.flag("replay"),
-                        Duration.ofSeconds(timeoutSeconds),
-                        enrichmentMode,
-                        preview,
-                        options.flag("approve-enrichment"),
-                        approval,
-                        !options.flag("disable-fallback-locators"),
-                        controlFlowMode,
-                        controlFlowPreview),
-                generationBackend(options));
-        CaptureGenerationReport.Status status = result.report() == null
-                ? CaptureGenerationReport.Status.FAILED
-                : result.report().status();
+        return new CaptureGenerationRequest(
+                options.pathRequired("session"),
+                output,
+                options.value("package", "generated.capture"),
+                options.value("class-name", ""),
+                options.flag("overwrite"),
+                !options.flag("skip-compile"),
+                options.flag("replay"),
+                Duration.ofSeconds(timeoutSeconds),
+                enrichmentMode,
+                preview,
+                options.flag("approve-enrichment"),
+                approval,
+                !options.flag("disable-fallback-locators"),
+                controlFlowMode,
+                controlFlowPreview);
+    }
+
+    private static CaptureGenerationRequest.EnrichmentMode enrichmentMode(Arguments options) {
+        if (options.flag("ai-preview")) {
+            return CaptureGenerationRequest.EnrichmentMode.PREVIEW;
+        }
+        return options.values().containsKey("apply-enrichment")
+                ? CaptureGenerationRequest.EnrichmentMode.APPLY
+                : CaptureGenerationRequest.EnrichmentMode.NONE;
+    }
+
+    private static CaptureGenerationRequest.ControlFlowMode controlFlowMode(Arguments options) {
+        if (options.values().containsKey("apply-control-flow-preview")) {
+            return CaptureGenerationRequest.ControlFlowMode.APPLY;
+        }
+        return options.flag("control-flow-preview")
+                ? CaptureGenerationRequest.ControlFlowMode.PREVIEW
+                : CaptureGenerationRequest.ControlFlowMode.NONE;
+    }
+
+    private static void emitGenerateOutput(
+            Arguments options,
+            CaptureGenerationResult result,
+            CaptureGenerationReport.Status status,
+            Path output) {
+        Optional<Path> pageObjectPath = maybeEmitPageObject(options, result, status, output);
         if (options.values().containsKey("target-source") || options.values().containsKey("insert-after")) {
             if (!options.values().containsKey("target-source") || !options.values().containsKey("insert-after")) {
                 throw new IllegalArgumentException(
                         "Capture record-at-target requires both --target-source and --insert-after.");
             }
-            CaptureTargetInsertionPlan insertion = status != CaptureGenerationReport.Status.FAILED
-                    ? new CaptureTargetInsertionPlanner().plan(
+            CaptureTargetInsertionPlan insertion = status == CaptureGenerationReport.Status.FAILED
+                    ? null
+                    : new CaptureTargetInsertionPlanner().plan(
                             result.sourcePath(),
                             options.pathRequired("target-source"),
                             options.required("insert-after"),
-                            options.value("driver-variable", "driver"))
-                    : null;
-            printJson(new CaptureGenerateAtTargetResult(result, insertion),
+                            options.value("driver-variable", "driver"));
+            printJson(new CaptureGenerateAtTargetResult(result, insertion, pageObjectPath),
                     "Capture record-at-target result could not be serialized.");
+        } else if (pageObjectPath.isPresent()) {
+            printJson(new CaptureGenerateWithPageObjectResult(result, pageObjectPath.get()),
+                    "Capture Page Object generation result could not be serialized.");
         } else {
             print(result);
         }
         if (status == CaptureGenerationReport.Status.UNCONFIRMED) {
-            // Issue #4029: the default (no --replay) quick-start flow keeps its fast, exit-0
-            // contract -- but must never let that read as a proven-working test. Loud and
-            // impossible to miss in the human-facing output, not buried in the JSON status field.
-            // Issue #4225: printed AFTER the JSON dump -- whatever prints last is what stays
-            // visible in a real terminal without scrolling back, and the JSON dump of a
-            // non-trivial CaptureGenerationReport can be long enough to push an earlier banner
-            // off-screen.
+            // Issue #4029 / #4225: keep unconfirmed replay warning last in terminal output.
             OUTPUT.println("UNCONFIRMED: the generated test compiled but replay was not requested, "
                     + "so the recorded scenario was NOT proven to run. Pass --replay to confirm it.");
         }
-        return status == CaptureGenerationReport.Status.FAILED ? 1 : 0;
+    }
+
+    private static Optional<Path> maybeEmitPageObject(
+            Arguments options,
+            CaptureGenerationResult result,
+            CaptureGenerationReport.Status status,
+            Path output) {
+        if (!options.flag("emit-page-object")
+                || status == CaptureGenerationReport.Status.FAILED
+                || result.sourcePath() == null
+                || !Files.isRegularFile(result.sourcePath())) {
+            return Optional.empty();
+        }
+        return Optional.of(CapturePageObjectEmitter.emit(
+                result.sourcePath(), output, options.value("pages-package", "pages")));
     }
 
     private static int features() {
@@ -487,7 +521,7 @@ public final class CaptureCli {
                 + "checkpoint --description <text> "
                 + "[--kind USER_MARKER|ASSERTION|PAGE_TRANSITION|RECOVERY|FLOW_START|FLOW_END] | "
                 + "generate --session <capture.json> [--backend webdriver|playwright] "
-                + "[--output-dir <path>] [--package <name>] "
+                + "[--output-dir <path>] [--package <name>] [--emit-page-object] [--pages-package <name>] "
                 + "[--class-name <name>] [--overwrite] [--skip-compile] [--replay] "
                 + "[--disable-fallback-locators] [--enable-fallback-locators] "
                 + "[--control-flow-preview] [--apply-control-flow-preview <path>] "
@@ -582,6 +616,7 @@ public final class CaptureCli {
                         "overwrite",
                         "skip-compile",
                         "replay",
+                        "emit-page-object",
                         "enable-fallback-locators",
                         "disable-fallback-locators",
                         "control-flow-preview",
@@ -631,6 +666,12 @@ public final class CaptureCli {
 
     private record CaptureGenerateAtTargetResult(
             CaptureGenerationResult generation,
-            CaptureTargetInsertionPlan insertion) {
+            CaptureTargetInsertionPlan insertion,
+            Optional<Path> pageObjectPath) {
+    }
+
+    private record CaptureGenerateWithPageObjectResult(
+            CaptureGenerationResult generation,
+            Path pageObjectPath) {
     }
 }

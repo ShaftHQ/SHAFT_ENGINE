@@ -3,7 +3,7 @@
   "commands": [
     {
       "name": "api",
-      "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff."
+      "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff (supports --assert-status, --assert-json, --emit-java)."
     },
     {
       "name": "browser",
@@ -15,11 +15,11 @@
     },
     {
       "name": "capture",
-      "description": "Capture shortcuts: start | stop | status | code | step-delete | step-reorder. Start auth reuse: loadStoragePath / saveStoragePath / userDataDirectory (CLI --load-storage / --save-storage / --user-data-dir)."
+      "description": "Capture shortcuts: record | record-at-target | start | stop | status | code | checkpoint | mode | pick-locator | candidates | step-delete | step-reorder | api-start | api-status | api-transactions | api-leaves | api-stop | api-generate."
     },
     {
       "name": "codegen",
-      "description": "Generate SHAFT fluent Java only from a capture recording (deterministic, no MCP session; --target is metadata only)."
+      "description": "Generate SHAFT fluent Java (and optional Page Object via --emit-page-object [--pages-package <pkg>]) from a capture recording (deterministic, no MCP session; --target is metadata only)."
     },
     {
       "name": "completion",
@@ -71,7 +71,7 @@
     },
     {
       "name": "mobile",
-      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain."
+      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain | inspector-start | inspector-status | inspector-stop | inspector-record."
     },
     {
       "name": "project",

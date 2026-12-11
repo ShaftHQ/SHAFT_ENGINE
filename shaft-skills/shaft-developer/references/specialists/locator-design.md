@@ -17,7 +17,7 @@ Use when identifying, ranking, repairing, or generating resilient SHAFT web or m
 
 ## Valid examples
 
-- Build `SHAFT.GUI.Locator.hasAnyTagName().hasId("checkout-submit").build()` after proving the author-written ID is unique.
+- Build `SHAFT.GUI.Locator.hasAnyTagName().hasId("checkout-submit").build()` after proving the author-written ID is unique (or inspect live candidates via `shaft-cli capture pick-locator` / `shaft-cli capture candidates` during an active recording).
 - Build `SHAFT.GUI.Locator.hasRole(Role.BUTTON).hasText("Create Account").build()` after checking the ARIA tree and action.
 - Use an Appium accessibility ID for a native `Sign in` control after confirming `NATIVE_APP` context.
 - Repair a stale positional XPath by inspecting the live DOM and moving the verified locator into its existing page component.

@@ -29,7 +29,7 @@ import java.util.stream.Stream;
  * through unchanged.
  */
 @Command(mixinStandardHelpOptions = true, name = "codegen",
-        description = "Generate SHAFT fluent Java only from a capture recording"
+        description = "Generate SHAFT fluent Java (and optional Page Object via --emit-page-object [--pages-package <pkg>]) from a capture recording"
                 + " (deterministic, no MCP session; --target is metadata only).")
 public final class CodegenCommand implements Callable<Integer> {
 

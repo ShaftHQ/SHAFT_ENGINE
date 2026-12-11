@@ -517,6 +517,48 @@ class CaptureCliTest {
         return new CapturedCli(process.exitValue(), Files.readString(stdout), Files.readString(stderr));
     }
 
+    @Test
+    void generateEmitsPageObjectAndTargetPlanInProcess() throws Exception {
+        Path sessionFile = temp.resolve("captured.json");
+        new com.shaft.capture.format.CaptureJsonCodec().write(
+                sessionFile, com.shaft.capture.CaptureFixtures.representativeSession());
+        Path outDir = temp.resolve("generated-out");
+        int exit = CaptureCli.run(new String[]{
+                "generate",
+                "--session", sessionFile.toString(),
+                "--output-dir", outDir.toString(),
+                "--package", "tests.flow",
+                "--class-name", "SampleFlowTest",
+                "--emit-page-object",
+                "--pages-package", "pages.flow",
+                "--skip-compile"
+        }, List.of());
+        assertEquals(0, exit);
+        assertTrue(Files.isRegularFile(outDir.resolve("src/main/java/pages/flow/SampleFlowPage.java")));
+        Path testFile = outDir.resolve("src/test/java/tests/flow/SampleFlowTest.java");
+        int targetExit = CaptureCli.run(new String[]{
+                "generate",
+                "--session", sessionFile.toString(),
+                "--output-dir", temp.resolve("at-target-out").toString(),
+                "--target-source", testFile.toString(),
+                "--insert-after", "perform",
+                "--skip-compile"
+        }, List.of());
+        assertEquals(0, targetExit);
+        assertEquals(1, CaptureCli.run(new String[]{
+                "generate", "--session", sessionFile.toString(),
+                "--output-dir", temp.resolve("bad-target").toString(),
+                "--target-source", testFile.toString(), "--skip-compile"
+        }, List.of()));
+        int previewExit = CaptureCli.run(new String[]{
+                "generate", "--session", sessionFile.toString(),
+                "--output-dir", temp.resolve("prev-out").toString(),
+                "--ai-preview", "--control-flow-preview",
+                "--replay-timeout-seconds", "60", "--skip-compile"
+        }, List.of());
+        assertEquals(0, previewExit);
+    }
+
     private static String argFileQuote(String value) {
         return '"' + value.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
     }

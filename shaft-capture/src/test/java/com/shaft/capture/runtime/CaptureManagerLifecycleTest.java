@@ -318,6 +318,16 @@ class CaptureManagerLifecycleTest {
         }
 
         @Override
+        List<com.shaft.capture.model.CaptureStep> deleteStep(String stepId) {
+            return List.of();
+        }
+
+        @Override
+        List<com.shaft.capture.model.CaptureStep> reorderStep(String stepId, String direction) {
+            return List.of();
+        }
+
+        @Override
         boolean isBrowserAlive() {
             return state == CaptureStatus.State.ACTIVE;
         }
@@ -325,6 +335,104 @@ class CaptureManagerLifecycleTest {
         void completeFromBrowserUi() {
             state = CaptureStatus.State.COMPLETED;
         }
+    }
+
+    @Test
+    void captureStatusAndManagerSupportOverlayStopModesAndSteps() {
+        CaptureStatus compat = new CaptureStatus(
+                CaptureStatus.State.ACTIVE,
+                "sess-1",
+                "chrome",
+                "https://example.test",
+                0,
+                com.shaft.capture.model.CaptureReadiness.State.READY,
+                List.of(),
+                "recordings/s.json",
+                false,
+                1L,
+                Instant.parse("2026-01-02T03:04:05Z"),
+                0,
+                List.of(),
+                0,
+                List.of());
+        assertFalse(compat.overlayStopRequested());
+        CaptureStatus stopped = new CaptureStatus(
+                CaptureStatus.State.ACTIVE,
+                "sess-1",
+                "chrome",
+                "https://example.test",
+                0,
+                com.shaft.capture.model.CaptureReadiness.State.READY,
+                List.of(),
+                "recordings/s.json",
+                false,
+                1L,
+                Instant.parse("2026-01-02T03:04:05Z"),
+                0,
+                List.of(),
+                0,
+                List.of(),
+                true);
+        assertTrue(stopped.overlayStopRequested());
+
+        CaptureManager manager = new CaptureManager(FakeRecorder::new);
+        assertEquals("assert", manager.setMode("assert"));
+        assertEquals("paused", manager.setMode("paused"));
+        assertEquals("record", manager.setMode("record"));
+        assertThrows(IllegalStateException.class, () -> manager.deleteStep("1"));
+        assertThrows(IllegalStateException.class, () -> manager.reorderStep("1", "up"));
+        manager.close();
+
+        Path storeFile = temp.resolve("steps-store.json");
+        com.shaft.capture.storage.CaptureSessionStore store = new com.shaft.capture.storage.CaptureSessionStore(storeFile);
+        store.start(new CaptureSession(
+                CaptureSession.CURRENT_SCHEMA_VERSION,
+                "store-sess",
+                CaptureSession.SessionStatus.INCOMPLETE,
+                CaptureFixtures.STARTED,
+                null,
+                CaptureFixtures.browser(),
+                List.of(),
+                List.of(),
+                List.of(),
+                new com.shaft.capture.model.RedactionSummary(0, 0, 0, java.util.Set.of()),
+                java.util.Map.of()));
+        var ev1 = new com.shaft.capture.model.CaptureEvent.ClickEvent(
+                new com.shaft.capture.model.EventContext(
+                        1, CaptureFixtures.STARTED, CaptureFixtures.page(),
+                        com.shaft.capture.model.EventContext.ReplayStatus.NOT_REPLAYED, List.of(),
+                        java.util.Map.of("clientActionId", tools.jackson.databind.node.StringNode.valueOf("act-1"))),
+                CaptureFixtures.target(), com.shaft.capture.model.CaptureEvent.MouseButton.PRIMARY, 1);
+        var ev2 = new com.shaft.capture.model.CaptureEvent.ClickEvent(
+                new com.shaft.capture.model.EventContext(
+                        2, CaptureFixtures.STARTED.plusMillis(50), CaptureFixtures.page(),
+                        com.shaft.capture.model.EventContext.ReplayStatus.NOT_REPLAYED, List.of(),
+                        java.util.Map.of("clientActionId", tools.jackson.databind.node.StringNode.valueOf("act-2"))),
+                CaptureFixtures.target(), com.shaft.capture.model.CaptureEvent.MouseButton.PRIMARY, 1);
+        store.append(ev1);
+        store.append(ev2);
+        ManagedCaptureRecorder realRecorder = new ManagedCaptureRecorder(request("steps-real.json"));
+        assertThrows(IllegalStateException.class, () -> realRecorder.deleteStep("act-1"));
+        assertThrows(IllegalStateException.class, () -> realRecorder.reorderStep("act-1", "up"));
+        realRecorder.attachStoreForTest(store);
+        realRecorder.setPaused(true);
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.deleteStep(""));
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.deleteStep("missing"));
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.reorderStep("", "up"));
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.reorderStep("act-1", "sideways"));
+        assertThrows(IllegalArgumentException.class, () -> realRecorder.reorderStep("missing", "up"));
+        assertEquals(2, realRecorder.reorderStep("act-2", "up").size());
+        assertEquals(1, realRecorder.reorderStep("act-2", "down").get(0).sequence());
+        assertEquals(1, realRecorder.deleteStep("act-1").size());
+
+        CaptureManager fakeMgr = new CaptureManager(FakeRecorder::new);
+        assertEquals(CaptureStatus.State.ACTIVE, fakeMgr.start(request("mgr-mode.json")).state());
+        assertEquals("paused", fakeMgr.setMode("paused"));
+        assertEquals("record", fakeMgr.setMode("record"));
+        assertTrue(fakeMgr.deleteStep("x").isEmpty());
+        assertTrue(fakeMgr.reorderStep("x", "up").isEmpty());
+        assertEquals(CaptureStatus.State.COMPLETED, fakeMgr.stop(false).state());
+        fakeMgr.close();
     }
 
     private static final class FailingRecorder extends FakeRecorder {

@@ -19,7 +19,7 @@ Use when creating or refactoring reusable SHAFT page objects, component objects,
 
 - Add `signInAs(user, password)` to an existing `LoginPage` that owns the verified email, password, and submit locators.
 - Extract a reused product-card component that exposes `addToCart()` and `name()` across listing and search pages.
-- Split an oversized checkout page into shipping, payment, and order-summary components while keeping the test's business assertion outside them.
+- Split an oversized checkout page into shipping, payment, and order-summary components while keeping the test's business assertion outside them, or bootstrap standalone `*Page.java` + thin `@Test` wiring from a recording via `shaft-cli codegen --session <path> --emit-page-object --pages-package <pkg>`.
 
 ## Boundary
 

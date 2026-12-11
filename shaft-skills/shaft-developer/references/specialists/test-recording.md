@@ -17,10 +17,10 @@ Use when an approved live web, Playwright, native-mobile, mobile-web, Appium Ins
 
 ## Valid examples
 
-- Record a managed desktop checkout with `capture_start`, element actions, two checkpoints, `capture_status`, and `capture_stop`.
+- Record a managed desktop checkout with `capture_start` (or `shaft-cli capture record` / `shaft-cli capture start`, headed by default unless `--headless`), element actions, `shaft-cli capture checkpoint`, `shaft-cli capture mode`, `capture_status`, and `capture_stop` (or the overlay Stop button).
 - Initialize `mobile_native`, record an accessibility-ID sign-in flow, checkpoint the home view, stop, and quit the driver.
-- Wrap an approved Appium Inspector flow with `mobile_inspector_record_start`, `mobile_inspector_record_status`, and `mobile_inspector_record_stop`.
-- Capture service traffic with `capture_api_start`, review redacted `capture_api_transactions`, then stop the API recording.
+- Wrap an approved Appium Inspector flow with `mobile_inspector_record_start`, `mobile_inspector_record_status`, and `mobile_inspector_record_stop` (or `shaft-cli mobile inspector-start|status|stop|record`).
+- Capture service traffic with `capture_api_start` (or `shaft-cli capture api-start`), review redacted `capture_api_transactions` / `shaft-cli capture api-leaves`, then stop with `shaft-cli capture api-stop`.
 
 ## Boundary
 

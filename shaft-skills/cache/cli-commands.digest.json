@@ -2,7 +2,7 @@
   "commandCount": 25,
   "commands": [
     {
-      "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff.",
+      "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff (supports --assert-status, --assert-json, --emit-java).",
       "name": "api",
       "subcommands": [
         "request",
@@ -10,7 +10,7 @@
         "grpc",
         "sse",
         "schema-check",
-        "diff"
+        "diff (supports --assert-status, --assert-json, --emit-java)"
       ],
       "supportsSession": false,
       "supportsStateless": true
@@ -56,21 +56,33 @@
       "supportsStateless": true
     },
     {
-      "description": "Capture shortcuts: start | stop | status | code | step-delete | step-reorder. Start auth reuse: loadStoragePath / saveStoragePath / userDataDirectory (CLI --load-storage / --save-storage / --user-data-dir).",
+      "description": "Capture shortcuts: record | record-at-target | start | stop | status | code | checkpoint | mode | pick-locator | candidates | step-delete | step-reorder | api-start | api-status | api-transactions | api-leaves | api-stop | api-generate.",
       "name": "capture",
       "subcommands": [
+        "record",
+        "record-at-target",
         "start",
         "stop",
         "status",
         "code",
+        "checkpoint",
+        "mode",
+        "pick-locator",
+        "candidates",
         "step-delete",
-        "step-reorder"
+        "step-reorder",
+        "api-start",
+        "api-status",
+        "api-transactions",
+        "api-leaves",
+        "api-stop",
+        "api-generate"
       ],
       "supportsSession": true,
       "supportsStateless": false
     },
     {
-      "description": "Generate SHAFT fluent Java only from a capture recording (deterministic, no MCP session; --target is metadata only).",
+      "description": "Generate SHAFT fluent Java (and optional Page Object via --emit-page-object [--pages-package <pkg>]) from a capture recording (deterministic, no MCP session; --target is metadata only).",
       "name": "codegen",
       "subcommands": [],
       "supportsSession": false,
@@ -246,7 +258,7 @@
       "supportsStateless": false
     },
     {
-      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain.",
+      "description": "Mobile shortcuts: emulator-list | emulator-start | emulator-stop | install | uninstall | reset | launch | background | contexts | switch-context | tree | tap | tap-coords | swipe | rotate | hide-keyboard | key | deeplink | geolocation | permissions | biometrics | logs | file | toolchain | inspector-start | inspector-status | inspector-stop | inspector-record.",
       "name": "mobile",
       "subcommands": [
         "emulator-list",
@@ -272,7 +284,11 @@
         "biometrics",
         "logs",
         "file",
-        "toolchain"
+        "toolchain",
+        "inspector-start",
+        "inspector-status",
+        "inspector-stop",
+        "inspector-record"
       ],
       "supportsSession": true,
       "supportsStateless": false
@@ -337,7 +353,7 @@
       "supportsStateless": true
     }
   ],
-  "digestSha256": "6bdb8834e8b6c689ec0d276e6463062d8f69905efbbe9b84298f009ee3954532",
+  "digestSha256": "9ec601eebcc976c56ef61a81d25ad393bc3a03ff46d467f5ec94f0569952a42a",
   "displayModes": [
     "headless",
     "headed"
@@ -356,5 +372,5 @@
     "tools_search"
   ],
   "schemaVersion": "2.0",
-  "sourceCommandIndexSha256": "5fb82cc181af86457c6ebec64e7287495818b89504ad32293ca15a5c426715b0"
+  "sourceCommandIndexSha256": "c62c065dc6d5cb0e4c6f3a44f5f66ee6887072cdf4d2b14af6fdc3145a3558dc"
 }
