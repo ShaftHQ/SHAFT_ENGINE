@@ -67,13 +67,15 @@ shaft-cli tools describe <tool> [--json]
 
 ## Codegen (deterministic, no MCP session)
 
-`shaft-cli codegen [--session <path>] [any `CaptureCli generate` flag]`
+`shaft-cli codegen [--session <path>] [--emit-page-object] [--pages-package <pkg>] [any CaptureCli generate flag]`
 generates SHAFT test code directly from a capture recording file — no MCP
 server, no session, no `--stdio-ok` (Decision 6: single-session actions like
 codegen prefer the deterministic CLI path over MCP). `--session` defaults to
 the newest `*.json` file under `./recordings` when omitted, mirroring
 `capture_generate_replay`'s zero-arg default, so a bare `shaft-cli codegen`
-works right after a `capture start`/`capture stop` pair. Every other
+works right after a `capture start`/`capture stop` pair. `--emit-page-object`
+splits locators and reusable methods into a standalone `<Name>Page.java` class
+under `--pages-package` (default `pages`). Every other
 `CaptureCli generate` flag (`--backend webdriver|playwright`, `--output-dir`,
 `--package`, `--class-name`, `--overwrite`, `--replay`, ...) passes through
 unchanged; exit code 2 means no `--session` was given and none could be
@@ -141,7 +143,9 @@ Shortcuts over `call`, same options:
 
 - `shaft-cli browser navigate|screenshot|dom|url` (session required)
 - `shaft-cli element click|type|hover` (session required)
-- `shaft-cli capture start|stop|status|code|step-delete|step-reorder` (session required)
+- `shaft-cli capture record|record-at-target|start|stop|status|code|checkpoint|mode|pick-locator|candidates|step-delete|step-reorder|api-start|api-status|api-transactions|api-leaves|api-stop|api-generate`
+- `shaft-cli api request [METHOD URL] [--assert-status <code>] [--assert-json <path>] [--emit-java]`
+- `shaft-cli mobile inspector-start|inspector-status|inspector-stop|inspector-record`
 - `shaft-cli guide search` (stateless). Operating rules for `shaft-cli guide search` and `shaft_guide_search`: [cli guide search](specialists/cli.md#guide-search) and [MCP](specialists/mcp.md#guide-search).
 - `shaft-cli doctor analyze|suggest|local-ai-status|cause-label` (stateless)
 

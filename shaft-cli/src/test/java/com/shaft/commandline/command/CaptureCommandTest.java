@@ -1,14 +1,27 @@
 package com.shaft.commandline.command;
 
+import com.shaft.commandline.mcp.CallToolResult;
+import com.shaft.commandline.mcp.Content;
+import com.shaft.commandline.mcp.InitializeResult;
+import com.shaft.commandline.mcp.McpClient;
+import com.shaft.commandline.mcp.Tool;
+import com.shaft.commandline.runtime.CaptureDelegate;
 import com.shaft.commandline.runtime.McpConnector;
 import com.shaft.commandline.testsupport.InProcessMcp;
+import com.shaft.commandline.util.Json;
 import org.junit.jupiter.api.Test;
 import picocli.CommandLine;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -63,5 +76,105 @@ class CaptureCommandTest {
         assertEquals("capture", spec.name());
         assertEquals(2, spec.positionalParameters().size());
         assertEquals("ACTION", spec.positionalParameters().get(0).paramLabel());
+    }
+
+    @Test
+    void curatedWave1ActionsDispatchToCorrespondingMcpTools() {
+        for (String[] pair : new String[][]{
+                {"checkpoint", "capture_checkpoint"},
+                {"mode", "capture_set_mode"},
+                {"pick-locator", "capture_pick_locator"},
+                {"candidates", "capture_target_candidates"},
+                {"api-start", "capture_api_start"},
+                {"api-status", "capture_api_status"},
+                {"api-transactions", "capture_api_transactions"},
+                {"api-leaves", "capture_api_response_leaves"},
+                {"api-stop", "capture_api_stop"},
+                {"api-generate", "capture_api_generate"}
+        }) {
+            StringWriter out = new StringWriter();
+            int exit = new CommandLine(new CaptureCommand(connector))
+                    .setOut(new PrintWriter(out, true))
+                    .execute(pair[0]);
+            assertEquals(0, exit, pair[0] + " should exit 0");
+            assertTrue(out.toString().contains("called " + pair[1]), pair[0] + " -> " + pair[1]);
+        }
+    }
+
+    @Test
+    void blockingCaptureRecordStopsAndInvokesCodegenWithPageObjectAndReplayFlags() {
+        List<String> calls = new ArrayList<>();
+        List<String> genArgs = new ArrayList<>();
+        McpConnector recordingConn = (reqSession, stdio) -> new McpClient() {
+            @Override public InitializeResult initialize() {
+                return new InitializeResult("shaft-mcp", "2.0", "");
+            }
+            @Override public List<Tool> listTools() { return List.of(); }
+            @Override public CallToolResult callTool(String name, ObjectNode args) {
+                calls.add(name);
+                if ("capture_start".equals(name)) {
+                    assertFalse(args.get("headless").asBoolean(), "capture record must launch headed by default");
+                    return new CallToolResult(
+                            List.of(new Content("text", "{\"outputPath\":\"target/shaft-capture/recordings/flow.json\"}")),
+                            false);
+                }
+                if ("capture_status".equals(name)) {
+                    return new CallToolResult(
+                            List.of(new Content(
+                                    "text", "{\"webStatus\":{\"state\":\"COMPLETED\",\"overlayStopRequested\":true,\"outputPath\":\"target/shaft-capture/recordings/flow.json\"}}")),
+                            false);
+                }
+                return new CallToolResult(List.of(new Content("text", "{}")), false);
+            }
+            @Override public JsonNode listToolsRaw() {
+                return Json.newObject();
+            }
+            @Override public JsonNode callToolRaw(String name, ObjectNode args) {
+                return Json.newObject();
+            }
+            @Override public void close() {}
+        };
+        CaptureDelegate delegate = (args, prefix) -> {
+            genArgs.addAll(Arrays.asList(args));
+            return 0;
+        };
+
+        StringWriter out = new StringWriter();
+        int exit = new CommandLine(new CaptureCommand(recordingConn, delegate))
+                .setOut(new PrintWriter(out, true))
+                .execute("record", "https://example.test",
+                        "--emit-page-object", "--pages-package", "pages.checkout",
+                        "--class-name", "CheckoutTest", "--replay", "--json");
+
+        assertEquals(0, exit);
+        assertEquals(List.of("capture_start", "capture_status"), calls);
+        assertTrue(genArgs.contains("--emit-page-object"), genArgs.toString());
+        assertTrue(genArgs.contains("pages.checkout"), genArgs.toString());
+        assertTrue(genArgs.contains("--replay"), genArgs.toString());
+        assertTrue(out.toString().contains("flow.json"), out.toString());
+    }
+
+    @Test
+    void apiCommandAndMobileInspectorAliasesDispatchCleanly() {
+        StringWriter apiOut = new StringWriter();
+        int apiExit = new CommandLine(new ApiCommand(connector))
+                .setOut(new PrintWriter(apiOut, true))
+                .execute("request", "POST", "https://api.example.test/orders",
+                        "--assert-status", "201", "--assert-json", "$.id=42", "--emit-java");
+        assertEquals(0, apiExit);
+        assertTrue(apiOut.toString().contains("called api_request"));
+
+        for (String[] pair : new String[][]{
+                {"inspector-start", "mobile_inspector_record_start"},
+                {"inspector-status", "mobile_inspector_record_status"},
+                {"inspector-stop", "mobile_inspector_record_stop"}
+        }) {
+            StringWriter mobOut = new StringWriter();
+            int mobExit = new CommandLine(new MobileCommand(connector))
+                    .setOut(new PrintWriter(mobOut, true))
+                    .execute(pair[0]);
+            assertEquals(0, mobExit);
+            assertTrue(mobOut.toString().contains("called " + pair[1]));
+        }
     }
 }

@@ -155,6 +155,15 @@ class CaptureServiceApiToolsTest {
     }
 
     @Test
+    void resolveInteractiveHeadlessDefaultsToHeadedForCaptureStart() {
+        assertFalse(CaptureService.resolveInteractiveHeadless(null),
+                "interactive capture_start must default to headed (headless=false) when omitted (#8338)");
+        assertTrue(CaptureService.resolveInteractiveHeadless(true),
+                "interactive capture_start must honor explicit headless=true");
+        assertFalse(CaptureService.resolveInteractiveHeadless(false));
+    }
+
+    @Test
     void apiStartThreadsApiCaptureAndNetworkOptionsWithoutThrowingBeforeBrowserLaunch() {
         // Blank/null target URLs now normalize to about:blank instead of being rejected
         // (CaptureStartRequest#validateUrl, #3673/#3682), so an invalid-scheme URL is used

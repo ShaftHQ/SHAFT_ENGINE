@@ -39,7 +39,8 @@ public record CaptureStatus(
         int networkTransactionCount,
         List<String> lastEndpoints,
         int pendingSignalCount,
-        List<CheckpointStep> checkpoints) {
+        List<CheckpointStep> checkpoints,
+        boolean overlayStopRequested) {
     /**
      * Recorder lifecycle states.
      */
@@ -95,6 +96,29 @@ public record CaptureStatus(
             kind = text(kind);
             description = text(description);
         }
+    }
+
+    /**
+     * Compatibility constructor for callers compiled before {@code overlayStopRequested} was added (#8338).
+     */
+    public CaptureStatus(
+            State state,
+            String sessionId,
+            String browser,
+            String currentUrl,
+            int eventCount,
+            CaptureReadiness.State readiness,
+            List<String> warnings,
+            String outputPath,
+            boolean aiEnabled,
+            long processId,
+            Instant startedAt,
+            int networkTransactionCount,
+            List<String> lastEndpoints,
+            int pendingSignalCount,
+            List<CheckpointStep> checkpoints) {
+        this(state, sessionId, browser, currentUrl, eventCount, readiness, warnings, outputPath, aiEnabled,
+                processId, startedAt, networkTransactionCount, lastEndpoints, pendingSignalCount, checkpoints, false);
     }
 
     /**

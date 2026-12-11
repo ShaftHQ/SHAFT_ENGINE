@@ -118,8 +118,18 @@
   }, {
     "name" : "api_request",
     "service" : "ApiMcpService",
-    "description" : "executes a REST API request via SHAFT.API with optional browser auth bridging, session jar, or stateless execution",
+    "description" : "executes a REST API request via SHAFT.API with optional browser auth bridging, assertions, fluent Java snippet emission, session jar, or stateless execution",
     "params" : [ {
+      "name" : "assertJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional JSONPath=expected assertion e.g. $.id=123"
+    }, {
+      "name" : "assertStatus",
+      "type" : "integer",
+      "required" : false,
+      "description" : "optional expected HTTP status code for assertion / codegen"
+    }, {
       "name" : "baseUrl",
       "type" : "string",
       "required" : true,
@@ -134,6 +144,11 @@
       "type" : "string",
       "required" : false,
       "description" : "content type e.g. application/json"
+    }, {
+      "name" : "emitJava",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "when true, include fluent SHAFT.API Java code in javaSnippet"
     }, {
       "name" : "endpoint",
       "type" : "string",
@@ -853,7 +868,7 @@
   }, {
     "name" : "capture_checkpoint",
     "service" : "CaptureService",
-    "description" : "records a USER_MARKER, ASSERTION, PAGE_TRANSITION, RECOVERY, FLOW_START, or FLOW_END checkpoint",
+    "description" : "records a USER_MARKER, ASSERTION, assert_text, assert_visible, assert_url, screenshot, PAGE_TRANSITION, RECOVERY, FLOW_START, or FLOW_END checkpoint",
     "params" : [ {
       "name" : "description",
       "type" : "string",
@@ -1088,7 +1103,7 @@
   }, {
     "name" : "capture_set_mode",
     "service" : "CaptureService",
-    "description" : "reads or toggles the active recorder's live authoring mode: record (default) or inspect",
+    "description" : "reads or toggles the active recorder's live authoring mode: record (default), inspect, assert, or paused",
     "params" : [ {
       "name" : "mode",
       "type" : "string",
@@ -1113,7 +1128,7 @@
       "name" : "headless",
       "type" : "boolean",
       "required" : false,
-      "description" : "whether to launch without a visible window; blank/omitted defaults to headless per repo policy; WEB/NONE only"
+      "description" : "whether to launch without a visible window; blank/omitted defaults to headed (headless=false) for interactive recording; WEB/NONE only"
     }, {
       "name" : "outputPath",
       "type" : "string",
@@ -1138,7 +1153,7 @@
   }, {
     "name" : "capture_step_delete",
     "service" : "CaptureService",
-    "description" : "deletes a Playwright or mobile recorded step by stepId; a WEB CDP recording has no step editor",
+    "description" : "deletes a recorded step by stepId across Playwright, mobile, or an active WEB recording",
     "params" : [ {
       "name" : "stepId",
       "type" : "string",
@@ -1148,7 +1163,7 @@
   }, {
     "name" : "capture_step_reorder",
     "service" : "CaptureService",
-    "description" : "moves a Playwright or mobile recorded step up or down by stepId; a WEB CDP recording has no step editor",
+    "description" : "moves a recorded step up or down by stepId across Playwright, mobile, or an active WEB recording",
     "params" : [ {
       "name" : "direction",
       "type" : "string",

@@ -1,5 +1,5 @@
 {
-  "digestSha256": "f3c323f7b81499953bbff3e80dfd425cb997717f396c0d1abbd2a3b4fb5615f5",
+  "digestSha256": "dac17060d037ca0f48f8eed080ddc81bf57a21f0c719e3d3da177dcfb9834dbe",
   "presets": {
     "api-db": [
       "api",
@@ -329,7 +329,7 @@
       "toolset": "trace"
     }
   },
-  "sourceSchemaSha256": "20910fe685b4c3084b08a7ed2aec8d2c27e7adbb3ae6378944b466b7275c7468",
+  "sourceSchemaSha256": "b0105bb08d0bd9894ec009954bf9328acb27655145f26d631cafb9cff70036c4",
   "tier3DeltaProtocol": {
     "elementRefPrefix": "@e",
     "etagHeader": "x-shaft-snapshot-etag",
@@ -399,9 +399,12 @@
     {
       "name": "api_request",
       "params": [
+        "assertJson",
+        "assertStatus",
         "baseUrl",
         "body",
         "contentType",
+        "emitJava",
         "endpoint",
         "headersJson",
         "importBrowserCookies",

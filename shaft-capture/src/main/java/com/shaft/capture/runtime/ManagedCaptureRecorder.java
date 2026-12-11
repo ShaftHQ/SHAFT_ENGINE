@@ -52,6 +52,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -266,7 +267,8 @@ class ManagedCaptureRecorder {
                 transactions.size(),
                 lastEndpoints,
                 pendingSignalCount,
-                checkpointSteps());
+                checkpointSteps(),
+                uiStopRequested);
     }
 
     private List<CaptureStatus.CheckpointStep> checkpointSteps() {
@@ -340,6 +342,97 @@ class ManagedCaptureRecorder {
     synchronized void checkpoint(String description, Checkpoint.CheckpointKind kind) {
         ensureActive();
         pipeline.checkpoint(description, kind);
+    }
+
+    synchronized void setPaused(boolean paused) {
+        this.paused = paused;
+    }
+
+    synchronized List<com.shaft.capture.model.CaptureStep> deleteStep(String stepId) {
+        if (store == null) {
+            throw new IllegalStateException("No active capture session.");
+        }
+        String needle = stepId == null ? "" : stepId.trim();
+        if (needle.isEmpty()) {
+            throw new IllegalArgumentException("Capture stepId is required.");
+        }
+        boolean[] removed = {false};
+        store.updateEvents(events -> {
+            List<CaptureEvent> filtered = new ArrayList<>(events.size());
+            for (CaptureEvent event : events) {
+                if (matchesStepId(event, needle)) {
+                    removed[0] = true;
+                } else {
+                    filtered.add(event);
+                }
+            }
+            return filtered;
+        });
+        if (!removed[0]) {
+            throw new IllegalArgumentException("Unknown capture step id: " + needle);
+        }
+        return store.steps();
+    }
+
+    synchronized List<com.shaft.capture.model.CaptureStep> reorderStep(String stepId, String direction) {
+        if (store == null) {
+            throw new IllegalStateException("No active capture session.");
+        }
+        String needle = stepId == null ? "" : stepId.trim();
+        if (needle.isEmpty()) {
+            throw new IllegalArgumentException("Capture stepId is required.");
+        }
+        int delta = directionDelta(direction);
+        boolean[] found = {false};
+        store.updateEvents(events -> swapStepInEvents(events, needle, delta, found));
+        if (!found[0]) {
+            throw new IllegalArgumentException("Unknown capture step id: " + needle);
+        }
+        return store.steps();
+    }
+
+    private static int directionDelta(String direction) {
+        String normalizedDir = direction == null ? "" : direction.trim().toLowerCase(Locale.ROOT);
+        return switch (normalizedDir) {
+            case "up" -> -1;
+            case "down" -> 1;
+            default -> throw new IllegalArgumentException("Direction must be 'up' or 'down', got: " + direction);
+        };
+    }
+
+    private static List<CaptureEvent> swapStepInEvents(
+            List<CaptureEvent> events, String needle, int delta, boolean[] found) {
+        List<CaptureEvent> reordered = new ArrayList<>(events);
+        int targetIdx = -1;
+        List<Integer> stepIndices = new ArrayList<>();
+        for (int i = 0; i < reordered.size(); i++) {
+            CaptureEvent event = reordered.get(i);
+            var ext = event.context().extensions().get("clientActionId");
+            if (ext != null && !ext.asText("").isBlank()) {
+                stepIndices.add(i);
+            }
+            if (matchesStepId(event, needle)) {
+                targetIdx = i;
+            }
+        }
+        if (targetIdx < 0) {
+            return reordered;
+        }
+        found[0] = true;
+        int posInSteps = stepIndices.indexOf(targetIdx);
+        int neighborPos = posInSteps + delta;
+        if (posInSteps >= 0 && neighborPos >= 0 && neighborPos < stepIndices.size()) {
+            Collections.swap(reordered, targetIdx, stepIndices.get(neighborPos));
+        }
+        return reordered;
+    }
+
+    private static boolean matchesStepId(CaptureEvent event, String needle) {
+        var clientId = event.context().extensions().get("clientActionId");
+        if (clientId != null && needle.equals(clientId.asText(""))) {
+            return true;
+        }
+        return needle.equals(String.valueOf(event.context().sequence()));
     }
 
     synchronized CaptureStatus stop(boolean discard) {

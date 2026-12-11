@@ -443,6 +443,13 @@ class Wave2SurfaceServicesTest {
                         "GET".equals(m) ? null : "{\"k\":1}", "application/json", true, "api-sess-1", false);
                 assertEquals(200, r.get("statusCode"));
             }
+            Map<String, Object> emitted = api.request(baseUrl, "/items", "POST", "{\"Authorization\":\"Bearer secret\"}",
+                    "{\"k\":1}", "application/json", false, "api-sess-1", false, 200, "$.method=POST", true);
+            assertEquals(200, emitted.get("statusCode"));
+            String javaSnippet = String.valueOf(emitted.get("javaSnippet"));
+            assertEquals(true, javaSnippet.contains("new SHAFT.API("));
+            assertEquals(true, javaSnippet.contains("extractedJsonValue(\"$.method\").isEqualTo(\"POST\")"));
+            assertEquals(true, javaSnippet.contains("\"***\""));
             assertEquals(200, api.graphql(baseUrl, "/graphql", "{ hello }", "{\"a\":1}", "HelloOp", "{\"X-G\":\"1\"}", "api-sess-1", false).get("statusCode"));
             Map<String, Object> grpcHttp = api.grpcUnary(baseUrl, "/items", "{}", null);
             assertEquals(true, grpcHttp.get("channelReachable"));

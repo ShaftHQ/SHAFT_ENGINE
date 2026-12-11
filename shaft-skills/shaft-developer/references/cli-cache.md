@@ -11,8 +11,10 @@ Do not run `--help` for ordinary discovery. Do not paste the 188-tool catalog in
 - `shaft-cli doctor analyze|suggest|local-ai-status|cause-label`
 - `shaft-cli browser navigate|screenshot|dom|url`
 - `shaft-cli element click|type|hover`
-- `shaft-cli capture start|stop|status|code|step-delete|step-reorder`
-- `shaft-cli codegen [--session <path>]`
+- `shaft-cli capture record|record-at-target|start|stop|status|code|checkpoint|mode|pick-locator|candidates|step-delete|step-reorder|api-start|api-status|api-transactions|api-leaves|api-stop|api-generate`
+- `shaft-cli codegen [--session <path>] [--emit-page-object [--pages-package <pkg>]]`
+- `shaft-cli api request|graphql|grpc|sse|schema-check|diff [--assert-status <code>] [--assert-json <path=val>] [--emit-java]`
+- `shaft-cli mobile inspector-start|inspector-status|inspector-stop|inspector-record`
 - `shaft-cli setup catalog|profiles [--json]`
 - `shaft-cli setup doctor|status|verify --profile REPORTING [--json]`
 - `shaft-cli setup plan --profile REPORTING --mode MANAGED --output <absolute-plan.json>`

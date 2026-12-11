@@ -49,8 +49,23 @@ public class ApiMcpService {
         this.workspacePolicy = workspacePolicy;
     }
 
-    /** Executes a REST API request via SHAFT.API with optional browser cookie bridging or stateless scope. */
-    @Tool(name = "api_request", description = "executes a REST API request via SHAFT.API with optional browser auth bridging, session jar, or stateless execution")
+    /** Convenience Java overload without assertion/snippet options. */
+    public Map<String, Object> request(
+            String baseUrl,
+            String endpoint,
+            String method,
+            String headersJson,
+            String body,
+            String contentType,
+            Boolean importBrowserCookies,
+            String sessionId,
+            Boolean stateless) {
+        return request(baseUrl, endpoint, method, headersJson, body, contentType,
+                importBrowserCookies, sessionId, stateless, null, null, null);
+    }
+
+    /** Executes a REST API request via SHAFT.API with optional assertions and fluent Java code emission (#8338). */
+    @Tool(name = "api_request", description = "executes a REST API request via SHAFT.API with optional browser auth bridging, assertions, fluent Java snippet emission, session jar, or stateless execution")
     public Map<String, Object> request(
             String baseUrl,
             @ToolParam(required = false, description = "relative endpoint path e.g. /api/users") String endpoint,
@@ -60,16 +75,140 @@ public class ApiMcpService {
             @ToolParam(required = false, description = "content type e.g. application/json") String contentType,
             @ToolParam(required = false, description = "import cookies from active browser session before sending") Boolean importBrowserCookies,
             @ToolParam(required = false, description = "named session ID (defaults to active session)") String sessionId,
-            @ToolParam(required = false, description = "run in a single-shot stateless scope and dispose afterwards") Boolean stateless) {
+            @ToolParam(required = false, description = "run in a single-shot stateless scope and dispose afterwards") Boolean stateless,
+            @ToolParam(required = false, description = "optional expected HTTP status code for assertion / codegen") Integer assertStatus,
+            @ToolParam(required = false, description = "optional JSONPath=expected assertion e.g. $.id=123") String assertJson,
+            @ToolParam(required = false, description = "when true, include fluent SHAFT.API Java code in javaSnippet") Boolean emitJava) {
         return McpSessionRegistry.runInScope(sessionId, stateless, () -> {
             McpSessionContext session = McpSessionRegistry.currentSession();
             SHAFT.API client = resolveClient(session, baseUrl, Boolean.TRUE.equals(importBrowserCookies));
             String resolvedEndpoint = endpoint == null ? "" : endpoint.trim();
             RequestBuilder builder = prepareRequestBuilder(client, session, resolvedEndpoint, method, headersJson, body, contentType);
+            if (assertStatus != null && assertStatus > 0) {
+                builder.setTargetStatusCode(assertStatus);
+            }
             builder.performRequest();
             Response response = client.getResponse();
-            return summarizeResponse(session.sessionId, response);
+            Map<String, Object> summary = new LinkedHashMap<>(summarizeResponse(session.sessionId, response));
+            recordStatusAssertion(assertStatus, response.getStatusCode(), summary);
+            recordJsonAssertion(client, assertJson, summary);
+            maybeAttachJavaSnippet(emitJava, session, baseUrl, resolvedEndpoint, method, headersJson, body, contentType,
+                    assertStatus, response.getStatusCode(), assertJson, summary);
+            return Map.copyOf(summary);
         });
+    }
+
+    private static void recordStatusAssertion(Integer assertStatus, int actualStatus, Map<String, Object> summary) {
+        if (assertStatus != null && assertStatus > 0 && actualStatus != assertStatus) {
+            summary.put("assertionError", "Expected status " + assertStatus + " got " + actualStatus);
+        }
+    }
+
+    private static void recordJsonAssertion(SHAFT.API client, String assertJson, Map<String, Object> summary) {
+        if (assertJson == null || assertJson.isBlank()) {
+            return;
+        }
+        int eq = assertJson.indexOf('=');
+        if (eq <= 0) {
+            return;
+        }
+        String jsonPath = assertJson.substring(0, eq).trim();
+        String expectedVal = assertJson.substring(eq + 1).trim();
+        Object actualVal = client.getResponseJSONValue(jsonPath);
+        summary.put("assertJsonPath", jsonPath);
+        summary.put("assertJsonExpected", expectedVal);
+        summary.put("assertJsonActual", actualVal);
+        if (!expectedVal.equals(String.valueOf(actualVal))) {
+            summary.put("assertionError", "Expected " + jsonPath + "=" + expectedVal + " got " + actualVal);
+        }
+    }
+
+    private void maybeAttachJavaSnippet(
+            Boolean emitJava,
+            McpSessionContext session,
+            String baseUrl,
+            String endpoint,
+            String method,
+            String headersJson,
+            String body,
+            String contentType,
+            Integer assertStatus,
+            int responseStatus,
+            String assertJson,
+            Map<String, Object> summary) {
+        if (!Boolean.TRUE.equals(emitJava)) {
+            return;
+        }
+        Map<String, String> mergedHeaders = new LinkedHashMap<>(session.apiDefaultHeaders());
+        mergedHeaders.putAll(parseStringMap(headersJson));
+        int statusTarget = assertStatus != null && assertStatus > 0 ? assertStatus : responseStatus;
+        summary.put("javaSnippet", renderFluentApiJava(
+                baseUrl, endpoint, method, mergedHeaders, body, contentType, statusTarget, assertJson));
+    }
+
+    static String renderFluentApiJava(
+            String baseUrl,
+            String endpoint,
+            String method,
+            Map<String, String> headers,
+            String body,
+            String contentType,
+            int statusCode,
+            String assertJson) {
+        String verb = parseRequestType(method).name().toLowerCase(Locale.ROOT);
+        StringBuilder code = new StringBuilder();
+        code.append("SHAFT.API api = new SHAFT.API(\"").append(escapeJava(baseUrl == null ? "" : baseUrl.trim())).append("\");\n");
+        code.append("api.").append(verb).append("(\"").append(escapeJava(endpoint == null ? "" : endpoint.trim())).append("\")");
+        appendOptionalLine(code, "setContentType", contentType);
+        appendHeaderLines(code, headers);
+        appendOptionalLine(code, "setRequestBody", body);
+        if (statusCode > 0) {
+            code.append("\n        .setTargetStatusCode(").append(statusCode).append(")");
+        }
+        code.append("\n        .perform();");
+        appendJsonAssertionLine(code, assertJson);
+        return code.toString();
+    }
+
+    private static void appendOptionalLine(StringBuilder code, String methodName, String rawValue) {
+        if (rawValue != null && !rawValue.isBlank()) {
+            code.append("\n        .").append(methodName).append("(\"").append(escapeJava(rawValue.trim())).append("\")");
+        }
+    }
+
+    private static void appendHeaderLines(StringBuilder code, Map<String, String> headers) {
+        if (headers == null) {
+            return;
+        }
+        headers.forEach((k, v) -> {
+            if (k != null && !k.isBlank()) {
+                code.append("\n        .addHeader(\"").append(escapeJava(k)).append("\", \"")
+                        .append(escapeJava(maskIfSensitive(k, v))).append("\")");
+            }
+        });
+    }
+
+    private static void appendJsonAssertionLine(StringBuilder code, String assertJson) {
+        if (assertJson == null || assertJson.isBlank()) {
+            return;
+        }
+        int eq = assertJson.indexOf('=');
+        if (eq > 0) {
+            String path = assertJson.substring(0, eq).trim();
+            String expected = assertJson.substring(eq + 1).trim();
+            code.append("\napi.assertThatResponse().extractedJsonValue(\"")
+                    .append(escapeJava(path))
+                    .append("\").isEqualTo(\"")
+                    .append(escapeJava(expected))
+                    .append("\").perform();");
+        }
+    }
+
+    private static String escapeJava(String value) {
+        return value.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r");
     }
 
     private static RequestBuilder prepareRequestBuilder(

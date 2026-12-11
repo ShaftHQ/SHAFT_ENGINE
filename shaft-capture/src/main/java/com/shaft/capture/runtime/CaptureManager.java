@@ -40,7 +40,7 @@ public final class CaptureManager implements AutoCloseable {
         thread.setDaemon(false);
         return thread;
     });
-    private static final java.util.Set<String> SUPPORTED_MODES = java.util.Set.of("record", "inspect");
+    private static final java.util.Set<String> SUPPORTED_MODES = java.util.Set.of("record", "inspect", "assert", "paused");
 
     private final Function<CaptureStartRequest, ManagedCaptureRecorder> recorderFactory;
     private final Duration operationTimeout;
@@ -202,7 +202,40 @@ public final class CaptureManager implements AutoCloseable {
             throw new IllegalArgumentException("Unsupported capture mode. Supported: " + SUPPORTED_MODES);
         }
         mode = normalized;
+        ManagedCaptureRecorder current = recorder;
+        if (current != null) {
+            current.setPaused("paused".equals(normalized));
+        }
         return mode;
+    }
+
+    /**
+     * Deletes a recorded step by its stable step id or sequence number from the active WEB recorder.
+     *
+     * @param stepId step id to delete
+     * @return updated step list
+     */
+    public synchronized java.util.List<com.shaft.capture.model.CaptureStep> deleteStep(String stepId) {
+        ManagedCaptureRecorder current = recorder;
+        if (current == null) {
+            throw new IllegalStateException("No active WEB capture session.");
+        }
+        return current.deleteStep(stepId);
+    }
+
+    /**
+     * Moves a recorded step up or down within the active WEB recorder.
+     *
+     * @param stepId step id to move
+     * @param direction {@code up} or {@code down}
+     * @return updated step list
+     */
+    public synchronized java.util.List<com.shaft.capture.model.CaptureStep> reorderStep(String stepId, String direction) {
+        ManagedCaptureRecorder current = recorder;
+        if (current == null) {
+            throw new IllegalStateException("No active WEB capture session.");
+        }
+        return current.reorderStep(stepId, direction);
     }
 
     /**
