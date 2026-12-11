@@ -6899,7 +6899,7 @@ class ShaftPanelSetupTest {
                     () -> assertTrue(copied.get().contains("install-shaft-agentic-tools")),
                     () -> assertTrue(copied.get().contains("codex")),
                     () -> assertTrue(copied.get().contains("--install-shaft-skills")),
-                    () -> assertTrue(copied.get().contains("/main/scripts/mcp/install-shaft-agentic-tools")),
+                    () -> assertTrue(copied.get().contains("/releases/latest/download/install-shaft-agentic-tools")),
                     () -> assertFalse(copied.get().contains("SHAFT_MCP_INSTALLER_REF")));
             if (isWindowsOs()) {
                 assertAll(

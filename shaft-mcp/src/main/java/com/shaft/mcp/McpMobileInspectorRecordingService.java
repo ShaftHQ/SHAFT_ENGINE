@@ -140,7 +140,7 @@ final class McpMobileInspectorRecordingService {
 
         String token = toolchain.newConfirmationToken();
         String plannedOutput = outputPath == null || outputPath.isBlank()
-                ? "recordings/mobile-inspector-" + platform.toLowerCase(Locale.ROOT) + ".json"
+                ? "target/shaft-capture/recordings/mobile-inspector-" + platform.toLowerCase(Locale.ROOT) + ".json"
                 : outputPath;
         Map<String, Object> capabilities = capabilities(platform, automation, app, appPackage, appActivity, bundleId,
                 deviceId, deviceName, platformVersion, selectedAvd);

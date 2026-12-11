@@ -30,6 +30,7 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python 3.14
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -68,34 +69,55 @@ jobs:
         if: steps.prepare.outputs.changes == 'true'
         uses: ./.github/actions/release-contract-validators
 
-      - name: Create Pull Request
+      - name: Push Release Branch and Open Pull Request
         if: steps.prepare.outputs.changes == 'true'
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: "Prepare SHAFT Engine release ${{ steps.prepare.outputs.release_version }}"
-          branch: release/${{ steps.prepare.outputs.release_version }}
-          delete-branch: true
-          title: "Prepare SHAFT Engine release ${{ steps.prepare.outputs.release_version }}"
-          body: |
-            ## Summary
-            Prepare SHAFT Engine release `${{ steps.prepare.outputs.release_version }}`.
+        shell: bash
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          RELEASE_VERSION: ${{ steps.prepare.outputs.release_version }}
+          RELEASE_DATE: ${{ inputs.release_date }}
+          UPDATED_FILES: ${{ steps.prepare.outputs.files }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BOT_TOKEN}" ]; then
+            echo "::error::BOT_TOKEN secret is required so release PRs trigger pull_request checks without pausing in action_required (#8323)."
+            exit 1
+          fi
+          branch="release/${RELEASE_VERSION}"
+          git config user.name "shafthq-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Prepare SHAFT Engine release ${RELEASE_VERSION}"
+          export GH_TOKEN="${BOT_TOKEN}"
+          gh auth setup-git
+          git fetch origin "refs/heads/${branch}:refs/remotes/origin/${branch}" >/dev/null 2>&1 || true
+          git push --force-with-lease origin "HEAD:refs/heads/${branch}"
+          body=$(sed 's/^          //' <<EOF
+          ## Summary
+          Prepare SHAFT Engine release \`${RELEASE_VERSION}\`.
 
-            Version formula: `{major}.{quarter}.{YYYYMMDD}` from `${{ inputs.release_date }}`.
+          Version formula: \`{major}.{quarter}.{YYYYMMDD}\` from \`${RELEASE_DATE}\`.
 
-            ### Updated Files
-            ${{ steps.prepare.outputs.files }}
+          ### Updated Files
+          ${UPDATED_FILES}
 
-            ## Validation
-            - `python3 scripts/ci/check_maven_release_version.py`
-            - `python3 scripts/ci/validate_reactor_versions.py`
-            - `python3 scripts/ci/validate_modular_documentation.py`
-            - `python3 scripts/ci/validate_documentation_boundaries.py`
-            - `python3 scripts/ci/validate_maven_publication.py`
-            - `python3 scripts/ci/validate_shaft_mcp_configuration.py`
-            - `python3 scripts/ci/validate_shaft_pilot_release.py`
+          ## Validation
+          - \`python3 scripts/ci/check_maven_release_version.py\`
+          - \`python3 scripts/ci/validate_reactor_versions.py\`
+          - \`python3 scripts/ci/validate_modular_documentation.py\`
+          - \`python3 scripts/ci/validate_documentation_boundaries.py\`
+          - \`python3 scripts/ci/validate_maven_publication.py\`
+          - \`python3 scripts/ci/validate_shaft_mcp_configuration.py\`
+          - \`python3 scripts/ci/validate_shaft_pilot_release.py\`
 
-            Merging this PR to `main` triggers Maven Central delivery.
-          labels: |
-            automated
-            release
+          Merging this PR to \`main\` triggers Maven Central delivery.
+          EOF
+          )
+          title="Prepare SHAFT Engine release ${RELEASE_VERSION}"
+          existing=$(GH_TOKEN="${BOT_TOKEN}" gh pr list --repo "${GITHUB_REPOSITORY}" --head "${branch}" --state open --json number --jq '.[0].number // empty')
+          if [ -n "${existing}" ]; then
+            GH_TOKEN="${BOT_TOKEN}" gh pr edit "${existing}" --repo "${GITHUB_REPOSITORY}" --title "${title}" --body "${body}"
+          else
+            GH_TOKEN="${BOT_TOKEN}" gh pr create --repo "${GITHUB_REPOSITORY}" --base "${DEFAULT_BRANCH}" --head "${branch}" --title "${title}" --body "${body}" --label automated --label release
+          fi

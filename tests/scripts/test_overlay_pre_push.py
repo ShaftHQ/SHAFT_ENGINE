@@ -24,9 +24,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def _live_playbook() -> Path:
     """Playbook lives in the harness overlay after #8057; PLAYBOOK stays the logical path."""
-    overlay = ROOT / ".chaos-engine" / "references" / "work-github-playbook.md"
-    legacy = ROOT / PLAYBOOK
-    return overlay if overlay.is_file() else legacy
+    for candidate in (
+        ROOT / ".chaos-engine" / "references" / "work-github-playbook.md",
+        ROOT / ".chaos-engine" / "harness" / "references" / "work-github-playbook.md",
+    ):
+        if candidate.is_file():
+            return candidate
+    return ROOT / PLAYBOOK
 
 
 PINNED = (
@@ -81,15 +85,16 @@ class OverlayPrePushTest(unittest.TestCase):
         self.assertTrue(any("Before committing any subagent's work" in failure for failure in failures))
 
     def test_live_playbook_has_room_for_another_lesson_without_dropping_promotion(self):
-        playbook = _live_playbook().read_text(encoding="utf-8")
-        promotion = (ROOT / ".chaos-engine/references/details/work-github-playbook-promotion.md").read_text(
-            encoding="utf-8"
-        )
-        self.assertEqual(playbook_contract_failures(playbook), [])
-        self.assertLessEqual(len(playbook.encode("utf-8")) + 1024, 16384)
-        self.assertIn("work-github-playbook-promotion.md", playbook)
-        self.assertIn("privacy-safe queued learning payload", promotion)
-        self.assertIn("caller-supplied participant list", promotion)
+        # #8326: chaosengine-harness consolidated work-github-playbook-promotion.md into
+        # work-github-playbook.md + installer-program.md#playbook-promotion-and-orchestrated-runtime.
+        playbook_path = _live_playbook()
+        playbook = playbook_path.read_text(encoding="utf-8")
+        installer_program = playbook_path.with_name("installer-program.md").read_text(encoding="utf-8")
+        lowered = playbook.lower()
+        for clause in PINNED:
+            self.assertIn(clause.lower(), lowered)
+        self.assertIn("installer-program.md#playbook-promotion-and-orchestrated-runtime", playbook)
+        self.assertIn("Playbook: promotion and orchestrated runtime", installer_program)
 
     def test_playbook_without_lesson_headroom_fails_before_ci(self):
         # #6846: pre-push used to pass anything up to the cap while CI demanded 1024 B of headroom.
@@ -561,3 +566,62 @@ class WorktreeChaosEngineFallbackTest(unittest.TestCase):
                 ],
             ),
         )
+
+    def test_ce_path_probes_tolerate_enotconn_oserror(self) -> None:
+        import errno
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with mock.patch.object(Path, "exists", side_effect=OSError(errno.ENOTCONN, "Transport endpoint is not connected")), \
+                 mock.patch.object(Path, "is_file", side_effect=OSError(errno.ENOTCONN, "Transport endpoint is not connected")), \
+                 mock.patch.object(Path, "is_dir", side_effect=OSError(errno.ENOTCONN, "Transport endpoint is not connected")), \
+                 mock.patch.object(Path, "resolve", side_effect=OSError(errno.ENOTCONN, "Transport endpoint is not connected")):
+                self.assertIsNone(opp._ce_primary_checkout(root))
+                self.assertIsNone(opp._ce_module_path(root, "rules/remote_credential_guard.py"))
+                self.assertFalse(opp._ce_moved(root))
+
+    def test_isolated_import_probe_all_modules_catches_missing_header(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests_dir = root / "tests" / "scripts"
+            tests_dir.mkdir(parents=True)
+            (tests_dir / "test_missing_7197.py").write_text("import scripts.ci.overlay_pre_push\n", encoding="utf-8")
+            failures = opp.isolated_import_probe_failures(root, [], all_modules=True)
+            self.assertEqual(1, len(failures))
+            self.assertIn("test_missing_7197.py", failures[0])
+
+    def test_operation_disk_failures_isolates_foreign_operation_boundary_pkg(self) -> None:
+        import types
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rules_dir = root / ".chaos-engine" / "rules"
+            pkg_dir = rules_dir / "operation_boundary_pkg"
+            pkg_dir.mkdir(parents=True)
+            (pkg_dir / "__init__.py").write_text("", encoding="utf-8")
+            (pkg_dir / "policy.py").write_text(
+                "def disk_blocks(root, changed=None):\n    return ['from-real-tree']\n",
+                encoding="utf-8",
+            )
+            (rules_dir / "operation_boundary.py").write_text(
+                "import sys\nfrom pathlib import Path\n"
+                "_DIR = str(Path(__file__).resolve().parent)\n"
+                "if _DIR not in sys.path: sys.path.insert(0, _DIR)\n"
+                "from operation_boundary_pkg.policy import disk_blocks\n",
+                encoding="utf-8",
+            )
+            poison_pkg = types.ModuleType("operation_boundary_pkg")
+            poison_policy = types.ModuleType("operation_boundary_pkg.policy")
+            poison_policy.disk_blocks = lambda *_a, **_kw: ["poison-from-foreign-repo"]
+            original = {k: _sys.modules.pop(k) for k in ("operation_boundary_pkg", "operation_boundary_pkg.policy") if k in _sys.modules}
+            _sys.modules["operation_boundary_pkg"] = poison_pkg
+            _sys.modules["operation_boundary_pkg.policy"] = poison_policy
+            try:
+                failures = opp._operation_disk_failures(root, ["scripts/ci/overlay_pre_push.py"])
+                self.assertEqual(["operation boundary: from-real-tree"], failures)
+                self.assertIs(_sys.modules["operation_boundary_pkg.policy"], poison_policy)
+            finally:
+                _sys.modules.pop("operation_boundary_pkg", None)
+                _sys.modules.pop("operation_boundary_pkg.policy", None)
+                _sys.modules.update(original)

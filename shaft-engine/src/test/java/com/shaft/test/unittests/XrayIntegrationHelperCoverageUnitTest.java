@@ -10,6 +10,7 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import io.restassured.RestAssured;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -19,6 +20,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -55,9 +58,11 @@ public class XrayIntegrationHelperCoverageUnitTest {
         AtomicInteger attachRequests = new AtomicInteger(0);
         AtomicInteger linkRequests = new AtomicInteger(0);
         List<String> createBodies = new ArrayList<>();
+        List<String> authHeaders = Collections.synchronizedList(new ArrayList<>());
 
         HttpServer server = HttpServer.create(new InetSocketAddress(0), 0);
         server.createContext("/rest/raven/1.0/import/execution/cucumber", exchange -> {
+            authHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
             consumeRequest(exchange);
             byte[] body = "{\"testExecIssue\":{\"key\":\"EXEC-1\"}}".getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -68,6 +73,7 @@ public class XrayIntegrationHelperCoverageUnitTest {
         });
 
         server.createContext("/rest/raven/1.0/import/execution/testng", exchange -> {
+            authHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
             consumeRequest(exchange);
             byte[] body = "{\"testExecIssue\":{\"key\":\"EXEC-2\"}}".getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -78,6 +84,7 @@ public class XrayIntegrationHelperCoverageUnitTest {
         });
 
         server.createContext("/rest/api/2/issue/EXEC-1", exchange -> {
+            authHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
             renameRequests.incrementAndGet();
             consumeRequest(exchange);
             exchange.sendResponseHeaders(204, -1);
@@ -85,6 +92,7 @@ public class XrayIntegrationHelperCoverageUnitTest {
         });
 
         server.createContext("/rest/api/2/issue", exchange -> {
+            authHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
             if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
                 createIssueRequests.incrementAndGet();
                 createBodies.add(readRequestBody(exchange));
@@ -101,6 +109,7 @@ public class XrayIntegrationHelperCoverageUnitTest {
         });
 
         server.createContext("/rest/api/2/issue/BUG-1/attachments", exchange -> {
+            authHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
             attachRequests.incrementAndGet();
             consumeRequest(exchange);
             exchange.sendResponseHeaders(200, -1);
@@ -108,6 +117,7 @@ public class XrayIntegrationHelperCoverageUnitTest {
         });
 
         server.createContext("/rest/api/2/issue/TKT-1", exchange -> {
+            authHeaders.add(exchange.getRequestHeaders().getFirst("Authorization"));
             linkRequests.incrementAndGet();
             consumeRequest(exchange);
             exchange.sendResponseHeaders(200, -1);
@@ -123,6 +133,9 @@ public class XrayIntegrationHelperCoverageUnitTest {
         Files.writeString(testNgReport, "<testng-results/>", StandardCharsets.UTF_8);
         Files.writeString(attachment, "evidence", StandardCharsets.UTF_8);
 
+        String previousBaseUri = RestAssured.baseURI;
+        String sentinelBaseUri = "https://sentinel.example.test";
+        RestAssured.baseURI = sentinelBaseUri;
         try {
             SHAFT.Properties.jira.set().jiraUrl("http://127.0.0.1:" + server.getAddress().getPort());
             XrayIntegrationHelper.importCucumberResults(cucumberReport.toString());
@@ -135,6 +148,14 @@ public class XrayIntegrationHelperCoverageUnitTest {
             XrayIntegrationHelper.attachFilesToIssue("BUG-1", List.of(attachment.toString()));
             XrayIntegrationHelper.link2Tickets("TKT-1", "TKT-2");
 
+            String expectedAuth = "Basic " + Base64.getEncoder().encodeToString("user:pass".getBytes(StandardCharsets.UTF_8));
+            Assert.assertEquals(RestAssured.baseURI, sentinelBaseUri,
+                    "XrayIntegrationHelper must not overwrite global RestAssured.baseURI");
+            Assert.assertEquals(authHeaders.size(), 7);
+            for (String header : authHeaders) {
+                Assert.assertEquals(header, expectedAuth,
+                        "Repeated Xray requests must keep single-encoded Basic Authorization");
+            }
             Assert.assertEquals(bugId, "BUG-1");
             Assert.assertEquals(renameRequests.get(), 1);
             Assert.assertEquals(createIssueRequests.get(), 1);
@@ -143,6 +164,7 @@ public class XrayIntegrationHelperCoverageUnitTest {
             Assert.assertTrue(createBodies.getFirst().contains("Execution Bug: case"));
             Assert.assertTrue(createBodies.getFirst().contains("line1line2 'quoted'"));
         } finally {
+            RestAssured.baseURI = previousBaseUri;
             server.stop(0);
         }
     }

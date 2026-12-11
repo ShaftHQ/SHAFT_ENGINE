@@ -111,11 +111,11 @@ update, and troubleshooting runbook:
   install from the current working directory:
 
   ```powershell
-  irm "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install.ps1" | iex
+  irm "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.ps1" | iex
   ```
 
   ```shell
-  curl -fsSL "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/scripts/mcp/install.sh" | bash
+  curl -fsSL "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.sh" | bash
   ```
 - **Claude Code plugins** — installed automatically from
   `.claude/settings.json` `enabledPlugins`/`extraKnownMarketplaces` on
@@ -179,7 +179,25 @@ with `-Dtest=` and force headless execution, so a browser-capable test cannot
 open a real window on your machine:
 
 ```bash
-mvn -pl shaft-engine -am test "-Dtest=TestClassName" "-DheadlessExecution=true"
+mvn -pl shaft-engine -am test "-Dtest=TestClassName" "-DheadlessExecution=true" "-Dallure.automaticallyOpen=false"
+```
+
+For `shaft-capture` browser tests (`ManagedCaptureRecorderBrowserTest`), pass
+`-DincludeCaptureBrowserE2E` (otherwise browser E2E cases are skipped):
+
+```bash
+mvn -pl shaft-capture test -DincludeCaptureBrowserE2E "-Dtest=ManagedCaptureRecorderBrowserTest" "-DheadlessExecution=true"
+```
+
+Before pushing Java changes, run both Error Prone and SpotBugs on the affected
+modules (some patterns satisfy one analyzer while tripping the other, e.g. unused
+return values vs dead local stores):
+
+```bash
+mvn --batch-mode -Perrorprone -pl <module> -am install -DskipTests -Dmaven.javadoc.skip -Dgpg.skip 2>&1 | tee errorprone.log
+python3 scripts/ci/errorprone_ratchet.py errorprone.log --modules <module>
+mvn --batch-mode -Pspotbugs -pl <module> -am test-compile com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs -Dgpg.skip
+python3 scripts/ci/spotbugs_trend.py
 ```
 
 Then run one compile/package pass appropriate to the change. For broad API,

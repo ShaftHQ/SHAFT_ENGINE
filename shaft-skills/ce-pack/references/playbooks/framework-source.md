@@ -16,6 +16,12 @@ applyTo: "**/src/main/java/**/*.java"
   against `shaft-engine` interaction packages (or the files you touched). The
   harness PR Gate `javadoc` surface also runs the checker’s unit tests when
   interaction sources or the script change.
+- **Dual static analysis before push (`-Perrorprone` + `-Pspotbugs`):** run
+  both `mvn -Perrorprone -pl <module> -am install -DskipTests -Dmaven.javadoc.skip -Dgpg.skip 2>&1 | tee errorprone.log` +
+  `scripts/ci/errorprone_ratchet.py errorprone.log --modules <module>` and
+  `mvn -Pspotbugs -pl <module> -am test-compile com.github.spotbugs:spotbugs-maven-plugin:4.10.5.0:spotbugs -Dgpg.skip`
+  + `scripts/ci/spotbugs_trend.py` so fixes for one analyzer (such as unused
+  return values) do not regress the other (such as `DLS_DEAD_LOCAL_STORE`).
 - Keep user-facing APIs consistent with the `SHAFT` facade and its namespaced
   nested classes. Utility classes use a private constructor that throws
   `IllegalStateException("Utility class")`.

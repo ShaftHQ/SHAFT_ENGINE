@@ -33,7 +33,7 @@ final class McpPlaywrightRecordingService {
             throw new IllegalStateException("A Playwright recording is already active.");
         }
         Path output = outputPath == null || outputPath.isBlank()
-                ? workspacePolicy.output("recordings/playwright-" + Instant.now().toString().replace(':', '-') + ".json",
+                ? workspacePolicy.output("target/shaft-capture/recordings/playwright-" + Instant.now().toString().replace(':', '-') + ".json",
                 "Playwright recording output path")
                 : workspacePolicy.output(outputPath, "Playwright recording output path");
         this.outputPath = output;

@@ -21,7 +21,8 @@ import java.util.stream.Stream;
 /**
  * Deterministic file-to-code codegen: delegates to the standalone {@code CaptureCli generate}
  * engine (no MCP session, no server -- Decision 6, CLI-first for single-session actions).
- * {@code --session} defaults to the most recently modified recording under {@code ./recordings}
+ * {@code --session} defaults to the most recently modified recording under
+ * {@code target/shaft-capture/recordings} (falling back to legacy {@code ./recordings})
  * when omitted, mirroring {@code capture_generate_replay}'s zero-arg default
  * ({@code CaptureService#resolveSessionPath}) so this also runs with minimal required flags.
  * Every other {@code CaptureCli generate} flag (see {@code CaptureCli}'s usage text) passes
@@ -41,11 +42,14 @@ public final class CodegenCommand implements Callable<Integer> {
     private final CaptureDelegate delegate;
     private final Path recordingsDir;
 
+    private static final Path DEFAULT_RECORDINGS_DIR = Path.of("target", "shaft-capture", "recordings");
+    private static final Path LEGACY_RECORDINGS_DIR = Path.of("recordings");
+
     /**
-     * Uses the real {@code CaptureCli} engine and {@code ./recordings}.
+     * Uses the real {@code CaptureCli} engine and {@code target/shaft-capture/recordings}.
      */
     public CodegenCommand() {
-        this(CaptureCli::run, Path.of("recordings"));
+        this(CaptureCli::run, DEFAULT_RECORDINGS_DIR);
     }
 
     /**
@@ -57,6 +61,10 @@ public final class CodegenCommand implements Callable<Integer> {
         this.recordingsDir = recordingsDir;
     }
 
+    Path recordingsDir() {
+        return recordingsDir;
+    }
+
     @Override
     public Integer call() {
         List<String> args = new ArrayList<>();
@@ -64,6 +72,9 @@ public final class CodegenCommand implements Callable<Integer> {
         args.addAll(passthrough);
         if (passthrough.stream().noneMatch(CodegenCommand::isSessionToken)) {
             Path newest = newestRecording(recordingsDir);
+            if (newest == null && DEFAULT_RECORDINGS_DIR.equals(recordingsDir)) {
+                newest = newestRecording(LEGACY_RECORDINGS_DIR);
+            }
             if (newest == null) {
                 PrintWriter err = spec.commandLine().getErr();
                 err.println("shaft-cli codegen: no --session given and no recordings found under "

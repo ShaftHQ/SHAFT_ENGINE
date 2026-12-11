@@ -190,6 +190,39 @@ function Install-ShaftMcp {
         }
     }
 
+    function Resolve-LatestReleaseTag([string] $Repository) {
+        $response = Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repository/releases/latest" -Method Head
+        $base = $response.BaseResponse
+        if ($base.PSObject.Properties['ResponseUri'] -and $base.ResponseUri) {
+            $finalUri = [string]$base.ResponseUri
+        } elseif ($base.PSObject.Properties['RequestMessage'] -and $base.RequestMessage -and $base.RequestMessage.RequestUri) {
+            $finalUri = [string]$base.RequestMessage.RequestUri
+        } else {
+            $finalUri = ""
+        }
+        if ($finalUri -match "/releases/tag/([^/?#]+)") {
+            return $Matches[1]
+        }
+        Fail "Unable to resolve latest release tag from $finalUri" 3
+    }
+
+    function Test-ReleaseAssetChecksum([string] $SumsPath, [string] $TargetPath, [string] $AssetName) {
+        $expected = $null
+        foreach ($line in (Get-Content -LiteralPath $SumsPath)) {
+            if ($line -match "^([0-9a-fA-F]{64})\s+\*?(.+)$" -and $Matches[2].Trim() -eq $AssetName) {
+                $expected = $Matches[1].ToLowerInvariant()
+                break
+            }
+        }
+        if (-not $expected) {
+            Fail "Missing checksum entry for $AssetName in SHA256SUMS." 3
+        }
+        $actual = Get-FileSha256 $TargetPath
+        if ($actual -ne $expected) {
+            Fail "Checksum verification failed for $AssetName." 3
+        }
+    }
+
     function Resolve-PythonInstallerScript([string] $Root) {
         if ((-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) -and (Test-ShaftEngineRepoCheckout $PSScriptRoot)) {
             $local = Join-Path $PSScriptRoot "install_shaft_agentic_tools.py"
@@ -197,14 +230,36 @@ function Install-ShaftMcp {
                 return (Resolve-Path -LiteralPath $local).Path
             }
         }
-        $ref = if ([string]::IsNullOrWhiteSpace($env:SHAFT_MCP_INSTALLER_REF)) { "main" } else { $env:SHAFT_MCP_INSTALLER_REF }
-        $url = if ([string]::IsNullOrWhiteSpace($env:SHAFT_MCP_INSTALLER_PYTHON_URL)) {
-            "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/$ref/scripts/mcp/install_shaft_agentic_tools.py"
-        } else {
-            $env:SHAFT_MCP_INSTALLER_PYTHON_URL
-        }
         $target = Join-Path $Root "scripts\install_shaft_agentic_tools.py"
-        Save-Url $url $target
+        if (-not [string]::IsNullOrWhiteSpace($env:SHAFT_MCP_INSTALLER_PYTHON_URL)) {
+            Save-Url $env:SHAFT_MCP_INSTALLER_PYTHON_URL $target
+            return $target
+        }
+        $repository = if ([string]::IsNullOrWhiteSpace($env:SHAFT_MCP_REPOSITORY)) { "ShaftHQ/SHAFT_ENGINE" } else { $env:SHAFT_MCP_REPOSITORY }
+        $ref = $env:SHAFT_MCP_INSTALLER_REF
+        $baseOverride = $env:SHAFT_MCP_INSTALLER_BASE_URL
+        if ((-not [string]::IsNullOrWhiteSpace($ref)) -and [string]::IsNullOrWhiteSpace($baseOverride)) {
+            $url = "https://raw.githubusercontent.com/$repository/$ref/scripts/mcp/install_shaft_agentic_tools.py"
+            Save-Url $url $target
+            return $target
+        }
+        $defaultReleaseTag = ""
+        $tag = if ([string]::IsNullOrWhiteSpace($env:SHAFT_MCP_RELEASE_TAG)) { $defaultReleaseTag } else { $env:SHAFT_MCP_RELEASE_TAG }
+        if ([string]::IsNullOrWhiteSpace($baseOverride) -and [string]::IsNullOrWhiteSpace($tag)) {
+            $tag = Resolve-LatestReleaseTag $repository
+        }
+        if (-not [string]::IsNullOrWhiteSpace($tag)) {
+            $env:SHAFT_MCP_RELEASE_TAG = $tag
+        }
+        $baseUrl = if ([string]::IsNullOrWhiteSpace($baseOverride)) {
+            "https://github.com/$repository/releases/download/$tag"
+        } else {
+            $baseOverride.TrimEnd("/")
+        }
+        $sums = Join-Path $Root "scripts\SHA256SUMS"
+        Save-Url "$baseUrl/SHA256SUMS" $sums
+        Save-Url "$baseUrl/install_shaft_agentic_tools.py" $target
+        Test-ReleaseAssetChecksum $sums $target "install_shaft_agentic_tools.py"
         return $target
     }
 

@@ -64,6 +64,34 @@ def playbook_contract_failures(text: str, *, budget: int = BYTE_BUDGET) -> list[
 NEAR_CAP_BYTES = 512
 
 
+def _safe_exists(path: Path) -> bool:
+    try:
+        return path.exists()
+    except OSError:
+        return False
+
+
+def _safe_is_file(path: Path) -> bool:
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
+def _safe_is_dir(path: Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _safe_resolve(path: Path) -> Path:
+    try:
+        return path.resolve()
+    except OSError:
+        return path
+
+
 def skill_budget_findings(root: Path) -> tuple[list[str], list[str]]:
     """#6176: SKILL.md over its `skill_budgets` cap fails; within 512 B warns."""
     import json
@@ -79,8 +107,15 @@ def skill_budget_findings(root: Path) -> tuple[list[str], list[str]]:
         cap = limits.get("max_skill_md_bytes") if isinstance(limits, dict) else None
         if not isinstance(cap, int):
             continue
-        for skill in sorted((root / key).glob("*/SKILL.md")):
-            size = len(skill.read_bytes())
+        try:
+            candidates = sorted((root / key).glob("*/SKILL.md"))
+        except OSError:
+            continue
+        for skill in candidates:
+            try:
+                size = len(skill.read_bytes())
+            except OSError:
+                continue
             name = skill.relative_to(root).as_posix()
             if size > cap:
                 failures.append(f"{name}: {size} bytes exceeds skill cap {cap}")
@@ -630,16 +665,32 @@ _ISOLATED_PROBE = (
 _ISOLATED_THIRD_PARTY = re.compile(r"No module named '(?:yaml|jsonschema|requests)'")
 
 
-def isolated_import_probe_failures(root: Path, changed: list[str]) -> list[str]:
-    """Probe each changed ``tests/scripts/test_*.py`` with ``python3 -I``. Not the whole gate list."""
-    failures = []
-    for path in changed:
-        if not (path.startswith("tests/scripts/test_") and path.endswith(".py")):
-            continue
-        file = root / path
-        if not file.is_file():
-            continue
-        run = subprocess.run(  # nosec B603 - this interpreter, isolated, one changed test file.
+def isolated_import_probe_failures(
+    root: Path, changed: list[str], *, all_modules: bool = False
+) -> list[str]:
+    """
+    Probe ``tests/scripts/test_*.py`` with ``python3 -I``.
+
+    When ``all_modules`` is False, probes only changed test files; when True
+    (pre-push enforcement for #8326 / #7197), probes every ``test_*.py`` module.
+    """
+    if all_modules:
+        try:
+            candidates = sorted((root / "tests" / "scripts").glob("test_*.py"))
+        except OSError:
+            candidates = []
+    else:
+        candidates = [
+            root / path
+            for path in changed
+            if path.startswith("tests/scripts/test_") and path.endswith(".py")
+        ]
+    files = [file for file in candidates if _safe_is_file(file)]
+    if not files:
+        return []
+
+    def _probe(file: Path) -> str | None:
+        run = subprocess.run(  # nosec B603 - this interpreter, isolated, one test file.
             [sys.executable, "-I", "-c", _ISOLATED_PROBE, str(file)],
             cwd="/",
             capture_output=True,
@@ -649,7 +700,18 @@ def isolated_import_probe_failures(root: Path, changed: list[str]) -> list[str]:
         )
         last = (run.stderr.strip().splitlines() or [""])[-1]
         if run.returncode and "ModuleNotFoundError" in last and not _ISOLATED_THIRD_PARTY.search(last):
-            failures.append(f"{path}: {last}")
+            rel = file.relative_to(root).as_posix()
+            return f"{rel}: {last}"
+        return None
+
+    if len(files) <= 1:
+        hit = _probe(files[0])
+        return [hit] if hit else []
+    failures: list[str] = []
+    with ThreadPoolExecutor(max_workers=min(8, len(files))) as pool:
+        for hit in pool.map(_probe, files):
+            if hit:
+                failures.append(hit)
     return failures
 
 
@@ -691,7 +753,10 @@ def ungated_script_module_failures(root: Path) -> list[str]:
         return []
     name = "chaos_engine_harness_pr_gate"
     module = sys.modules.get(name)
-    if module is None or not hasattr(module, "ungated_script_modules"):
+    resolved_gate = _safe_resolve(gate)
+    cached_path = getattr(module, "__file__", None) if module is not None else None
+    same_file = bool(cached_path) and _safe_resolve(Path(str(cached_path))) == resolved_gate
+    if module is None or not same_file or not hasattr(module, "ungated_script_modules"):
         spec = importlib.util.spec_from_file_location(name, gate)
         if spec is None or spec.loader is None:
             return ["ungated script modules: checker unavailable"]
@@ -801,7 +866,7 @@ def evidence_pin_failures(root: Path) -> list[str]:
 
 def _ce_primary_checkout(root: Path) -> Path | None:
     """Return the primary checkout root when ``root`` is a linked git worktree (#8311)."""
-    if not (root / ".git").exists():
+    if not _safe_exists(root / ".git"):
         return None
     try:
         completed = subprocess.run(  # nosec B603 B607 - fixed git query on local repo root.
@@ -821,8 +886,8 @@ def _ce_primary_checkout(root: Path) -> Path | None:
     common = Path(raw)
     if not common.is_absolute():
         common = root / common
-    primary = common.resolve().parent
-    return primary if primary != root.resolve() and primary.is_dir() else None
+    primary = _safe_resolve(common).parent
+    return primary if primary != _safe_resolve(root) and _safe_is_dir(primary) else None
 
 
 def _ce_module_path(root: Path, relative: str) -> Path | None:
@@ -838,22 +903,33 @@ def _ce_module_path(root: Path, relative: str) -> Path | None:
     if primary is not None:
         roots.append(primary)
     for candidate_root in roots:
-        for base in ("chaos-engine", ".chaos-engine", ".chaos-engine/runtime"):
+        for base in (
+            "chaos-engine",
+            ".chaos-engine",
+            ".chaos-engine/runtime",
+            ".chaos-engine/harness",
+            ".chaos-engine/harness/runtime",
+        ):
             path = candidate_root / base / relative
-            if path.is_file():
+            if _safe_is_file(path):
                 return path
     user_payload = os.environ.get("CHAOS_ENGINE_USER_PAYLOAD", "").strip()
     if user_payload:
         payload_root = Path(user_payload)
-        for candidate in (payload_root / relative, payload_root / "runtime" / relative):
-            if candidate.is_file():
+        for candidate in (
+            payload_root / relative,
+            payload_root / "runtime" / relative,
+            payload_root / "harness" / relative,
+            payload_root / "harness" / "runtime" / relative,
+        ):
+            if _safe_is_file(candidate):
                 return candidate
     return None
 
 
 def _ce_moved(root: Path) -> bool:
     """True in a SHAFT checkout where chaos-engine/ is only the forwarding shim."""
-    return (root / "chaos-engine" / "install.sh").is_file() and not (root / "chaos-engine" / "install.py").is_file()
+    return _safe_is_file(root / "chaos-engine" / "install.sh") and not _safe_is_file(root / "chaos-engine" / "install.py")
 
 
 _CE_MISSING = (
@@ -931,7 +1007,7 @@ def remote_credential_failures(root: Path) -> list[str]:
     if helper is None:
         # Fail-closed when the rules package exists but the module was deleted;
         # incomplete test fixtures without rules/ stay silent.
-        if (root / "chaos-engine" / "rules").is_dir():
+        if _safe_is_dir(root / "chaos-engine" / "rules"):
             return ["L77-no-token-in-remote: remote_credential_guard.py missing"]
         if _ce_moved(root):
             return [_CE_MISSING.format(gate="L77-no-token-in-remote")]
@@ -956,14 +1032,17 @@ def _overlay_markdown_failures(root: Path, changed: list[str]) -> list[str]:
     failures: list[str] = []
     # #8057 e1: the ChaosEngine source (playbook, references) moved to
     # ShaftHQ/chaosengine-harness, which checks it there. e2 rewires this.
-    moved = not (root / "chaos-engine" / "references").is_dir()
+    moved = not _safe_is_dir(root / "chaos-engine" / "references")
     playbook = root / PLAYBOOK
-    if playbook.is_file():
-        failures.extend(playbook_contract_failures(playbook.read_text(encoding="utf-8")))
+    if _safe_is_file(playbook):
+        try:
+            failures.extend(playbook_contract_failures(playbook.read_text(encoding="utf-8")))
+        except OSError as error:
+            failures.append(f"{PLAYBOOK}: unreadable ({type(error).__name__})")
     elif not moved and any(path.replace("\\", "/").endswith(PLAYBOOK) for path in changed):
         failures.append("dropped pinned clause: playbook missing")
     budget_path = root / "scripts/ci/agent_guidance_budget.json"
-    if budget_path.is_file():
+    if _safe_is_file(budget_path):
         from scripts.ci.validate_agent_guidance import load_budget, validate_file_budgets
 
         for item in validate_file_budgets(root, load_budget(budget_path)):
@@ -975,7 +1054,7 @@ def _overlay_markdown_failures(root: Path, changed: list[str]) -> list[str]:
     for warning in skill_warnings:
         print(f"overlay pre-push: warning: {warning}", file=sys.stderr)
     skill = root / "chaos-engine/skills/chaos-engine/SKILL.md"
-    if skill.is_file():
+    if _safe_is_file(skill):
         from scripts.ci.validate_agent_setup import validate_harness_reachability
 
         for item in validate_harness_reachability(root):
@@ -1048,10 +1127,10 @@ def overlay_pre_push_failures(
     if any(path.replace("\\", "/").removeprefix("./").startswith("chaos-engine/") for path in changed):
         collectors.append(("portable_core", lambda: portable_core_path_failures(root)))
     normalized_changed = [path.replace("\\", "/").removeprefix("./") for path in changed]
-    if any(path.startswith("tests/scripts/test_") for path in normalized_changed):
+    if any(path.startswith("tests/scripts/") or path.startswith("scripts/ci/") for path in normalized_changed):
         collectors.append(("ungated", lambda: ungated_script_module_failures(root)))
         collectors.append(
-            ("isolated_import", lambda: isolated_import_probe_failures(root, normalized_changed))
+            ("isolated_import", lambda: isolated_import_probe_failures(root, normalized_changed, all_modules=True))
         )
     collectors.extend(
         [
@@ -1086,12 +1165,33 @@ def _operation_disk_failures(root: Path, changed: list[str]) -> list[str]:
     script = _ce_module_path(root, relative) or _ce_module_path(repository, relative)
     if script is None:
         return [_CE_MISSING.format(gate="operation boundary")] if _ce_moved(root) else []
-    spec = importlib.util.spec_from_file_location("chaos_engine_operation_boundary", script)
-    if spec is None or spec.loader is None:
-        return ["operation boundary failed: checker unavailable"]
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return [f"operation boundary: {item}" for item in module.disk_blocks(root, changed)]
+    resolved_script = _safe_resolve(script)
+    digest = hashlib.sha256(str(resolved_script).encode("utf-8")).hexdigest()[:12]
+    spec_name = f"chaos_engine_operation_boundary_{digest}"
+    prefixes = ("operation_boundary_pkg", "ce_boundary_", "chaos_engine_operation_boundary")
+    stashed = {
+        key: sys.modules.pop(key)
+        for key in list(sys.modules)
+        if key == "operation_boundary_pkg"
+        or key.startswith("operation_boundary_pkg.")
+        or any(key.startswith(prefix) for prefix in prefixes[1:])
+    }
+    try:
+        spec = importlib.util.spec_from_file_location(spec_name, script)
+        if spec is None or spec.loader is None:
+            return ["operation boundary failed: checker unavailable"]
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return [f"operation boundary: {item}" for item in module.disk_blocks(root, changed)]
+    finally:
+        for key in list(sys.modules):
+            if (
+                key == "operation_boundary_pkg"
+                or key.startswith("operation_boundary_pkg.")
+                or any(key.startswith(prefix) for prefix in prefixes[1:])
+            ):
+                sys.modules.pop(key, None)
+        sys.modules.update(stashed)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -63,6 +63,12 @@ final class MobilePreflight {
         if (endpoint.isEmpty()) {
             return;
         }
+        if ("local".equalsIgnoreCase(endpoint)
+                || "http://local".equalsIgnoreCase(endpoint.replaceAll("/+$", ""))
+                || "https://local".equalsIgnoreCase(endpoint.replaceAll("/+$", ""))) {
+            throw fail("executionAddress='local' resolved to '" + endpoint
+                    + "', which is not a reachable Appium URL. Set executionAddress=http://127.0.0.1:4723 (or 127.0.0.1:4723).");
+        }
         URI statusUri = URI.create(endpoint.replaceAll("/+$", "") + "/status");
         checkAppiumStatus(statusUri, DriverFactoryHelper.redactUriCredentials(endpoint), fetcher);
         if (isLocal(statusUri)) {

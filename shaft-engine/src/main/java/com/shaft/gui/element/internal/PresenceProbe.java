@@ -3,11 +3,15 @@ package com.shaft.gui.element.internal;
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.element.internal.interaction.ElementClassifier;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Dimension;
 import org.openqa.selenium.InvalidSelectorException;
+import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.SearchContext;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.WebElement;
 
+import javax.annotation.Nullable;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
@@ -42,7 +46,7 @@ public final class PresenceProbe {
         if (locators == null || locators.length == 0) {
             throw new IllegalArgumentException("At least one locator is required.");
         }
-        return pollUntil(timeout, poll, () -> matchOnce(context, locators));
+        return withZeroImplicitWait(context, () -> pollUntil(timeout, poll, () -> matchOnce(context, locators)));
     }
 
     /**
@@ -73,7 +77,8 @@ public final class PresenceProbe {
                                          Duration poll, boolean expectedEnabled) {
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(elementLocator, "elementLocator");
-        return pollUntil(timeout, poll, () -> matchEnabledState(context, elementLocator, expectedEnabled))
+        return withZeroImplicitWait(context,
+                () -> pollUntil(timeout, poll, () -> matchEnabledState(context, elementLocator, expectedEnabled)))
                 .isPresent();
     }
 
@@ -112,6 +117,79 @@ public final class PresenceProbe {
         }
     }
 
+    /**
+     * Checks once whether {@code elementLocator} matches with WebDriver implicit wait temporarily set
+     * to {@link Duration#ZERO} (#8336).
+     */
+    public static boolean isPresentImmediately(SearchContext context, By elementLocator) {
+        Objects.requireNonNull(context, "context");
+        Objects.requireNonNull(elementLocator, "elementLocator");
+        return firstPresent(context, Duration.ZERO, elementLocator).isPresent();
+    }
+
+    /**
+     * Checks whether the element exists, reports displayed, and its vertical center lies within
+     * safe viewport bounds clear of top system chrome and bottom floating nav bars (#8336).
+     */
+    public static boolean isDisplayedInSafeViewport(WebDriver driver, By elementLocator) {
+        return isDisplayedInSafeViewport(driver, elementLocator, 0.0, 0.83);
+    }
+
+    /**
+     * Checks whether the element exists, reports displayed, and its vertical center lies within
+     * {@code [topInsetFraction, bottomMaxFraction]} of the viewport height (plus horizontal overlap) (#8336).
+     */
+    public static boolean isDisplayedInSafeViewport(WebDriver driver, By elementLocator,
+                                                    double topInsetFraction, double bottomMaxFraction) {
+        Objects.requireNonNull(driver, "driver");
+        Objects.requireNonNull(elementLocator, "elementLocator");
+        return withZeroImplicitWait(driver, () -> {
+            List<WebElement> matches;
+            try {
+                matches = driver.findElements(elementLocator);
+            } catch (InvalidSelectorException invalidLocator) {
+                throw invalidLocator;
+            } catch (WebDriverException transientFailure) {
+                return false;
+            }
+            if (matches == null || matches.isEmpty()) {
+                return false;
+            }
+            try {
+                WebElement element = matches.getFirst();
+                if (!element.isDisplayed()) {
+                    return false;
+                }
+                Rectangle rect = element.getRect();
+                var manage = driver.manage();
+                var window = manage == null ? null : manage.window();
+                Dimension size = window == null ? null : window.getSize();
+                return isWithinSafeViewport(rect, size, topInsetFraction, bottomMaxFraction);
+            } catch (RuntimeException ignored) {
+                return false;
+            }
+        });
+    }
+
+    static boolean isWithinSafeViewport(@Nullable Rectangle rect, @Nullable Dimension window,
+                                        double topInsetFraction, double bottomMaxFraction) {
+        if (rect == null || window == null
+                || rect.getWidth() <= 0 || rect.getHeight() <= 0
+                || window.getWidth() <= 0 || window.getHeight() <= 0) {
+            return false;
+        }
+        int right = rect.getX() + rect.getWidth();
+        int bottom = rect.getY() + rect.getHeight();
+        if (right <= 0 || rect.getX() >= window.getWidth()
+                || bottom <= 0 || rect.getY() >= window.getHeight()) {
+            return false;
+        }
+        double centerY = rect.getY() + rect.getHeight() / 2.0;
+        double minY = window.getHeight() * Math.max(0.0, topInsetFraction);
+        double maxY = window.getHeight() * Math.min(1.0, bottomMaxFraction);
+        return centerY >= minY && centerY < maxY;
+    }
+
     private static Optional<Boolean> matchEnabledState(SearchContext context, By elementLocator, boolean expectedEnabled) {
         try {
             List<WebElement> matches = context.findElements(elementLocator);
@@ -131,16 +209,53 @@ public final class PresenceProbe {
 
     private static Optional<By> matchOnce(SearchContext context, By... locators) {
         for (By locator : locators) {
-            try {
-                if (!context.findElements(locator).isEmpty()) {
-                    return Optional.of(locator);
-                }
-            } catch (InvalidSelectorException invalidLocator) {
-                throw invalidLocator;
-            } catch (WebDriverException transientLookupFailure) {
-                // A stale or mid-transition page is "not present yet"; keep polling.
+            if (isLocatorMatch(context, locator)) {
+                return Optional.of(locator);
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean isLocatorMatch(SearchContext context, By locator) {
+        try {
+            return !context.findElements(locator).isEmpty();
+        } catch (InvalidSelectorException invalidLocator) {
+            throw invalidLocator;
+        } catch (WebDriverException transientLookupFailure) {
+            // A stale or mid-transition page is "not present yet"; keep polling.
+            return false;
+        }
+    }
+
+    private static <T> T withZeroImplicitWait(SearchContext context, Supplier<T> probe) {
+        WebDriver.Timeouts timeouts = null;
+        Duration previousWait = null;
+        if (context instanceof WebDriver webDriver) {
+            try {
+                var manage = webDriver.manage();
+                timeouts = manage == null ? null : manage.timeouts();
+                if (timeouts != null) {
+                    previousWait = timeouts.getImplicitWaitTimeout();
+                    if (previousWait != null && !previousWait.isZero()) {
+                        timeouts.implicitlyWait(Duration.ZERO);
+                    } else {
+                        timeouts = null;
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                timeouts = null;
+            }
+        }
+        try {
+            return probe.get();
+        } finally {
+            if (timeouts != null && previousWait != null) {
+                try {
+                    timeouts.implicitlyWait(previousWait);
+                } catch (RuntimeException ignored) {
+                    // Best-effort restore on closing/mocked sessions.
+                }
+            }
+        }
     }
 }

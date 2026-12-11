@@ -17,6 +17,7 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.SearchContext;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.WebElement;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
@@ -239,6 +240,147 @@ public class PresenceCheckUnitTest {
             Assert.assertTrue(actions.waitUntilDisabled(saveLocator));
             Assert.assertTrue(actions.waitUntilDisabled(saveLocator, Duration.ofSeconds(1)));
             reporter.verifyNoInteractions();
+        }
+    }
+
+    @Test
+    public void isPresentImmediatelySuspendsImplicitWaitAndSafeViewportRejectsOccludedRows() {
+        WebDriver webDriver = driver();
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Timeouts timeouts = mock(WebDriver.Timeouts.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(webDriver.manage()).thenReturn(options);
+        when(options.timeouts()).thenReturn(timeouts);
+        when(options.window()).thenReturn(window);
+        when(timeouts.getImplicitWaitTimeout()).thenReturn(Duration.ofSeconds(8));
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
+
+        WebElement safeRow = mock(WebElement.class);
+        when(safeRow.isDisplayed()).thenReturn(true);
+        when(safeRow.getRect()).thenReturn(new org.openqa.selenium.Rectangle(16, 300, 60, 360));
+        WebElement occludedRow = mock(WebElement.class);
+        when(occludedRow.isDisplayed()).thenReturn(true);
+        when(occludedRow.getRect()).thenReturn(new org.openqa.selenium.Rectangle(16, 700, 60, 360)); // centerY=730 >= 83% of 852
+        WebElement offscreenRow = mock(WebElement.class);
+        when(offscreenRow.isDisplayed()).thenReturn(true);
+        when(offscreenRow.getRect()).thenReturn(new org.openqa.selenium.Rectangle(16, 900, 60, 360));
+
+        By safeLocator = By.id("safe");
+        By occludedLocator = By.id("occluded");
+        By offscreenLocator = By.id("offscreen");
+        when(webDriver.findElements(safeLocator)).thenReturn(List.of(safeRow));
+        when(webDriver.findElements(occludedLocator)).thenReturn(List.of(occludedRow));
+        when(webDriver.findElements(offscreenLocator)).thenReturn(List.of(offscreenRow));
+
+        ElementActions actions = new ElementActions(webDriver, true);
+        Assert.assertTrue(actions.isPresentImmediately(safeLocator));
+        Assert.assertTrue(actions.isDisplayedInViewport(safeLocator));
+        Assert.assertTrue(actions.isDisplayedInViewport(safeLocator, 0.25, 0.50));
+        Assert.assertFalse(actions.isDisplayedInViewport(safeLocator, 0.45, 0.80));
+        Assert.assertTrue(actions.isDisplayedInViewport(occludedLocator, 0.50, 0.90));
+        Assert.assertFalse(actions.isDisplayedInViewport(occludedLocator));
+        Assert.assertFalse(actions.isDisplayedInViewport(offscreenLocator));
+
+        var inOrder = Mockito.inOrder(timeouts, webDriver);
+        inOrder.verify(timeouts).implicitlyWait(Duration.ZERO);
+        inOrder.verify(webDriver).findElements(safeLocator);
+        inOrder.verify(timeouts).implicitlyWait(Duration.ofSeconds(8));
+    }
+
+    @Test
+    public void safeViewportAndImplicitWaitHandleFailuresAndEdgeBoundaries() {
+        SHAFT.Properties.timeouts.set().waitForLazyLoading(false);
+
+        // Non-WebDriver SearchContext bypasses manage().timeouts() lookup cleanly
+        SearchContext rawContext = mock(SearchContext.class);
+        when(rawContext.findElements(HOME)).thenReturn(List.of(mock(WebElement.class)));
+        Assert.assertTrue(PresenceProbe.isPresentImmediately(rawContext, HOME));
+
+        // Zero implicit wait avoids redundant implicitlyWait calls; WebDriverException/empty/invisible return false
+        WebDriver webDriver = driver();
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Timeouts timeouts = mock(WebDriver.Timeouts.class);
+        when(webDriver.manage()).thenReturn(options);
+        when(options.timeouts()).thenReturn(timeouts);
+        when(timeouts.getImplicitWaitTimeout()).thenReturn(Duration.ZERO);
+
+        By invalidLocator = By.id("invalid");
+        By throwsLocator = By.id("throws");
+        By emptyLocator = By.id("empty");
+        By hiddenLocator = By.id("hidden");
+        By throwingRectLocator = By.id("rect-throws");
+        when(webDriver.findElements(invalidLocator)).thenThrow(new InvalidSelectorException("bad"));
+        when(webDriver.findElements(throwsLocator)).thenThrow(new WebDriverException("transient"));
+        when(webDriver.findElements(emptyLocator)).thenReturn(List.of());
+        WebElement hidden = mock(WebElement.class);
+        when(hidden.isDisplayed()).thenReturn(false);
+        when(webDriver.findElements(hiddenLocator)).thenReturn(List.of(hidden));
+        WebElement rectThrows = mock(WebElement.class);
+        when(rectThrows.isDisplayed()).thenReturn(true);
+        when(rectThrows.getRect()).thenThrow(new WebDriverException("stale"));
+        when(webDriver.findElements(throwingRectLocator)).thenReturn(List.of(rectThrows));
+
+        Assert.assertThrows(InvalidSelectorException.class,
+                () -> PresenceProbe.isDisplayedInSafeViewport(webDriver, invalidLocator));
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(webDriver, throwsLocator));
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(webDriver, emptyLocator));
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(webDriver, hiddenLocator));
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(webDriver, throwingRectLocator));
+        verify(timeouts, never()).implicitlyWait(Mockito.any());
+
+        // Null manage/window and restore throwing RuntimeException stay safe and report-free
+        WebDriver brokenManage = driver();
+        when(brokenManage.manage()).thenThrow(new RuntimeException("unsupported"));
+        Assert.assertFalse(PresenceProbe.isPresentImmediately(brokenManage, HOME));
+
+        WebDriver brokenRestore = driver();
+        WebDriver.Options rOpts = mock(WebDriver.Options.class);
+        WebDriver.Timeouts rTimeouts = mock(WebDriver.Timeouts.class);
+        when(brokenRestore.manage()).thenReturn(rOpts);
+        when(rOpts.timeouts()).thenReturn(rTimeouts);
+        when(rOpts.window()).thenReturn(null);
+        when(rTimeouts.getImplicitWaitTimeout()).thenReturn(Duration.ofSeconds(3));
+        Mockito.doThrow(new RuntimeException("closing")).when(rTimeouts).implicitlyWait(Duration.ofSeconds(3));
+        when(brokenRestore.findElements(HOME)).thenReturn(List.of(mock(WebElement.class)));
+        Assert.assertTrue(PresenceProbe.isPresentImmediately(brokenRestore, HOME));
+
+        // Direct boundary checks for invalid or off-screen geometries
+        var win = new org.openqa.selenium.Dimension(400, 800);
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(brokenRestore, HOME));
+        WebDriver.Window zeroWindow = mock(WebDriver.Window.class);
+        when(rOpts.window()).thenReturn(zeroWindow);
+        when(zeroWindow.getSize()).thenReturn(new org.openqa.selenium.Dimension(0, 800));
+        WebElement tiny = mock(WebElement.class);
+        when(tiny.isDisplayed()).thenReturn(true);
+        when(tiny.getRect()).thenReturn(new org.openqa.selenium.Rectangle(10, 100, 20, 20));
+        when(brokenRestore.findElements(HOME)).thenReturn(List.of(tiny));
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(brokenRestore, HOME));
+
+        when(zeroWindow.getSize()).thenReturn(win);
+        when(tiny.getRect()).thenReturn(new org.openqa.selenium.Rectangle(-30, 100, 20, 20)); // right <= 0
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(brokenRestore, HOME));
+        when(tiny.getRect()).thenReturn(new org.openqa.selenium.Rectangle(400, 100, 20, 20)); // x >= win.width
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(brokenRestore, HOME));
+        when(tiny.getRect()).thenReturn(new org.openqa.selenium.Rectangle(10, -25, 20, 20)); // bottom <= 0
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(brokenRestore, HOME));
+        when(tiny.getRect()).thenReturn(new org.openqa.selenium.Rectangle(10, 10, 0, 20)); // zero height
+        Assert.assertFalse(PresenceProbe.isDisplayedInSafeViewport(brokenRestore, HOME));
+    }
+
+    @Test
+    public void waitUntilEnabledRetriesTransientWebDriverExceptionAndPollHandlesInterrupt() {
+        WebDriver webDriver = driver();
+        when(webDriver.findElements(HOME))
+                .thenThrow(new WebDriverException("transient"))
+                .thenReturn(List.of());
+        Assert.assertFalse(PresenceProbe.waitUntilEnabled(webDriver, HOME, Duration.ZERO));
+
+        Thread.currentThread().interrupt();
+        try {
+            Assert.assertFalse(PresenceProbe.pollUntil(Duration.ofSeconds(1), () -> false));
+            Assert.assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
         }
     }
 

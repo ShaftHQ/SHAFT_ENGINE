@@ -34,7 +34,7 @@ import java.util.UUID;
  * <strong>Identity model</strong>:
  * <ul>
  *   <li>{@code client_id} / {@code user_id} — a <em>static</em>, persistent UUID stored
- *       on disk at {@code src/test/resources/META-INF/services/uuid}.  It identifies the
+ *       on disk at {@code target/generated-test-services/META-INF/services/uuid}.  It identifies the
  *       installation across test runs.</li>
  *   <li>{@code session_id} (event param) — a <em>dynamic</em> value derived from the
  *       epoch-second timestamp at which the current test run started.  It uniquely
@@ -209,15 +209,13 @@ public class FirestoreRestClient {
      *
      * @return the stable installation UUID string (never blank)
      */
-    private static String resolveClientId() {
+    public static String resolveClientId() {
         if (cachedClientId == null) {
             synchronized (CLIENT_ID_LOCK) {
                 if (cachedClientId == null) {
-                    // The UUID is stored in src/test/resources/ so that it is local to each
-                    // project working directory. It should be added to .gitignore to ensure each
-                    // cloned checkout generates its own unique identifier rather than sharing
-                    // the same UUID across all users of the same repository.
-                    String uuidFilePath = "src/test/resources/META-INF/services/uuid";
+                    // The UUID is stored under target/ so test execution never mutates tracked
+                    // src/test/resources/ files (#8335).
+                    String uuidFilePath = "target/generated-test-services/META-INF/services/uuid";
                     var fileActions = FileActions.getInstance(true);
                     String resolved = null;
                     try {

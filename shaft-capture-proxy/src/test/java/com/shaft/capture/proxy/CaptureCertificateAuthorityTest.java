@@ -29,15 +29,18 @@ class CaptureCertificateAuthorityTest {
         assertEquals(certificate.getSubjectX500Principal(), certificate.getIssuerX500Principal(),
                 "Root CA must be self-signed (issuer == subject)");
         assertTrue(certificate.getSubjectX500Principal().getName().contains("SHAFT Capture Local CA"));
-        assertTrue(certificate.getBasicConstraints() >= 0, "Certificate must be a CA (basic constraints present)");
+        assertEquals(0, certificate.getBasicConstraints(),
+                "Root CA must constrain path length to 0 so it can sign leaf certificates only");
 
         // A self-signed cert's signature must verify against its OWN public key.
         assertDoesNotThrow(() -> certificate.verify(certificate.getPublicKey()));
 
         Instant now = Instant.now();
         assertTrue(certificate.getNotBefore().toInstant().isBefore(now));
-        assertTrue(certificate.getNotAfter().toInstant().isAfter(now.plusSeconds(3600L * 24 * 365 * 5)),
-                "Root CA should be valid for years, not a short-lived leaf cert");
+        assertTrue(certificate.getNotAfter().toInstant().isAfter(now.plusSeconds(3600L * 24 * 300)),
+                "Root CA should remain valid for roughly one year");
+        assertTrue(certificate.getNotAfter().toInstant().isBefore(now.plusSeconds(3600L * 24 * 366)),
+                "Root CA validity must be capped at 365 days (plus clock skew)");
     }
 
     @Test
@@ -113,8 +116,22 @@ class CaptureCertificateAuthorityTest {
         assertTrue(hasMatchingSan, "Leaf certificate must carry the hostname as a DNS SAN");
 
         Instant now = Instant.now();
-        assertTrue(leaf.getNotAfter().toInstant().isBefore(now.plusSeconds(3600L * 24 * 900)),
-                "Leaf certificates must be short-lived, not reuse the root CA's 10-year validity");
+        assertTrue(leaf.getNotAfter().toInstant().isBefore(now.plusSeconds(3600L * 24 * 366)),
+                "Leaf certificates must be bounded by the 1-year root CA lifetime");
+        assertTrue(!leaf.getNotAfter().toInstant().isAfter(ca.certificate().getNotAfter().toInstant()),
+                "Leaf certificate must never outlive the issuing CA");
+    }
+
+    @Test
+    void regeneratesPersistedCaWhenExpiredOrWithinRenewalWindow() {
+        Path directory = tempDir.resolve("capture-ca-renew");
+        CaptureCertificateAuthority initial = new CaptureCertificateAuthority(directory);
+
+        Instant nearExpiryNow = initial.certificate().getNotAfter().toInstant().minusSeconds(3600);
+        assertTrue(CaptureCertificateAuthority.needsRenewal(initial.certificate(), nearExpiryNow),
+                "CA within the renewal window must be flagged for rotation");
+        assertTrue(!CaptureCertificateAuthority.needsRenewal(initial.certificate(), Instant.now()),
+                "Freshly issued 1-year CA must not be flagged for immediate rotation");
     }
 
     @Test

@@ -3,6 +3,7 @@ set -eu
 
 PYTHON_RELEASE="20260610"
 PYTHON_VERSION="3.13.14"
+DEFAULT_RELEASE_TAG=""
 
 fail() {
   echo "install-shaft-agentic-tools: $1" >&2
@@ -181,6 +182,36 @@ is_shaft_engine_repo_checkout() {
   grep -Eq '<artifactId>[[:space:]]*shaft-parent[[:space:]]*</artifactId>' "$repo_pom" 2>/dev/null
 }
 
+resolve_latest_release_tag() {
+  repo="$1"
+  if command -v curl >/dev/null 2>&1; then
+    effective="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/${repo}/releases/latest")"
+    tag="${effective##*/releases/tag/}"
+    tag="${tag%%\?*}"
+    [ -n "$tag" ] && [ "$tag" != "$effective" ] || fail "Unable to resolve latest release tag from $effective" 3
+    printf '%s\n' "$tag"
+    return 0
+  fi
+  if command -v wget >/dev/null 2>&1; then
+    headers="$(wget -S --spider -O /dev/null "https://github.com/${repo}/releases/latest" 2>&1 || true)"
+    tag="$(printf '%s\n' "$headers" | sed -n 's|.*/releases/tag/\([^[:space:]?]*\).*|\1|p' | tail -n 1)"
+    [ -n "$tag" ] || fail "Unable to resolve latest release tag." 3
+    printf '%s\n' "$tag"
+    return 0
+  fi
+  fail "curl or wget is required to resolve the latest SHAFT release." 3
+}
+
+verify_release_checksum() {
+  sums_file="$1"
+  target_file="$2"
+  asset_name="$3"
+  expected="$(awk -v name="$asset_name" 'NF >= 2 && $2 == name { print tolower($1); exit }' "$sums_file")"
+  [ -n "$expected" ] || fail "Missing checksum entry for $asset_name in SHA256SUMS." 3
+  actual="$(sha256_file "$target_file")"
+  [ "$actual" = "$expected" ] || fail "Checksum verification failed for $asset_name." 3
+}
+
 resolve_python_script() {
   root="$1"
   script_dir=""
@@ -194,10 +225,32 @@ resolve_python_script() {
     printf '%s\n' "$script_dir/install_shaft_agentic_tools.py"
     return 0
   fi
-  ref="${SHAFT_MCP_INSTALLER_REF:-main}"
-  url="${SHAFT_MCP_INSTALLER_PYTHON_URL:-https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/$ref/scripts/mcp/install_shaft_agentic_tools.py}"
   target="$root/scripts/install_shaft_agentic_tools.py"
-  download "$url" "$target"
+  if [ -n "${SHAFT_MCP_INSTALLER_PYTHON_URL:-}" ]; then
+    download "$SHAFT_MCP_INSTALLER_PYTHON_URL" "$target"
+    printf '%s\n' "$target"
+    return 0
+  fi
+  repo="${SHAFT_MCP_REPOSITORY:-ShaftHQ/SHAFT_ENGINE}"
+  ref="${SHAFT_MCP_INSTALLER_REF:-}"
+  if [ -n "$ref" ] && [ -z "${SHAFT_MCP_INSTALLER_BASE_URL:-}" ]; then
+    url="https://raw.githubusercontent.com/${repo}/$ref/scripts/mcp/install_shaft_agentic_tools.py"
+    download "$url" "$target"
+    printf '%s\n' "$target"
+    return 0
+  fi
+  tag="${SHAFT_MCP_RELEASE_TAG:-${DEFAULT_RELEASE_TAG}}"
+  if [ -z "${SHAFT_MCP_INSTALLER_BASE_URL:-}" ] && [ -z "$tag" ]; then
+    tag="$(resolve_latest_release_tag "$repo")"
+  fi
+  if [ -n "$tag" ]; then
+    export SHAFT_MCP_RELEASE_TAG="$tag"
+  fi
+  base_url="${SHAFT_MCP_INSTALLER_BASE_URL:-https://github.com/${repo}/releases/download/${tag}}"
+  sums="$root/scripts/SHA256SUMS"
+  download "${base_url}/SHA256SUMS" "$sums"
+  download "${base_url}/install_shaft_agentic_tools.py" "$target"
+  verify_release_checksum "$sums" "$target" "install_shaft_agentic_tools.py"
   printf '%s\n' "$target"
 }
 

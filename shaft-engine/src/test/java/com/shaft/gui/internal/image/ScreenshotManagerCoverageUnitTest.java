@@ -177,6 +177,11 @@ public class ScreenshotManagerCoverageUnitTest {
         SHAFT.Properties.visuals.set().createAnimatedGif(false);
 
         WebDriver driver = mock(WebDriver.class, Mockito.withSettings().extraInterfaces(JavascriptExecutor.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = mock(WebElement.class);
         when(element.getDomProperty(anyString())).thenReturn("display:block;");
         when(element.getScreenshotAs(OutputType.BYTES)).thenReturn(createPng(12, 12, Color.BLACK));
@@ -201,7 +206,7 @@ public class ScreenshotManagerCoverageUnitTest {
             screenshotHelperMocked.when(() -> ScreenshotHelper.makeFullScreenshot(any(WebDriver.class)))
                     .thenReturn(createPng(50, 50, Color.CYAN));
             animatedGifMocked.when(() -> AnimatedGifManager.startOrAppendToAnimatedGif(any(byte[].class))).thenAnswer(i -> null);
-            imageProcessingMocked.when(() -> ImageProcessingActions.highlightElementInScreenshot(any(byte[].class), any(Rectangle.class), any(Color.class)))
+            imageProcessingMocked.when(() -> ImageProcessingActions.highlightElementInScreenshot(any(byte[].class), any(Rectangle.class), any(Color.class), eq(new org.openqa.selenium.Dimension(393, 852))))
                     .thenReturn(createPng(10, 10, Color.MAGENTA));
             javaScriptWaitManagerMocked.when(() -> JavaScriptWaitManager.waitForLazyLoading(any(WebDriver.class)))
                     .thenThrow(new RuntimeException("ignore wait failure"));
@@ -233,7 +238,7 @@ public class ScreenshotManagerCoverageUnitTest {
             byte[] aiFail = manager.internalCaptureScreenshot(driver, RelativeLocator.with(By.tagName("div")).above(By.id("x")), false);
             Assert.assertTrue(aiPass.length > 0);
             Assert.assertTrue(aiFail.length > 0);
-            imageProcessingMocked.verify(() -> ImageProcessingActions.highlightElementInScreenshot(any(byte[].class), any(Rectangle.class), eq(new Color(255, 0, 0))));
+            imageProcessingMocked.verify(() -> ImageProcessingActions.highlightElementInScreenshot(any(byte[].class), any(Rectangle.class), eq(new Color(255, 0, 0)), eq(new org.openqa.selenium.Dimension(393, 852))));
 
             SHAFT.Properties.visuals.set().screenshotParamsHighlightMethod("JavaScript");
             byte[] jsShot = manager.internalCaptureScreenshot(driver, By.id("x"), true);
@@ -287,6 +292,11 @@ public class ScreenshotManagerCoverageUnitTest {
 
             Assert.assertTrue(result.length > 0, "a highlight failure must not drop the captured screenshot");
             Assert.assertTrue(Arrays.equals(result, viewport), "should fall back to the un-highlighted viewport screenshot");
+
+            when(driver.manage()).thenThrow(new RuntimeException("window size unavailable"));
+            byte[] resultOnWindowError = manager.internalCaptureScreenshot(driver, By.id("x"), true);
+            Assert.assertTrue(Arrays.equals(resultOnWindowError, viewport),
+                    "safeWindowSize failure must still fall back cleanly");
         }
     }
 

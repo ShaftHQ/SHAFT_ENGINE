@@ -393,6 +393,66 @@ public class OptionsManagerCoverageUnitTest {
         return (Map<String, Object>) prefs;
     }
 
+    @Test
+    public void iosNativeCapabilitiesExcludeAndroidPackageAndCoerceProcessArguments() {
+        SHAFT.Properties.platform.set().targetPlatform(Platform.IOS.name());
+        SHAFT.Properties.mobile.set().browserName("")
+                .appPackage("com.example.android")
+                .appActivity("com.example.android.MainActivity");
+        ThreadLocalPropertiesManager.setProperty("mobile_bundleId", "com.example.ios");
+        ThreadLocalPropertiesManager.setProperty("mobile_processArguments",
+                "{\"args\":[\"-AppleLanguages\",\"(en)\"],\"env\":{\"MOCK\":\"1\"}}");
+
+        OptionsManager manager = new OptionsManager();
+        manager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        manager.initializeMobileDesiredCapabilities();
+        MutableCapabilities caps = manager.getAppiumCapabilities();
+
+        Assert.assertNull(caps.getCapability("appium:appPackage"));
+        Assert.assertNull(caps.getCapability("appium:appActivity"));
+        Assert.assertEquals(caps.getCapability("appium:bundleId"), "com.example.ios");
+        Object processArgs = caps.getCapability("appium:processArguments");
+        Assert.assertTrue(processArgs instanceof Map, "Expected structured Map but got: " + processArgs);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> parsed = (Map<String, Object>) processArgs;
+        Assert.assertNotNull(parsed);
+        Assert.assertEquals(parsed.get("args"), java.util.List.of("-AppleLanguages", "(en)"));
+        Assert.assertThrows(IllegalArgumentException.class,
+                () -> OptionsManager.coerceAppiumCapabilityValue("appium:processArguments", "not-json"));
+        Assert.assertThrows(IllegalArgumentException.class,
+                () -> OptionsManager.coerceAppiumCapabilityValue("appium:processArguments", "{not-valid-json"));
+    }
+
+    @Test
+    public void browserStackMergeCapabilitiesHandlesNullEmptyAndNullBstackValues() {
+        MutableCapabilities base = new MutableCapabilities();
+        base.setCapability("browserName", "chrome");
+        Assert.assertSame(BrowserStackHelper.mergeCapabilities(base, null), base);
+
+        MutableCapabilities emptyCustom = new MutableCapabilities();
+        emptyCustom.setCapability("customFlag", true);
+        MutableCapabilities withoutBstack = BrowserStackHelper.mergeCapabilities(base, emptyCustom);
+        Assert.assertEquals(withoutBstack.getCapability("customFlag"), true);
+        Assert.assertNull(withoutBstack.getCapability("bstack:options"));
+
+        java.util.HashMap<String, Object> baseBstack = new java.util.HashMap<>();
+        baseBstack.put("local", true);
+        base.setCapability("bstack:options", baseBstack);
+        java.util.HashMap<String, Object> customBstack = new java.util.HashMap<>();
+        customBstack.put("sessionName", "smoke");
+        customBstack.put("ignoredNull", null);
+        MutableCapabilities customWithBstack = new MutableCapabilities();
+        customWithBstack.setCapability("bstack:options", customBstack);
+
+        MutableCapabilities merged = BrowserStackHelper.mergeCapabilities(base, customWithBstack);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> options = (Map<String, Object>) merged.getCapability("bstack:options");
+        Assert.assertNotNull(options);
+        Assert.assertEquals(options.get("local"), true);
+        Assert.assertEquals(options.get("sessionName"), "smoke");
+        Assert.assertFalse(options.containsKey("ignoredNull"));
+    }
+
     private static String expectedDownloadsDirectory() {
         String configured = SHAFT.Properties.paths.downloads().replace("/", File.separator);
         String directory = System.getProperty("user.dir") + File.separatorChar + configured;

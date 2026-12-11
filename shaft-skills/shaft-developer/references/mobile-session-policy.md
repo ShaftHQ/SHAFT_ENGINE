@@ -27,3 +27,10 @@ One canonical rule for emulator cold-boot, memory pressure, and the one-device A
 - Isolate tests inside one Appium session: `terminateApp`, `mobile: clearApp`, `activateApp`. Do not restart the session, the Appium server, or the emulator for isolation. iOS real devices: `removeApp`, `installApp`, `activateApp`; `mobile: clearApp` is simulator-only (#7071).
 - Before reusing a session, probe it (page source) and replace a dead one. Teardown tolerates a session that setup never created (#7085).
 - Never skip `mobile: clearApp` (or iOS reinstall) when transitioning into or out of a `@MockScenario` / local mock proxy run or after a failed test attempt: `terminateApp` + `activateApp` alone preserves OkHttp HTTP disk `Cache` and Jetpack DataStore across runs (#8282).
+
+## Local Emulator Setup & Hardware/Thermal Monitoring (#8337)
+
+- Prefer `<= 1080x2340` phone AVDs (e.g. `Pixel_5`) under `-gpu swiftshader_indirect` and bound qemu with `-cores 4 -memory 2048`, `nice -n 10`, `taskset`, and cgroup `MemoryMax=4G` (`MemorySwapMax=0`).
+- Prefer Quickboot snapshots (`-no-snapshot-save` after one clean seed) over `-no-snapshot` cold boots unless wedged; preserve `-gpu swiftshader_indirect` when discrete VRAM holds resident workloads (never switch blindly to `-gpu host`).
+- Enforce a single running emulator (`pgrep '^qemu-system'`) and mandatory `EXIT` cleanup (`adb -s emulator-5554 emu kill`, no relaunch loops).
+- Thermal guard: poll `sensors` (`Tctl` / thermal zones) pre-boot and every 30s; `SIGSTOP` the test runner above `88 C`, kill the emulator at `>= 92 C`, and wait for `< 75 C`.

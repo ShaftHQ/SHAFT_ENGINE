@@ -430,6 +430,11 @@ public class ActionsCoverageUnitTest {
     @Test
     public void failureScreenshotShouldSkipFlutterStringRectWithoutReplacingTheActionFailure() {
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         RuntimeException originalFailure = new WebDriverException("native click blocked by flutter");
         doThrow(originalFailure).when(element).click();
@@ -457,6 +462,11 @@ public class ActionsCoverageUnitTest {
                 .forceCheckTextWasTypedCorrectly(true)
                 .clearBeforeTypingMode("off");
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         when(element.getDomProperty("value")).thenReturn("wrong value");
         when(driver.findElements(LOCATOR)).thenReturn(List.of(element));
@@ -494,6 +504,11 @@ public class ActionsCoverageUnitTest {
                 .forceCheckTextWasTypedCorrectly(true)
                 .clearBeforeTypingMode("off");
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         when(element.getDomProperty("value")).thenReturn("wrong value");
         when(driver.findElements(LOCATOR)).thenReturn(List.of(element));
@@ -633,6 +648,11 @@ public class ActionsCoverageUnitTest {
     @Test
     public void performActionShouldExerciseClickTypingJavascriptClearTextAndClipboardBranches() {
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         DriverFactoryHelper helper = helperFor(driver);
         when(driver.findElements(LOCATOR)).thenReturn(List.of(element));
@@ -693,6 +713,11 @@ public class ActionsCoverageUnitTest {
     @Test
     public void performActionShouldNotRefreshElementWhenLazyLoadingObservedNoActivity() {
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         when(driver.findElements(LOCATOR)).thenReturn(List.of(element));
         DriverFactoryHelper helper = helperFor(driver);
@@ -788,6 +813,11 @@ public class ActionsCoverageUnitTest {
     public void performActionShouldFallbackToJavascriptClickWhenWebDriverClickFails() {
         SHAFT.Properties.flags.set().clickUsingJavascriptWhenWebDriverClickFails(true);
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         doThrow(new InvalidElementStateException("native click blocked")).when(element).click();
         when(driver.findElements(LOCATOR)).thenReturn(List.of(element));
@@ -805,6 +835,11 @@ public class ActionsCoverageUnitTest {
         SHAFT.Properties.flags.set().clickUsingJavascriptWhenWebDriverClickFails(true);
         SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(1);
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         doThrow(new ElementClickInterceptedException("native click intercepted")).when(element).click();
         when(driver.findElements(LOCATOR)).thenReturn(List.of(element));
@@ -821,6 +856,11 @@ public class ActionsCoverageUnitTest {
     public void performActionShouldReportSeleniumExceptionWhenFallbackIsDisabled() {
         SHAFT.Properties.flags.set().clickUsingJavascriptWhenWebDriverClickFails(false);
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         doThrow(new InvalidElementStateException("native click blocked")).when(element).click();
         when(driver.findElements(LOCATOR)).thenReturn(List.of(element));
@@ -844,6 +884,11 @@ public class ActionsCoverageUnitTest {
         // a JavaScript-click fallback instead of failing) - so it propagates to the failure handler
         // deterministically on the first attempt.
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         RuntimeException originalFailure = new WebDriverException(
                 "element became unusable after ENTER navigated away");
@@ -900,6 +945,11 @@ public class ActionsCoverageUnitTest {
     public void performActionShouldContinueWhenAccessibleNameIsUnsupportedWithoutReadingDomText() {
         SHAFT.Properties.reporting.set().captureElementName(true);
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         when(element.getAccessibleName()).thenThrow(new UnsupportedCommandException("unsupported accessible name"));
         when(element.getDomProperty("text")).thenThrow(new TimeoutException("firefox getDomProperty text hung"));
@@ -923,6 +973,11 @@ public class ActionsCoverageUnitTest {
         // Firefox on Selenium Grid hangs that property until the remote command times out (#6552).
         SHAFT.Properties.reporting.set().captureElementName(true);
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         when(element.getAccessibleName()).thenThrow(new WebDriverException("element is not interactable"));
         when(element.getDomProperty("text")).thenThrow(new TimeoutException("firefox getDomProperty text hung"));
@@ -992,6 +1047,11 @@ public class ActionsCoverageUnitTest {
     @Test
     public void privateHelpersShouldCoverClearModesTextParsingScreenshotStylesAndMobileDragFallbacks() throws Exception {
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         WebElement textElement = standardElement();
         when(textElement.getText()).thenReturn("");
@@ -1128,6 +1188,11 @@ public class ActionsCoverageUnitTest {
     @Test
     public void getTextShouldReturnEmptyStringWhenAllTextFallbacksAreNull() {
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         when(element.getText()).thenReturn(null);
         when(element.getDomProperty(anyString())).thenReturn(null);
@@ -1142,6 +1207,11 @@ public class ActionsCoverageUnitTest {
         File uploadFile = File.createTempFile("shaft-actions-upload", ".txt");
         uploadFile.deleteOnExit();
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         WebElement uploadInput = standardElement();
         WebElement optionOne = standardElement();
@@ -1232,6 +1302,11 @@ public class ActionsCoverageUnitTest {
     @Test
     public void screenshotHelpersShouldCoverFullElementViewportHighlightAndWatermarkBranches() throws Exception {
         WebDriver driver = mock(WebDriver.class, org.mockito.Mockito.withSettings().extraInterfaces(JavascriptExecutor.class, TakesScreenshot.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        WebDriver.Window window = mock(WebDriver.Window.class);
+        when(driver.manage()).thenReturn(options);
+        when(options.window()).thenReturn(window);
+        when(window.getSize()).thenReturn(new org.openqa.selenium.Dimension(393, 852));
         WebElement element = standardElement();
         DriverFactoryHelper helper = helperFor(driver);
         when(((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES)).thenReturn(PNG);
@@ -1251,7 +1326,7 @@ public class ActionsCoverageUnitTest {
                      })) {
             screenshotHelper.when(() -> ScreenshotHelper.makeFullScreenshot(any(WebDriver.class))).thenReturn(PNG);
             screenshotHelper.when(() -> ScreenshotHelper.makeFullScreenshot(any(WebDriver.class), any(WebElement[].class))).thenReturn(PNG);
-            imageProcessing.when(() -> ImageProcessingActions.highlightElementInScreenshot(any(byte[].class), any(Rectangle.class), any(Color.class))).thenReturn(PNG);
+            imageProcessing.when(() -> ImageProcessingActions.highlightElementInScreenshot(any(byte[].class), any(Rectangle.class), any(Color.class), eq(new org.openqa.selenium.Dimension(393, 852)))).thenReturn(PNG);
             animatedGif.when(() -> AnimatedGifManager.startOrAppendToAnimatedGif(any(byte[].class))).thenAnswer(inv -> null);
             Actions actions = new Actions(helper);
 
@@ -1272,6 +1347,7 @@ public class ActionsCoverageUnitTest {
             SHAFT.Properties.visuals.set().screenshotParamsHighlightElements(true);
             SHAFT.Properties.visuals.set().screenshotParamsHighlightMethod("AI");
             Assert.assertNotNull(invoke(actions, "captureScreenshot", new Class[]{WebElement.class, boolean.class}, element, true));
+            imageProcessing.verify(() -> ImageProcessingActions.highlightElementInScreenshot(any(byte[].class), any(Rectangle.class), any(Color.class), eq(new org.openqa.selenium.Dimension(393, 852))), atLeastOnce());
             SHAFT.Properties.visuals.set().screenshotParamsHighlightMethod("JavaScript");
             Assert.assertNotNull(invoke(actions, "captureScreenshot", new Class[]{WebElement.class, boolean.class}, element, false));
             verify((JavascriptExecutor) driver, atLeastOnce()).executeScript(anyString(), any(Object[].class));

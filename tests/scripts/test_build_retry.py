@@ -343,7 +343,7 @@ class BuildRetryScriptTest(unittest.TestCase):
         job = workflow[start:end]
         wrapped = (
             'bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" '
-            "2 60 flutter build apk --debug"
+            "3 60 flutter build apk --debug"
         )
         self.assertIn(wrapped, job)
         bare = [

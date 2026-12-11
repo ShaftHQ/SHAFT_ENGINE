@@ -49,6 +49,9 @@ class GuardSplitTest(unittest.TestCase):
 
     def test_each_names_its_canonical_scope_and_no_import(self) -> None:
         core, repo = CORE.read_text(encoding="utf-8"), REPO.read_text(encoding="utf-8")
+        parts_dir = CORE.parent / "guard_parts"
+        if parts_dir.is_dir():
+            core = core + "\n" + "\n".join(p.read_text(encoding="utf-8") for p in sorted(parts_dir.glob("*.py")))
         self.assertIn("Canonical portable core guard", core)
         self.assertIn("Canonical for SHAFT_ENGINE repository policy", repo)
         self.assertNotRegex(core, r"(?m)^\s*(?:from\s+scripts\.agents\s+import\s+guard\b|(?:from|import)\s+scripts\.agents\.guard\b)")

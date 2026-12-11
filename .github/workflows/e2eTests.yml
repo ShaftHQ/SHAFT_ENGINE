@@ -136,7 +136,7 @@ jobs:
       - name: Connect to PostgreSQL
         run: |
             cd shaft-engine/src/main/resources/docker-compose/postgres/
-            npm ci
+            bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 15 npm ci
             node client.js
         env:
           POSTGRES_HOST: localhost
@@ -732,9 +732,9 @@ jobs:
           set -euo pipefail
           cd appium-flutter-server/demo-app
           bash "$GITHUB_WORKSPACE/scripts/ci/prepare_flutter_demo_android.sh" .
-          dart pub global activate rps --version 0.8.0
-          bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 2 60 flutter build apk --debug
-          cd android && bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 2 60 ./gradlew app:assembleDebug -Ptarget="$(pwd)/../integration_test/appium.dart"
+          bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 15 dart pub global activate rps --version 0.8.0
+          bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 60 flutter build apk --debug
+          cd android && bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 60 ./gradlew app:assembleDebug -Ptarget="$(pwd)/../integration_test/appium.dart"
       - name: Upload wired Flutter demo-app APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -948,7 +948,7 @@ jobs:
       - name: Fetch provider-compatible iOS sample app
         run: |
           app_path="shaft-engine/src/test/resources/testDataFiles/apps/BStackSampleApp.ipa"
-          curl --fail --location --silent --show-error \
+          curl --fail --location --silent --show-error --retry 3 --retry-delay 5 \
             --output "$app_path" \
             "https://raw.githubusercontent.com/browserstack/testng-appium-app-browserstack/71e73f10a613a7bb765bde05a1700829a8d5e057/ios/testng-examples/BStackSampleApp.ipa"
           echo "76a8bb0250f6d8c0a6bb0b71fcddf60515de92f5920d5624f790da1ecdbc87d9  $app_path" \
@@ -1058,7 +1058,7 @@ jobs:
       - name: Fetch provider-compatible iOS sample app
         run: |
           app_path="shaft-engine/src/test/resources/testDataFiles/apps/BStackSampleApp.ipa"
-          curl --fail --location --silent --show-error \
+          curl --fail --location --silent --show-error --retry 3 --retry-delay 5 \
             --output "$app_path" \
             "https://raw.githubusercontent.com/browserstack/testng-appium-app-browserstack/71e73f10a613a7bb765bde05a1700829a8d5e057/ios/testng-examples/BStackSampleApp.ipa"
           echo "76a8bb0250f6d8c0a6bb0b71fcddf60515de92f5920d5624f790da1ecdbc87d9  $app_path" \
@@ -1146,7 +1146,7 @@ jobs:
       - name: Fetch provider-compatible iOS sample app
         run: |
           app_path="shaft-engine/src/test/resources/testDataFiles/apps/BStackSampleApp.ipa"
-          curl --fail --location --silent --show-error \
+          curl --fail --location --silent --show-error --retry 3 --retry-delay 5 \
             --output "$app_path" \
             "https://raw.githubusercontent.com/browserstack/testng-appium-app-browserstack/71e73f10a613a7bb765bde05a1700829a8d5e057/ios/testng-examples/BStackSampleApp.ipa"
           echo "76a8bb0250f6d8c0a6bb0b71fcddf60515de92f5920d5624f790da1ecdbc87d9  $app_path" \

@@ -10,6 +10,11 @@ import com.shaft.commandline.command.HealerCommand;
 import com.shaft.commandline.command.MobileCommand;
 import com.shaft.commandline.command.ProjectCommand;
 import com.shaft.commandline.command.TerminalCommand;
+import com.shaft.commandline.mcp.CallToolResult;
+import com.shaft.commandline.mcp.Content;
+import com.shaft.commandline.mcp.InitializeResult;
+import com.shaft.commandline.mcp.McpClient;
+import com.shaft.commandline.mcp.Tool;
 import com.shaft.commandline.runtime.ConnectionFactory;
 import com.shaft.commandline.runtime.InProcessStatelessEngine;
 import com.shaft.commandline.runtime.McpConnector;
@@ -24,6 +29,7 @@ import com.shaft.commandline.util.Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.PrintWriter;
@@ -741,6 +747,81 @@ class Wave3CliSurfaceTest {
         } finally {
             System.setProperty("user.home", prevUserHome);
         }
+    }
+
+    @Test
+    void toolInvokerFiltersSessionHeadlessAndStatelessByDeclaredSchemaParams() {
+        List<String> observedTools = new java.util.ArrayList<>();
+        List<ObjectNode> observedArgs = new java.util.ArrayList<>();
+        McpConnector captureConn = (reqSession, stdio) -> new McpClient() {
+            @Override public InitializeResult initialize() {
+                return new InitializeResult("shaft-mcp", "2.0", "");
+            }
+            @Override public List<Tool> listTools() { return List.of(); }
+            @Override public CallToolResult callTool(String name, ObjectNode args) {
+                observedTools.add(name);
+                observedArgs.add(args);
+                return new CallToolResult(
+                        List.of(new Content("text", "ok")), false);
+            }
+            @Override public JsonNode listToolsRaw() { return Json.newObject(); }
+            @Override public JsonNode callToolRaw(String name, ObjectNode args) { return Json.newObject(); }
+            @Override public void close() {}
+        };
+
+        ToolOptions opts = new ToolOptions();
+        opts.sessionName = "gemini-key";
+        opts.headless = Boolean.TRUE;
+        opts.stateless = true;
+
+        assertEquals(0, ToolInvoker.invoke(captureConn, "browser_navigate", opts,
+                List.of("targetUrl=https://example.test"), true,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        assertEquals(0, ToolInvoker.invoke(captureConn, "capture_start", opts, List.of(), true,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        assertEquals(0, ToolInvoker.invoke(captureConn, "driver_initialize", opts, List.of(), true,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        ObjectNode apiArgs = ToolInvoker.buildArguments("api_request", opts, List.of());
+
+        assertEquals(List.of("browser_navigate", "capture_start", "driver_initialize"), observedTools);
+        assertFalse(observedArgs.get(0).has("sessionId"), "browser_navigate must not receive sessionId");
+        assertFalse(observedArgs.get(0).has("headless"), "browser_navigate must not receive headless");
+        assertFalse(observedArgs.get(0).has("stateless"), "browser_navigate must not receive stateless");
+
+        assertFalse(observedArgs.get(1).has("sessionId"), "capture_start must not receive sessionId");
+        assertTrue(observedArgs.get(1).get("headless").asBoolean());
+        assertFalse(observedArgs.get(1).has("stateless"));
+
+        assertEquals("gemini-key", observedArgs.get(2).get("sessionId").asText());
+        assertTrue(observedArgs.get(2).get("headless").asBoolean());
+        assertFalse(observedArgs.get(2).has("stateless"));
+
+        assertEquals("gemini-key", apiArgs.get("sessionId").asText());
+        assertTrue(apiArgs.get("stateless").asBoolean());
+        assertFalse(apiArgs.has("headless"));
+
+        // #8336 coverage: headed overrides headless=false on driver_initialize, blank sessionName is skipped,
+        // explicit JSON fields are never clobbered, and undeclared tool names skip flag injection.
+        ToolOptions headedOpts = new ToolOptions();
+        headedOpts.sessionName = "   ";
+        headedOpts.headed = true;
+        ObjectNode headedArgs = ToolInvoker.buildArguments("driver_initialize", headedOpts, List.of());
+        assertFalse(headedArgs.has("sessionId"));
+        assertFalse(headedArgs.get("headless").asBoolean());
+
+        ToolOptions explicitOpts = new ToolOptions();
+        explicitOpts.sessionName = "ignored";
+        explicitOpts.stateless = true;
+        explicitOpts.headless = Boolean.FALSE;
+        explicitOpts.argsJson = "{\"sessionId\":\"keep\",\"stateless\":false,\"headless\":true}";
+        ObjectNode keptApiArgs = ToolInvoker.buildArguments("api_request", explicitOpts, List.of());
+        assertEquals("keep", keptApiArgs.get("sessionId").asText());
+        assertFalse(keptApiArgs.get("stateless").asBoolean());
+        ObjectNode keptDriverArgs = ToolInvoker.buildArguments("driver_initialize", explicitOpts, List.of());
+        assertTrue(keptDriverArgs.get("headless").asBoolean());
+
+        ObjectNode unknownArgs = ToolInvoker.buildArguments("nonexistent_tool", headedOpts, List.of());
+        assertFalse(unknownArgs.has("headless"));
     }
 
     private static boolean dispatches(Object command, String expectedTool, String... args) {

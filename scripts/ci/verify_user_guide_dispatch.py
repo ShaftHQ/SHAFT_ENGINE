@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 import json
 import re
 import shutil
@@ -101,7 +101,7 @@ def dispatch_and_verify(
             f"No active workflow in {repo} declares on.repository_dispatch for event '{event_type}'"
         )
 
-    clock = now_fn or (lambda: datetime.now(UTC))
+    clock = now_fn or (lambda: datetime.now(timezone.utc))
     started_at = clock().strftime("%Y-%m-%dT%H:%M:%SZ")
     payload_body = json.dumps({"event_type": event_type, "client_payload": client_payload}, separators=(",", ":"))
     dispatch_argv = ["--method", "POST", f"repos/{repo}/dispatches", "--input", "-"]

@@ -1147,8 +1147,9 @@ class InstallShaftMcpTest(unittest.TestCase):
             {"path": "shaft-skills/unrelated/note.md", "type": "blob"},
         ]}
 
-        with mock.patch.object(MODULE, "download_bytes", return_value=json.dumps(tree).encode()):
-            discovered = MODULE.remote_shaft_skill_files()
+        with temporary_environment(SHAFT_MCP_INSTALLER_REF="10.4.20261211"):
+            with mock.patch.object(MODULE, "download_bytes", return_value=json.dumps(tree).encode()):
+                discovered = MODULE.remote_shaft_skill_files()
 
         self.assertEqual((
             "shaft-developer/SKILL.md",
@@ -2705,6 +2706,115 @@ class ConsumerInstallerContractTest(unittest.TestCase):
                  mock.patch.object(MODULE, "home", return_value=fake_home):
                 targets = MODULE.user_skill_targets("gemini")
                 self.assertEqual([custom_gemini / "skills"], targets)
+
+    def test_resolve_java25_asset_reads_adoptium_link_and_checksum(self):
+        digest = "a" * 64
+        payload = json.dumps([{
+            "binary": {
+                "package": {
+                    "link": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25/OpenJDK25U.tar.gz",
+                    "checksum": digest.upper(),
+                }
+            }
+        }]).encode("utf-8")
+        with mock.patch.object(MODULE, "download_bytes", return_value=payload):
+            link, checksum = MODULE.resolve_java25_asset("linux", "x64")
+        self.assertEqual("https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25/OpenJDK25U.tar.gz", link)
+        self.assertEqual(digest, checksum)
+
+    def test_download_java25_rejects_checksum_mismatch_and_cleans_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            expected = "b" * 64
+            def fake_download(_url, output, _label=None):
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_bytes(b"corrupted-jdk-payload")
+            with mock.patch.object(MODULE, "resolve_java25_asset", return_value=("https://example.invalid/jdk.tar.gz", expected)), \
+                 mock.patch.object(MODULE, "download_file", side_effect=fake_download):
+                with self.assertRaises(MODULE.InstallError) as ctx:
+                    MODULE.download_java25(root)
+            self.assertEqual(3, ctx.exception.code)
+            self.assertEqual([], list((root / "downloads").glob("*")))
+
+    def test_extract_archive_rejects_zip_and_tar_traversal_entries(self):
+        import tarfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bad_zip = root / "bad.zip"
+            with zipfile.ZipFile(bad_zip, "w") as zf:
+                zf.writestr("../escape.txt", "boom")
+            with self.assertRaises(MODULE.InstallError) as zip_ctx:
+                MODULE.extract_archive(bad_zip, root / "out-zip")
+            self.assertEqual(3, zip_ctx.exception.code)
+
+            bad_tar = root / "bad.tar.gz"
+            with tarfile.open(bad_tar, "w:gz") as tf:
+                info = tarfile.TarInfo("../escape.txt")
+                data = b"boom"
+                info.size = len(data)
+                tf.addfile(info, io.BytesIO(data))
+            with self.assertRaises(MODULE.InstallError) as tar_ctx:
+                MODULE.extract_archive(bad_tar, root / "out-tar")
+            self.assertEqual(3, tar_ctx.exception.code)
+            self.assertFalse((root / "escape.txt").exists())
+
+    def test_resolve_installer_ref_prefers_env_override_then_release_tag(self):
+        with temporary_environment(SHAFT_MCP_INSTALLER_REF="main", SHAFT_MCP_RELEASE_TAG="10.4.20261211"):
+            self.assertEqual("main", MODULE.resolve_installer_ref())
+        with temporary_environment(SHAFT_MCP_INSTALLER_REF="", SHAFT_MCP_RELEASE_TAG="10.4.20261211"):
+            self.assertEqual("10.4.20261211", MODULE.resolve_installer_ref())
+        with temporary_environment(SHAFT_MCP_INSTALLER_REF="", SHAFT_MCP_RELEASE_TAG=""):
+            with mock.patch.object(MODULE, "DEFAULT_INSTALLER_REF", "10.4.20261201"):
+                self.assertEqual("10.4.20261201", MODULE.resolve_installer_ref())
+            with mock.patch.object(MODULE, "DEFAULT_INSTALLER_REF", ""), \
+                 mock.patch.object(MODULE, "latest_release_tag", return_value="10.4.20261211"):
+                self.assertEqual("10.4.20261211", MODULE.resolve_installer_ref())
+
+    def test_probe_shaft_skills_detects_layout_drift_and_copy_prunes_stale_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            target = root / "target"
+            (source / "shaft-developer" / "references" / "specialists").mkdir(parents=True)
+            (source / "shaft-developer" / "references" / "specialists" / "mobile-actions.md").write_text("# Mobile\n", encoding="utf-8")
+            (source / "shaft-developer" / "scripts").mkdir(parents=True)
+            (source / "shaft-developer" / "scripts" / "sync.py").write_text("#!/usr/bin/env python3\n", encoding="utf-8")
+            (source / "shaft-developer" / "SKILL.md").write_text("---\nname: shaft-developer\ndescription: x\n---\n", encoding="utf-8")
+            (source / "shaft-developer" / "references" / "routing.md").write_text("# Routing\n", encoding="utf-8")
+            (source / "shaft-developer" / "references" / "mobile-session-policy.md").write_text("# Policy\n", encoding="utf-8")
+
+            stale_dir = target / "shaft-developer" / "references"
+            stale_dir.mkdir(parents=True)
+            (target / "shaft-developer" / "SKILL.md").write_text("---\nname: shaft-developer\n---\n", encoding="utf-8")
+            (stale_dir / "routing.md").write_text("[old](../../shaft-mobile/SKILL.md)\n", encoding="utf-8")
+            (stale_dir / "obsolete.md").write_text("stale\n", encoding="utf-8")
+            (target / "INVENTORY.md").write_text("# SHAFT Skills Inventory\n", encoding="utf-8")
+            (target / "references").mkdir(parents=True)
+            (target / "references" / "routing.md").write_text("[old](../../shaft-mobile/SKILL.md)\n", encoding="utf-8")
+            retired_legacy = target / "shaft-test-completion"
+            retired_legacy.mkdir(parents=True)
+            (retired_legacy / "SKILL.md").write_text("---\nname: shaft-test-completion\n---\n# SHAFT legacy\n", encoding="utf-8")
+            custom = target / "user-custom-skill"
+            custom.mkdir(parents=True)
+            (custom / "SKILL.md").write_text("---\nname: user-custom-skill\n---\n", encoding="utf-8")
+
+            status, detail = MODULE._probe_shaft_skills_status({"paths": [str(target)]})
+            self.assertEqual("stale", status)
+            self.assertIsNotNone(detail)
+
+            MODULE.copy_shaft_skills(source, target)
+            self.assertFalse((stale_dir / "obsolete.md").exists())
+            self.assertFalse((target / "INVENTORY.md").exists())
+            self.assertFalse((target / "references").exists())
+            self.assertFalse(retired_legacy.exists())
+            self.assertTrue((custom / "SKILL.md").is_file())
+            status_after, detail_after = MODULE._probe_shaft_skills_status({"paths": [str(target)]})
+            self.assertEqual("healthy", status_after)
+            self.assertIsNone(detail_after)
+
+        parsed = MODULE.parse_install_args(["--sync-skills"])
+        self.assertTrue(parsed.install_shaft_skills)
 
 
 if __name__ == "__main__":

@@ -7,12 +7,17 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Shared execution path behind {@code call} and every curated CLI surface: supports zero-boot
@@ -21,6 +26,8 @@ import java.util.List;
  */
 public final class ToolInvoker {
     private static final int COMPACT_MAX_INLINE_CHARS = 1600;
+    private static final String CACHED_INDEX_RESOURCE = "/tool-index-cache.json";
+    private static final Map<String, Set<String>> TOOL_DECLARED_PARAMS = loadDeclaredParams();
 
     private ToolInvoker() {
         throw new IllegalStateException("Utility class");
@@ -29,7 +36,7 @@ public final class ToolInvoker {
     /** Invokes a SHAFT MCP tool in-process when stateless and supported, or over MCP client transport. */
     public static int invoke(McpConnector connector, String toolName, ToolOptions options,
                              List<String> keyValues, boolean requiresSession, PrintWriter out, PrintWriter err) {
-        ObjectNode arguments = buildArguments(options, keyValues);
+        ObjectNode arguments = buildArguments(toolName, options, keyValues);
         if (shouldRunInProcess(connector, toolName, options, requiresSession)) {
             InProcessStatelessEngine.ExecutionResult res = InProcessStatelessEngine.execute(toolName, arguments);
             renderPayload(res.payload(), options, res.exitCode() == 0 ? out : err);
@@ -38,20 +45,56 @@ public final class ToolInvoker {
         return invokeRemote(connector, toolName, options, requiresSession, arguments, out, err);
     }
 
-    private static ObjectNode buildArguments(ToolOptions options, List<String> keyValues) {
+    /** Builds tool invocation arguments, gating sessionId/stateless/headless on the tool's declared parameters. */
+    public static ObjectNode buildArguments(String toolName, ToolOptions options, List<String> keyValues) {
         ObjectNode arguments = ArgumentParser.parse(options.argsJson, keyValues);
-        if (options.sessionName != null && !options.sessionName.isBlank() && !arguments.has("sessionId")) {
+        if (options.sessionName != null && !options.sessionName.isBlank()
+                && !arguments.has("sessionId") && acceptsParam(toolName, "sessionId")) {
             arguments.put("sessionId", options.sessionName.trim());
         }
-        if (options.stateless && !arguments.has("stateless")) {
+        if (options.stateless && !arguments.has("stateless") && acceptsParam(toolName, "stateless")) {
             arguments.put("stateless", true);
         }
-        if (options.headed) {
-            arguments.put("headless", false);
-        } else if (options.headless != null && !arguments.has("headless")) {
-            arguments.put("headless", options.headless);
+        if (acceptsParam(toolName, "headless")) {
+            if (options.headed) {
+                arguments.put("headless", false);
+            } else if (options.headless != null && !arguments.has("headless")) {
+                arguments.put("headless", options.headless);
+            }
         }
         return arguments;
+    }
+
+    private static boolean acceptsParam(String toolName, String paramName) {
+        Set<String> declared = TOOL_DECLARED_PARAMS.get(toolName);
+        return declared != null && declared.contains(paramName);
+    }
+
+    private static Map<String, Set<String>> loadDeclaredParams() {
+        try (InputStream stream = ToolInvoker.class.getResourceAsStream(CACHED_INDEX_RESOURCE)) {
+            if (stream == null) {
+                return Map.of();
+            }
+            JsonNode root = Json.MAPPER.readTree(stream);
+            Map<String, Set<String>> byTool = new HashMap<>();
+            for (JsonNode tool : root.path("tools")) {
+                String name = tool.path("name").asText("");
+                if (name.isBlank()) {
+                    continue;
+                }
+                Set<String> params = new HashSet<>();
+                for (JsonNode param : tool.path("params")) {
+                    String paramName = param.path("name").asText("");
+                    if (!paramName.isBlank()) {
+                        params.add(paramName);
+                    }
+                }
+                byTool.put(name, Set.copyOf(params));
+            }
+            return Map.copyOf(byTool);
+        } catch (IOException | RuntimeException exception) {
+            return Map.of();
+        }
     }
 
     private static int invokeRemote(McpConnector connector, String toolName, ToolOptions options,

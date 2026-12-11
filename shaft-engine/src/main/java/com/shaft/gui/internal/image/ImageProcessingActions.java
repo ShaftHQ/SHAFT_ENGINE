@@ -18,6 +18,7 @@ import org.openqa.selenium.Platform;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.remote.Browser;
 
+import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -37,6 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ImageProcessingActions {
     private static final String DIRECTORY_PROCESSING = "/processingDirectory/";
     private static final String DIRECTORY_FAILED = "/failedImagesDirectory/";
+    private static final int HIGHLIGHT_OUTLINE_THICKNESS = 5;
     private static final ThreadLocal<String> aiFolderPath = ThreadLocal.withInitial(() -> "");
 
     private ImageProcessingActions() {
@@ -86,79 +88,23 @@ public class ImageProcessingActions {
 
     public static byte[] highlightElementInScreenshot(byte[] targetScreenshot,
                                                       org.openqa.selenium.Rectangle elementLocation, Color highlightColor) {
-        BufferedImage image;
-        try (var input = new java.io.ByteArrayInputStream(targetScreenshot == null ? new byte[0] : targetScreenshot)) {
-            image = ImageIO.read(input);
-        } catch (IOException e) {
-            // Best-effort highlight: undecodable bytes (common with Mockito stub screenshots)
-            // must not abort the surrounding failure-evidence path.
-            return targetScreenshot == null ? new byte[0] : targetScreenshot;
-        }
+        return highlightElementInScreenshot(targetScreenshot, elementLocation, highlightColor, null);
+    }
+
+    /**
+     * Highlights {@code elementLocation} on {@code targetScreenshot}, scaling coordinates dynamically
+     * from {@code logicalWindowSize} to the PNG pixel dimensions so Retina {@code @2x}/{@code @3x}
+     * mobile screenshots align accurately (#8336).
+     */
+    public static byte[] highlightElementInScreenshot(byte[] targetScreenshot,
+                                                      org.openqa.selenium.Rectangle elementLocation, Color highlightColor,
+                                                      @Nullable org.openqa.selenium.Dimension logicalWindowSize) {
+        BufferedImage image = decodeOpaqueScreenshot(targetScreenshot);
         if (image == null) {
             return targetScreenshot == null ? new byte[0] : targetScreenshot;
         }
-
-        // JPEG cannot encode an alpha channel: ImageIO.write(.., "jpg", ..) silently returns false
-        // and produces an empty byte[] for an alpha-bearing image. Native mobile-app screenshots
-        // (PNG) decode with alpha, so the highlighted screenshot would come back empty and be
-        // dropped from the report. Flatten onto an opaque RGB raster before drawing/encoding.
-        if (image.getColorModel().hasAlpha()) {
-            BufferedImage opaqueImage = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
-            Graphics2D flatten = opaqueImage.createGraphics();
-            try {
-                flatten.drawImage(image, 0, 0, null);
-            } finally {
-                flatten.dispose();
-            }
-            image = opaqueImage;
-        }
-
-        int outlineThickness = 5;
-        double elementHeight = elementLocation.getHeight();
-        double elementWidth = elementLocation.getWidth();
-        double xPos = elementLocation.getX();
-        double yPos = elementLocation.getY();
-
-        if (SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.IOS.name())
-                || SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.MAC.name())
-                || (SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.LINUX.name())
-                && SHAFT.Properties.visuals.screenshotParamsScalingFactor() != 1)) {
-            elementHeight *= 2;
-            elementWidth *= 2;
-            xPos *= 2;
-            yPos *= 2;
-        }
-
-        if (SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.IOS.name())
-                && SHAFT.Properties.mobile.browserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
-            yPos += elementHeight + 2 * outlineThickness;
-        }
-        if (SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.ANDROID.name())
-                && SHAFT.Properties.mobile.appPackage().equalsIgnoreCase("com.android.chrome")) {
-            yPos += 2 * outlineThickness;
-        }
-        if (SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.MAC.name())) {
-            yPos += 2 * outlineThickness;
-        }
-        if (SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.WINDOWS.name())) {
-            double scalingFactor = SHAFT.Properties.visuals.screenshotParamsScalingFactor();
-            elementHeight *= scalingFactor;
-            elementWidth *= scalingFactor;
-            xPos *= scalingFactor;
-            yPos *= scalingFactor;
-        }
-
-        Graphics2D graphics = image.createGraphics();
-        try {
-            graphics.setColor(highlightColor);
-            graphics.setStroke(new BasicStroke(outlineThickness));
-            graphics.drawRect((int) Math.round(xPos - outlineThickness),
-                    (int) Math.round(yPos - outlineThickness),
-                    (int) Math.round(elementWidth + 2 * outlineThickness),
-                    (int) Math.round(elementHeight + 2 * outlineThickness));
-        } finally {
-            graphics.dispose();
-        }
+        double[] rect = resolveHighlightRect(image, elementLocation, logicalWindowSize);
+        drawHighlightRect(image, rect, highlightColor);
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         try {
@@ -167,6 +113,103 @@ public class ImageProcessingActions {
             ReportManagerHelper.logDiscrete(e);
         }
         return output.toByteArray();
+    }
+
+    @Nullable
+    private static BufferedImage decodeOpaqueScreenshot(byte[] targetScreenshot) {
+        if (targetScreenshot == null) {
+            return null;
+        }
+        BufferedImage image;
+        try (var input = new java.io.ByteArrayInputStream(targetScreenshot)) {
+            image = ImageIO.read(input);
+        } catch (IOException e) {
+            // Best-effort highlight: undecodable bytes (common with Mockito stub screenshots)
+            // must not abort the surrounding failure-evidence path.
+            return null;
+        }
+        if (image == null || !image.getColorModel().hasAlpha()) {
+            return image;
+        }
+        // JPEG cannot encode alpha channels; flatten native PNG alpha onto an opaque RGB raster.
+        BufferedImage opaqueImage = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D flatten = opaqueImage.createGraphics();
+        try {
+            flatten.drawImage(image, 0, 0, null);
+        } finally {
+            flatten.dispose();
+        }
+        return opaqueImage;
+    }
+
+    private static double[] resolveHighlightRect(BufferedImage image,
+                                                 org.openqa.selenium.Rectangle elementLocation,
+                                                 @Nullable org.openqa.selenium.Dimension logicalWindowSize) {
+        double elementHeight = elementLocation.getHeight();
+        double elementWidth = elementLocation.getWidth();
+        double xPos = elementLocation.getX();
+        double yPos = elementLocation.getY();
+        String platform = SHAFT.Properties.platform.targetPlatform();
+
+        if (logicalWindowSize != null && logicalWindowSize.getWidth() > 0 && logicalWindowSize.getHeight() > 0) {
+            double scaleX = (double) image.getWidth() / logicalWindowSize.getWidth();
+            double scaleY = (double) image.getHeight() / logicalWindowSize.getHeight();
+            if (scaleY > scaleX * 1.1) {
+                scaleY = scaleX;
+            }
+            elementWidth *= scaleX;
+            xPos *= scaleX;
+            elementHeight *= scaleY;
+            yPos *= scaleY;
+        } else {
+            double scale = resolveFallbackHighlightScale(platform);
+            elementHeight *= scale;
+            elementWidth *= scale;
+            xPos *= scale;
+            yPos *= scale;
+        }
+        yPos += resolveHighlightYOffset(platform, elementHeight);
+        return new double[]{xPos, yPos, elementWidth, elementHeight};
+    }
+
+    private static double resolveFallbackHighlightScale(String platform) {
+        if (platform.equalsIgnoreCase(Platform.IOS.name())
+                || platform.equalsIgnoreCase(Platform.MAC.name())
+                || (platform.equalsIgnoreCase(Platform.LINUX.name())
+                && SHAFT.Properties.visuals.screenshotParamsScalingFactor() != 1)) {
+            return 2.0;
+        }
+        if (platform.equalsIgnoreCase(Platform.WINDOWS.name())) {
+            return SHAFT.Properties.visuals.screenshotParamsScalingFactor();
+        }
+        return 1.0;
+    }
+
+    private static double resolveHighlightYOffset(String platform, double elementHeight) {
+        if (platform.equalsIgnoreCase(Platform.IOS.name())
+                && SHAFT.Properties.mobile.browserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
+            return elementHeight + 2 * HIGHLIGHT_OUTLINE_THICKNESS;
+        }
+        if ((platform.equalsIgnoreCase(Platform.ANDROID.name())
+                && SHAFT.Properties.mobile.appPackage().equalsIgnoreCase("com.android.chrome"))
+                || platform.equalsIgnoreCase(Platform.MAC.name())) {
+            return 2 * HIGHLIGHT_OUTLINE_THICKNESS;
+        }
+        return 0.0;
+    }
+
+    private static void drawHighlightRect(BufferedImage image, double[] rect, Color highlightColor) {
+        Graphics2D graphics = image.createGraphics();
+        try {
+            graphics.setColor(highlightColor);
+            graphics.setStroke(new BasicStroke(HIGHLIGHT_OUTLINE_THICKNESS));
+            graphics.drawRect((int) Math.round(rect[0] - HIGHLIGHT_OUTLINE_THICKNESS),
+                    (int) Math.round(rect[1] - HIGHLIGHT_OUTLINE_THICKNESS),
+                    (int) Math.round(rect[2] + 2 * HIGHLIGHT_OUTLINE_THICKNESS),
+                    (int) Math.round(rect[3] + 2 * HIGHLIGHT_OUTLINE_THICKNESS));
+        } finally {
+            graphics.dispose();
+        }
     }
 
     public static List<Integer> findImageWithinCurrentPage(String referenceImagePath, byte[] currentPageScreenshot) {

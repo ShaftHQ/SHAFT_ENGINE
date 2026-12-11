@@ -19,6 +19,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -283,6 +284,37 @@ class McpMobileToolchainServiceTest {
         assertTrue(runner.commands.isEmpty());
     }
 
+    @Test
+    void statusFallsBackToNullWorkingDirectoryWhenManagedDirectoriesDoNotExistYet() throws Exception {
+        Path toolRoot = Files.createDirectories(temp.resolve("tools"));
+        Path pathBin = Files.createDirectories(temp.resolve("path-bin"));
+        create(pathBin, "appium");
+        create(pathBin, "appium.cmd");
+        create(pathBin, "adb");
+        create(pathBin, "adb.exe");
+        create(pathBin, "emulator");
+        create(pathBin, "emulator.exe");
+        FakeRunner runner = new FakeRunner();
+        runner.appiumPluginOutput = "inspector\n";
+        runner.appiumVersionOutput = INTERNAL.appiumServerVersion() + "\n";
+        McpMobileToolchainService service = new McpMobileToolchainService(
+                runner, Map.of("PATH", pathBin.toString()), toolRoot, "Linux", "amd64");
+
+        McpMobileToolchainStatus status = service.status("Android");
+
+        assertTrue(status.appiumAvailable());
+        assertTrue(status.appiumInspectorAvailable());
+        assertTrue(status.adbAvailable());
+        assertTrue(status.emulatorAvailable());
+        assertEquals(INTERNAL.appiumServerVersion(), status.appiumVersion());
+        assertFalse(Files.exists(toolRoot.resolve("appium").resolve(INTERNAL.appiumServerVersion())));
+        assertFalse(Files.exists(toolRoot.resolve("android-sdk")));
+        assertEquals(4, runner.workingDirectories.size());
+        for (Path workingDirectory : runner.workingDirectories) {
+            assertNull(workingDirectory);
+        }
+    }
+
     private static String windowsNodeArchive() {
         return "node/node-v" + INTERNAL.nodeLtsVersion() + "-win-x64";
     }
@@ -305,6 +337,7 @@ class McpMobileToolchainServiceTest {
         private String appiumPluginOutput = "";
         private String appiumVersionOutput = "";
         private final List<List<String>> commands = new ArrayList<>();
+        private final List<Path> workingDirectories = new ArrayList<>();
 
         @Override
         public ProcessResult run(
@@ -313,6 +346,7 @@ class McpMobileToolchainServiceTest {
                 Map<String, String> environment,
                 Duration timeout) {
             commands.add(command);
+            workingDirectories.add(workingDirectory);
             String joined = String.join(" ", command);
             if (joined.contains("adb") && joined.contains("devices")) {
                 return new ProcessResult(0, adbOutput, "", false);

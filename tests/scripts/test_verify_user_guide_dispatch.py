@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import base64
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 import json
 import subprocess  # nosec B404 - mock CompletedProcess objects only.
 import sys
@@ -62,7 +62,7 @@ class VerifyUserGuideDispatchTest(unittest.TestCase):
                 poll_interval_seconds=1,
                 api_caller=caller,
                 sleeper=lambda _s: None,
-                now_fn=lambda: datetime(2026, 12, 8, 21, 0, 0, tzinfo=UTC),
+                now_fn=lambda: datetime(2026, 12, 8, 21, 0, 0, tzinfo=timezone.utc),
             )
 
     def test_succeeds_when_listener_and_post_dispatch_run_exist(self) -> None:

@@ -152,6 +152,44 @@ public class ElementActions extends FluentWebDriverAction implements com.shaft.g
     }
 
     /**
+     * Fast single-probe presence check with WebDriver implicit waits temporarily set to zero (#8336).
+     *
+     * @param elementLocator the target element locator
+     * @return {@code true} when at least one matching element exists immediately
+     */
+    @Override
+    public boolean isPresentImmediately(By elementLocator) {
+        return PresenceProbe.isPresentImmediately(driverFactoryHelper.getDriver(), elementLocator);
+    }
+
+    /**
+     * Reports whether the element is displayed and its vertical center falls inside the safe
+     * viewport clear of floating bottom/tab bar chrome (default {@code [0%, 83%)} of window height) (#8336).
+     *
+     * @param elementLocator the target element locator
+     * @return {@code true} when visible inside the safe viewport
+     */
+    @Override
+    public boolean isDisplayedInViewport(By elementLocator) {
+        return PresenceProbe.isDisplayedInSafeViewport(driverFactoryHelper.getDriver(), elementLocator);
+    }
+
+    /**
+     * Reports whether the element is displayed and its vertical center falls inside the specified
+     * safe viewport vertical band ({@code [topInsetFraction, bottomMaxFraction)}) (#8336).
+     *
+     * @param elementLocator    the target element locator
+     * @param topInsetFraction  normalized minimum vertical viewport fraction ({@code 0.0}..{@code 1.0})
+     * @param bottomMaxFraction normalized maximum vertical viewport fraction ({@code 0.0}..{@code 1.0})
+     * @return {@code true} when visible inside the specified safe viewport band
+     */
+    @Override
+    public boolean isDisplayedInViewport(By elementLocator, double topInsetFraction, double bottomMaxFraction) {
+        return PresenceProbe.isDisplayedInSafeViewport(
+                driverFactoryHelper.getDriver(), elementLocator, topInsetFraction, bottomMaxFraction);
+    }
+
+    /**
      * Checks whether an optional element (an update prompt, a permission dialog) appears within the given time.
      * This is a query, not an assertion: an absent element returns {@code false} without a failed step, and the
      * wait is the explicit {@code timeout}, not the element-identification timeout. Works for web and native sessions.

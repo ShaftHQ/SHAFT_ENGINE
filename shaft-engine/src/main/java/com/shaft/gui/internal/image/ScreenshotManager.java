@@ -11,9 +11,11 @@ import com.shaft.tools.io.internal.FlakeProfiler;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import lombok.SneakyThrows;
 import org.openqa.selenium.*;
+import org.openqa.selenium.Dimension;
 import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.support.locators.RelativeLocator;
 
+import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -237,48 +239,64 @@ public class ScreenshotManager {
     }
 
     private byte[] takeAIHighlightedScreenshot(WebDriver driver, By elementLocator, boolean isPass) {
-        Rectangle elementLocation = null;
-        // getElementLocation
-        if ((Boolean.TRUE.equals(SHAFT.Properties.visuals.screenshotParamsHighlightElements()) || !isPass) && elementLocator != null) {
-            var elementInformation = ElementInformation.fromList(elementActionsHelper.identifyUniqueElementIgnoringVisibility(driver, elementLocator));
-            int elementCount = elementInformation.getNumberOfFoundElements();
-            boolean isRelativeLocator = elementLocator instanceof RelativeLocator.RelativeBy;
-            if ((!isRelativeLocator && elementCount == 1) || (isRelativeLocator && elementCount >= 1)) {
-                elementLocation = elementInformation.getElementRect();
-            }
-        }
+        Rectangle elementLocation = resolveHighlightElementLocation(driver, elementLocator, isPass);
         byte[] src;
         try {
-            //takeScreenshot
             src = takeScreenshot(driver, elementLocator);
         } catch (WebDriverException e) {
             // we genuinely failed to capture a screenshot — nothing to report
             ReportManagerHelper.logDiscrete(e);
             return new byte[0];
         }
-        //highlightElement (best-effort): a highlighting failure must never discard a captured
-        //screenshot. The highlight step can throw a non-WebDriverException, or return an
-        //empty/null array (e.g. an image it cannot re-encode), so only adopt its result when it
-        //actually produced bytes; otherwise keep the un-highlighted screenshot.
         if (elementLocation != null) {
-            try {
-                Color color;
-                if (isPass) {
-                    color = new Color(67, 176, 42); // selenium-green
-                } else {
-                    color = new Color(255, 0, 0); // red
-                }
-                byte[] highlighted = ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color);
-                if (highlighted != null && highlighted.length > 0) {
-                    src = highlighted;
-                }
-            } catch (Exception highlightFailure) {
-                ReportManagerHelper.logDiscrete(highlightFailure);
-            }
+            src = applyBestEffortAIHighlight(driver, src, elementLocation, isPass);
         }
-        //append (highlighted or plain) screenshot to GIF
         AnimatedGifManager.startOrAppendToAnimatedGif(src);
         return src;
+    }
+
+    @Nullable
+    private Rectangle resolveHighlightElementLocation(WebDriver driver, By elementLocator, boolean isPass) {
+        if ((!Boolean.TRUE.equals(SHAFT.Properties.visuals.screenshotParamsHighlightElements()) && isPass)
+                || elementLocator == null) {
+            return null;
+        }
+        var elementInformation = ElementInformation.fromList(
+                elementActionsHelper.identifyUniqueElementIgnoringVisibility(driver, elementLocator));
+        int elementCount = elementInformation.getNumberOfFoundElements();
+        boolean isRelativeLocator = elementLocator instanceof RelativeLocator.RelativeBy;
+        if ((!isRelativeLocator && elementCount == 1) || (isRelativeLocator && elementCount >= 1)) {
+            return elementInformation.getElementRect();
+        }
+        return null;
+    }
+
+    private static byte[] applyBestEffortAIHighlight(WebDriver driver, byte[] src, Rectangle elementLocation, boolean isPass) {
+        // Highlighting is best-effort: failures or empty outputs must never discard the captured screenshot.
+        try {
+            Color color = isPass ? new Color(67, 176, 42) : new Color(255, 0, 0);
+            Dimension windowSize = safeWindowSize(driver);
+            byte[] highlighted = windowSize != null
+                    ? ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color, windowSize)
+                    : ImageProcessingActions.highlightElementInScreenshot(src, elementLocation, color);
+            if (highlighted != null && highlighted.length > 0) {
+                return highlighted;
+            }
+        } catch (Exception highlightFailure) {
+            ReportManagerHelper.logDiscrete(highlightFailure);
+        }
+        return src;
+    }
+
+    @Nullable
+    private static Dimension safeWindowSize(WebDriver driver) {
+        try {
+            var manage = driver == null ? null : driver.manage();
+            var window = manage == null ? null : manage.window();
+            return window == null ? null : window.getSize();
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     private byte[] takeJavaScriptHighlightedScreenshot(WebDriver driver, By elementLocator, boolean isPass) {

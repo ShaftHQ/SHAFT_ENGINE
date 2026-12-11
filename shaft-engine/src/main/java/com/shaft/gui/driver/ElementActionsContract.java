@@ -93,6 +93,43 @@ public interface ElementActionsContract {
     }
 
     /**
+     * Fast single-probe presence check that temporarily suspends WebDriver implicit waits (#8336).
+     *
+     * @param elementLocator the target element locator
+     * @return {@code true} when at least one matching element exists immediately
+     */
+    default boolean isPresentImmediately(By elementLocator) {
+        throw new UnsupportedOperationException(
+                "isPresentImmediately is not supported by this element actions implementation.");
+    }
+
+    /**
+     * Reports whether the element is displayed and its vertical center falls inside the safe
+     * viewport clear of floating bottom/tab bar chrome (#8336).
+     *
+     * @param elementLocator the target element locator
+     * @return {@code true} when visible inside the safe viewport
+     */
+    default boolean isDisplayedInViewport(By elementLocator) {
+        throw new UnsupportedOperationException(
+                "isDisplayedInViewport is not supported by this element actions implementation.");
+    }
+
+    /**
+     * Reports whether the element is displayed and its vertical center falls inside the specified
+     * safe viewport vertical band ({@code [topInsetFraction, bottomMaxFraction)}) (#8336).
+     *
+     * @param elementLocator    the target element locator
+     * @param topInsetFraction  inclusive lower bound fraction in {@code [0, 1]}
+     * @param bottomMaxFraction exclusive upper bound fraction in {@code [0, 1]}
+     * @return {@code true} when visible inside the requested safe viewport band
+     */
+    default boolean isDisplayedInViewport(By elementLocator, double topInsetFraction, double bottomMaxFraction) {
+        throw new UnsupportedOperationException(
+                "isDisplayedInViewport(By, double, double) is not supported by this element actions implementation.");
+    }
+
+    /**
      * Polls without reporting a failed step until the located element exists and is enabled.
      *
      * @param elementLocator the target element locator

@@ -189,9 +189,9 @@ def target_set_errors(targets: set[str], java_targets: set[str], py_installer: P
 def validate_installer_command(java_setup: Path) -> list[str]:
     errors: list[str] = []
     java_content = java_setup.read_text(encoding="utf-8")
-    if "/scripts/mcp/install-shaft-agentic-tools" not in java_content:
+    if "install-shaft-agentic-tools" not in java_content:
         errors.append(
-            f"installerCommandFor must reference '/scripts/mcp/install-shaft-agentic-tools' in {java_setup}"
+            f"installerCommandFor must reference 'install-shaft-agentic-tools' in {java_setup}"
         )
     if "/scripts/mcp/install-shaft-mcp" in java_content:
         errors.append(

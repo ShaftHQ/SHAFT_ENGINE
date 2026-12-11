@@ -51,10 +51,10 @@ public class BrowserStackHelper {
             if ("".equals(SHAFT.Properties.browserStack.appRelativeFilePath())) {
                 // this means it's a web execution (desktop or mobile)
                 if (DriverFactoryHelper.isMobileWebExecution()) {
-                    browserStackOptions = setupMobileWebExecution().merge(browserStackOptions);
+                    browserStackOptions = mergeCapabilities(setupMobileWebExecution(), browserStackOptions);
                 } else {
                     // desktop web
-                    browserStackOptions = setupDesktopWebExecution().merge(browserStackOptions);
+                    browserStackOptions = mergeCapabilities(setupDesktopWebExecution(), browserStackOptions);
                 }
                 // Generate browserstack.yml from the final resolved SHAFT properties for SDK integration
                 BrowserStackSdkHelper.generateBrowserStackYml();
@@ -62,8 +62,11 @@ public class BrowserStackHelper {
             } else {
                 // this is the new native app scenario
                 requireNativeAppMatchesTargetOs(SHAFT.Properties.browserStack.appRelativeFilePath());
-                browserStackOptions = withNativeLocal(setupNativeAppExecution(SHAFT.Properties.browserStack.userName(), SHAFT.Properties.browserStack.accessKey(),
-                        SHAFT.Properties.browserStack.deviceName(), SHAFT.Properties.browserStack.platformVersion(), SHAFT.Properties.browserStack.appRelativeFilePath(), SHAFT.Properties.browserStack.appName()).merge(browserStackOptions));
+                browserStackOptions = withNativeLocal(mergeCapabilities(
+                        setupNativeAppExecution(SHAFT.Properties.browserStack.userName(), SHAFT.Properties.browserStack.accessKey(),
+                                SHAFT.Properties.browserStack.deviceName(), SHAFT.Properties.browserStack.platformVersion(),
+                                SHAFT.Properties.browserStack.appRelativeFilePath(), SHAFT.Properties.browserStack.appName()),
+                        browserStackOptions));
                 // Generate browserstack.yml after app upload updates app capability property
                 BrowserStackSdkHelper.generateBrowserStackYml();
                 helper.initializeDriver(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, browserStackOptions);
@@ -71,8 +74,10 @@ public class BrowserStackHelper {
         } else {
             // this is the existing version from a native app scenario
             requireNativeAppMatchesTargetOs(appUrl);
-            browserStackOptions = withNativeLocal(setupNativeAppExecution(SHAFT.Properties.browserStack.userName(), SHAFT.Properties.browserStack.accessKey(),
-                    SHAFT.Properties.browserStack.deviceName(), SHAFT.Properties.browserStack.platformVersion(), appUrl).merge(browserStackOptions));
+            browserStackOptions = withNativeLocal(mergeCapabilities(
+                    setupNativeAppExecution(SHAFT.Properties.browserStack.userName(), SHAFT.Properties.browserStack.accessKey(),
+                            SHAFT.Properties.browserStack.deviceName(), SHAFT.Properties.browserStack.platformVersion(), appUrl),
+                    browserStackOptions));
             // Generate browserstack.yml from the final resolved SHAFT properties for SDK integration
             BrowserStackSdkHelper.generateBrowserStackYml();
             helper.initializeDriver(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, browserStackOptions);
@@ -279,6 +284,35 @@ public class BrowserStackHelper {
 
         browserStackCapabilities.setCapability("bstack:options", browserstackOptions);
         return browserStackCapabilities;
+    }
+
+    /**
+     * Deep-merges {@code bstack:options} from {@code custom} onto {@code base} so caller overrides
+     * extend SHAFT-populated options ({@code local}, {@code debug}, {@code projectName}, {@code buildName})
+     * instead of wiping them (#8336).
+     */
+    static MutableCapabilities mergeCapabilities(MutableCapabilities base, MutableCapabilities custom) {
+        if (custom == null) {
+            return base;
+        }
+        Map<String, Object> mergedBstack = new LinkedHashMap<>();
+        Object baseBstack = base.getCapability("bstack:options");
+        if (baseBstack instanceof Map<?, ?> baseMap) {
+            baseMap.forEach((key, value) -> mergedBstack.put(String.valueOf(key), value));
+        }
+        Object customBstack = custom.getCapability("bstack:options");
+        if (customBstack instanceof Map<?, ?> customMap) {
+            customMap.forEach((key, value) -> {
+                if (value != null) {
+                    mergedBstack.put(String.valueOf(key), value);
+                }
+            });
+        }
+        MutableCapabilities merged = base.merge(custom);
+        if (!mergedBstack.isEmpty()) {
+            merged.setCapability("bstack:options", mergedBstack);
+        }
+        return merged;
     }
 
     /**

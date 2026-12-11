@@ -312,6 +312,44 @@ public class BrowserStackHelperUnitTest {
         }
     }
 
+    @Test(description = "#8336: custom bstack:options deep-merges onto SHAFT defaults instead of overwriting them")
+    public void customBstackOptionsDeepMergesOntoShaftDefaults() {
+        SHAFT.Properties.browserStack.set().userName("user").accessKey("key").osVersion("17")
+                .deviceName("iPhone 15").appUrl("bs://existing-app").appRelativeFilePath("")
+                .local(true).debug(true).projectName("AcmeProject").buildName("AcmeBuild").appiumVersion("2.0.0");
+        SHAFT.Properties.platform.set().targetPlatform("iOS");
+        SHAFT.Properties.mobile.set().browserName("");
+
+        Map<String, Object> customBstack = new HashMap<>();
+        customBstack.put("sessionName", "custom-session");
+        customBstack.put("idleTimeout", 180);
+        MutableCapabilities input = new MutableCapabilities();
+        input.setCapability("bstack:options", customBstack);
+
+        try (MockedConstruction<DriverFactoryHelper> helperConstruction = Mockito.mockConstruction(DriverFactoryHelper.class);
+             MockedStatic<BrowserStackSdkHelper> sdkHelperMock = Mockito.mockStatic(
+                     BrowserStackSdkHelper.class, Mockito.CALLS_REAL_METHODS);
+             MockedStatic<BrowserStackAppPlatform> appPlatform = Mockito.mockStatic(
+                     BrowserStackAppPlatform.class, Mockito.CALLS_REAL_METHODS)) {
+            sdkHelperMock.when(BrowserStackSdkHelper::generateBrowserStackYml).thenReturn("browserstack.yml");
+            appPlatform.when(() -> BrowserStackAppPlatform.lookupAppName(
+                    Mockito.anyString(), Mockito.anyString(), Mockito.anyString())).thenReturn("existing-app.ipa");
+            BrowserStackHelper.getBrowserStackDriver(input);
+            DriverFactoryHelper constructed = helperConstruction.constructed().getFirst();
+            ArgumentCaptor<MutableCapabilities> captor = ArgumentCaptor.forClass(MutableCapabilities.class);
+            Mockito.verify(constructed).initializeDriver(Mockito.eq(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE), captor.capture());
+            @SuppressWarnings("unchecked")
+            Map<String, Object> options = (Map<String, Object>) captor.getValue().getCapability("bstack:options");
+            Assert.assertNotNull(options);
+            Assert.assertEquals(options.get("sessionName"), "custom-session");
+            Assert.assertEquals(options.get("idleTimeout"), 180);
+            Assert.assertEquals(options.get("local"), true);
+            Assert.assertEquals(options.get("debug"), true);
+            Assert.assertEquals(options.get("projectName"), "AcmeProject");
+            Assert.assertEquals(options.get("buildName"), "AcmeBuild");
+        }
+    }
+
     @Test
     public void failActionShouldThrowFailureReporterException() {
         Assert.assertThrows(Exception.class, () -> invokePrivate("failAction",

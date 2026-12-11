@@ -319,7 +319,7 @@ class MobileRecordingAcceptanceWorkflowContractTest(unittest.TestCase):
         digest = "76a8bb0250f6d8c0a6bb0b71fcddf60515de92f5920d5624f790da1ecdbc87d9"
         expected_fetch = (
             f'app_path="{app_path}"\n'
-            "curl --fail --location --silent --show-error \\\n"
+            "curl --fail --location --silent --show-error --retry 3 --retry-delay 5 \\\n"
             '  --output "$app_path" \\\n'
             f'  "{source}"\n'
             f'echo "{digest}  $app_path" \\\n'
@@ -562,7 +562,7 @@ class MobileEvidenceAcceptanceWorkflowContractTest(unittest.TestCase):
         digest = "76a8bb0250f6d8c0a6bb0b71fcddf60515de92f5920d5624f790da1ecdbc87d9"
         self.assertEqual(
             f'app_path="{app_path}"\n'
-            "curl --fail --location --silent --show-error \\\n"
+            "curl --fail --location --silent --show-error --retry 3 --retry-delay 5 \\\n"
             '  --output "$app_path" \\\n'
             f'  "{source}"\n'
             f'echo "{digest}  $app_path" \\\n'

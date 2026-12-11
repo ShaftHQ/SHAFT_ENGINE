@@ -2034,11 +2034,11 @@ public class TouchActions extends FluentWebDriverAction {
         if (AndroidNestedScroll.hasViewportMoved(beforeSource, afterSource, 80)) {
             return true;
         }
-        if (activeDirection[0] != SwipeDirection.UP && activeDirection[0] != SwipeDirection.DOWN) {
-            return gestureMoved;
-        }
-        return performAndroidPointerDrag(
+        boolean pointerMoved = performAndroidPointerDrag(
                 androidDriver, activeDirection[0], scrollableElementLocator, recoveredScrollable, beforeSource);
+        return pointerMoved || (gestureMoved
+                && activeDirection[0] != SwipeDirection.UP
+                && activeDirection[0] != SwipeDirection.DOWN);
     }
 
     private boolean performAndroidPointerDrag(AndroidDriver androidDriver,
@@ -2050,21 +2050,13 @@ public class TouchActions extends FluentWebDriverAction {
         if (bounds == null || bounds.getWidth() <= 0 || bounds.getHeight() <= 0) {
             return false;
         }
-        int insetTop = bounds.getY() + bounds.getHeight() * 15 / 100;
-        int insetHeight = Math.max(bounds.getHeight() * 70 / 100, 1);
-        int midX = bounds.getX() + Math.max(bounds.getWidth() / 2, 1);
-        int fromY = direction == SwipeDirection.DOWN
-                ? insetTop + insetHeight * 80 / 100
-                : insetTop + insetHeight * 20 / 100;
-        int toY = direction == SwipeDirection.DOWN
-                ? insetTop + insetHeight * 20 / 100
-                : insetTop + insetHeight * 80 / 100;
+        int[] coords = computeAndroidDragCoordinates(bounds, direction);
         try {
             PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "shaft-android-scroll-finger");
             Sequence swipe = new Sequence(finger, 1);
-            swipe.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), midX, fromY));
+            swipe.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), coords[0], coords[1]));
             swipe.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()));
-            swipe.addAction(finger.createPointerMove(Duration.ofMillis(380), PointerInput.Origin.viewport(), midX, toY));
+            swipe.addAction(finger.createPointerMove(Duration.ofMillis(380), PointerInput.Origin.viewport(), coords[2], coords[3]));
             swipe.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
             androidDriver.perform(List.of(swipe));
         } catch (RuntimeException ignored) {
@@ -2073,6 +2065,23 @@ public class TouchActions extends FluentWebDriverAction {
         String afterDrag = androidPageFingerprint(androidDriver);
         return afterDrag != null && beforeSource != null
                 && AndroidNestedScroll.hasViewportMoved(beforeSource, afterDrag, 80);
+    }
+
+    private static int[] computeAndroidDragCoordinates(Rectangle bounds, SwipeDirection direction) {
+        if (direction == SwipeDirection.LEFT || direction == SwipeDirection.RIGHT) {
+            int insetLeft = bounds.getX() + bounds.getWidth() * 15 / 100;
+            int insetWidth = Math.max(bounds.getWidth() * 70 / 100, 1);
+            int midY = bounds.getY() + Math.max(bounds.getHeight() / 2, 1);
+            int startPct = direction == SwipeDirection.RIGHT ? 80 : 20;
+            int endPct = direction == SwipeDirection.RIGHT ? 20 : 80;
+            return new int[]{insetLeft + insetWidth * startPct / 100, midY, insetLeft + insetWidth * endPct / 100, midY};
+        }
+        int insetTop = bounds.getY() + bounds.getHeight() * 15 / 100;
+        int insetHeight = Math.max(bounds.getHeight() * 70 / 100, 1);
+        int midX = bounds.getX() + Math.max(bounds.getWidth() / 2, 1);
+        int startPct = direction == SwipeDirection.DOWN ? 80 : 20;
+        int endPct = direction == SwipeDirection.DOWN ? 20 : 80;
+        return new int[]{midX, insetTop + insetHeight * startPct / 100, midX, insetTop + insetHeight * endPct / 100};
     }
 
     @Nullable

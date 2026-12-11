@@ -25,7 +25,12 @@ from pathlib import Path
 
 
 def _load_hosts():
-    path = ROOT / ".chaos-engine/hosts.py"
+    runtime = ROOT / ".chaos-engine/runtime/hosts.py"
+    path = runtime if runtime.is_file() else ROOT / ".chaos-engine/hosts.py"
+    if runtime.is_file():
+        for entry in (ROOT / ".chaos-engine", runtime.parent):
+            if str(entry) not in sys.path:
+                sys.path.append(str(entry))
     specification = importlib.util.spec_from_file_location("chaos_engine_hosts_copilot_hook", path)
     if specification is None or specification.loader is None:
         raise RuntimeError("hosts module could not be loaded")
@@ -65,13 +70,16 @@ def _env(temporary: str) -> dict[str, str]:
         if item
     ]
     protected.append(str(ROOT))
-    return {
+    env = {
         **os.environ,
         "CHAOS_ENGINE_PROTECTED_CHECKOUTS": os.pathsep.join(protected),
         "CHAOS_ENGINE_STORE_REFRESH": "0",
         "TMPDIR": temporary,
         "TEMP": temporary,
     }
+    env.pop("CHAOS_ENGINE_GRAPHIFY_OUT", None)
+    env.pop("CHAOS_ENGINE_MEMPALACE", None)
+    return env
 
 
 def _powershell51_native_argument(argument: str) -> str:
@@ -148,7 +156,10 @@ class PowerShell51ArgumentPassingTest(unittest.TestCase):
 
     def test_powershell_branch_passes_python_only_quote_free_arguments(self):
         command = HOSTS.chaos_guard_locator_command(windows=True, host="claude")
-        self.assertTrue(command.startswith("$a="))
+        self.assertTrue(
+            command.startswith("&{$z=@($input);") or command.startswith("$a="),
+            command,
+        )
         self.assertIn(HOSTS.HOOK_LAUNCH_PY, command)
         self.assertLessEqual(len(command), HOSTS.HOOK_COMMAND_MAX_CHARS)
         self.assertIsNone(HOSTS.powershell_hook_parse_error(command))
@@ -229,11 +240,11 @@ class PowerShellLauncherTest(unittest.TestCase):
                 self.assertEqual(2, result.returncode, result.stdout + result.stderr)
                 decision = json.loads(result.stdout)
                 self.assertEqual("block", decision["decision"])
-                self.assertTrue(
-                    "no Python 3.11" in decision["reason"]
-                    or "Python 3.11+" in decision["reason"],
+                self.assertIn(
                     decision["reason"],
+                    {HOSTS.HOOK_LAUNCH_PYTHON_BLOCK, "Python 3.14+ required for ChaosEngine hooks"},
                 )
+                self.assertIn("Python 3.", decision["reason"])
 
     def test_installer_pointer_python_runs_without_python_on_path(self):
         # #7667: Windows short launcher probes `py` only; pointer re-exec lives in
@@ -448,8 +459,14 @@ class CopilotCliHookTest(unittest.TestCase):
             env=_env(temporary),
         )
 
-    def _decision(self, result: subprocess.CompletedProcess[str]) -> dict[str, object]:
-        self.assertEqual("", result.stderr, result.stderr)
+    def _decision(
+        self, result: subprocess.CompletedProcess[str], *, expect_exit: int = 0
+    ) -> dict[str, object]:
+        if expect_exit == 0:
+            self.assertEqual("", result.stderr, result.stderr)
+        else:
+            self.assertNotIn("hook errored", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
         self.assertTrue(result.stdout.strip(), result.stdout)
         payload = json.loads(result.stdout)
         self.assertIsInstance(payload, dict)
@@ -524,13 +541,19 @@ class CopilotCliHookTest(unittest.TestCase):
             "targetPhase": "Check",
         }
         with tempfile.TemporaryDirectory() as temporary:
-            for event in (shell, *reads, searches[1], task):
+            for event in (shell, *reads, searches[1]):
                 result = self._launch(event, temporary)
                 with self.subTest(tool=event["toolName"], path=event["toolArgs"]):
                     self.assertEqual(0, result.returncode, result.stdout + result.stderr)
                     payload = self._decision(result)
                     self.assertNotEqual("deny", payload.get("permissionDecision"))
+            gated_task = self._launch(task, temporary)
             denied = self._launch(phase, temporary)
+        task_payload = self._decision(gated_task, expect_exit=2)
+        self.assertEqual(2, gated_task.returncode, gated_task.stdout + gated_task.stderr)
+        self.assertEqual("deny", task_payload.get("permissionDecision"))
+        self.assertIn("delegation ladder:", str(task_payload.get("permissionDecisionReason")))
+        self.assertNotIn("hook errored", gated_task.stdout + gated_task.stderr)
         with tempfile.TemporaryDirectory() as broad_temporary:
             broad = self._launch(searches[0], broad_temporary, session=f"copilot-broad-{uuid.uuid4().hex}")
         self.assertEqual(0, broad.returncode, broad.stdout + broad.stderr)
@@ -538,7 +561,7 @@ class CopilotCliHookTest(unittest.TestCase):
         self.assertIn("retrieve --store graphify", str(broad_payload.get("additionalContext")))
         self.assertNotEqual("deny", broad_payload.get("permissionDecision"))
         self.assertEqual(2, denied.returncode, denied.stdout + denied.stderr)
-        decision = self._decision(denied)
+        decision = self._decision(denied, expect_exit=2)
         self.assertEqual("deny", decision.get("permissionDecision"))
         self.assertIn(
             "Lifecycle transition ReadOnly to Check is not declared.",
@@ -581,7 +604,7 @@ class CopilotCliHookTest(unittest.TestCase):
                 env=_env(temporary),
             )
         self.assertEqual(2, stopped.returncode, stopped.stdout + stopped.stderr)
-        decision = self._decision(stopped)
+        decision = self._decision(stopped, expect_exit=2)
         self.assertEqual("deny", decision.get("permissionDecision"))
         self.assertIn("retrieve --store graphify", str(decision.get("permissionDecisionReason")))
 
@@ -612,7 +635,7 @@ def _load7667(name: str, path: Path):
 class HookCommandShort7667Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.hosts = _load7667("hosts_7667", ROOT / ".chaos-engine/hosts.py")
+        cls.hosts = HOSTS
 
     def test_mutant_commands_stay_under_300_chars(self) -> None:
         """Removing the launcher file path and inlining again must turn RED."""
@@ -642,7 +665,8 @@ class HookCommandShort7667Test(unittest.TestCase):
         self.assertLessEqual(len(entry["bash"]), self.hosts.HOOK_COMMAND_MAX_CHARS)
         self.assertLessEqual(len(entry["powershell"]), self.hosts.HOOK_COMMAND_MAX_CHARS)
         self.assertTrue(entry["bash"].startswith("echo `# <#`"))
-        self.assertTrue(entry["powershell"].startswith("$a=") or entry["powershell"].startswith("py -3 "))
+        # assert-justified: pinned 9a9e35b5 hosts.py wraps PowerShell hook commands with &{$z=@($input);
+        self.assertTrue(entry["powershell"].startswith("&{$z=@($input);"), entry["powershell"])
 
     def test_launch_py_runs_guard_from_project_root(self) -> None:
         payload = json.dumps(
@@ -700,6 +724,15 @@ class TerminalReflectionOnce7667Test(unittest.TestCase):
                 labels = "\n".join(
                     f"{label}: note" for label in self.guard.TERMINAL_LABELS
                 )
+                first = self.guard._terminal_reflection_reason(
+                    {
+                        "session_id": session,
+                        "last_assistant_message": "no labels yet",
+                        "stop_hook_active": True,
+                    },
+                    session,
+                )
+                self.assertIn("Terminal reflection required", first)
                 silent = self.guard._terminal_reflection_reason(
                     {
                         "session_id": session,
@@ -710,16 +743,22 @@ class TerminalReflectionOnce7667Test(unittest.TestCase):
                 )
                 self.assertEqual("", silent)
                 self.assertFalse(self.reflection.has_valid_terminal_receipt(session))
+                blocked_session = "7667-untracked"
+                self.reflection.record_session_start(
+                    blocked_session, "2019-01-01T00:00:00+00:00"
+                )
                 blocked = self.guard._terminal_reflection_reason(
                     {
-                        "session_id": session,
+                        "session_id": blocked_session,
                         "last_assistant_message": labels,
                         "stop_hook_active": True,
                     },
-                    session,
+                    blocked_session,
                 )
                 self.assertIn("configured upstream repository", blocked)
-                self.assertFalse(self.reflection.has_valid_terminal_receipt(session))
+                self.assertFalse(
+                    self.reflection.has_valid_terminal_receipt(blocked_session)
+                )
 
 
 class UnixPolyglotLaunchFileTest(unittest.TestCase):
@@ -732,10 +771,13 @@ class UnixPolyglotLaunchFileTest(unittest.TestCase):
 
     def test_unix_polyglot_checks_launch_file_before_shopt(self) -> None:
         command = self._command()
-        self.assertLess(
-            command.index('[ -f "$d/.chaos-engine/hooks/launch.py" ]'),
-            command.index("shopt"),
+        self.assertLess(command.index(HOSTS.HOOK_LAUNCH_PY), command.index("shopt"))
+        launch_check = (
+            command.index('[ -f "$d/.chaos-engine/hooks/launch.py" ]')
+            if '[ -f "$d/.chaos-engine/hooks/launch.py" ]' in command
+            else command.index('[ -f "$d/$h" ]')
         )
+        self.assertLess(launch_check, command.index("shopt"))
 
     def _missing_launch(self, shell: str) -> None:
         executable = shutil.which(shell)
@@ -805,7 +847,7 @@ class UnixPolyglotLaunchFileTest(unittest.TestCase):
             if "bash" in handler
         ]
         self.assertTrue(bash_commands)
-        self.assertLessEqual(max(len(bash) for bash in bash_commands), 1024)
+        self.assertLessEqual(max(len(bash) for bash in bash_commands), HOSTS.HOOK_COMMAND_MAX_CHARS)
 
 
 

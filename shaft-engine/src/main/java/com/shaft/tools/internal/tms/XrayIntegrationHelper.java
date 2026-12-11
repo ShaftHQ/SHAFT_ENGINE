@@ -15,6 +15,7 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.ZonedDateTime;
@@ -22,7 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.List;
 
-import static io.restassured.RestAssured.*;
+import static io.restassured.RestAssured.given;
 import static io.restassured.config.EncoderConfig.encoderConfig;
 
 
@@ -33,13 +34,36 @@ public class XrayIntegrationHelper {
     private static String _JiraAuthorization = SHAFT.Properties.jira.authorization();
     private static String _TestExecutionID = null;
 
-    private static void setup() {
-        baseURI = SHAFT.Properties.jira.url();
-        if (authType.equals("Basic "))
-            _JiraAuthorization = Base64.getEncoder().encodeToString(_JiraAuthorization.getBytes());
-        given()
-                .config(RestAssuredConfig.config().sslConfig(SSLConfig.sslConfig().allowAllHostnames()))
-                .relaxedHTTPSValidation();
+    private static String authorizationHeader() {
+        String configuredType = SHAFT.Properties.jira.authType();
+        String prefix = (configuredType != null && !configuredType.isBlank())
+                ? configuredType.trim() + " "
+                : authType;
+        String secret = _JiraAuthorization == null ? "" : _JiraAuthorization;
+        if ("Basic ".equalsIgnoreCase(prefix)) {
+            return prefix + Base64.getEncoder().encodeToString(secret.getBytes(StandardCharsets.UTF_8));
+        }
+        return prefix + secret;
+    }
+
+    private static RequestSpecification jiraSpec(String mimeType, ContentType encodeAs) {
+        RestAssuredConfig requestConfig = RestAssuredConfig.config()
+                .sslConfig(SSLConfig.sslConfig().allowAllHostnames())
+                .encoderConfig(encoderConfig().encodeContentTypeAs(mimeType, encodeAs));
+        return jiraSpec(requestConfig);
+    }
+
+    private static RequestSpecification jiraSpec() {
+        return jiraSpec(RestAssuredConfig.config()
+                .sslConfig(SSLConfig.sslConfig().allowAllHostnames()));
+    }
+
+    private static RequestSpecification jiraSpec(RestAssuredConfig requestConfig) {
+        return given()
+                .baseUri(SHAFT.Properties.jira.url())
+                .config(requestConfig)
+                .relaxedHTTPSValidation()
+                .header("Authorization", authorizationHeader());
     }
 
     /**
@@ -49,7 +73,6 @@ public class XrayIntegrationHelper {
      */
     public static void importCucumberResults(String filepath) throws Exception {
 
-        setup();
         String reportPath = FileActions.getInstance(true).getAbsolutePath(filepath);
         ReportManager.logDiscrete("uploading file: " + reportPath);
         ReportManager.logDiscrete("Length: " + new File(reportPath).length());
@@ -59,9 +82,8 @@ public class XrayIntegrationHelper {
         String prettyJsonString = gson.toJson(je);
 
         try {
-            Response response = given()
+            Response response = jiraSpec()
                     .contentType("application/json")
-                    .header("Authorization", authType + _JiraAuthorization)
                     .body(prettyJsonString)
                     .expect().statusCode(200)
                     .when()
@@ -83,7 +105,6 @@ public class XrayIntegrationHelper {
     public static void renameTestExecutionSuit(String executionName, String executionDescription) {
 
         if (_TestExecutionID == null) return;
-        setup();
         DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
         String body = "{\r\n    \"fields\" : {\r\n       " +
@@ -92,9 +113,8 @@ public class XrayIntegrationHelper {
                 "\"description\": " +
                 "\"" + executionDescription + "\"\r\n    }\r\n}";
         try {
-            given()
+            jiraSpec()
                     .contentType("application/json")
-                    .header("Authorization", authType + _JiraAuthorization)
                     .body(body)
                     .expect().statusCode(204)
                     .when()
@@ -111,15 +131,12 @@ public class XrayIntegrationHelper {
      * @param filepath > the report relative path
      */
     public static void importTestNGResults(String filepath) {
-        setup();
         String reportPath = FileActions.getInstance(true).getAbsolutePath(filepath);
         ReportManager.logDiscrete("uploading file: " + reportPath);
         ReportManager.logDiscrete("Length: " + new File(reportPath).length());
         try {
-            Response response = given()
-                    .config(config().encoderConfig(encoderConfig().encodeContentTypeAs("multipart/form-data", ContentType.TEXT)))
-                    .relaxedHTTPSValidation().contentType("multipart/form-data")
-                    .header("Authorization", authType + _JiraAuthorization)
+            Response response = jiraSpec("multipart/form-data", ContentType.TEXT)
+                    .contentType("multipart/form-data")
                     .multiPart(new File(reportPath))
                     .when()
                     .post("/rest/raven/1.0/import/execution/testng?projectKey=" + _ProjectKey)
@@ -139,15 +156,12 @@ public class XrayIntegrationHelper {
      * @param filepath the report relative path
      */
     public static void importJunitResults(String filepath) {
-        setup();
         String reportPath = FileActions.getInstance(true).getAbsolutePath(filepath);
         ReportManager.logDiscrete("uploading file: " + reportPath);
         ReportManager.logDiscrete("Length: " + new File(reportPath).length());
         try {
-            Response response = given()
-                    .config(config().encoderConfig(encoderConfig().encodeContentTypeAs("multipart/form-data", ContentType.TEXT)))
-                    .relaxedHTTPSValidation().contentType("multipart/form-data")
-                    .header("Authorization", authType + _JiraAuthorization)
+            Response response = jiraSpec("multipart/form-data", ContentType.TEXT)
+                    .contentType("multipart/form-data")
                     .multiPart(new File(reportPath))
                     .when()
                     .post("/rest/raven/1.0/import/execution/junit?projectKey=" + _ProjectKey)
@@ -170,7 +184,6 @@ public class XrayIntegrationHelper {
      * @return String bugID
      */
     public static String createIssue(List<String> files, String testCaseName, String description) {
-        setup();
         try {
             String issueRequestBody = """
                     {
@@ -189,10 +202,8 @@ public class XrayIntegrationHelper {
                       }
                     }
                     """;
-            Response response = given()
-                    .config(config().encoderConfig(encoderConfig().encodeContentTypeAs("application/json", ContentType.JSON)))
-                    .relaxedHTTPSValidation().contentType("application/json")
-                    .header("Authorization", authType + _JiraAuthorization)
+            Response response = jiraSpec("application/json", ContentType.JSON)
+                    .contentType("application/json")
                     .when()
                     .body(issueRequestBody
                             .replace("${PROJECT_KEY}", _ProjectKey)
@@ -226,11 +237,9 @@ public class XrayIntegrationHelper {
      */
     @SuppressWarnings("SpellCheckingInspection")
     public static void attachFilesToIssue(String issueID, List<String> files) {
-        setup();
         try {
-            RequestSpecification req = given()
-                    .relaxedHTTPSValidation().contentType(ContentType.MULTIPART)
-                    .header("Authorization", authType + _JiraAuthorization)
+            RequestSpecification req = jiraSpec()
+                    .contentType(ContentType.MULTIPART)
                     .header("X-Atlassian-Token", "nocheck");
             for (String file : files)
                 req.multiPart("file", new File(file));
@@ -251,7 +260,6 @@ public class XrayIntegrationHelper {
      * @param linkedToID -> the one to be linked to.
      */
     public static void link2Tickets(String ticketID, String linkedToID) {
-        setup();
         try {
             String linkJIRATicketRequestBody = """
                     {
@@ -271,10 +279,8 @@ public class XrayIntegrationHelper {
                        }
                      }
                     """;
-            given()
-                    .config(config().encoderConfig(encoderConfig().encodeContentTypeAs("application/json", ContentType.JSON)))
-                    .relaxedHTTPSValidation().contentType("application/json")
-                    .header("Authorization", authType + _JiraAuthorization)
+            jiraSpec("application/json", ContentType.JSON)
+                    .contentType("application/json")
                     .when()
                     .body(linkJIRATicketRequestBody.replace("${TICKET_ID}", linkedToID))
                     .put("/rest/api/2/issue/" + ticketID)
