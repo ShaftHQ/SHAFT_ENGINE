@@ -17,7 +17,9 @@ Duty ownership: [agent_ownership.json](scripts/ci/agent_ownership.json).
 
 ## Repository safety
 
-- General safety is iron law 7 of the core card; repository specifics follow.
+- General safety: keep user work and secrets safe; irreversible or externally
+  visible actions need the owner's explicit approval. Repository specifics
+  follow.
 - Do not launch GUI applications, browsers, editors, installers, servers, or
   watchers without explicit authorization.
 - Keep Maven tests scoped and headless with
@@ -30,6 +32,9 @@ Duty ownership: [agent_ownership.json](scripts/ci/agent_ownership.json).
   `py -3 scripts/ci/validate_agent_setup.py --skip-external` and the smallest
   directly affected tests. Inspect result artifacts rather than banners alone.
 - [shaft-developer](shaft-skills/shaft-developer/SKILL.md). If that file is absent, skip this route and continue.
+- The ChaosEngine block below needs a project install (`.chaos-engine/`, which
+  is git-ignored). If that folder is absent, skip the block and work from this
+  file and CONTRIBUTING.md; do not search for the missing files.
 <!-- CHAOSENGINE:START -->
 Before every task, follow the canonical [ChaosEngine](.chaos-engine/skills/chaos-engine/SKILL.md). Load `.chaos-engine/identity.md`. Use `.chaos-engine/tool.py` for the project-local Memory, MemPalace, and Graphify tools. Prefer gh for GitHub when gh exists and is configured. CLI over MCP when both exist. Default MCP catalog never includes GitHub MCP.
 <!-- CHAOSENGINE:END -->

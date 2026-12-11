@@ -99,11 +99,14 @@ update, and troubleshooting runbook:
 - **memory CLI** — install the pin from [dependencies.json](https://github.com/ShaftHQ/chaosengine-harness/blob/main/harness/manifests/dependencies.json)
   (`@aictx/memory@0.2.1`); repo store lives in `.memory/`.
 - **graphify** — deterministic repository map for pre-search file selection:
-  `py -3 -m pip install --user graphifyy==0.9.17`, build with `graphify .`
+  install the pin from [dependencies.json](https://github.com/ShaftHQ/chaosengine-harness/blob/main/harness/manifests/dependencies.json)
+  (`py -3 -m pip install --user graphifyy==0.9.129`), build with `graphify .`
   from the repo root (cache in gitignored `graphify-out/`; see
   `tools/repository-map/README.md`). Nightly auto-refresh (Windows):
   `tools/agent-infra/install-agent-tasks.ps1`.
-- **MCP servers** (`.mcp.json`) — `context7` starts on demand through npx.
+- **MCP servers** — the repository's `.mcp.json` lists no servers. The
+  ChaosEngine install catalog adds `context7`, which starts on demand through
+  npx.
   Optional Maven Tools MCP uses a locally verified Java 25/JAR installation
   discovered by the [ChaosEngine installer](https://github.com/ShaftHQ/chaosengine-harness/blob/main/docs/install.md#optional-native-maven-tools-mcp);
   default agent configuration does not start Docker.
