@@ -390,5 +390,32 @@ class RetroStoreTest {
                 2, 2, 2, 0, "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z",
                 List.of("File.java"), List.of(), List.of("r1"), List.of(), "", "", true)), 5);
         assertTrue(longBrief.getBytes(StandardCharsets.UTF_8).length <= RetroDigestIndex.MAX_BRIEF_BYTES);
+
+        Path fallbackFile = Files.writeString(workspace.resolve("durable-fb.txt"), "ok", StandardCharsets.UTF_8);
+        assertEquals(fallbackFile, DurableStatePaths.resolveReadableFile(workspace.resolve("missing.txt"), fallbackFile));
+        assertEquals(fallbackFile, DurableStatePaths.resolveReadableFile(fallbackFile, null));
+        Path missingPrimary = workspace.resolve("also-missing.txt");
+        assertEquals(missingPrimary, DurableStatePaths.resolveReadableFile(missingPrimary, workspace.resolve("missing-fb.txt")));
+
+        assertEquals("open", RetroModels.normalizeStatus(" "));
+        assertEquals("medium", RetroModels.normalizeSeverity(" "));
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> RetroModels.normalizeSeverity("bogus-severity"));
+        List<RetroModels.RetroEvidence> sixEvidence = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            sixEvidence.add(new RetroModels.RetroEvidence("r" + i, "", "s" + i, ""));
+        }
+        RetroModels.RetroItem trimmedItem = new RetroModels.RetroItem(
+                "", "RETRO-222222222222", "fp", "Title", "Sig", "", "", "high", "open",
+                1, 1, 1, 0, "", "", null, null, null, sixEvidence, "", "", false);
+        assertEquals("UNKNOWN", trimmedItem.causeCategory());
+        assertEquals(RetroModels.MAX_EVIDENCE_ITEMS, trimmedItem.evidence().size());
+        RetroModels.RetroItem nullEvidence = new RetroModels.RetroItem(
+                "", "RETRO-333333333333", "fp", "Title", "Sig", "", "", "high", "open",
+                1, 1, 1, 0, "", "", null, null, null, null, "", "", false);
+        assertTrue(nullEvidence.evidence().isEmpty());
+        RetroModels.DigestEntry blankCauseEntry = new RetroModels.DigestEntry(
+                "RETRO-333333333333", "open", "high", "", "", 2, 2, "Title", null, null);
+        assertEquals("UNKNOWN", blankCauseEntry.causeCategory());
     }
 }

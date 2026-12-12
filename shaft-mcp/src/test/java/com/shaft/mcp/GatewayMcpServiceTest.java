@@ -97,5 +97,22 @@ class GatewayMcpServiceTest {
         gw.callTool("capture_generate_replay", Map.of(
                 "emitPageObject", true, "pagesPackage", "p.pages", "targetSource", "src/T.java", "insertAfter", "step1"));
         assertEquals(List.of("true", "p.pages", "src/T.java", "step1"), seen);
+
+        CaptureService baseSpy = new CaptureService(new CaptureManager(), McpWorkspacePolicy.of(temp), new McpCaptureCodeBlockService()) {
+            @Override
+            public McpCaptureReplayResult generateReplay(
+                    String s, String o, String pkg, String cls,
+                    boolean ow, boolean rp, boolean ai, boolean lai, boolean rai, String dv) {
+                seen.add("short:" + s);
+                return new McpCaptureReplayResult(Path.of("T.java"), null, null, null, true, List.of(), null, List.of());
+            }
+        };
+        GatewayMcpService gwShort = new GatewayMcpService(List.of(baseSpy));
+        gwShort.callTool("capture_generate_replay", Map.of("sessionPath", "s.json"));
+        assertTrue(seen.contains("short:s.json"));
+        IllegalArgumentException unknown = assertThrows(IllegalArgumentException.class,
+                () -> gwShort.callTool("file_rea", Map.of()));
+        assertTrue(String.valueOf(unknown.getMessage()).contains("didYouMean"));
+        assertThrows(IllegalArgumentException.class, () -> gwShort.callTool("file_read", Map.of("path", "a.txt", "maxChars", 10.5)));
     }
 }

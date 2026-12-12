@@ -74,13 +74,18 @@ class VisualBaselinesManagerTest {
 
         Path targetAllure = Files.createDirectories(temp.resolve("target/allure-results"));
         Files.writeString(targetAllure.resolve("corrupt_diff.png"), "not-a-png", java.nio.charset.StandardCharsets.UTF_8);
+        writeSolidPng(targetAllure.resolve("onlyActual_actual.png"), Color.CYAN);
+        Files.writeString(targetAllure.resolve("onlyActual_diff.png"), "bad-diff", java.nio.charset.StandardCharsets.UTF_8);
 
         List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(temp);
-        assertEquals(2, diffs.size());
+        assertEquals(3, diffs.size());
         VisualBaselinesManager.VisualDiffEntry card = diffs.stream().filter(d -> "card".equals(d.key())).findFirst().orElseThrow();
         VisualBaselinesManager.VisualDiffEntry corrupt = diffs.stream().filter(d -> "corrupt".equals(d.key())).findFirst().orElseThrow();
+        VisualBaselinesManager.VisualDiffEntry onlyActual = diffs.stream().filter(d -> "onlyActual".equals(d.key())).findFirst().orElseThrow();
         assertTrue(card.mismatchRatio() > 0.0);
         assertEquals("unknown", corrupt.dimensions());
+        assertEquals("2x2", onlyActual.dimensions());
+        assertEquals(-1.0, onlyActual.mismatchRatio());
 
         Map<String, Object> rejectCard = VisualBaselinesManager.resolve(temp, "reject", List.of("card"), false);
         assertEquals(1, rejectCard.get("resolvedCount"));

@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+import io.modelcontextprotocol.server.McpServerFeatures;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.DefaultToolDefinition;
@@ -113,6 +115,59 @@ class McpToolsetsTest {
         assertFalse(exposedCallback.getToolDefinition().inputSchema().contains("$schema"),
                 exposedCallback.getToolDefinition().inputSchema());
         assertTrue(sourceCallback.getToolDefinition().inputSchema().contains("$schema"));
+    }
+
+    @Test
+    void exposeToolSpecsFiltersStripsSchemaPreservesMetadataAndBuildsViews() {
+        List<Object> nonSync = List.of("not-a-spec");
+        assertSame(nonSync, McpToolsets.exposeToolSpecs("engine", nonSync));
+
+        Map<String, Object> schema = new LinkedHashMap<>();
+        schema.put("$schema", "https://json-schema.org/draft/2020-12/schema");
+        schema.put("type", "object");
+        McpSchema.Tool knownTool = McpSchema.Tool.builder("capture_generate_replay", schema)
+                .title("Generate Replay")
+                .description("replay generation")
+                .outputSchema(Map.of("type", "object"))
+                .annotations(new McpSchema.ToolAnnotations("Generate Replay", true, false, true, false, false))
+                .meta(Map.of("version", "1"))
+                .icons(List.of())
+                .build();
+        McpServerFeatures.SyncToolSpecification knownSpec = McpServerFeatures.SyncToolSpecification.builder()
+                .tool(knownTool)
+                .callHandler((ex, req) -> {
+                    throw new IllegalStateException("unused");
+                })
+                .build();
+        McpServerFeatures.SyncToolSpecification unknownSpec = McpServerFeatures.SyncToolSpecification.builder()
+                .tool(McpSchema.Tool.builder("custom_unknown_tool", Map.of("type", "object")).build())
+                .callHandler((ex, req) -> {
+                    throw new IllegalStateException("unused");
+                })
+                .build();
+
+        @SuppressWarnings("unchecked")
+        List<McpServerFeatures.SyncToolSpecification> captureOnly =
+                (List<McpServerFeatures.SyncToolSpecification>) McpToolsets.exposeToolSpecs(
+                        "capture", List.of(knownSpec, unknownSpec));
+        assertEquals(1, captureOnly.size());
+        assertEquals("Generate Replay", captureOnly.get(0).tool().title());
+        assertEquals("replay generation", captureOnly.get(0).tool().description());
+        assertFalse(captureOnly.get(0).tool().inputSchema().containsKey("$schema"));
+        assertTrue(captureOnly.get(0).tool().meta().containsKey("version"));
+
+        @SuppressWarnings("unchecked")
+        List<McpServerFeatures.SyncToolSpecification> allExposed =
+                (List<McpServerFeatures.SyncToolSpecification>) McpToolsets.exposeToolSpecs(
+                        "all", List.of(knownSpec, unknownSpec));
+        assertEquals(2, allExposed.size());
+
+        List<McpToolsets.ToolView> views = McpToolsets.views(List.of(), captureOnly);
+        assertEquals(1, views.size());
+        assertEquals("capture_generate_replay", views.get(0).name());
+        assertTrue(McpToolsets.validGroupNames().contains("capture"));
+        assertTrue(McpToolsets.registeredServiceTypes().containsKey("capture"));
+        assertFalse(McpToolsets.presetDefinitions().isEmpty());
     }
 
     private static Map<String, List<String>> sample() {

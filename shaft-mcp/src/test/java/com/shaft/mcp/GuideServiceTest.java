@@ -403,6 +403,13 @@ class GuideServiceTest {
         assertEquals(1, third.matches().size());
         assertEquals(2, indexCalls.get());
         assertTrue(third.warnings().stream().anyMatch(w -> w.contains("cached SHAFT guide index")));
+
+        java.nio.file.Files.writeString(cacheFile, "   ", java.nio.charset.StandardCharsets.UTF_8);
+        GuideService blankCache = new GuideService(
+                new FakeGuideHttpClient(Map.of()),
+                cacheFile,
+                java.time.Clock.fixed(t0, java.time.ZoneOffset.UTC));
+        assertTrue(blankCache.search("locators", 2).matches().isEmpty());
     }
 
     @Test
