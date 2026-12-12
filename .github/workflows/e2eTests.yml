@@ -61,6 +61,7 @@ env:
   # HealingActionsIntegrationTest is a Mockito suite. It flips the engine-wide unique-locator flag and races under -DsetParallel=METHODS, so the grid scope excludes it and pr-gate.yml owns it.
   GLOBAL_TESTING_SCOPE: "!%regex[.*DatabaseActions.*], !%regex[.*Database.*], !%regex[.*CLI.*], !%regex[.*DB.*], !%regex[.*Db.*], !%regex[.*db.*], !%regex[.*API.*], !%regex[.*Api.*], !%regex[.*api.*], !%regex[.*uestBuilder.*], !%regex[.*Rest.*], !%regex[.*Json.*], !%regex[.*JSON.*], !%regex[.*json.*], !%regex[.*ndroid.*], !%regex[.*IOS.*], !%regex[.*MobileWeb.*], !%regex[.*appium.Mobile.*], !%regex[.*properties.Mobile.*], !%regex[.*CucumberTests.*], !%regex[.*LT.*], !%regex[.*Flutter.*], !%regex[.*MoonTests.*], !%regex[.*playwright.*PlaywrightActionsE2ETest.*], !%regex[.*LazyLoadingFixtureLiveTest.*], !%regex[.*com.shaft.test.unittests.*], !%regex[.*DriverFactoryHelperAugmentationUnitTest.*], !%regex[.*DriverFactoryHelperCoverageUnitTest.*], !%regex[.*DriverFactoryHelperStorageStateUnitTest.*], !%regex[.*OptionsManagerCoverageUnitTest.*], !%regex[.*RemoteGridPreflightUnitTest.*], !%regex[.*ActionsCoverageUnitTest.*], !%regex[.*ActionsExceptionDetailsUnitTest.*], !%regex[.*ElementInformationCoverageUnitTest.*], !%regex[.*ElementsHelperCoverageUnitTest.*], !%regex[.*AriaSnapshotHelperUnitTest.*], !%regex[.*MobileAccessibilityTreeConverterUnitTest.*], !%regex[.*AnimatedGifManagerCoverageUnitTest.*], !%regex[.*ImageProcessingActionsReportingUnitTest.*], !%regex[.*ImageProcessingActionsScreenshotBaselineUnitTest.*], !%regex[.*ScreenshotHelperCoverageUnitTest.*], !%regex[.*ScreenshotManagerCoverageUnitTest.*], !%regex[.*LocatorHealthReporterUnitTest.*], !%regex[.*RecordManagerCoverageUnitTest.*], !%regex[.*PlaywrightSessionFactoryStorageStateUnitTest.*], !%regex[.*PlaywrightNaturalActionExecutorTest.*], !%regex[.*ShardPartitionerUnitTest.*], !%regex[.*AutomaticRunLabelsUnitTest.*], !%regex[.*TestNgTagLabelsUnitTest.*], !%regex[.*UpdateCheckerUnitTest.*], !%regex[.*LightHouseGenerateReportCoverageUnitTest.*], !%regex[.*PropertiesHelperDownloadRetryUnitTest.*], !%regex[.*PropertyFileManagerInternalUnitTest.*], !%regex[.*PropertyContractCoverageUnitTest.*], !%regex[.*AllureManagerCoverageUnitTest.*], !%regex[.*BrowserPerformanceExecutionReportUnitTest.*], !%regex[.*FlakeProfilerUnitTest.*], !%regex[.*ProgressBarLoggerCoverageUnitTest.*], !%regex[.*ValidationsHelperCoverageUnitTest.*], !%regex[.*ValidationsHelperNewPatternCoverageUnitTest.*], !%regex[.*VisualValidationsBuilderUnitTest.*], !%regex[.*WebDriverElementValidationsBuilderAriaSnapshotUnitTest.*], !%regex[.*WebDriverElementValidationsBuilderCoverageUnitTest.*], !%regex[.*AssertionEvidenceReporterTest.*], !%regex[.*FailureTraceReporterTest.*], !%regex[.*HealingActionsIntegrationTest.*], !%regex[.*HttpContractRecorderTest.*], !%regex[.*FileActionsCoverageUnitTest.*], !%regex[.*MobileEvidenceActionsTest.*], !%regex[.*PlaywrightTraceArchiveLoaderTest.*], !%regex[.*PlaywrightTraceImporterTest.*], !%regex[.*GuiValidationContractTest.*], !%regex[.*TraceArchiveWriterTest.*], !%regex[.*ApiValidationDslTest.*], !%regex[.*AllureListenerCoverageUnitTest.*], !%regex[.*AllureReportRebuildTest.*], !%regex[.*SecretScreenMaskTest.*], !%regex[.*MobilePreflightUnitTest.*], !%regex[.*MobilePreflightPropertiesUnitTest.*], !%regex[.*RunningLocaleCheckUnitTest.*], !%regex[.*InfraFailureGuardUnitTest.*], !%regex[.*KeyboardCoverGuardUnitTest.*], !%regex[.*SecretScreenMaskWrappedTextUnitTest.*], !%regex[.*ApiPropertyRawValueUnitTest.*], !%regex[.*BrowserStackSdkPassThroughUnitTest.*], !%regex[.*IosAccessibilityFocusUnitTest.*], !%regex[.*AllureSecretLeakTest.*], !%regex[.*ReportSecretsTest.*], !%regex[.*FailureDiagnosticsReporterTest.*], !%regex[.*FailureBriefReporterTest.*], !%regex[.*MobileEvidenceBundleTest.*], !%regex[.*RestActionsCoverageUnitTest.*], !%regex[.*AccessibilityHelperCoverageUnitTest.*], !%regex[.*SshShellSessionUnitTest.*], !%regex[.*PlaywrightBrowserActionsUnitTest.*], !%regex[.*PlaywrightElementActionsUnitTest.*], !%regex[.*PlaywrightInteractionStrategiesUnitTest.*], !%regex[.*DatabaseActionsMockedTests.*], !%regex[.*ApiActionsMockedTests.*], !%regex[.*ElementActionsMockedTests.*], !%regex[.*PlaywrightBrowserValidationTest.*], !%regex[.*PlaywrightElementValidationTargetTest.*], !%regex[.*PlaywrightElementVisualValidationTest.*], !%regex[.*SemanticMatchInspectorUnitTest.*], !%regex[.*VisualTargetTouchActionsTest.*], !%regex[.*TouchActionsDisplayedExactTextTest.*], !%regex[.*PlaywrightConsoleBridgeTest.*], !%regex[.*PlaywrightDownloadBridgeTest.*], !%regex[.*PlaywrightSessionSensitiveTraceTest.*], !%regex[.*TraceSchemaSerializerTest.*], !%regex[.*BrowserEmulationNamespaceTest.*], !%regex[.*RestActionsComprehensiveTests.*], !%regex[.*WebDriverBrowserValidationTest.*], !%regex[.*BrowserDownloadsNamespaceTest.*], !%regex[.*BrowserObservabilityRecorderSessionTest.*], !%regex[.*RequestBuilderTests.*], !%regex[.*TraceArtifactManifestTest.*], !%regex[.*AllureActionStepReportingTest.*], !%regex[.*BrowserStateNamespaceTest.*], !%regex[.*ApiStatusCodeFlagFamilyUnitTest.*], !%regex[.*BrowserPermissionsNamespaceTest.*], !%regex[.*CheckpointCounterJsonUnitTest.*], !%regex[.*PdfFileManagerDocumentContractTest.*], !%regex[.*AuthUnitTest.*], !%regex[.*PlaywrightNetworkInterceptorTest.*], !%regex[.*BrowserAuthenticationNamespaceTest.*], !%regex[.*SecurityMockedTests.*], !%regex[.*OcrTargetResolverTest.*], !%regex[.*LocatorMockedTests.*], !%regex[.*CucumberMockedTests.*], !%regex[.*ElementTargetTest.*], !%regex[.*BrowserStorageStateManagerTest.*], !%regex[.*PlaywrightStorageStateManagerTest.*], !%regex[.*JavaScriptWaitManagerUnitTest.*], !%regex[.*BrowserEmulationNamespaceTraceTest.*], !%regex[.*BrowserStateNamespaceTraceTest.*], !%regex[.*BrowserAuthenticationNamespaceTraceTest.*], !%regex[.*BrowserScriptNamespaceTraceTest.*], !%regex[.*BrowserDownloadsNamespaceTraceTest.*], !%regex[.*BrowserStorageNamespaceTraceTest.*], !%regex[.*NetworkNamespaceTraceTest.*], !%regex[.*YAMLFileManagerTests.*], !%regex[.*LocatorBuilderTest.*], !%regex[.*OcrGuiActionContractTest.*], !%regex[.*IOActionsMockedTests.*], !%regex[.*ValidationsMockedTests.*], !%regex[.*WebDriverMobileValidationTest.*], !%regex[.*MobileNamespaceTest.*], !%regex[.*MobileRecordingActionsTest.*], !%regex[.*MobileLogActionsTest.*], !%regex[.*MobileEvidenceCollectorTest.*], !%regex[.*MobilePerformanceActionsTest.*], !%regex[.*MobileSessionStateManagerTest.*], !%regex[.*MobileFileNamespaceTraceTest.*], !%regex[.*MobilePerformanceNamespaceTraceTest.*], !%regex[.*IosNonHittableTapTest.*], !%regex[.*LiveSessionSupportUnitTest.*], !%regex[.*BrowserStorageNamespaceTest.*], !%regex[.*OpenApiCoverageReporterUnitTest.*], !%regex[.*NaturalActionPlannerRegistryTest.*], !%regex[.*SemanticLocatorResolverUnitTest.*], !%regex[.*GoogleTinkApiCoverageUnitTest.*], !%regex[.*NewValidationHelperTests.*], !%regex[.*ActionsCoverageTests.*], !%regex[.*AllureSuiteIdentityPathTest.*], !%regex[.*AllureSuiteWidgetReaderTest.*], !%regex[.*ApiPerformanceExecutionReportUnitTest.*], !%regex[.*CdpWebSocketTraceSourceTest.*], !%regex[.*CustomReportMessageFailurePathTest.*], !%regex[.*ElementStepsCoverageUnitTest.*], !%regex[.*FailureTraceReporterTest.*], !%regex[.*NaturalActionExecutorTest.*], !%regex[.*NightlyEvidencePathHardeningUnitTest.*], !%regex[.*OcrProcessingProviderRegistryTest.*], !%regex[.*PlatformThreadsTest.*], !%regex[.*PlaywrightDeviceDescriptorTest.*], !%regex[.*PlaywrightTraceArchiveLoaderTest.*], !%regex[.*PlaywrightTraceImporterTest.*], !%regex[.*ReportPublishGuardTest.*], !%regex[.*AttachmentTypeGuardTest.*], !%regex[.*RestActionsBytecodeCompatibilityTest.*], !%regex[.*ScrollSweepPlannerUnitTest.*], !%regex[.*ShaftLocatorSemanticUnitTest.*], !%regex[.*TraceArchiveReaderTest.*], !%regex[.*TraceScreenshotDownscalerTest.*], !%regex[.*PlaywrightBrowserValidationTest.*], !%regex[.*PlaywrightElementValidationTargetTest.*], !%regex[.*PlaywrightElementVisualValidationTest.*], !%regex[.*AsyncElementActionsCoverageUnitTest.*], !%regex[.*BidiConsoleLogSourceTest.*], !%regex[.*BrowserConsoleErrorGateTest.*], !%regex[.*BrowserConsoleNamespaceTest.*], !%regex[.*BrowserConsoleNamespaceTraceTest.*], !%regex[.*BrowserScriptNamespaceTest.*], !%regex[.*CSVFileManagerTest.*], !%regex[.*CdpWorkersTest.*], !%regex[.*ChecksumTests.*], !%regex[.*CreateFileRaceConditionTests.*], !%regex[.*DesktopVideoRecordingProviderRegistryTest.*], !%regex[.*FileActionsTests.*], !%regex[.*HealeniumTests.*], !%regex[.*HealingStrategyTest.*], !%regex[.*HealingTests.*], !%regex[.*ImageCoordinateMapperTest.*], !%regex[.*ImagePublicContractTest.*], !%regex[.*InternalTests.*], !%regex[.*JSONFileManagerTests.*], !%regex[.*JiraTests.*], !%regex[.*JsonCompareWithSpecialCharactersTests.*], !%regex[.*LocalShellTests.*], !%regex[.*Log4jTests.*], !%regex[.*ManagedLocalAiPropertiesTest.*], !%regex[.*MobileEvidenceNamespaceTraceTest.*], !%regex[.*MobilePerformanceSampleTest.*], !%regex[.*MobileRecordingOptionsTest.*], !%regex[.*MobileTests.*], !%regex[.*NaturalActionsTests.*], !%regex[.*OcrAssertionContractTest.*], !%regex[.*OcrCoordinateMapperTest.*], !%regex[.*OcrPublicContractTest.*], !%regex[.*PDFTests.*], !%regex[.*PathParamTest.*], !%regex[.*PathsTests.*], !%regex[.*PatternTests.*], !%regex[.*PerformanceTests.*], !%regex[.*PlatformTests.*], !%regex[.*PlaywrightManagedRuntimeTest.*], !%regex[.*ReportThemeConsistencyTest.*], !%regex[.*ReportingAccessibleNameTest.*], !%regex[.*Rfc8259SiblingEscapeJsonTest.*], !%regex[.*SwaggerContractTest.*], !%regex[.*TestNGTests.*], !%regex[.*TimeoutsTests.*], !%regex[.*TinkeyTests.*], !%regex[.*TraceSessionTest.*], !%regex[.*VisualProcessingProviderRegistryTest.*], !%regex[.*VisualStabilityWaitUnitTest.*], !%regex[.*VisualsTests.*], !%regex[.*WebTests.*], !%regex[.*WizardTestDataTests.*], !%regex[.*BidiNetworkActivitySourceUnitTest.*], !%regex[.*BrowserPermissionsNamespaceTraceTest.*], !%regex[.*CdpPassiveNetworkObserverTest.*], !%regex[.*CdpFetchRuleInterceptorUnitTest.*], !%regex[.*AssertionFailureFormatterUnitTest.*], !%regex[.*JiraHelperCoverageUnitTest.*], !%regex[.*NetworkActionsCoverageUnitTest.*], !%regex[.*PlaywrightSessionFactoryCoverageUnitTest.*], !%regex[.*TypeStrategiesCoverageUnitTest.*], !%regex[.*SHAFTFacadeCoverageUnitTest.*], !%regex[.*PlaywrightSessionCoverageUnitTest.*], !%regex[.*PlaywrightElementValidationsBuilderCoverageUnitTest.*], !%regex[.*MobileBiometricActionsTest.*], !%regex[.*DeterministicNaturalActionPlannerTest.*], !%regex[.*ElementActionabilityDiagnosticsTest.*], !%regex[.*FailureEvidenceTest.*], !%regex[.*HarReplayRulesTest.*], !%regex[.*HealingFingerprintSeedingTest.*], !%regex[.*HttpContractBrowserReplayTest.*], !%regex[.*PlaywrightTraceParityAcceptanceTest.*], !%regex[.*BidiNetworkTraceSourceTest.*], !%regex[.*BrowserNetworkInterceptorTest.*], !%regex[.*CloudAppBinaryTest.*], !%regex[.*ImageProcessingActionsPlaywrightVisualTest.*], !%regex[.*NativeSessionBrowserCommandGuardTest.*], !%regex[.*OcrPropertiesContractTest.*], !%regex[.*PlaywrightTraceViewerAssetsTest.*], !%regex[.*ShaftSkillsEfficiencyContractTest.*], !%regex[.*TraceViewerParityMatrixTest.*], !%regex[.*TraceViewerScriptTest.*], !%regex[.*SourceCodeContextTest.*], !%regex[.*TraceViewerHtmlLineEndingTest.*], !%regex[.*CLIWizardTests.*], !%regex[.*FlagsTests.*], !%regex[.*InfrastructurePropertiesTests.*], !%regex[.*ReportingTests.*], !%regex[.*ScrollMotionBoxPathTest.*], !%regex[.*SkipDueToIssueTests.*], !%regex[.*TestDataTests.*], !%regex[.*ThreadLocalGuiTeardownGuardTest.*], !%regex[.*UnknownPropertyKeysTest.*], !%regex[.*PlaywrightTraceOfflineRenderTest.*], !%regex[.*ImageProcessingActionsOfflineCoverageTest.*], !%regex[.*PlaywrightTraceOfflineBudgetTest.*], !%regex[.*PlaywrightTraceOfflineRenderLimitTest.*], !%regex[.*ModernApiFluencyUnitTest.*], !%regex[.*ModernDatabaseActionsUnitTest.*], !%regex[.*ModernBrowserFluencyUnitTest.*], !%regex[.*PollerUnitTest.*], !%regex[.*ExecutionSummaryReportV2UnitTest.*], !%regex[.*JunitExtensionLifecycleTest.*], !%regex[.*MobilePlatformLocatorUnitTest.*], !%regex[.*AllureAndVisualOptionsUnitTest.*], !%regex[.*JunitListenerEngineFilterTest.*], !%regex[.*TestNGListenerConcurrencyTest.*], !%regex[.*MobileCrashDetectorTest.*], !%regex[.*PageSourcePresenceTest.*], !%regex[.*IosXcuiAttributeNamesCoverageTest.*], !%regex[.*JsonEscapesTest.*], !%regex[.*ValidationFailureTextTest.*], !%regex[.*NativeSessionTraceCommandsTest.*], !%regex[.*BrowserNamespaceTest.*], !%regex[.*RecordManagerDesktopProviderTest.*], !%regex[.*MobileFileActionsTest.*], !%regex[.*MobileApplicationNamespaceTraceTest.*], !%regex[.*MobileBiometricNamespaceTraceTest.*], !%regex[.*MobileContextNamespaceTraceTest.*], !%regex[.*MobileDeviceNamespaceTraceTest.*], !%regex[.*MobileGestureNamespaceTraceTest.*], !%regex[.*MobileLogNamespaceTraceTest.*], !%regex[.*MobileRecordingNamespaceTraceTest.*], !%regex[.*ManagedAndroidBootstrapTest.*], !%regex[.*JunitExtensionRetryTimeoutTest.*]"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  MAVEN_ARGS: -ntp -Dmaven.artifact.threads=2
   
 jobs:
   Workflow_Summary:
@@ -149,7 +150,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DretryMaximumNumberOfAttempts=2" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*DatabaseActions.*], %regex[.*DB.*], %regex[.*Db.*], %regex[.*db.*]' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -182,7 +183,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DdefaultElementIdentificationTimeout=5" "-DretryMaximumNumberOfAttempts=2" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*API.*], %regex[.*Api.*], %regex[.*PathParamTest.*], %regex[.*SwaggerContractTest.*], %regex[.*uestBuilder.*], %regex[.*Rest.*], %regex[.*Json.*], %regex[.*JSON.*], %regex[.*json.*], %regex[.*YAML.*], %regex[.*Yaml.*], %regex[.*yaml.*], %regex[.*CLIWizard.*], %regex[.*TerminalActions.*], %regex[.*properties.Mobile.*], %regex[.*CSVFileManagerUnitTest.*], %regex[.*PdfFileManager.*], %regex[.*ExcelFileManager.*]' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -215,7 +216,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-visual -am -e test "-DretryMaximumNumberOfAttempts=1" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'ImageProcessingActionsUnitTest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -249,7 +250,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-video -am -e test "-DretryMaximumNumberOfAttempts=1" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'DesktopVideoRecordingProviderRegistrationTest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -297,7 +298,7 @@ jobs:
       - name: Install optional visual test runtime
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Run tests
         continue-on-error: true
@@ -305,7 +306,7 @@ jobs:
         env:
           MAVEN_OPTS: -Dshaft.surefire.excludeJUnitEngines=junit-jupiter
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -e test "-DincludeVisualTestRuntime" "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=DYNAMIC" "-DsetParallel=METHODS" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=http://localhost:4444" "-DtargetOperatingSystem=LINUX" "-DtargetBrowserName=firefox" "-DheadlessExecution=true" "-DremotePreflightEnabled=true" "-DremoteAdaptiveSessionThrottling=true" "-DremotePreflightFailFast=true" "-DremoteServerConnectionAttemptTimeout=15" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '${GLOBAL_TESTING_SCOPE}' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -347,7 +348,7 @@ jobs:
       - name: Install optional visual test runtime
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Run tests
         continue-on-error: true
@@ -355,7 +356,7 @@ jobs:
         env:
           MAVEN_OPTS: -Dshaft.surefire.excludeJUnitEngines=junit-jupiter
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -e test "-DincludeVisualTestRuntime" "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=DYNAMIC" "-DsetParallel=METHODS" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=http://localhost:4444" "-DtargetOperatingSystem=LINUX" "-DtargetBrowserName=chrome" "-DheadlessExecution=true" "-DremotePreflightEnabled=true" "-DremoteAdaptiveSessionThrottling=true" "-DremotePreflightFailFast=true" "-DremoteServerConnectionAttemptTimeout=15" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '${GLOBAL_TESTING_SCOPE}' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -397,7 +398,7 @@ jobs:
       - name: Install optional visual test runtime
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Run tests
         continue-on-error: true
@@ -405,7 +406,7 @@ jobs:
         env:
           MAVEN_OPTS: -Dshaft.surefire.excludeJUnitEngines=junit-jupiter
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -e test "-DincludeVisualTestRuntime" "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=DYNAMIC" "-DsetParallel=METHODS" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=http://localhost:4444" "-DtargetOperatingSystem=LINUX" "-DtargetBrowserName=MicrosoftEdge" "-DheadlessExecution=true" "-DremotePreflightEnabled=true" "-DremoteAdaptiveSessionThrottling=true" "-DremotePreflightFailFast=true" "-DremoteServerConnectionAttemptTimeout=15" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '${GLOBAL_TESTING_SCOPE}' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -439,13 +440,13 @@ jobs:
       - name: Install Playwright Chrome
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps chrome"
       - name: Run Playwright Chrome E2E
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=NONE" "-DretryMaximumNumberOfAttempts=1" "-DheadlessExecution=true" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'ChromePlaywrightActionsE2ETest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -483,13 +484,13 @@ jobs:
       - name: Install Playwright Edge
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps msedge"
       - name: Run Playwright Edge E2E
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=NONE" "-DretryMaximumNumberOfAttempts=1" "-DheadlessExecution=true" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'EdgePlaywrightActionsE2ETest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -523,7 +524,7 @@ jobs:
       - name: Package setup CLI
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
@@ -534,13 +535,13 @@ jobs:
       - name: Install Playwright WebKit host dependencies
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install-deps webkit"
       - name: Run Playwright WebKit E2E
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=NONE" "-DretryMaximumNumberOfAttempts=1" "-DheadlessExecution=true" "-Dinfrastructure.mode=MANAGED" "-Dinfrastructure.profile=PLAYWRIGHT" "-Dinfrastructure.cacheDirectory=${{ runner.temp }}/shaft-playwright-cache" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'WebKitPlaywrightActionsE2ETest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -574,7 +575,7 @@ jobs:
       - name: Package setup CLI
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
@@ -582,7 +583,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=NONE" "-DretryMaximumNumberOfAttempts=1" "-DheadlessExecution=true" "-Dinfrastructure.mode=MANAGED" "-Dinfrastructure.profile=PLAYWRIGHT" "-Dinfrastructure.cacheDirectory=${{ runner.temp }}/shaft-playwright-cache" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'FirefoxPlaywrightActionsE2ETest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -616,7 +617,7 @@ jobs:
       - name: Package setup CLI
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
@@ -624,7 +625,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=NONE" "-DretryMaximumNumberOfAttempts=1" "-DheadlessExecution=true" "-Dinfrastructure.mode=MANAGED" "-Dinfrastructure.profile=PLAYWRIGHT" "-Dinfrastructure.cacheDirectory=${{ runner.temp }}/shaft-playwright-cache" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'GalaxyS26UltraPlaywrightActionsE2ETest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -658,7 +659,7 @@ jobs:
       - name: Package setup CLI
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
@@ -669,13 +670,13 @@ jobs:
       - name: Install Playwright WebKit host dependencies
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install-deps webkit"
       - name: Run Playwright iPhone 17 Pro Max E2E
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=NONE" "-DretryMaximumNumberOfAttempts=1" "-DheadlessExecution=true" "-Dinfrastructure.mode=MANAGED" "-Dinfrastructure.profile=PLAYWRIGHT" "-Dinfrastructure.cacheDirectory=${{ runner.temp }}/shaft-playwright-cache" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'IPhone17ProMaxPlaywrightActionsE2ETest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -792,7 +793,7 @@ jobs:
       - name: Install optional visual test runtime
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-visual -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Run tests
         continue-on-error: true
@@ -801,7 +802,7 @@ jobs:
         # is the BrowserStack FlutterTest gate (#5638).
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-DincludeVisualTestRuntime" "-DdefaultElementIdentificationTimeout=60" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=android" "-Dmobile_automationName=UIAutomator2" "-DbrowserStack.platformVersion=13.0" "-DbrowserStack.deviceName=Google Pixel 7" "-DbrowserStack.appUrl=" "-DgenerateAllureReportArchive=true" "-Dsurefire.excludedGroups=allure3-visual-demo,mobile-recording-compatible-provider,mobile-evidence-real-provider,visual-ocr-mobile-acceptance" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*ndroid.*], %regex[.*BrowserStackPropertiesUnitTest.*], %regex[.*BrowserStackHelperUnitTest.*], %regex[.*BrowserStackSdkHelperCoverageUnitTest.*]' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -853,7 +854,7 @@ jobs:
         timeout-minutes: 40
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-Dshaft.enableFlutterE2E=true" "-DdefaultElementIdentificationTimeout=60" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=android" "-Dmobile_automationName=FlutterIntegration" "-DbrowserStack.platformVersion=13.0" "-DbrowserStack.deviceName=Google Pixel 7" "-DbrowserStack.appUrl=" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*FlutterTest.*]' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -886,7 +887,7 @@ jobs:
       - name: Install visual and OCR test runtimes
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-visual,shaft-ocr,shaft-cli -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Prewarm verified OCR models
         shell: bash
@@ -902,7 +903,7 @@ jobs:
         timeout-minutes: 35
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test
           "-DincludeVisualTestRuntime" "-DincludeOcrTestRuntime"
           "-Dshaft.ocr.downloadEnabled=false"
@@ -956,7 +957,7 @@ jobs:
       - name: Install visual and OCR test runtimes
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-visual,shaft-ocr,shaft-cli -am -e install "-DskipTests" "-Dgpg.skip" "-Dcyclonedx.skip" "-Dmaven.test.skip=true"
       - name: Prewarm verified OCR models
         shell: bash
@@ -972,7 +973,7 @@ jobs:
         timeout-minutes: 35
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test
           "-DincludeVisualTestRuntime" "-DincludeOcrTestRuntime"
           "-Dshaft.ocr.downloadEnabled=false"
@@ -1020,7 +1021,7 @@ jobs:
         timeout-minutes: 25
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-Dallure.automaticallyOpen=false" "-DdefaultElementIdentificationTimeout=60" "-DretryMaximumNumberOfAttempts=0" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=android" "-Dmobile_automationName=UIAutomator2" "-DbrowserStack.appiumVersion=3.3.0" "-DbrowserStack.platformVersion=13.0" "-DbrowserStack.deviceName=Google Pixel 7" "-DbrowserStack.appUrl=" "-DgenerateAllureReportArchive=true" "-Dtest=AndroidBasicInteractionsTests#screenRecordingShouldPreserveUnsupportedProviderFailureAndResetState"
       - name: Verify Android recording acceptance executed
         run: >-
@@ -1068,7 +1069,7 @@ jobs:
         timeout-minutes: 35
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-Dallure.automaticallyOpen=false" "-DdefaultElementIdentificationTimeout=60" "-DretryMaximumNumberOfAttempts=0" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=iOS" "-Dmobile_automationName=XCuiTest" "-DbrowserStack.appiumVersion=3.3.0" "-DbrowserStack.platformVersion=16" "-DbrowserStack.deviceName=iPhone 14" "-DbrowserStack.appUrl=" "-Dshaft.enableNativeIosE2E=true" "-DgenerateAllureReportArchive=true" "-Dtest=IOSBasicInteractionsTest#screenRecordingShouldPreserveUnsupportedProviderFailureAndResetState"
       - name: Verify iOS recording acceptance executed
         run: >-
@@ -1108,7 +1109,7 @@ jobs:
         timeout-minutes: 25
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-Dallure.automaticallyOpen=false" "-DdefaultElementIdentificationTimeout=60" "-DretryMaximumNumberOfAttempts=0" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=android" "-Dmobile_automationName=UIAutomator2" "-DbrowserStack.appiumVersion=3.3.0" "-DbrowserStack.platformVersion=13.0" "-DbrowserStack.deviceName=Google Pixel 7" "-DbrowserStack.appUrl=" "-DgenerateAllureReportArchive=true" "-Dtest=AndroidBasicInteractionsTests#mobileEvidenceShouldPublishAResolvedBoundedArchive"
       - name: Verify Android evidence acceptance executed
         run: >-
@@ -1156,7 +1157,7 @@ jobs:
         timeout-minutes: 35
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-Dallure.automaticallyOpen=false" "-DdefaultElementIdentificationTimeout=60" "-DretryMaximumNumberOfAttempts=0" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=iOS" "-Dmobile_automationName=XCuiTest" "-DbrowserStack.appiumVersion=3.3.0" "-DbrowserStack.platformVersion=16" "-DbrowserStack.deviceName=iPhone 14" "-DbrowserStack.appUrl=" "-Dshaft.enableNativeIosE2E=true" "-DgenerateAllureReportArchive=true" "-Dtest=IOSBasicInteractionsTest#mobileEvidenceShouldPublishAResolvedBoundedArchive"
       - name: Verify iOS evidence acceptance executed
         run: >-
@@ -1194,7 +1195,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-DdefaultElementIdentificationTimeout=5" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=iOS" "-Dmobile_automationName=XCuiTest" "-DbrowserStack.osVersion=16" "-DbrowserStack.deviceName=iPhone 14" "-DbrowserName=safari" "-DbrowserStack.appName=" "-DbrowserStack.appRelativeFilePath=" "-DbrowserStack.appUrl=" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*MobileWebTest.*], %regex[.*IOSBasicInteractionsTest.*]' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -1227,7 +1228,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-DdefaultElementIdentificationTimeout=5" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=android" "-Dmobile_automationName=UIAutomator2" "-DbrowserStack.osVersion=13.0" "-DbrowserStack.deviceName=Samsung Galaxy S23" "-DbrowserName=chrome" "-DbrowserStack.appName=" "-DbrowserStack.appRelativeFilePath=" "-DbrowserStack.appUrl=" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*MobileWebTest.*]' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -1260,7 +1261,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-DdefaultElementIdentificationTimeout=5" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=MAC" "-DtargetBrowserName=Safari" "-DbrowserStack.os=OS X" "-DbrowserStack.osVersion=Sonoma" "-DbrowserStack.browserVersion=17.0" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*BrowserActionsTests.*], %regex[.*BigPageActionsTest.*], %regex[.*BrowserStackPropertiesUnitTest.*], %regex[.*BrowserStackHelperUnitTest.*], %regex[.*BrowserStackSdkHelperCoverageUnitTest.*]' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -1301,7 +1302,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-engine -am -e test "-DdefaultElementIdentificationTimeout=5" "-DsetParallelMode=DYNAMIC" "-DsetParallel=METHODS" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=http://localhost:4444" "-DtargetOperatingSystem=LINUX" "-DtargetBrowserName=chrome" "-DmaximumPerformanceMode=2" "-DremotePreflightEnabled=true" "-DremoteAdaptiveSessionThrottling=true" "-DremotePreflightFailFast=true" "-DremoteServerConnectionAttemptTimeout=15" "-DgenerateAllureReportArchive=true" "-Dcucumber.features=src/test/resources/CucumberFeatures,src/test/resources/CustomCucumberFeatures" "-Dcucumber.glue=customCucumberSteps,com.shaft.cucumber" "-Dcucumber.plugin=pretty,json:allure-results/cucumber.json,html:allure-results/cucumberReport.html,com.shaft.listeners.CucumberTestRunnerListener" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*(CucumberTests|CucumberTestRunnerListenerUnitTest).*]' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -1334,7 +1335,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 2 60
+          bash scripts/ci/build_retry.sh 3 30
           mvn -pl shaft-browserstack -am -e test "-DdefaultElementIdentificationTimeout=30" "-DretryMaximumNumberOfAttempts=2" "-DexecutionAddress=browserstack" "-DtargetOperatingSystem=MAC" "-DtargetBrowserName=Safari" "-DmaximumPerformanceMode=1" "-DbrowserStack.os=OS X" "-DbrowserStack.osVersion=Sonoma" "-DbrowserStack.browserVersion=17.0" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || '%regex[.*CucumberTests.*]' }}"
       # This job runs -pl shaft-browserstack -am like every other BrowserStack job in this
       # file (Android_Native_BrowserStack, iOS_Web_SAFARI_BrowserStack,
@@ -1486,7 +1487,7 @@ jobs:
         env:
           TEST_SELECTOR: ${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'Junit*,MoonTests,!JunitExtensionLifecycleTest,!JunitExtensionLifecycleTest$*,!JunitListenerEngineFilterTest,!JunitExtensionRetryTimeoutTest' }}
         run: |
-          bash scripts/ci/build_retry.sh 2 60 \
+          bash scripts/ci/build_retry.sh 3 30 \
           mvn -e -Pjunit -pl shaft-engine -am test \
             "-DskipTestNG=true" \
             "-DdefaultElementIdentificationTimeout=5" \

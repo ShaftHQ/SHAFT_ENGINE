@@ -454,13 +454,18 @@ public class ImageProcessingActions {
 
     private static VisualProcessingProvider.ScreenshotComparisonResult compareScreenshotAgainstBaselineByHash(
             String hashedName, byte[] actualScreenshot, List<int[]> maskRects, Integer maxDiffPixels, Double maxDiffPixelRatio) {
-        String newBaselineImagePath = getAiFolderPath() + hashedName + browserPlatformSuffix() + ".png";
+        String artifactPrefix = getAiFolderPath() + hashedName + browserPlatformSuffix();
+        String newBaselineImagePath = artifactPrefix + ".png";
+        String actualImagePath = artifactPrefix + "_actual.png";
+        String diffImagePath = artifactPrefix + "_diff.png";
         boolean updateSnapshots = SHAFT.Properties.visuals.updateSnapshots();
         String baselineImagePath = resolveExistingBaselinePath(hashedName, true);
 
         if (!FileActions.getInstance(true).doesFileExist(baselineImagePath) || updateSnapshots) {
             ReportManager.logDiscrete("Passing the test and saving a reference screenshot baseline.");
             FileActions.getInstance(true).writeToFile(newBaselineImagePath, actualScreenshot);
+            deleteBaselineArtifactIfPresent(actualImagePath);
+            deleteBaselineArtifactIfPresent(diffImagePath);
             return new VisualProcessingProvider.ScreenshotComparisonResult(true, new byte[0], 0, 0.0);
         }
 
@@ -468,10 +473,29 @@ public class ImageProcessingActions {
         VisualProcessingProvider.ScreenshotComparisonResult result = VisualProcessingProviderRegistry.requireProvider()
                 .compareScreenshotAgainstBaseline(baselineImage, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio);
 
-        if (!result.matched() && result.diffImage() != null && result.diffImage().length > 0) {
-            FileActions.getInstance(true).writeToFile(getAiFolderPath() + hashedName + browserPlatformSuffix() + "_diff.png", result.diffImage());
+        if (!result.matched()) {
+            if (actualScreenshot != null && actualScreenshot.length > 0) {
+                FileActions.getInstance(true).writeToFile(actualImagePath, actualScreenshot);
+            } else {
+                deleteBaselineArtifactIfPresent(actualImagePath);
+            }
+            if (result.diffImage() != null && result.diffImage().length > 0) {
+                FileActions.getInstance(true).writeToFile(diffImagePath, result.diffImage());
+            } else {
+                deleteBaselineArtifactIfPresent(diffImagePath);
+            }
+        } else {
+            deleteBaselineArtifactIfPresent(actualImagePath);
+            deleteBaselineArtifactIfPresent(diffImagePath);
         }
         return result;
+    }
+
+    private static void deleteBaselineArtifactIfPresent(String path) {
+        FileActions fileActions = FileActions.getInstance(true);
+        if (fileActions.doesFileExist(path)) {
+            fileActions.deleteFile(path);
+        }
     }
 
     /**
