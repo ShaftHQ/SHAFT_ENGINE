@@ -81,7 +81,7 @@ public final class SessionManager {
      */
     public SessionInfo start(@Nullable String sessionName, @Nullable String toolsets, @Nullable Boolean headless, @Nullable Duration idleTtl) {
         SessionStore targetStore = store.forName(sessionName);
-        String resolvedName = (sessionName == null || sessionName.isBlank()) ? "default" : sessionName.trim();
+        String resolvedName = SessionStore.sanitizeSessionName(sessionName);
         Optional<SessionInfo> existing = liveSession(resolvedName);
         if (existing.isPresent()) {
             throw new McpException("a shaft-cli session '" + resolvedName + "' is already running on port "
@@ -103,7 +103,7 @@ public final class SessionManager {
         return info;
     }
 
-    private List<String> buildStartCommand(
+    List<String> buildStartCommand(
             LaunchSpec spec, int port, @Nullable String toolsets, @Nullable Boolean headless, @Nullable Duration idleTtl) {
         List<String> command = new ArrayList<>(spec.baseCommand());
         if (headless != null && !command.isEmpty()) {
@@ -112,9 +112,7 @@ public final class SessionManager {
         }
         command.add("--spring.profiles.active=http");
         command.add("--server.port=" + port);
-        if (toolsets != null && !toolsets.isBlank()) {
-            command.add("--shaft.mcp.toolsets=" + toolsets.trim());
-        }
+        command.add("--shaft.mcp.toolsets=" + (toolsets == null || toolsets.isBlank() ? "all" : toolsets.trim()));
         if (headless != null) {
             command.add("--headlessExecution=" + headless);
         }
@@ -135,8 +133,7 @@ public final class SessionManager {
         if (info.isEmpty()) {
             return new SessionStatus(false, null);
         }
-        boolean running = ProcessHandle.of(info.get().pid()).map(ProcessHandle::isAlive).orElse(false);
-        return new SessionStatus(running, info.get());
+        return new SessionStatus(isRunning(info.get()), info.get());
     }
 
     /** Stops the currently active session daemon if running. */
@@ -198,31 +195,34 @@ public final class SessionManager {
 
     /** Returns live session metadata for the named session, if running. */
     public Optional<SessionInfo> liveSession(@Nullable String sessionName) {
-        String resolved = (sessionName == null || sessionName.isBlank()) ? store.currentSessionName() : sessionName.trim();
-        Optional<SessionInfo> exact = store.forName(resolved).load()
-                .filter(info -> ProcessHandle.of(info.pid()).map(ProcessHandle::isAlive).orElse(false));
-        if (exact.isPresent()) {
-            return exact;
-        }
-        if (!"default".equals(resolved) && (sessionName == null || sessionName.isBlank())) {
-            return store.load().filter(info -> ProcessHandle.of(info.pid()).map(ProcessHandle::isAlive).orElse(false));
-        }
-        return Optional.empty();
+        String resolved = (sessionName == null || sessionName.isBlank())
+                ? store.currentSessionName() : SessionStore.sanitizeSessionName(sessionName);
+        return store.forName(resolved).load().filter(SessionManager::isRunning);
     }
 
+    private static boolean isRunning(SessionInfo info) {
+        if (!ProcessHandle.of(info.pid()).map(ProcessHandle::isAlive).orElse(false)) {
+            return false;
+        }
+        return info.pid() == ProcessHandle.current().pid() || (info.port() > 0 && canConnect(info.port()));
+    }
+
+    /** Named session descriptor with active flag, liveness status, and persisted session metadata. */
     public record NamedSessionStatus(String name, boolean active, boolean running, @Nullable SessionInfo info) {
     }
 
     private static void terminate(ProcessHandle handle) {
-        if (!handle.isAlive()) {
-            return;
+        List<ProcessHandle> descendants = handle.descendants().toList();
+        if (handle.isAlive()) {
+            descendants.forEach(ProcessHandle::destroy);
+            handle.destroy();
+            try {
+                handle.onExit().get(STOP_GRACE_PERIOD.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (Exception ignored) {
+                // Force kill below.
+            }
         }
-        handle.destroy();
-        try {
-            handle.onExit().get(STOP_GRACE_PERIOD.toMillis(), java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (Exception exception) {
-            // Timed out, interrupted, or failed while waiting for a graceful exit; force it below.
-        }
+        descendants.stream().filter(ProcessHandle::isAlive).forEach(ProcessHandle::destroyForcibly);
         if (handle.isAlive()) {
             handle.destroyForcibly();
         }

@@ -231,6 +231,27 @@ public class HealingHistoryStoreTest {
         return fingerprint;
     }
 
+    @org.junit.jupiter.api.Test
+    void targetHistoryMirrorsToDurableStateAndHydratesAfterMvnClean(@org.junit.jupiter.api.io.TempDir Path workspace) throws IOException {
+        Path targetHistory = workspace.resolve("target/shaft-heal/history.json");
+        HealingConfiguration config = configuration(targetHistory, 10, Duration.ofDays(30));
+        org.junit.jupiter.api.Assertions.assertTrue(config.durableHistoryPath().isPresent());
+        org.junit.jupiter.api.Assertions.assertTrue(config.durableReportsDirectory().isPresent());
+
+        HealingHistoryStore store = new HealingHistoryStore(config);
+        store.save("https://app.test/login", "By.id: login", "default", sampleFingerprint("login"), "");
+        Path durableFile = config.durableHistoryPath().orElseThrow();
+        org.junit.jupiter.api.Assertions.assertTrue(Files.isRegularFile(durableFile));
+
+        Files.deleteIfExists(targetHistory);
+        org.junit.jupiter.api.Assertions.assertFalse(Files.exists(targetHistory));
+
+        HealingHistoryStore postCleanStore = new HealingHistoryStore(config);
+        org.junit.jupiter.api.Assertions.assertTrue(
+                postCleanStore.find("https://app.test/login", "By.id: login", "default").isPresent());
+        org.junit.jupiter.api.Assertions.assertTrue(Files.isRegularFile(targetHistory));
+    }
+
     private static String legacyChecksum(Map<String, Object> record) throws IOException {
         Map<String, Object> content = new LinkedHashMap<>(record);
         content.remove("checksum");

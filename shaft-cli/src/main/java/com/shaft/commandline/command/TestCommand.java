@@ -9,6 +9,7 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
+import picocli.CommandLine.Unmatched;
 import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
@@ -17,12 +18,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Stream;
 
 /**
@@ -66,6 +72,9 @@ public final class TestCommand implements Callable<Integer> {
     @Option(names = "--json", description = "Print machine-readable JSON summary")
     private boolean json;
 
+    @Unmatched
+    private List<String> unmatched = new ArrayList<>();
+
     @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
@@ -102,6 +111,12 @@ public final class TestCommand implements Callable<Integer> {
         String normalized = action.trim().toLowerCase(Locale.ROOT);
         PrintWriter out = spec.commandLine().getOut();
         PrintWriter err = spec.commandLine().getErr();
+        for (String tok : unmatched) {
+            if (!tok.startsWith("-D") || tok.length() <= 2) {
+                err.println("Unknown option: " + tok);
+                return 2;
+            }
+        }
         if (headed && headless) {
             err.println("Conflicting flags: pass either --headed or --headless.");
             return 2;
@@ -113,7 +128,7 @@ public final class TestCommand implements Callable<Integer> {
             return 2;
         }
         return switch (normalized) {
-            case "run" -> executeRun(root, tool, selectors, browser, null, out, err);
+            case "run" -> executeRun(root, tool, selectors, browser, null, json, out, err);
             case "rerun-failed" -> executeRerunFailed(root, tool, out, err);
             case "matrix" -> executeMatrix(root, tool, out, err);
             default -> {
@@ -129,12 +144,18 @@ public final class TestCommand implements Callable<Integer> {
             List<String> selectedTests,
             @Nullable String selectedBrowser,
             @Nullable String resultsOverride,
+            boolean emitJson,
             PrintWriter out,
             PrintWriter err) {
-        List<String> cmd = buildCommand(root, tool, selectedTests, selectedBrowser, resultsOverride);
+        Map<String, String> sysProps = buildSystemProperties(selectedBrowser, resultsOverride);
+        Path initScript = null;
         try {
+            if ("gradle".equals(tool)) {
+                initScript = writeTempGradleInitScript(sysProps);
+            }
+            List<String> cmd = buildCommand(root, tool, selectedTests, sysProps, initScript);
             int exit = runner.run(cmd, root, out, err);
-            if (json) {
+            if (emitJson) {
                 out.println(Json.MAPPER.writeValueAsString(Map.of(
                         "action", action,
                         "buildTool", tool,
@@ -149,6 +170,14 @@ public final class TestCommand implements Callable<Integer> {
         } catch (IOException ioe) {
             err.println("Failed to launch test command: " + ioe.getMessage());
             return 1;
+        } finally {
+            if (initScript != null) {
+                try {
+                    Files.deleteIfExists(initScript);
+                } catch (IOException ignored) {
+                    // Best-effort cleanup.
+                }
+            }
         }
     }
 
@@ -162,19 +191,33 @@ public final class TestCommand implements Callable<Integer> {
             err.println("No failed tests found under " + resPath);
             return 0;
         }
-        return executeRun(root, tool, failedSelectors, browser, null, out, err);
+        return executeRun(root, tool, failedSelectors, browser, null, json, out, err);
     }
 
     private int executeMatrix(Path root, String tool, PrintWriter out, PrintWriter err) {
         List<String> browserList = parseMatrixBrowsers();
         int combinedExit = 0;
         List<Path> shardDirs = new ArrayList<>();
-        for (String b : browserList) {
-            String shardDir = "allure-results-" + b.toLowerCase(Locale.ROOT);
-            shardDirs.add(root.resolve(shardDir));
-            if (executeRun(root, tool, selectors, b, shardDir + "/allure-results", out, err) != 0) {
-                combinedExit = 1;
+        ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, parallel));
+        List<Future<Integer>> futures = new ArrayList<>();
+        try {
+            for (String b : browserList) {
+                String shardDir = "allure-results-" + b.toLowerCase(Locale.ROOT);
+                shardDirs.add(root.resolve(shardDir));
+                futures.add(pool.submit(() -> executeRun(root, tool, selectors, b, shardDir + "/allure-results", false, out, err)));
             }
+            for (Future<Integer> f : futures) {
+                if (f.get() != 0) {
+                    combinedExit = 1;
+                }
+            }
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            combinedExit = 1;
+        } catch (ExecutionException ee) {
+            combinedExit = 1;
+        } finally {
+            pool.shutdownNow();
         }
         Path mergedOut = mergeExistingShards(root, shardDirs);
         Path mergedAllureResults = mergedOut.resolve("allure-results");
@@ -214,33 +257,68 @@ public final class TestCommand implements Callable<Integer> {
         return mergedOut;
     }
 
-    List<String> buildCommand(
-            Path root,
-            String tool,
-            List<String> selectedTests,
-            @Nullable String selectedBrowser,
-            @Nullable String resultsOverride) {
+    private Map<String, String> buildSystemProperties(@Nullable String selectedBrowser, @Nullable String resultsOverride) {
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("headlessExecution", headed ? "false" : "true");
+        p.put("allure.report.open", "false");
+        p.put("allure.automaticallyOpen", "false");
+        putNonBlank(p, "targetBrowserName", selectedBrowser);
+        putNonBlank(p, "propertiesFolderPath", (profile == null || profile.isBlank()) ? null : "src/test/resources/properties/" + profile.trim());
+        putNonBlank(p, "allure.results.directory", resultsOverride);
+        appendUnmatchedSysProps(p);
+        return p;
+    }
+
+    private void appendUnmatchedSysProps(Map<String, String> p) {
+        for (String tok : unmatched) {
+            int eq = tok.indexOf('=', 2);
+            p.put(eq > 2 ? tok.substring(2, eq).trim() : tok.substring(2).trim(), eq > 2 ? tok.substring(eq + 1) : "true");
+        }
+    }
+
+    private static void putNonBlank(Map<String, String> p, String k, @Nullable String v) {
+        if (v != null && !v.isBlank()) {
+            p.put(k, v.trim());
+        }
+    }
+
+    static Path writeTempGradleInitScript(Map<String, String> sysProps) throws IOException {
+        Path s = Files.createTempFile("shaft-gradle-init-", ".gradle");
+        StringBuilder sb = new StringBuilder("allprojects {\n  tasks.withType(Test).configureEach {\n");
+        sysProps.forEach((k, v) -> sb.append("    systemProperty('")
+                .append(k.replace("\\", "\\\\").replace("'", "\\'")).append("', '")
+                .append(v.replace("\\", "\\\\").replace("'", "\\'")).append("')\n"));
+        Files.writeString(s, sb.append("  }\n}\n").toString(), StandardCharsets.UTF_8);
+        return s;
+    }
+
+    List<String> buildCommand(Path root, String tool, List<String> selectedTests,
+            @Nullable String selectedBrowser, @Nullable String resultsOverride) {
+        return buildCommand(root, tool, selectedTests, buildSystemProperties(selectedBrowser, resultsOverride), null);
+    }
+
+    private List<String> buildCommand(Path root, String tool, List<String> selectedTests,
+            Map<String, String> sysProps, @Nullable Path initScript) {
         List<String> cmd = "gradle".equals(tool)
-                ? buildGradleCommand(root, selectedTests)
+                ? buildGradleCommand(root, selectedTests, initScript)
                 : buildMavenCommand(root, selectedTests);
-        cmd.add("-DheadlessExecution=" + (headed ? "false" : "true"));
-        cmd.add("-Dallure.report.open=false");
-        cmd.add("-Dallure.automaticallyOpen=false");
-        addIfNotBlank(cmd, "-DtargetBrowserName=", selectedBrowser);
-        addIfNotBlank(cmd, "-DpropertiesFolderPath=src/test/resources/properties/", profile);
-        addIfNotBlank(cmd, "-Dallure.results.directory=", resultsOverride);
+        sysProps.forEach((k, v) -> cmd.add("-D" + k + "=" + v));
         if (offline && !online) {
             cmd.add("--offline");
         }
         return cmd;
     }
 
-    private static List<String> buildGradleCommand(Path root, List<String> selectedTests) {
+    private static List<String> buildGradleCommand(Path root, List<String> selectedTests, @Nullable Path initScript) {
         List<String> cmd = new ArrayList<>();
         boolean win = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
         cmd.add(Files.isRegularFile(root.resolve("gradlew")) ? (win ? "gradlew.bat" : "./gradlew") : "gradle");
         cmd.add("test");
         cmd.add("--no-daemon");
+        if (initScript != null) {
+            cmd.add("--init-script");
+            cmd.add(initScript.toAbsolutePath().toString());
+        }
         for (String sel : selectedTests) {
             if (sel != null && !sel.isBlank()) {
                 cmd.add("--tests");

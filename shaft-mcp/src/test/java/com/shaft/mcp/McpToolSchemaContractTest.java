@@ -1,6 +1,7 @@
 package com.shaft.mcp;
 
-import io.modelcontextprotocol.server.McpServerFeatures;
+
+import org.springframework.ai.support.ToolCallbacks;import io.modelcontextprotocol.server.McpServerFeatures;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code -Dshaft.contract.update=true}, so agent clients never break silently.
  * Descriptions are excluded: they are guidance text, not the wire contract.
  */
-@SpringBootTest(properties = "spring.ai.mcp.server.enabled=false")
+@SpringBootTest(properties = {"spring.ai.mcp.server.enabled=false", "shaft.mcp.toolsets=all"})
 class McpToolSchemaContractTest {
     static final Path SNAPSHOT = Path.of("src/test/resources/contracts/mcp-tool-schemas.json");
     private static final ObjectMapper MAPPER = JsonMapper.builder()
@@ -72,6 +73,10 @@ class McpToolSchemaContractTest {
         for (Object spec : context.getBean("toolSpecs", List.class)) {
             var tool = ((McpServerFeatures.SyncToolSpecification) spec).tool();
             schemas.put(tool.name(), MAPPER.valueToTree(tool.inputSchema()));
+        }
+        for (ToolCallback cb : ToolCallbacks.from(context.getBean(GatewayMcpService.class))) {
+            var def = cb.getToolDefinition();
+            schemas.put(def.name(), MAPPER.readTree(McpToolsets.stripSchemaJson(def.inputSchema())));
         }
         return schemas;
     }

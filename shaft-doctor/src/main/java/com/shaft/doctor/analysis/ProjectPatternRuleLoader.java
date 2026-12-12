@@ -3,6 +3,7 @@ package com.shaft.doctor.analysis;
 import com.shaft.doctor.model.CauseCategory;
 import com.shaft.doctor.model.Confidence;
 import com.shaft.doctor.model.EvidenceItem;
+import com.shaft.doctor.retro.DurableStatePaths;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -59,6 +60,7 @@ public final class ProjectPatternRuleLoader {
             }
             addIfRegularFile(found, dir.resolve(CATEGORIES_FILE));
             addIfRegularFile(found, dir.resolve(SHAFT_PATTERNS_FILE));
+            addWorkspacePatternFiles(found, dir);
         }
         return List.copyOf(found);
     }
@@ -268,6 +270,16 @@ public final class ProjectPatternRuleLoader {
             }
         }
         return false;
+    }
+
+    private static void addWorkspacePatternFiles(LinkedHashSet<Path> sink, Path startDir) {
+        DurableStatePaths.inferWorkspaceRoot(startDir)
+                .ifPresent(ws -> addIfRegularFile(sink, DurableStatePaths.patternsFile(ws)));
+        Path cursor = startDir;
+        for (int depth = 0; depth < 4 && cursor != null; depth++) {
+            addIfRegularFile(sink, cursor.resolve(DurableStatePaths.PATTERNS_FILE_REL));
+            cursor = cursor.getParent();
+        }
     }
 
     private static void addIfRegularFile(LinkedHashSet<Path> sink, Path candidate) {

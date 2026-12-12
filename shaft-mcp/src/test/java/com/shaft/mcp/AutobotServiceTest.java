@@ -575,4 +575,16 @@ class AutobotServiceTest {
             return null;
         }
     }
+
+    @Test
+    void providerStatusSupportsOllamaAndLmStudioWithoutCloudKeys(@TempDir Path temp) {
+        AutobotService svc = new AutobotService(McpWorkspacePolicy.of(temp), new LocalAgentService(),
+                r -> { throw new AssertionError(); }, k -> null);
+        for (String local : List.of("ollama", "lmstudio")) {
+            AutobotProviderStatus st = svc.providerStatus(local, "qwen2.5-coder");
+            assertEquals(local, st.provider());
+            assertTrue(st.structuredOutputSupported());
+            assertTrue(st.warnings().isEmpty());
+        }
+    }
 }

@@ -6,6 +6,7 @@ portable core guard is .chaos-engine/hooks/guard.py; it ships to every
 install and must not import this file. They share no code by design.
 """
 # Stdlib only. Input is normalized before evaluation; policy below is shared.
+# Fast-path latency and launcher regression suite: `tests/scripts/test_agent_hooks_fastpath.py`
 # Rules:
 #
 #   R1 Maven test scoping + headless execution
@@ -62,32 +63,126 @@ install and must not import this file. They share no code by design.
 
 from __future__ import annotations
 
-import hashlib
-import importlib.util
+from collections import namedtuple
 import json
 import os
-import posixpath
 import re
-import shutil
-import subprocess  # nosec B404 - R10 runs one fixed, read-only git query.
 import sys
-import tempfile
 import time
-from datetime import UTC, datetime
-from functools import lru_cache
-from pathlib import Path
-from typing import NamedTuple
-from urllib.parse import urlparse
 
 _HARNESS_IMPORT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-if _HARNESS_IMPORT_ROOT not in sys.path:
-    sys.path.insert(0, _HARNESS_IMPORT_ROOT)
-from scripts.agents import reflection as _reflection
-from scripts.agents import session_worktree as _session_worktree
+
+
+def lru_cache(maxsize: int = 1):
+    del maxsize
+
+    def decorator(fn):
+        cache: list[object] = []
+
+        def wrapper():
+            if not cache:
+                cache.append(fn())
+            return cache[0]
+
+        wrapper.cache_clear = cache.clear  # type: ignore[attr-defined]
+        return wrapper
+
+    return decorator
+
+
+class _LazyModuleProxy:
+    __slots__ = ("_module_name", "_loaded")
+
+    def __init__(self, module_name: str) -> None:
+        object.__setattr__(self, "_module_name", module_name)
+        object.__setattr__(self, "_loaded", None)
+
+    def _resolve(self):
+        loaded = object.__getattribute__(self, "_loaded")
+        if loaded is None:
+            mod_name = object.__getattribute__(self, "_module_name")
+            if mod_name.startswith("scripts.") and _HARNESS_IMPORT_ROOT not in sys.path:
+                sys.path.insert(0, _HARNESS_IMPORT_ROOT)
+            loaded = __import__(mod_name, fromlist=["*"])
+            object.__setattr__(self, "_loaded", loaded)
+        return loaded
+
+    def __getattr__(self, attr: str):
+        return getattr(self._resolve(), attr)
+
+    def __setattr__(self, attr: str, value: object) -> None:
+        setattr(self._resolve(), attr, value)
+
+    def __delattr__(self, attr: str) -> None:
+        delattr(self._resolve(), attr)
+
+
+class _ImportlibNamespace:
+    __slots__ = ("util",)
+
+    def __init__(self) -> None:
+        self.util = _LazyModuleProxy("importlib.util")
+
+
+class _LazyPathMeta(type):
+    def __call__(cls, *args, **kwargs):
+        from pathlib import Path as _RealPath
+
+        return _RealPath(*args, **kwargs)
+
+    def __getattr__(cls, attr: str):
+        from pathlib import Path as _RealPath
+
+        return getattr(_RealPath, attr)
+
+    def __instancecheck__(cls, instance: object) -> bool:
+        from pathlib import Path as _RealPath
+
+        return isinstance(instance, _RealPath)
+
+
+class Path(metaclass=_LazyPathMeta):
+    pass
+
+
+def urlparse(url: str):
+    from urllib.parse import urlparse as _urlparse
+
+    return _urlparse(url)
+
+
+def _dt_fromisoformat(value: str):
+    from datetime import datetime as _dt
+
+    return _dt.fromisoformat(value)
+
+
+def _dt_now_utc():
+    from datetime import UTC as _utc, datetime as _dt
+
+    return _dt.now(_utc)
+
+
+def _dt_as_utc(dt_obj):
+    from datetime import UTC as _utc
+
+    return dt_obj.astimezone(_utc)
+
+
+hashlib = _LazyModuleProxy("hashlib")
+importlib = _ImportlibNamespace()
+posixpath = _LazyModuleProxy("posixpath")
+shutil = _LazyModuleProxy("shutil")
+subprocess = _LazyModuleProxy("subprocess")  # nosec B404 - R10 runs fixed read-only git queries.
+tempfile = _LazyModuleProxy("tempfile")
+_reflection = _LazyModuleProxy("scripts.agents.reflection")
+_session_worktree = _LazyModuleProxy("scripts.agents.session_worktree")
 
 
 @lru_cache(maxsize=1)
 def _learning_session_core():
+    if _HARNESS_IMPORT_ROOT not in sys.path:
+        sys.path.insert(0, _HARNESS_IMPORT_ROOT)
     from scripts.agents import learning_session
 
     return learning_session
@@ -95,6 +190,8 @@ def _learning_session_core():
 
 @lru_cache(maxsize=1)
 def _repository_context_core():
+    if _HARNESS_IMPORT_ROOT not in sys.path:
+        sys.path.insert(0, _HARNESS_IMPORT_ROOT)
     from scripts.agents import repository_context
 
     return repository_context
@@ -118,6 +215,9 @@ _DTEST_RE = re.compile(r"-Dtest=", re.IGNORECASE)
 _AM_RE = re.compile(r"(?<![\w-])(?:-am|--also-make)(?![\w-])", re.IGNORECASE)
 _PL_RE = re.compile(r"(?<![\w-])(?:-pl|--projects)(?![\w-])", re.IGNORECASE)
 _HEADLESS_TRUE_RE = re.compile(r"-DheadlessExecution=true\b", re.IGNORECASE)
+_ALLURE_AUTO_OPEN_FALSE_RE = re.compile(r"-Dallure\.automaticallyOpen=false\b", re.IGNORECASE)
+_GRADLE_SKIP_TESTS_RE = re.compile(r"(?:^|\s)-x\s+test\b|-DskipTests\b", re.IGNORECASE)
+_GRADLE_TEST_GOALS = ("test", "check", "connectedcheck", "connectedandroidtest")
 
 # R1/R2 must match the actual command head, not command-looking text quoted as
 # DATA (a `gh pr create --body` describing a Maven run, a commit message, a
@@ -297,12 +397,14 @@ def _head_executable_matches(segment: str, names: frozenset[str]) -> bool:
     return False
 
 
-_MVN_NAMES = frozenset({"mvn", "mvn.cmd", "mvn.bat"})
+_MAVEN_ONLY_NAMES = frozenset({"mvn", "mvn.cmd", "mvn.bat", "mvnw", "mvnw.cmd"})
+_GRADLE_ONLY_NAMES = frozenset({"gradle", "gradle.bat", "gradlew", "gradlew.bat"})
+_MVN_NAMES = _MAVEN_ONLY_NAMES | _GRADLE_ONLY_NAMES
 _ALLURE_NAMES = frozenset({"allure", "allure.cmd", "allure.bat"})
 
 
 def _mvn_segments(command: str) -> list[str]:
-    """Segments whose executable is mvn (command position, not quoted prose)."""
+    """Segments whose executable is mvn/mvnw/gradle/gradlew (command position, not quoted prose)."""
     return [
         segment
         for segment in _command_segments(_sanitize_for_command_head(command))
@@ -310,50 +412,54 @@ def _mvn_segments(command: str) -> list[str]:
     ]
 
 
-def _segment_has_test_goal(segment: str) -> bool:
-    for goal in _MVN_TEST_GOALS:
-        # word-boundary aware match for the goal token (handles "surefire:test" too)
+def _segment_has_test_goal(segment: str, *, is_gradle: bool = False) -> bool:
+    goals = _GRADLE_TEST_GOALS if is_gradle else _MVN_TEST_GOALS
+    for goal in goals:
         pattern = re.compile(r"(?<![\w:.\-])" + re.escape(goal) + r"(?![\w:.\-])", re.IGNORECASE)
         if pattern.search(segment):
             return True
     return False
 
 
-def check_r1_maven(command: str) -> str | None:
-    """Return a block reason string, or None if R1 does not apply / is satisfied."""
-    for segment in _mvn_segments(command):
-        if not _segment_has_test_goal(segment):
-            continue
-        if _SKIP_TESTS_RE.search(segment):
-            continue  # tests are skipped entirely -- rule does not apply
-
+def _check_r1_runner_flags(segment: str, *, is_gradle: bool) -> str | None:
+    if not is_gradle:
         has_dtest = bool(_DTEST_RE.search(segment))
         has_am = bool(_AM_RE.search(segment))
         has_pl = bool(_PL_RE.search(segment))
-
         if not has_dtest and (has_am or not has_pl):
             return (
                 "R1 (Maven test scoping): this command runs a Maven test-executing "
                 "goal/phase without -Dtest= scoping, and either uses -am/--also-make "
-                "or has no -pl/--projects scoping at all. Running an unscoped/-am "
-                "test phase across the whole reactor has previously crashed the JVM "
-                "(EXCEPTION_ACCESS_VIOLATION) by pulling in every upstream module's "
-                "test suite (see .memory scoped-test-execution-policy). Scope the "
-                "run with -Dtest=<SpecificClass>, or use -pl <module> WITHOUT -am "
-                "(compile/install the dependency once separately if needed)."
+                "or has no -pl/--projects scoping at all. Scope the run with "
+                "-Dtest=<SpecificClass>, or use -pl <module> WITHOUT -am."
             )
+    if not _HEADLESS_TRUE_RE.search(segment):
+        return (
+            "R1 (headless execution): test runs must force headless execution to avoid "
+            "launching an unprompted browser window. Add -DheadlessExecution=true "
+            "and -Dallure.automaticallyOpen=false."
+        )
+    if not _ALLURE_AUTO_OPEN_FALSE_RE.search(segment):
+        return (
+            "R1/R2 (Allure auto-open suppression): test runs via mvn/mvnw/gradle/gradlew "
+            "must pass -Dallure.automaticallyOpen=false alongside -DheadlessExecution=true "
+            "so SHAFT never opens a browser report automatically after execution."
+        )
+    return None
 
-        if not _HEADLESS_TRUE_RE.search(segment):
-            return (
-                "R1 (headless execution): this command runs Maven tests that can "
-                "reach SHAFT-driver-based browser tests but does not pass "
-                "-DheadlessExecution=true. Browser-capable test runs must force "
-                "headless execution to avoid launching a real, unprompted browser "
-                "window on the user's own machine (see .memory gotcha "
-                "mvn-test-must-force-headlessexecution-true...). Add "
-                "-DheadlessExecution=true."
-            )
 
+def check_r1_maven(command: str) -> str | None:
+    """Return a block reason string, or None if R1 does not apply / is satisfied."""
+    for segment in _mvn_segments(command):
+        is_gradle = _head_executable_matches(segment, _GRADLE_ONLY_NAMES)
+        if not _segment_has_test_goal(segment, is_gradle=is_gradle):
+            continue
+        skip_re = _GRADLE_SKIP_TESTS_RE if is_gradle else _SKIP_TESTS_RE
+        if skip_re.search(segment):
+            continue
+        reason = _check_r1_runner_flags(segment, is_gradle=is_gradle)
+        if reason is not None:
+            return reason
     return None
 
 
@@ -659,7 +765,7 @@ def check_r8_git_stash(command: str) -> str | None:
             "tracked AGENTS.md in this repo (issue #4130). Do not run mutating "
             f"`git stash{(' ' + sub) if sub else ''}` in a shared-.git "
             "worktree -- commit your work to your own branch instead "
-            "(`git add -A && git commit`), take baselines from a separate "
+            "(`git add -- <paths> && git commit`), take baselines from a separate "
             "`git worktree add --detach <dir> origin/main`, or use read-only `git stash list` "
             "/ `git stash show` / `git diff` to inspect state without "
             "mutating the shared stash."
@@ -875,13 +981,11 @@ def nul_byte_ratio(path) -> float | None:
     return sample.count(0) / len(sample)
 
 
-class _StagingInvocation(NamedTuple):
-    """What a staging command stages, and where."""
-
-    subcommand: str
-    directories: list[str]  # -C / --work-tree values, applied in order
-    pathspecs: list[str]  # empty means "everything"
-    include_worktree: bool = False
+_StagingInvocation = namedtuple(
+    "_StagingInvocation",
+    ("subcommand", "directories", "pathspecs", "include_worktree"),
+    defaults=(False,),
+)
 
 
 def _normalize_pathspec(value: str) -> str | None:
@@ -2184,14 +2288,10 @@ def _wrapped_exec_call_objects(source: str) -> tuple[str, ...] | None:
     return None if quote is not None or block_comment else tuple(calls)
 
 
-class _LiteralInvocation(NamedTuple):
-    """One statically inspectable tool invocation and its effective write scope."""
-
-    command: str
-    workdir: str | None
-    mutation: bool
-    targets: tuple[str, ...]
-    unresolved: bool
+_LiteralInvocation = namedtuple(
+    "_LiteralInvocation",
+    ("command", "workdir", "mutation", "targets", "unresolved"),
+)
 
 
 def _literal_shell_workdir(command: str, fallback: str | None) -> str | None:
@@ -3258,7 +3358,7 @@ def check_r14_hard_reset(command: str, tool_name: str, cwd: object) -> str | Non
         return (
             f"R14 blocked: the working tree has {changed} uncommitted file(s) and "
             "`git reset --hard` discards them with no reflog entry and no recovery. "
-            "Commit them (`git add -A && git commit`), or reset without `--hard` "
+            "Commit them (`git add -- <paths> && git commit`), or reset without `--hard` "
             "if you only meant to move the branch pointer. Not `git stash`: R8 "
             "refuses it in this repository, and a remedy a neighbouring rule "
             "forbids is how an agent ends up with no legal move at all. "
@@ -3332,10 +3432,10 @@ def _validated_pr_audit_receipt(hook_input: dict, target: str) -> bool:
         return False
     pagination = receipt.get("pagination") if isinstance(receipt, dict) else None
     try:
-        observed = datetime.fromisoformat(str(receipt.get("observedAt")))
+        observed = _dt_fromisoformat(str(receipt.get("observedAt")))
         if observed.tzinfo is None:
             return False
-        age_seconds = (datetime.now(UTC) - observed.astimezone(UTC)).total_seconds()
+        age_seconds = (_dt_now_utc() - _dt_as_utc(observed)).total_seconds()
     except (TypeError, ValueError):
         return False
     digest = hashlib.sha256(
@@ -3493,8 +3593,8 @@ def _successful_delivery_event(hook_input: dict, command: str) -> str | None:
     )
     cleanup = receipt.get("cleanup") if isinstance(receipt, dict) else None
     try:
-        observed = datetime.fromisoformat(str(receipt.get("observedAt")))
-        receipt_age = (datetime.now(UTC) - observed.astimezone(UTC)).total_seconds()
+        observed = _dt_fromisoformat(str(receipt.get("observedAt")))
+        receipt_age = (_dt_now_utc() - _dt_as_utc(observed)).total_seconds()
     except (AttributeError, TypeError, ValueError):
         return None
     def safe_receipt_text(value: object) -> bool:
@@ -4229,18 +4329,20 @@ def _checkpoint_identity(hook_input: dict) -> tuple[str, str, str] | None:
 DEFAULT_BRANCHES = frozenset({"main", "master"})
 
 
-class _InvocationContext(NamedTuple):
-    """One normalized repository and mutation view for a guarded invocation."""
-
-    cwd: str | None
-    invocations: tuple[_LiteralInvocation, ...]
-    targets: tuple[str, ...]
-    repositories: tuple[str, ...]
-    repository: str | None
-    branch: str | None
-    mutation: bool
-    ambiguous: bool
-    unresolved: bool
+_InvocationContext = namedtuple(
+    "_InvocationContext",
+    (
+        "cwd",
+        "invocations",
+        "targets",
+        "repositories",
+        "repository",
+        "branch",
+        "mutation",
+        "ambiguous",
+        "unresolved",
+    ),
+)
 
 
 def _repository_root(cwd: object) -> str | None:
@@ -4597,6 +4699,10 @@ def run_pretooluse(hook_input: dict, host: str = "portable") -> int:
 
 def run_posttooluse(hook_input: dict) -> int:
     """Certify successes and reduce bounded failure outcomes into checkpoints."""
+    anti_reason = check_posttooluse_java_antipatterns(hook_input)
+    if anti_reason is not None:
+        _emit_posttooluse_block(anti_reason, hook_host(hook_input))
+        return 0
     tool_name = hook_input.get("tool_name", "")
     result = hook_input.get("tool_response", hook_input.get("tool_result"))
     invocations = _literal_invocations(hook_input, tool_name)
@@ -4647,43 +4753,45 @@ def run_posttooluse(hook_input: dict) -> int:
         )
         if not result_failed and any(_is_git_commit_command(command) for command in commands):
             _reflection.record_activity(_reflection_session_id(hook_input), "fix-commit")
-    if not result_failed and (
-        tool_name in _NATIVE_MEMORY_WRITE_TOOLS or tool_name in _MEMPALACE_LEARNING_TOOLS
+    if not result_failed:
+        _record_successful_posttooluse_ledger(hook_input, tool_name, result, command_contexts)
+    return 0
+
+
+def _record_single_command_ledger(
+    hook_input: dict, result: object, command: str, invocation_hook: dict
+) -> None:
+    if _is_git_commit_command(command):
+        ledger_record(hook_input, "commit")
+    if _is_learning_write_command(command):
+        ledger_record(hook_input, "memory-write")
+    for event in (
+        _successful_pr_audit_event(invocation_hook, command),
+        _successful_delivery_event(invocation_hook, command),
+        _successful_authority_event(invocation_hook, command),
+        *_learning_session_events(hook_input, command),
+        _standalone_issue_created_event(command, result, _hook_working_directory(invocation_hook)),
+        _tracked_issue_reference_event(command, result, _hook_working_directory(invocation_hook)),
     ):
+        if event:
+            ledger_record(hook_input, event)
+    if _command_is_pr_merge(command):
+        session_id = str(hook_input.get("session_id") or "").strip()
+        merge_cwd = _hook_working_directory(invocation_hook)
+        if session_id and merge_cwd:
+            _session_worktree.record_merge(Path(merge_cwd), session_id)
+
+
+def _record_successful_posttooluse_ledger(
+    hook_input: dict,
+    tool_name: str,
+    result: object,
+    command_contexts: tuple[tuple[str, dict], ...],
+) -> None:
+    if tool_name in _NATIVE_MEMORY_WRITE_TOOLS or tool_name in _MEMPALACE_LEARNING_TOOLS:
         ledger_record(hook_input, "memory-write")
     for command, invocation_hook in command_contexts:
-        if not result_failed and _is_git_commit_command(command):
-            ledger_record(hook_input, "commit")
-        if not result_failed and _is_learning_write_command(command):
-            ledger_record(hook_input, "memory-write")
-        if not result_failed:
-            audit_event = _successful_pr_audit_event(invocation_hook, command)
-            if audit_event:
-                ledger_record(hook_input, audit_event)
-            delivery_event = _successful_delivery_event(invocation_hook, command)
-            if delivery_event:
-                ledger_record(hook_input, delivery_event)
-            authority_event = _successful_authority_event(invocation_hook, command)
-            if authority_event:
-                ledger_record(hook_input, authority_event)
-            for learning_event in _learning_session_events(hook_input, command):
-                ledger_record(hook_input, learning_event)
-            issue_event = _standalone_issue_created_event(
-                command, result, _hook_working_directory(invocation_hook)
-            )
-            if issue_event:
-                ledger_record(hook_input, issue_event)
-            if _command_is_pr_merge(command):
-                session_id = str(hook_input.get("session_id") or "").strip()
-                merge_cwd = _hook_working_directory(invocation_hook)
-                if session_id and merge_cwd:
-                    _session_worktree.record_merge(Path(merge_cwd), session_id)
-            issue_reference = _tracked_issue_reference_event(
-                command, result, _hook_working_directory(invocation_hook)
-            )
-            if issue_reference:
-                ledger_record(hook_input, issue_reference)
-    return 0
+        _record_single_command_ledger(hook_input, result, command, invocation_hook)
 
 
 def _failure_class(result: object, hook_input: dict) -> str:
@@ -4858,7 +4966,7 @@ def run_user_prompt_submit(hook_input: dict) -> int:
         target = Path(cwd) / target
     receipt = {
         "schemaVersion": 1, "kind": "user-merge-authority", "repository": identity[0],
-        "decision": decision, "observedAt": datetime.now(UTC).isoformat(),
+        "decision": decision, "observedAt": _dt_now_utc().isoformat(),
         "promptSha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
     }
     try:
@@ -5858,7 +5966,7 @@ def run_stop(hook_input: dict) -> int:
 # Each row: (description, command string, expect_block: bool)
 _SELF_TEST_CASES: list[tuple[str, str, bool]] = [
     # --- MUST-PASS (allow) examples from the task spec ---
-    ("scoped -pl + -Dtest + headless", "mvn -pl shaft-mcp test '-Dtest=Foo' '-DheadlessExecution=true'", False),
+    ("scoped -pl + -Dtest + headless + no-allure-open", "mvn -pl shaft-mcp test '-Dtest=Foo' '-DheadlessExecution=true' '-Dallure.automaticallyOpen=false'", False),
     ("skip tests with -am", "mvn -pl shaft-capture -am -DskipTests -Dgpg.skip=true verify", False),
     ("test-compile only, not a test-executing goal", "mvn -pl shaft-engine test-compile", False),
     ("plain git status", "git status", False),
@@ -5869,6 +5977,7 @@ _SELF_TEST_CASES: list[tuple[str, str, bool]] = [
     ("mvn -am test unscoped", "mvn -pl shaft-engine -am test", True),
     ("bare mvn test", "mvn test", True),
     ("mvn -pl test missing headless", "mvn -pl shaft-mcp test -Dtest=Foo", True),
+    ("mvn -pl test missing allure.automaticallyOpen=false", "mvn -pl shaft-mcp test -Dtest=Foo -DheadlessExecution=true", True),
     ("allure serve", "allure serve target/allure-results", True),
     ("mvn allure:serve", "mvn allure:serve", True),
     ("Start-Process", "Start-Process notepad", True),
@@ -5880,16 +5989,19 @@ _SELF_TEST_CASES: list[tuple[str, str, bool]] = [
     # --- Additional edge cases ---
     ("maven.test.skip=true satisfies skip", "mvn install -Dmaven.test.skip=true", False),
     ("-pl without -am, with -Dtest, no headless still blocks on headless", "mvn -pl shaft-mcp -Dtest=Foo test", True),
-    ("-pl without -am and without -Dtest but has headless (still needs scoping via -Dtest OR pl-without-am -> allowed since pl present without am)",
-     "mvn -pl shaft-mcp test -DheadlessExecution=true", False),
-    ("--projects long form without --also-make, no -Dtest, headless present", "mvn --projects shaft-mcp test -DheadlessExecution=true", False),
-    ("--also-make long form blocks even with -pl", "mvn --projects shaft-mcp --also-make test -DheadlessExecution=true", True),
+    ("-pl without -am and without -Dtest, headless + allure-open=false allowed",
+     "mvn -pl shaft-mcp test -DheadlessExecution=true -Dallure.automaticallyOpen=false", False),
+    ("--projects long form without --also-make, no -Dtest, headless + allure-open=false present", "mvn --projects shaft-mcp test -DheadlessExecution=true -Dallure.automaticallyOpen=false", False),
+    ("--also-make long form blocks even with -pl", "mvn --projects shaft-mcp --also-make test -DheadlessExecution=true -Dallure.automaticallyOpen=false", True),
     ("surefire:test goal triggers rule (no -pl, no -Dtest)", "mvn surefire:test", True),
-    ("failsafe:integration-test scoped with -pl (no -am) and headless is allowed", "mvn -pl shaft-engine failsafe:integration-test -DheadlessExecution=true", False),
-    ("package goal scoped with -pl (no -am) and headless is allowed", "mvn -pl shaft-engine package -DheadlessExecution=true", False),
-    ("package goal unscoped (no -pl/-Dtest) blocks on scoping", "mvn package -DheadlessExecution=true", True),
-    ("verify with -am and -Dtest is fine (has -Dtest)", "mvn -pl shaft-engine -am verify -Dtest=FooTest -DheadlessExecution=true", False),
-    ("mvnw wrapper is not matched (not literal 'mvn' token)", "./mvnw test", False),
+    ("failsafe:integration-test scoped with -pl (no -am) and headless + allure-open=false is allowed", "mvn -pl shaft-engine failsafe:integration-test -DheadlessExecution=true -Dallure.automaticallyOpen=false", False),
+    ("package goal scoped with -pl (no -am) and headless + allure-open=false is allowed", "mvn -pl shaft-engine package -DheadlessExecution=true -Dallure.automaticallyOpen=false", False),
+    ("package goal unscoped (no -pl/-Dtest) blocks on scoping", "mvn package -DheadlessExecution=true -Dallure.automaticallyOpen=false", True),
+    ("verify with -am and -Dtest is fine (has -Dtest)", "mvn -pl shaft-engine -am verify -Dtest=FooTest -DheadlessExecution=true -Dallure.automaticallyOpen=false", False),
+    ("mvnw wrapper missing flags is blocked", "./mvnw test", True),
+    ("mvnw wrapper with flags is allowed", "./mvnw -pl shaft-mcp test -DheadlessExecution=true -Dallure.automaticallyOpen=false", False),
+    ("gradlew wrapper missing flags is blocked", "./gradlew test", True),
+    ("gradlew wrapper with flags is allowed", "./gradlew test -DheadlessExecution=true -Dallure.automaticallyOpen=false", False),
     ("mvn.cmd variant matched", "mvn.cmd test", True),
     ("allure:report without serve is allowed", "mvn allure:report", False),
     ("allure serve case-insensitive", "ALLURE SERVE target/allure-results", True),
@@ -5981,7 +6093,7 @@ _SELF_TEST_CASES: list[tuple[str, str, bool]] = [
     ("timeout-wrapped mvn test is still a real command", "timeout 60 mvn test", True),
     ("npx allure serve is still a real command", "npx allure serve target/allure-results", True),
     ("multi-line mvn continuation keeps its scoping flags",
-     "mvn -pl shaft-mcp test \\\n  -Dtest=Foo \\\n  -DheadlessExecution=true", False),
+     "mvn -pl shaft-mcp test \\\n  -Dtest=Foo \\\n  -DheadlessExecution=true \\\n  -Dallure.automaticallyOpen=false", False),
 
     # --- R8: git stash mutating subcommands blocked, read-only allowed (issue #4130) ---
     ("bare git stash blocked", "git stash", True),
@@ -6949,6 +7061,342 @@ def _kernel_guarded(callback):
     return dispatch
 
 
+
+# ---------------------------------------------------------------------------
+# PostToolUse (<35ms): 16 SHAFT Java Test/Page Anti-Pattern Guardrails
+# ---------------------------------------------------------------------------
+
+_JAVA_EDIT_TOOLS = frozenset({
+    "write",
+    "edit",
+    "multiedit",
+    "apply_patch",
+    "writefile",
+    "write_file",
+    "editfile",
+    "edit_file",
+    "replace",
+    "createfile",
+    "create_file",
+    "str_replace_editor",
+})
+
+_COMMON_JAVA_ANTIPATTERNS: tuple[tuple[str, re.Pattern[str], str], ...] = (
+    (
+        "THREAD_SLEEP",
+        re.compile(r"\bThread\s*\.\s*sleep\s*\("),
+        "Never use Thread.sleep(); SHAFT synchronizes automatically via element/browser fluent waits.",
+    ),
+    (
+        "SHAFT_LOCATOR_XPATH",
+        re.compile(r"\bLocator\s*\.\s*(?:hasTagName\([^)]*\)\s*\.\s*)?xpath\s*\("),
+        "Avoid Locator.xpath(); prefer ARIA/role/label/text or By.cssSelector/accessible locators.",
+    ),
+    (
+        "ABSOLUTE_XPATH",
+        re.compile(r"\bBy\s*\.\s*xpath\s*\(\s*\"(?:\(\s*)?/(?!/)(?:html|body|[A-Za-z]+\[\d+\])"),
+        "Never use brittle positional/absolute XPath expressions starting from /html or /body.",
+    ),
+    (
+        "SMART_LOCATOR_CLICKABLE",
+        re.compile(r"\bLocator\s*\.\s*clickableField\s*\("),
+        "Avoid ambiguous heuristic Locator.clickableField(); target explicit accessible/semantic attributes.",
+    ),
+    (
+        "SMART_LOCATOR_INPUT",
+        re.compile(r"\bLocator\s*\.\s*inputField\s*\("),
+        "Avoid ambiguous heuristic Locator.inputField(); target explicit accessible/semantic attributes.",
+    ),
+    (
+        "NON_ARIA_SHAFT_LOCATOR",
+        re.compile(r"\bSHAFT\s*\.\s*GUI\s*\.\s*Locator\s*\.\s*(?:hasAnyTagName|hasTagName)\s*\([^)]*\)\s*\.\s*byAxis\b"),
+        "Avoid fragile DOM-axis SHAFT.GUI.Locator chains; prefer stable semantic/ARIA attributes.",
+    ),
+    (
+        "PAGE_FACTORY_FINDBY",
+        re.compile(r"@FindBy\b|@FindBys\b|@FindAll\b"),
+        "Never use Selenium @FindBy annotations; declare `By` fields with SHAFT fluent driver.element().",
+    ),
+    (
+        "PAGE_FACTORY_INIT",
+        re.compile(r"\bPageFactory\s*\.\s*initElements\s*\("),
+        "Never use PageFactory.initElements(); instantiate Page Objects passing `SHAFT.GUI.WebDriver`.",
+    ),
+    (
+        "IMPLICIT_WAIT",
+        re.compile(r"\.\s*timeouts\s*\(\s*\)\s*\.\s*implicitlyWait\s*\("),
+        "Never configure raw WebDriver implicitlyWait(); tune SHAFT timeouts via properties instead.",
+    ),
+    (
+        "EXPLICIT_WEBDRIVER_WAIT",
+        re.compile(r"\bnew\s+(?:WebDriverWait|FluentWait)\b"),
+        "Never mix manual WebDriverWait/FluentWait with SHAFT's built-in synchronization engine.",
+    ),
+    (
+        "RAW_FIND_ELEMENT",
+        re.compile(r"(?:\bdriver|\bgetDriver\s*\(\s*\))\s*\.\s*findElements?\s*\("),
+        "Never call raw driver.findElement()/findElements(); use SHAFT `driver.element()` fluent actions.",
+    ),
+    (
+        "HEADED_BROWSER_OVERRIDE",
+        re.compile(r"setHeadless\s*\(\s*false\s*\)|headlessExecution\s*[=:]\s*\"?false\"?|--headed\b"),
+        "Never hardcode headed browser execution; keep tests headless-safe (`headlessExecution=true`).",
+    ),
+    (
+        "DIRECT_SYSTEM_GET_PROPERTY",
+        re.compile(r"\bSystem\s*\.\s*getProperty\s*\("),
+        "Use `SHAFT.Properties` instead of raw `System.getProperty()` for typed SHAFT configuration.",
+    ),
+    (
+        "HARDCODED_SECRET",
+        re.compile(
+            r"(?i)\b(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\s*=\s*\"(?![$\{<])[^\"]{8,}\""
+        ),
+        "Never hardcode credentials or tokens in test/page classes; read from testDataFiles or environment.",
+    ),
+    (
+        "DEPRECATED_VALIDATIONS",
+        re.compile(r"\bcom\.shaft\.validation\.Validations\b|\bValidations\s*\.\s*(?:assertThat|verifyThat)\s*\("),
+        "Legacy `Validations.assertThat/verifyThat` is retired; use `driver.assertThat()` or `SHAFT.Validations`.",
+    ),
+)
+
+_RAW_BY_IN_TEST_RE = re.compile(
+    r"\bBy\s*\.\s*(?:id|name|xpath|cssSelector|className|tagName|linkText|partialLinkText)\s*\("
+)
+_BARE_ASSERT_THAT_RE = re.compile(
+    r"\.(?:assertThat|verifyThat)\s*\([^;{}]*\)\s*;"
+)
+_TERMINAL_ASSERT_VERB_RE = re.compile(
+    r"\.(?:perform|isEqualTo|doesNotEqual|contains|doesNotContain|isTrue|isFalse|isNull|isNotNull|"
+    r"exists|doesNotExist|matchesRegex|isGreaterThan|isLessThan|hasSize|isSelected|isEnabled|isVisible)\s*\("
+)
+
+
+def _classify_shaft_java_target(raw_path: str) -> tuple[bool, bool]:
+    if not raw_path or not raw_path.endswith(".java"):
+        return False, False
+    stem = os.path.basename(raw_path)[:-5]
+    is_test = "Test" in stem
+    is_page = "Page" in stem
+    return is_test, is_page
+
+
+def _extract_edited_java_source(hook_input: dict, raw_path: str) -> str:
+    tool_input = hook_input.get("tool_input") or {}
+    cwd = _hook_working_directory(hook_input)
+    candidate = raw_path if os.path.isabs(raw_path) else os.path.join(cwd or ".", raw_path)
+    try:
+        if os.path.isfile(candidate) and os.path.getsize(candidate) <= 524288:
+            with open(candidate, encoding="utf-8", errors="replace") as handle:
+                return handle.read()
+    except OSError:
+        return ""
+    for key in ("content", "file_text", "new_string", "new_str", "replacement"):
+        val = tool_input.get(key)
+        if isinstance(val, str) and val:
+            return val
+    return ""
+
+
+def _strip_java_comment_lines(source: str) -> str:
+    kept: list[str] = []
+    in_block = False
+    for line in source.splitlines():
+        stripped = line.strip()
+        if in_block:
+            if "*/" in stripped:
+                in_block = False
+            continue
+        if stripped.startswith("//"):
+            continue
+        if stripped.startswith("/*"):
+            if "*/" not in stripped[2:]:
+                in_block = True
+            continue
+        code_part = line.split("//", 1)[0]
+        kept.append(code_part)
+    return "\n".join(kept)
+
+
+def _scan_java_antipatterns(code: str, *, is_test: bool) -> list[str]:
+    findings: list[str] = []
+    for code_id, pattern, message in _COMMON_JAVA_ANTIPATTERNS:
+        if pattern.search(code):
+            findings.append(f"[{code_id}] {message}")
+    if is_test and _RAW_BY_IN_TEST_RE.search(code):
+        findings.append(
+            "[RAW_BY_IN_TEST] Keep raw `By.*` locators inside `*Page.java` Page Objects, never directly inside `*Test*.java`."
+        )
+    for match in _BARE_ASSERT_THAT_RE.finditer(code):
+        stmt = match.group(0)
+        if not _TERMINAL_ASSERT_VERB_RE.search(stmt):
+            findings.append(
+                "[INCOMPLETE_ASSERTION] Bare `assertThat()`/`verifyThat()` statement has no terminal assertion condition (e.g. `.isEqualTo(...).perform()`)."
+            )
+            break
+    return findings
+
+
+def check_posttooluse_java_antipatterns(hook_input: dict) -> str | None:
+    """Inspect PostToolUse Write/Edit on *Test*.java / *Page*.java across all 16 SHAFT anti-patterns (<35ms)."""
+    if hook_input.get("hook_event_name") != "PostToolUse":
+        return None
+    raw_tool = str(hook_input.get("tool_name") or "")
+    folded_tool = re.sub(r"[^a-z_]", "", raw_tool.lower())
+    if folded_tool not in _JAVA_EDIT_TOOLS and raw_tool not in {"Write", "Edit"}:
+        return None
+    tool_input = hook_input.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return None
+    raw_path = str(
+        tool_input.get("file_path")
+        or tool_input.get("path")
+        or tool_input.get("target_file")
+        or ""
+    ).strip()
+    is_test, is_page = _classify_shaft_java_target(raw_path)
+    if not (is_test or is_page):
+        return None
+    source = _extract_edited_java_source(hook_input, raw_path)
+    if not source:
+        return None
+    code = _strip_java_comment_lines(source)
+    findings = _scan_java_antipatterns(code, is_test=is_test)
+    if not findings:
+        return None
+    joined = " ".join(findings[:4])
+    extra = f" (+{len(findings) - 4} more)" if len(findings) > 4 else ""
+    return f"SHAFT Java test/page guardrail blocked anti-pattern(s) in {os.path.basename(raw_path)}: {joined}{extra}"
+
+
+def _emit_posttooluse_block(reason: str, host: str) -> None:
+    if host == "grok":
+        print(json.dumps({"decision": "block", "reason": reason}))
+        return
+    print(
+        json.dumps(
+            {
+                "decision": "block",
+                "reason": reason,
+                "hookSpecificOutput": {
+                    "hookEventName": "PostToolUse",
+                    "additionalContext": reason,
+                },
+            }
+        )
+    )
+
+
+_FAST_SAFE_READ_TOOLS = frozenset({"Read", "Grep", "Glob"})
+_FAST_SECRET_TOKENS = (".env", "id_rsa", "id_ed25519", "credentials", "secrets.properties", ".pem", ".key")
+
+
+def _overlay_hooks_present() -> tuple[bool, str]:
+    hooks_dir = os.path.join(_harness_root(), ".chaos-engine", "hooks")
+    for name in ("lifecycle.py", "kernel.py"):
+        if not os.path.isfile(os.path.join(hooks_dir, name)):
+            return False, f"ChaosEngine overlay hook is unavailable: {name}"
+    return True, ""
+
+
+def _has_active_session_checkpoint(raw_data: dict) -> bool:
+    session_id = str(raw_data.get("session_id") or raw_data.get("sessionId") or "").strip()
+    if not session_id:
+        return False
+    tmp_root = os.environ.get("TMPDIR") or os.environ.get("TEMP") or os.environ.get("TMP") or "/tmp"
+    for subdir in ("chaos-engine-reflection", "shaft-agent-reflection", "chaosengine-reflection"):
+        cand = os.path.join(tmp_root, subdir)
+        if os.path.isdir(cand):
+            return True
+    return False
+
+
+def _is_fast_safe_readonly_tool(hook_input: dict) -> bool:
+    tool_name = str(hook_input.get("tool_name") or "")
+    if tool_name not in _FAST_SAFE_READ_TOOLS:
+        return False
+    tool_input = hook_input.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return False
+    raw_path = str(tool_input.get("file_path") or tool_input.get("path") or "").strip()
+    if not raw_path or os.path.isabs(raw_path):
+        return False
+    norm = raw_path.replace("\\", "/")
+    if ".." in norm.split("/"):
+        return False
+    folded = norm.casefold()
+    if folded.endswith("skill.md") or any(tok in folded for tok in _FAST_SECRET_TOKENS):
+        return False
+    if tool_name in {"Grep", "Glob"}:
+        return True
+    cwd = _hook_working_directory(hook_input) or "."
+    target = os.path.join(cwd, raw_path)
+    try:
+        size = os.path.getsize(target)
+    except OSError:
+        return False
+    return size < 8192
+
+
+def _fast_pretooluse(parsed: dict, hook_input: dict, host: str) -> int | None:
+    tool_name = str(hook_input.get("tool_name") or "")
+    if tool_name in {"Bash", "PowerShell"}:
+        cmd = _extract_command(hook_input)
+        if cmd:
+            reason = evaluate_command(cmd) or check_r9_worktree_add(cmd, tool_name)
+            if reason is not None:
+                _print_deny(reason, host)
+                return 0
+    if not _has_active_session_checkpoint(parsed) and _is_fast_safe_readonly_tool(hook_input):
+        return 0
+    return None
+
+
+def _try_fast_hook_dispatch(raw: str) -> int | None:
+    """Handle <30ms PreToolUse / <35ms PostToolUse checks before loading 75KB overlay modules."""
+    stripped = raw.strip()
+    if not stripped or len(stripped) > 262144:
+        return None
+    present, err_msg = _overlay_hooks_present()
+    if not present:
+        _deny_missing_overlay(raw, RuntimeError(err_msg))
+        return 0
+    try:
+        parsed = json.loads(stripped)
+    except (json.JSONDecodeError, ValueError, RecursionError):
+        return None
+    if not isinstance(parsed, dict) or not parsed:
+        return None
+    host = hook_host(parsed)
+    hook_input = normalize_hook_input(parsed)
+    event_name = hook_input.get("hook_event_name")
+    if event_name == "PreToolUse":
+        return _fast_pretooluse(parsed, hook_input, host)
+    if event_name == "PostToolUse":
+        anti_reason = check_posttooluse_java_antipatterns(hook_input)
+        if anti_reason is not None:
+            _emit_posttooluse_block(anti_reason, host)
+            return 0
+    return None
+
+
+def _dispatch_full_lifecycle(raw: str, callbacks: dict) -> int:
+    try:
+        lifecycle = _lifecycle_core()
+    except RuntimeError as error:
+        _deny_missing_overlay(raw, error)
+        return 0
+    guarded = {event: _kernel_guarded(callback) for event, callback in callbacks.items()}
+    return lifecycle.run_hook_protocol(
+        raw,
+        guarded,
+        normalize=normalize_hook_input,
+        host_for_input=hook_host,
+        prepare=_prepare_hook,
+        fallback=_protocol_fallback,
+    )
+
 def main(argv: list[str]) -> int:
     if "--self-test" in argv:
         command_result = run_self_test()
@@ -6969,6 +7417,10 @@ def main(argv: list[str]) -> int:
             or coverage_result
         )
 
+    raw = sys.stdin.read()
+    fast_rc = _try_fast_hook_dispatch(raw)
+    if fast_rc is not None:
+        return fast_rc
     callbacks = {
         "SessionStart": lambda event, _host: run_session_start(event),
         "UserPromptSubmit": lambda event, _host: run_user_prompt_submit(event),
@@ -6980,21 +7432,7 @@ def main(argv: list[str]) -> int:
         "PreCompact": lambda event, _host: run_observational_event(event),
         "SessionEnd": lambda event, _host: run_session_end(event),
     }
-    raw = sys.stdin.read()
-    try:
-        lifecycle = _lifecycle_core()
-    except RuntimeError as error:
-        _deny_missing_overlay(raw, error)
-        return 0
-    callbacks = {event: _kernel_guarded(callback) for event, callback in callbacks.items()}
-    return lifecycle.run_hook_protocol(
-        raw,
-        callbacks,
-        normalize=normalize_hook_input,
-        host_for_input=hook_host,
-        prepare=_prepare_hook,
-        fallback=_protocol_fallback,
-    )
+    return _dispatch_full_lifecycle(raw, callbacks)
 
 
 if __name__ == "__main__":

@@ -206,7 +206,11 @@ public final class CaptureCommand implements Callable<Integer> {
             }
             case "api-start" -> adaptApiStartArgs(out);
             case "api-transactions" -> putOption(out, "excludePattern", filter);
-            case "api-generate" -> adaptApiGenerateArgs(out);
+            case "api-leaves" -> {
+                putOption(out, "sessionPath", firstOrEmpty(positional));
+                putOption(out, "transactionId", transactionId);
+            }
+            case "api-generate" -> adaptApiGenerateArgs(out, positional);
             default -> { }
         }
         return out;
@@ -234,14 +238,19 @@ public final class CaptureCommand implements Callable<Integer> {
         if (apiPort > 0) {
             putOption(out, "mobileDeviceLabel", "port:" + apiPort);
         }
-        putOption(out, "mobileDeviceLabel", filter);
+        putOption(out, "excludeUrlRegex", filter);
     }
 
-    private void adaptApiGenerateArgs(List<String> out) {
+    private void adaptApiGenerateArgs(List<String> out, List<String> positional) {
+        putOption(out, "sessionPath", firstOrEmpty(positional));
         putOption(out, "className", className);
         putOption(out, "packageName", packageName);
         putOption(out, "outputDirectory", outputDir);
-        putOption(out, "excludedTransactionIds", transactionId);
+        if (transactionId != null && !transactionId.isBlank() && !hasKey(out, "excludedTransactionIds")) {
+            List<String> ids = java.util.Arrays.stream(transactionId.split(",", -1))
+                    .map(String::trim).filter(s -> !s.isEmpty()).toList();
+            out.add("excludedTransactionIds=" + Json.MAPPER.writeValueAsString(ids));
+        }
     }
 
     private String buildCheckpointDescription(String fallbackPositional) {
@@ -269,7 +278,7 @@ public final class CaptureCommand implements Callable<Integer> {
         long sleepMs = Math.max(100L, pollIntervalMs);
         PrintWriter out = spec.commandLine().getOut();
         PrintWriter err = spec.commandLine().getErr();
-        try (McpClient client = factory.connect(true, options.stdioOk)) {
+        try (McpClient client = openSessionClient(false)) {
             client.initialize();
             ObjectNode empty = Json.newObject();
             while (true) {
@@ -304,7 +313,7 @@ public final class CaptureCommand implements Callable<Integer> {
         if (!validateRecordInputs(requireTarget, targetUrl, err)) {
             return 2;
         }
-        try (McpClient client = factory.connect(true, options.stdioOk)) {
+        try (McpClient client = openSessionClient(true)) {
             client.initialize();
             CallToolResult startRes = client.callTool("capture_start", buildStartArgs(targetUrl));
             if (startRes.isError()) {
@@ -499,6 +508,15 @@ public final class CaptureCommand implements Callable<Integer> {
         } catch (RuntimeException ignored) {
             return Json.newObject();
         }
+    }
+
+    private McpClient openSessionClient(boolean defaultHeaded) {
+        if (factory instanceof ConnectionFactory cf) {
+            Boolean hl = options.headed ? Boolean.FALSE
+                    : (options.headless != null ? options.headless : (defaultHeaded ? Boolean.FALSE : null));
+            return cf.connect(true, options.stdioOk, options.sessionName, options.autoSession, null, hl);
+        }
+        return factory.connect(true, options.stdioOk);
     }
 
     private static String firstOrEmpty(List<String> list) {

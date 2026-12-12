@@ -68,7 +68,40 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/../shaft-mcp/src/main/resources/META-INF/shaft-mcp</directory>
+                <targetPath>META-INF/shaft-mcp</targetPath>
+                <includes>
+                    <include>tool-index.json</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <id>stage-canonical-tool-index-cache</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <mkdir dir="${project.build.outputDirectory}"/>
+                                <copy file="${project.basedir}/../shaft-mcp/src/main/resources/META-INF/shaft-mcp/tool-index.json"
+                                      tofile="${project.build.outputDirectory}/tool-index-cache.json"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

@@ -1,6 +1,8 @@
 package com.shaft.mcp;
 
-import org.springframework.ai.tool.annotation.Tool;
+
+
+import org.springframework.ai.tool.annotation.ToolParam;import org.jspecify.annotations.Nullable;import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -45,12 +47,8 @@ public class DesignService {
      * @param sourceUrl  recorded source URL (not fetched)
      * @return pack; {@code wroteFiles} is always false
      */
-    @Tool(name = "design_ingest",
-            description = "turns pasted story text or a workspace file into a Design pack with actor, outcome, and numbered AC IDs; writes nothing")
-    /**
-     * Ingests a requirements or design document from text, a file or a URL.
-     */
-    public McpDesignPack ingest(String text, String filePath, String sourceUrl) {
+    @Tool(name = "design_ingest", description = "turns pasted story text or a workspace file into a Design pack with actor, outcome, and numbered AC IDs; writes nothing")
+    public McpDesignPack ingest(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl) {
         try {
             Source source = resolveSource(blank(text), blank(filePath), blank(sourceUrl));
             if (source.pack() != null) {
@@ -71,42 +69,35 @@ public class DesignService {
      * @param acceptedGapIds  comma-separated waivable GAP IDs to accept, or empty
      * @return analysis; {@code wroteFiles} is always false and Gherkin is never emitted
      */
-    @Tool(name = "design_analyze",
-            description = "runs the requirements playbook on a story or workspace file and returns GAP IDs; writes nothing and does not draft Gherkin")
-    /**
-     * Analyzes a design document for testable behaviors and gaps.
-     */
-    public McpDesignAnalysis analyze(String text, String filePath, String sourceUrl, String acceptedGapIds) {
+    @Tool(name = "design_analyze", description = "runs the requirements playbook on a story or workspace file and returns GAP IDs; writes nothing and does not draft Gherkin")
+    public McpDesignAnalysis analyze(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds) {
         McpDesignPack pack = ingest(text, filePath, sourceUrl);
         return DesignAnalyzer.analyze(pack, DesignAnalyzer.parseAcceptedIds(acceptedGapIds));
     }
 
-    @Tool(name = "design_gherkin_draft",
-            description = "drafts declarative Gherkin from an analyzed story pack for human review; never writes files or Java")
-    /**
+        /**
      * Drafts Gherkin scenarios from a design document.
      */
-    public McpDesignGherkinDraft gherkinDraft(String text, String filePath, String sourceUrl, String acceptedGapIds) {
+    @Tool(name = "design_gherkin_draft", description = "drafts declarative Gherkin from an analyzed story pack for human review; never writes files or Java")
+    public McpDesignGherkinDraft gherkinDraft(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds) {
         return DesignGherkinDrafter.draft(analyze(text, filePath, sourceUrl, acceptedGapIds));
     }
 
-    @Tool(name = "design_examples",
-            description = "proposes a Scenario Outline and editable Examples rows from an analyzed pack; never writes files")
-    /**
+        /**
      * Proposes example data tables for a design document.
      */
-    public McpDesignExamples examples(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                      String droppedExampleIds) {
+    @Tool(name = "design_examples", description = "proposes a Scenario Outline and editable Examples rows from an analyzed pack; never writes files")
+    public McpDesignExamples examples(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds,
+                                      @ToolParam(required = false) @Nullable String droppedExampleIds) {
         return DesignExamplesPlanner.plan(analyze(text, filePath, sourceUrl, acceptedGapIds),
                 DesignAnalyzer.parseAcceptedIds(droppedExampleIds));
     }
 
-    @Tool(name = "design_lexicon",
-            description = "suggests or accepts project-local business phrases; never indexes SHAFT locator steps")
-    /**
+        /**
      * Looks up, adds or checks phrases in the shared design lexicon.
      */
-    public McpDesignLexicon lexicon(String action, String query, String phrase) {
+    @Tool(name = "design_lexicon", description = "suggests or accepts project-local business phrases; never indexes SHAFT locator steps")
+    public McpDesignLexicon lexicon(@ToolParam(required = false) @Nullable String action, @ToolParam(required = false) @Nullable String query, @ToolParam(required = false) @Nullable String phrase) {
         try {
             if ("accept".equalsIgnoreCase(action == null ? "" : action.strip())) {
                 return DesignLexiconStore.accept(workspacePolicy.root(), phrase);
@@ -118,13 +109,12 @@ public class DesignService {
         }
     }
 
-    @Tool(name = "design_coverage",
-            description = "maps AC IDs to Gherkin @AC-* scenario tags; uncovered AC blocks Ready unless waived with a reason")
-    /**
+        /**
      * Measures how well the Gherkin covers the design document.
      */
-    public McpDesignCoverage coverage(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                      String gherkin, String waived) {
+    @Tool(name = "design_coverage", description = "maps AC IDs to Gherkin @AC-* scenario tags; uncovered AC blocks Ready unless waived with a reason")
+    public McpDesignCoverage coverage(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds,
+                                      @ToolParam(required = false) @Nullable String gherkin, @ToolParam(required = false) @Nullable String waived) {
         McpDesignPack pack = ingest(text, filePath, sourceUrl);
         String feature = gherkin == null ? "" : gherkin.strip();
         if (feature.isEmpty()) {
@@ -133,13 +123,12 @@ public class DesignService {
         return DesignCoverageComputer.compute(pack, feature, waived);
     }
 
-    @Tool(name = "design_lint",
-            description = "lints a Gherkin draft for missing Then, click/xpath smells, duplicates, and invented SHAFT APIs; fail closed on errors")
-    /**
+        /**
      * Lints Gherkin scenarios written for a design document.
      */
-    public McpDesignLint lint(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                              String gherkin, String waived) {
+    @Tool(name = "design_lint", description = "lints a Gherkin draft for missing Then, click/xpath smells, duplicates, and invented SHAFT APIs; fail closed on errors")
+    public McpDesignLint lint(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds,
+                              @ToolParam(required = false) @Nullable String gherkin, @ToolParam(required = false) @Nullable String waived) {
         String feature = gherkin == null ? "" : gherkin.strip();
         if (feature.isEmpty()) {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
@@ -147,13 +136,12 @@ public class DesignService {
         return DesignLintComputer.lint(feature, waived);
     }
 
-    @Tool(name = "design_gap_map",
-            description = "classifies accepted Gherkin steps as mapped to SHAFT fluent API, new-helper, needs-recording, or ambiguous; never writes production Java")
-    /**
+        /**
      * Maps the gaps between a design document and its Gherkin scenarios.
      */
-    public McpDesignGapMap gapMap(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                  String gherkin) {
+    @Tool(name = "design_gap_map", description = "classifies accepted Gherkin steps as mapped to SHAFT fluent API, new-helper, needs-recording, or ambiguous; never writes production Java")
+    public McpDesignGapMap gapMap(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds,
+                                  @ToolParam(required = false) @Nullable String gherkin) {
         String feature = gherkin == null ? "" : gherkin.strip();
         if (feature.isEmpty()) {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
@@ -161,14 +149,13 @@ public class DesignService {
         return DesignGapMapComputer.map(feature);
     }
 
-    @Tool(name = "design_readiness",
-            description = "evaluates Draft / Needs questions / Ready for a Design pack; handoffAllowed only when Ready after analysis, lint, coverage, and explicit accept")
-    /**
+        /**
      * Reports whether a design document and its scenarios are ready for automation.
      */
-    public McpDesignReadiness readiness(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                        String gherkin, String coverageWaived, String lintWaived,
-                                        String accept, String acceptedGherkinSnapshot) {
+    @Tool(name = "design_readiness", description = "evaluates Draft / Needs questions / Ready for a Design pack; handoffAllowed only when Ready after analysis, lint, coverage, and explicit accept")
+    public McpDesignReadiness readiness(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds,
+                                        @ToolParam(required = false) @Nullable String gherkin, @ToolParam(required = false) @Nullable String coverageWaived, @ToolParam(required = false) @Nullable String lintWaived,
+                                        @ToolParam(required = false) @Nullable String accept, @ToolParam(required = false) @Nullable String acceptedGherkinSnapshot) {
         McpDesignAnalysis analysis = analyze(text, filePath, sourceUrl, acceptedGapIds);
         String feature = gherkin == null ? "" : gherkin.strip();
         if (feature.isEmpty() && analysis.gherkinGenerationAllowed()) {
@@ -185,14 +172,13 @@ public class DesignService {
     }
 
 
-    @Tool(name = "design_handoff",
-            description = "serializes a Ready Design pack for Automation prefill; sourceUrl is used only when the user supplied it, and it writes no Java")
-    /**
+        /**
      * Builds the automation handoff package for a design document.
      */
-    public McpDesignHandoff handoff(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                    String gherkin, String coverageWaived, String lintWaived,
-                                    String accept, String acceptedGherkinSnapshot) {
+    @Tool(name = "design_handoff", description = "serializes a Ready Design pack for Automation prefill; sourceUrl is used only when the user supplied it, and it writes no Java")
+    public McpDesignHandoff handoff(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds,
+                                    @ToolParam(required = false) @Nullable String gherkin, @ToolParam(required = false) @Nullable String coverageWaived, @ToolParam(required = false) @Nullable String lintWaived,
+                                    @ToolParam(required = false) @Nullable String accept, @ToolParam(required = false) @Nullable String acceptedGherkinSnapshot) {
         McpDesignReadiness readiness = readiness(
                 text, filePath, sourceUrl, acceptedGapIds, gherkin, coverageWaived, lintWaived,
                 accept, acceptedGherkinSnapshot);

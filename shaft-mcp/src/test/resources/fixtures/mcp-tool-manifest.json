@@ -571,6 +571,12 @@
       "deprecated": false
     },
     {
+      "name": "doctor_propose_fix",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
       "name": "doctor_propose_healed_locator",
       "mutation": false,
       "sensitive": false,
@@ -1051,6 +1057,24 @@
       "sensitive": false,
       "deprecated": false,
       "description": "Engineer and stakeholder summaries with reconciled counts"
+    },
+    {
+      "name": "retro_query",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "retro_record",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "retro_update",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
     },
     {
       "name": "setup_catalog",

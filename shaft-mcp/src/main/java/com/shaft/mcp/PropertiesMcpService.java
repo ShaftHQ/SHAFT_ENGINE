@@ -5,8 +5,10 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
-import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -19,7 +21,7 @@ import java.util.Map;
  */
 @Service
 public final class PropertiesMcpService {
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private final McpWorkspacePolicy workspacePolicy;
 
     /** Creates a {@link PropertiesMcpService} bound to the current workspace policy. */
@@ -89,15 +91,22 @@ public final class PropertiesMcpService {
         return workspacePolicy.existing(projectDir, "Properties project directory");
     }
 
-    private static Map<String, String> parseOverrides(@Nullable String json) {
+    static Map<String, String> parseOverrides(@Nullable String json) {
         if (json == null || json.isBlank()) {
             return Map.of();
         }
         try {
-            return MAPPER.readValue(json, new TypeReference<>() {});
-        } catch (Exception ignored) {
-            // Invalid JSON override payload degrades safely to empty overrides.
-            return Map.of();
+            JsonNode node = MAPPER.readTree(json);
+            if (node == null || !node.isObject()) {
+                throw new IllegalArgumentException("Invalid jvmOverridesJson: expected a JSON object.");
+            }
+            Map<String, String> out = new LinkedHashMap<>();
+            node.properties().forEach(e -> out.put(e.getKey(), (e.getValue() == null || e.getValue().isNull()) ? "" : e.getValue().asText()));
+            return Map.copyOf(out);
+        } catch (IllegalArgumentException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IllegalArgumentException("Malformed jvmOverridesJson: " + ex.getMessage(), ex);
         }
     }
 }

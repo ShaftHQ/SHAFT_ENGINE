@@ -3,7 +3,9 @@ package com.shaft.properties.internal;
 import com.shaft.cli.FileActions;
 import com.shaft.tools.internal.support.AndroidApkBadgingReader;
 import com.shaft.tools.io.ReportManager;
+import com.shaft.tools.internal.support.StaleApkSignatureCleaner;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.internal.ReportSecrets;
 import lombok.Getter;
 import org.aeonbits.owner.ConfigFactory;
 import org.apache.commons.io.FileUtils;
@@ -15,6 +17,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.*;
 
@@ -74,7 +77,7 @@ public final class PropertyFileManager {
         if (appPath.isBlank() || isRemoteAppUrl(appPath)) {
             return;
         }
-        com.shaft.tools.internal.support.StaleApkSignatureCleaner.removeStaleSignature(new File(appPath))
+        StaleApkSignatureCleaner.removeStaleSignature(new File(appPath))
                 .ifPresent(signature -> ReportManager.logDiscrete("Deleted stale APK signature " + signature
                         + " (older than the APK); it would make the install fail with INSTALL_PARSE_FAILED_NO_CERTIFICATES."));
     }
@@ -103,6 +106,10 @@ public final class PropertyFileManager {
         if (!apk.isFile()) {
             return;
         }
+        applyInferredApkIdentifiers(caps, apk, pkg, act);
+    }
+
+    private static void applyInferredApkIdentifiers(Map<String, String> caps, File apk, String pkg, String act) {
         var inferred = AndroidApkBadgingReader.readPackageAndLaunchableActivity(apk);
         if (inferred.isEmpty()) {
             ReportManager.logDiscrete(
@@ -160,9 +167,11 @@ public final class PropertyFileManager {
     public static MutableCapabilities getCustomWebDriverDesiredCapabilities() {
         MutableCapabilities customDriverOptions = new MutableCapabilities();
         java.util.Properties props = ThreadLocalPropertiesManager.getEffectiveProperties();
+        String prefix = "capabilities.";
         props.forEach((key, value) -> {
-            if (String.valueOf(key).startsWith("capabilities.") && !String.valueOf(value).isBlank()) {
-                customDriverOptions.setCapability(String.valueOf(key).split("capabilities.")[1], String.valueOf(value));
+            String k = String.valueOf(key);
+            if (k.startsWith(prefix) && k.length() > prefix.length() && !String.valueOf(value).isBlank()) {
+                customDriverOptions.setCapability(k.substring(prefix.length()), String.valueOf(value));
             }
         });
         return customDriverOptions;
@@ -230,7 +239,7 @@ public final class PropertyFileManager {
         }
         try {
             return Path.of(resourceUrl.toURI()).toString();
-        } catch (java.net.URISyntaxException uriSyntaxException) {
+        } catch (URISyntaxException uriSyntaxException) {
             ReportManager.logDiscrete("Could not resolve classpath resource path: "
                     + resourceUrl + ". Falling back to legacy path resolution.", Level.DEBUG);
             return resourceUrl.getFile();
@@ -288,17 +297,15 @@ public final class PropertyFileManager {
     public static HashMap<String, Object> getCustomBrowserstackCapabilities() {
         HashMap<String, Object> browserstackOptions = new HashMap<>();
         java.util.Properties props = ThreadLocalPropertiesManager.getEffectiveProperties();
+        String prefix = "browserStack.";
+        Set<String> excludedKeys = Set.of("appName", "appUrl", "appRelativeFilePath", "forceLocal");
         props.forEach((key, value) -> {
-            if (String.valueOf(key).startsWith("browserStack.") && !String.valueOf(value).isBlank()) {
-                Set<String> excludedKeys = Set.of(
-                        "appName",
-                        "appUrl",
-                        "appRelativeFilePath",
-                        "forceLocal"
-                );
-                var parsedKey = String.valueOf(key).split("browserStack.")[1];
-                if (!excludedKeys.contains(parsedKey))
+            String k = String.valueOf(key);
+            if (k.startsWith(prefix) && k.length() > prefix.length() && !String.valueOf(value).isBlank()) {
+                String parsedKey = k.substring(prefix.length());
+                if (!excludedKeys.contains(parsedKey)) {
                     browserstackOptions.put(parsedKey, String.valueOf(value));
+                }
             }
         });
         return browserstackOptions;
@@ -310,11 +317,13 @@ public final class PropertyFileManager {
             try {
                 java.util.Properties properties = new java.util.Properties();
                 if (propertiesFolderPath.contains(".jar")) {
-                    // unpacks default properties to target folder
-                    URL url = URI.create(propertiesFolderPath.substring(0, propertiesFolderPath.indexOf("!"))).toURL();
-                    FileActions.getInstance(true).unpackArchive(url, "target/");
-                    propertiesFolderPath = "target/resources/properties/default/";
+                    Optional<URL> jarUrl = resolveJarArchiveUrl(propertiesFolderPath);
+                    if (jarUrl.isPresent()) {
+                        FileActions.getInstance(true).unpackArchive(jarUrl.get(), "target/");
+                        propertiesFolderPath = "target/resources/properties/default/";
+                    }
                 }
+                boolean loadedLegacy = loadLegacyParentSecrets(new File(propertiesFolderPath), properties);
                 if (FileActions.getInstance(true).doesFileExist(propertiesFolderPath)) {
                     Collection<File> propertyFiles = FileUtils.listFiles(new File(propertiesFolderPath),
                             new String[]{"properties"}, false);
@@ -327,13 +336,14 @@ public final class PropertyFileManager {
                             // #7085: warn only, never fail, about likely misspelled SHAFT keys.
                             UnknownPropertyKeys.warnings(propertyFile.getName(), fromFile.stringPropertyNames())
                                     .forEach(warning -> ReportManager.logDiscrete(warning, Level.WARN));
-                            if (com.shaft.tools.io.internal.ReportSecrets.isSecretFile(propertyFile.getName())) {
-                                // #7173: values from secret files are masked everywhere in the report.
-                                com.shaft.tools.io.internal.ReportSecrets.registerAll(fromFile);
+                            if (ReportSecrets.isSecretFile(propertyFile.getName())) {
+                                ReportSecrets.registerAll(fromFile);
                             }
                             properties.putAll(fromFile);
                         }
                     }
+                    applyLoadedPropertiesToSystem(properties);
+                } else if (loadedLegacy) {
                     applyLoadedPropertiesToSystem(properties);
                 } else {
                     ReportManager.logDiscrete(
@@ -351,6 +361,46 @@ public final class PropertyFileManager {
      *
      * @return {@code true} when the file was read successfully
      */
+    static Optional<URL> resolveJarArchiveUrl(String location) {
+        int bang = location == null ? -1 : location.indexOf('!');
+        if (bang <= 0) {
+            return Optional.empty();
+        }
+        String raw = location.substring(0, bang).trim();
+        if (raw.regionMatches(true, 0, "jar:", 0, 4)) {
+            raw = raw.substring(4).trim();
+        }
+        if (raw.isEmpty() || !raw.toLowerCase(Locale.ROOT).endsWith(".jar")) {
+            return Optional.empty();
+        }
+        try {
+            if (raw.regionMatches(true, 0, "file:", 0, 5) || raw.contains("://")) {
+                return Optional.of(URI.create(raw.replace('\\', '/').replace(" ", "%20")).toURL());
+            }
+            return Optional.of(Path.of(raw).toUri().toURL());
+        } catch (IllegalArgumentException | IOException ex) {
+            ReportManager.logDiscrete("Invalid JAR archive URL `" + location + "`: " + ex.getMessage(), Level.WARN);
+            return Optional.empty();
+        }
+    }
+
+    private static boolean loadLegacyParentSecrets(File propertiesDir, java.util.Properties target) {
+        File parent = "properties".equalsIgnoreCase(propertiesDir.getName()) ? propertiesDir.getParentFile() : null;
+        File legacy = parent != null ? new File(parent, "secrets.properties") : null;
+        if (legacy == null || !legacy.isFile()) {
+            return false;
+        }
+        ReportManager.logDiscrete("Deprecated secrets location `" + legacy.getPath()
+                + "`; move to `src/main/resources/properties/secrets.properties`.", Level.WARN);
+        java.util.Properties fromLegacy = new java.util.Properties();
+        if (!loadPropertiesFromFile(fromLegacy, legacy)) {
+            return false;
+        }
+        ReportSecrets.registerAll(fromLegacy);
+        target.putAll(fromLegacy);
+        return true;
+    }
+
     private static boolean loadPropertiesFromFile(java.util.Properties target, File propertyFile) {
         try (FileInputStream inputStream = new FileInputStream(propertyFile)) {
             target.load(inputStream);

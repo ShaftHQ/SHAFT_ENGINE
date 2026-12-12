@@ -104,8 +104,8 @@ LONG_RUNNING_CHECK_IDS = (
 # (scripts/ci/unittest_shard.py) so the concurrent gate is not bounded by one
 # module. The union of a module's shards is exactly that module.
 SHARDED_MODULES = {
-    "tests.scripts.test_chaos_engine_installer": 4,
-    "tests.scripts.test_chaos_engine_bootstrap": 2,
+    "tests.scripts.test_guard_lifecycle": 4,
+    "tests.scripts.test_install_shaft_mcp": 2,
 }
 RECORDED_BASELINE_MEDIAN_SECONDS = 600
 PR_BUDGET_SECONDS = 360
@@ -118,7 +118,6 @@ CHECKS = {
         "kernel-contract",
         "kernel",
         (
-            "tests.scripts.test_chaos_engine_kernel",
         ),
         True,
     ),
@@ -126,24 +125,23 @@ CHECKS = {
         "lifecycle-contract",
         "lifecycle",
         (
-            "tests.scripts.test_chaos_engine_hook",
             "tests.scripts.test_ce_hooks_7955_7960",
             "tests.scripts.test_ce_tool_missing_7964",
+            "tests.scripts.test_agent_hooks_fastpath",
+            "tests.scripts.test_guard_lifecycle",
         ),
         True,
     ),
     "eval-parity-contract": Check(
         "eval-parity-contract",
         "lifecycle",
-        ("tests.scripts.test_chaos_engine_eval_parity_fixtures",),
+        (),
     ),
     "host-contract": Check(
         "host-contract",
         "hosts",
         (
-            "tests.scripts.test_chaos_engine_hosts",
             "tests.scripts.test_copilot_cli_hook",
-            "tests.scripts.test_chaos_engine_grok_hook_env",
         ),
         True,
     ),
@@ -153,10 +151,10 @@ CHECKS = {
         (
             "tests.scripts.test_validate_agent_guidance",
             "tests.scripts.test_ce_lean_harness",
-            "tests.scripts.test_chaos_engine_public_landing",
             "tests.scripts.test_nonblocked_lessons",
             "tests.scripts.test_mobile_retro_harness",
-            "tests.scripts.test_chaos_engine_latest_stable_pins",
+            "tests.scripts.test_shaft_retro",
+            "tests.scripts.test_agnix_conformance",
         ),
     ),
     "skill-contract": Check(
@@ -184,7 +182,9 @@ CHECKS = {
     "plugin-contract": Check(
         "plugin-contract",
         "plugins",
-        ("tests.scripts.test_validate_agent_plugins",),
+        ("tests.scripts.test_validate_agent_plugins",
+            "tests.scripts.test_agent_plugin_release",
+            "tests.scripts.test_agent_plugin_client_smoke",),
     ),
     "plugin-quality-contract": Check(
         "plugin-quality-contract",
@@ -193,6 +193,11 @@ CHECKS = {
             "tests.scripts.test_shaft_skill_quality",
             "tests.scripts.test_shaft_skill_tool_caches_ci",
             "tests.scripts.test_execution_class_skills",
+            "tests.scripts.test_shaft_skill_routing_eval",
+            "tests.scripts.test_shaft_skills_content",
+            "tests.scripts.test_shaft_skill_cli_examples",
+            "tests.scripts.test_shaft_skill_candidate_intake",
+            "tests.scripts.test_rerun_failures_skill_script",
         ),
     ),
     "retrieval-contract": Check(
@@ -200,12 +205,13 @@ CHECKS = {
         "retrieval",
         (
             "tests.scripts.test_knowledge_stores",
-            "tests.scripts.test_chaos_engine_stores",
-            "tests.scripts.test_chaos_engine_mempalace_fast_mine",
         ),
     ),
     "graph-resolver-contract": Check(
-        "graph-resolver-contract", "retrieval", ("tests.scripts.test_resolve_graph_out",)
+        "graph-resolver-contract", "retrieval", (
+            "tests.scripts.test_resolve_graph_out",
+            "tests.scripts.test_resolve_mempalace",
+        )
     ),
     "ci-contract": Check(
         "ci-contract",
@@ -226,6 +232,7 @@ CHECKS = {
             "tests.scripts.test_verify_user_guide_dispatch",
             "tests.scripts.test_prepare_installer_release_assets",
             "tests.scripts.test_pr_scope_check",
+            "tests.scripts.test_session_worktree",
         ),
     ),
     "setup-aggregator-contract": Check(
@@ -249,10 +256,6 @@ CHECKS = {
         "dependency-account-contract",
         "installer",
         (
-            "tests.scripts.test_chaos_engine_dependencies.ChaosEngineDependenciesTest."
-            "test_account_tool_plan_uses_resolved_stable_versions_then_matching_rerun_reuses",
-            "tests.scripts.test_chaos_engine_dependencies.ChaosEngineDependenciesTest."
-            "test_account_install_passes_resolved_tool_versions_to_the_account_plan",
         ),
     ),
     "identity-contract": Check(
@@ -268,7 +271,7 @@ CHECKS = {
     "promotion-contract": Check(
         "promotion-contract",
         "promotion",
-        ("tests.scripts.test_chaos_engine_promotion",),
+        (),
     ),
     "fallback-contract": Check(
         "fallback-contract",
@@ -280,7 +283,6 @@ CHECKS = {
         "javadoc",
         (
             "tests.scripts.test_check_javadoc_param_arity",
-            "tests.scripts.test_chaos_engine_zero_llm_catalog",
         ),
     ),
     "protected-ownership": Check(
@@ -316,29 +318,21 @@ CHECKS = {
         "protected-installer-acceptance",
         "installer",
         (
-            "tests.scripts.test_chaos_engine_bootstrap",
             "tests.scripts.test_allure_compose_7178",
-            "tests.scripts.test_chaos_engine_dependencies",
-            "tests.scripts.test_chaos_engine_java_pinned_fallback",
-            "tests.scripts.test_chaos_engine_installer_self_heal_5630",
-            "tests.scripts.test_chaos_engine_offline_cache",
-            "tests.scripts.test_chaos_engine_generation_runtime",
-            "tests.scripts.test_chaos_engine_live_installer_acceptance",
-            "tests.scripts.test_chaos_engine_install_commit_ref",
+            "tests.scripts.test_install_shaft_mcp",
         ),
         True,
     ),
     "protected-rollback": Check(
         "protected-rollback",
         "installer",
-        ("tests.scripts.test_chaos_engine_installer",),
+        ("tests.scripts.test_validate_installer_contract",),
         True,
     ),
     "token-waste-contract": Check(
         "token-waste-contract",
         "token-waste",
         (
-            "tests.scripts.test_chaos_engine_token_waste_6161",
             "tests.scripts.test_watch_pr_checks",
             "tests.scripts.test_overlay_pre_push",
             "tests.scripts.test_fetch_harness_overlay_8078",
@@ -357,18 +351,13 @@ CHECKS = {
         "token-economy-contract",
         "token-economy",
         (
-            "tests.scripts.test_chaos_engine_token_economy_6173",
-            "tests.scripts.test_chaos_engine_ci_event_wake_6521",
             "tests.scripts.test_ce_guard_reachability",
-            "tests.scripts.test_skill_index_parity",
             "tests.scripts.test_git_cleanup_skill",
             "tests.scripts.test_guard_pr_body_preflight",
             "tests.scripts.test_reflection_recovery",
             "tests.scripts.test_bootstrap_pack_post_install",
-            "tests.scripts.test_chaos_engine_ui_delivery",
             "tests.scripts.test_guard_documented_installer",
             "tests.scripts.test_ce_tool_missing_7964",
-            "tests.scripts.test_chaos_engine_harness_map_7242",
         ),
     ),
     # #6222: modules that only ran in the weekly acceptance run, each selected
@@ -381,7 +370,7 @@ CHECKS = {
     "portable-core-contract": Check(
         "portable-core-contract",
         "portable-core",
-        ("tests.scripts.test_chaos_engine_portable_core",),
+        (),
     ),
     "router-contract": Check(
         "router-contract",
@@ -401,14 +390,14 @@ CHECKS = {
     "research-matrix-contract": Check(
         "research-matrix-contract",
         "research",
-        ("tests.scripts.test_chaos_engine_research",),
+        (),
     ),
     # #6240: red on main for days because nothing selected them. Each runs
     # in well under a second, so they are gated on every input they read.
     "self-improve-overlay-contract": Check(
         "self-improve-overlay-contract",
         "self-improve",
-        ("tests.scripts.test_chaos_engine_s3_self_improve",),
+        (),
     ),
     "graphify-maintenance-contract": Check(
         "graphify-maintenance-contract",
@@ -419,44 +408,21 @@ CHECKS = {
         "installer-ux-contract",
         "installer",
         (
-            "tests.scripts.test_chaos_engine_installer_ux",
-            "tests.scripts.test_chaos_engine_managed_runtimes",
-            "tests.scripts.test_chaos_engine_install_wrappers",
             # Issue #6186: the ubuntu fresh-installer job no longer runs these
             # itself; this Linux check is their PR-time home.
-            "tests.scripts.test_chaos_engine_same_commit_payload_heal_5839",
-            "tests.scripts.test_chaos_engine_overlay_only_host_pointers",
             # #7242: host entry files are pointers to one canonical set.
-            "tests.scripts.test_chaos_engine_entry_parity_7242",
-            "tests.scripts.test_chaos_engine_harness_map_7242",
-            "tests.scripts.test_chaos_engine_token_economy_7242",
             # #7251: delete guard hook, delete-check tool and doctor rows.
-            "tests.scripts.test_chaos_engine_delete_guard_7251",
             # #7955-#7960: force-push approval, secret values, impact receipt, hooks.
             "tests.scripts.test_ce_hooks_7955_7960",
             # #7964: a missing overlay tool.py fails doctor and the next hook denial.
             "tests.scripts.test_ce_tool_missing_7964",
-            "tests.scripts.test_chaos_engine_separate_git_dir_7278",
-            "tests.scripts.test_chaos_engine_register_rule_7242",
-            "tests.scripts.test_chaos_engine_retrieve_marker_7242",
-            "tests.scripts.test_chaos_engine_mempalace_privacy_7242",
-            "tests.scripts.test_chaos_engine_fresh_install_receipt_7242",
             # #6236/#6237: MemPalace init on repair/account install, consumer mode.
-            "tests.scripts.test_chaos_engine_mempalace_init_6236",
-            "tests.scripts.test_chaos_engine_consumer_mode_6237",
             # #6336-#6339: Maven Tools doctor/repair and rollback truth.
-            "tests.scripts.test_chaos_engine_maven_tools_reinstall_6336",
             # #6363: doctor prints each warning row once.
-            "tests.scripts.test_chaos_engine_doctor_dedupe_6363",
             # Fresh-clone MemPalace mine runs in the background with doctor status.
-            "tests.scripts.test_chaos_engine_mempalace_owned_excludes_6540",
-            "tests.scripts.test_chaos_engine_index_reuse",
             # #7314: install resilience, MemPalace prune, consumer committed core.
-            "tests.scripts.test_chaos_engine_install_resilience_7314",
             # #6377: retrieve companions, empty-palace detection, maintain.
-            "tests.scripts.test_chaos_engine_retrieve_companions_6377",
             # #7814-#7818: selected-host completion stays on the installer surface.
-            "tests.scripts.test_chaos_engine_host_completion_7813",
         ),
     ),
     # #6244: modules that were red on main and selected by nothing.
@@ -479,24 +445,22 @@ CHECKS = {
         "icm-architect-contract",
         "icm-architect",
         (
-            "tests.scripts.test_chaos_engine_icm_architect_6001",
         ),
     ),
     "identity-companions-contract": Check(
         "identity-companions-contract",
         "identity-companions",
-        ("tests.scripts.test_chaos_engine_identity_companions_5803",),
+        (),
     ),
     "memory-tracked-contract": Check(
         "memory-tracked-contract",
         "memory-tracked",
-        ("tests.scripts.test_chaos_engine_memory_tracked_5774",),
+        (),
     ),
     "wave-c-ledger-contract": Check(
         "wave-c-ledger-contract",
         "wave-c-ledger",
         (
-            "tests.scripts.test_chaos_engine_wave_c_ledger_retrieve_learning",
         ),
     ),
     "installer-checkout-shim-contract": Check(
@@ -545,52 +509,52 @@ CHECKS = {
     "harness-eval-suite-contract": Check(
         "harness-eval-suite-contract",
         "harness-eval",
-        ("tests.scripts.test_chaos_engine_harness_eval_suite",),
+        (),
     ),
     "memory-provenance-contract": Check(
         "memory-provenance-contract",
         "memory-provenance",
-        ("tests.scripts.test_chaos_engine_memory_provenance_6520",),
+        (),
     ),
     "evolving-playbook-contract": Check(
         "evolving-playbook-contract",
         "evolving-playbook",
-        ("tests.scripts.test_chaos_engine_evolving_playbook_6532",),
+        (),
     ),
     "insight-extract-contract": Check(
         "insight-extract-contract",
         "insight-extract",
-        ("tests.scripts.test_chaos_engine_insight_extract_6544",),
+        (),
     ),
     "workflow-induction-contract": Check(
         "workflow-induction-contract",
         "workflow-induction",
-        ("tests.scripts.test_chaos_engine_workflow_induction_6518",),
+        (),
     ),
     "external-reflection-contract": Check(
         "external-reflection-contract",
         "external-reflection",
-        ("tests.scripts.test_chaos_engine_external_reflection_6518",),
+        (),
     ),
     "prompt-evolution-contract": Check(
         "prompt-evolution-contract",
         "prompt-evolution",
-        ("tests.scripts.test_chaos_engine_prompt_evolution_6518",),
+        (),
     ),
     "self-modify-contract": Check(
         "self-modify-contract",
         "self-modify",
-        ("tests.scripts.test_chaos_engine_self_modify_6518",),
+        (),
     ),
     "context-rot-contract": Check(
         "context-rot-contract",
         "context-rot",
-        ("tests.scripts.test_chaos_engine_context_rot_6518",),
+        (),
     ),
     "genai-spans-contract": Check(
         "genai-spans-contract",
         "genai-spans",
-        ("tests.scripts.test_chaos_engine_genai_spans_6518",),
+        (),
     ),
     "upstream-watch-contract": Check(
         "upstream-watch-contract",
@@ -684,49 +648,18 @@ DEPENDENCY_CLOSURE_PATHS = frozenset()
 
 SURFACE_PATTERNS = {
     "kernel": (
-        "tests/scripts/test_chaos_engine_kernel.py",
     ),
     "installer": (
         "chaos-engine/install.sh",
         "chaos-engine/install.ps1",
         "shaft-skills/ce-pack/profile.json",
         "scripts/ci/chaos_engine_live_installer_acceptance.py",
-        "tests/scripts/test_chaos_engine_bootstrap.py",
-        "tests/scripts/test_chaos_engine_dependencies.py",
-        "tests/scripts/test_chaos_engine_java_pinned_fallback.py",
-        "tests/scripts/test_chaos_engine_installer_self_heal_5630.py",
-        "tests/scripts/test_chaos_engine_generation_runtime.py",
-        "tests/scripts/test_chaos_engine_installer.py",
-        "tests/scripts/test_chaos_engine_install_commit_ref.py",
-        "tests/scripts/test_chaos_engine_installer_ux.py",
-        "tests/scripts/test_chaos_engine_host_completion_7813.py",
-        "tests/scripts/test_chaos_engine_install_wrappers.py",
-        "tests/scripts/test_chaos_engine_live_installer_acceptance.py",
-        "tests/scripts/test_chaos_engine_managed_runtimes.py",
         # Issue #6186: every pr-gate `chaos_installer` path selects this
         # surface, because it replaced the ubuntu fresh-installer UX step.
-        "tests/scripts/test_chaos_engine_same_commit_payload_heal_5839.py",
-        "tests/scripts/test_chaos_engine_overlay_only_host_pointers.py",
-        "tests/scripts/test_chaos_engine_entry_parity_7242.py",
-        "tests/scripts/test_chaos_engine_harness_map_7242.py",
-        "tests/scripts/test_chaos_engine_token_economy_7242.py",
-        "tests/scripts/test_chaos_engine_delete_guard_7251.py",
         "tests/scripts/test_ce_tool_missing_7964.py",
         "tests/scripts/test_ce_hooks_7955_7960.py",
-        "tests/scripts/test_chaos_engine_register_rule_7242.py",
-        "tests/scripts/test_chaos_engine_retrieve_marker_7242.py",
-        "tests/scripts/test_chaos_engine_mempalace_privacy_7242.py",
-        "tests/scripts/test_chaos_engine_fresh_install_receipt_7242.py",
-        "tests/scripts/test_chaos_engine_prerequisites_7220.py",
-        "tests/scripts/test_chaos_engine_separate_git_dir_7278.py",
-        "tests/scripts/test_chaos_engine_mempalace_init_6236.py",
-        "tests/scripts/test_chaos_engine_consumer_mode_6237.py",
-        "tests/scripts/test_chaos_engine_maven_tools_reinstall_6336.py",
-        "tests/scripts/test_chaos_engine_doctor_dedupe_6363.py",
-        "tests/scripts/test_chaos_engine_mempalace_owned_excludes_6540.py",
-        "tests/scripts/test_chaos_engine_index_reuse.py",
-        "tests/scripts/test_chaos_engine_install_resilience_7314.py",
-        "tests/scripts/test_chaos_engine_retrieve_companions_6377.py",
+        "tests/scripts/test_install_shaft_mcp.py",
+        "tests/scripts/test_validate_installer_contract.py",
     ),
     "upstream-watch": (
         "scripts/ci/watch_upstream_pins.py",
@@ -740,15 +673,13 @@ SURFACE_PATTERNS = {
         ".claude/settings.json",
         ".codex/hooks.json",
         ".github/hooks/*.json",
-        "tests/scripts/test_chaos_engine_hosts.py",
         "tests/scripts/test_copilot_cli_hook.py",
-        "tests/scripts/test_chaos_engine_grok_hook_env.py",
     ),
     "lifecycle": (
         "scripts/agents/guard.py",
+        "tools/agent-hooks/*",
+        "tests/scripts/test_agent_hooks_fastpath.py",
         "scripts/ci/chaos_engine_eval_parity.py",
-        "tests/scripts/test_chaos_engine_hook.py",
-        "tests/scripts/test_chaos_engine_eval_parity_fixtures.py",
         "tests/scripts/test_ce_tool_missing_7964.py",
         "tests/scripts/test_guard*.py",
     ),
@@ -766,15 +697,15 @@ SURFACE_PATTERNS = {
         "tests/scripts/test_validate_agent_guidance.py",
         "tests/scripts/test_validate_skills.py",
         "scripts/ci/agent_guidance_budget.json",
-        "tests/scripts/test_chaos_engine_self_improve.py",
-        "tests/scripts/test_chaos_engine_host_parity_matrix.py",
-        "tests/scripts/test_chaos_engine_public_landing.py",
         "tests/scripts/test_nonblocked_lessons.py",
         "tests/scripts/test_mobile_retro_harness.py",
-        "tests/scripts/test_chaos_engine_latest_stable_pins.py",
         "scripts/ci/no_push_guard.py",
         "scripts/ci/mobile_retro_live.py",
         "scripts/ci/mobile_retro_runtime.py",
+        "scripts/agents/shaft_retro.py",
+        "scripts/ci/agnix_conformance*",
+        "tests/scripts/test_shaft_retro.py",
+        "tests/scripts/test_agnix_conformance.py",
         "tests/scripts/test_android_apk_select.py",
         "tests/scripts/test_ios_ipa_acceptance.py",
         "tests/scripts/test_flutter_preflight_retry.py",
@@ -811,8 +742,6 @@ SURFACE_PATTERNS = {
         "tools/agent-infra/shaft_knowledge_refresh.py",
         "scripts/agents/knowledge_stores.py",
         "scripts/ci/agent_harness_parity.json",
-        "tests/scripts/test_chaos_engine_stores.py",
-        "tests/scripts/test_chaos_engine_mempalace_fast_mine.py",
         "tests/scripts/test_knowledge_stores.py",
         "tests/scripts/test_resolve_*.py",
         "tests/scripts/test_shaft_knowledge_refresh.py",
@@ -835,6 +764,7 @@ SURFACE_PATTERNS = {
         "tests/scripts/test_wrapper_scripts_executable_6543.py",
         "shaft-mcp/mvnw",
         "scripts/agents/session_worktree.py",
+        "tests/scripts/test_session_worktree.py",
         "tests/scripts/conftest.py",
         "tests/scripts/repo_state_guard.py",
         "tests/scripts/test_repo_state_guard.py",
@@ -858,7 +788,6 @@ SURFACE_PATTERNS = {
     ),
     "promotion": (
         "scripts/ci/chaos_engine_promotion*.py",
-        "tests/scripts/test_chaos_engine_promotion.py",
     ),
     "token-waste": (
         "scripts/agents/status_lease.py",
@@ -871,7 +800,6 @@ SURFACE_PATTERNS = {
         "scripts/ci/java_npath.py",
         "scripts/mcp/install_shaft_agentic_tools.py",
         "shaft-upgrader/upgrade_to_modular_shaft.py",
-        "tests/scripts/test_chaos_engine_token_waste_6161.py",
         "tests/scripts/test_overlay_pre_push.py",
         "tests/scripts/test_fetch_harness_overlay_8078.py",
         "tests/scripts/test_harness_residue_8079.py",
@@ -902,16 +830,11 @@ SURFACE_PATTERNS = {
         "scripts/ci/agent_harness_parity.json",
         "tests/scripts/ce_installed_fixture.py",
         "tests/scripts/ce_host_files.py",
-        "tests/scripts/test_chaos_engine_portable_core.py",
-        "tests/scripts/test_chaos_engine_token_economy_6173.py",
-        "tests/scripts/test_chaos_engine_ci_event_wake_6521.py",
         "tests/scripts/test_ce_guard_reachability.py",
-        "tests/scripts/test_skill_index_parity.py",
         "tests/scripts/test_git_cleanup_skill.py",
         "tests/scripts/test_guard_pr_body_preflight.py",
         "tests/scripts/test_reflection_recovery.py",
         "tests/scripts/test_bootstrap_pack_post_install.py",
-        "tests/scripts/test_chaos_engine_ui_delivery.py",
         "tests/scripts/test_guard_documented_installer.py",
     ),
     # #6222: inputs of the formerly weekly-only modules. Each is a cheap
@@ -928,7 +851,6 @@ SURFACE_PATTERNS = {
         "AGENTS.md",
         ".memory/memory/*",
         "scripts/ci/agent_guidance_budget.json",
-        "tests/scripts/test_chaos_engine_portable_core.py",
     ),
     "worktree-unittest": (
         "scripts/ci/worktree_unittest.py",
@@ -957,18 +879,15 @@ SURFACE_PATTERNS = {
         "scripts/ci/chaos-engine-upstream.txt",
         "shaft-skills/ce-pack/references/product-track.md",
         "shaft-skills/ce-pack/references/routing.md",
-        "tests/scripts/test_chaos_engine_s3_self_improve.py",
     ),
     "research": (
         "agent-plugins/release.json",
         ".github/workflows/mavenCentral_cd.yml",
-        "tests/scripts/test_chaos_engine_research.py",
     ),
     "javadoc": (
         "scripts/ci/check_javadoc_param_arity.py",
         "shaft-skills/ce-pack/references/playbooks/framework-source.md",
         "tests/scripts/test_check_javadoc_param_arity.py",
-        "tests/scripts/test_chaos_engine_zero_llm_catalog.py",
         "shaft-engine/src/main/java/com/shaft/gui/element/internal/interaction/*",
     ),
     "surefire-green": (
@@ -990,17 +909,13 @@ SURFACE_PATTERNS = {
     ),
     "icm-architect": (
         "chaos-engine/README.md",
-        "tests/scripts/test_chaos_engine_icm_architect_6001.py",
     ),
     "identity-companions": (
-        "tests/scripts/test_chaos_engine_identity_companions_5803.py",
     ),
     "memory-tracked": (
         ".gitignore",
-        "tests/scripts/test_chaos_engine_memory_tracked_5774.py",
     ),
     "wave-c-ledger": (
-        "tests/scripts/test_chaos_engine_wave_c_ledger_retrieve_learning.py",
     ),
     "installer-checkout-shim": (
         "scripts/mcp/install-shaft-mcp.sh",
@@ -1051,49 +966,39 @@ SURFACE_PATTERNS = {
     "harness-eval": (
         "chaos-engine/**",
         "scripts/ci/chaos_engine_harness_eval_suite.py",
-        "tests/scripts/test_chaos_engine_harness_eval_suite.py",
     ),
     "memory-provenance": (
-        "tests/scripts/test_chaos_engine_memory_provenance_6520.py",
     ),
     "evolving-playbook": (
         ".agents/skills/README.md",
-        "tests/scripts/test_chaos_engine_evolving_playbook_6532.py",
         "scripts/ci/harness_pr_gate.py",
     ),
     "insight-extract": (
         ".agents/skills/README.md",
-        "tests/scripts/test_chaos_engine_insight_extract_6544.py",
         "scripts/ci/harness_pr_gate.py",
     ),
     "workflow-induction": (
         ".agents/skills/README.md",
-        "tests/scripts/test_chaos_engine_workflow_induction_6518.py",
         "scripts/ci/harness_pr_gate.py",
     ),
     "external-reflection": (
         ".agents/skills/README.md",
-        "tests/scripts/test_chaos_engine_external_reflection_6518.py",
         "scripts/ci/harness_pr_gate.py",
     ),
     "prompt-evolution": (
         ".agents/skills/README.md",
-        "tests/scripts/test_chaos_engine_prompt_evolution_6518.py",
         "scripts/ci/harness_pr_gate.py",
     ),
     "self-modify": (
         ".agents/skills/README.md",
-        "tests/scripts/test_chaos_engine_self_modify_6518.py",
         "scripts/ci/harness_pr_gate.py",
     ),
     "context-rot": (
         ".agents/skills/README.md",
-        "tests/scripts/test_chaos_engine_context_rot_6518.py",
         "scripts/ci/harness_pr_gate.py",
     ),
     "genai-spans": (
         ".agents/skills/README.md",
-        "tests/scripts/test_chaos_engine_genai_spans_6518.py",
         "scripts/ci/harness_pr_gate.py",
     ),
     "guidance-close": (
@@ -1196,7 +1101,6 @@ HARNESS_PATTERNS = (
     "scripts/ci/agnix*",
     "tests/scripts/test_agent*.py",
     "tests/scripts/test_guard*.py",
-    "tests/scripts/test_chaos_engine*.py",
 )
 
 

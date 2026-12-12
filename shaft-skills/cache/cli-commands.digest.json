@@ -1,5 +1,5 @@
 {
-  "commandCount": 29,
+  "commandCount": 30,
   "commands": [
     {
       "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff (supports --assert-status, --assert-json, --emit-java).",
@@ -10,7 +10,7 @@
         "grpc",
         "sse",
         "schema-check",
-        "diff (supports --assert-status, --assert-json, --emit-java)"
+        "diff"
       ],
       "supportsSession": false,
       "supportsStateless": true
@@ -21,6 +21,7 @@
       "subcommands": [
         "init",
         "quit",
+        "display-mode",
         "navigate",
         "refresh",
         "back",
@@ -42,8 +43,7 @@
         "cookies",
         "a11y",
         "aria",
-        "lighthouse",
-        "display-mode"
+        "lighthouse"
       ],
       "supportsSession": true,
       "supportsStateless": false
@@ -59,24 +59,25 @@
       "description": "Capture shortcuts: record | record-at-target | start | stop | status | code | checkpoint | mode | pick-locator | candidates | step-delete | step-reorder | api-start | api-status | api-transactions | api-leaves | api-stop | api-generate.",
       "name": "capture",
       "subcommands": [
-        "record",
-        "record-at-target",
         "start",
         "stop",
         "status",
         "code",
+        "hybrid",
+        "step-delete",
+        "step-reorder",
         "checkpoint",
         "mode",
         "pick-locator",
         "candidates",
-        "step-delete",
-        "step-reorder",
         "api-start",
         "api-status",
         "api-transactions",
         "api-leaves",
         "api-stop",
-        "api-generate"
+        "api-generate",
+        "record",
+        "record-at-target"
       ],
       "supportsSession": true,
       "supportsStateless": false
@@ -149,11 +150,14 @@
       "name": "doctor",
       "subcommands": [
         "analyze",
-        "analyze-allure",
         "analyze-trace",
+        "analyze-allure",
         "suggest",
         "local-ai-status",
-        "cause-label"
+        "cause-label",
+        "env",
+        "propose-fix",
+        "publish-draft-pr"
       ],
       "supportsSession": false,
       "supportsStateless": true
@@ -185,7 +189,8 @@
         "table",
         "screenshot",
         "visual-assert",
-        "wait"
+        "wait",
+        "inspect"
       ],
       "supportsSession": true,
       "supportsStateless": false
@@ -198,6 +203,8 @@
         "aria",
         "a11y",
         "plan",
+        "graph",
+        "copilot",
         "tree",
         "windows"
       ],
@@ -218,7 +225,9 @@
     {
       "description": "Guide shortcut: search.",
       "name": "guide",
-      "subcommands": [],
+      "subcommands": [
+        "search"
+      ],
       "supportsSession": false,
       "supportsStateless": true
     },
@@ -243,6 +252,7 @@
       "subcommands": [
         "run",
         "verify",
+        "target",
         "propose",
         "advisory",
         "suggest",
@@ -305,6 +315,7 @@
         "init-ci",
         "guardrails",
         "scenarios",
+        "codegen-v2",
         "verify"
       ],
       "supportsSession": false,
@@ -326,7 +337,34 @@
     {
       "description": "Reporting shortcuts: generate, merge, clean, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line.",
       "name": "report",
-      "subcommands": [],
+      "subcommands": [
+        "merge",
+        "clean",
+        "open",
+        "summary",
+        "history",
+        "flake",
+        "tags",
+        "clusters",
+        "heal",
+        "mute",
+        "unmute",
+        "mutes",
+        "generate"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Retrospective tracking shortcuts: brief, list, record, resolve, promote.",
+      "name": "retro",
+      "subcommands": [
+        "brief",
+        "list",
+        "record",
+        "resolve",
+        "promote"
+      ],
       "supportsSession": false,
       "supportsStateless": true
     },
@@ -335,7 +373,7 @@
       "name": "session",
       "subcommands": [],
       "supportsSession": true,
-      "supportsStateless": false
+      "supportsStateless": true
     },
     {
       "description": "Plan and manage SHAFT-owned local infrastructure.",
@@ -360,7 +398,7 @@
       "subcommands": [
         "run",
         "rerun-failed",
-        "matrix (Maven + Gradle with --headed, --profile, and merged Allure shards)"
+        "matrix"
       ],
       "supportsSession": false,
       "supportsStateless": true
@@ -368,7 +406,9 @@
     {
       "description": "List the tools exposed by shaft-mcp. Filter with --group, print one line per tool with --compact, or run describe <tool> for one tool.",
       "name": "tools",
-      "subcommands": [],
+      "subcommands": [
+        "describe"
+      ],
       "supportsSession": false,
       "supportsStateless": true
     },
@@ -403,7 +443,7 @@
       "supportsStateless": true
     }
   ],
-  "digestSha256": "862346b037ebc7309a1aa21a04a9ee58d1a7f256671e3e3e41f60f5fa17c7093",
+  "digestSha256": "af793cfb54238c07b41980e1d0c20e2e6cb0fa51a51c740003b2b3d62c98a7f8",
   "displayModes": [
     "headless",
     "headed"
@@ -430,6 +470,6 @@
     "visual_baselines_list",
     "visual_baselines_resolve"
   ],
-  "schemaVersion": "2.0",
-  "sourceCommandIndexSha256": "9965c772e3f6b8672c9ae1835458f072213e38e4b6db6ad3d6a47e759471d685"
+  "schemaVersion": "3.0",
+  "sourceCommandIndexSha256": "ff5e1c071d9d294cd6c06feacc42d667a8d9350a27e798a0fbd2575e88d584c1"
 }

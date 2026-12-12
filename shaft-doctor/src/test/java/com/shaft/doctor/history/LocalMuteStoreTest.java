@@ -104,6 +104,22 @@ class LocalMuteStoreTest {
     }
 
     @Test
+    void corruptMuteFileFailsClosedWithoutOverwriting() throws Exception {
+        Path storeFile = LocalMuteStore.defaultStorePath(temp);
+        Files.createDirectories(storeFile.getParent());
+        Files.writeString(storeFile, "{corrupt-mute-json");
+        LocalMuteStore store = LocalMuteStore.open(storeFile);
+        boolean threw = false;
+        try {
+            store.mute("Login#flaky", "intermittent", 3, false);
+        } catch (IllegalStateException expected) {
+            threw = true;
+        }
+        assertTrue(threw);
+        assertEquals("{corrupt-mute-json", Files.readString(storeFile));
+    }
+
+    @Test
     void reloadPreservesMutedEntries() {
         Path storeFile = temp.resolve("shared-mutes.json");
         LocalMuteStore.open(storeFile).mute("Shared#test", "team opt-in file", 2, false);

@@ -18,6 +18,22 @@ public class PropertyFileManagerInternalUnitTest {
         String jarResourcePath = "jar:file:/C:/test/shaft-engine.jar!/resources/properties/default/log4j2.properties";
 
         Assert.assertEquals(PropertyFileManager.normalizeLog4jConfigPath(jarResourcePath), jarResourcePath);
+        var resolved = PropertyFileManager.resolveJarArchiveUrl("jar:file:/C:/Program Files/s.jar!/resources/");
+        Assert.assertTrue(resolved.isPresent());
+        Assert.assertEquals(resolved.get().getProtocol(), "file");
+        Assert.assertTrue(PropertyFileManager.resolveJarArchiveUrl("/tmp/no-bang.jar").isEmpty());
+    }
+
+    @Test(description = "Literal capabilities. and browserStack. prefix slicing avoids regex wildcard splits")
+    public void literalPrefixSlicingPreservesNestedKeysAndSkipsNonDotMatches() {
+        ThreadLocalPropertiesManager.setProperty("capabilities.capabilities.nested", "v1");
+        ThreadLocalPropertiesManager.setProperty("capabilitiesXbad", "ignored");
+        ThreadLocalPropertiesManager.setProperty("browserStack.sdk.browserStack.flag", "v2");
+        ThreadLocalPropertiesManager.setProperty("browserStackXbad", "ignored");
+        Assert.assertEquals(PropertyFileManager.getCustomWebDriverDesiredCapabilities().getCapability("capabilities.nested"), "v1");
+        Assert.assertNull(PropertyFileManager.getCustomWebDriverDesiredCapabilities().getCapability("bad"));
+        Assert.assertEquals(PropertyFileManager.getCustomBrowserstackCapabilities().get("sdk.browserStack.flag"), "v2");
+        Assert.assertFalse(PropertyFileManager.getCustomBrowserstackCapabilities().containsKey("bad"));
     }
 
     @AfterMethod(alwaysRun = true)
@@ -119,11 +135,11 @@ public class PropertyFileManagerInternalUnitTest {
     public void getLogFilePathDoesNotScheduleAHotReloadTaskPerCall() throws ReflectiveOperationException {
         // OWNER keeps one hot-reload task (and the config it reloads) per config created from a @HotReload type,
         // on the scheduler of its shared factory. Swap in a scheduler we can count, then put the original back.
-        Field instanceField = Class.forName("org.aeonbits.owner.ConfigFactory").getDeclaredField("INSTANCE");
-        instanceField.setAccessible(true);
+        Field instanceField = ConfigFactory.class.getDeclaredField("INSTANCE");
+        instanceField.setAccessible(true); // NOPMD - test-only OWNER scheduler inspection
         Object factory = instanceField.get(null);
         Field schedulerField = factory.getClass().getDeclaredField("scheduler");
-        schedulerField.setAccessible(true);
+        schedulerField.setAccessible(true); // NOPMD - test-only OWNER scheduler inspection
         ScheduledExecutorService original = (ScheduledExecutorService) schedulerField.get(factory);
         ScheduledThreadPoolExecutor counting = new ScheduledThreadPoolExecutor(1);
         int calls = 200;

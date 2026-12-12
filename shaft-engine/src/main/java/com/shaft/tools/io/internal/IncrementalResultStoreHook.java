@@ -32,16 +32,19 @@ public final class IncrementalResultStoreHook {
         if (!allure.incrementalStore() && !allure.incrementalStoreMerge()) {
             return;
         }
+        Path workspaceRoot = Path.of("").toAbsolutePath();
         Path results = Path.of(SHAFT.Properties.paths.allureResults());
-        Path journey = STORE_ROOT.resolve(allure.incrementalStoreJourney().replaceAll("[^A-Za-z0-9._-]", "_"));
-        KeyFactory keys = new KeyFactory(Path.of("").toAbsolutePath(), allure.incrementalStoreHashGlobs());
+        String safeJourney = allure.incrementalStoreJourney().replaceAll("[^A-Za-z0-9._-]", "_");
+        Path journey = STORE_ROOT.resolve(safeJourney);
+        Path durableJourney = IncrementalResultStore.durableJourneyDir(workspaceRoot, safeJourney);
+        KeyFactory keys = new KeyFactory(workspaceRoot, allure.incrementalStoreHashGlobs());
         try {
             if (allure.incrementalStore()) {
-                int stored = IncrementalResultStore.record(results, journey, executionStartMs, keys::keyFor);
+                int stored = IncrementalResultStore.record(results, journey, durableJourney, executionStartMs, keys::keyFor);
                 ReportManager.logDiscrete("Incremental result store: recorded " + stored + " pass(es) in " + journey + ".");
             }
             if (allure.incrementalStoreMerge()) {
-                var merge = IncrementalResultStore.merge(journey, results, keys::keyFor);
+                var merge = IncrementalResultStore.merge(journey, durableJourney, results, keys::keyFor);
                 ReportManager.logDiscrete("Incremental result store: merged " + merge.merged().size() + " valid pass(es); stale (rerun): "
                         + merge.stale() + "; flagged (newer failure): " + merge.flagged() + ".");
             }

@@ -1,6 +1,7 @@
 package com.shaft.doctor.label;
 
 import com.shaft.doctor.model.CauseCategory;
+import com.shaft.doctor.retro.DurableStatePaths;
 import com.shaft.doctor.model.Confidence;
 import com.shaft.doctor.model.Diagnosis;
 import com.shaft.doctor.model.Finding;
@@ -159,25 +160,7 @@ public final class ConfirmedCauseLabelStore {
                     path.toString(),
                     warnings);
         }
-        String alias = displayAlias(category);
-        ConfirmedCauseLabelModels.StoreDocument current = read(path);
-        boolean replaced = current.labels().containsKey(key);
-        Map<String, ConfirmedCauseLabelModels.LabelEntry> next = new LinkedHashMap<>(current.labels());
-        next.put(key, new ConfirmedCauseLabelModels.LabelEntry(category, alias, Instant.now().toString()));
-        write(path, new ConfirmedCauseLabelModels.StoreDocument(
-                ConfirmedCauseLabelModels.StoreDocument.CURRENT_SCHEMA_VERSION, next));
-        return new ConfirmedCauseLabelModels.ConfirmResult(
-                ConfirmedCauseLabelModels.ConfirmResult.CURRENT_SCHEMA_VERSION,
-                "ok",
-                replaced
-                        ? "Overrode confirmed cause " + alias + " for signature."
-                        : "Persisted confirmed cause " + alias + " for signature.",
-                key,
-                category,
-                alias,
-                replaced,
-                path.toString(),
-                warnings);
+        return persistConfirmedLabel(path, key, category, warnings);
     }
 
     /**
@@ -314,43 +297,80 @@ public final class ConfirmedCauseLabelStore {
         return false;
     }
 
-    private static ConfirmedCauseLabelModels.StoreDocument read(Path path) {
-        if (!Files.isRegularFile(path)) {
-            return ConfirmedCauseLabelModels.StoreDocument.empty();
-        }
-        try {
-            String raw = Files.readString(path, StandardCharsets.UTF_8).strip();
-            if (raw.isEmpty()) {
-                return ConfirmedCauseLabelModels.StoreDocument.empty();
+    private static ConfirmedCauseLabelModels.ConfirmResult persistConfirmedLabel(
+            Path path,
+            String key,
+            CauseCategory category,
+            List<String> warnings) {
+        String alias = displayAlias(category);
+        Path lockDir = DurableStatePaths.resolveLocksDirForStore(path);
+        return DurableStatePaths.withFileLock(lockDir, "doctor-confirmed-labels", () -> {
+            ConfirmedCauseLabelModels.StoreDocument current;
+            try {
+                current = readStrict(path);
+            } catch (IOException | RuntimeException corrupt) {
+                return new ConfirmedCauseLabelModels.ConfirmResult(
+                        ConfirmedCauseLabelModels.ConfirmResult.CURRENT_SCHEMA_VERSION,
+                        "error",
+                        "Confirmed defect label store is unreadable; existing file preserved without overwrite.",
+                        key,
+                        CauseCategory.UNKNOWN,
+                        "",
+                        false,
+                        path.toString(),
+                        warnings);
             }
-            ConfirmedCauseLabelModels.StoreDocument document =
-                    JSON.readValue(raw, ConfirmedCauseLabelModels.StoreDocument.class);
-            return document == null ? ConfirmedCauseLabelModels.StoreDocument.empty() : document;
+            boolean replaced = current.labels().containsKey(key);
+            Map<String, ConfirmedCauseLabelModels.LabelEntry> next = new LinkedHashMap<>(current.labels());
+            next.put(key, new ConfirmedCauseLabelModels.LabelEntry(category, alias, Instant.now().toString()));
+            write(path, new ConfirmedCauseLabelModels.StoreDocument(
+                    ConfirmedCauseLabelModels.StoreDocument.CURRENT_SCHEMA_VERSION, next));
+            return new ConfirmedCauseLabelModels.ConfirmResult(
+                    ConfirmedCauseLabelModels.ConfirmResult.CURRENT_SCHEMA_VERSION,
+                    "ok",
+                    replaced
+                            ? "Overrode confirmed cause " + alias + " for signature."
+                            : "Persisted confirmed cause " + alias + " for signature.",
+                    key,
+                    category,
+                    alias,
+                    replaced,
+                    path.toString(),
+                    warnings);
+        });
+    }
+
+    private static ConfirmedCauseLabelModels.StoreDocument read(Path path) {
+        try {
+            return readStrict(path);
         } catch (IOException | RuntimeException ignored) {
             return ConfirmedCauseLabelModels.StoreDocument.empty();
         }
     }
 
+    private static ConfirmedCauseLabelModels.StoreDocument readStrict(Path path) throws IOException {
+        if (!Files.isRegularFile(path)) {
+            return ConfirmedCauseLabelModels.StoreDocument.empty();
+        }
+        String raw = Files.readString(path, StandardCharsets.UTF_8).strip();
+        if (raw.isEmpty()) {
+            return ConfirmedCauseLabelModels.StoreDocument.empty();
+        }
+        ConfirmedCauseLabelModels.StoreDocument document =
+                JSON.readValue(raw, ConfirmedCauseLabelModels.StoreDocument.class);
+        if (document == null) {
+            throw new IOException("Parsed null store document");
+        }
+        return document;
+    }
+
     private static void write(Path path, ConfirmedCauseLabelModels.StoreDocument document) {
         Path absolute = path.toAbsolutePath().normalize();
-        Path temporary = null;
         try {
-            Files.createDirectories(absolute.getParent());
-            temporary = Files.createTempFile(absolute.getParent(), ".doctor-labels-", ".tmp");
             String payload = JSON.writerWithDefaultPrettyPrinter().writeValueAsString(document) + "\n";
-            Files.writeString(temporary, payload, StandardCharsets.UTF_8);
-            Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING);
-            temporary = null;
+            DurableStatePaths.atomicWriteString(absolute, payload);
         } catch (IOException exception) {
             throw new IllegalStateException("Confirmed defect label store could not be persisted.", exception);
-        } finally {
-            if (temporary != null) {
-                try {
-                    Files.deleteIfExists(temporary);
-                } catch (IOException ignored) {
-                    // Best-effort cleanup.
-                }
-            }
         }
     }
 }

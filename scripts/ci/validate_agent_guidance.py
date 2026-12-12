@@ -4,17 +4,17 @@
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import math
 import re
-
 import sys
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[2]
+ALWAYS_LOADED_BUDGET_RELATIVE = "scripts/ci/always-loaded-budget.json"
+
 
 def issue(code: str, path: str, message: str) -> dict[str, str]:
     """Create a stable validation issue."""
@@ -31,10 +31,23 @@ def relative(root: Path, path: Path) -> str:
     return path.resolve().relative_to(root.resolve()).as_posix()
 
 
+def _overlay_present(root: Path) -> bool:
+    """True only when the gitignored .chaos-engine/ overlay directory exists on disk."""
+    return (root / ".chaos-engine").is_dir()
+
+
+def _is_overlay_pattern(pattern: str) -> bool:
+    normalized = pattern.lstrip("./") if pattern.startswith("./") else pattern
+    return normalized == ".chaos-engine" or normalized.startswith(".chaos-engine/")
+
+
 def expand_globs(root: Path, patterns: list[str]) -> list[Path]:
     """Expand configured repository-relative files and globs."""
     paths: set[Path] = set()
+    has_overlay = _overlay_present(root)
     for pattern in patterns:
+        if _is_overlay_pattern(pattern) and not has_overlay:
+            continue
         if any(character in pattern for character in "*?["):
             paths.update(path for path in root.glob(pattern) if path.is_file())
         else:
@@ -47,30 +60,13 @@ def expand_globs(root: Path, patterns: list[str]) -> list[Path]:
 def expand_reported_globs(
     root: Path, patterns: list[str], config_key: str
 ) -> tuple[list[Path], list[dict[str, str]]]:
-    """
-    Expand a list-valued guidance glob, reporting any pattern matching nothing.
-
-    ``expand_globs`` merges every pattern's matches into one set, so a pattern
-    that resolves to zero files -- the references directory moved or was
-    renamed, a typo -- leaves no trace in the result: the merged set just
-    ends up a little smaller, and a check that iterates it for
-    ``all(...)``-shaped assertions keeps passing having verified nothing for
-    that pattern (#4481). ``validate_file_budgets`` already closes this for
-    its own glob keys with a ``missing-file`` issue; every other list-valued
-    glob key the budget defines -- ``active_guidance_globs``,
-    ``total_guidance_globs``, ``reference_scan_globs``, and each host's list
-    under ``host_skill_metadata_globs`` -- routes through here instead of
-    ``expand_globs`` directly so the same ``empty-glob`` issue fires no
-    matter which list it is missing from.
-
-    This guards patterns *within* an already-present list; it cannot detect
-    the list itself being absent or empty, because the loop below then runs
-    zero times. ``require_glob_list`` closes that one level up, for the three
-    budget keys that must always be present.
-    """
+    """Expand a list-valued guidance glob, reporting any pattern matching nothing."""
     errors: list[dict[str, str]] = []
     paths: set[Path] = set()
+    has_overlay = _overlay_present(root)
     for pattern in patterns:
+        if _is_overlay_pattern(pattern) and not has_overlay:
+            continue
         matched = expand_globs(root, [pattern])
         if not matched:
             errors.append(issue("empty-glob", pattern, f"{config_key} pattern matched no files"))
@@ -80,48 +76,34 @@ def expand_reported_globs(
 
 
 def require_glob_list(budget: dict, config_key: str) -> tuple[list[str], list[dict[str, str]]]:
-    """
-    Return a required list-valued glob key, or report why it cannot be scanned.
-
-    ``expand_reported_globs`` only iterates the patterns it is given: if the
-    configured key is missing, renamed, or present but set to ``[]``, that
-    loop runs zero times, no ``empty-glob`` issue fires, and every check
-    downstream scans zero files while reporting nothing wrong -- the same
-    fail-open shape (#4481) one level up, at the list rather than the
-    pattern. The set of required keys is declared here, in the code that
-    consumes the budget, rather than inferred from whatever keys the JSON
-    happens to contain -- inference cannot notice a key that used to be
-    there and is not anymore.
-    """
+    """Return a required list-valued glob key, or report why it cannot be scanned."""
     value = budget.get(config_key)
     if not isinstance(value, list) or not value:
         return [], [issue("empty-glob-list", config_key, "required guidance glob list is missing or empty")]
     return value, []
 
 
-def validate_file_budgets(root: Path, budget: dict) -> list[dict[str, str]]:
-    """Validate byte, character, and line budgets.
+def _check_single_file_limits(reported: str, path: Path, limits: dict) -> list[dict[str, str]]:
+    content = path.read_text(encoding="utf-8")
+    checks = (
+        ("max_bytes", len(content.encode("utf-8")), "size-budget", "bytes"),
+        ("max_chars", len(content), "character-budget", "characters"),
+        ("max_lines", len(content.splitlines()), "line-budget", "lines"),
+    )
+    errors: list[dict[str, str]] = []
+    for key, actual, code, unit in checks:
+        maximum = limits.get(key)
+        if maximum is not None and actual > maximum:
+            errors.append(issue(code, reported, f"{actual} {unit} exceeds configured maximum {maximum}"))
+    return errors
 
-    A key may be a literal path or a glob. A glob binds each matched file on
-    its own and never their sum, which bounds the worst single file on a
-    surface rather than a session total. Summing was the retired global pool
-    (#3745): it charged every file for its neighbours, so the only way to fund
-    one file's growth was deleting unrelated prose that no session had loaded
-    anyway. The claim is incentive locality -- the file that grew is the file
-    that pays -- and nothing more; splitting a file relocates load rather than
-    removing it, because a split half is usually reached from the other.
-    Either form reports ``missing-file`` when it resolves to nothing,
-    so a cap on a surface that moved away cannot silently stop enforcing
-    anything.
-    """
+
+def validate_file_budgets(root: Path, budget: dict) -> list[dict[str, str]]:
+    """Validate byte, character, and line budgets."""
     errors: list[dict[str, str]] = []
     for configured_path, limits in budget.get("file_budgets", {}).items():
-        # relative() resolves before it subtracts the root, so anything outside
-        # the root raises there rather than reporting a budget. Both branches
-        # keep a key that escapes the root out of relative()'s way: the literal
-        # one reports the configured string verbatim, and the glob one drops
-        # the match, leaving `missing-file` below to report a pattern that
-        # resolved to nothing usable.
+        if _is_overlay_pattern(configured_path) and not _overlay_present(root):
+            continue
         if any(character in configured_path for character in "*?["):
             matches = []
             for path in expand_globs(root, [configured_path]):
@@ -136,19 +118,127 @@ def validate_file_budgets(root: Path, budget: dict) -> list[dict[str, str]]:
             errors.append(issue("missing-file", configured_path, "required guidance file is missing"))
             continue
         for reported, path in matches:
-            content = path.read_text(encoding="utf-8")
-            checks = (
-                ("max_bytes", len(content.encode("utf-8")), "size-budget", "bytes"),
-                ("max_chars", len(content), "character-budget", "characters"),
-                ("max_lines", len(content.splitlines()), "line-budget", "lines"),
-            )
-            for key, actual, code, unit in checks:
-                maximum = limits.get(key)
-                if maximum is not None and actual > maximum:
-                    errors.append(
-                        issue(code, reported, f"{actual} {unit} exceeds configured maximum {maximum}")
-                    )
+            errors.extend(_check_single_file_limits(reported, path, limits))
     return errors
+
+
+def _is_positive_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _validate_always_loaded_files(root: Path, files_cfg: object) -> list[dict[str, str]]:
+    if not isinstance(files_cfg, dict) or not files_cfg:
+        return [
+            issue(
+                "always-loaded-budget-config",
+                ALWAYS_LOADED_BUDGET_RELATIVE,
+                "files must be a non-empty mapping of path -> max_bytes",
+            )
+        ]
+    errors: list[dict[str, str]] = []
+    for rel_path, cap in files_cfg.items():
+        max_bytes = cap.get("max_bytes") if isinstance(cap, dict) else cap
+        if not isinstance(rel_path, str) or not rel_path or not _is_positive_int(max_bytes):
+            errors.append(
+                issue(
+                    "always-loaded-budget-config",
+                    ALWAYS_LOADED_BUDGET_RELATIVE,
+                    f"invalid file cap for {rel_path!r}",
+                )
+            )
+            continue
+        target = root / rel_path
+        if not target.is_file():
+            errors.append(issue("missing-file", rel_path, "required always-loaded file is missing"))
+            continue
+        actual = len(target.read_text(encoding="utf-8").encode("utf-8"))
+        if actual > max_bytes:
+            errors.append(
+                issue(
+                    "always-loaded-file-budget",
+                    rel_path,
+                    f"{actual} bytes exceeds always-loaded cap {max_bytes}",
+                )
+            )
+    return errors
+
+
+def _validate_always_loaded_hosts(root: Path, hosts_cfg: object) -> list[dict[str, str]]:
+    if not isinstance(hosts_cfg, dict) or not hosts_cfg:
+        return [
+            issue(
+                "always-loaded-budget-config",
+                ALWAYS_LOADED_BUDGET_RELATIVE,
+                "hosts must be a non-empty mapping of host -> {files, max_bytes}",
+            )
+        ]
+    errors: list[dict[str, str]] = []
+    for host, spec in hosts_cfg.items():
+        host_files = spec.get("files") if isinstance(spec, dict) else None
+        max_bytes = spec.get("max_bytes") if isinstance(spec, dict) else None
+        valid_files = (
+            isinstance(host_files, list)
+            and bool(host_files)
+            and all(isinstance(item, str) and item for item in host_files)
+        )
+        if not valid_files or not _is_positive_int(max_bytes):
+            errors.append(
+                issue(
+                    "always-loaded-budget-config",
+                    ALWAYS_LOADED_BUDGET_RELATIVE,
+                    f"invalid host startup budget for {host!r}",
+                )
+            )
+            continue
+        total, missing = always_loaded_body_chars(root, list(dict.fromkeys(host_files)))
+        if missing:
+            errors.append(
+                issue(
+                    "always-loaded-host-missing",
+                    str(host),
+                    f"missing startup files: {', '.join(missing)}",
+                )
+            )
+            continue
+        if total > max_bytes:
+            errors.append(
+                issue(
+                    "always-loaded-host-budget",
+                    str(host),
+                    f"{total} startup bytes exceeds cap {max_bytes}",
+                )
+            )
+    return errors
+
+
+def validate_always_loaded_budget(
+    root: Path,
+    always_budget_path: Path | None = None,
+    *,
+    require_present: bool = True,
+) -> list[dict[str, str]]:
+    """Enforce fail-closed per-file and per-host startup byte caps."""
+    selected = always_budget_path or (root / ALWAYS_LOADED_BUDGET_RELATIVE)
+    if not selected.is_file():
+        if not require_present:
+            return []
+        return [
+            issue(
+                "always-loaded-budget-missing",
+                ALWAYS_LOADED_BUDGET_RELATIVE,
+                "required always-loaded budget file is missing",
+            )
+        ]
+    try:
+        payload = json.loads(selected.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return [issue("always-loaded-budget-config", ALWAYS_LOADED_BUDGET_RELATIVE, f"invalid JSON: {exc}")]
+    if not isinstance(payload, dict):
+        return [issue("always-loaded-budget-config", ALWAYS_LOADED_BUDGET_RELATIVE, "top-level JSON must be an object")]
+    return [
+        *_validate_always_loaded_files(root, payload.get("files")),
+        *_validate_always_loaded_hosts(root, payload.get("hosts")),
+    ]
 
 
 def always_loaded_body_chars(root: Path, configured_paths: list[str]) -> tuple[int, list[str]]:
@@ -175,12 +265,7 @@ def skill_listing_chars(root: Path, patterns: list[str]) -> int:
 
 
 def validate_host_contexts(root: Path, budget: dict) -> list[dict[str, str]]:
-    """Check the two surfaces a host pays for, against documented host limits.
-
-    Always-loaded body and skill-listing metadata hit different caps and are
-    budgeted separately -- see ``limit_sources`` in the budget file. Both are
-    measured in the unit each host documents.
-    """
+    """Check the two surfaces a host pays for, against documented host limits."""
     errors: list[dict[str, str]] = []
     body_maximum = budget.get("max_always_loaded_body_chars")
     listing_maximum = budget.get("max_skill_listing_chars")
@@ -218,9 +303,6 @@ def validate_host_contexts(root: Path, budget: dict) -> list[dict[str, str]]:
     return errors
 
 
-# A backticked kebab identifier with no slash and no dot is how the routing
-# table names a skill to hand off to. Paths (`src/main/java`), commands (`rg`)
-# and filenames (`AGENTS.md`) are excluded by construction.
 ROUTED_SKILL_NAME = re.compile(r"`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`")
 
 
@@ -230,15 +312,7 @@ def routed_skill_names(content: str) -> list[str]:
 
 
 def validate_routing_bridges(root: Path, budget: dict) -> list[dict[str, str]]:
-    """Prove every skill the router names resolves to a real SKILL.md.
-
-    A router that points at a skill nobody ships fails silently at run time:
-    the agent reads the row, cannot find the file, and improvises. This parses
-    the routing table itself rather than a hand-maintained allowlist, so a new
-    row naming a skill that does not exist fails without anyone remembering to
-    register it. ``required_names`` additionally catches the reverse drift --
-    a handoff silently dropped from the table.
-    """
+    """Prove every skill the router names resolves to a real SKILL.md."""
     configured = budget.get("routing_bridges")
     if not configured:
         return []
@@ -285,9 +359,6 @@ def validate_total_reduction(root: Path, budget: dict) -> list[dict[str, str]]:
         return errors
     paths, glob_errors = expand_reported_globs(root, patterns, "total_guidance_globs")
     errors.extend(glob_errors)
-    # Count LF-normalized bytes (read_text collapses CRLF) so the metric matches
-    # the per-file byte check and the LF blobs CI checks out, not the CRLF a
-    # Windows working tree carries.
     current = sum(len(path.read_text(encoding="utf-8").encode("utf-8")) for path in paths)
     maximum = math.floor(baseline * (1 - minimum_reduction / 100))
     if current > maximum:
@@ -304,15 +375,24 @@ def validate_total_reduction(root: Path, budget: dict) -> list[dict[str, str]]:
 _BLOCK_SCALAR_HEADER = re.compile(r"^[|>][+-]?\d*$")
 
 
-def parse_frontmatter(content: str) -> dict[str, str] | None:
-    """Parse simple top-level YAML frontmatter without external dependencies.
+def _fold_block_lines(block_lines: list[str], folded: bool) -> str:
+    if not folded:
+        return "\n".join(block_lines).strip()
+    paragraphs: list[str] = []
+    current: list[str] = []
+    for block_line in block_lines:
+        if block_line:
+            current.append(block_line)
+        elif current:
+            paragraphs.append(" ".join(current))
+            current = []
+    if current:
+        paragraphs.append(" ".join(current))
+    return "\n\n".join(paragraphs)
 
-    Handles single-line scalars and multi-line block scalars (`>`, `>-`,
-    `|`, `|-`) -- several skill descriptions use folded style, and a value
-    of just the block-scalar marker (e.g. `description: >-`) is not the
-    real content. This stays a small proxy parser for flat frontmatter, not
-    a full YAML implementation: no nested mappings or sequences.
-    """
+
+def parse_frontmatter(content: str) -> dict[str, str] | None:
+    """Parse simple top-level YAML frontmatter without external dependencies."""
     if not content.startswith("---\n"):
         return None
     marker = content.find("\n---\n", 4)
@@ -330,25 +410,11 @@ def parse_frontmatter(content: str) -> dict[str, str] | None:
         key = key.strip()
         value = value.strip()
         if _BLOCK_SCALAR_HEADER.match(value):
-            folded = value.startswith(">")
             block_lines: list[str] = []
             while index < len(lines) and (lines[index][:1].isspace() or not lines[index].strip()):
                 block_lines.append(lines[index].strip())
                 index += 1
-            if folded:
-                paragraphs: list[str] = []
-                current: list[str] = []
-                for block_line in block_lines:
-                    if block_line:
-                        current.append(block_line)
-                    elif current:
-                        paragraphs.append(" ".join(current))
-                        current = []
-                if current:
-                    paragraphs.append(" ".join(current))
-                values[key] = "\n\n".join(paragraphs)
-            else:
-                values[key] = "\n".join(block_lines).strip()
+            values[key] = _fold_block_lines(block_lines, value.startswith(">"))
         else:
             values[key] = value.strip("\"'")
     return values
@@ -411,6 +477,47 @@ def validate_skill_interface(
     return errors
 
 
+def _validate_single_skill_dir(
+    root: Path, directory: Path, limits: dict
+) -> list[dict[str, str]]:
+    skill_path = directory / "SKILL.md"
+    skill_relative = relative(root, skill_path)
+    if not skill_path.is_file():
+        return [issue("skill-missing", skill_relative, "skill directory must contain SKILL.md")]
+    content = skill_path.read_text(encoding="utf-8")
+    frontmatter = parse_frontmatter(content)
+    if frontmatter is None:
+        return [issue("skill-frontmatter", skill_relative, "valid YAML frontmatter is required")]
+    errors: list[dict[str, str]] = []
+    if frontmatter.get("name") != directory.name:
+        errors.append(issue("skill-name", skill_relative, "frontmatter name must match the skill directory"))
+    description = frontmatter.get("description", "")
+    if not description:
+        errors.append(issue("skill-description", skill_relative, "frontmatter description is required"))
+    max_desc = limits.get("max_description_chars")
+    if max_desc is not None and len(description) > max_desc:
+        errors.append(issue("skill-description-budget", skill_relative, f"description exceeds {max_desc} characters"))
+    body = markdown_body(content)
+    max_body = limits.get("max_body_chars")
+    if max_body is not None and len(body) > max_body:
+        errors.append(issue("skill-body-budget", skill_relative, f"body exceeds {max_body} characters"))
+    max_lines = limits.get("max_skill_md_lines")
+    if max_lines is not None and len(body.splitlines()) > max_lines:
+        actual_lines = len(body.splitlines())
+        errors.append(
+            issue("skill-line-budget", skill_relative, f"{actual_lines} body lines exceeds configured maximum {max_lines}")
+        )
+    max_bytes = limits.get("max_skill_md_bytes")
+    if max_bytes is not None and len(content.encode("utf-8")) > max_bytes:
+        actual_bytes = len(content.encode("utf-8"))
+        errors.append(
+            issue("skill-md-byte-budget", skill_relative, f"{actual_bytes} bytes exceeds configured maximum {max_bytes}")
+        )
+    if limits.get("require_openai_yaml"):
+        errors.extend(validate_skill_interface(root, directory, directory.name))
+    return errors
+
+
 def validate_skills(root: Path, budget: dict) -> list[dict[str, str]]:
     """Validate discoverable skill directories and required frontmatter."""
     errors: list[dict[str, str]] = []
@@ -420,109 +527,25 @@ def validate_skills(root: Path, budget: dict) -> list[dict[str, str]]:
     for configured_root in configured_roots:
         skills_root = root / configured_root
         if not skills_root.is_dir():
-            errors.append(
-                issue("skill-root-missing", configured_root, "skills root is missing")
-            )
+            errors.append(issue("skill-root-missing", configured_root, "skills root is missing"))
             continue
         directories = sorted(path for path in skills_root.iterdir() if path.is_dir())
-        actual_names = {
-            directory.name
-            for directory in directories
-            if any(path.is_file() for path in directory.rglob("*"))
-        }
+        non_empty = [d for d in directories if any(p.is_file() for p in d.rglob("*"))]
+        actual_names = {d.name for d in non_empty}
         expected_names = set(budget.get("expected_skill_names", {}).get(configured_root, []))
         if expected_names:
             for missing in sorted(expected_names - actual_names):
-                errors.append(
-                    issue("skill-set", configured_root, f"expected skill is missing: {missing}")
-                )
+                errors.append(issue("skill-set", configured_root, f"expected skill is missing: {missing}"))
             for unexpected in sorted(actual_names - expected_names):
-                errors.append(
-                    issue("skill-set", configured_root, f"unexpected skill is present: {unexpected}")
-                )
+                errors.append(issue("skill-set", configured_root, f"unexpected skill is present: {unexpected}"))
         limits = budget.get("skill_budgets", {}).get(configured_root, {})
-        for directory in directories:
-            if not any(path.is_file() for path in directory.rglob("*")):
-                continue
-            skill_path = directory / "SKILL.md"
-            skill_relative = relative(root, skill_path)
-            if not skill_path.is_file():
-                errors.append(
-                    issue("skill-missing", skill_relative, "skill directory must contain SKILL.md")
-                )
-                continue
-            content = skill_path.read_text(encoding="utf-8")
-            frontmatter = parse_frontmatter(content)
-            if frontmatter is None:
-                errors.append(
-                    issue("skill-frontmatter", skill_relative, "valid YAML frontmatter is required")
-                )
-                continue
-            if frontmatter.get("name") != directory.name:
-                errors.append(
-                    issue(
-                        "skill-name",
-                        skill_relative,
-                        "frontmatter name must match the skill directory",
-                    )
-                )
-            if not frontmatter.get("description"):
-                errors.append(
-                    issue("skill-description", skill_relative, "frontmatter description is required")
-                )
-            maximum_description = limits.get("max_description_chars")
-            if (
-                maximum_description is not None
-                and len(frontmatter.get("description", "")) > maximum_description
-            ):
-                errors.append(
-                    issue(
-                        "skill-description-budget",
-                        skill_relative,
-                        f"description exceeds {maximum_description} characters",
-                    )
-                )
-            maximum_body = limits.get("max_body_chars")
-            if maximum_body is not None and len(markdown_body(content)) > maximum_body:
-                errors.append(
-                    issue(
-                        "skill-body-budget",
-                        skill_relative,
-                        f"body exceeds {maximum_body} characters",
-                    )
-                )
-            maximum_lines = limits.get("max_skill_md_lines")
-            if maximum_lines is not None:
-                actual_lines = len(markdown_body(content).splitlines())
-                if actual_lines > maximum_lines:
-                    errors.append(
-                        issue(
-                            "skill-line-budget",
-                            skill_relative,
-                            f"{actual_lines} body lines exceeds configured maximum {maximum_lines}",
-                        )
-                    )
-            maximum_skill_bytes = limits.get("max_skill_md_bytes")
-            if maximum_skill_bytes is not None:
-                # LF-normalized bytes: content came from read_text(), which
-                # already collapses CRLF, matching the per-file byte-budget
-                # precedent in validate_file_budgets.
-                actual_skill_bytes = len(content.encode("utf-8"))
-                if actual_skill_bytes > maximum_skill_bytes:
-                    errors.append(
-                        issue(
-                            "skill-md-byte-budget",
-                            skill_relative,
-                            f"{actual_skill_bytes} bytes exceeds configured maximum {maximum_skill_bytes}",
-                        )
-                    )
-            if limits.get("require_openai_yaml"):
-                errors.extend(validate_skill_interface(root, directory, directory.name))
+        for directory in non_empty:
+            errors.extend(_validate_single_skill_dir(root, directory, limits))
     return errors
 
 
 def _origin_generated_overlay_target(root: Path, resolved: Path) -> bool:
-    """True when a marker points at generated overlay that origin sources as chaos-engine/."""
+    """True only when a `.chaos-engine/` link resolves inside a physically present overlay or source twin."""
     try:
         relative_path = resolved.relative_to(root.resolve()).as_posix()
     except ValueError:
@@ -530,12 +553,15 @@ def _origin_generated_overlay_target(root: Path, resolved: Path) -> bool:
     prefix = ".chaos-engine/"
     if not relative_path.startswith(prefix):
         return False
+    if _overlay_present(root) and resolved.exists():
+        return True
     source = root / "chaos-engine" / relative_path[len(prefix) :]
     return source.exists()
 
 
 def local_link_targets(path: Path, content: str) -> list[str]:
     """Extract relative Markdown links and Claude-style imports."""
+    del path
     targets = re.findall(r"\[[^\]]*\]\(([^)]+)\)", content)
     targets.extend(re.findall(r"(?m)^@([^\s]+)\s*$", content))
     return targets
@@ -553,7 +579,7 @@ def validate_local_references(root: Path, files: list[Path]) -> list[dict[str, s
             target = target.split("#", 1)[0]
             resolved = (path.parent / target).resolve()
             try:
-                resolved.relative_to(root.resolve())
+                rel_target = resolved.relative_to(root.resolve()).as_posix()
             except ValueError:
                 errors.append(
                     issue(
@@ -563,7 +589,17 @@ def validate_local_references(root: Path, files: list[Path]) -> list[dict[str, s
                     )
                 )
                 continue
-            if not resolved.exists() and not _origin_generated_overlay_target(root, resolved):
+            if _is_overlay_pattern(rel_target):
+                if not _origin_generated_overlay_target(root, resolved):
+                    errors.append(
+                        issue(
+                            "broken-reference",
+                            relative(root, path),
+                            f"local reference does not exist: {raw_target}",
+                        )
+                    )
+                continue
+            if not resolved.exists():
                 errors.append(
                     issue(
                         "broken-reference",
@@ -659,14 +695,10 @@ def validate_duplicate_paragraphs(
     return errors
 
 
-# Host discovery has no include. Installer-generated `.claude/skills`,
-# `.claude/agents`, and `.github/skills` are untracked (#6215), so they are
-# not in this scan. A copied line of at least MIN_DUPLICATE_LINE_CHARS is one
-# rule in two homes. Table scaffolding, a bare command, a bare link, and the
-# host pointer prefixes are the allowed price of that discovery.
 GUIDANCE_LINE_GLOBS = (
     "AGENTS.md",
     "CLAUDE.md",
+    "GEMINI.md",
     ".agents/skills/README.md",
     "chaos-engine/skills/*/SKILL.md",
     "chaos-engine/references/**/*.md",
@@ -742,7 +774,6 @@ def validate_reference_skills_map(root: Path) -> list[dict[str, str]]:
         "chaos-engine/references/*.md",
         "chaos-engine/references/playbooks/*.md",
         "chaos-engine/references/shaft-mastery/*.md",
-        # Live playbooks and chapters are the shaft pack. The chaos-engine dirs above are empty.
         "shaft-skills/ce-pack/references/playbooks/*.md",
         "shaft-skills/ce-pack/references/shaft-mastery/*.md",
     )
@@ -917,8 +948,60 @@ def _executable_spec_section(text: str) -> str | None:
     return tail[: next_section.start()] if next_section else tail
 
 
-def _validate_executable_spec_tables(section: str, path: str) -> list[dict[str, str]]:
+def _extract_table_groups(block: str) -> list[list[str]]:
+    groups: list[list[str]] = []
+    current: list[str] = []
+    for line in block.splitlines():
+        if line.strip().startswith("|"):
+            current.append(line)
+        elif current:
+            groups.append(current)
+            current = []
+    if current:
+        groups.append(current)
+    return groups
+
+
+def _validate_single_spec_table(
+    name: str, columns: tuple[str, ...], table_lines: list[str], path: str
+) -> list[dict[str, str]]:
+    if len(table_lines) < 2:
+        return [issue("executable-spec-structure", path, f"{name} table is missing")]
+    header = split_markdown_table_row(table_lines[0])
+    if header != columns:
+        return [issue("executable-spec-structure", path, f"{name} columns must be exactly {columns}")]
+    separator = split_markdown_table_row(table_lines[1])
+    if len(separator) != len(columns) or any(not re.fullmatch(r":?-{3,}:?", cell) for cell in separator):
+        return [issue("executable-spec-structure", path, f"{name} separator is invalid")]
     errors: list[dict[str, str]] = []
+    for row_number, line in enumerate(table_lines[2:], 1):
+        cells = split_markdown_table_row(line)
+        repeated_sep = len(cells) == len(columns) and all(re.fullmatch(r":?-{3,}:?", c) for c in cells)
+        if cells == columns or repeated_sep:
+            errors.append(issue("executable-spec-structure", path, f"{name} contains a second table"))
+            continue
+        if len(cells) != len(columns):
+            errors.append(
+                issue(
+                    "executable-spec-structure",
+                    path,
+                    f"{name} row {row_number} has {len(cells)} cells; expected {len(columns)}",
+                )
+            )
+            continue
+        for column, cell in zip(columns, cells):
+            if executable_spec_cell_is_unresolved(cell):
+                errors.append(
+                    issue(
+                        "executable-spec-unresolved",
+                        path,
+                        f"{name} row {row_number} column {column} is blank or unresolved",
+                    )
+                )
+    return errors
+
+
+def _validate_executable_spec_tables(section: str, path: str) -> list[dict[str, str]]:
     headings = re.findall(r"(?m)^### ([^\r\n]+?)\s*$", section)
     expected_names = [name for name, _columns in EXECUTABLE_SPEC_SCHEMA]
     if headings != expected_names:
@@ -929,82 +1012,17 @@ def _validate_executable_spec_tables(section: str, path: str) -> list[dict[str, 
                 f"matrix headings must be exactly {expected_names}",
             )
         ]
+    errors: list[dict[str, str]] = []
     for name, columns in EXECUTABLE_SPEC_SCHEMA:
         marker = f"### {name}"
         start = section.index(marker) + len(marker)
         end = section.find("\n### ", start)
         block = section[start : end if end >= 0 else len(section)]
-        table_groups: list[list[str]] = []
-        current_group: list[str] = []
-        for line in block.splitlines():
-            if line.strip().startswith("|"):
-                current_group.append(line)
-            elif current_group:
-                table_groups.append(current_group)
-                current_group = []
-        if current_group:
-            table_groups.append(current_group)
+        table_groups = _extract_table_groups(block)
         if len(table_groups) != 1:
-            errors.append(
-                issue(
-                    "executable-spec-structure",
-                    path,
-                    f"{name} must contain exactly one table",
-                )
-            )
+            errors.append(issue("executable-spec-structure", path, f"{name} must contain exactly one table"))
             continue
-        table_lines = table_groups[0]
-        if len(table_lines) < 2:
-            errors.append(issue("executable-spec-structure", path, f"{name} table is missing"))
-            continue
-        header = split_markdown_table_row(table_lines[0])
-        if header != columns:
-            errors.append(
-                issue(
-                    "executable-spec-structure",
-                    path,
-                    f"{name} columns must be exactly {columns}",
-                )
-            )
-            continue
-        separator = split_markdown_table_row(table_lines[1])
-        if len(separator) != len(columns) or any(
-            not re.fullmatch(r":?-{3,}:?", cell) for cell in separator
-        ):
-            errors.append(issue("executable-spec-structure", path, f"{name} separator is invalid"))
-            continue
-        for row_number, line in enumerate(table_lines[2:], 1):
-            cells = split_markdown_table_row(line)
-            repeated_separator = len(cells) == len(columns) and all(
-                re.fullmatch(r":?-{3,}:?", cell) for cell in cells
-            )
-            if cells == columns or repeated_separator:
-                errors.append(
-                    issue(
-                        "executable-spec-structure",
-                        path,
-                        f"{name} contains a second table",
-                    )
-                )
-                continue
-            if len(cells) != len(columns):
-                errors.append(
-                    issue(
-                        "executable-spec-structure",
-                        path,
-                        f"{name} row {row_number} has {len(cells)} cells; expected {len(columns)}",
-                    )
-                )
-                continue
-            for column, cell in zip(columns, cells):
-                if executable_spec_cell_is_unresolved(cell):
-                    errors.append(
-                        issue(
-                            "executable-spec-unresolved",
-                            path,
-                            f"{name} row {row_number} column {column} is blank or unresolved",
-                        )
-                    )
+        errors.extend(_validate_single_spec_table(name, columns, table_groups[0], path))
     return errors
 
 
@@ -1015,7 +1033,7 @@ def validate_executable_spec_guidance(root: Path) -> list[dict[str, str]]:
     consult_path = root / consult_relative
     planning_path = root / planning_relative
     if not consult_path.exists():
-        return []  # Minimal validator fixtures do not carry the canonical router.
+        return []
     try:
         consult = _without_fenced_markdown(consult_path.read_text(encoding="utf-8"))
         planning = _without_fenced_markdown(planning_path.read_text(encoding="utf-8"))
@@ -1040,29 +1058,28 @@ def validate_executable_spec_guidance(root: Path) -> list[dict[str, str]]:
                 "exactly one executable-specification section is required",
             )
         )
-    else:
-        preamble = section.split("###", 1)[0]
-        compact_preamble = " ".join(preamble.split())
-        for clause in EXECUTABLE_SPEC_CONSULT_CLAUSES:
-            if " ".join(clause.split()) not in compact_preamble:
-                errors.append(
-                    issue(
-                        "executable-spec-policy",
-                        consult_relative,
-                        f"mandatory clause changed or is missing before the matrices: {clause}",
-                    )
+        return errors
+    compact_preamble = " ".join(section.split("###", 1)[0].split())
+    for clause in EXECUTABLE_SPEC_CONSULT_CLAUSES:
+        if " ".join(clause.split()) not in compact_preamble:
+            errors.append(
+                issue(
+                    "executable-spec-policy",
+                    consult_relative,
+                    f"mandatory clause changed or is missing before the matrices: {clause}",
                 )
-        normalized_lines = {" ".join(line.split()) for line in section.splitlines() if line.strip()}
-        for clause in (EXECUTABLE_SPEC_REGRESSION_INTRO, *EXECUTABLE_SPEC_REGRESSION_SCENARIOS):
-            if " ".join(clause.split()) not in normalized_lines:
-                errors.append(
-                    issue(
-                        "executable-spec-policy",
-                        consult_relative,
-                        f"mandatory regression prompt changed or is missing: {clause}",
-                    )
+            )
+    normalized_lines = {" ".join(line.split()) for line in section.splitlines() if line.strip()}
+    for clause in (EXECUTABLE_SPEC_REGRESSION_INTRO, *EXECUTABLE_SPEC_REGRESSION_SCENARIOS):
+        if " ".join(clause.split()) not in normalized_lines:
+            errors.append(
+                issue(
+                    "executable-spec-policy",
+                    consult_relative,
+                    f"mandatory regression prompt changed or is missing: {clause}",
                 )
-        errors.extend(_validate_executable_spec_tables(section, consult_relative))
+            )
+    errors.extend(_validate_executable_spec_tables(section, consult_relative))
     return errors
 
 
@@ -1071,7 +1088,10 @@ def mandated_chain_bytes(root: Path, budget: dict, host: str) -> int:
     chain = budget.get("mandated_chain", {})
     files = [*chain.get("hosts", {}).get(host, []), *chain.get("common", [])]
     total = 0
+    has_overlay = _overlay_present(root)
     for name in dict.fromkeys(files):
+        if _is_overlay_pattern(name) and not has_overlay:
+            continue
         path = root / name
         if path.is_file():
             total += len(path.read_text(encoding="utf-8").encode("utf-8"))
@@ -1087,7 +1107,13 @@ def mandated_chain_errors(root: Path, budget: dict) -> list[dict[str, str]]:
         return []
     maximum = chain.get("max_bytes")
     if not isinstance(maximum, int) or maximum <= 0:
-        return [issue("mandated-chain-config", "scripts/ci/agent_guidance_budget.json", "mandated_chain.max_bytes must be a positive integer")]
+        return [
+            issue(
+                "mandated-chain-config",
+                "scripts/ci/agent_guidance_budget.json",
+                "mandated_chain.max_bytes must be a positive integer",
+            )
+        ]
     errors: list[dict[str, str]] = []
     for host in chain.get("hosts", {}):
         size = mandated_chain_bytes(root, budget, host)
@@ -1114,8 +1140,10 @@ def validate_repository(root: Path = ROOT, budget_path: Path | None = None) -> l
     reference_files, reference_glob_errors = expand_reported_globs(
         root, reference_patterns, "reference_scan_globs"
     )
+    require_always_budget = budget_path is None or (root / ALWAYS_LOADED_BUDGET_RELATIVE).exists()
     errors = [
         *validate_file_budgets(root, budget),
+        *validate_always_loaded_budget(root, require_present=require_always_budget),
         *validate_host_contexts(root, budget),
         *mandated_chain_errors(root, budget),
         *validate_total_reduction(root, budget),
@@ -1148,8 +1176,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--format", choices=("text", "json"), default="text")
     return parser
-
-
 
 
 def main() -> int:

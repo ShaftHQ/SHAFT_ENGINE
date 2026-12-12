@@ -25,7 +25,7 @@ class TriageCommandTest {
         int exit = new CommandLine(new ShaftCli())
                 .setOut(new PrintWriter(out, true))
                 .execute("triage", "--dir", tempDir.toString(), "--json");
-        Assertions.assertEquals(0, exit);
+        Assertions.assertEquals(1, exit);
         JsonNode root = JsonMapper.builder().build().readTree(out.toString());
         Assertions.assertEquals("NO_DATA", root.path("status").asText());
         Assertions.assertEquals(0, root.path("counts").path("total").asInt());
@@ -74,7 +74,7 @@ class TriageCommandTest {
         int exit = new CommandLine(new ShaftCli())
                 .setOut(new PrintWriter(out, true))
                 .execute("triage", "--dir", tempDir.toString(), "--json");
-        Assertions.assertEquals(0, exit);
+        Assertions.assertEquals(1, exit);
 
         JsonNode root = JsonMapper.builder().build().readTree(out.toString());
         Assertions.assertEquals("FAIL", root.path("status").asText());
@@ -91,7 +91,7 @@ class TriageCommandTest {
         int humanExit = new CommandLine(new ShaftCli())
                 .setOut(new PrintWriter(humanOut, true))
                 .execute("triage", "--dir", tempDir.toString());
-        Assertions.assertEquals(0, humanExit);
+        Assertions.assertEquals(1, humanExit);
         Assertions.assertTrue(humanOut.toString().contains("+ By.cssSelector: [data-testid='pay']"));
     }
 
@@ -113,7 +113,7 @@ class TriageCommandTest {
         int exit = new CommandLine(new ShaftCli())
                 .setOut(new PrintWriter(out, true))
                 .execute("triage", "--dir", tempDir.toString(), "--json");
-        Assertions.assertEquals(0, exit);
+        Assertions.assertEquals(1, exit);
 
         JsonNode root = JsonMapper.builder().build().readTree(out.toString());
         Assertions.assertEquals("FAIL", root.path("status").asText());
@@ -156,10 +156,28 @@ class TriageCommandTest {
         int exit = new CommandLine(new ShaftCli())
                 .setOut(new PrintWriter(out, true))
                 .execute("triage", "--dir", dir.toString(), "--json");
-        Assertions.assertEquals(0, exit);
+        Assertions.assertEquals(1, exit);
         JsonNode root = JsonMapper.builder().build().readTree(out.toString());
         Assertions.assertEquals(2, root.path("clusters").size());
         Assertions.assertEquals(1, root.path("healedLocators").size());
         Assertions.assertTrue(root.path("healedLocators").get(0).path("javaPatchDiff").asText().contains("By.id: b"));
+    }
+
+    @Test
+    void gradleBatchRerunAndZeroExitOnPass(@TempDir Path gp) throws Exception {
+        Files.writeString(gp.resolve("build.gradle.kts"), "plugins { java }", StandardCharsets.UTF_8);
+        Files.writeString(gp.resolve("gradlew"), "#!/bin/sh\n", StandardCharsets.UTF_8);
+        Path bd = Files.createDirectories(gp.resolve("build"));
+        Files.writeString(bd.resolve("execution-summary.json"),
+                "{\"summary\":{\"total\":1,\"failed\":1},\"cases\":[{\"className\":\"a.B\",\"methodName\":\"m\",\"status\":\"FAILED\"}]}",
+                StandardCharsets.UTF_8);
+        StringWriter out = new StringWriter();
+        Assertions.assertEquals(1, new CommandLine(new ShaftCli()).setOut(new PrintWriter(out, true))
+                .execute("triage", "--dir", bd.toString(), "--json"));
+        Assertions.assertTrue(out.toString().contains("gradlew test --tests a.B.m"), out.toString());
+        Files.writeString(bd.resolve("execution-summary.json"),
+                "{\"summary\":{\"total\":1,\"passed\":1,\"failed\":0},\"cases\":[]}", StandardCharsets.UTF_8);
+        Assertions.assertEquals(0, new CommandLine(new ShaftCli()).setOut(new PrintWriter(new StringWriter(), true))
+                .execute("triage", "--dir", bd.toString(), "--json"));
     }
 }

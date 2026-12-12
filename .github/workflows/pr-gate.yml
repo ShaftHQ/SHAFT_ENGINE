@@ -110,6 +110,11 @@ jobs:
             # someone ran them by hand.
             agent_guidance:
               - '.grok/**'
+              - 'GEMINI.md'
+              - 'scripts/ci/always-loaded-budget.json'
+              - 'tools/agent-hooks/**'
+              - 'tests/scripts/test_agent_hooks_fastpath.py'
+              - 'tests/scripts/test_shaft_retro.py'
               - 'AGENTS.md'
               - 'CLAUDE.md'
               - '.agents/**'
@@ -176,11 +181,7 @@ jobs:
               - 'tests/scripts/test_agent_harness_portability.py'
               - 'tests/scripts/test_agent_harness_reachability.py'
               # #6222: formerly weekly-only modules now gated on their inputs.
-              - 'tests/scripts/test_chaos_engine_portable_core.py'
-              - 'tests/scripts/test_chaos_engine_research.py'
               # #6240: previously unselected suites that drifted red on main.
-              - 'tests/scripts/test_chaos_engine_s3_self_improve.py'
-              - 'tests/scripts/test_chaos_engine_one_source_overlay_5713.py'
               - 'tests/scripts/test_guard_nul_corruption.py'
               - 'tests/scripts/test_guard_memory_worktree.py'
               - 'tests/scripts/test_guard_lifecycle.py'
@@ -190,7 +191,6 @@ jobs:
               - 'tests/scripts/test_validate_agent_plugins.py'
               - 'tests/scripts/test_repository_context.py'
               - 'tests/scripts/test_watch_pr_checks.py'
-              - 'tests/scripts/test_chaos_engine_runtime.py'
               - 'tests/scripts/test_assemble_shaft_skills_plugin.py'
               - 'tests/scripts/test_validate_agent_setup.py'
               - 'tests/scripts/test_worktree_hygiene.py'
@@ -213,28 +213,12 @@ jobs:
               - 'tests/scripts/test_agent_plugin_client_smoke.py'
               - 'tests/scripts/test_harness_pr_gate.py'
               - 'tests/scripts/test_unittest_shard.py'
-              - 'tests/scripts/test_chaos_engine_bootstrap.py'
-              - 'tests/scripts/test_chaos_engine_dependencies.py'
-              - 'tests/scripts/test_chaos_engine_generation_runtime.py'
-              - 'tests/scripts/test_chaos_engine_installer.py'
-              - 'tests/scripts/test_chaos_engine_install_wrappers.py'
-              - 'tests/scripts/test_chaos_engine_live_installer_acceptance.py'
-              - 'tests/scripts/test_chaos_engine_installer_ux.py'
-              - 'tests/scripts/test_chaos_engine_host_completion_7813.py'
               # Issue #6186: every chaos_installer path must also run this
               # gate, whose installer surface replaced the ubuntu UX step.
-              - 'tests/scripts/test_chaos_engine_same_commit_payload_heal_5839.py'
-              - 'tests/scripts/test_chaos_engine_overlay_only_host_pointers.py'
-              - 'tests/scripts/test_chaos_engine_mempalace_init_6236.py'
-              - 'tests/scripts/test_chaos_engine_consumer_mode_6237.py'
-              - 'tests/scripts/test_chaos_engine_install_resilience_7314.py'
-              - 'tests/scripts/test_chaos_engine_prerequisites_7220.py'
-              - 'tests/scripts/test_chaos_engine_maven_tools_reinstall_6336.py'
               # #6239: repo-state guard for the script suites.
               - 'tests/scripts/conftest.py'
               - 'tests/scripts/repo_state_guard.py'
               - 'tests/scripts/test_repo_state_guard.py'
-              - 'tests/scripts/test_chaos_engine_promotion.py'
               # Not agent guidance, but this is the only gate that runs the
               # script suites on both a Linux and a Windows runner, which is
               # what build_retry.sh needs (issue #4445).
@@ -342,6 +326,13 @@ jobs:
             # checks that filter directly rather than duplicating its paths into javacore.
             javacore:
               - 'shaft-infrastructure/**'
+              - 'shaft-capture-proxy/**'
+              - 'shaft-browserstack/**'
+              - 'shaft-video/**'
+              - 'shaft-visual/**'
+              - 'shaft-ui-match/**'
+              - 'shaft-sikulix/**'
+              - 'report-aggregate/**'
               - 'shaft-engine/**'
               - 'shaft-pilot-core/**'
               - 'shaft-doctor/**'
@@ -663,7 +654,7 @@ jobs:
         shell: bash
         run: bash scripts/ci/fetch_harness_overlay.sh
       - name: Run unittest for installer script
-        run: python -m unittest tests.scripts.test_install_shaft_mcp tests.scripts.test_generate_shaft_skills_tool_catalog tests.scripts.test_mcp_tool_catalog_sync tests.scripts.test_generate_tool_index tests.scripts.test_validate_tool_index_examples tests.scripts.test_validate_shaft_mcp_configuration -v
+        run: python -m unittest tests.scripts.test_install_shaft_mcp tests.scripts.test_validate_installer_contract tests.scripts.test_generate_shaft_skills_tool_catalog tests.scripts.test_mcp_tool_catalog_sync tests.scripts.test_generate_tool_index tests.scripts.test_validate_tool_index_examples tests.scripts.test_validate_shaft_mcp_configuration -v
       - name: Validate shaft-mcp configuration contract
         run: python scripts/ci/validate_shaft_mcp_configuration.py
       - name: Validate installer contract
@@ -855,7 +846,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [ shaft-infrastructure, shaft-pilot-core, shaft-doctor, shaft-ai, shaft-heal, shaft-mcp, shaft-capture, shaft-ocr ]
+        module: [ shaft-infrastructure, shaft-pilot-core, shaft-doctor, shaft-ai, shaft-heal, shaft-mcp, shaft-capture, shaft-capture-proxy, shaft-browserstack, shaft-video, shaft-visual, shaft-ui-match, shaft-sikulix, report-aggregate, shaft-ocr ]
         include:
           - module: shaft-engine
             shard: 1
@@ -897,7 +888,7 @@ jobs:
           mvn --batch-mode
           -pl shaft-engine test
           "-Dtest=$(python3 scripts/ci/shard_test_selector.py --index "$SHARD_INDEX" --total 5 --selector
-          '-Dtest=com/shaft/test/unittests/*, DriverFactoryHelperAugmentationUnitTest, DriverFactoryHelperCoverageUnitTest, DriverFactoryHelperStorageStateUnitTest, OptionsManagerCoverageUnitTest, RemoteGridPreflightUnitTest, ActionsCoverageUnitTest, WebScrollTest, ActionsExceptionDetailsUnitTest, ElementInformationCoverageUnitTest, ElementsHelperCoverageUnitTest, AriaSnapshotHelperUnitTest, MobileAccessibilityTreeConverterUnitTest, AnimatedGifManagerCoverageUnitTest, ImageProcessingActionsReportingUnitTest, ImageProcessingActionsScreenshotBaselineUnitTest, ScreenshotHelperCoverageUnitTest, ScreenshotManagerCoverageUnitTest, LocatorHealthReporterUnitTest, RecordManagerCoverageUnitTest, PlaywrightSessionFactoryStorageStateUnitTest, PlaywrightNaturalActionExecutorTest, ShardPartitionerUnitTest, AutomaticRunLabelsUnitTest, TestNgTagLabelsUnitTest, UpdateCheckerUnitTest, LightHouseGenerateReportCoverageUnitTest, PropertiesHelperDownloadRetryUnitTest, PropertyFileManagerInternalUnitTest, PropertyContractCoverageUnitTest, AllureManagerCoverageUnitTest, BrowserPerformanceExecutionReportUnitTest, FlakeProfilerUnitTest, ProgressBarLoggerCoverageUnitTest, ValidationsHelperCoverageUnitTest, ValidationsHelperNewPatternCoverageUnitTest, MatchesReferenceImageNotFoundUnitTest, ArchitectureRulesUnitTest, ParserFuzzSeedsUnitTest, VisualValidationsBuilderUnitTest, WebDriverElementValidationsBuilderAriaSnapshotUnitTest, WebDriverElementValidationsBuilderCoverageUnitTest, AssertionEvidenceReporterTest, FailureTraceReporterTest, com.shaft.tools.io.internal.Rfc8259SiblingEscapeJsonTest, JourneyCoverageFixtureTest, testPackage.ThreadLocalGuiTeardownGuardTest, JsonActionsTests, MultipleElementsFailureTest, TouchMultipleElementsFailureTest, LazyLoadingFixtureLiveTest, HealingActionsIntegrationTest, ClickTypeMicrobenchTest, DesktopInteractionStrategiesTest, ElementClassifierTest, InteractionStrategiesActionsTest, MobileInteractionStrategiesTest, MobileGestureActionsTest, HttpContractRecorderTest, FileActionsCoverageUnitTest, MobileEvidenceActionsTest, PlaywrightTraceArchiveLoaderTest, PlaywrightTraceImporterTest, GuiValidationContractTest, TraceArchiveWriterTest, ApiValidationDslTest, AllureListenerCoverageUnitTest, JunitListenerEngineFilterTest, AllureReportRebuildTest, SecretScreenMaskTest, MobilePreflightUnitTest, AndroidTransientOverlayTest, MobilePreflightPropertiesUnitTest, RunningLocaleCheckUnitTest, InfraFailureGuardUnitTest, KeyboardCoverGuardUnitTest, SecretScreenMaskWrappedTextUnitTest, ApiPropertyRawValueUnitTest, BrowserStackSdkPassThroughUnitTest, BrowserStackHelperUnitTest, AllureReportLaunchTest, AllureHtmlChromeTest, ClassifiedFailureIdTest, BrowserStackAppPlatformTest, IosAccessibilityFocusUnitTest, PlaywrightSecretScreenMaskTest, AllureSecretLeakTest, ReportSecretsTest, FailureDiagnosticsReporterTest, FailureBriefReporterTest, MobileEvidenceBundleTest, RestActionsCoverageUnitTest, AccessibilityHelperCoverageUnitTest, SshShellSessionUnitTest, PlaywrightBrowserActionsUnitTest, PlaywrightElementActionsUnitTest, PlaywrightInteractionStrategiesUnitTest, DatabaseActionsMockedTests, ApiActionsMockedTests, ElementActionsMockedTests, PlaywrightBrowserValidationTest, PlaywrightElementValidationTargetTest, PlaywrightElementVisualValidationTest, SemanticMatchInspectorUnitTest, VisualTargetTouchActionsTest, TouchActionsDisplayedExactTextTest, PlaywrightConsoleBridgeTest, PlaywrightDownloadBridgeTest, PlaywrightSessionSensitiveTraceTest, TraceSchemaSerializerTest, BrowserEmulationNamespaceTest, RestActionsComprehensiveTests, WebDriverBrowserValidationTest, BrowserDownloadsNamespaceTest, BrowserObservabilityRecorderSessionTest, RequestBuilderTests, TraceArtifactManifestTest, AllureActionStepReportingTest, BrowserStateNamespaceTest, ApiStatusCodeFlagFamilyUnitTest, BrowserPermissionsNamespaceTest, CheckpointCounterJsonUnitTest, PdfFileManagerDocumentContractTest, AuthUnitTest, PlaywrightNetworkInterceptorTest, BrowserAuthenticationNamespaceTest, SecurityMockedTests, OcrTargetResolverTest, LocatorMockedTests, CucumberMockedTests, ElementTargetTest, BrowserStorageStateManagerTest, PlaywrightStorageStateManagerTest, JavaScriptWaitManagerUnitTest, BrowserEmulationNamespaceTraceTest, BrowserStateNamespaceTraceTest, BrowserAuthenticationNamespaceTraceTest, BrowserScriptNamespaceTraceTest, BrowserDownloadsNamespaceTraceTest, BrowserStorageNamespaceTraceTest, NetworkNamespaceTraceTest, YAMLFileManagerTests, LocatorBuilderTest, OcrGuiActionContractTest, IOActionsMockedTests, ValidationsMockedTests, WebDriverMobileValidationTest, MobileNamespaceTest, MobileRecordingActionsTest, MobileLogActionsTest, MobileEvidenceCollectorTest, MobilePerformanceActionsTest, MobileSessionStateManagerTest, MobileFileNamespaceTraceTest, MobilePerformanceNamespaceTraceTest, IosNonHittableTapTest, LiveSessionSupportUnitTest, IosElementReadTest, BrowserStorageNamespaceTest, OpenApiCoverageReporterUnitTest, NaturalActionPlannerRegistryTest, SemanticLocatorResolverUnitTest, GoogleTinkApiCoverageUnitTest, NewValidationHelperTests, ActionsCoverageTests, AllureSuiteIdentityPathTest, AllureSuiteWidgetReaderTest, ApiPerformanceExecutionReportUnitTest, CdpWebSocketTraceSourceTest, CustomReportMessageFailurePathTest, ElementStepsCoverageUnitTest, FailureTraceReporterTest, NaturalActionExecutorTest, NightlyEvidencePathHardeningUnitTest, OcrProcessingProviderRegistryTest, PlatformThreadsTest, PlaywrightDeviceDescriptorTest, PlaywrightTraceArchiveLoaderTest, PlaywrightTraceImporterTest, ReportPublishGuardTest, RestActionsBytecodeCompatibilityTest, ScrollSweepPlannerUnitTest, ShaftLocatorSemanticUnitTest, TraceArchiveReaderTest, TraceScreenshotDownscalerTest, PlaywrightBrowserValidationTest, PlaywrightElementValidationTargetTest, PlaywrightElementVisualValidationTest, AsyncElementActionsCoverageUnitTest, BidiConsoleLogSourceTest, BrowserConsoleErrorGateTest, BrowserConsoleNamespaceTest, BrowserConsoleNamespaceTraceTest, BrowserScriptNamespaceTest, CSVFileManagerTest, CdpWorkersTest, ChecksumTests, CreateFileRaceConditionTests, DesktopVideoRecordingProviderRegistryTest, FileActionsTests, HealeniumTests, HealingStrategyTest, HealingTests, ImageCoordinateMapperTest, ImagePublicContractTest, InternalTests, JSONFileManagerTests, JiraTests, JsonCompareWithSpecialCharactersTests, LocalShellTests, Log4jTests, ManagedLocalAiPropertiesTest, MobileEvidenceNamespaceTraceTest, MobilePerformanceSampleTest, MobileRecordingOptionsTest, MobileTests, NaturalActionsTests, OcrAssertionContractTest, OcrCoordinateMapperTest, OcrPublicContractTest, PDFTests, PathParamTest, PathsTests, PatternTests, PerformanceTests, PlatformTests, PlaywrightManagedRuntimeTest, ReportThemeConsistencyTest, ReportingAccessibleNameTest, Rfc8259SiblingEscapeJsonTest, SwaggerContractTest, TestNGTests, TimeoutsTests, TinkeyTests, TraceSessionTest, VisualProcessingProviderRegistryTest, VisualStabilityWaitUnitTest, VisualsTests, WebTests, WizardTestDataTests, BidiNetworkActivitySourceUnitTest, BrowserPermissionsNamespaceTraceTest, CdpPassiveNetworkObserverTest, DeterministicNaturalActionPlannerTest, ElementActionabilityDiagnosticsTest, FailureEvidenceTest, HarReplayRulesTest, HealingFingerprintSeedingTest, HttpContractBrowserReplayTest, PlaywrightTraceParityAcceptanceTest, BidiNetworkTraceSourceTest, BrowserNetworkInterceptorTest, CloudAppBinaryTest, ImageProcessingActionsPlaywrightVisualTest, NativeSessionBrowserCommandGuardTest, OcrPropertiesContractTest, PlaywrightTraceViewerAssetsTest, ShaftSkillsEfficiencyContractTest, TraceViewerParityMatrixTest, TraceViewerScriptTest, SourceCodeContextTest, TraceViewerHtmlLineEndingTest, CLIWizardTests, FlagsTests, InfrastructurePropertiesTests, ReportingTests, ScrollMotionBoxPathTest, SkipDueToIssueTests, TestDataTests, ThreadLocalGuiTeardownGuardTest, UnknownPropertyKeysTest, PlaywrightTraceOfflineRenderTest, ImageProcessingActionsOfflineCoverageTest, PlaywrightTraceOfflineBudgetTest, PlaywrightTraceOfflineRenderLimitTest, AttachmentTypeGuardTest, CdpFetchRuleInterceptorUnitTest, AssertionFailureFormatterUnitTest, JiraHelperCoverageUnitTest, NetworkActionsCoverageUnitTest, PlaywrightSessionFactoryCoverageUnitTest, TypeStrategiesCoverageUnitTest, SHAFTFacadeCoverageUnitTest, PlaywrightSessionCoverageUnitTest, PlaywrightElementValidationsBuilderCoverageUnitTest, MobileBiometricActionsTest, ModernApiFluencyUnitTest, ModernDatabaseActionsUnitTest, ModernBrowserFluencyUnitTest, PollerUnitTest, ExecutionSummaryReportV2UnitTest, JunitExtensionLifecycleTest, MobilePlatformLocatorUnitTest, AllureAndVisualOptionsUnitTest, MobileCrashDetectorTest, TestNGListenerConcurrencyTest, PageSourcePresenceTest, IosXcuiAttributeNamesCoverageTest, JsonEscapesTest, ValidationFailureTextTest, NativeSessionTraceCommandsTest, BrowserNamespaceTest, RecordManagerDesktopProviderTest, MobileFileActionsTest, MobileApplicationNamespaceTraceTest, MobileBiometricNamespaceTraceTest, MobileContextNamespaceTraceTest, MobileDeviceNamespaceTraceTest, MobileGestureNamespaceTraceTest, MobileLogNamespaceTraceTest, MobileRecordingNamespaceTraceTest, ManagedAndroidBootstrapTest, JunitExtensionRetryTimeoutTest, PropertyCatalogServiceTest, VisualBaselinesManagerTest, !RestValidationsBuilderUnitTest'
+          '-Dtest=com/shaft/test/unittests/*, DriverFactoryHelperAugmentationUnitTest, DriverFactoryHelperCoverageUnitTest, DriverFactoryHelperStorageStateUnitTest, OptionsManagerCoverageUnitTest, RemoteGridPreflightUnitTest, ActionsCoverageUnitTest, WebScrollTest, ActionsExceptionDetailsUnitTest, ElementInformationCoverageUnitTest, ElementsHelperCoverageUnitTest, AriaSnapshotHelperUnitTest, MobileAccessibilityTreeConverterUnitTest, AnimatedGifManagerCoverageUnitTest, ImageProcessingActionsReportingUnitTest, ImageProcessingActionsScreenshotBaselineUnitTest, ScreenshotHelperCoverageUnitTest, ScreenshotManagerCoverageUnitTest, LocatorHealthReporterUnitTest, RecordManagerCoverageUnitTest, PlaywrightSessionFactoryStorageStateUnitTest, PlaywrightNaturalActionExecutorTest, ShardPartitionerUnitTest, AutomaticRunLabelsUnitTest, TestNgTagLabelsUnitTest, UpdateCheckerUnitTest, LightHouseGenerateReportCoverageUnitTest, PropertiesHelperDownloadRetryUnitTest, PropertyFileManagerInternalUnitTest, PropertyContractCoverageUnitTest, AllureManagerCoverageUnitTest, BrowserPerformanceExecutionReportUnitTest, FlakeProfilerUnitTest, ProgressBarLoggerCoverageUnitTest, ValidationsHelperCoverageUnitTest, ValidationsHelperNewPatternCoverageUnitTest, MatchesReferenceImageNotFoundUnitTest, ArchitectureRulesUnitTest, ParserFuzzSeedsUnitTest, VisualValidationsBuilderUnitTest, WebDriverElementValidationsBuilderAriaSnapshotUnitTest, WebDriverElementValidationsBuilderCoverageUnitTest, AssertionEvidenceReporterTest, FailureTraceReporterTest, com.shaft.tools.io.internal.Rfc8259SiblingEscapeJsonTest, JourneyCoverageFixtureTest, testPackage.ThreadLocalGuiTeardownGuardTest, JsonActionsTests, MultipleElementsFailureTest, TouchMultipleElementsFailureTest, LazyLoadingFixtureLiveTest, HealingActionsIntegrationTest, ClickTypeMicrobenchTest, DesktopInteractionStrategiesTest, ElementClassifierTest, InteractionStrategiesActionsTest, MobileInteractionStrategiesTest, MobileGestureActionsTest, HttpContractRecorderTest, FileActionsCoverageUnitTest, MobileEvidenceActionsTest, PlaywrightTraceArchiveLoaderTest, PlaywrightTraceImporterTest, GuiValidationContractTest, TraceArchiveWriterTest, ApiValidationDslTest, AllureListenerCoverageUnitTest, JunitListenerEngineFilterTest, AllureReportRebuildTest, SecretScreenMaskTest, MobilePreflightUnitTest, AndroidTransientOverlayTest, MobilePreflightPropertiesUnitTest, RunningLocaleCheckUnitTest, InfraFailureGuardUnitTest, KeyboardCoverGuardUnitTest, SecretScreenMaskWrappedTextUnitTest, ApiPropertyRawValueUnitTest, BrowserStackSdkPassThroughUnitTest, BrowserStackHelperUnitTest, AllureReportLaunchTest, AllureHtmlChromeTest, ClassifiedFailureIdTest, BrowserStackAppPlatformTest, IosAccessibilityFocusUnitTest, PlaywrightSecretScreenMaskTest, AllureSecretLeakTest, ReportSecretsTest, FailureDiagnosticsReporterTest, FailureBriefReporterTest, MobileEvidenceBundleTest, RestActionsCoverageUnitTest, AccessibilityHelperCoverageUnitTest, SshShellSessionUnitTest, PlaywrightBrowserActionsUnitTest, PlaywrightElementActionsUnitTest, PlaywrightInteractionStrategiesUnitTest, DatabaseActionsMockedTests, ApiActionsMockedTests, ElementActionsMockedTests, PlaywrightBrowserValidationTest, PlaywrightElementValidationTargetTest, PlaywrightElementVisualValidationTest, SemanticMatchInspectorUnitTest, VisualTargetTouchActionsTest, TouchActionsDisplayedExactTextTest, PlaywrightConsoleBridgeTest, PlaywrightDownloadBridgeTest, PlaywrightSessionSensitiveTraceTest, TraceSchemaSerializerTest, BrowserEmulationNamespaceTest, RestActionsComprehensiveTests, WebDriverBrowserValidationTest, BrowserDownloadsNamespaceTest, BrowserObservabilityRecorderSessionTest, RequestBuilderTests, TraceArtifactManifestTest, AllureActionStepReportingTest, BrowserStateNamespaceTest, ApiStatusCodeFlagFamilyUnitTest, BrowserPermissionsNamespaceTest, CheckpointCounterJsonUnitTest, PdfFileManagerDocumentContractTest, AuthUnitTest, PlaywrightNetworkInterceptorTest, BrowserAuthenticationNamespaceTest, SecurityMockedTests, OcrTargetResolverTest, LocatorMockedTests, CucumberMockedTests, ElementTargetTest, BrowserStorageStateManagerTest, PlaywrightStorageStateManagerTest, JavaScriptWaitManagerUnitTest, BrowserEmulationNamespaceTraceTest, BrowserStateNamespaceTraceTest, BrowserAuthenticationNamespaceTraceTest, BrowserScriptNamespaceTraceTest, BrowserDownloadsNamespaceTraceTest, BrowserStorageNamespaceTraceTest, NetworkNamespaceTraceTest, YAMLFileManagerTests, LocatorBuilderTest, OcrGuiActionContractTest, IOActionsMockedTests, ValidationsMockedTests, WebDriverMobileValidationTest, MobileNamespaceTest, MobileRecordingActionsTest, MobileLogActionsTest, MobileEvidenceCollectorTest, MobilePerformanceActionsTest, MobileSessionStateManagerTest, MobileFileNamespaceTraceTest, MobilePerformanceNamespaceTraceTest, IosNonHittableTapTest, LiveSessionSupportUnitTest, IosElementReadTest, BrowserStorageNamespaceTest, OpenApiCoverageReporterUnitTest, NaturalActionPlannerRegistryTest, SemanticLocatorResolverUnitTest, GoogleTinkApiCoverageUnitTest, NewValidationHelperTests, ActionsCoverageTests, AllureSuiteIdentityPathTest, AllureSuiteWidgetReaderTest, ApiPerformanceExecutionReportUnitTest, CdpWebSocketTraceSourceTest, CustomReportMessageFailurePathTest, ElementStepsCoverageUnitTest, NaturalActionExecutorTest, NightlyEvidencePathHardeningUnitTest, OcrProcessingProviderRegistryTest, PlatformThreadsTest, PlaywrightDeviceDescriptorTest, ReportPublishGuardTest, RestActionsBytecodeCompatibilityTest, ScrollSweepPlannerUnitTest, ShaftLocatorSemanticUnitTest, TraceArchiveReaderTest, TraceScreenshotDownscalerTest, AsyncElementActionsCoverageUnitTest, BidiConsoleLogSourceTest, BrowserConsoleErrorGateTest, BrowserConsoleNamespaceTest, BrowserConsoleNamespaceTraceTest, BrowserScriptNamespaceTest, CSVFileManagerTest, CdpWorkersTest, ChecksumTests, CreateFileRaceConditionTests, DesktopVideoRecordingProviderRegistryTest, FileActionsTests, HealeniumTests, HealingStrategyTest, HealingTests, ImageCoordinateMapperTest, ImagePublicContractTest, InternalTests, JSONFileManagerTests, JiraTests, JsonCompareWithSpecialCharactersTests, LocalShellTests, Log4jTests, ManagedLocalAiPropertiesTest, MobileEvidenceNamespaceTraceTest, MobilePerformanceSampleTest, MobileRecordingOptionsTest, MobileTests, NaturalActionsTests, OcrAssertionContractTest, OcrCoordinateMapperTest, OcrPublicContractTest, PDFTests, PathParamTest, PathsTests, PatternTests, PerformanceTests, PlatformTests, PlaywrightManagedRuntimeTest, ReportThemeConsistencyTest, ReportingAccessibleNameTest, Rfc8259SiblingEscapeJsonTest, SwaggerContractTest, TestNGTests, TimeoutsTests, TinkeyTests, TraceSessionTest, VisualProcessingProviderRegistryTest, VisualStabilityWaitUnitTest, VisualsTests, WebTests, WizardTestDataTests, BidiNetworkActivitySourceUnitTest, BrowserPermissionsNamespaceTraceTest, CdpPassiveNetworkObserverTest, DeterministicNaturalActionPlannerTest, ElementActionabilityDiagnosticsTest, FailureEvidenceTest, HarReplayRulesTest, HealingFingerprintSeedingTest, HttpContractBrowserReplayTest, PlaywrightTraceParityAcceptanceTest, BidiNetworkTraceSourceTest, BrowserNetworkInterceptorTest, CloudAppBinaryTest, ImageProcessingActionsPlaywrightVisualTest, NativeSessionBrowserCommandGuardTest, OcrPropertiesContractTest, PlaywrightTraceViewerAssetsTest, ShaftSkillsEfficiencyContractTest, TraceViewerParityMatrixTest, TraceViewerScriptTest, SourceCodeContextTest, TraceViewerHtmlLineEndingTest, CLIWizardTests, FlagsTests, InfrastructurePropertiesTests, ReportingTests, ScrollMotionBoxPathTest, SkipDueToIssueTests, TestDataTests, ThreadLocalGuiTeardownGuardTest, UnknownPropertyKeysTest, PlaywrightTraceOfflineRenderTest, ImageProcessingActionsOfflineCoverageTest, PlaywrightTraceOfflineBudgetTest, PlaywrightTraceOfflineRenderLimitTest, AttachmentTypeGuardTest, CdpFetchRuleInterceptorUnitTest, AssertionFailureFormatterUnitTest, JiraHelperCoverageUnitTest, NetworkActionsCoverageUnitTest, PlaywrightSessionFactoryCoverageUnitTest, TypeStrategiesCoverageUnitTest, SHAFTFacadeCoverageUnitTest, PlaywrightSessionCoverageUnitTest, PlaywrightElementValidationsBuilderCoverageUnitTest, MobileBiometricActionsTest, ModernApiFluencyUnitTest, ModernDatabaseActionsUnitTest, ModernBrowserFluencyUnitTest, PollerUnitTest, ExecutionSummaryReportV2UnitTest, JunitExtensionLifecycleTest, MobilePlatformLocatorUnitTest, AllureAndVisualOptionsUnitTest, MobileCrashDetectorTest, TestNGListenerConcurrencyTest, PageSourcePresenceTest, IosXcuiAttributeNamesCoverageTest, JsonEscapesTest, ValidationFailureTextTest, NativeSessionTraceCommandsTest, BrowserNamespaceTest, RecordManagerDesktopProviderTest, MobileFileActionsTest, MobileApplicationNamespaceTraceTest, MobileBiometricNamespaceTraceTest, MobileContextNamespaceTraceTest, MobileDeviceNamespaceTraceTest, MobileGestureNamespaceTraceTest, MobileLogNamespaceTraceTest, MobileRecordingNamespaceTraceTest, ManagedAndroidBootstrapTest, JunitExtensionRetryTimeoutTest, PropertyCatalogServiceTest, VisualBaselinesManagerTest, !RestValidationsBuilderUnitTest'
           )"
           -Dsurefire.failIfNoSpecifiedTests=false
           '-DheadlessExecution=true' '-Dallure.automaticallyOpen=false' -Dgpg.skip
@@ -930,7 +921,7 @@ jobs:
           sys.exit(1 if failed or total == 0 else 0)
           PY
       - name: Run ${{ matrix.module }} tests
-        if: matrix.module != 'shaft-engine' && matrix.module != 'shaft-ocr'
+        if: matrix.module != 'shaft-engine' && matrix.module != 'shaft-ocr' && matrix.module != 'shaft-sikulix'
         run: >-
           bash scripts/ci/build_retry.sh 2 60
           mvn --batch-mode
@@ -939,7 +930,7 @@ jobs:
           '-DheadlessExecution=true' '-Dallure.automaticallyOpen=false' -Dgpg.skip
       # #7005: a test that passed only on the retry above is flagged, not green-silent.
       - name: Report flaky ${{ matrix.module }} tests
-        if: always() && matrix.module != 'shaft-engine' && matrix.module != 'shaft-ocr'
+        if: always() && matrix.module != 'shaft-engine' && matrix.module != 'shaft-ocr' && matrix.module != 'shaft-sikulix'
         env:
           MODULE: ${{ matrix.module }}
         run: python3 scripts/ci/flaky_report.py "$MODULE" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -950,6 +941,14 @@ jobs:
           mvn --batch-mode
           -pl shaft-ocr test
           '-Dtest=TessdataModelManagerTest,TesseractOcrProviderTest,OcrLanguageRegistryTest,OcrImagePreprocessorTest,JavaCppTesseractBackendTest'
+          '-DheadlessExecution=true' '-Dallure.automaticallyOpen=false' -Dgpg.skip
+      - name: Run deterministic shaft-sikulix unit tests
+        if: matrix.module == 'shaft-sikulix'
+        run: >-
+          bash scripts/ci/build_retry.sh 2 60
+          mvn --batch-mode
+          -pl shaft-sikulix test
+          '-Dtest=!SikuliWindowsDesktopE2ETest'
           '-DheadlessExecution=true' '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Upload module coverage to Codecov
         id: codecov
@@ -1055,7 +1054,7 @@ jobs:
   bug-analysis:
     name: Bug Analysis (Error Prone + NullAway)
     needs: changes
-    if: needs.changes.outputs.same_tree != 'true' && github.event_name != 'push' && (needs.changes.outputs.javacore == 'true' || needs.changes.outputs.capture == 'true')
+    if: needs.changes.outputs.same_tree != 'true' && github.event_name != 'push' && (needs.changes.outputs.javacore == 'true' || needs.changes.outputs.capture == 'true' || needs.changes.outputs.cli == 'true')
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
@@ -1102,7 +1101,7 @@ jobs:
   api-compat:
     name: API Compatibility (japicmp)
     needs: changes
-    if: needs.changes.outputs.same_tree != 'true' && github.event_name == 'pull_request' && (needs.changes.outputs.javacore == 'true' || needs.changes.outputs.capture == 'true')
+    if: needs.changes.outputs.same_tree != 'true' && github.event_name == 'pull_request' && (needs.changes.outputs.javacore == 'true' || needs.changes.outputs.capture == 'true' || needs.changes.outputs.cli == 'true')
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:

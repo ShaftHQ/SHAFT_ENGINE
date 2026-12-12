@@ -10,13 +10,20 @@ import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -123,7 +130,10 @@ class Wave2CliParityTest {
     }
 
     @Test
-    void shaftCliRegistersWave2SubcommandsAndStatelessEngineSupportsWave2Tools(@TempDir Path temp) {
+    void shaftCliRegistersWave2SubcommandsAndStatelessEngineSupportsWave2Tools() throws Exception {
+        Path temp = Files.createTempDirectory(Files.createDirectories(Path.of("target")), "w2-");
+        String relTemp = Path.of("").toAbsolutePath().relativize(temp.toAbsolutePath()).toString();
+        try {
         CommandLine root = new CommandLine(new ShaftCli());
         for (String sub : List.of("properties", "visual", "test", "trace")) {
             assertTrue(root.getSubcommands().containsKey(sub), "ShaftCli missing subcommand: " + sub);
@@ -140,7 +150,7 @@ class Wave2CliParityTest {
         assertTrue(res.payload().path("count").asInt() >= 1);
 
         ObjectNode projArgs = Json.newObject();
-        projArgs.put("projectDir", temp.toString());
+        projArgs.put("projectDir", relTemp);
         assertEquals(0, InProcessStatelessEngine.execute("properties_validate", projArgs).exitCode());
         assertEquals(0, InProcessStatelessEngine.execute("properties_effective", projArgs).exitCode());
         assertEquals(0, InProcessStatelessEngine.execute("properties_profiles", projArgs).exitCode());
@@ -148,7 +158,7 @@ class Wave2CliParityTest {
         assertEquals(0, InProcessStatelessEngine.execute("visual_baselines_list", projArgs).exitCode());
 
         ObjectNode resolveArgs = Json.newObject();
-        resolveArgs.put("projectDir", temp.toString());
+        resolveArgs.put("projectDir", relTemp);
         resolveArgs.put("action", "reject");
         resolveArgs.put("all", true);
         assertEquals(0, InProcessStatelessEngine.execute("visual_baselines_resolve", resolveArgs).exitCode());
@@ -158,10 +168,13 @@ class Wave2CliParityTest {
         assertEquals(0, InProcessStatelessEngine.execute("test_code_guardrails_check", guardrailArgs).exitCode());
 
         ObjectNode ciArgs = Json.newObject();
-        ciArgs.put("projectDir", temp.toString());
+        ciArgs.put("projectDir", relTemp);
         ciArgs.put("buildTool", "maven");
         ciArgs.putArray("browsers").add("chrome");
         assertEquals(0, InProcessStatelessEngine.execute("shaft_project_init_ci", ciArgs).exitCode());
+        } finally {
+            cleanDir(temp);
+        }
     }
 
     @Test
@@ -248,12 +261,15 @@ class Wave2CliParityTest {
                 .execute("analyze-trace", "--results-dir", "target/trace.zip"));
         assertTrue(out.toString().contains("called doctor_analyze_trace"));
 
-        ObjectNode badGuardrails = Json.newObject();
-        Path badJava = temp.resolve("BadSleepTest.java");
-        String sleepStmt = "Thread." + "sleep(5);";
-        Files.writeString(badJava, "class BadSleepTest { void x() throws Exception { " + sleepStmt + " } }", StandardCharsets.UTF_8);
-        badGuardrails.put("path", badJava.toString());
-        assertEquals(1, InProcessStatelessEngine.execute("test_code_guardrails_check", badGuardrails).exitCode());
+        Path wsDir = Files.createTempDirectory(Files.createDirectories(Path.of("target")), "w2-g-");
+        try {
+            Path badJava = wsDir.resolve("BadSleepTest.java");
+            Files.writeString(badJava, "class BadSleepTest { void x() throws Exception { Thread." + "sleep(5); } }", StandardCharsets.UTF_8);
+            ObjectNode badGuardrails = Json.newObject().put("path", Path.of("").toAbsolutePath().relativize(badJava.toAbsolutePath()).toString());
+            assertEquals(1, InProcessStatelessEngine.execute("test_code_guardrails_check", badGuardrails).exitCode());
+        } finally {
+            cleanDir(wsDir);
+        }
 
         // Cover failing matrix shards, malformed/non-failing Allure results, relative results-dir, and process launch I/O failure.
         Path extraResults = temp.resolve("relative-results");
@@ -266,7 +282,7 @@ class Wave2CliParityTest {
         assertEquals(1, new CommandLine(new TestCommand((c, d, o, e) -> 1)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
                 .execute("matrix", "--project-dir", temp.toString(), "--browsers", " ", "--json"));
         assertEquals(1, new CommandLine(new TestCommand((c, d, o, e) -> {
-            throw new java.io.IOException("no mvn");
+            throw new IOException("no mvn");
         })).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
                 .execute("run", "--project-dir", temp.toString()));
 
@@ -348,5 +364,44 @@ class Wave2CliParityTest {
         assertTrue(Thread.interrupted());
         assertEquals(2, new CommandLine(new TestCommand()).setErr(new PrintWriter(err, true))
                 .execute("run", "--project-dir", emptyDir.toString()));
+    }
+
+    @Test
+    void parallelMatrixGradleInitScriptPropertiesDashDAndDoctorCliActions(@TempDir Path temp) throws Exception {
+        Files.writeString(temp.resolve("build.gradle"), "plugins { id 'java' }", StandardCharsets.UTF_8);
+        List<String> scripts = new CopyOnWriteArrayList<>();
+        Set<String> threads = ConcurrentHashMap.newKeySet();
+        CountDownLatch latch = new CountDownLatch(2);
+        TestCommand cmd = new TestCommand((c, d, o, e) -> {
+            threads.add(Thread.currentThread().getName());
+            int idx = c.indexOf("--init-script");
+            if (idx >= 0) scripts.add(Files.readString(Path.of(c.get(idx + 1)), StandardCharsets.UTF_8));
+            latch.countDown();
+            latch.await(3, TimeUnit.SECONDS);
+            return 0;
+        });
+        assertEquals(0, new CommandLine(cmd).setOut(new PrintWriter(new StringWriter(), true))
+                .execute("matrix", "--project-dir", temp.toString(), "--browsers", "chrome,firefox",
+                        "--parallel", "2", "--headed", "--profile", "staging", "-DcustomProp=val1"));
+        assertEquals(2, threads.size());
+        assertTrue(scripts.getFirst().contains("systemProperty('customProp', 'val1')"));
+
+        StringWriter pOut = new StringWriter();
+        assertEquals(0, new CommandLine(new PropertiesCommand()).setOut(new PrintWriter(pOut, true))
+                .execute("effective", "-DtargetBrowserName=safari"));
+        assertTrue(pOut.toString().contains("safari"));
+
+        StringWriter dErr = new StringWriter();
+        assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
+                .setErr(new PrintWriter(dErr, true)).execute("publish-draft-pr", "--approval-token", "t"));
+        assertTrue(dErr.toString().contains("--manifest is required"));
+        assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
+                .setErr(new PrintWriter(new StringWriter(), true)).execute("propose-fix", "issue=#1"));
+    }
+
+    private static void cleanDir(Path d) throws IOException {
+        try (var w = Files.walk(d)) {
+            for (Path p : w.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(p);
+        }
     }
 }

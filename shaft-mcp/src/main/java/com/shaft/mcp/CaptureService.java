@@ -1,6 +1,8 @@
 package com.shaft.mcp;
 
-import com.shaft.capture.generate.CaptureGenerationReport;
+
+
+import java.util.Objects;import com.shaft.capture.generate.CapturePageObjectEmitter;import com.shaft.capture.generate.CaptureGenerationReport;
 import com.shaft.capture.generate.CaptureGenerationRequest;
 import com.shaft.capture.generate.CaptureGenerationResult;
 import com.shaft.capture.generate.CaptureGenerator;
@@ -135,11 +137,7 @@ public class CaptureService {
      *                     and method names; PLAYWRIGHT/mobile: used as the recorder's descriptive mode label
      * @return union recorder status; {@link McpCaptureUnionStatus#engine()} names the dispatched engine
      */
-    @Tool(name = "capture_start",
-            description = "starts a recording on the active engine; with no session it launches desktop web CDP capture and element_* drive that browser; codegenOptions is WEB-only")
-    /**
-     * Starts a recording session for web, mobile or API capture.
-     */
+    @Tool(name = "capture_start", description = "starts a recording on the active engine; with no session it launches desktop web CDP capture and element_* drive that browser; codegenOptions is WEB-only")
     public McpCaptureUnionStatus start(
             @ToolParam(required = false, description = "initial http, https, or file URL; blank opens an empty browser; WEB/NONE only")
             String targetUrl,
@@ -324,11 +322,7 @@ public class CaptureService {
      *
      * @return codegen feature mapping
      */
-    @Tool(name = "capture_codegen_features",
-            description = "returns Playwright codegen features and how SHAFT Capture/MCP maps each feature")
-    /**
-     * Lists the code generation features Capture supports.
-     */
+    @Tool(name = "capture_codegen_features", description = "returns Playwright codegen features and how SHAFT Capture/MCP maps each feature")
     public List<CodegenFeatureCatalog.Feature> codegenFeatures() {
         return CodegenFeatureCatalog.features();
     }
@@ -340,11 +334,7 @@ public class CaptureService {
      *
      * @return current or final recorder status for the active engine
      */
-    @Tool(name = "capture_status",
-            description = "returns recorder status for the active web, Playwright, or mobile engine; the union's engine field names which status is set")
-    /**
-     * Returns the status of the active recording session.
-     */
+    @Tool(name = "capture_status", description = "returns recorder status for the active web, Playwright, or mobile engine; the union's engine field names which status is set")
     public McpCaptureUnionStatus status() {
         ActiveEngine engine = EngineService.activeEngine();
         return switch (engine) {
@@ -468,6 +458,8 @@ public class CaptureService {
      * @return final recorder status for the active engine
      */
     @Tool(name = "capture_stop", description = "stops the active engine's recording; pass the WEB outputPath to capture_generate_replay to prove the generated code")
+    public McpCaptureUnionStatus stop(@ToolParam(required = false) @Nullable Boolean discard) { return stop(Boolean.TRUE.equals(discard)); }
+    /** Java overload. */
     public McpCaptureUnionStatus stop(boolean discard) {
         ActiveEngine engine = EngineService.activeEngine();
         return switch (engine) {
@@ -579,10 +571,10 @@ public class CaptureService {
      */
     @Tool(name = "capture_api_start", description = "starts API network capture; uses the mobile MITM proxy when a mobile engine or mobilePlatform is set, otherwise WEB capture")
     public McpCaptureApiUnionStatus apiStart(
-            String targetUrl,
-            String browser,
-            Boolean headless,
-            NetworkCaptureOptions networkOptions,
+            @ToolParam(required = false) @Nullable String targetUrl,
+            @ToolParam(required = false) @Nullable String browser,
+            @ToolParam(required = false) @Nullable Boolean headless,
+            @ToolParam(required = false) @Nullable NetworkCaptureOptions networkOptions,
             @ToolParam(required = false) String outputPath,
             @ToolParam(required = false) String mobilePlatform,
             @ToolParam(required = false) String mobileDeviceLabel) {
@@ -629,11 +621,7 @@ public class CaptureService {
      *
      * @return current recorder status including network metrics
      */
-    @Tool(name = "capture_api_status",
-            description = "returns API capture status, transaction count, and recent endpoints for the active WEB or mobile MITM session")
-    /**
-     * Returns the status of the active API capture.
-     */
+    @Tool(name = "capture_api_status", description = "returns API capture status, transaction count, and recent endpoints for the active WEB or mobile MITM session")
     public McpCaptureApiUnionStatus apiStatus() {
         if (mobileApiSessionActiveOrEngineIsMobile()) {
             return new McpCaptureApiUnionStatus(EngineService.activeEngine(), null, mobileService.mobileApiRecordStatus());
@@ -647,11 +635,9 @@ public class CaptureService {
      * @param discard whether to delete capture artifacts after shutdown
      * @return final recorder status
      */
-    @Tool(name = "capture_api_stop",
-            description = "stops API capture for the active WEB session or a running mobile MITM session, using the same single-session lock as capture_stop")
-    /**
-     * Stops the active API capture, optionally discarding it.
-     */
+    @Tool(name = "capture_api_stop", description = "stops API capture for the active WEB session or a running mobile MITM session, using the same single-session lock as capture_stop")
+    public McpCaptureApiUnionStatus apiStop(@ToolParam(required = false) @Nullable Boolean discard) { return apiStop(Boolean.TRUE.equals(discard)); }
+    /** Java overload. */
     public McpCaptureApiUnionStatus apiStop(boolean discard) {
         if (mobileApiSessionActiveOrEngineIsMobile()) {
             return new McpCaptureApiUnionStatus(EngineService.activeEngine(), null, mobileService.mobileApiRecordStop(discard));
@@ -666,14 +652,10 @@ public class CaptureService {
      * @param excludePattern optional {@code |}-separated glob pattern(s) of URLs to exclude
      * @return ordered, bounded list of transaction summaries without sensitive data
      */
-    @Tool(name = "capture_api_transactions",
-            description = "lists captured API transactions without bodies or sensitive headers; mobile reads the MITM proxy, and WEB can filter asset noise")
-    /**
-     * Lists captured API transactions, optionally including static assets.
-     */
-    public List<NetworkTransaction> apiTransactions(
-            boolean includeAssets,
-            String excludePattern) {
+    @Tool(name = "capture_api_transactions", description = "lists captured API transactions without bodies or sensitive headers; mobile reads the MITM proxy, and WEB can filter asset noise")
+    public List<NetworkTransaction> apiTransactions(@ToolParam(required = false) @Nullable Boolean includeAssets, @ToolParam(required = false) @Nullable String excludePattern) { return apiTransactions(Boolean.TRUE.equals(includeAssets), orEmpty(excludePattern)); }
+    /** Java overload. */
+    public List<NetworkTransaction> apiTransactions(boolean includeAssets, @Nullable String excludePattern) {
         if (mobileApiSessionActiveOrEngineIsMobile()) {
             return mobileService.mobileApiRecordTransactions();
         }
@@ -727,11 +709,7 @@ public class CaptureService {
      *                        never asserted regardless of pinning; empty pins nothing (the default)
      * @return generated artifacts, compile/replay result, and copy-paste code blocks
      */
-    @Tool(name = "capture_api_generate",
-            description = "generates, compiles, and returns copy-paste SHAFT.API code blocks from recorded API transactions")
-    /**
-     * Generates API tests from a saved capture session.
-     */
+    @Tool(name = "capture_api_generate", description = "generates, compiles, and returns copy-paste SHAFT.API code blocks from recorded API transactions")
     public McpCaptureReplayResult generateApi(
             String sessionPath,
             String outputDirectory,
@@ -739,8 +717,8 @@ public class CaptureService {
             String className,
             String style,
             String validationDepth,
-            boolean overwrite,
-            boolean replay,
+            @Nullable Boolean overwrite,
+            @Nullable Boolean replay,
             String openApiSpecPath,
             List<String> excludedTransactionIds,
             List<String> pinnedJsonPaths) {
@@ -792,13 +770,9 @@ public class CaptureService {
      *                               {@code capture_api_generate}
      * @return one entry per renderable transaction, each carrying its classified leaves
      */
-    @Tool(name = "capture_api_response_leaves",
-            description = "classifies a session's response-body leaves as stable, volatile, or sensitive without generating test source")
-    /**
-     * Lists the response fields of captured transactions that generated tests can assert on.
-     */
+    @Tool(name = "capture_api_response_leaves", description = "classifies a session's response-body leaves as stable, volatile, or sensitive without generating test source")
     public List<ApiCaptureGenerator.TransactionLeaves> apiResponseLeaves(
-            String sessionPath, List<String> excludedTransactionIds) {
+            String sessionPath, @ToolParam(required = false) @Nullable List<String> excludedTransactionIds) {
         return new ApiCaptureGenerator().listResponseLeaves(
                 workspacePolicy.existing(sessionPath, "Capture session path"),
                 excludedTransactionIds == null ? List.of() : excludedTransactionIds);
@@ -866,7 +840,7 @@ public class CaptureService {
      * @return the mode now in effect
      */
     @Tool(name = "capture_set_mode", description = "reads or toggles the active recorder's live authoring mode: record (default), inspect, assert, or paused")
-    public String setMode(String mode) {
+    public String setMode(@ToolParam(required = false) @Nullable String mode) {
         return mode == null || mode.isBlank() ? manager.mode() : manager.setMode(mode);
     }
 
@@ -887,12 +861,8 @@ public class CaptureService {
      *                   overlay's inspect-mode click handler
      * @return the winning candidate's snippet plus every candidate ranked best-first
      */
-    @Tool(name = "capture_pick_locator",
-            description = "ranks caller-supplied locator candidates for a picked element and returns a copy-paste SHAFT.GUI.Locator snippet")
-    /**
-     * Lets the user pick one locator from the candidates for the current step.
-     */
-    public McpPickLocatorResult pickLocator(List<McpLocatorCandidate> candidates) {
+    @Tool(name = "capture_pick_locator", description = "ranks caller-supplied locator candidates for a picked element and returns a copy-paste SHAFT.GUI.Locator snippet")
+    public McpPickLocatorResult pickLocator(@ToolParam(required = false) @Nullable List<McpLocatorCandidate> candidates) {
         List<com.shaft.capture.model.LocatorCandidate> parsed = parseCandidates(candidates);
         if (parsed.isEmpty()) {
             return persistedPick();
@@ -1026,40 +996,22 @@ public class CaptureService {
             String className,
             boolean overwrite,
             boolean replay,
-            boolean useAi,
-            boolean allowLocalAi,
-            boolean allowRemoteAi,
+            @Nullable Boolean useAi,
+            @Nullable Boolean allowLocalAi,
+            @Nullable Boolean allowRemoteAi,
             String driverVariableName) {
         return generateReplay(sessionPath, outputDirectory, packageName, className, overwrite, replay, useAi,
                 allowLocalAi, allowRemoteAi, driverVariableName, null, null, null);
     }
 
-    /**
-     * Generates, compiles, and optionally replays a deterministic SHAFT TestNG test from a Capture session,
-     * streaming best-effort milestone progress over the MCP exchange when the caller requested it.
-     *
-     * @param sessionPath persisted Capture JSON path inside the MCP workspace; blank uses the most
-     *                     recently modified recording under this workspace's {@code recordings/}
-     * @param outputDirectory generated project root inside the MCP workspace
-     * @param packageName generated Java package
-     * @param className optional generated class name
-     * @param overwrite whether existing generated source and test-data files may be replaced; status reports are always refreshed
-     * @param replay whether to execute the generated test
-     * @param useAi whether to request optional AI enrichment preview
-     * @param allowLocalAi explicit approval for local inference
-     * @param allowRemoteAi explicit approval for remote inference
-     * @param driverVariableName Java driver variable name used in extracted snippets
-     * @param progressToken MCP progress token supplied by the requester; null when the client did
-     *                      not request progress notifications
-     * @param exchange live MCP server exchange used to emit progress notifications; injected by the
-     *                 annotation-scanning MCP tool provider, never exposed in the tool's input schema
-     * @return generation report plus copy-paste code blocks
-     */
-    @McpTool(name = "capture_generate_replay",
-            description = "generates, compiles, and optionally replays SHAFT code from a saved recording; backend web, playwright, or mobile defaults to the active engine")
-    /**
-     * Generates replayable test code from a saved capture session.
-     */
+        /** Java-caller 13-arg overload. */
+    public McpCaptureReplayResult generateReplay(@Nullable String sessionPath, @Nullable String outputDirectory, @Nullable String packageName, @Nullable String className, boolean overwrite, boolean replay, boolean useAi, boolean allowLocalAi, boolean allowRemoteAi, @Nullable String driverVariableName, @Nullable String backend, @Nullable String progressToken, @Nullable McpSyncServerExchange exchange) {
+        return generateReplay(sessionPath, outputDirectory, packageName, className, overwrite, replay, useAi, allowLocalAi, allowRemoteAi, driverVariableName, backend, false, "", "", "", progressToken, exchange);
+    }
+
+    /** Generates, compiles, and optionally replays SHAFT code from a saved recording. */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    @McpTool(name = "capture_generate_replay", description = "generates, compiles, and optionally replays SHAFT code from a saved recording; backend web, playwright, or mobile defaults to the active engine")
     public McpCaptureReplayResult generateReplay(
             // @McpTool-annotated methods register through Spring AI's separate annotation-scanning MCP
             // path (McpJsonSchemaGenerator), which does not honor @ToolParam -- confirmed empirically:
@@ -1096,35 +1048,27 @@ public class CaptureService {
             @McpToolParam(required = false, description = "codegen target: web (default) | playwright | mobile; "
                     + "blank infers from the active engine")
             String backend,
-            @McpProgressToken String progressToken,
-            McpSyncServerExchange exchange) {
+            @McpToolParam(required = false) @Nullable Boolean emitPageObject,
+            @McpToolParam(required = false) @Nullable String pagesPackage,
+            @McpToolParam(required = false) @Nullable String targetSource,
+            @McpToolParam(required = false) @Nullable String insertAfter,
+            @McpProgressToken @Nullable String progressToken,
+            @Nullable McpSyncServerExchange exchange) {
         String resolvedDriverVariableName = defaultIfBlank(driverVariableName, "driver");
         CodegenTarget target = resolveCodegenTarget(backend, resolveSessionPath(sessionPath));
-        if (target == CodegenTarget.MOBILE) {
-            return replay
-                    ? fromMobileResult(mobileService.replayRecording(sessionPath, resolvedDriverVariableName))
-                    : fromMobileResult(mobileService.recordingCodeBlocks(sessionPath, resolvedDriverVariableName));
-        }
-        if (target == CodegenTarget.PLAYWRIGHT_STEP_RECORDING) {
-            return replay
-                    ? fromMobileResult(playwrightService.replayRecording(sessionPath, resolvedDriverVariableName))
-                    : fromMobileResult(playwrightService.recordingCodeBlocks(sessionPath, resolvedDriverVariableName));
+        boolean doReplay = Boolean.TRUE.equals(replay);
+        if (target == CodegenTarget.MOBILE || target == CodegenTarget.PLAYWRIGHT_STEP_RECORDING) {
+            return dispatchStepReplay(target, sessionPath, resolvedDriverVariableName, doReplay, targetSource, insertAfter);
         }
         CaptureGenerationResult result = generateInternal(
-                sessionPath,
-                outputDirectory,
-                packageName,
-                className,
-                overwrite,
-                replay,
-                useAi,
-                false,
-                false,
-                allowLocalAi,
-                allowRemoteAi,
+                sessionPath, outputDirectory, packageName, className,
+                Boolean.TRUE.equals(overwrite), doReplay, Boolean.TRUE.equals(useAi), false, false,
+                Boolean.TRUE.equals(allowLocalAi), Boolean.TRUE.equals(allowRemoteAi),
                 target == CodegenTarget.PLAYWRIGHT ? CodegenBackend.PLAYWRIGHT : CodegenBackend.WEBDRIVER,
                 progressReporter(progressToken, exchange));
-        return replayResult(result, resolvedDriverVariableName);
+        maybeEmitPo(result, outputDirectory, emitPageObject, pagesPackage);
+        Path tp = (targetSource == null || targetSource.isBlank()) ? null : workspacePolicy.existing(targetSource, "Capture target source path");
+        return replayResult(result, resolvedDriverVariableName, tp, orEmpty(insertAfter));
     }
 
     /**
@@ -1159,11 +1103,7 @@ public class CaptureService {
      * @param driverVariableName Java driver variable name used in extracted snippets
      * @return generated snippets and report
      */
-    @Tool(name = "capture_code_blocks",
-            description = "generates a Java class snippet and insertion guidance from a saved recording; backend web, playwright, or mobile defaults to the active engine")
-    /**
-     * Returns generated code blocks for a capture session without writing files.
-     */
+    @Tool(name = "capture_code_blocks", description = "generates a Java class snippet and insertion guidance from a saved recording; backend web, playwright, or mobile defaults to the active engine")
     public McpCaptureReplayResult codeBlocks(
             @ToolParam(required = false, description = "persisted Capture JSON path inside the MCP workspace; "
                     + "blank uses the most recently modified recording under recordings/")
@@ -1227,11 +1167,7 @@ public class CaptureService {
      * @param driverVariableName Java driver variable name used in extracted snippets
      * @return generated snippets and report
      */
-    @Tool(name = "capture_record_at_target_code_blocks",
-            description = "generates Capture snippets for an existing Java source anchor; backend web, playwright, or mobile defaults to the active engine")
-    /**
-     * Returns generated code blocks for inserting at a target position in existing code.
-     */
+    @Tool(name = "capture_record_at_target_code_blocks", description = "generates Capture snippets for an existing Java source anchor; backend web, playwright, or mobile defaults to the active engine")
     public McpCaptureReplayResult recordAtTargetCodeBlocks(
             @ToolParam(required = false, description = "persisted Capture JSON path inside the MCP workspace; "
                     + "blank uses the most recently modified recording under recordings/")
@@ -1297,11 +1233,9 @@ public class CaptureService {
      * @param maxResults maximum candidates to return
      * @return ranked Java target candidates
      */
-    @Tool(name = "capture_target_candidates",
-            description = "suggests existing Java Page Object or test targets for Capture record-at-target insertion")
-    /**
-     * Finds candidate Java test files and methods in the repository to insert generated code into.
-     */
+    @Tool(name = "capture_target_candidates", description = "suggests existing Java Page Object or test targets for Capture record-at-target insertion")
+    public List<McpJavaTargetScanner.Candidate> targetCandidates(String repositoryPath, @ToolParam(required = false) @Nullable Integer maxResults) { return targetCandidates(repositoryPath, orInt(maxResults, 0)); }
+    /** Java overload. */
     public List<McpJavaTargetScanner.Candidate> targetCandidates(String repositoryPath, int maxResults) {
         return new McpJavaTargetScanner().scan(
                 workspacePolicy.existing(repositoryPath, "Capture target candidate root"),
@@ -1319,18 +1253,12 @@ public class CaptureService {
      * @param driverVariableName Java driver variable name used in extracted snippets
      * @return backend comparison result
      */
-    @Tool(name = "capture_backend_comparison",
-            description = "compares WebDriver and Playwright Capture code-block outputs without editing source")
-    /**
-     * Generates code for the same capture with each backend and compares the results.
-     */
-    public CaptureBackendComparisonResult compareCodeBlocks(
-            String sessionPath,
-            String outputDirectory,
-            String packageName,
-            String className,
-            boolean overwrite,
-            String driverVariableName) {
+    @Tool(name = "capture_backend_comparison", description = "compares WebDriver and Playwright Capture code-block outputs without editing source")
+    public CaptureBackendComparisonResult compareCodeBlocks(@ToolParam(required = false) @Nullable String sessionPath, @ToolParam(required = false) @Nullable String outputDirectory, @ToolParam(required = false) @Nullable String packageName, @ToolParam(required = false) @Nullable String className, @ToolParam(required = false) @Nullable Boolean overwrite, @ToolParam(required = false) @Nullable String driverVariableName) {
+        return compareCodeBlocks(orEmpty(sessionPath), orEmpty(outputDirectory), orEmpty(packageName), orEmpty(className), Boolean.TRUE.equals(overwrite), orDriver(driverVariableName));
+    }
+    /** Java overload. */
+    public CaptureBackendComparisonResult compareCodeBlocks(String sessionPath, String outputDirectory, String packageName, String className, boolean overwrite, String driverVariableName) {
         Path baseOutput = outputDirectory == null || outputDirectory.isBlank()
                 ? workspacePolicy.output("generated-comparison", "Capture backend comparison output directory")
                 : workspacePolicy.output(outputDirectory, "Capture backend comparison output directory");
@@ -1378,16 +1306,12 @@ public class CaptureService {
      * @param screenshotPaths optional screenshot paths inside the MCP workspace
      * @return evidence manifest
      */
-    @Tool(name = "capture_evidence_pack",
-            description = "returns a local manifest of Capture source, report, review UI, screenshots, and checks")
-    /**
-     * Builds an evidence pack from a test source, report, review notes and screenshots.
-     */
+    @Tool(name = "capture_evidence_pack", description = "returns a local manifest of Capture source, report, review UI, screenshots, and checks")
     public McpEvidencePack evidencePack(
             String sourcePath,
             String reportPath,
             String reviewPath,
-            List<String> screenshotPaths) {
+            @ToolParam(required = false) @Nullable List<String> screenshotPaths) {
         return McpEvidencePack.of(
                 workspacePolicy.existing(sourcePath, "Capture evidence source path"),
                 workspacePolicy.existing(reportPath, "Capture evidence report path"),
@@ -1810,4 +1734,24 @@ public class CaptureService {
             warnings = warnings == null ? List.of() : List.copyOf(warnings);
         }
     }
+
+    private McpCaptureReplayResult dispatchStepReplay(CodegenTarget t, @Nullable String sp, String dv, boolean rp, @Nullable String ts, @Nullable String ia) {
+        boolean ht = ts != null && !ts.isBlank();
+        if (t == CodegenTarget.MOBILE) {
+            return rp ? fromMobileResult(mobileService.replayRecording(sp, dv))
+                    : fromMobileResult(ht ? mobileService.recordAtTargetCodeBlocks(sp, dv, ts, ia) : mobileService.recordingCodeBlocks(sp, dv));
+        }
+        return rp ? fromMobileResult(playwrightService.replayRecording(sp, dv))
+                : fromMobileResult(ht ? playwrightService.recordAtTargetCodeBlocks(sp, dv, ts, ia) : playwrightService.recordingCodeBlocks(sp, dv));
+    }
+    private void maybeEmitPo(CaptureGenerationResult r, @Nullable String out, @Nullable Boolean emit, @Nullable String pkg) {
+        if (Boolean.TRUE.equals(emit) && r.sourcePath() != null && !r.sourcePath().isBlank() && Files.isRegularFile(Path.of(r.sourcePath()))) {
+            Path root = (out == null || out.isBlank()) ? workspacePolicy.output("generated-tests", "Capture generation output directory") : workspacePolicy.output(out, "Capture generation output directory");
+            CapturePageObjectEmitter.emit(Path.of(r.sourcePath()), root, orEmpty(pkg));
+        }
+    }
+    private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
+    private static <T> List<T> orList(@Nullable List<T> v) { return v == null ? List.of() : v; }
+    private static String orDriver(@Nullable String v) { return (v == null || v.isBlank()) ? "driver" : v; }
 }

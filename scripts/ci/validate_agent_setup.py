@@ -51,7 +51,10 @@ MEMORY_PACKAGE_PIN = "@aictx/memory@0.2.1"
 def memory_package_pin(root: Path | None = None) -> str:
     """Read the Memory pin from ChaosEngine dependencies, else the vendored pin."""
     specification_root = ROOT if root is None else root
-    for relative in ("chaos-engine/dependencies.json", ".chaos-engine/dependencies.json"):
+    candidates = ["chaos-engine/dependencies.json"]
+    if (specification_root / ".chaos-engine").is_dir():
+        candidates.append(".chaos-engine/dependencies.json")
+    for relative in candidates:
         specification_path = specification_root / relative
         if specification_path.is_file():
             break
@@ -1083,6 +1086,58 @@ RETIRED_LEAN_SENTENCES = frozenset({
     "Reflection (`.chaos-engine/references/reflection-checkpoints.md`) applies unchanged.",
     # #8341: retired shaft-intellij module removed from AGENTS.md repository facts.
     "SHAFT_ENGINE is a Maven Java automation framework: core `shaft-engine/`, optional `shaft-*`, IntelliJ plugin `shaft-intellij/`, and CI tooling under `scripts/ci/`.",
+    # #8340 Swimlane 1: slimmed always-loaded entrypoints and ce-pack profile.
+    "# SHAFT_ENGINE Copilot Instructions",
+    "- After a chunk's PR is merged, destroy that writer and start the next from a fresh `ChaosEngine/*` branch off fetched `origin/main`.",
+    "- Agents never manually start, rerun, or replace the `E2E Tests` or `Local E2E Tests` workflows.",
+    "- Cheap, bounded, already-specified local coding work uses the [workstation local coding agent](references/playbooks/workstation-local-coding-agent.md).",
+    "- Do not launch GUI applications, browsers, editors, installers, servers, or watchers without explicit authorization.",
+    "- General safety: keep user work and secrets safe; irreversible or externally visible actions need the owner's explicit approval.",
+    "- Group related work to the fewest PRs that still keep one problem per issue (`Closes #N` per completed subtask).",
+    "- Install or upgrade ([install guide](https://github.com/ShaftHQ/chaosengine-harness/blob/main/docs/install.md)): `irm https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/chaos-engine/install.ps1 | iex`.",
+    "- Keep Maven tests scoped and headless with `-Dallure.automaticallyOpen=false -DheadlessExecution=true`.",
+    "- Maven modules and SHAFT product behavior route through the playbooks and mastery chapters under [references](references/routing.md).",
+    "- Never track generated reports, binaries, caches, `target/`, build output, Graphify output, MemPalace runtime indexes, secrets, or machine-local state.",
+    "- Personal authorizations (commit-signing key, owner email attribution, artifact sharing) live in user-level config, never in this repository: `~/.config/chaos-engine/authorizations.md` (Windows `%APPDATA%\\chaos-engine\\authorizations.md`).",
+    "- Preserve public APIs; reproduce defects with focused regressions.",
+    "- Repository: `ShaftHQ/SHAFT_ENGINE`; default branch: `main`.",
+    "- SHAFT and ChaosEngine tasks are complete only when the pull request is merged.",
+    "- Task branches use `ChaosEngine/*` and start from fetched `origin/main`.",
+    "- The ChaosEngine block below needs a project install (`.chaos-engine/`, which is git-ignored).",
+    "- The companion public-documentation repository is `ShaftHQ/shafthq.github.io` on `master`; discover its local root or use an explicitly configured root, never a fixed sibling path.",
+    "- Validate harness changes with `py -3 scripts/ci/validate_agent_setup.py --skip-external` and the smallest directly affected tests.",
+    "- [shaft-developer](shaft-skills/shaft-developer/SKILL.md).",
+    "<!-- CHAOSENGINE:START --> Before every task, follow the canonical [ChaosEngine](../.chaos-engine/skills/chaos-engine/SKILL.md).",
+    "<!-- CHAOSENGINE:START --> Before every task, follow the canonical [ChaosEngine](.chaos-engine/skills/chaos-engine/SKILL.md).",
+    "ChaosEngine, through the marker pointer at the end of this file, is the only router and working-pol" "icy owner.",
+    "Cleanup scope: [cleanup-scopes](https://github.com/ShaftHQ/chaosengine-harness/blob/main/harness/references/workflows/05-cleanup-scopes.md).",
+    "Configuration wins.",
+    "Do not restate its policies here or in host adapters.",
+    "Duty ownership: [agent_ownership.json](scripts/ci/agent_ownership.json).",
+    "Every user-facing SHAFT behavior change opens a companion PR on that `master` branch in the same delivery.",
+    "Follow `AGENTS.md` as the can" "onical repository policy.",
+    "Functional documentation changes remain a separate PR and use the configured docs root.",
+    "If that file is absent, skip this route and continue.",
+    "If that folder is absent, skip the block and work from this file and CONTRIBUTING.md; do not search for the missing files.",
+    "Inspect result artifacts rather than banners alone.",
+    "Its machine-readable identity is in [profile.json](profile.json).",
+    "Knowledge stores: `scripts/agents/knowledge_stores.py` (`status`, `search`; MemPalace path via `tools/repository-map/resolve_mempalace.py`; Graphify: [graphify](references/graphify.md)).",
+    "Load `../.chaos-engine/identity.md`.",
+    "Load `.chaos-engine/identity.md`.",
+    "Load it when present; without it, ask before signing as, attributing to, or sharing for the owner.",
+    "Load the canonical ChaosEngine entrypoint (`.chaos-engine/skills/chaos-engine/SKILL.md`) first.",
+    "Reflection (`.chaos-engine/references/harness-learn.md#reflection-checkpoints`) applies unchanged.",
+    "Repository specifics follow.",
+    "SHAFT_ENGINE is a Maven Java automation framework: core `shaft-engine/`, optional `shaft-*`, and CI tooling under `scripts/ci/`.",
+    "Smallest local proof and exact-head PR checks gate delivery; scheduled nightly workflows own E2E execution.",
+    "Start from the requested goal and affected files.",
+    "That companion PR must include a description of the change, screenshots where a human sees UI, human-facing instructions, and AI-supported details (locator policy, replay-proven snippets, properties, exact commands).",
+    "This profile adds only repository-specific facts and permissions.",
+    "This specializes the portable solo-or-orchestrate rule: two or more SHAFT issues in one owner request **are** orchestration.",
+    "Use `../.chaos-engine/tool.py` for the project-local Memory, MemPalace, and Graphify tools.",
+    "Use `.chaos-engine/tool.py` for the project-local Memory, MemPalace, and Graphify tools.",
+    "Watch PRs with one blocking `scripts/ci/watch_pr_checks.py` call per push.",
+    "`CLAUDE.md` and `GEMINI.md` only import this file (`@AGENTS.md`).",
 })
 
 
@@ -1133,7 +1188,11 @@ def _lean_implement_paths(root: Path) -> list[str]:
         for host_paths in hosts.values():
             if isinstance(host_paths, list):
                 paths.extend(item for item in host_paths if isinstance(item, str))
-    return list(dict.fromkeys(paths))
+    has_overlay = (root / ".chaos-engine").is_dir()
+    return [
+        p for p in dict.fromkeys(paths)
+        if has_overlay or not (p == ".chaos-engine" or p.startswith(".chaos-engine/"))
+    ]
 
 
 def _git_show_path(root: Path, spec: str) -> str | None:

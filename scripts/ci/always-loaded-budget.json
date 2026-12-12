@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "files": {
+    "AGENTS.md": 1300,
+    "CLAUDE.md": 64,
+    "GEMINI.md": 64,
+    ".github/copilot-instructions.md": 150,
+    "shaft-mcp/.github/copilot-instructions.md": 150,
+    "shaft-skills/shaft-developer/SKILL.md": 950,
+    "shaft-skills/ce-pack/entrypoint.md": 1550
+  },
+  "hosts": {
+    "codex": {
+      "files": [
+        "AGENTS.md"
+      ],
+      "max_bytes": 1300
+    },
+    "claude": {
+      "files": [
+        "CLAUDE.md",
+        "AGENTS.md"
+      ],
+      "max_bytes": 1364
+    },
+    "gemini": {
+      "files": [
+        "GEMINI.md",
+        "AGENTS.md"
+      ],
+      "max_bytes": 1364
+    },
+    "grok": {
+      "files": [
+        "AGENTS.md"
+      ],
+      "max_bytes": 1300
+    },
+    "copilot": {
+      "files": [
+        "AGENTS.md",
+        ".github/copilot-instructions.md"
+      ],
+      "max_bytes": 1450
+    },
+    "antigravity": {
+      "files": [
+        "AGENTS.md"
+      ],
+      "max_bytes": 1300
+    },
+    "opencode": {
+      "files": [
+        "AGENTS.md"
+      ],
+      "max_bytes": 1300
+    },
+    "cursor": {
+      "files": [
+        "AGENTS.md"
+      ],
+      "max_bytes": 1300
+    },
+    "grok-bot": {
+      "files": [
+        "AGENTS.md"
+      ],
+      "max_bytes": 1300
+    }
+  }
+}

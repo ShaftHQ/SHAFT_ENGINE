@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -132,6 +133,43 @@ public record HealingConfiguration(
         historyRetention = historyRetention == null ? Duration.ofDays(30) : historyRetention;
         aiTrigger = aiTrigger == null ? AiTrigger.AMBIGUOUS : aiTrigger;
         ladderBudget = ladderBudget == null || ladderBudget.isNegative() ? Duration.ZERO : ladderBudget;
+    }
+
+    /**
+     * Resolves the durable {@code .shaft/state/heal/history.json} mirror path when
+     * {@link #historyPath()} resides inside a workspace {@code target/} directory.
+     *
+     * @return durable history path outside {@code target/}, or empty when custom non-target path is used
+     */
+    public Optional<Path> durableHistoryPath() {
+        return inferTargetWorkspace(historyPath)
+                .map(ws -> ws.resolve(".shaft").resolve("state").resolve("heal").resolve("history.json"));
+    }
+
+    /**
+     * Resolves the durable {@code .shaft/state/heal/reports} mirror directory when
+     * {@link #historyPath()} resides inside a workspace {@code target/} directory.
+     *
+     * @return durable reports directory outside {@code target/}, or empty when custom non-target path is used
+     */
+    public Optional<Path> durableReportsDirectory() {
+        return inferTargetWorkspace(historyPath)
+                .map(ws -> ws.resolve(".shaft").resolve("state").resolve("heal").resolve("reports"));
+    }
+
+    private static Optional<Path> inferTargetWorkspace(Path artifactPath) {
+        if (artifactPath == null) {
+            return Optional.empty();
+        }
+        Path current = artifactPath.toAbsolutePath().normalize();
+        while (current != null) {
+            Path fileName = current.getFileName();
+            if (fileName != null && "target".equals(fileName.toString())) {
+                return Optional.ofNullable(current.getParent());
+            }
+            current = current.getParent();
+        }
+        return Optional.empty();
     }
 
     private static List<String> split(String value) {

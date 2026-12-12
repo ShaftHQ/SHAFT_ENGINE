@@ -169,7 +169,7 @@ public class PropertyFileManagerUnitTest {
     @Test(description = "private constructor should throw IllegalStateException")
     public void constructor_throwsIllegalStateException() throws Exception {
         Constructor<PropertyFileManager> constructor = PropertyFileManager.class.getDeclaredConstructor();
-        constructor.setAccessible(true);
+        constructor.setAccessible(true); // NOPMD - reflection test seam
 
         InvocationTargetException thrown = Assert.expectThrows(InvocationTargetException.class, constructor::newInstance);
         SHAFT.Validations.assertThat().object(thrown.getCause() instanceof IllegalStateException).isEqualTo(true).perform();
@@ -178,7 +178,7 @@ public class PropertyFileManagerUnitTest {
     @Test(description = "readPropertyFiles should handle missing directory and invalid jar URI gracefully")
     public void readPropertyFiles_handlesMissingAndInvalidJarPaths() throws Exception {
         Method readPropertyFiles = PropertyFileManager.class.getDeclaredMethod("readPropertyFiles", String.class);
-        readPropertyFiles.setAccessible(true);
+        readPropertyFiles.setAccessible(true); // NOPMD - reflection test seam
         String markerKey = "shaft.property.manager.read.marker";
         String markerValue = "stable-value";
         System.setProperty(markerKey, markerValue);
@@ -203,7 +203,7 @@ public class PropertyFileManagerUnitTest {
                 java.util.Properties.class,
                 File.class
         );
-        loadMethod.setAccessible(true);
+        loadMethod.setAccessible(true); // NOPMD - reflection test seam
         File directory = Files.createTempDirectory("shaft-property-file-dir").toFile();
         String key = "shaft.property.manager.ioexception";
         String previousValue = "before-load";
@@ -227,7 +227,7 @@ public class PropertyFileManagerUnitTest {
     @Test(description = "readPropertyFiles should load .properties files in deterministic sorted order")
     public void readPropertyFiles_loadsPropertiesInDeterministicOrder() throws Exception {
         Method readPropertyFiles = PropertyFileManager.class.getDeclaredMethod("readPropertyFiles", String.class);
-        readPropertyFiles.setAccessible(true);
+        readPropertyFiles.setAccessible(true); // NOPMD - reflection test seam
         Path propertiesDirectory = Files.createTempDirectory("shaft-property-order");
         String orderKey = "shaft.property.manager.load.order";
         String previousValue = System.getProperty(orderKey);
@@ -298,6 +298,30 @@ public class PropertyFileManagerUnitTest {
                             }
                         });
             }
+        }
+    }
+
+    @Test
+    public void testCanonicalAndLegacySecretsLoadedAndRegisteredForRedaction() throws Exception {
+        String kCanon = "shaft.secret.canon", kLegacy = "shaft.secret.legacy";
+        String prevPath = SHAFT.Properties.paths.properties();
+        Path tmp = Files.createTempDirectory("shaft-sec-");
+        Path res = Files.createDirectories(tmp.resolve("src/main/resources"));
+        Path props = Files.createDirectories(res.resolve("properties"));
+        try {
+            Files.writeString(res.resolve("secrets.properties"), kLegacy + "=legacyVal123\n" + kCanon + "=oldVal\n");
+            Files.writeString(props.resolve("secrets.properties"), kCanon + "=canonVal456\n");
+            SHAFT.Properties.paths.set().properties(props.toString());
+            PropertyFileManager.readCustomPropertyFiles();
+            Assert.assertEquals(System.getProperty(kLegacy), "legacyVal123");
+            Assert.assertEquals(System.getProperty(kCanon), "canonVal456");
+            Assert.assertTrue(com.shaft.tools.io.internal.ReportSecrets.containsSecret("tok=canonVal456"));
+        } finally {
+            System.clearProperty(kCanon);
+            System.clearProperty(kLegacy);
+            com.shaft.tools.io.internal.ReportSecrets.clear();
+            SHAFT.Properties.paths.set().properties(prevPath);
+            Properties.clearForCurrentThread();
         }
     }
 

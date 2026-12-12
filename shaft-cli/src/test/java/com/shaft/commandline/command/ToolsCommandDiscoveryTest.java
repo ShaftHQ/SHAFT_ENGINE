@@ -168,11 +168,11 @@ class ToolsCommandDiscoveryTest {
                 new Tool("element_click", "Clicks an element. Extra.", null)
         ), rawTools());
 
-        Result compact = run(client, "--group", "browser", "--compact");
-        Result prefix = run(client, "--group", "browser_", "--compact");
-        Result json = run(client, "--json", "--group", "browser_");
+        Result compact = run(client, "--live", "--group", "browser", "--compact");
+        Result prefix = run(client, "--live", "--group", "browser_", "--compact");
+        Result json = run(client, "--live", "--json", "--group", "browser_");
 
-        Result aliasJson = run(client, "--json", "--group", "browser");
+        Result aliasJson = run(client, "--live", "--json", "--group", "browser");
 
         assertEquals(0, compact.exit, compact.err);
         assertTrue(compact.out.contains("browser_navigate (targetUrl)"), compact.out);
@@ -208,7 +208,7 @@ class ToolsCommandDiscoveryTest {
                 new Tool("test_automation_scenarios", "Lists scenarios. Extra.", null)
         ), raw);
 
-        Result compact = run(client, "--group", "report", "--compact");
+        Result compact = run(client, "--live", "--group", "report", "--compact");
 
         assertEquals(0, compact.exit, compact.err);
         assertTrue(compact.out.contains("report_custom (path)"), compact.out);
@@ -227,6 +227,15 @@ class ToolsCommandDiscoveryTest {
         assertTrue(ToolCatalog.matches("report_open", "TraceService", "report_"));
         assertFalse(ToolCatalog.matches("element_click", "", "browser"));
         assertFalse(ToolCatalog.matches("browser_custom", "ElementService", "browser"));
+        assertTrue(ToolCatalog.matches("api_request", "ApiMcpService", "api"));
+        assertTrue(ToolCatalog.matches("db_query", "DatabaseMcpService", "db"));
+        assertTrue(ToolCatalog.matches("desktop_click", "DesktopMcpService", "desktop"));
+        assertTrue(ToolCatalog.matches("file_read", "TerminalFileMcpService", "cli"));
+        assertTrue(ToolCatalog.matches("properties_list", "PropertiesMcpService", "properties"));
+        assertTrue(ToolCatalog.matches("visual_baselines_list", "VisualMcpService", "visual"));
+        assertTrue(ToolCatalog.matches("shaft_find_tools", "GatewayMcpService", "gateway"));
+        assertTrue(ToolCatalog.matches("retro_query", "TraceService", "retro"));
+        assertFalse(ToolCatalog.matches("trace_latest", "TraceService", "retro"));
     }
 
     @Test
@@ -344,7 +353,7 @@ class ToolsCommandDiscoveryTest {
                 new Tool("element_click", "Clicks an element.", null)
         ), rawTools());
 
-        Result compact = run(client, "--compact");
+        Result compact = run(client, "--live", "--compact");
 
         assertEquals(0, compact.exit, compact.err);
         assertTrue(compact.out.contains("browser_navigate (targetUrl)"), compact.out);

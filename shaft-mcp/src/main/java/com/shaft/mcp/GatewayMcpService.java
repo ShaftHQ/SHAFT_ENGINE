@@ -1,6 +1,7 @@
 package com.shaft.mcp;
 
-import io.modelcontextprotocol.server.McpSyncServerExchange;
+
+import java.util.Collection;import io.modelcontextprotocol.server.McpSyncServerExchange;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
@@ -88,7 +89,7 @@ public final class GatewayMcpService {
     /** Searches domain tools by keyword, service group, or preset via {@link McpToolCatalogSearch}. */
     @Tool(name = "shaft_find_tools", description = "Finds SHAFT MCP tools by query or toolset.")
     public Map<String, Object> findTools(
-            @ToolParam(description = "Search query") @Nullable String query,
+            @ToolParam(required = false, description = "Search query") @Nullable String query,
             @ToolParam(required = false, description = "Optional toolset") @Nullable String toolset,
             @ToolParam(required = false, description = "Max results") @Nullable Integer limit) {
         int bounded = limit == null ? 10 : Math.max(1, Math.min(limit, 50));
@@ -102,7 +103,7 @@ public final class GatewayMcpService {
         String target = requireToolName(name);
         JsonNode entry = toolIndexByName().get(target);
         if (entry == null) {
-            throw new IllegalArgumentException("Unknown SHAFT MCP tool: `" + target + "`.");
+            throw new IllegalArgumentException("Unknown SHAFT MCP tool: `" + target + "`" + didYouMean(target, toolIndexByName().keySet()) + ".");
         }
         @SuppressWarnings("unchecked")
         Map<String, Object> converted = MAPPER.convertValue(entry, Map.class);
@@ -171,88 +172,134 @@ public final class GatewayMcpService {
         boolean useAi = asBoolean(args.get("useAi"));
         boolean allowLocalAi = asBoolean(args.get("allowLocalAi"));
         boolean allowRemoteAi = asBoolean(args.get("allowRemoteAi"));
-        if (backend.isBlank()) {
-            return cs.generateReplay(
-                    sessionPath,
-                    outputDirectory,
-                    packageName,
-                    className,
-                    overwrite,
-                    replay,
-                    useAi,
-                    allowLocalAi,
-                    allowRemoteAi,
-                    driverVariableName);
+        boolean emitPageObject = asBoolean(args.get("emitPageObject"));
+        String pagesPackage = asBlankableText(args.get("pagesPackage"));
+        String targetSource = asBlankableText(args.get("targetSource"));
+        String insertAfter = asBlankableText(args.get("insertAfter"));
+        if (backend.isBlank() && !emitPageObject && pagesPackage.isBlank() && targetSource.isBlank() && insertAfter.isBlank()) {
+            return cs.generateReplay(sessionPath, outputDirectory, packageName, className,
+                    overwrite, replay, useAi, allowLocalAi, allowRemoteAi, driverVariableName);
         }
-        return invokeCaptureGenerateReplayWithBackend(
-                cs, sessionPath, outputDirectory, packageName, className,
-                overwrite, replay, useAi, allowLocalAi, allowRemoteAi, driverVariableName, backend);
-    }
-
-    @SuppressWarnings("NullAway")
-    private static Object invokeCaptureGenerateReplayWithBackend(
-            CaptureService cs,
-            String sessionPath,
-            String outputDirectory,
-            String packageName,
-            String className,
-            boolean overwrite,
-            boolean replay,
-            boolean useAi,
-            boolean allowLocalAi,
-            boolean allowRemoteAi,
-            String driverVariableName,
-            String backend) {
-        // CaptureService#generateReplay handles null exchange in progressReporter(...) without @Nullable parameter mark.
         McpSyncServerExchange exchange = null;
-        return cs.generateReplay(
-                sessionPath,
-                outputDirectory,
-                packageName,
-                className,
-                overwrite,
-                replay,
-                useAi,
-                allowLocalAi,
-                allowRemoteAi,
-                driverVariableName,
-                backend,
-                "",
-                exchange);
+        return cs.generateReplay(sessionPath, outputDirectory, packageName, className,
+                overwrite, replay, useAi, allowLocalAi, allowRemoteAi, driverVariableName,
+                backend, emitPageObject, pagesPackage, targetSource, insertAfter, "", exchange);
     }
 
     private void validateArguments(String toolName, Map<String, Object> safeArgs) {
+        ToolCallback live = callbackMap().get(toolName);
         JsonNode meta = toolIndexByName().get(toolName);
-        if (meta == null) {
-            if (!callbackMap().containsKey(toolName) && !"capture_generate_replay".equals(toolName)) {
-                throw new IllegalArgumentException("Unknown SHAFT MCP tool: `" + toolName + "`.");
-            }
+        if (meta == null && live == null && !"capture_generate_replay".equals(toolName)) {
+            throw new IllegalArgumentException("Unknown SHAFT MCP tool: `" + toolName + "`"
+                    + didYouMean(toolName, toolIndexByName().keySet()) + ".");
+        }
+        Map<String, String> types = new LinkedHashMap<>();
+        Set<String> required = new LinkedHashSet<>();
+        collectRules(toolName, meta, live, types, required);
+        if (types.isEmpty() && meta == null) {
             return;
         }
-        Set<String> allowed = new LinkedHashSet<>();
-        List<String> missing = new ArrayList<>();
-        for (JsonNode param : meta.path("params")) {
-            String paramName = param.path("name").asText("");
-            if (paramName.isBlank()) {
-                continue;
+        checkUnknownKeys(toolName, safeArgs, types.keySet());
+        checkRequiredAndTypes(toolName, safeArgs, types, required);
+    }
+
+    private static void collectRules(
+            String toolName, @Nullable JsonNode meta, @Nullable ToolCallback live,
+            Map<String, String> types, Set<String> required) {
+        if (meta != null) {
+            for (JsonNode p : meta.path("params")) {
+                String n = p.path("name").asText("");
+                if (!n.isBlank()) {
+                    types.put(n, p.path("type").asText(""));
+                    if (p.path("required").asBoolean(false)) {
+                        required.add(n);
+                    }
+                }
             }
-            allowed.add(paramName);
-            if (param.path("required").asBoolean(false) && !safeArgs.containsKey(paramName)) {
-                missing.add(paramName);
+        }
+        if (live != null) {
+            JsonNode schema = MAPPER.readTree(live.getToolDefinition().inputSchema());
+            required.clear();
+            schema.path("required").forEach(r -> required.add(r.asText("")));
+            schema.path("properties").properties().forEach(e -> types.put(e.getKey(), e.getValue().path("type").asText("")));
+        }
+        if ("capture_generate_replay".equals(toolName)) {
+            types.putIfAbsent("emitPageObject", "boolean");
+            types.putIfAbsent("pagesPackage", "string");
+            types.putIfAbsent("targetSource", "string");
+            types.putIfAbsent("insertAfter", "string");
+        }
+    }
+
+    private static void checkUnknownKeys(String toolName, Map<String, Object> safeArgs, Set<String> allowed) {
+        List<String> unknown = safeArgs.keySet().stream().filter(k -> !allowed.contains(k)).sorted()
+                .map(k -> k + didYouMean(k, allowed)).toList();
+        if (!unknown.isEmpty()) {
+            throw new IllegalArgumentException("Unknown parameter(s) for `" + toolName + "`: " + String.join(", ", unknown));
+        }
+    }
+
+    private static void checkRequiredAndTypes(
+            String toolName, Map<String, Object> safeArgs, Map<String, String> types, Set<String> required) {
+        List<String> missing = new ArrayList<>();
+        for (Map.Entry<String, String> e : types.entrySet()) {
+            String k = e.getKey();
+            Object v = safeArgs.get(k);
+            if (required.contains(k) && (!safeArgs.containsKey(k) || v == null || (v instanceof String s && s.isBlank()))) {
+                missing.add(k);
+            } else if (v != null && !e.getValue().isBlank() && !matchesType(e.getValue(), v)) {
+                throw new IllegalArgumentException("Invalid type for `" + k + "` on `" + toolName
+                        + "`: expected " + e.getValue() + " got " + v.getClass().getSimpleName());
             }
         }
         if (!missing.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Missing required parameter(s) for `" + toolName + "`: " + String.join(", ", missing));
+            throw new IllegalArgumentException("Missing or blank required parameter(s) for `" + toolName + "`: " + String.join(", ", missing));
         }
-        List<String> unknown = safeArgs.keySet().stream()
-                .filter(k -> !allowed.contains(k))
-                .sorted()
-                .toList();
-        if (!unknown.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Unknown parameter(s) for `" + toolName + "`: " + String.join(", ", unknown));
+    }
+
+    private static boolean matchesType(String expected, Object v) {
+        return switch (expected.toLowerCase(Locale.ROOT)) {
+            case "string" -> v instanceof String;
+            case "boolean" -> v instanceof Boolean;
+            case "integer" -> v instanceof Integer || v instanceof Long || v instanceof Short || v instanceof Byte
+                    || (v instanceof Number n && Double.isFinite(n.doubleValue()) && n.doubleValue() == Math.rint(n.doubleValue()));
+            case "number" -> v instanceof Number n && Double.isFinite(n.doubleValue());
+            case "array" -> v instanceof Collection<?> || v.getClass().isArray();
+            case "object" -> v instanceof Map<?, ?>;
+            default -> true;
+        };
+    }
+
+    static String didYouMean(String input, Collection<String> candidates) {
+        String needle = input.toLowerCase(Locale.ROOT);
+        int maxDist = Math.max(2, needle.length() / 2);
+        String best = null;
+        int bestDist = maxDist + 1;
+        for (String c : candidates) {
+            int d = levenshtein(needle, c.toLowerCase(Locale.ROOT));
+            if (d < bestDist) {
+                bestDist = d;
+                best = c;
+            }
         }
+        return best == null ? "" : " (didYouMean: `" + best + "`)";
+    }
+
+    static int levenshtein(String a, String b) {
+        int[] dp = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) {
+            dp[j] = j;
+        }
+        for (int i = 1; i <= a.length(); i++) {
+            int prev = dp[0];
+            dp[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int tmp = dp[j];
+                dp[j] = Math.min(Math.min(dp[j] + 1, dp[j - 1] + 1), prev + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+                prev = tmp;
+            }
+        }
+        return dp[b.length()];
     }
 
     private Map<String, ToolCallback> callbackMap() {

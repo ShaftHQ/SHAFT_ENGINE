@@ -1306,4 +1306,28 @@ class Wave2SurfaceServicesTest {
     private static void stubResultSetNext(java.sql.ResultSet rs, Boolean first, Boolean... rest) throws java.sql.SQLException {
         org.mockito.Mockito.when(rs.next()).thenReturn(first, rest);
     }
+
+    @Test
+    void apiRequestCollectsAllAssertionErrorsAndStillEmitsJavaSnippet(@TempDir Path tempDir) throws Exception {
+        com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        srv.createContext("/err", ex -> {
+            byte[] b = "{\"id\":99}".getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(500, b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        srv.start();
+        try {
+            ApiMcpService api = new ApiMcpService(McpWorkspacePolicy.of(tempDir));
+            Map<String, Object> r = api.request("http://127.0.0.1:" + srv.getAddress().getPort(),
+                    "/err", "GET", null, null, null, false, null, true, 200, "$.id=1", true);
+            assertEquals("FAIL", r.get("status"));
+            assertEquals(2, ((List<?>) r.get("assertionErrors")).size());
+            assertTrue(String.valueOf(r.get("javaSnippet")).contains(".setTargetStatusCode(200)"));
+        } finally {
+            srv.stop(0);
+        }
+    }
 }

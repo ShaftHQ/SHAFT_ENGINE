@@ -1,6 +1,10 @@
 package com.shaft.mcp;
 
-import org.junit.jupiter.api.Test;
+
+
+
+
+import java.util.ArrayList;import org.jspecify.annotations.Nullable;import io.modelcontextprotocol.server.McpSyncServerExchange;import com.shaft.capture.runtime.CaptureManager;import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
@@ -55,8 +59,11 @@ class GatewayMcpServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> gateway.describeTool("no_such_tool"));
         assertThrows(IllegalArgumentException.class, () -> gateway.callTool("shaft_call_tool", Map.of()));
-        assertThrows(IllegalArgumentException.class,
-                () -> gateway.callTool("file_read", Map.of("bogusParam", "nope")));
+        IllegalArgumentException typo = assertThrows(IllegalArgumentException.class,
+                () -> gateway.callTool("file_read", Map.of("path", "a.txt", "maxChar", 5)));
+        assertTrue(String.valueOf(typo.getMessage()).contains("didYouMean: `maxChars`"));
+        assertThrows(IllegalArgumentException.class, () -> gateway.callTool("file_read", Map.of("path", "  ")));
+        assertThrows(IllegalArgumentException.class, () -> gateway.callTool("file_read", Map.of("path", "a.txt", "maxChars", "bad")));
         assertThrows(IllegalArgumentException.class,
                 () -> gateway.callTool("file_read", Map.of()));
 
@@ -66,5 +73,25 @@ class GatewayMcpServiceTest {
                 "file_read", Map.of("path", "gateway-test.txt"));
         assertNotNull(result);
         assertEquals("gateway-ok", result.get("content"));
+    }
+
+    @Test
+    void gatewayForwardsReplayPageObjectAndTargetArgs(@TempDir Path temp) {
+        List<String> seen = new ArrayList<>();
+        CaptureService spy = new CaptureService(new CaptureManager(), McpWorkspacePolicy.of(temp), new McpCaptureCodeBlockService()) {
+            @Override
+            public McpCaptureReplayResult generateReplay(
+                    @Nullable String s, @Nullable String o, @Nullable String pkg, @Nullable String cls,
+                    @Nullable Boolean ow, @Nullable Boolean rp, @Nullable Boolean ai, @Nullable Boolean lai, @Nullable Boolean rai,
+                    @Nullable String dv, @Nullable String be, @Nullable Boolean emitPo, @Nullable String pagesPkg,
+                    @Nullable String tgt, @Nullable String after, @Nullable String tok, @Nullable McpSyncServerExchange ex) {
+                seen.addAll(List.of(String.valueOf(emitPo), String.valueOf(pagesPkg), String.valueOf(tgt), String.valueOf(after)));
+                return new McpCaptureReplayResult("T.java", "", "", "", true, List.of(), null, List.of());
+            }
+        };
+        GatewayMcpService gw = new GatewayMcpService(List.of(spy));
+        gw.callTool("capture_generate_replay", Map.of(
+                "emitPageObject", true, "pagesPackage", "p.pages", "targetSource", "src/T.java", "insertAfter", "step1"));
+        assertEquals(List.of("true", "p.pages", "src/T.java", "step1"), seen);
     }
 }

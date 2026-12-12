@@ -11,10 +11,15 @@
     "VS Code",
     "OpenCode",
     "Gemini CLI",
-    "Cursor"
+    "Cursor",
+    "Windsurf",
+    "Cline",
+    "Roo Code",
+    "JetBrains Junie",
+    "Kiro"
   ],
   "context_budget": {
-    "max_description_chars": 180,
+    "max_description_chars": 140,
     "max_total_description_chars": 500,
     "max_skill_md_lines": 50
   },
@@ -473,6 +478,21 @@
       "notes": "Reusable object and user-intent method ownership separates architecture from locators.",
       "reference": "page-objects.md"
     },
+    "shaft-properties-and-profiles": {
+      "scores": {
+        "trigger_precision": 5,
+        "sibling_overlap": 4,
+        "dependency_depth": 5,
+        "reference_freshness": 5,
+        "runnable_evidence": 5,
+        "context_cost": 5
+      },
+      "confusion_with": [
+        "shaft-test-environment"
+      ],
+      "notes": "Property @Key resolution, profiles, validation, and secrets hygiene separate this from runtime environment readiness.",
+      "reference": "properties-and-profiles.md"
+    },
     "shaft-recording-codegen": {
       "scores": {
         "trigger_precision": 5,
@@ -518,6 +538,21 @@
       ],
       "notes": "Business decisions and residual risk distinguish this from engineering result detail.",
       "reference": "stakeholder-reporting.md"
+    },
+    "shaft-terminal-and-file-testing": {
+      "scores": {
+        "trigger_precision": 5,
+        "sibling_overlap": 4,
+        "dependency_depth": 5,
+        "reference_freshness": 5,
+        "runnable_evidence": 5,
+        "context_cost": 4
+      },
+      "confusion_with": [
+        "shaft-cli"
+      ],
+      "notes": "Testing a product CLI, SSH remote command, or workspace file contract is distinct from running SHAFT's own CLI.",
+      "reference": "terminal-and-file-testing.md"
     },
     "shaft-test-case-design": {
       "scores": {
@@ -641,21 +676,6 @@
       ],
       "notes": "Approved live-flow capture and privacy-safe evidence separate recording from generation.",
       "reference": "test-recording.md"
-    },
-    "shaft-terminal-and-file-testing": {
-      "scores": {
-        "trigger_precision": 5,
-        "sibling_overlap": 4,
-        "dependency_depth": 5,
-        "reference_freshness": 5,
-        "runnable_evidence": 5,
-        "context_cost": 4
-      },
-      "confusion_with": [
-        "shaft-cli"
-      ],
-      "notes": "Testing a product CLI, SSH remote command, or workspace file contract is distinct from running SHAFT's own CLI.",
-      "reference": "terminal-and-file-testing.md"
     },
     "shaft-web-actions": {
       "scores": {

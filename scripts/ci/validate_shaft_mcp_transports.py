@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke the packaged shaft-mcp server over local stdio."""
+"""Smoke the packaged shaft-mcp server over local stdio and Streamable HTTP."""
 
 from __future__ import annotations
 
@@ -22,6 +22,12 @@ ROOT = Path(__file__).resolve().parents[2]
 NAMESPACE = {"m": "http://maven.apache.org/POM/4.0.0"}
 PROTOCOL_VERSION = "2025-03-26"
 MAIN_CLASS = "com.shaft.mcp.ShaftMcpApplication"
+GATEWAY_TOOLS = {
+    "shaft_list_toolsets",
+    "shaft_find_tools",
+    "shaft_describe_tool",
+    "shaft_call_tool",
+}
 EXPECTED_TOOLS = {
     "driver_initialize",
     "browser_navigate",
@@ -40,7 +46,7 @@ REMOVED_TOOLS = {"element_click_semantic", "element_type_semantic", "element_cli
 
 
 def reactor_version() -> str:
-    root = ET.parse(ROOT / "pom.xml").getroot()
+    root = ET.parse(ROOT / "pom.xml").getroot()  # nosec B314 - trusted repository pom.xml.
     version = root.findtext("m:version", namespaces=NAMESPACE)
     if not version:
         raise RuntimeError("Root Maven version is missing")
@@ -89,6 +95,19 @@ def assert_server(response: dict[str, Any], version: str) -> None:
     server_info = response["result"]["serverInfo"]
     if server_info != {"name": "shaft-mcp", "version": version}:
         raise AssertionError(f"Unexpected MCP server identity: {server_info}")
+    instructions = response["result"].get("instructions") or ""
+    if len(instructions.encode("utf-8")) > 350:
+        raise AssertionError(f"MCP initialize instructions exceed 350 B: {len(instructions.encode('utf-8'))}")
+
+
+def assert_gateway_tools(response: dict[str, Any]) -> None:
+    tools = response["result"]["tools"]
+    names = {tool["name"] for tool in tools}
+    if names != GATEWAY_TOOLS:
+        raise AssertionError(f"Default gateway tools mismatch: {sorted(names)}")
+    compact_bytes = len(json.dumps(response["result"], separators=(",", ":")).encode("utf-8"))
+    if compact_bytes > 2048:
+        raise AssertionError(f"Default gateway tools/list exceeds 2048 B: {compact_bytes}")
 
 
 def assert_tools(response: dict[str, Any]) -> None:
@@ -144,10 +163,19 @@ def java_command(jar: Path, name: str, *application_args: str) -> list[str]:
     return ["java", f"@{argfile}"]
 
 
-def validate_stdio(jar: Path, version: str) -> None:
-    process = subprocess.Popen(
-        java_command(jar, "stdio"),
+def _clean_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env.pop("SHAFT_MCP_TOOLSETS", None)
+    return env
+
+
+def _run_stdio_session(jar: Path, version: str, *, all_toolsets: bool) -> None:
+    label = "stdio-all" if all_toolsets else "stdio-gateway"
+    app_args = ("--shaft.mcp.toolsets=all",) if all_toolsets else ()
+    process = subprocess.Popen(  # nosec B603 - fixed local java invocation.
+        java_command(jar, label, *app_args),
         cwd=ROOT / "shaft-mcp",
+        env=_clean_env(),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -188,18 +216,26 @@ def validate_stdio(jar: Path, version: str) -> None:
         assert_server(response(1), version)
         send({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}})
         send({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
-        assert_tools(response(2))
-        send({
-            "jsonrpc": "2.0",
-            "id": 3,
-            "method": "tools/call",
-            "params": {"name": "browser_get_current_url", "arguments": {}},
-        })
-        assert_expected_tool_error(response(3))
+        if all_toolsets:
+            assert_tools(response(2))
+            send({
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "browser_get_current_url", "arguments": {}},
+            })
+            assert_expected_tool_error(response(3))
+        else:
+            assert_gateway_tools(response(2))
         if not stdout.empty():
             raise AssertionError(f"Unexpected extra stdio output: {list(stdout.queue)}")
     finally:
         stop_process(process)
+
+
+def validate_stdio(jar: Path, version: str) -> None:
+    _run_stdio_session(jar, version, all_toolsets=False)
+    _run_stdio_session(jar, version, all_toolsets=True)
 
 
 def free_port() -> int:
@@ -219,9 +255,16 @@ def parse_http_response(body: str) -> dict[str, Any] | None:
 
 def validate_http(jar: Path, version: str) -> None:
     port = free_port()
-    process = subprocess.Popen(
-        java_command(jar, "http", "--spring.profiles.active=http", f"--server.port={port}"),
+    process = subprocess.Popen(  # nosec B603 - fixed local java invocation.
+        java_command(
+            jar,
+            "http",
+            "--spring.profiles.active=http",
+            f"--server.port={port}",
+            "--shaft.mcp.toolsets=all",
+        ),
         cwd=ROOT / "shaft-mcp",
+        env=_clean_env(),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -247,7 +290,7 @@ def validate_http(jar: Path, version: str) -> None:
             headers=headers,
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with urllib.request.urlopen(request, timeout=20) as response:  # nosec B310 - fixed 127.0.0.1 loopback URL.
             return response.status, response.headers, response.read().decode()
 
     try:
@@ -318,7 +361,7 @@ def main() -> int:
         raise FileNotFoundError(f"Packaged MCP server is missing: {jar}")
     validate_stdio(jar, version)
     validate_http(jar, version)
-    print(f"shaft-mcp {version} passed packaged local stdio and HTTP smoke tests.")
+    print(f"shaft-mcp {version} passed packaged local stdio (gateway + all) and HTTP smoke tests.")
     return 0
 
 

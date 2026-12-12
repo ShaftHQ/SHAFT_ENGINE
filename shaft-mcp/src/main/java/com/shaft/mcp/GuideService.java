@@ -5,7 +5,10 @@ import tools.jackson.databind.ObjectMapper;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import com.shaft.doctor.retro.DurableStatePaths;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -14,7 +17,12 @@ import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -57,38 +65,70 @@ public class GuideService {
             "For API, CLI, mobile, properties, troubleshooting, and reporting, search the exact topic and follow returned guide examples.",
             "If the official guide results do not cover the request, say that instead of hallucinating SHAFT behavior.");
 
+    static final Duration CACHE_TTL = Duration.ofHours(24);
+    static final Duration HTTP_TIMEOUT = Duration.ofSeconds(3);
+
     private final GuideHttpClient httpClient;
+    private final @Nullable Path indexCacheFile;
+    private final Clock clock;
 
     /**
-     * Creates the default live guide search service.
+     * Creates the default live guide search service backed by {@code .shaft/state/cache/guide-index.json}.
      */
     public GuideService() {
-        this(new JdkGuideHttpClient());
+        this(new JdkGuideHttpClient(), DurableStatePaths.guideIndexCacheFile(Path.of(".")), Clock.systemUTC());
+    }
+
+    /**
+     * Creates a workspace-scoped guide search service backed by {@code <workspace>/.shaft/state/cache/guide-index.json}.
+     *
+     * @param workspaceRoot workspace root directory
+     */
+    public GuideService(Path workspaceRoot) {
+        this(new JdkGuideHttpClient(), DurableStatePaths.guideIndexCacheFile(workspaceRoot), Clock.systemUTC());
     }
 
     GuideService(GuideHttpClient httpClient) {
+        this(httpClient, null, Clock.systemUTC());
+    }
+
+    GuideService(GuideHttpClient httpClient, @Nullable Path indexCacheFile, Clock clock) {
         this.httpClient = httpClient;
+        this.indexCacheFile = indexCacheFile;
+        this.clock = clock == null ? Clock.systemUTC() : clock;
     }
 
     /**
      * Searches the official SHAFT user guide and returns cited guidance, excerpts, and code examples.
      *
-     * @param query topic to search for, such as page objects, locators, API, GUI, CLI, properties, or failures
-     * @param maxResults maximum matches to return; values are clamped to 1 through 5
+     * @param query optional topic to search for
+     * @param maxResults optional maximum matches to return (1..5, default 5)
      * @return official guide search result
      */
-    @Tool(name = "shaft_guide_search",
-            description = "searches the live official SHAFT user guide before writing SHAFT tests, page objects,"
-                    + " locators, API, GUI, CLI, mobile, troubleshooting, or best-practice code")
+    @Tool(name = "shaft_guide_search", description = "searches the live official SHAFT user guide before writing SHAFT tests, page objects, locators, API, GUI, CLI, mobile, troubleshooting, or best-practice code")
+    public McpGuideSearchResult search(
+            @ToolParam(required = false, description = "Topic to search for in the SHAFT user guide") @Nullable String query,
+            @ToolParam(required = false, description = "Maximum matches to return (1..5, default 5)") @Nullable Integer maxResults) {
+        return searchInternal(query, maxResults == null ? DEFAULT_LIMIT : maxResults);
+    }
+
     /**
-     * Searches the SHAFT user guide and returns the best matching sections.
+     * Binary-compatible primitive overload searching the SHAFT user guide.
+     *
+     * @param query topic to search for
+     * @param maxResults maximum matches to return (clamped to 1..5)
+     * @return official guide search result
      */
     public McpGuideSearchResult search(String query, int maxResults) {
+        return searchInternal(query, maxResults);
+    }
+
+    private McpGuideSearchResult searchInternal(@Nullable String query, int maxResults) {
         String effectiveQuery = normalizeQuery(query);
         int limit = clamp(maxResults);
         List<String> warnings = new ArrayList<>();
         try {
-            GuideIndex index = readIndex(httpClient.get(GUIDE_INDEX_URI));
+            GuideIndex index = readIndex(loadIndexPayload(warnings));
             List<ScoredDocument> scoredDocuments = score(index, effectiveQuery);
             List<McpGuideMatch> matches = new ArrayList<>();
             Set<String> seenRoutes = new HashSet<>();
@@ -153,6 +193,64 @@ public class GuideService {
                 matches,
                 GUIDANCE_RULES,
                 warnings);
+    }
+
+    private String loadIndexPayload(List<String> warnings) throws IOException, InterruptedException {
+        String freshCached = readCachedIndexIfFresh();
+        if (freshCached != null) {
+            return freshCached;
+        }
+        try {
+            String fetched = httpClient.get(GUIDE_INDEX_URI);
+            persistIndexCacheQuietly(fetched);
+            return fetched;
+        } catch (IOException fetchFailure) {
+            String staleCached = readCachedIndexAnyAge();
+            if (staleCached != null) {
+                warnings.add("Using cached SHAFT guide index after live fetch failed (" + fetchFailure.getMessage() + ").");
+                return staleCached;
+            }
+            throw fetchFailure;
+        }
+    }
+
+    private @Nullable String readCachedIndexIfFresh() {
+        if (indexCacheFile == null || !Files.isRegularFile(indexCacheFile)) {
+            return null;
+        }
+        try {
+            Instant modified = Files.getLastModifiedTime(indexCacheFile).toInstant();
+            if (Duration.between(modified, Instant.now(clock)).compareTo(CACHE_TTL) <= 0) {
+                String raw = Files.readString(indexCacheFile, StandardCharsets.UTF_8);
+                return raw.isBlank() ? null : raw;
+            }
+        } catch (IOException ignored) {
+            // Fall through to live fetch.
+        }
+        return null;
+    }
+
+    private @Nullable String readCachedIndexAnyAge() {
+        if (indexCacheFile == null || !Files.isRegularFile(indexCacheFile)) {
+            return null;
+        }
+        try {
+            String raw = Files.readString(indexCacheFile, StandardCharsets.UTF_8);
+            return raw.isBlank() ? null : raw;
+        } catch (IOException ignored) {
+            return null;
+        }
+    }
+
+    private void persistIndexCacheQuietly(String payload) {
+        if (indexCacheFile == null || payload == null || payload.isBlank()) {
+            return;
+        }
+        try {
+            DurableStatePaths.atomicWriteString(indexCacheFile, payload);
+        } catch (IOException ignored) {
+            // Cache persistence is best-effort.
+        }
     }
 
     private static GuideIndex readIndex(String json) throws IOException {
@@ -385,13 +483,13 @@ public class GuideService {
 
     private static final class JdkGuideHttpClient implements GuideHttpClient {
         private final HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
+                .connectTimeout(HTTP_TIMEOUT)
                 .build();
 
         @Override
         public String get(URI uri) throws IOException, InterruptedException {
             HttpRequest request = HttpRequest.newBuilder(uri)
-                    .timeout(Duration.ofSeconds(15))
+                    .timeout(HTTP_TIMEOUT)
                     .header("User-Agent", "shaft-mcp-guide-search")
                     .GET()
                     .build();

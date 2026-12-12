@@ -42,6 +42,33 @@ class WorkflowTestGatingTest(unittest.TestCase):
                           "      - run: mvn -pl shaft-engine install -DskipTests\n")
         self.assertEqual([], gating.validate(root))
 
+
+    def test_pr_gate_paths_filter_flags_missing_or_unwired_script_tests(self) -> None:
+        root = self._root("jobs:\n  x:\n    steps: []\n")
+        (root / "tests/scripts").mkdir(parents=True)
+        (root / "tests/scripts/test_wired.py").write_text("class T: pass\n", encoding="utf-8")
+        (root / "tests/scripts/test_unwired.py").write_text("class T: pass\n", encoding="utf-8")
+        (root / ".github/workflows/pr-gate.yml").write_text(
+            "jobs:\n"
+            "  changes:\n"
+            "    steps:\n"
+            "      - id: filter\n"
+            "        with:\n"
+            "          filters: |\n"
+            "            g:\n"
+            "              - 'tests/scripts/test_wired.py'\n"
+            "              - 'tests/scripts/test_unwired.py'\n"
+            "              - 'tests/scripts/test_missing.py'\n"
+            "  run-scripts:\n"
+            "    steps:\n"
+            "      - run: python3 -m unittest tests.scripts.test_wired\n",
+            encoding="utf-8",
+        )
+        findings = gating.validate(root)
+        self.assertEqual(2, len(findings), findings)
+        self.assertTrue(any("test_missing.py" in f for f in findings))
+        self.assertTrue(any("test_unwired.py" in f for f in findings))
+
     def test_repository_workflows_are_gated(self) -> None:
         self.assertEqual([], gating.validate())
 

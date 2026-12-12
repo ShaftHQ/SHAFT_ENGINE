@@ -1,6 +1,7 @@
 package com.shaft.mcp;
 
-import com.deque.html.axecore.results.CheckedNode;
+
+import java.util.Objects;import com.deque.html.axecore.results.CheckedNode;
 import com.deque.html.axecore.results.Rule;
 import com.shaft.capture.generate.LocatorPolicy;
 import com.shaft.capture.generate.LocatorRanker;
@@ -122,9 +123,6 @@ public class BrowserService {
      *                  on the Playwright engine); blank/omitted defaults to false
      */
     @Tool(name = "browser_navigate", description = "opens a URL in the active browser; newWindow=true opens that URL in a new window instead of the current one")
-    /**
-     * Navigates the current browser to the URL, optionally in a new window.
-     */
     public void navigate(String targetUrl, @ToolParam(required = false) Boolean newWindow) {
         try {
             BrowserActionsContract browser = activeBrowser();
@@ -186,11 +184,7 @@ public class BrowserService {
      * Navigates back to the previous page in the browser's history, dispatching to whichever engine
      * is currently active.
      */
-    @Tool(name = "browser_navigate_back", description = "navigates back to the previous page; dispatches to the "
-            + "active engine")
-    /**
-     * Navigates back in the browser history.
-     */
+    @Tool(name = "browser_navigate_back", description = "navigates back to the previous page; dispatches to the active engine")
     public void navigateBack() {
         try {
             activeBrowser().navigateBack();
@@ -205,11 +199,7 @@ public class BrowserService {
      * Navigates forward to the next page in the browser's history, dispatching to whichever engine is
      * currently active.
      */
-    @Tool(name = "browser_navigate_forward", description = "navigates forward to the next page; dispatches to "
-            + "the active engine")
-    /**
-     * Navigates forward in the browser history.
-     */
+    @Tool(name = "browser_navigate_forward", description = "navigates forward to the next page; dispatches to the active engine")
     public void navigateForward() {
         try {
             activeBrowser().navigateForward();
@@ -230,10 +220,12 @@ public class BrowserService {
      *               {@code browser_maximize_window}/{@code browser_fullscreen_window}
      */
     @Tool(name = "browser_set_window_size", description = "sets the browser window size; mode is custom with width and height, maximize, or fullscreen")
-    /**
-     * Resizes the browser window, or maximizes it or switches it to full screen.
-     */
-    public void setWindowSize(int width, int height, @ToolParam(required = false) WindowSizeMode mode) {
+    public void setWindowSize(@ToolParam(required = false) @Nullable Integer width, @ToolParam(required = false) @Nullable Integer height, @ToolParam(required = false) @Nullable WindowSizeMode mode) {
+        setWindowSize(orInt(width, 0), orInt(height, 0), mode);
+    }
+
+    /** Java-caller primitive overload for {@link #setWindowSize}. */
+    public void setWindowSize(int width, int height, @Nullable WindowSizeMode mode) {
         WindowSizeMode resolvedMode = mode == null ? WindowSizeMode.CUSTOM : mode;
         try {
             BrowserActionsContract browser = activeBrowser();
@@ -267,11 +259,7 @@ public class BrowserService {
      *
      * @param name cookie name; blank or omitted deletes every cookie
      */
-    @Tool(name = "browser_delete_cookies", description = "deletes a cookie by name, or every cookie when name is "
-            + "omitted; dispatches to the active engine; absorbs browser_delete_cookie/browser_delete_all_cookies")
-    /**
-     * Deletes the named cookie, or every cookie when no name is given.
-     */
+    @Tool(name = "browser_delete_cookies", description = "deletes a cookie by name, or every cookie when name is omitted; dispatches to the active engine; absorbs browser_delete_cookie/browser_delete_all_cookies")
     public void deleteCookies(@ToolParam(required = false) String name) {
         try {
             BrowserActionsContract browser = activeBrowser();
@@ -382,12 +370,12 @@ public class BrowserService {
      * @param maxCharacters maximum DOM characters to return; uses a safe default when unset or non-positive
      * @return page DOM snapshot and browser context metadata
      */
-    @Tool(name = "browser_get_page_dom",
-            description = "returns bounded current-page DOM for locator inspection before element_*; "
-                    + "dispatches to the active engine")
-    /**
-     * Returns a trimmed DOM snapshot of the current page.
-     */
+    @Tool(name = "browser_get_page_dom", description = "returns bounded current-page DOM for locator inspection before element_*; dispatches to the active engine")
+    public McpPageDomSnapshot getPageDom(@ToolParam(required = false) @Nullable Integer maxCharacters) {
+        return getPageDom(orInt(maxCharacters, 0));
+    }
+
+    /** Java-caller primitive overload for {@link #getPageDom}. */
     public McpPageDomSnapshot getPageDom(int maxCharacters) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.getPageDom(maxCharacters);
@@ -424,17 +412,17 @@ public class BrowserService {
      * @param maxElements maximum element candidates to return
      * @return JSON-shaped DOM orientation and locator candidates
      */
-    @Tool(name = "browser_open_intent",
-            description = "opens a URL and returns bounded DOM plus capture-ranked locator candidates for the "
-                    + "user intent; dispatches to the active engine")
-    /**
-     * Opens the URL and returns the page elements most relevant to the user's intent.
-     */
+    @Tool(name = "browser_open_intent", description = "opens a URL and returns bounded DOM plus capture-ranked locator candidates for the user intent; dispatches to the active engine")
     public Map<String, Object> openForIntent(
             String targetUrl,
-            String userIntent,
-            int maxCharacters,
-            int maxElements) {
+            @ToolParam(required = false) @Nullable String userIntent,
+            @ToolParam(required = false) @Nullable Integer maxCharacters,
+            @ToolParam(required = false) @Nullable Integer maxElements) {
+        return openForIntent(targetUrl, orEmpty(userIntent), orInt(maxCharacters, 0), orInt(maxElements, 0));
+    }
+
+    /** Java-caller primitive overload for {@link #openForIntent}. */
+    public Map<String, Object> openForIntent(String targetUrl, String userIntent, int maxCharacters, int maxElements) {
         BrowserActionsContract browser = activeBrowser();
         browser.navigateToURL(targetUrl);
         return orientPage(
@@ -453,12 +441,13 @@ public class BrowserService {
      * @param includeBase64 whether to include the PNG bytes as base64 in the response
      * @return screenshot metadata and optional base64 payload
      */
-    @Tool(name = "browser_take_screenshot", description = "takes a PNG screenshot of the current browser "
-            + "viewport; dispatches to the active engine (web, mobile, or Playwright)")
-    /**
-     * Saves a screenshot of the current page and optionally returns it as Base64.
-     */
-    public McpScreenshotResult takeScreenshot(String outputPath, boolean includeBase64) {
+    @Tool(name = "browser_take_screenshot", description = "takes a PNG screenshot of the current browser viewport; dispatches to the active engine (web, mobile, or Playwright)")
+    public McpScreenshotResult takeScreenshot(@ToolParam(required = false) @Nullable String outputPath, @ToolParam(required = false) @Nullable Boolean includeBase64) {
+        return takeScreenshot(orEmpty(outputPath), Boolean.TRUE.equals(includeBase64));
+    }
+
+    /** Java-caller primitive overload for {@link #takeScreenshot}. */
+    public McpScreenshotResult takeScreenshot(@Nullable String outputPath, boolean includeBase64) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.takeScreenshot(outputPath, includeBase64);
         }
@@ -491,12 +480,7 @@ public class BrowserService {
      * @param filePath workspace-relative or workspace-contained output file path
      * @return the absolute path the storage state was written to
      */
-    @Tool(name = "browser_storage_state_save",
-            description = "saves the active browser session's cookies, localStorage, and sessionStorage to a "
-                    + "JSON file; dispatches to the active engine")
-    /**
-     * Saves the browser storage state (cookies and local storage) to a file.
-     */
+    @Tool(name = "browser_storage_state_save", description = "saves the active browser session's cookies, localStorage, and sessionStorage to a JSON file; dispatches to the active engine")
     public String saveStorageState(String filePath) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.saveStorageState(filePath);
@@ -523,11 +507,7 @@ public class BrowserService {
      * @param filePath workspace-contained source JSON file path
      * @return a short confirmation including the resolved path and restored cookie count
      */
-    @Tool(name = "browser_storage_state_load",
-            description = "loads cookies, localStorage, and sessionStorage from JSON into the active browser; open the target origin first")
-    /**
-     * Loads browser storage state from a file.
-     */
+    @Tool(name = "browser_storage_state_load", description = "loads cookies, localStorage, and sessionStorage from JSON into the active browser; open the target origin first")
     public String loadStorageState(String filePath) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.loadStorageState(filePath);
@@ -556,12 +536,13 @@ public class BrowserService {
      * @param limit     maximum transactions to return; non-positive selects the default of 50
      * @return matching transactions in observed order, newest last
      */
-    @Tool(name = "browser_network_requests",
-            description = "lists the active browser's network transactions without bodies; optional id returns one redacted detail; DevTools trace only, not Playwright")
-    /**
-     * Lists recorded network requests, filtered by URL, or returns one request by id.
-     */
-    public McpNetworkTransactionList networkRequests(String urlFilter, int limit, @ToolParam(required = false) Integer id) {
+    @Tool(name = "browser_network_requests", description = "lists the active browser's network transactions without bodies; optional id returns one redacted detail; DevTools trace only, not Playwright")
+    public McpNetworkTransactionList networkRequests(@ToolParam(required = false) @Nullable String urlFilter, @ToolParam(required = false) @Nullable Integer limit, @ToolParam(required = false) @Nullable Integer id) {
+        return networkRequests(orEmpty(urlFilter), orInt(limit, 0), id);
+    }
+
+    /** Java-caller primitive overload for {@link #networkRequests}. */
+    public McpNetworkTransactionList networkRequests(@Nullable String urlFilter, int limit, @Nullable Integer id) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             throw new UnsupportedOperationException("browser_network_requests is not supported on the Playwright "
                     + "engine (activeEngine=PLAYWRIGHT); Playwright network traffic is not captured by "
@@ -622,15 +603,21 @@ public class BrowserService {
      * @param responseHeaders optional mocked response headers
      * @return a route id for reference in logs and reports
      */
-    @Tool(name = "browser_route",
-            description = "mocks one browser request by method and URL glob and returns the given status, body, and headers; browser_unroute clears every route")
-    /**
-     * Adds a network route that answers matching requests with the given response.
-     *
-     * @return the id of the new route
-     */
-    public String route(String method, String urlGlob, String url, int responseStatus, String responseBody,
-                         Map<String, String> responseHeaders) {
+    @Tool(name = "browser_route", description = "mocks one browser request by method and URL glob and returns the given status, body, and headers; browser_unroute clears every route")
+    public String route(
+            @ToolParam(required = false) @Nullable String method,
+            @ToolParam(required = false) @Nullable String urlGlob,
+            @ToolParam(required = false) @Nullable String url,
+            @ToolParam(required = false) @Nullable Integer responseStatus,
+            @ToolParam(required = false) @Nullable String responseBody,
+            @ToolParam(required = false) @Nullable Map<String, String> responseHeaders) {
+        return route(orEmpty(method), orEmpty(urlGlob), orEmpty(url), orInt(responseStatus, 200),
+                orEmpty(responseBody), orMap(responseHeaders));
+    }
+
+    /** Java-caller primitive overload for {@link #route}. */
+    public String route(@Nullable String method, @Nullable String urlGlob, @Nullable String url,
+                        int responseStatus, @Nullable String responseBody, @Nullable Map<String, String> responseHeaders) {
         try {
             BrowserActionsContract browser = activeBrowser();
             Predicate<HttpRequest> predicate = routePredicate(method, urlGlob, url);
@@ -655,12 +642,8 @@ public class BrowserService {
      *                which route is cleared, since selective removal is not supported
      * @return a confirmation message documenting the clear-all behavior
      */
-    @Tool(name = "browser_unroute",
-            description = "clears every mock route on the active browser session; routeId is reference-only because a single rule cannot be removed")
-    /**
-     * Removes the network route with the given id.
-     */
-    public String unroute(String routeId) {
+    @Tool(name = "browser_unroute", description = "clears every mock route on the active browser session; routeId is reference-only because a single rule cannot be removed")
+    public String unroute(@ToolParam(required = false) @Nullable String routeId) {
         try {
             activeBrowser().clearNetworkInterceptors();
             logger.info("Browser mock routes cleared (requested id length: {}).",
@@ -684,13 +667,8 @@ public class BrowserService {
      * @param locatorValue    locator value; leave blank to snapshot the whole page
      * @return the aria snapshot serialized as YAML
      */
-    @Tool(name = "browser_aria_snapshot",
-            description = "captures an accessible-name-tree aria snapshot (YAML) of the whole page, or of one "
-                    + "element when a locator is supplied; dispatches to the active engine")
-    /**
-     * Returns the ARIA snapshot of the located element.
-     */
-    public String ariaSnapshot(locatorStrategy locatorStrategy, String locatorValue) {
+    @Tool(name = "browser_aria_snapshot", description = "captures an accessible-name-tree aria snapshot (YAML) of the whole page, or of one element when a locator is supplied; dispatches to the active engine")
+    public String ariaSnapshot(@ToolParam(required = false) @Nullable locatorStrategy locatorStrategy, @ToolParam(required = false) @Nullable String locatorValue) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.ariaSnapshot(locatorStrategy, locatorValue);
         }
@@ -717,12 +695,8 @@ public class BrowserService {
      *                 audit to; when empty, SHAFT's default tag set is used
      * @return the audit result, including a violation count and a per-violation summary
      */
-    @Tool(name = "browser_accessibility_audit",
-            description = "runs a non-failing axe-core WCAG audit of the current page and returns the violations it finds")
-    /**
-     * Runs an accessibility audit on the current page for the given WCAG tags.
-     */
-    public McpAccessibilityAuditResult accessibilityAudit(String... wcagTags) {
+    @Tool(name = "browser_accessibility_audit", description = "runs a non-failing axe-core WCAG audit of the current page and returns the violations it finds")
+    public McpAccessibilityAuditResult accessibilityAudit(@ToolParam(required = false) String... wcagTags) {
         try {
             BrowserActionsContract browser = activeBrowser();
             AccessibilityHelper.AccessibilityConfig config = new AccessibilityHelper.AccessibilityConfig();
@@ -758,7 +732,7 @@ public class BrowserService {
     /** Handles a JavaScript alert, confirm, or prompt dialog (accept, dismiss, getText, or type). */
     @Tool(name = "browser_handle_alert", description = "handles a JavaScript alert, confirm, or prompt dialog: accept, dismiss, getText, or type")
     public Map<String, Object> handleAlert(
-            String action,
+            @ToolParam(required = false) @Nullable String action,
             @ToolParam(required = false, description = "text to enter for prompt dialogs") String promptText) {
         BrowserActionsContract browser = activeBrowser();
         String op = action == null ? "accept" : action.trim().toLowerCase(Locale.ROOT);
@@ -1630,4 +1604,8 @@ public class BrowserService {
             int intentScore,
             LocatorRanker.LocatorSelection selection) {
     }
+
+    private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
+    private static <K, V> Map<K, V> orMap(@Nullable Map<K, V> v) { return v == null ? Map.of() : v; }
 }

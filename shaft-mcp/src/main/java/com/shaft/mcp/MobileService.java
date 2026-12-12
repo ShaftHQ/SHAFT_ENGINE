@@ -1,6 +1,8 @@
 package com.shaft.mcp;
 
-import com.shaft.capture.runtime.NetworkTransaction;
+
+
+import java.util.Objects;import org.jspecify.annotations.Nullable;import com.shaft.capture.runtime.NetworkTransaction;
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.element.TouchActions;
 import com.shaft.tools.io.internal.MobileTraceMetadata;
@@ -360,12 +362,8 @@ public class MobileService {
      * @param platformName Android or iOS; blank defaults to Android
      * @return local mobile toolchain status
      */
-    @Tool(name = "mobile_toolchain_status",
-            description = "checks local Appium, Inspector, adb, emulator, and SDK tooling status with repair diagnostics")
-    /**
-     * Reports which mobile tools (Appium, drivers, SDKs) are installed for the platform.
-     */
-    public McpMobileToolchainStatus toolchainStatus(String platformName) {
+    @Tool(name = "mobile_toolchain_status", description = "checks local Appium, Inspector, adb, emulator, and SDK tooling status with repair diagnostics")
+    public McpMobileToolchainStatus toolchainStatus(@ToolParam(required = false) @Nullable String platformName) {
         return inspectorRecorder.toolchainStatus(platformName);
     }
 
@@ -445,32 +443,44 @@ public class MobileService {
      * @param openInspector whether to open the wrapped Inspector URL in the user's browser
      * @return active recording status and Inspector URL
      */
-    @Tool(name = "mobile_inspector_record_start",
-            description = "prepares and starts a wrapped Appium Inspector recording session in one call, "
-                    + "absorbing mobile_inspector_record_prepare")
-    /**
-     * Starts recording mobile Inspector actions into a session file.
-     */
+    @Tool(name = "mobile_inspector_record_start", description = "prepares and starts a wrapped Appium Inspector recording session in one call, absorbing mobile_inspector_record_prepare")
+    @SuppressWarnings("PMD.ExcessiveParameterList")
     public McpMobileInspectorRecordingStatus inspectorRecordStart(
             String platformName,
-            String outputPath,
-            boolean includeSensitiveValues,
-            String app,
-            String appPackage,
-            String appActivity,
-            String bundleId,
-            String udid,
-            String deviceName,
-            String platformVersion,
-            String selectedAndroidAvdName,
-            int androidApiLevel,
-            String androidDeviceProfile,
-            String androidImageTag,
-            String androidAbi,
-            int androidRamMb,
-            int androidCores,
-            boolean provisionAndroidEmulator,
-            boolean openInspector) {
+            @ToolParam(required = false) @Nullable String outputPath,
+            @ToolParam(required = false) @Nullable Boolean includeSensitiveValues,
+            @ToolParam(required = false) @Nullable String app,
+            @ToolParam(required = false) @Nullable String appPackage,
+            @ToolParam(required = false) @Nullable String appActivity,
+            @ToolParam(required = false) @Nullable String bundleId,
+            @ToolParam(required = false) @Nullable String udid,
+            @ToolParam(required = false) @Nullable String deviceName,
+            @ToolParam(required = false) @Nullable String platformVersion,
+            @ToolParam(required = false) @Nullable String selectedAndroidAvdName,
+            @ToolParam(required = false) @Nullable Integer androidApiLevel,
+            @ToolParam(required = false) @Nullable String androidDeviceProfile,
+            @ToolParam(required = false) @Nullable String androidImageTag,
+            @ToolParam(required = false) @Nullable String androidAbi,
+            @ToolParam(required = false) @Nullable Integer androidRamMb,
+            @ToolParam(required = false) @Nullable Integer androidCores,
+            @ToolParam(required = false) @Nullable Boolean provisionAndroidEmulator,
+            @ToolParam(required = false) @Nullable Boolean openInspector) {
+        return inspectorRecordStart(platformName, orEmpty(outputPath), Boolean.TRUE.equals(includeSensitiveValues),
+                orEmpty(app), orEmpty(appPackage), orEmpty(appActivity), orEmpty(bundleId), orEmpty(udid),
+                orEmpty(deviceName), orEmpty(platformVersion), orEmpty(selectedAndroidAvdName),
+                orInt(androidApiLevel, 0), orEmpty(androidDeviceProfile), orEmpty(androidImageTag),
+                orEmpty(androidAbi), orInt(androidRamMb, 0), orInt(androidCores, 0),
+                Boolean.TRUE.equals(provisionAndroidEmulator), Boolean.TRUE.equals(openInspector));
+    }
+
+    /** Java-caller primitive overload for {@link #inspectorRecordStart}. */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public McpMobileInspectorRecordingStatus inspectorRecordStart(
+            String platformName, String outputPath, boolean includeSensitiveValues,
+            String app, String appPackage, String appActivity, String bundleId,
+            String udid, String deviceName, String platformVersion, String selectedAndroidAvdName,
+            int androidApiLevel, String androidDeviceProfile, String androidImageTag, String androidAbi,
+            int androidRamMb, int androidCores, boolean provisionAndroidEmulator, boolean openInspector) {
         McpMobileInspectorPlan plan = inspectorRecordPrepare(platformName, outputPath, includeSensitiveValues, app,
                 appPackage, appActivity, bundleId, udid, deviceName, platformVersion, selectedAndroidAvdName,
                 androidApiLevel, androidDeviceProfile, androidImageTag, androidAbi, androidRamMb, androidCores,
@@ -488,11 +498,7 @@ public class MobileService {
      * @param checkpointName optional checkpoint name; only used when action is "checkpoint"
      * @return current (or post-control) Inspector recording status
      */
-    @Tool(name = "mobile_inspector_record_status",
-            description = "returns Appium Inspector recording status; optional action pause, resume, checkpoint, stop, or discard runs that control first")
-    /**
-     * Returns the Inspector recording status, or applies a recording action such as a checkpoint.
-     */
+    @Tool(name = "mobile_inspector_record_status", description = "returns Appium Inspector recording status; optional action pause, resume, checkpoint, stop, or discard runs that control first")
     public McpMobileInspectorRecordingStatus inspectorRecordStatus(
             @ToolParam(required = false) String action,
             @ToolParam(required = false) String checkpointName) {
@@ -508,11 +514,12 @@ public class MobileService {
      * @param discard whether to delete the recording output
      * @return final recording status
      */
-    @Tool(name = "mobile_inspector_record_stop",
-            description = "stops a wrapped Appium Inspector recording and returns generated replay code")
-    /**
-     * Stops the Inspector recording, optionally discarding it.
-     */
+    @Tool(name = "mobile_inspector_record_stop", description = "stops a wrapped Appium Inspector recording and returns generated replay code")
+    public McpMobileInspectorRecordingStatus inspectorRecordStop(@ToolParam(required = false) @Nullable Boolean discard) {
+        return inspectorRecordStop(Boolean.TRUE.equals(discard));
+    }
+
+    /** Java-caller primitive overload for {@link #inspectorRecordStop}. */
     public McpMobileInspectorRecordingStatus inspectorRecordStop(boolean discard) {
         return inspectorRecorder.stop(discard);
     }
@@ -574,11 +581,12 @@ public class MobileService {
      * @param maxCharacters maximum source characters to return; non-positive uses a safe default
      * @return context snapshot
      */
-    @Tool(name = "mobile_get_contexts",
-            description = "gets Appium contexts plus current native XML or web DOM source")
-    /**
-     * Lists the available mobile contexts with a trimmed page source.
-     */
+    @Tool(name = "mobile_get_contexts", description = "gets Appium contexts plus current native XML or web DOM source")
+    public McpMobileContextSnapshot getContexts(@ToolParam(required = false) @Nullable Integer maxCharacters) {
+        return getContexts(orInt(maxCharacters, 0));
+    }
+
+    /** Java-caller primitive overload for {@link #getContexts}. */
     public McpMobileContextSnapshot getContexts(int maxCharacters) {
         WebDriver seleniumDriver = getDriver().getDriver();
         List<String> contexts = new ArrayList<>();
@@ -607,11 +615,12 @@ public class MobileService {
      * @param maxCharacters maximum source characters to return; non-positive uses a safe default
      * @return accessibility tree snapshot
      */
-    @Tool(name = "mobile_get_accessibility_tree",
-            description = "gets the current Appium native accessibility XML tree or mobile web source")
-    /**
-     * Returns the accessibility tree of the current screen.
-     */
+    @Tool(name = "mobile_get_accessibility_tree", description = "gets the current Appium native accessibility XML tree or mobile web source")
+    public McpMobileAccessibilityTree getAccessibilityTree(@ToolParam(required = false) @Nullable Integer maxCharacters) {
+        return getAccessibilityTree(orInt(maxCharacters, 0));
+    }
+
+    /** Java-caller primitive overload for {@link #getAccessibilityTree}. */
     public McpMobileAccessibilityTree getAccessibilityTree(int maxCharacters) {
         WebDriver seleniumDriver = getDriver().getDriver();
         String currentContext = "";
@@ -664,11 +673,7 @@ public class MobileService {
      * @param contextName target context name such as NATIVE_APP or WEBVIEW_*
      * @return context snapshot after switching
      */
-    @Tool(name = "mobile_switch_context",
-            description = "switches Appium context, for example NATIVE_APP or WEBVIEW_*")
-    /**
-     * Switches to the named mobile context.
-     */
+    @Tool(name = "mobile_switch_context", description = "switches Appium context, for example NATIVE_APP or WEBVIEW_*")
     public McpMobileContextSnapshot switchContext(String contextName) {
         WebDriver seleniumDriver = getDriver().getDriver();
         if (!(seleniumDriver instanceof SupportsContextSwitching contextDriver)) {
@@ -823,9 +828,6 @@ public class MobileService {
      * @return recorded action metadata
      */
     @Tool(name = "mobile_swipe", description = "swipes on the mobile screen by text, a locator, a locator offset, or start and end coordinates")
-    /**
-     * Swipes on an element, between points or in a direction.
-     */
     public McpMobileActionResult swipe(
             @ToolParam(required = false) locatorStrategy locatorStrategy,
             @ToolParam(required = false) String locatorValue,
@@ -922,11 +924,7 @@ public class MobileService {
     /**
      * Last-resort fallback that taps screen coordinates using W3C touch actions.
      */
-    @Tool(name = "mobile_tap_coordinates",
-            description = "fallback-only: taps viewport coordinates only after locator-based element_click cannot be used")
-    /**
-     * Taps the given screen point.
-     */
+    @Tool(name = "mobile_tap_coordinates", description = "fallback-only: taps viewport coordinates only after locator-based element_click cannot be used")
     public McpMobileActionResult tapCoordinates(int x, int y) {
         performTapCoordinates(x, y);
         String code = tapCoordinatesCode(x, y);
@@ -973,11 +971,7 @@ public class MobileService {
     /**
      * Sends a native keyboard action.
      */
-    @Tool(name = "mobile_keyboard_key",
-            description = "sends a native keyboard action such as DONE, SEARCH, GO, NEXT, or SEND")
-    /**
-     * Presses the given keyboard key on the device.
-     */
+    @Tool(name = "mobile_keyboard_key", description = "sends a native keyboard action such as DONE, SEARCH, GO, NEXT, or SEND")
     public McpMobileActionResult keyboardKey(String key) {
         TouchActions.KeyboardKeys keyboardKey = enumValue(TouchActions.KeyboardKeys.class, key,
                 TouchActions.KeyboardKeys.DONE);
@@ -1476,4 +1470,7 @@ public class MobileService {
     private interface LocatorOperation {
         void execute(By locator);
     }
+
+    private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
 }

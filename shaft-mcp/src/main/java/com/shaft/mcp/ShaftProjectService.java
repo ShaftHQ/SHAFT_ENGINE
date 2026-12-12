@@ -1,6 +1,5 @@
 package com.shaft.mcp;
 
-import org.jspecify.annotations.Nullable;
 import com.shaft.capture.guardrail.GithubWorkflowScaffolder;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
@@ -20,6 +19,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -36,6 +36,8 @@ import java.util.function.Supplier;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * MCP project lifecycle tools backed by existing SHAFT generator assets and upgrader scripts.
@@ -48,22 +50,30 @@ public class ShaftProjectService {
     private static final String UPGRADER_RESOURCE = "META-INF/shaft-mcp/upgrade_to_modular_shaft.py";
     private static final String SHAFT_SKILLS_ROOT = "META-INF/shaft-mcp/shaft-skills";
     private static final String ROUTER_SKILL_NAME = "shaft-developer";
+    private static final String ROUTER_SKILL_REL = "shaft-developer/SKILL.md";
     private static final String CANONICAL_ROUTER_PATH = ".agents/skills/shaft-developer/SKILL.md";
+    private static final String GROK_ROUTER_PATH = ".grok/skills/shaft-developer/SKILL.md";
     private static final String OPENCODE_ROUTER_PATH = ".opencode/skills/shaft-developer/SKILL.md";
     private static final String SKILL_PACK_MANIFEST = ".shaft-mcp-managed-files";
     private static final String SKILL_PACK_MANIFEST_HEADER = "# SHAFT MCP managed skill files";
     private static final String SHARED_AGENTS_HOST = "agents";
+    private static final String GEMINI_AGENTS_IMPORT = "@AGENTS.md";
     /** Hosts with {@code initAgentsSupported} in {@code scripts/mcp/agent_hosts.json}. */
     private static final List<String> ALL_AGENT_HOSTS = List.of(
-            "codex", "claude", "copilot", "grok", "antigravity", "vscode", "opencode", "gemini", "cursor");
+            "codex", "claude", "copilot", "grok", "antigravity", "vscode", "opencode",
+            "gemini", "cursor", "windsurf", "cline", "roo", "junie", "kiro");
     /** Hosts whose skill root is the one canonical {@code .agents/skills} tree. */
     private static final Set<String> CANONICAL_SKILL_HOSTS = Set.of(
-            "codex", "copilot", "grok", "antigravity", "vscode", "gemini", "cursor");
-    /** Hosts that share one managed block in {@code AGENTS.md}. */
+            "codex", "copilot", "antigravity", "vscode", "gemini", "cursor",
+            "windsurf", "cline", "roo", "junie", "kiro");
+    /** Hosts whose primary {@code instructionFile} in {@code scripts/mcp/agent_hosts.json} is {@code AGENTS.md}. */
     private static final List<String> AGENTS_MD_HOSTS = List.of(
-            "codex", "copilot", "grok", "antigravity", "opencode", "gemini", "cursor");
+            "codex", "grok", "antigravity", "opencode", "cursor");
+    private static final Map<String, String> STANDALONE_RULE_ADAPTERS = standaloneRuleAdapters();
+    private static final Map<String, String> SIBLING_SKILL_ROOTS = siblingSkillRoots();
     private static final List<String> LEGACY_SKILL_CLEANUP_ROOTS = List.of(
-            ".agents/skills", ".claude/skills", ".opencode/skills", ".github/skills", ".github/instructions");
+            ".agents/skills", ".claude/skills", ".grok/skills", ".opencode/skills",
+            ".github/skills", ".github/instructions");
     private static final Set<String> CONSUMER_EXCLUDED_NAMES = Set.of(
             "INVENTORY.md", "QUALITY.md", "quality-review.json", "evaluation-prompts.md", "README.md");
     /** Retired directory names from {@code scripts/mcp/agent_hosts.json}. */
@@ -166,8 +176,8 @@ public class ShaftProjectService {
      * Generates a new SHAFT Maven project from the same examples and rules used by the guide generator.
      *
      * @param outputDirectory workspace-relative output directory
-     * @param runner TestNG, JUnit, or Cucumber
-     * @param platform web, mobile, or api where supported by the selected runner
+     * @param runner TestNG, JUnit, or Cucumber (defaults to TestNG when omitted)
+     * @param platform web, mobile, or api where supported by the selected runner (defaults to web when omitted)
      * @param groupId Maven group ID
      * @param artifactId Maven artifact ID; defaults to the guide generator artifact name when blank
      * @param version Maven project version; defaults to 1.0.0 when blank
@@ -181,14 +191,57 @@ public class ShaftProjectService {
     @Tool(name = "shaft_project_create", description = "creates a new SHAFT Maven project from the same examples and rules used by the guide generator")
     @SuppressWarnings("PMD.ExcessiveParameterList")
     public McpShaftProjectGenerationResult createProject(
-            String outputDirectory,
+            @ToolParam(required = false, description = "workspace-relative output directory") @Nullable String outputDirectory,
+            @ToolParam(required = false, description = "TestNG, JUnit, or Cucumber (default TestNG)") @Nullable String runner,
+            @ToolParam(required = false, description = "web, mobile, or api (default web)") @Nullable String platform,
+            @ToolParam(required = false, description = "Maven group ID (default io.github.yourUsername)") @Nullable String groupId,
+            @ToolParam(required = false, description = "Maven artifact ID") @Nullable String artifactId,
+            @ToolParam(required = false, description = "Maven project version (default 1.0.0)") @Nullable String version,
+            @ToolParam(required = false, description = "optional override for generated <shaft.version>") @Nullable String shaftVersion,
+            @ToolParam(required = false, description = "optional SHAFT module artifact IDs") @Nullable List<String> optionalModules,
+            @ToolParam(required = false, description = "include generated GitHub Actions workflow for web/api") @Nullable Boolean includeGithubActions,
+            @ToolParam(required = false, description = "include Dependabot configuration") @Nullable Boolean includeDependabot,
+            @ToolParam(required = false, description = "replace existing project files") @Nullable Boolean overwrite) {
+        return createProject(
+                outputDirectory,
+                defaultText(runner, "TestNG"),
+                defaultText(platform, "web"),
+                groupId,
+                artifactId,
+                version,
+                shaftVersion,
+                optionalModules == null ? List.of() : optionalModules,
+                Boolean.TRUE.equals(includeGithubActions),
+                Boolean.TRUE.equals(includeDependabot),
+                Boolean.TRUE.equals(overwrite));
+    }
+
+    /**
+     * Generates a new SHAFT Maven project using primitive boolean options for binary compatibility.
+     *
+     * @param outputDirectory workspace-relative output directory
+     * @param runner TestNG, JUnit, or Cucumber
+     * @param platform web, mobile, or api where supported by the selected runner
+     * @param groupId Maven group ID
+     * @param artifactId Maven artifact ID; defaults to the guide generator artifact name when blank
+     * @param version Maven project version; defaults to 1.0.0 when blank
+     * @param shaftVersion optional override for generated project {@code <shaft.version>}
+     * @param optionalModules optional SHAFT module artifact IDs
+     * @param includeGithubActions whether to include the generated workflow for web/api projects
+     * @param includeDependabot whether to include Dependabot configuration
+     * @param overwrite whether existing files may be replaced
+     * @return generated project details
+     */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public McpShaftProjectGenerationResult createProject(
+            @Nullable String outputDirectory,
             String runner,
             String platform,
-            String groupId,
-            String artifactId,
-            String version,
-            String shaftVersion,
-            List<String> optionalModules,
+            @Nullable String groupId,
+            @Nullable String artifactId,
+            @Nullable String version,
+            @Nullable String shaftVersion,
+            @Nullable List<String> optionalModules,
             boolean includeGithubActions,
             boolean includeDependabot,
             boolean overwrite) {
@@ -211,25 +264,8 @@ public class ShaftProjectService {
             copyResourceDirectory(EXAMPLES_ROOT + "/" + selectedRunner + "/" + templateProject, output, overwrite);
             copySecretGuardHooks(output, overwrite, warnings);
             Path pomPath = output.resolve("pom.xml");
-            String pom = Files.readString(pomPath, StandardCharsets.UTF_8);
-            pom = replaceFirst(pom, "<groupId>io\\.github\\.shafthq</groupId>",
-                    "<groupId>" + escapeXml(defaultText(groupId, "io.github.yourUsername")) + "</groupId>");
-            pom = replaceFirst(pom, "<artifactId>.*?</artifactId>",
-                    "<artifactId>" + escapeXml(projectArtifactId) + "</artifactId>");
-            pom = replaceFirst(pom, "<version>1\\.0-SNAPSHOT</version>",
-                    "<version>" + escapeXml(defaultText(version, "1.0.0")) + "</version>");
-            pom = replaceFirst(pom, "<shaft.version>.*?</shaft.version>",
-                    "<shaft.version>" + escapeXml(resolveShaftVersion(shaftVersion)) + "</shaft.version>");
-            Files.writeString(pomPath, addOptionalDependencies(pom, modules), StandardCharsets.UTF_8);
-
-            if (includeGithubActions && !"mobile".equals(selectedPlatform)) {
-                copyResourceFile(EXAMPLES_ROOT + "/.github/workflows/" + workflowName(selectedPlatform),
-                        output.resolve(".github/workflows/" + workflowName(selectedPlatform)), output, overwrite);
-            }
-            if (includeDependabot) {
-                copyResourceFile(EXAMPLES_ROOT + "/.github/dependabot.yml",
-                        output.resolve(".github/dependabot.yml"), output, overwrite);
-            }
+            writeUpdatedProjectPom(pomPath, groupId, projectArtifactId, version, shaftVersion, modules);
+            copyOptionalProjectWorkflows(output, selectedPlatform, includeGithubActions, includeDependabot, overwrite);
             return new McpShaftProjectGenerationResult(
                     McpShaftProjectGenerationResult.CURRENT_SCHEMA_VERSION,
                     output,
@@ -275,8 +311,83 @@ public class ShaftProjectService {
                 optionalModules, includeGithubActions, includeDependabot, overwrite);
     }
 
+    private void writeUpdatedProjectPom(
+            Path pomPath,
+            @Nullable String groupId,
+            String projectArtifactId,
+            @Nullable String version,
+            @Nullable String shaftVersion,
+            List<String> modules) throws IOException {
+        String pom = Files.readString(pomPath, StandardCharsets.UTF_8);
+        pom = replaceFirst(pom, "<groupId>io\\.github\\.shafthq</groupId>",
+                "<groupId>" + escapeXml(defaultText(groupId, "io.github.yourUsername")) + "</groupId>");
+        pom = replaceFirst(pom, "<artifactId>.*?</artifactId>",
+                "<artifactId>" + escapeXml(projectArtifactId) + "</artifactId>");
+        pom = replaceFirst(pom, "<version>1\\.0-SNAPSHOT</version>",
+                "<version>" + escapeXml(defaultText(version, "1.0.0")) + "</version>");
+        pom = replaceFirst(pom, "<shaft.version>.*?</shaft.version>",
+                "<shaft.version>" + escapeXml(resolveShaftVersion(shaftVersion)) + "</shaft.version>");
+        Files.writeString(pomPath, addOptionalDependencies(pom, modules), StandardCharsets.UTF_8);
+    }
+
+    private static void copyOptionalProjectWorkflows(
+            Path output,
+            String selectedPlatform,
+            boolean includeGithubActions,
+            boolean includeDependabot,
+            boolean overwrite) throws IOException {
+        if (includeGithubActions && !"mobile".equals(selectedPlatform)) {
+            copyResourceFile(EXAMPLES_ROOT + "/.github/workflows/" + workflowName(selectedPlatform),
+                    output.resolve(".github/workflows/" + workflowName(selectedPlatform)), output, overwrite);
+        }
+        if (includeDependabot) {
+            copyResourceFile(EXAMPLES_ROOT + "/.github/dependabot.yml",
+                    output.resolve(".github/dependabot.yml"), output, overwrite);
+        }
+    }
+
     /**
      * Runs the existing modular SHAFT project upgrader script against a Java project.
+     *
+     * @param projectRoot workspace-relative Java/Maven project root (defaults to {@code .} when omitted)
+     * @param upgradeType basic, session, or full (defaults to {@code basic} when omitted)
+     * @param dryRun whether to preview changes without writing files
+     * @param approve explicit approval required when dryRun is false
+     * @param shaftVersion optional target SHAFT version
+     * @param compileCommand optional compile command string passed to the upgrader
+     * @param compileTimeout compile timeout in seconds; defaults to 900 when omitted or non-positive
+     * @param skipBaselineCompile whether to pass {@code --skip-baseline-compile}
+     * @param allowAiRepair whether to allow the upgrader to use its configured AI repair path
+     * @return upgrader process result
+     */
+    @Tool(name = "shaft_project_upgrade", description = "runs the existing SHAFT modular project upgrader script against the current Java project")
+    public McpShaftProjectUpgradeResult upgradeProject(
+            @ToolParam(required = false, description = "workspace-relative Java/Maven project root (default .)") @Nullable String projectRoot,
+            @ToolParam(required = false, description = "basic, session, or full (default basic)") @Nullable String upgradeType,
+            @ToolParam(required = false, description = "preview changes without writing files") @Nullable Boolean dryRun,
+            @ToolParam(required = false, description = "explicit approval required when dryRun is false") @Nullable Boolean approve,
+            @ToolParam(required = false, description = "optional target SHAFT version") @Nullable String shaftVersion,
+            @ToolParam(required = false, description = "optional compile command string passed to the upgrader") @Nullable String compileCommand,
+            @ToolParam(required = false, description = "compile timeout in seconds (default 900)") @Nullable Integer compileTimeout,
+            @ToolParam(required = false, description = "pass --skip-baseline-compile") @Nullable Boolean skipBaselineCompile,
+            @ToolParam(required = false, description = "allow upgrader AI repair path") @Nullable Boolean allowAiRepair) {
+        boolean resolvedApprove = Boolean.TRUE.equals(approve);
+        boolean resolvedDryRun = dryRun != null ? dryRun : !resolvedApprove;
+        int resolvedTimeout = compileTimeout != null ? compileTimeout : 0;
+        return upgradeProject(
+                defaultText(projectRoot, "."),
+                defaultText(upgradeType, "basic"),
+                resolvedDryRun,
+                resolvedApprove,
+                shaftVersion == null ? "" : shaftVersion,
+                compileCommand == null ? "" : compileCommand,
+                resolvedTimeout,
+                Boolean.TRUE.equals(skipBaselineCompile),
+                Boolean.TRUE.equals(allowAiRepair));
+    }
+
+    /**
+     * Runs the existing modular SHAFT project upgrader script using primitive options for binary compatibility.
      *
      * @param projectRoot workspace-relative Java/Maven project root
      * @param upgradeType basic, session, or full
@@ -289,14 +400,13 @@ public class ShaftProjectService {
      * @param allowAiRepair whether to allow the upgrader to use its configured AI repair path
      * @return upgrader process result
      */
-    @Tool(name = "shaft_project_upgrade", description = "runs the existing SHAFT modular project upgrader script against the current Java project")
     public McpShaftProjectUpgradeResult upgradeProject(
             String projectRoot,
             String upgradeType,
             boolean dryRun,
             boolean approve,
-            String shaftVersion,
-            String compileCommand,
+            @Nullable String shaftVersion,
+            @Nullable String compileCommand,
             int compileTimeout,
             boolean skipBaselineCompile,
             boolean allowAiRepair) {
@@ -306,12 +416,43 @@ public class ShaftProjectService {
         Path root = workspacePolicy.existing(projectRoot, "Project root");
         int timeoutSeconds = compileTimeout > 0 ? compileTimeout : DEFAULT_COMPILE_TIMEOUT_SECONDS;
         Path report = root.resolve("target/shaft-upgrader/upgrade-report.json").normalize();
+        List<String> command = buildUpgraderCommand(
+                root, report, validUpgradeType(upgradeType), timeoutSeconds,
+                dryRun, shaftVersion, compileCommand, skipBaselineCompile, allowAiRepair);
+
+        McpProcessRunner.ProcessResult result = processRunner.run(
+                command,
+                root,
+                Map.of(),
+                Duration.ofSeconds(timeoutSeconds + 60L));
+        return new McpShaftProjectUpgradeResult(
+                McpShaftProjectUpgradeResult.CURRENT_SCHEMA_VERSION,
+                root,
+                report,
+                dryRun,
+                result.exitCode(),
+                result.stdout(),
+                result.stderr(),
+                result.timedOut(),
+                command);
+    }
+
+    private List<String> buildUpgraderCommand(
+            Path root,
+            Path report,
+            String upgradeType,
+            int timeoutSeconds,
+            boolean dryRun,
+            @Nullable String shaftVersion,
+            @Nullable String compileCommand,
+            boolean skipBaselineCompile,
+            boolean allowAiRepair) {
         List<String> command = new ArrayList<>(pythonCommand);
         command.add(upgraderScript.toString());
         command.add("--project");
         command.add(root.toString());
         command.add("--upgrade-type");
-        command.add(validUpgradeType(upgradeType));
+        command.add(upgradeType);
         command.add("--compile-timeout");
         command.add(Integer.toString(timeoutSeconds));
         if (dryRun) {
@@ -335,34 +476,16 @@ public class ShaftProjectService {
         if (!allowAiRepair) {
             command.add("--no-ai");
         }
-
-        McpProcessRunner.ProcessResult result = processRunner.run(
-                command,
-                root,
-                Map.of(),
-                Duration.ofSeconds(timeoutSeconds + 60L));
-        return new McpShaftProjectUpgradeResult(
-                McpShaftProjectUpgradeResult.CURRENT_SCHEMA_VERSION,
-                root,
-                report,
-                dryRun,
-                result.exitCode(),
-                result.stdout(),
-                result.stderr(),
-                result.timedOut(),
-                command);
+        return command;
     }
 
     /**
-     * Installs the self-contained {@code shaft-developer} skill and host instruction files.
+     * Installs the self-contained {@code shaft-developer} skill, L0/L1/L2 digests, and host instruction files.
      *
-     * <p>The canonical tree is {@code .agents/skills/shaft-developer/}. Claude also receives
-     * {@code .claude/skills/shaft-developer/}, and OpenCode receives
-     * {@code .opencode/skills/shaft-developer/}, only when that host is selected. VS Code writes
-     * {@code .github/copilot-instructions.md} pointing at the canonical {@code SKILL.md}. Skills are
-     * not copied into {@code .github/instructions/}. Hosts that share {@code AGENTS.md} receive one
-     * SHAFT managed block. A plain user instruction file does not add another host. Owned legacy
-     * skill directories are removed; unowned skills stay.
+     * <p>When the canonical {@code .agents/skills/shaft-developer/} tree is installed (including {@code loop="all"}),
+     * Claude, Grok, and OpenCode receive concise {@code <=10}-line redirect {@code SKILL.md} pointers instead of
+     * duplicating the full skill bundle. Single-host {@code claude}, {@code grok}, or {@code opencode} installs receive
+     * a complete working skill bundle in their own skill root.
      *
      * @param loop {@code all}, or one {@code initAgentsSupported} host from {@code scripts/mcp/agent_hosts.json}
      * @param targetDirectory workspace-relative existing test repo directory
@@ -370,7 +493,22 @@ public class ShaftProjectService {
      * @return generated agent-scaffolding details
      */
     @Tool(name = "shaft_project_init_agents", description = "installs the shaft-developer skill and host instructions for one or all coding-agent loops; overwrite=true replaces only SHAFT-owned files")
-    public McpShaftProjectInitAgentsResult initAgents(String loop, String targetDirectory, boolean overwrite) {
+    public McpShaftProjectInitAgentsResult initAgents(
+            @ToolParam(required = false, description = "all, or one supported host id (default all)") @Nullable String loop,
+            @ToolParam(required = false, description = "workspace-relative target directory (default .)") @Nullable String targetDirectory,
+            @ToolParam(required = false, description = "replace existing SHAFT-owned skill files") @Nullable Boolean overwrite) {
+        return initAgents(defaultText(loop, "all"), defaultText(targetDirectory, "."), Boolean.TRUE.equals(overwrite));
+    }
+
+    /**
+     * Installs the self-contained {@code shaft-developer} skill and host instructions using primitive overwrite.
+     *
+     * @param loop {@code all}, or one {@code initAgentsSupported} host from {@code scripts/mcp/agent_hosts.json}
+     * @param targetDirectory workspace-relative existing test repo directory
+     * @param overwrite whether existing SHAFT-owned skill files may be replaced
+     * @return generated agent-scaffolding details
+     */
+    public McpShaftProjectInitAgentsResult initAgents(String loop, @Nullable String targetDirectory, boolean overwrite) {
         String selectedLoop = selectedAgentLoop(loop);
         Path target = workspacePolicy.output(text(targetDirectory).isBlank() ? "." : targetDirectory,
                 "Agent scaffolding target directory");
@@ -394,6 +532,36 @@ public class ShaftProjectService {
         }
     }
 
+    private static Map<String, String> standaloneRuleAdapters() {
+        Map<String, String> adapters = new LinkedHashMap<>();
+        adapters.put("windsurf", ".windsurf/rules/shaft.md");
+        adapters.put("cline", ".clinerules/shaft.md");
+        adapters.put("roo", ".roo/rules/shaft.md");
+        adapters.put("junie", ".junie/guidelines.md");
+        adapters.put("kiro", ".kiro/steering/shaft.md");
+        return Map.copyOf(adapters);
+    }
+
+    private static Map<String, String> siblingSkillRoots() {
+        Map<String, String> roots = new LinkedHashMap<>();
+        roots.put("claude", ".claude/skills");
+        roots.put("grok", ".grok/skills");
+        roots.put("opencode", ".opencode/skills");
+        return Map.copyOf(roots);
+    }
+
+    private static Map<String, String> redirectSkillFiles() {
+        String redirect = "---\n"
+                + "name: shaft-developer\n"
+                + "description: Canonical SHAFT Engine test-automation router and skill entrypoint.\n"
+                + "---\n\n"
+                + "# SHAFT Developer\n\n"
+                + "Read and follow the canonical skill bundle at "
+                + "[`.agents/skills/shaft-developer/SKILL.md`](../../../.agents/skills/shaft-developer/SKILL.md) "
+                + "and load routed references from `.agents/skills/shaft-developer/references/`.\n";
+        return Map.of(ROUTER_SKILL_REL, redirect);
+    }
+
     private static String selectedAgentLoop(String value) {
         String normalized = text(value).toLowerCase(Locale.ROOT);
         if ("all".equals(normalized) || ALL_AGENT_HOSTS.contains(normalized)) {
@@ -415,7 +583,21 @@ public class ShaftProjectService {
         recognizeManagedHost(target.resolve("CLAUDE.md"), hosts, "claude");
         recognizeManagedHost(target.resolve(".claude/CLAUDE.md"), hosts, "claude");
         recognizeManagedHost(target.resolve(".github/copilot-instructions.md"), hosts, "vscode");
+        recognizeGeminiAdapter(target, agentsFile, hosts);
+        for (Map.Entry<String, String> adapter : STANDALONE_RULE_ADAPTERS.entrySet()) {
+            recognizeManagedHost(target.resolve(adapter.getValue()), hosts, adapter.getKey());
+        }
         return hosts;
+    }
+
+    private static void recognizeGeminiAdapter(Path target, Path agentsFile, Set<String> hosts) throws IOException {
+        Path geminiFile = target.resolve("GEMINI.md");
+        if (!Files.isRegularFile(geminiFile) || !containsManagedBlock(agentsFile, SHARED_AGENTS_HOST)) {
+            return;
+        }
+        if (Files.readString(geminiFile, StandardCharsets.UTF_8).contains(GEMINI_AGENTS_IMPORT)) {
+            hosts.add("gemini");
+        }
     }
 
     private static void recognizeManagedHosts(Path file, Set<String> hosts, List<String> candidates) throws IOException {
@@ -437,6 +619,10 @@ public class ShaftProjectService {
         String content = Files.readString(file, StandardCharsets.UTF_8);
         if (content.contains(CANONICAL_ROUTER_PATH)) {
             hosts.add("codex");
+            return;
+        }
+        if (content.contains(GROK_ROUTER_PATH)) {
+            hosts.add("grok");
             return;
         }
         if (content.contains(OPENCODE_ROUTER_PATH)) {
@@ -462,14 +648,64 @@ public class ShaftProjectService {
             boolean overwrite,
             List<Path> generatedFiles,
             List<String> warnings) throws IOException {
-        if (hosts.stream().anyMatch(CANONICAL_SKILL_HOSTS::contains)) {
+        boolean hasCanonical = hosts.stream().anyMatch(CANONICAL_SKILL_HOSTS::contains);
+        if (hasCanonical) {
             installSkills(target.resolve(".agents/skills"), target, skillFiles, overwrite, generatedFiles, warnings);
         }
-        if (hosts.contains("claude")) {
-            installSkills(target.resolve(".claude/skills"), target, skillFiles, overwrite, generatedFiles, warnings);
+        Map<String, String> siblingPayload = hasCanonical ? redirectSkillFiles() : skillFiles;
+        for (Map.Entry<String, String> sibling : SIBLING_SKILL_ROOTS.entrySet()) {
+            if (!hosts.contains(sibling.getKey())) {
+                continue;
+            }
+            Path skillRoot = target.resolve(sibling.getValue());
+            if (hasCanonical && overwrite) {
+                prunePreviouslyManagedSiblingDuplicates(skillRoot, target, siblingPayload.keySet(), warnings);
+            }
+            installSkills(skillRoot, target, siblingPayload, overwrite, generatedFiles, warnings);
         }
-        if (hosts.contains("opencode")) {
-            installSkills(target.resolve(".opencode/skills"), target, skillFiles, overwrite, generatedFiles, warnings);
+    }
+
+    private static void prunePreviouslyManagedSiblingDuplicates(
+            Path skillRoot,
+            Path targetRoot,
+            Set<String> retainedRelatives,
+            List<String> warnings) throws IOException {
+        if (containsLinkOrJunction(skillRoot, targetRoot) || !Files.isDirectory(skillRoot)) {
+            return;
+        }
+        Set<String> previouslyManaged = managedSkillFiles(skillRoot, targetRoot, warnings);
+        if (previouslyManaged.isEmpty()) {
+            return;
+        }
+        for (String relativePath : previouslyManaged) {
+            if (retainedRelatives.contains(relativePath)) {
+                continue;
+            }
+            Path stale = safeArchiveDestination(skillRoot, relativePath);
+            if (!isLinkOrJunction(stale)) {
+                Files.deleteIfExists(stale);
+                pruneEmptyParents(stale.getParent(), skillRoot);
+            }
+        }
+        Set<String> remaining = new LinkedHashSet<>(previouslyManaged);
+        remaining.retainAll(retainedRelatives);
+        writeSkillPackManifest(skillRoot, targetRoot, remaining, new ArrayList<>(), warnings);
+    }
+
+    private static void pruneEmptyParents(@Nullable Path directory, Path stopExclusive) throws IOException {
+        Path current = directory;
+        Path boundary = stopExclusive.toAbsolutePath().normalize();
+        while (current != null && !current.toAbsolutePath().normalize().equals(boundary)) {
+            if (!Files.isDirectory(current, LinkOption.NOFOLLOW_LINKS)) {
+                break;
+            }
+            try (var stream = Files.newDirectoryStream(current)) {
+                if (stream.iterator().hasNext()) {
+                    break;
+                }
+            }
+            Files.deleteIfExists(current);
+            current = current.getParent();
         }
     }
 
@@ -502,35 +738,73 @@ public class ShaftProjectService {
             Set<String> hosts,
             List<Path> generatedFiles,
             List<String> warnings) throws IOException {
-        if (hosts.stream().anyMatch(AGENTS_MD_HOSTS::contains)) {
+        if (hosts.stream().anyMatch(AGENTS_MD_HOSTS::contains)
+                || hosts.contains("copilot")
+                || hosts.contains("gemini")) {
             writeSharedAgentsBlock(target.resolve("AGENTS.md"), target, agentsRouterPath(hosts),
                     generatedFiles, warnings);
         }
-        if (hosts.contains("claude")) {
-            Path rootAdapter = target.resolve("CLAUDE.md");
-            Path nestedAdapter = target.resolve(".claude/CLAUDE.md");
-            boolean rootExists = Files.exists(rootAdapter);
-            boolean nestedExists = Files.exists(nestedAdapter);
-            if (rootExists || !nestedExists) {
-                writeManagedBlock(rootAdapter, target, "claude", ".claude/skills/shaft-developer/SKILL.md",
-                        generatedFiles, warnings);
-            }
-            if (nestedExists) {
-                writeManagedBlock(nestedAdapter, target, "claude", "skills/shaft-developer/SKILL.md",
-                        generatedFiles, warnings);
-            }
+        if (hosts.contains("gemini")) {
+            writeGeminiAdapter(target.resolve("GEMINI.md"), target, generatedFiles);
         }
-        if (hosts.contains("vscode")) {
+        if (hosts.contains("claude")) {
+            writeClaudeAdapters(target, generatedFiles, warnings);
+        }
+        if (hosts.contains("vscode") || hosts.contains("copilot")) {
             writeManagedBlock(target.resolve(".github/copilot-instructions.md"), target, "vscode",
                     CANONICAL_ROUTER_PATH, generatedFiles, warnings);
         }
+        for (Map.Entry<String, String> adapter : STANDALONE_RULE_ADAPTERS.entrySet()) {
+            if (hosts.contains(adapter.getKey())) {
+                writeManagedBlock(target.resolve(adapter.getValue()), target, adapter.getKey(),
+                        CANONICAL_ROUTER_PATH, generatedFiles, warnings);
+            }
+        }
+    }
+
+    private static void writeClaudeAdapters(
+            Path target,
+            List<Path> generatedFiles,
+            List<String> warnings) throws IOException {
+        Path rootAdapter = target.resolve("CLAUDE.md");
+        Path nestedAdapter = target.resolve(".claude/CLAUDE.md");
+        boolean rootExists = Files.exists(rootAdapter);
+        boolean nestedExists = Files.exists(nestedAdapter);
+        if (rootExists || !nestedExists) {
+            writeManagedBlock(rootAdapter, target, "claude", ".claude/skills/shaft-developer/SKILL.md",
+                    generatedFiles, warnings);
+        }
+        if (nestedExists) {
+            writeManagedBlock(nestedAdapter, target, "claude", "skills/shaft-developer/SKILL.md",
+                    generatedFiles, warnings);
+        }
+    }
+
+    private static void writeGeminiAdapter(
+            Path destination,
+            Path targetRoot,
+            List<Path> generatedFiles) throws IOException {
+        Path normalized = safeDestination(destination, targetRoot);
+        String current = Files.exists(normalized) ? Files.readString(normalized, StandardCharsets.UTF_8) : "";
+        boolean alreadyImportsAgents = Arrays.stream(current.split("\\R"))
+                .map(String::trim)
+                .anyMatch(GEMINI_AGENTS_IMPORT::equals);
+        if (alreadyImportsAgents) {
+            return;
+        }
+        String newline = newline(current);
+        String updated = current.isEmpty()
+                ? GEMINI_AGENTS_IMPORT + newline
+                : current + managedBlockSeparator(current, newline) + GEMINI_AGENTS_IMPORT + newline;
+        writeChangedText(normalized, current, updated, generatedFiles);
     }
 
     private static String agentsRouterPath(Set<String> hosts) {
-        for (String host : hosts) {
-            if (CANONICAL_SKILL_HOSTS.contains(host)) {
-                return CANONICAL_ROUTER_PATH;
-            }
+        if (hosts.stream().anyMatch(CANONICAL_SKILL_HOSTS::contains)) {
+            return CANONICAL_ROUTER_PATH;
+        }
+        if (hosts.contains("grok")) {
+            return GROK_ROUTER_PATH;
         }
         return OPENCODE_ROUTER_PATH;
     }
@@ -710,8 +984,10 @@ public class ShaftProjectService {
                 return;
             }
         }
-        String content = SKILL_PACK_MANIFEST_HEADER + "\n"
-                + managedFiles.stream().sorted().collect(java.util.stream.Collectors.joining("\n")) + "\n";
+        String body = managedFiles.stream().sorted().collect(Collectors.joining("\n"));
+        String content = body.isEmpty()
+                ? SKILL_PACK_MANIFEST_HEADER + "\n"
+                : SKILL_PACK_MANIFEST_HEADER + "\n" + body + "\n";
         if (Files.exists(manifest) && content.equals(Files.readString(manifest, StandardCharsets.UTF_8))) {
             return;
         }
@@ -778,7 +1054,7 @@ public class ShaftProjectService {
         if (malformedManagedBlock(current, SHARED_AGENTS_HOST)) {
             return true;
         }
-        for (String host : AGENTS_MD_HOSTS) {
+        for (String host : ALL_AGENT_HOSTS) {
             if (malformedManagedBlock(current, host)) {
                 return true;
             }
@@ -800,7 +1076,7 @@ public class ShaftProjectService {
     private static String collapseAgentsBlocks(String current, String block, String newline) {
         List<ManagedSpan> spans = new ArrayList<>();
         collectAgentsSpan(current, SHARED_AGENTS_HOST, spans);
-        for (String host : AGENTS_MD_HOSTS) {
+        for (String host : ALL_AGENT_HOSTS) {
             collectAgentsSpan(current, host, spans);
         }
         if (spans.isEmpty()) {
@@ -867,7 +1143,7 @@ public class ShaftProjectService {
     }
 
     /**
-     * Reads the self-contained {@code shaft-developer} tree. Contributor packs and scorecards stay out.
+     * Reads the self-contained {@code shaft-developer} tree and L0/L1/L2 digests. Contributor packs stay out.
      */
     private static Map<String, String> bundledSkillFiles() throws IOException {
         Map<String, String> files = new LinkedHashMap<>();
@@ -940,6 +1216,13 @@ public class ShaftProjectService {
     }
 
     private static boolean consumerSkillRelative(String relativePath) {
+        if ("skill-index.json".equals(relativePath)) {
+            return true;
+        }
+        if (relativePath.startsWith("cache/") && relativePath.endsWith(".digest.json")
+                && relativePath.indexOf('/', "cache/".length()) < 0) {
+            return true;
+        }
         if (!relativePath.startsWith(ROUTER_SKILL_NAME + "/")) {
             return false;
         }
@@ -997,7 +1280,7 @@ public class ShaftProjectService {
         return normalized;
     }
 
-    private static List<String> checkedModules(List<String> modules, String platform) {
+    private static List<String> checkedModules(@Nullable List<String> modules, String platform) {
         Set<String> checked = new LinkedHashSet<>();
         if (modules != null) {
             for (String module : modules) {
@@ -1028,7 +1311,7 @@ public class ShaftProjectService {
                     .append("        </dependency>\n");
         }
         String marker = "\\R    </dependencies>\\R    <build>";
-        if (!java.util.regex.Pattern.compile(marker).matcher(pom).find()) {
+        if (!Pattern.compile(marker).matcher(pom).find()) {
             throw new IllegalArgumentException("Could not locate project dependency section in pom.xml");
         }
         return pom.replaceFirst(marker, Matcher.quoteReplacement("\n" + block + "    </dependencies>\n    <build>"));
@@ -1136,11 +1419,11 @@ public class ShaftProjectService {
         if (overwrite) {
             Files.write(normalized, content);
         } else {
-            Files.write(normalized, content, java.nio.file.StandardOpenOption.CREATE_NEW);
+            Files.write(normalized, content, StandardOpenOption.CREATE_NEW);
         }
     }
 
-    private static Path safeDestination(Path destination, Path targetRoot) {
+    private static Path safeDestination(Path destination, @Nullable Path targetRoot) {
         Path normalized = destination.toAbsolutePath().normalize();
         if (targetRoot == null) {
             return normalized;
@@ -1173,7 +1456,6 @@ public class ShaftProjectService {
     }
 
     private static void refuseLinkedWrite(Path destination, Path root) {
-        // realpath containment still allows a link whose target sits inside the project.
         if (containsLinkOrJunction(destination, root)) {
             throw new IllegalArgumentException("Refusing to write through a symlink or junction: " + destination);
         }
@@ -1226,7 +1508,7 @@ public class ShaftProjectService {
         return "web".equals(platform) ? "web.yml" : "api.yml";
     }
 
-    private String resolveShaftVersion(String requestedVersion) {
+    private String resolveShaftVersion(@Nullable String requestedVersion) {
         String requested = text(requestedVersion);
         if (!requested.isBlank()) {
             return requested;
@@ -1250,7 +1532,7 @@ public class ShaftProjectService {
                 return latest;
             }
             return latestStableVersionFromVersions(metadata);
-        } catch (IOException | java.net.URISyntaxException exception) {
+        } catch (IOException | URISyntaxException exception) {
             throw new IllegalStateException(
                     "Could not resolve latest SHAFT Engine version from Maven Central.",
                     exception);
@@ -1258,12 +1540,12 @@ public class ShaftProjectService {
     }
 
     private static String firstXmlMatch(String metadata, String expression) {
-        Matcher matcher = java.util.regex.Pattern.compile(expression).matcher(metadata);
+        Matcher matcher = Pattern.compile(expression).matcher(metadata);
         return matcher.find() ? text(matcher.group(1)) : "";
     }
 
     private static String latestStableVersionFromVersions(String metadata) {
-        Matcher matcher = java.util.regex.Pattern.compile("<version>([^<]+)</version>").matcher(metadata);
+        Matcher matcher = Pattern.compile("<version>([^<]+)</version>").matcher(metadata);
         String selected = "";
         while (matcher.find()) {
             String candidate = text(matcher.group(1));
@@ -1340,7 +1622,7 @@ public class ShaftProjectService {
         return text.replaceFirst(regex, Matcher.quoteReplacement(replacement));
     }
 
-    private static String defaultText(String value, String defaultValue) {
+    private static String defaultText(@Nullable String value, String defaultValue) {
         String text = text(value);
         return text.isBlank() ? defaultValue : text;
     }
@@ -1376,7 +1658,7 @@ public class ShaftProjectService {
                 Boolean.TRUE.equals(overwrite));
     }
 
-    private static String text(String value) {
+    private static String text(@Nullable String value) {
         return value == null ? "" : value.trim();
     }
 }

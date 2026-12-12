@@ -267,6 +267,7 @@ shaft-cli project
   option --headless arity=0
   option --java-version arity=1
   option --json arity=0
+  option --loop arity=1
   option --os arity=1
   option --overwrite arity=0
   option --path arity=1
@@ -320,6 +321,37 @@ shaft-cli report
   option -h,--help arity=0
   param 0 ACTION arity=1 required
   param 1..* key=value arity=0..1
+shaft-cli retro
+  option --args arity=1
+  option --auto-session arity=0
+  option --cause arity=1
+  option --compact arity=0
+  option --detail,--note arity=1
+  option --files arity=1
+  option --force-promote arity=0
+  option --headed arity=0
+  option --headless arity=0
+  option --id arity=1
+  option --include-ephemeral arity=0
+  option --json arity=0
+  option --live arity=0
+  option --refs-only arity=0
+  option --run-id arity=1
+  option --session arity=1
+  option --severity arity=1
+  option --signature arity=1
+  option --stateless arity=0
+  option --status arity=1
+  option --stdio-ok arity=0
+  option --surface arity=1
+  option --test-id arity=1
+  option --title arity=1
+  option --top arity=1
+  option --workspace arity=1
+  option -V,--version arity=0
+  option -h,--help arity=0
+  param 0 ACTION arity=0..1
+  param 1..* ARG arity=0..1
 shaft-cli session
   option -V,--version arity=0
   option -h,--help arity=0
@@ -611,6 +643,7 @@ shaft-cli tools
   option --compact arity=0
   option --group arity=1
   option --json arity=0
+  option --live arity=0
   option -V,--version arity=0
   option -h,--help arity=0
 shaft-cli tools describe

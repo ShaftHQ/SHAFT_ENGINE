@@ -10,7 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import tools.jackson.databind.ObjectMapper;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -189,6 +192,65 @@ class TraceServiceCoverageGapsTest {
         assertTrue(unknownReport.codeBlocks().stream()
                 .anyMatch(block -> "Investigation checklist".equals(block.title())
                         && block.kind() == McpCodeBlock.Kind.INVESTIGATION));
+    }
+
+
+    @Test
+    void retroToolsAndMultiModuleTraceAndCatalogSearchWorkEndToEnd(@TempDir Path workspace) throws Exception {
+        TraceService service = service(workspace);
+        ObjectMapper mapper = new ObjectMapper();
+
+        Path subTraceDir = Files.createDirectories(workspace.resolve("module-a/target/shaft-traces/sub-fail"));
+        String multiStepJson = traceJson(""actions": ["
+                + "{"id":"a1","category":"browser","name":"OPEN","status":"passed","durationMs":5},"
+                + "{"id":"a2","category":"element","name":"CLICK","status":"failed","durationMs":9}"
+                + "], "timeline": ["token=secret-123"], "padding": "" + "p".repeat(1200) + """);
+        Files.writeString(subTraceDir.resolve("shaft-trace.json"), multiStepJson, StandardCharsets.UTF_8);
+        Files.writeString(subTraceDir.resolve("index.json"),
+                "{"testId":"sub-fail","generatedAt":"2026-12-10T10:00:00Z","entries":{"json":"shaft-trace.json"}}",
+                StandardCharsets.UTF_8);
+
+        Path durableDir = Files.createDirectories(workspace.resolve(".shaft/state/traces/durable-fail"));
+        Files.writeString(durableDir.resolve("shaft-trace.json"), multiStepJson, StandardCharsets.UTF_8);
+        Files.writeString(durableDir.resolve("index.json"),
+                "{"testId":"durable-fail","generatedAt":"2026-12-11T10:00:00Z","entries":{"json":"shaft-trace.json"}}",
+                StandardCharsets.UTF_8);
+
+        var latestBoxed = service.traceLatest(Integer.valueOf(10));
+        assertEquals(2, latestBoxed.traces().size());
+        assertEquals("durable-fail", latestBoxed.traces().getFirst().testId());
+
+        var sliced = service.traceRead(latestBoxed.traces().getFirst().tracePath(), Integer.valueOf(850), Integer.valueOf(1));
+        assertTrue(sliced.truncated());
+        assertTrue(sliced.content().length() <= 850);
+        var parsedSlice = mapper.readTree(sliced.content());
+        assertTrue(parsedSlice.path("truncated").asBoolean());
+        assertEquals(1, parsedSlice.path("actions").size());
+
+        var r1 = service.retroRecord("Checkout pay timeout", "TimeoutException #pay", "web", "TIMING",
+                "high", "run-1", "first shard", "CheckoutTest#pay", List.of("src/CheckoutTest.java"), false);
+        assertFalse(r1.item().persistent());
+        var r2 = service.retroRecord("Checkout pay timeout", "TimeoutException #pay", "web", "TIMING",
+                "high", "run-2", "second shard", "CheckoutTest#pay", List.of("src/CheckoutTest.java"), false);
+        assertTrue(r2.item().persistent());
+
+        var briefView = service.retroQuery("brief", "active", "web", List.of("CheckoutTest.java"), null, false, 3);
+        assertFalse(briefView.brief().isEmpty());
+        assertEquals(1, briefView.matchCount());
+
+        var resolved = service.retroUpdate("resolve", r2.item().id(), null, "Added wait", null, null, null);
+        assertEquals("resolved", resolved.item().status());
+        service.retroUpdate("observe", null, null, null, "CheckoutTest#pay", true, "p1");
+        service.retroUpdate("observe", null, null, null, "CheckoutTest#pay", true, "p2");
+        var obs3 = service.retroUpdate("observe", null, null, null, "CheckoutTest#pay", true, "p3");
+        assertEquals("verified", obs3.item().status());
+
+        Map<String, Object> visualDiff = McpToolCatalogSearch.search("visual diff", "", 10);
+        assertTrue(((Number) visualDiff.get("matchCount")).intValue() >= 1);
+        Map<String, Object> configSurface = McpToolCatalogSearch.search("", "config", 25);
+        assertTrue(((Number) configSurface.get("matchCount")).intValue() >= 2);
+        Map<String, Object> retroSurface = McpToolCatalogSearch.search("", "retro", 10);
+        assertEquals(3, ((Number) retroSurface.get("matchCount")).intValue());
     }
 
     private static TraceService service(Path root) {

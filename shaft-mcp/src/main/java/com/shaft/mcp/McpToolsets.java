@@ -29,11 +29,14 @@ import java.util.TreeMap;
 
 /**
  * Selects which MCP service beans are exposed and strips the redundant JSON Schema
- * dialect URL from each exposed input schema. The default selector is every service.
+ * dialect URL from each exposed input schema. Blank or unset selectors default to the
+ * 4-tool {@code gateway} toolset (&lt;2 KB), while {@code all} and {@code *} expose all
+ * domain toolsets.
  */
 final class McpToolsets {
     /** Compact tools/list UTF-8 size before issue #8152, measured with all 122 tools. */
     static final int PRE_8152_COMPACT_TOOLS_LIST_BYTES = 79_741;
+    private static final String GATEWAY_KEY = "gateway";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final List<ServiceGroup> GROUPS = List.of(
@@ -43,7 +46,7 @@ final class McpToolsets {
             new ServiceGroup("mobile", MobileService.class, List.of("mobile")),
             new ServiceGroup("capture", CaptureService.class, List.of("capture")),
             new ServiceGroup("doctor", DoctorService.class, List.of("doctor")),
-            new ServiceGroup("trace", TraceService.class, List.of("trace")),
+            new ServiceGroup("trace", TraceService.class, List.of("trace", "retro")),
             new ServiceGroup("healer", HealerService.class, List.of("healer", "heal")),
             new ServiceGroup("guide", GuideService.class, List.of("guide")),
             new ServiceGroup("project", ShaftProjectService.class, List.of("project")),
@@ -59,7 +62,7 @@ final class McpToolsets {
             new ServiceGroup("cli", TerminalFileMcpService.class, List.of("cli", "terminal", "file")),
             new ServiceGroup("properties", PropertiesMcpService.class, List.of("properties")),
             new ServiceGroup("visual", VisualMcpService.class, List.of("visual")),
-            new ServiceGroup("gateway", GatewayMcpService.class, List.of("gateway")));
+            new ServiceGroup(GATEWAY_KEY, GatewayMcpService.class, List.of(GATEWAY_KEY)));
     private static final Map<String, List<String>> PRESETS = Map.of(
             "web", List.of("engine", "browser", "element"),
             "mobile", List.of("engine", "mobile", "element"),
@@ -214,36 +217,41 @@ final class McpToolsets {
     }
 
     private static Set<String> selectedServiceKeys(@Nullable String selector) {
-        if (selector == null || selector.isBlank() || "all".equalsIgnoreCase(selector.trim())) {
-            return defaultServiceKeys();
+        if (selector == null || selector.isBlank()) {
+            return Set.of(GATEWAY_KEY);
         }
         LinkedHashSet<String> selected = new LinkedHashSet<>();
         List<String> unknown = new ArrayList<>();
         for (String part : selector.split(",", -1)) {
             String entry = part.trim().toLowerCase(Locale.ROOT);
-            if (entry.isEmpty()) {
-                continue;
-            }
-            List<String> presetGroups = PRESETS.get(entry);
-            if (presetGroups != null) {
-                selected.addAll(presetGroups);
-                continue;
-            }
-            String key = ALIASES.get(entry);
-            if (key == null) {
-                unknown.add(entry);
-            } else {
-                selected.add(key);
+            if (!entry.isEmpty()) {
+                resolveSelectorEntry(entry, selected, unknown);
             }
         }
         if (!unknown.isEmpty()) {
             throw new IllegalArgumentException("Unknown SHAFT_MCP_TOOLSETS group(s): "
                     + String.join(", ", unknown) + ". Valid groups: " + VALID_GROUPS);
         }
-        if (selected.isEmpty()) {
-            return defaultServiceKeys();
+        return selected.isEmpty() ? Set.of(GATEWAY_KEY) : selected;
+    }
+
+    private static void resolveSelectorEntry(
+            String entry, Set<String> selected, List<String> unknown) {
+        if ("all".equals(entry) || "*".equals(entry)) {
+            selected.addAll(defaultServiceKeys());
+            return;
         }
-        return selected;
+        List<String> presetGroups = PRESETS.get(entry);
+        if (presetGroups != null) {
+            selected.addAll(presetGroups);
+            return;
+        }
+        String key = ALIASES.get(entry);
+        if (key == null) {
+            unknown.add(entry);
+        } else {
+            selected.add(key);
+        }
     }
 
     static Map<String, Class<?>> registeredServiceTypes() {
@@ -261,12 +269,14 @@ final class McpToolsets {
     private static String validGroupSummary() {
         TreeMap<String, String> all = new TreeMap<>(ALIASES);
         PRESETS.keySet().forEach(p -> all.put(p, p));
+        all.put("all", "all");
+        all.put("*", "*");
         return String.join(", ", all.keySet());
     }
 
     private static Set<String> defaultServiceKeys() {
         LinkedHashSet<String> keys = new LinkedHashSet<>(serviceKeys());
-        keys.remove("gateway");
+        keys.remove(GATEWAY_KEY);
         return keys;
     }
 

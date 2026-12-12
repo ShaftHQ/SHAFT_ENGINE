@@ -31,7 +31,7 @@
       "id": "copilot",
       "displayName": "GitHub Copilot CLI",
       "skillRoot": ".agents/skills",
-      "instructionFile": "AGENTS.md",
+      "instructionFile": ".github/copilot-instructions.md",
       "initAgentsSupported": true,
       "installerTarget": true,
       "intellijTarget": "COPILOT_CLI"
@@ -48,7 +48,7 @@
     {
       "id": "grok",
       "displayName": "Grok CLI",
-      "skillRoot": ".agents/skills",
+      "skillRoot": ".grok/skills",
       "instructionFile": "AGENTS.md",
       "initAgentsSupported": true,
       "installerTarget": true,
@@ -85,7 +85,7 @@
       "id": "gemini",
       "displayName": "Gemini CLI",
       "skillRoot": ".agents/skills",
-      "instructionFile": "AGENTS.md",
+      "instructionFile": "GEMINI.md",
       "initAgentsSupported": true,
       "installerTarget": true,
       "intellijTarget": "GEMINI"
@@ -98,6 +98,51 @@
       "initAgentsSupported": true,
       "installerTarget": true,
       "intellijTarget": "CURSOR"
+    },
+    {
+      "id": "windsurf",
+      "displayName": "Windsurf",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".windsurf/rules/shaft.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "WINDSURF"
+    },
+    {
+      "id": "cline",
+      "displayName": "Cline",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".clinerules/shaft.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "CLINE"
+    },
+    {
+      "id": "roo",
+      "displayName": "Roo Code",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".roo/rules/shaft.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "ROO"
+    },
+    {
+      "id": "junie",
+      "displayName": "JetBrains Junie",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".junie/guidelines.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "JUNIE"
+    },
+    {
+      "id": "kiro",
+      "displayName": "Kiro",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".kiro/steering/shaft.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "KIRO"
     }
   ],
   "retiredSkillDirectories": [

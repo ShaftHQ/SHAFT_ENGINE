@@ -44,7 +44,7 @@ The [tool cache](../mcp-cache.md) lists service groups only; do not paste the ca
 - Redact tokens from tool output before repeating it.
 - Close with `driver_quit` when the task owns the driver.
 - `mobile_tap_coordinates` is not a success path.
-- Slice `SHAFT_MCP_TOOLSETS` (presets `web`, `mobile`, `api-db`, `desktop`, `cli-file`, `triage`, `authoring`) and use `tools_search` + compact `@eN` inspector snapshots (`element_inspect`) rather than loading the entire 188-tool catalog. [`SHAFT-MCP`]
+- Default `SHAFT_MCP_TOOLSETS=gateway` exposes the 4-tool lazy gateway (`shaft_list_toolsets`, `shaft_find_tools`, `shaft_describe_tool`, `shaft_call_tool`), or slice presets (`web`, `mobile`, `api-db`, `desktop`, `cli-file`, `triage`, `authoring`, `config`) and use `tools_search` + compact `@eN` inspector snapshots (`element_inspect`) rather than loading the entire 202-tool catalog. [`SHAFT-MCP`]
 
 ## Guide search
 

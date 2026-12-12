@@ -1,6 +1,7 @@
 .shaft/design-lexicon.json
 .shaft/doctor-confirmed-labels.json
 .shaft/local-mutes.json
+.shaft/state/
 **/target/
 /allure-results/
 /shaft-engine/allure-results/
@@ -249,13 +250,6 @@ __pycache__/
 /src/test/resources/META-INF/services/
 /src/main/resources/examples/*/*/performanceReport/
 
-.memory/index/
-.memory/context/
-.memory/exports/
-.memory/recovery/
-.memory/.backup/
-.memory/.lock
-.memory/private/
 
 # Personal Claude Code overrides -- never shared/tracked regardless of the
 # author's own machine-level git excludesFile.
