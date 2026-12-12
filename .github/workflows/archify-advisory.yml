@@ -64,12 +64,16 @@ jobs:
         continue-on-error: true
         if: steps.archify.outcome == 'success'
         run: |
+          set +e
           set -uo pipefail
           out="$RUNNER_TEMP/archify-report"
           mkdir -p "$out"
-          node "$RUNNER_TEMP/archify/archify/bin/archify.mjs" code-analysis check . \
-            --language java --fail-on never --out "$out" --json > "$out/check.json" 2> "$out/check.err"
-          code=$?
+          if node "$RUNNER_TEMP/archify/archify/bin/archify.mjs" code-analysis check . \
+            --language java --fail-on never --out "$out" --json > "$out/check.json" 2> "$out/check.err"; then
+            code=0
+          else
+            code=$?
+          fi
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           echo "archify exit code: $code"
           if [ "$code" -ne 0 ]; then
@@ -141,4 +145,4 @@ jobs:
             ${{ runner.temp }}/archify-report/module-graph.json
             ${{ runner.temp }}/archify-report/review.json
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 4
