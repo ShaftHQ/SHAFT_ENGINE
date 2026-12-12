@@ -102,6 +102,10 @@
 <li><a href="#biometricMatch(java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" tabindex="0">biometricMatch(String, String, Boolean, String)</a></li>
 <li><a href="#logStream(java.lang.String,java.lang.String,java.lang.Integer)" tabindex="0">logStream(String, String, Integer)</a></li>
 <li><a href="#filePushPull(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">filePushPull(String, String, String, String, String)</a></li>
+<li><a href="#inspectorRecordStart(java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer,java.lang.Boolean,java.lang.Boolean)" tabindex="0">inspectorRecordStart(String, String, Boolean, String, String, String, String, String, String, String, String, Integer, String, String, String, Integer, Integer, Boolean, Boolean)</a></li>
+<li><a href="#inspectorRecordStop(java.lang.Boolean)" tabindex="0">inspectorRecordStop(Boolean)</a></li>
+<li><a href="#getContexts(java.lang.Integer)" tabindex="0">getContexts(Integer)</a></li>
+<li><a href="#getAccessibilityTree(java.lang.Integer)" tabindex="0">getAccessibilityTree(Integer)</a></li>
 </ol>
 </li>
 </ol>
@@ -193,12 +197,22 @@
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileAccessibilityTree.html" title="class in com.shaft.mcp">McpMobileAccessibilityTree</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAccessibilityTree(int)" class="member-name-link">getAccessibilityTree</a><wbr>(int&nbsp;maxCharacters)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the current native accessibility XML tree or mobile web source.</div>
+<div class="block">Returns the accessibility tree of the current screen.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileAccessibilityTree.html" title="class in com.shaft.mcp">McpMobileAccessibilityTree</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAccessibilityTree(java.lang.Integer)" class="member-name-link">getAccessibilityTree</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxCharacters)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#getAccessibilityTree(int)"><code>getAccessibilityTree(int)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileContextSnapshot.html" title="class in com.shaft.mcp">McpMobileContextSnapshot</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getContexts(int)" class="member-name-link">getContexts</a><wbr>(int&nbsp;maxCharacters)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Lists the available mobile contexts with a trimmed page source.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileContextSnapshot.html" title="class in com.shaft.mcp">McpMobileContextSnapshot</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getContexts(int)" class="member-name-link">getContexts</a><wbr>(int&nbsp;maxCharacters)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getContexts(java.lang.Integer)" class="member-name-link">getContexts</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxCharacters)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns Appium contexts and a bounded current page source.</div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#getContexts(int)"><code>getContexts(int)</code></a>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileActionResult.html" title="class in com.shaft.mcp">McpMobileActionResult</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hideKeyboard()" class="member-name-link">hideKeyboard</a>()</code></div>
@@ -206,7 +220,30 @@
 <div class="block">Hides the native keyboard.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectorRecordStart(java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.lang.String,java.lang.String,int,int,boolean,boolean)" class="member-name-link">inspectorRecordStart</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectorRecordStart(java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer,java.lang.Boolean,java.lang.Boolean)" class="member-name-link">inspectorRecordStart</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeSensitiveValues,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;app,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;appPackage,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;appActivity,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;bundleId,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;udid,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;deviceName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformVersion,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;selectedAndroidAvdName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;androidApiLevel,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;androidDeviceProfile,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;androidImageTag,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;androidAbi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;androidRamMb,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;androidCores,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;provisionAndroidEmulator,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;openInspector)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#inspectorRecordStart(java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.lang.String,java.lang.String,int,int,boolean,boolean)"><code>inspectorRecordStart(String, String, boolean, String, String, String, String, String, String, String, String, int, String, String, String, int, int, boolean, boolean)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectorRecordStart(java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.lang.String,java.lang.String,int,int,boolean,boolean)" class="member-name-link">inspectorRecordStart</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
  boolean&nbsp;includeSensitiveValues,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;app,
@@ -225,23 +262,26 @@
  int&nbsp;androidCores,
  boolean&nbsp;provisionAndroidEmulator,
  boolean&nbsp;openInspector)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Prepares and starts a wrapped Appium Inspector recording session in one call, auto-running the
-former <code>mobile_inspector_record_prepare</code> step (design doc Decision 2) so the caller no
-longer juggles a separate confirmation token round trip.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectorRecordStatus(java.lang.String,java.lang.String)" class="member-name-link">inspectorRecordStatus</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;checkpointName)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Starts recording mobile Inspector actions into a session file.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectorRecordStatus(java.lang.String,java.lang.String)" class="member-name-link">inspectorRecordStatus</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;checkpointName)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns wrapped Appium Inspector recording status, or performs a control action first when
 <code>action</code> is supplied, absorbing the former <code>mobile_inspector_record_control</code> tool
 (design doc Decision 2).</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectorRecordStop(boolean)" class="member-name-link">inspectorRecordStop</a><wbr>(boolean&nbsp;discard)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Stops the Inspector recording, optionally discarding it.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectorRecordStop(boolean)" class="member-name-link">inspectorRecordStop</a><wbr>(boolean&nbsp;discard)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectorRecordStop(java.lang.Boolean)" class="member-name-link">inspectorRecordStop</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;discard)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Stops a wrapped Appium Inspector recording and returns generated replay snippets.</div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#inspectorRecordStop(boolean)"><code>inspectorRecordStop(boolean)</code></a>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#installApp(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">installApp</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platform,
@@ -470,7 +510,7 @@ coordinates (last-resort escape hatch, same as <code>mobile_tap_coordinates</cod
 <div class="block">Last-resort fallback that taps screen coordinates using W3C touch actions.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileToolchainStatus.html" title="class in com.shaft.mcp">McpMobileToolchainStatus</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toolchainStatus(java.lang.String)" class="member-name-link">toolchainStatus</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toolchainStatus(java.lang.String)" class="member-name-link">toolchainStatus</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns local Appium/Android/iOS toolchain discovery status and repair diagnostics.</div>
 </div>
@@ -676,7 +716,8 @@ sensitive headers, so a pure-API session view can list rows live as they arrive.
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="mobile_toolchain_status",
       description="checks local Appium, Inspector, adb, emulator, and SDK tooling status with repair diagnostics")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileToolchainStatus.html" title="class in com.shaft.mcp">McpMobileToolchainStatus</a></span>&nbsp;<span class="element-name">toolchainStatus</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileToolchainStatus.html" title="class in com.shaft.mcp">McpMobileToolchainStatus</a></span>&nbsp;<span class="element-name">toolchainStatus</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName)</span></div>
 <div class="block">Returns local Appium/Android/iOS toolchain discovery status and repair diagnostics.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -691,9 +732,7 @@ sensitive headers, so a pure-API session view can list rows live as they arrive.
 <section class="detail" id="inspectorRecordStart(java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.lang.String,java.lang.String,int,int,boolean,boolean)">
 <h3>inspectorRecordStart</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="mobile_inspector_record_start",
-      description="prepares and starts a wrapped Appium Inspector recording session in one call, absorbing mobile_inspector_record_prepare")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></span>&nbsp;<span class="element-name">inspectorRecordStart</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></span>&nbsp;<span class="element-name">inspectorRecordStart</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
  boolean&nbsp;includeSensitiveValues,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;app,
@@ -712,35 +751,7 @@ sensitive headers, so a pure-API session view can list rows live as they arrive.
  int&nbsp;androidCores,
  boolean&nbsp;provisionAndroidEmulator,
  boolean&nbsp;openInspector)</span></div>
-<div class="block">Prepares and starts a wrapped Appium Inspector recording session in one call, auto-running the
-former <code>mobile_inspector_record_prepare</code> step (design doc Decision 2) so the caller no
-longer juggles a separate confirmation token round trip. The device/toolchain readiness check
-(<a href="McpMobileInspectorPlan.html#readyToStart()"><code>McpMobileInspectorPlan.readyToStart()</code></a>) still runs and still fails the call with the
-same actionable message when the device or toolchain is not ready.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>platformName</code> - Android or iOS</dd>
-<dd><code>outputPath</code> - workspace-contained recording JSON output path</dd>
-<dd><code>includeSensitiveValues</code> - whether typed values should be stored for exact replay</dd>
-<dd><code>app</code> - optional app path or remote app URL</dd>
-<dd><code>appPackage</code> - optional Android app package</dd>
-<dd><code>appActivity</code> - optional Android app activity</dd>
-<dd><code>bundleId</code> - optional iOS bundle identifier</dd>
-<dd><code>udid</code> - optional device UDID</dd>
-<dd><code>deviceName</code> - optional device or simulator name</dd>
-<dd><code>platformVersion</code> - optional mobile OS version</dd>
-<dd><code>selectedAndroidAvdName</code> - cached Android AVD name to start when no real device is connected</dd>
-<dd><code>androidApiLevel</code> - Android API level for new emulator proposal; non-positive uses SHAFT default</dd>
-<dd><code>androidDeviceProfile</code> - Android device profile for new emulator proposal</dd>
-<dd><code>androidImageTag</code> - Android image tag for new emulator proposal</dd>
-<dd><code>androidAbi</code> - Android emulator image ABI</dd>
-<dd><code>androidRamMb</code> - Android emulator RAM in MB</dd>
-<dd><code>androidCores</code> - Android emulator CPU cores</dd>
-<dd><code>provisionAndroidEmulator</code> - whether to propose creating a fresh Android emulator when needed</dd>
-<dd><code>openInspector</code> - whether to open the wrapped Inspector URL in the user's browser</dd>
-<dt>Returns:</dt>
-<dd>active recording status and Inspector URL</dd>
-</dl>
+<div class="block">Starts recording mobile Inspector actions into a session file.</div>
 </div>
 </section>
 </li>
@@ -772,16 +783,8 @@ same actionable message when the device or toolchain is not ready.</div>
 <section class="detail" id="inspectorRecordStop(boolean)">
 <h3>inspectorRecordStop</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="mobile_inspector_record_stop",
-      description="stops a wrapped Appium Inspector recording and returns generated replay code")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></span>&nbsp;<span class="element-name">inspectorRecordStop</span><wbr><span class="parameters">(boolean&nbsp;discard)</span></div>
-<div class="block">Stops a wrapped Appium Inspector recording and returns generated replay snippets.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>discard</code> - whether to delete the recording output</dd>
-<dt>Returns:</dt>
-<dd>final recording status</dd>
-</dl>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></span>&nbsp;<span class="element-name">inspectorRecordStop</span><wbr><span class="parameters">(boolean&nbsp;discard)</span></div>
+<div class="block">Stops the Inspector recording, optionally discarding it.</div>
 </div>
 </section>
 </li>
@@ -844,16 +847,8 @@ same actionable message when the device or toolchain is not ready.</div>
 <section class="detail" id="getContexts(int)">
 <h3>getContexts</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="mobile_get_contexts",
-      description="gets Appium contexts plus current native XML or web DOM source")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileContextSnapshot.html" title="class in com.shaft.mcp">McpMobileContextSnapshot</a></span>&nbsp;<span class="element-name">getContexts</span><wbr><span class="parameters">(int&nbsp;maxCharacters)</span></div>
-<div class="block">Returns Appium contexts and a bounded current page source.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>maxCharacters</code> - maximum source characters to return; non-positive uses a safe default</dd>
-<dt>Returns:</dt>
-<dd>context snapshot</dd>
-</dl>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileContextSnapshot.html" title="class in com.shaft.mcp">McpMobileContextSnapshot</a></span>&nbsp;<span class="element-name">getContexts</span><wbr><span class="parameters">(int&nbsp;maxCharacters)</span></div>
+<div class="block">Lists the available mobile contexts with a trimmed page source.</div>
 </div>
 </section>
 </li>
@@ -861,16 +856,8 @@ same actionable message when the device or toolchain is not ready.</div>
 <section class="detail" id="getAccessibilityTree(int)">
 <h3>getAccessibilityTree</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="mobile_get_accessibility_tree",
-      description="gets the current Appium native accessibility XML tree or mobile web source")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileAccessibilityTree.html" title="class in com.shaft.mcp">McpMobileAccessibilityTree</a></span>&nbsp;<span class="element-name">getAccessibilityTree</span><wbr><span class="parameters">(int&nbsp;maxCharacters)</span></div>
-<div class="block">Returns the current native accessibility XML tree or mobile web source.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>maxCharacters</code> - maximum source characters to return; non-positive uses a safe default</dd>
-<dt>Returns:</dt>
-<dd>accessibility tree snapshot</dd>
-</dl>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileAccessibilityTree.html" title="class in com.shaft.mcp">McpMobileAccessibilityTree</a></span>&nbsp;<span class="element-name">getAccessibilityTree</span><wbr><span class="parameters">(int&nbsp;maxCharacters)</span></div>
+<div class="block">Returns the accessibility tree of the current screen.</div>
 </div>
 </section>
 </li>
@@ -1302,6 +1289,131 @@ coordinates (last-resort escape hatch, same as <code>mobile_tap_coordinates</cod
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;localPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;remotePath)</span></div>
 <div class="block">Pushes a local file to or pulls a file from an Android device or iOS simulator.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="inspectorRecordStart(java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer,java.lang.Boolean,java.lang.Boolean)">
+<h3>inspectorRecordStart</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="mobile_inspector_record_start",
+      description="prepares and starts a wrapped Appium Inspector recording session in one call, absorbing mobile_inspector_record_prepare")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></span>&nbsp;<span class="element-name">inspectorRecordStart</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformName,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeSensitiveValues,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;app,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;appPackage,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;appActivity,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;bundleId,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;udid,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;deviceName,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platformVersion,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;selectedAndroidAvdName,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;androidApiLevel,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;androidDeviceProfile,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;androidImageTag,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;androidAbi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;androidRamMb,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;androidCores,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;provisionAndroidEmulator,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;openInspector)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#inspectorRecordStart(java.lang.String,java.lang.String,boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.lang.String,java.lang.String,int,int,boolean,boolean)"><code>inspectorRecordStart(String, String, boolean, String, String, String, String, String, String, String, String, int, String, String, String, int, int, boolean, boolean)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>platformName</code> - Android or iOS</dd>
+<dd><code>outputPath</code> - workspace-contained output path</dd>
+<dd><code>includeSensitiveValues</code> - whether typed values are stored</dd>
+<dd><code>app</code> - optional app path or URL</dd>
+<dd><code>appPackage</code> - optional Android package</dd>
+<dd><code>appActivity</code> - optional Android activity</dd>
+<dd><code>bundleId</code> - optional iOS bundle ID</dd>
+<dd><code>udid</code> - optional device UDID</dd>
+<dd><code>deviceName</code> - optional device name</dd>
+<dd><code>platformVersion</code> - optional OS version</dd>
+<dd><code>selectedAndroidAvdName</code> - cached Android AVD name</dd>
+<dd><code>androidApiLevel</code> - Android API level</dd>
+<dd><code>androidDeviceProfile</code> - Android device profile</dd>
+<dd><code>androidImageTag</code> - Android image tag</dd>
+<dd><code>androidAbi</code> - Android ABI</dd>
+<dd><code>androidRamMb</code> - Android RAM in MB</dd>
+<dd><code>androidCores</code> - Android CPU cores</dd>
+<dd><code>provisionAndroidEmulator</code> - whether to propose creating an emulator</dd>
+<dd><code>openInspector</code> - whether to open Inspector UI</dd>
+<dt>Returns:</dt>
+<dd>recording status</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="inspectorRecordStop(java.lang.Boolean)">
+<h3>inspectorRecordStop</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="mobile_inspector_record_stop",
+      description="stops a wrapped Appium Inspector recording and returns generated replay code")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileInspectorRecordingStatus.html" title="class in com.shaft.mcp">McpMobileInspectorRecordingStatus</a></span>&nbsp;<span class="element-name">inspectorRecordStop</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;discard)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#inspectorRecordStop(boolean)"><code>inspectorRecordStop(boolean)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>discard</code> - whether to delete the recording output</dd>
+<dt>Returns:</dt>
+<dd>final recording status</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getContexts(java.lang.Integer)">
+<h3>getContexts</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="mobile_get_contexts",
+      description="gets Appium contexts plus current native XML or web DOM source")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileContextSnapshot.html" title="class in com.shaft.mcp">McpMobileContextSnapshot</a></span>&nbsp;<span class="element-name">getContexts</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxCharacters)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#getContexts(int)"><code>getContexts(int)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>maxCharacters</code> - maximum source characters</dd>
+<dt>Returns:</dt>
+<dd>context snapshot</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getAccessibilityTree(java.lang.Integer)">
+<h3>getAccessibilityTree</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="mobile_get_accessibility_tree",
+      description="gets the current Appium native accessibility XML tree or mobile web source")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpMobileAccessibilityTree.html" title="class in com.shaft.mcp">McpMobileAccessibilityTree</a></span>&nbsp;<span class="element-name">getAccessibilityTree</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxCharacters)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#getAccessibilityTree(int)"><code>getAccessibilityTree(int)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>maxCharacters</code> - maximum source characters</dd>
+<dt>Returns:</dt>
+<dd>accessibility tree snapshot</dd>
+</dl>
 </div>
 </section>
 </li>

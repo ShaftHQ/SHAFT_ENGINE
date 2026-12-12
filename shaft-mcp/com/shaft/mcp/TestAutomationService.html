@@ -58,6 +58,7 @@
 <li><a href="#checkGeneratedCode(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">checkGeneratedCode(String, String, String)</a></li>
 <li><a href="#checkGeneratedCode(java.lang.String,java.lang.String)" tabindex="0">checkGeneratedCode(String, String)</a></li>
 <li><a href="#generateFullstackCode(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">generateFullstackCode(String, String, String, String, String, String)</a></li>
+<li><a href="#testAutomationScenarios(java.lang.String,java.lang.String,java.lang.Integer)" tabindex="0">testAutomationScenarios(String, String, Integer)</a></li>
 </ol>
 </li>
 </ol>
@@ -122,7 +123,7 @@
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateFullstackCode(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">generateFullstackCode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testName,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;framework,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;framework,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;workspaceRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
@@ -131,10 +132,17 @@
 <div class="block">Generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpScenarioCatalogResult.html" title="class in com.shaft.mcp">McpScenarioCatalogResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testAutomationScenarios(java.lang.String,java.lang.String,int)" class="member-name-link">testAutomationScenarios</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testAutomationScenarios(java.lang.String,java.lang.String,java.lang.Integer)" class="member-name-link">testAutomationScenarios</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxResults)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#testAutomationScenarios(java.lang.String,java.lang.String,int)"><code>testAutomationScenarios(String, String, int)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpScenarioCatalogResult.html" title="class in com.shaft.mcp">McpScenarioCatalogResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testAutomationScenarios(java.lang.String,java.lang.String,int)" class="member-name-link">testAutomationScenarios</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
  int&nbsp;maxResults)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns SHAFT MCP test automation use cases and the actions a coding agent should take.</div>
 </div>
 </div>
@@ -175,9 +183,7 @@
 <section class="detail" id="testAutomationScenarios(java.lang.String,java.lang.String,int)">
 <h3>testAutomationScenarios</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="test_automation_scenarios",
-      description="returns SHAFT MCP scenarios, actions, patterns, guardrails, and done criteria for API, GUI, mobile, capture, Doctor, and CI")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpScenarioCatalogResult.html" title="class in com.shaft.mcp">McpScenarioCatalogResult</a></span>&nbsp;<span class="element-name">testAutomationScenarios</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpScenarioCatalogResult.html" title="class in com.shaft.mcp">McpScenarioCatalogResult</a></span>&nbsp;<span class="element-name">testAutomationScenarios</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
  int&nbsp;maxResults)</span></div>
 <div class="block">Returns SHAFT MCP test automation use cases and the actions a coding agent should take.</div>
@@ -187,7 +193,7 @@
 <dd><code>intent</code> - optional user intent used to narrow the catalog</dd>
 <dd><code>maxResults</code> - maximum scenarios to return; 0 returns every match</dd>
 <dt>Returns:</dt>
-<dd>scenario catalog result</dd>
+<dd>scenario catalog result (MCP <code>@Tool</code> on nullable wrapper below)</dd>
 </dl>
 </div>
 </section>
@@ -239,7 +245,8 @@
 <div class="member-signature"><span class="annotations">@Tool(name="codegen_fullstack",
       description="generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs and checked against GeneratedCodeGuardrails")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">generateFullstackCode</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testName,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;framework,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;framework,
  @ToolParam(required=false,description="workspace root scanned by McpJavaTargetScanner for existing POM/API classes")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;workspaceRoot,
  @ToolParam(required=false,description="package name e.g. tests.e2e")
@@ -249,6 +256,30 @@
  @ToolParam(required=false,description="surface focus: web, mobile, api, db, desktop, or hybrid")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;surface)</span></div>
 <div class="block">Generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="testAutomationScenarios(java.lang.String,java.lang.String,java.lang.Integer)">
+<h3>testAutomationScenarios</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="test_automation_scenarios",
+      description="returns SHAFT MCP scenarios, actions, patterns, guardrails, and done criteria for API, GUI, mobile, capture, Doctor, and CI")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpScenarioCatalogResult.html" title="class in com.shaft.mcp">McpScenarioCatalogResult</a></span>&nbsp;<span class="element-name">testAutomationScenarios</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxResults)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#testAutomationScenarios(java.lang.String,java.lang.String,int)"><code>testAutomationScenarios(String, String, int)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>area</code> - automation area filter</dd>
+<dd><code>intent</code> - optional user intent filter</dd>
+<dd><code>maxResults</code> - maximum scenarios to return</dd>
+<dt>Returns:</dt>
+<dd>scenario catalog result</dd>
+</dl>
 </div>
 </section>
 </li>

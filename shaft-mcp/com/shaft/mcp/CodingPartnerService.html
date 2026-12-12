@@ -56,6 +56,7 @@
 <ol class="toc-list">
 <li><a href="#plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,int)" tabindex="0">plan(String, String, String, String, String, List, int)</a></li>
 <li><a href="#diff(java.lang.String,java.lang.String,java.util.List,java.lang.String)" tabindex="0">diff(String, String, List, String)</a></li>
+<li><a href="#plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.lang.Integer)" tabindex="0">plan(String, String, String, String, String, List, Integer)</a></li>
 </ol>
 </li>
 </ol>
@@ -109,20 +110,31 @@
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#diff(java.lang.String,java.lang.String,java.util.List,java.lang.String)" class="member-name-link">diff</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetSourcePath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;codeBlocks,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;insertionAnchor)</code></div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;insertionAnchor)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a preview-only unified diff that inserts reviewed SHAFT code blocks into an existing Java target.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCodingPartnerPlan.html" title="class in com.shaft.mcp">McpCodingPartnerPlan</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,int)" class="member-name-link">plan</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.lang.Integer)" class="member-name-link">plan</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;currentSourcePath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;selectedText,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;artifactPaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxResults)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,int)"><code>plan(String, String, String, String, String, List, int)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCodingPartnerPlan.html" title="class in com.shaft.mcp">McpCodingPartnerPlan</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,int)" class="member-name-link">plan</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;currentSourcePath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;selectedText,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;artifactPaths,
  int&nbsp;maxResults)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Builds a preview-only plan for turning user intent, existing Java code, and evidence into SHAFT changes.</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Plans code changes in the repository for the user's intent.</div>
 </div>
 </div>
 </div>
@@ -165,28 +177,14 @@ deferred until a tool method actually runs, so bean construction never performs 
 <section class="detail" id="plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,int)">
 <h3>plan</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="shaft_coding_partner_plan",
-      description="plans a repository-aware SHAFT coding-partner workflow from source, selection, page objects, capture evidence, and verification")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCodingPartnerPlan.html" title="class in com.shaft.mcp">McpCodingPartnerPlan</a></span>&nbsp;<span class="element-name">plan</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCodingPartnerPlan.html" title="class in com.shaft.mcp">McpCodingPartnerPlan</a></span>&nbsp;<span class="element-name">plan</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;currentSourcePath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;selectedText,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;artifactPaths,
  int&nbsp;maxResults)</span></div>
-<div class="block">Builds a preview-only plan for turning user intent, existing Java code, and evidence into SHAFT changes.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>repositoryPath</code> - workspace-contained repository root</dd>
-<dd><code>intent</code> - user scenario or coding intent</dd>
-<dd><code>backend</code> - requested backend, usually webdriver or playwright</dd>
-<dd><code>currentSourcePath</code> - current IntelliJ Java file path, absolute or repository-relative</dd>
-<dd><code>selectedText</code> - selected source snippet or pasted manual context</dd>
-<dd><code>artifactPaths</code> - optional evidence paths such as traces, Allure results, or screenshots</dd>
-<dd><code>maxResults</code> - maximum reuse candidates to return</dd>
-<dt>Returns:</dt>
-<dd>preview-only coding partner plan</dd>
-</dl>
+<div class="block">Plans code changes in the repository for the user's intent.</div>
 </div>
 </section>
 </li>
@@ -199,7 +197,8 @@ deferred until a tool method actually runs, so bean construction never performs 
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCodingPartnerDiff.html" title="class in com.shaft.mcp">McpCodingPartnerDiff</a></span>&nbsp;<span class="element-name">diff</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetSourcePath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;codeBlocks,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;insertionAnchor)</span></div>
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;insertionAnchor)</span></div>
 <div class="block">Builds a preview-only unified diff that inserts reviewed SHAFT code blocks into an existing Java target.
 
 <p>The MCP server never writes files; the returned diff is for IntelliJ to preview and apply under
@@ -212,6 +211,41 @@ explicit user approval.</p></div>
 <dd><code>insertionAnchor</code> - optional existing method or textual anchor to insert after</dd>
 <dt>Returns:</dt>
 <dd>preview-only unified diff</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.lang.Integer)">
+<h3>plan</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="shaft_coding_partner_plan",
+      description="plans a repository-aware SHAFT coding-partner workflow from source, selection, page objects, capture evidence, and verification")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCodingPartnerPlan.html" title="class in com.shaft.mcp">McpCodingPartnerPlan</a></span>&nbsp;<span class="element-name">plan</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;currentSourcePath,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;selectedText,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;artifactPaths,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxResults)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#plan(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,int)"><code>plan(String, String, String, String, String, List, int)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>repositoryPath</code> - workspace-contained repository root</dd>
+<dd><code>intent</code> - user scenario or coding intent</dd>
+<dd><code>backend</code> - requested backend</dd>
+<dd><code>currentSourcePath</code> - current IntelliJ Java file path</dd>
+<dd><code>selectedText</code> - selected source snippet</dd>
+<dd><code>artifactPaths</code> - optional evidence paths</dd>
+<dd><code>maxResults</code> - maximum reuse candidates to return</dd>
+<dt>Returns:</dt>
+<dd>preview-only coding partner plan</dd>
 </dl>
 </div>
 </section>

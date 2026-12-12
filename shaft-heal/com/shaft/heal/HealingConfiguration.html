@@ -58,6 +58,8 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#current()" tabindex="0">current()</a></li>
+<li><a href="#durableHistoryPath()" tabindex="0">durableHistoryPath()</a></li>
+<li><a href="#durableReportsDirectory()" tabindex="0">durableReportsDirectory()</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
@@ -220,6 +222,18 @@ today's behavior).</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Reads the effective current-thread configuration.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#durableHistoryPath()" class="member-name-link">durableHistoryPath</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Resolves the durable <code>.shaft/state/heal/history.json</code> mirror path when
+<a href="#historyPath()"><code>historyPath()</code></a> resides inside a workspace <code>target/</code> directory.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#durableReportsDirectory()" class="member-name-link">durableReportsDirectory</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Resolves the durable <code>.shaft/state/heal/reports</code> mirror directory when
+<a href="#historyPath()"><code>historyPath()</code></a> resides inside a workspace <code>target/</code> directory.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -380,6 +394,34 @@ today's behavior).</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>configuration snapshot</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="durableHistoryPath()">
+<h3>durableHistoryPath</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;</span>&nbsp;<span class="element-name">durableHistoryPath</span>()</div>
+<div class="block">Resolves the durable <code>.shaft/state/heal/history.json</code> mirror path when
+<a href="#historyPath()"><code>historyPath()</code></a> resides inside a workspace <code>target/</code> directory.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>durable history path outside <code>target/</code>, or empty when custom non-target path is used</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="durableReportsDirectory()">
+<h3>durableReportsDirectory</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;</span>&nbsp;<span class="element-name">durableReportsDirectory</span>()</div>
+<div class="block">Resolves the durable <code>.shaft/state/heal/reports</code> mirror directory when
+<a href="#historyPath()"><code>historyPath()</code></a> resides inside a workspace <code>target/</code> directory.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>durable reports directory outside <code>target/</code>, or empty when custom non-target path is used</dd>
 </dl>
 </div>
 </section>

@@ -57,6 +57,8 @@
 <li><a href="#runFailedTest(java.lang.String,java.util.List,java.lang.String,int,boolean,boolean,java.util.List,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String)" tabindex="0">runFailedTest(String, List, String, int, boolean, boolean, List, boolean, boolean, boolean, boolean, String, String)</a></li>
 <li><a href="#healTarget(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.String,java.lang.String,java.lang.Boolean)" tabindex="0">healTarget(String, String, String, String, Integer, String, String, Boolean)</a></li>
 <li><a href="#verifyFocused(java.lang.String,java.util.List,boolean)" tabindex="0">verifyFocused(String, List, boolean)</a></li>
+<li><a href="#runFailedTest(java.lang.String,java.util.List,java.lang.String,java.lang.Integer,java.lang.Boolean,java.lang.Boolean,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)" tabindex="0">runFailedTest(String, List, String, Integer, Boolean, Boolean, List, Boolean, Boolean, Boolean, Boolean, String, String)</a></li>
+<li><a href="#verifyFocused(java.lang.String,java.util.List,java.lang.Boolean)" tabindex="0">verifyFocused(String, List, Boolean)</a></li>
 </ol>
 </li>
 </ol>
@@ -119,7 +121,24 @@
 <div class="block">Proposes verified 3-tier SHAFT locator repairs and unified diffs across all surfaces.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpHealerRunResult.html" title="class in com.shaft.mcp">McpHealerRunResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#runFailedTest(java.lang.String,java.util.List,java.lang.String,int,boolean,boolean,java.util.List,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String)" class="member-name-link">runFailedTest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#runFailedTest(java.lang.String,java.util.List,java.lang.String,java.lang.Integer,java.lang.Boolean,java.lang.Boolean,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)" class="member-name-link">runFailedTest</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;testCommand,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxAttempts,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeScreenshots,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includePageSnapshots,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;networkValidationApproved,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;useConfiguredAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowLocalAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowRemoteAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#runFailedTest(java.lang.String,java.util.List,java.lang.String,int,boolean,boolean,java.util.List,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String)"><code>runFailedTest(String, List, String, int, boolean, boolean, List, boolean, boolean, boolean, boolean, String, String)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpHealerRunResult.html" title="class in com.shaft.mcp">McpHealerRunResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#runFailedTest(java.lang.String,java.util.List,java.lang.String,int,boolean,boolean,java.util.List,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String)" class="member-name-link">runFailedTest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;testCommand,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  int&nbsp;maxAttempts,
@@ -132,15 +151,22 @@
  boolean&nbsp;allowRemoteAi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Reruns a failing SHAFT/Selenium test and returns evidence-backed repair suggestions.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpVerificationResult.html" title="class in com.shaft.mcp">McpVerificationResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifyFocused(java.lang.String,java.util.List,boolean)" class="member-name-link">verifyFocused</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpVerificationResult.html" title="class in com.shaft.mcp">McpVerificationResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifyFocused(java.lang.String,java.util.List,boolean)" class="member-name-link">verifyFocused</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;command,
  boolean&nbsp;networkValidationApproved)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Runs a guarded, tokenized Maven or Gradle verification command and returns a bounded pass/fail summary.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpVerificationResult.html" title="class in com.shaft.mcp">McpVerificationResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifyFocused(java.lang.String,java.util.List,java.lang.Boolean)" class="member-name-link">verifyFocused</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;command,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;networkValidationApproved)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#verifyFocused(java.lang.String,java.util.List,boolean)"><code>verifyFocused(String, List, boolean)</code></a>.</div>
 </div>
 </div>
 </div>
@@ -180,9 +206,7 @@
 <section class="detail" id="runFailedTest(java.lang.String,java.util.List,java.lang.String,int,boolean,boolean,java.util.List,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String)">
 <h3>runFailedTest</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="healer_run_failed_test",
-      description="reruns a failing SHAFT test across web, playwright, android, ios, desktop, api, or db and returns evidence-backed fixes")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpHealerRunResult.html" title="class in com.shaft.mcp">McpHealerRunResult</a></span>&nbsp;<span class="element-name">runFailedTest</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpHealerRunResult.html" title="class in com.shaft.mcp">McpHealerRunResult</a></span>&nbsp;<span class="element-name">runFailedTest</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;testCommand,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  int&nbsp;maxAttempts,
@@ -194,7 +218,6 @@
  boolean&nbsp;allowLocalAi,
  boolean&nbsp;allowRemoteAi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
- @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</span></div>
 <div class="block">Reruns a failing SHAFT/Selenium test and returns evidence-backed repair suggestions.</div>
 <dl class="notes">
@@ -213,7 +236,7 @@
 <dd><code>driverVariableName</code> - Java driver variable name used in snippets</dd>
 <dd><code>backend</code> - optional codegen target ("web" default | "playwright")</dd>
 <dt>Returns:</dt>
-<dd>guarded rerun attempts plus review-only remediation</dd>
+<dd>guarded rerun attempts plus review-only remediation (MCP <code>@Tool</code> on nullable wrapper below)</dd>
 </dl>
 </div>
 </section>
@@ -245,9 +268,7 @@
 <section class="detail" id="verifyFocused(java.lang.String,java.util.List,boolean)">
 <h3>verifyFocused</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="verify_run_focused",
-      description="runs guarded Maven or Gradle compile, test, check, or verify in the workspace (supporting --headed and --online) and returns a bounded pass/fail summary")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpVerificationResult.html" title="class in com.shaft.mcp">McpVerificationResult</a></span>&nbsp;<span class="element-name">verifyFocused</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpVerificationResult.html" title="class in com.shaft.mcp">McpVerificationResult</a></span>&nbsp;<span class="element-name">verifyFocused</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;command,
  boolean&nbsp;networkValidationApproved)</span></div>
 <div class="block">Runs a guarded, tokenized Maven or Gradle verification command and returns a bounded pass/fail summary.
@@ -261,7 +282,83 @@ and offline mode is added unless network validation is explicitly approved.</p><
 <dd><code>command</code> - tokenized verification command, for example <code>["mvn","-q","test-compile"]</code> or <code>["./gradlew","test"]</code></dd>
 <dd><code>networkValidationApproved</code> - whether the build tool may resolve dependencies online instead of offline</dd>
 <dt>Returns:</dt>
-<dd>guarded verification result</dd>
+<dd>guarded verification result (MCP <code>@Tool</code> on nullable wrapper below)</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="runFailedTest(java.lang.String,java.util.List,java.lang.String,java.lang.Integer,java.lang.Boolean,java.lang.Boolean,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)">
+<h3>runFailedTest</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="healer_run_failed_test",
+      description="reruns a failing SHAFT test across web, playwright, android, ios, desktop, api, or db and returns evidence-backed fixes")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpHealerRunResult.html" title="class in com.shaft.mcp">McpHealerRunResult</a></span>&nbsp;<span class="element-name">runFailedTest</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;testCommand,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxAttempts,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeScreenshots,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includePageSnapshots,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;networkValidationApproved,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;useConfiguredAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowLocalAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowRemoteAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#runFailedTest(java.lang.String,java.util.List,java.lang.String,int,boolean,boolean,java.util.List,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String)"><code>runFailedTest(String, List, String, int, boolean, boolean, List, boolean, boolean, boolean, boolean, String, String)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>repositoryRoot</code> - workspace repository root</dd>
+<dd><code>testCommand</code> - failing test command</dd>
+<dd><code>outputDirectory</code> - report output directory</dd>
+<dd><code>maxAttempts</code> - maximum heal attempts</dd>
+<dd><code>includeScreenshots</code> - whether to include screenshots</dd>
+<dd><code>includePageSnapshots</code> - whether to include page snapshots</dd>
+<dd><code>allowedSourcePaths</code> - allowlisted editable paths</dd>
+<dd><code>networkValidationApproved</code> - explicit network approval</dd>
+<dd><code>useConfiguredAi</code> - whether to use configured AI</dd>
+<dd><code>allowLocalAi</code> - local AI consent</dd>
+<dd><code>allowRemoteAi</code> - remote AI consent</dd>
+<dd><code>driverVariableName</code> - Java driver variable name</dd>
+<dd><code>backend</code> - codegen target</dd>
+<dt>Returns:</dt>
+<dd>healer run result</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verifyFocused(java.lang.String,java.util.List,java.lang.Boolean)">
+<h3>verifyFocused</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="verify_run_focused",
+      description="runs guarded Maven or Gradle compile, test, check, or verify in the workspace (supporting --headed and --online) and returns a bounded pass/fail summary")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpVerificationResult.html" title="class in com.shaft.mcp">McpVerificationResult</a></span>&nbsp;<span class="element-name">verifyFocused</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;command,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;networkValidationApproved)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#verifyFocused(java.lang.String,java.util.List,boolean)"><code>verifyFocused(String, List, boolean)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>repositoryRoot</code> - workspace repository root</dd>
+<dd><code>command</code> - verification command tokens</dd>
+<dd><code>networkValidationApproved</code> - explicit network approval</dd>
+<dt>Returns:</dt>
+<dd>verification result</dd>
 </dl>
 </div>
 </section>

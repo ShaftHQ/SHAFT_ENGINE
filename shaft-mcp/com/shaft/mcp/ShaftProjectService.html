@@ -54,9 +54,12 @@
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean)" tabindex="0">createProject(String, String, String, String, String, String, String, List, Boolean, Boolean, Boolean)</a></li>
 <li><a href="#createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean)" tabindex="0">createProject(String, String, String, String, String, String, String, List, boolean, boolean, boolean)</a></li>
 <li><a href="#createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean)" tabindex="0">createProject(String, String, String, String, String, String, List, boolean, boolean, boolean)</a></li>
+<li><a href="#upgradeProject(java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.Integer,java.lang.Boolean,java.lang.Boolean)" tabindex="0">upgradeProject(String, String, Boolean, Boolean, String, String, Integer, Boolean, Boolean)</a></li>
 <li><a href="#upgradeProject(java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.lang.String,int,boolean,boolean)" tabindex="0">upgradeProject(String, String, boolean, boolean, String, String, int, boolean, boolean)</a></li>
+<li><a href="#initAgents(java.lang.String,java.lang.String,java.lang.Boolean)" tabindex="0">initAgents(String, String, Boolean)</a></li>
 <li><a href="#initAgents(java.lang.String,java.lang.String,boolean)" tabindex="0">initAgents(String, String, boolean)</a></li>
 <li><a href="#initCi(java.lang.String,java.util.List,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean)" tabindex="0">initCi(String, List, String, String, String, Boolean)</a></li>
 </ol>
@@ -109,22 +112,37 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpShaftProjectGenerationResult.html" title="class in com.shaft.mcp">McpShaftProjectGenerationResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean)" class="member-name-link">createProject</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;runner,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platform,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;artifactId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;version,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;optionalModules,
- boolean&nbsp;includeGithubActions,
- boolean&nbsp;includeDependabot,
- boolean&nbsp;overwrite)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean)" class="member-name-link">createProject</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;runner,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platform,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;artifactId,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;version,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;optionalModules,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeGithubActions,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeDependabot,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;overwrite)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Generates a new SHAFT Maven project from the same examples and rules used by the guide generator.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpShaftProjectGenerationResult.html" title="class in com.shaft.mcp">McpShaftProjectGenerationResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean)" class="member-name-link">createProject</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean)" class="member-name-link">createProject</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;runner,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platform,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;artifactId,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;version,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;optionalModules,
+ boolean&nbsp;includeGithubActions,
+ boolean&nbsp;includeDependabot,
+ boolean&nbsp;overwrite)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Generates a new SHAFT Maven project using primitive boolean options for binary compatibility.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpShaftProjectGenerationResult.html" title="class in com.shaft.mcp">McpShaftProjectGenerationResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean)" class="member-name-link">createProject</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;runner,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platform,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
@@ -134,15 +152,22 @@
  boolean&nbsp;includeGithubActions,
  boolean&nbsp;includeDependabot,
  boolean&nbsp;overwrite)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Creates a SHAFT Maven project and resolves the generated <code>&lt;shaft.version&gt;</code> from Maven Central.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpShaftProjectInitAgentsResult.html" title="class in com.shaft.mcp">McpShaftProjectInitAgentsResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#initAgents(java.lang.String,java.lang.String,java.lang.Boolean)" class="member-name-link">initAgents</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;loop,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;overwrite)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Installs the self-contained <code>shaft-developer</code> skill, L0/L1/L2 digests, and host instruction files.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpShaftProjectInitAgentsResult.html" title="class in com.shaft.mcp">McpShaftProjectInitAgentsResult</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#initAgents(java.lang.String,java.lang.String,boolean)" class="member-name-link">initAgents</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;loop,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetDirectory,
  boolean&nbsp;overwrite)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Installs the self-contained <code>shaft-developer</code> skill and host instruction files.</div>
+<div class="block">Installs the self-contained <code>shaft-developer</code> skill and host instructions using primitive overwrite.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#initCi(java.lang.String,java.util.List,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean)" class="member-name-link">initCi</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;projectDir,
@@ -155,17 +180,30 @@
 <div class="block">Generates a standalone GitHub Actions test workflow for an existing Maven or Gradle SHAFT repo (#8339).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpShaftProjectUpgradeResult.html" title="class in com.shaft.mcp">McpShaftProjectUpgradeResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#upgradeProject(java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.lang.String,int,boolean,boolean)" class="member-name-link">upgradeProject</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;projectRoot,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#upgradeProject(java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.Integer,java.lang.Boolean,java.lang.Boolean)" class="member-name-link">upgradeProject</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;projectRoot,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;upgradeType,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;dryRun,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;approve,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;compileCommand,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;compileTimeout,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;skipBaselineCompile,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowAiRepair)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Runs the existing modular SHAFT project upgrader script against a Java project.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpShaftProjectUpgradeResult.html" title="class in com.shaft.mcp">McpShaftProjectUpgradeResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#upgradeProject(java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.lang.String,int,boolean,boolean)" class="member-name-link">upgradeProject</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;projectRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;upgradeType,
  boolean&nbsp;dryRun,
  boolean&nbsp;approve,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;compileCommand,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;compileCommand,
  int&nbsp;compileTimeout,
  boolean&nbsp;skipBaselineCompile,
  boolean&nbsp;allowAiRepair)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Runs the existing modular SHAFT project upgrader script against a Java project.</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Runs the existing modular SHAFT project upgrader script using primitive options for binary compatibility.</div>
 </div>
 </div>
 </div>
@@ -202,23 +240,69 @@
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean)">
+<section class="detail" id="createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean)">
 <h3>createProject</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="shaft_project_create",
       description="creates a new SHAFT Maven project from the same examples and rules used by the guide generator")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectGenerationResult.html" title="class in com.shaft.mcp">McpShaftProjectGenerationResult</a></span>&nbsp;<span class="element-name">createProject</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectGenerationResult.html" title="class in com.shaft.mcp">McpShaftProjectGenerationResult</a></span>&nbsp;<span class="element-name">createProject</span><wbr><span class="parameters">(@ToolParam(required=false,description="workspace-relative output directory")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @ToolParam(required=false,description="TestNG, JUnit, or Cucumber (default TestNG)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;runner,
+ @ToolParam(required=false,description="web, mobile, or api (default web)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platform,
+ @ToolParam(required=false,description="Maven group ID (default io.github.yourUsername)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
+ @ToolParam(required=false,description="Maven artifact ID")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;artifactId,
+ @ToolParam(required=false,description="Maven project version (default 1.0.0)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;version,
+ @ToolParam(required=false,description="optional override for generated &lt;shaft.version&gt;")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
+ @ToolParam(required=false,description="optional SHAFT module artifact IDs")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;optionalModules,
+ @ToolParam(required=false,description="include generated GitHub Actions workflow for web/api")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeGithubActions,
+ @ToolParam(required=false,description="include Dependabot configuration")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeDependabot,
+ @ToolParam(required=false,description="replace existing project files")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;overwrite)</span></div>
+<div class="block">Generates a new SHAFT Maven project from the same examples and rules used by the guide generator.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>outputDirectory</code> - workspace-relative output directory</dd>
+<dd><code>runner</code> - TestNG, JUnit, or Cucumber (defaults to TestNG when omitted)</dd>
+<dd><code>platform</code> - web, mobile, or api where supported by the selected runner (defaults to web when omitted)</dd>
+<dd><code>groupId</code> - Maven group ID</dd>
+<dd><code>artifactId</code> - Maven artifact ID; defaults to the guide generator artifact name when blank</dd>
+<dd><code>version</code> - Maven project version; defaults to 1.0.0 when blank</dd>
+<dd><code>shaftVersion</code> - optional override for generated project <code>&lt;shaft.version&gt;</code></dd>
+<dd><code>optionalModules</code> - optional SHAFT module artifact IDs</dd>
+<dd><code>includeGithubActions</code> - whether to include the generated workflow for web/api projects</dd>
+<dd><code>includeDependabot</code> - whether to include Dependabot configuration</dd>
+<dd><code>overwrite</code> - whether existing files may be replaced</dd>
+<dt>Returns:</dt>
+<dd>generated project details</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="createProject(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean)">
+<h3>createProject</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectGenerationResult.html" title="class in com.shaft.mcp">McpShaftProjectGenerationResult</a></span>&nbsp;<span class="element-name">createProject</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;runner,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;platform,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;artifactId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;version,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;optionalModules,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;groupId,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;artifactId,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;version,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;optionalModules,
  boolean&nbsp;includeGithubActions,
  boolean&nbsp;includeDependabot,
  boolean&nbsp;overwrite)</span></div>
-<div class="block">Generates a new SHAFT Maven project from the same examples and rules used by the guide generator.</div>
+<div class="block">Generates a new SHAFT Maven project using primitive boolean options for binary compatibility.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>outputDirectory</code> - workspace-relative output directory</dd>
@@ -272,21 +356,61 @@
 </section>
 </li>
 <li>
-<section class="detail" id="upgradeProject(java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.lang.String,int,boolean,boolean)">
+<section class="detail" id="upgradeProject(java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.Integer,java.lang.Boolean,java.lang.Boolean)">
 <h3>upgradeProject</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="shaft_project_upgrade",
       description="runs the existing SHAFT modular project upgrader script against the current Java project")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectUpgradeResult.html" title="class in com.shaft.mcp">McpShaftProjectUpgradeResult</a></span>&nbsp;<span class="element-name">upgradeProject</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;projectRoot,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectUpgradeResult.html" title="class in com.shaft.mcp">McpShaftProjectUpgradeResult</a></span>&nbsp;<span class="element-name">upgradeProject</span><wbr><span class="parameters">(@ToolParam(required=false,description="workspace-relative Java/Maven project root (default .)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;projectRoot,
+ @ToolParam(required=false,description="basic, session, or full (default basic)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;upgradeType,
+ @ToolParam(required=false,description="preview changes without writing files")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;dryRun,
+ @ToolParam(required=false,description="explicit approval required when dryRun is false")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;approve,
+ @ToolParam(required=false,description="optional target SHAFT version")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
+ @ToolParam(required=false,description="optional compile command string passed to the upgrader")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;compileCommand,
+ @ToolParam(required=false,description="compile timeout in seconds (default 900)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;compileTimeout,
+ @ToolParam(required=false,description="pass --skip-baseline-compile")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;skipBaselineCompile,
+ @ToolParam(required=false,description="allow upgrader AI repair path")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowAiRepair)</span></div>
+<div class="block">Runs the existing modular SHAFT project upgrader script against a Java project.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>projectRoot</code> - workspace-relative Java/Maven project root (defaults to <code>.</code> when omitted)</dd>
+<dd><code>upgradeType</code> - basic, session, or full (defaults to <code>basic</code> when omitted)</dd>
+<dd><code>dryRun</code> - whether to preview changes without writing files</dd>
+<dd><code>approve</code> - explicit approval required when dryRun is false</dd>
+<dd><code>shaftVersion</code> - optional target SHAFT version</dd>
+<dd><code>compileCommand</code> - optional compile command string passed to the upgrader</dd>
+<dd><code>compileTimeout</code> - compile timeout in seconds; defaults to 900 when omitted or non-positive</dd>
+<dd><code>skipBaselineCompile</code> - whether to pass <code>--skip-baseline-compile</code></dd>
+<dd><code>allowAiRepair</code> - whether to allow the upgrader to use its configured AI repair path</dd>
+<dt>Returns:</dt>
+<dd>upgrader process result</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="upgradeProject(java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.lang.String,int,boolean,boolean)">
+<h3>upgradeProject</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectUpgradeResult.html" title="class in com.shaft.mcp">McpShaftProjectUpgradeResult</a></span>&nbsp;<span class="element-name">upgradeProject</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;projectRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;upgradeType,
  boolean&nbsp;dryRun,
  boolean&nbsp;approve,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;compileCommand,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;shaftVersion,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;compileCommand,
  int&nbsp;compileTimeout,
  boolean&nbsp;skipBaselineCompile,
  boolean&nbsp;allowAiRepair)</span></div>
-<div class="block">Runs the existing modular SHAFT project upgrader script against a Java project.</div>
+<div class="block">Runs the existing modular SHAFT project upgrader script using primitive options for binary compatibility.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>projectRoot</code> - workspace-relative Java/Maven project root</dd>
@@ -305,23 +429,42 @@
 </section>
 </li>
 <li>
-<section class="detail" id="initAgents(java.lang.String,java.lang.String,boolean)">
+<section class="detail" id="initAgents(java.lang.String,java.lang.String,java.lang.Boolean)">
 <h3>initAgents</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="shaft_project_init_agents",
       description="installs the shaft-developer skill and host instructions for one or all coding-agent loops; overwrite=true replaces only SHAFT-owned files")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectInitAgentsResult.html" title="class in com.shaft.mcp">McpShaftProjectInitAgentsResult</a></span>&nbsp;<span class="element-name">initAgents</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;loop,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetDirectory,
- boolean&nbsp;overwrite)</span></div>
-<div class="block">Installs the self-contained <code>shaft-developer</code> skill and host instruction files.
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectInitAgentsResult.html" title="class in com.shaft.mcp">McpShaftProjectInitAgentsResult</a></span>&nbsp;<span class="element-name">initAgents</span><wbr><span class="parameters">(@ToolParam(required=false,description="all, or one supported host id (default all)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;loop,
+ @ToolParam(required=false,description="workspace-relative target directory (default .)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetDirectory,
+ @ToolParam(required=false,description="replace existing SHAFT-owned skill files")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;overwrite)</span></div>
+<div class="block">Installs the self-contained <code>shaft-developer</code> skill, L0/L1/L2 digests, and host instruction files.
 
-<p>The canonical tree is <code>.agents/skills/shaft-developer/</code>. Claude also receives
-<code>.claude/skills/shaft-developer/</code>, and OpenCode receives
-<code>.opencode/skills/shaft-developer/</code>, only when that host is selected. VS Code writes
-<code>.github/copilot-instructions.md</code> pointing at the canonical <code>SKILL.md</code>. Skills are
-not copied into <code>.github/instructions/</code>. Hosts that share <code>AGENTS.md</code> receive one
-SHAFT managed block. A plain user instruction file does not add another host. Owned legacy
-skill directories are removed; unowned skills stay.</div>
+<p>When the canonical <code>.agents/skills/shaft-developer/</code> tree is installed (including <code>loop="all"</code>),
+Claude, Grok, and OpenCode receive concise <code>&lt;=10</code>-line redirect <code>SKILL.md</code> pointers instead of
+duplicating the full skill bundle. Single-host <code>claude</code>, <code>grok</code>, or <code>opencode</code> installs receive
+a complete working skill bundle in their own skill root.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>loop</code> - <code>all</code>, or one <code>initAgentsSupported</code> host from <code>scripts/mcp/agent_hosts.json</code></dd>
+<dd><code>targetDirectory</code> - workspace-relative existing test repo directory</dd>
+<dd><code>overwrite</code> - whether existing SHAFT-owned skill files may be replaced</dd>
+<dt>Returns:</dt>
+<dd>generated agent-scaffolding details</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="initAgents(java.lang.String,java.lang.String,boolean)">
+<h3>initAgents</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpShaftProjectInitAgentsResult.html" title="class in com.shaft.mcp">McpShaftProjectInitAgentsResult</a></span>&nbsp;<span class="element-name">initAgents</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;loop,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetDirectory,
+ boolean&nbsp;overwrite)</span></div>
+<div class="block">Installs the self-contained <code>shaft-developer</code> skill and host instructions using primitive overwrite.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>loop</code> - <code>all</code>, or one <code>initAgentsSupported</code> host from <code>scripts/mcp/agent_hosts.json</code></dd>

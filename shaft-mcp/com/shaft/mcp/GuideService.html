@@ -50,10 +50,12 @@
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E()" tabindex="0">GuideService()</a></li>
+<li><a href="#%3Cinit%3E(java.nio.file.Path)" tabindex="0">GuideService(Path)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#search(java.lang.String,java.lang.Integer)" tabindex="0">search(String, Integer)</a></li>
 <li><a href="#search(java.lang.String,int)" tabindex="0">search(String, int)</a></li>
 </ol>
 </li>
@@ -88,7 +90,11 @@
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E()" class="member-name-link">GuideService</a>()</code></div>
 <div class="col-last even-row-color">
-<div class="block">Creates the default live guide search service.</div>
+<div class="block">Creates the default live guide search service backed by <code>.shaft/state/cache/guide-index.json</code>.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.nio.file.Path)" class="member-name-link">GuideService</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;workspaceRoot)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">Creates a workspace-scoped guide search service backed by <code>&lt;workspace&gt;/.shaft/state/cache/guide-index.json</code>.</div>
 </div>
 </div>
 </section>
@@ -105,10 +111,16 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpGuideSearchResult.html" title="class in com.shaft.mcp">McpGuideSearchResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#search(java.lang.String,int)" class="member-name-link">search</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
- int&nbsp;maxResults)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#search(java.lang.String,java.lang.Integer)" class="member-name-link">search</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxResults)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Searches the official SHAFT user guide and returns cited guidance, excerpts, and code examples.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpGuideSearchResult.html" title="class in com.shaft.mcp">McpGuideSearchResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#search(java.lang.String,int)" class="member-name-link">search</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+ int&nbsp;maxResults)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Binary-compatible primitive overload searching the SHAFT user guide.</div>
 </div>
 </div>
 </div>
@@ -132,7 +144,20 @@
 <h3>GuideService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">GuideService</span>()</div>
-<div class="block">Creates the default live guide search service.</div>
+<div class="block">Creates the default live guide search service backed by <code>.shaft/state/cache/guide-index.json</code>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(java.nio.file.Path)">
+<h3>GuideService</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">GuideService</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;workspaceRoot)</span></div>
+<div class="block">Creates a workspace-scoped guide search service backed by <code>&lt;workspace&gt;/.shaft/state/cache/guide-index.json</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>workspaceRoot</code> - workspace root directory</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -145,18 +170,37 @@
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="search(java.lang.String,int)">
+<section class="detail" id="search(java.lang.String,java.lang.Integer)">
 <h3>search</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="shaft_guide_search",
       description="searches the live official SHAFT user guide before writing SHAFT tests, page objects, locators, API, GUI, CLI, mobile, troubleshooting, or best-practice code")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpGuideSearchResult.html" title="class in com.shaft.mcp">McpGuideSearchResult</a></span>&nbsp;<span class="element-name">search</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
- int&nbsp;maxResults)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpGuideSearchResult.html" title="class in com.shaft.mcp">McpGuideSearchResult</a></span>&nbsp;<span class="element-name">search</span><wbr><span class="parameters">(@ToolParam(required=false,description="Topic to search for in the SHAFT user guide")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+ @ToolParam(required=false,description="Maximum matches to return (1..5, default 5)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxResults)</span></div>
 <div class="block">Searches the official SHAFT user guide and returns cited guidance, excerpts, and code examples.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>query</code> - topic to search for, such as page objects, locators, API, GUI, CLI, properties, or failures</dd>
-<dd><code>maxResults</code> - maximum matches to return; values are clamped to 1 through 5</dd>
+<dd><code>query</code> - optional topic to search for</dd>
+<dd><code>maxResults</code> - optional maximum matches to return (1..5, default 5)</dd>
+<dt>Returns:</dt>
+<dd>official guide search result</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="search(java.lang.String,int)">
+<h3>search</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpGuideSearchResult.html" title="class in com.shaft.mcp">McpGuideSearchResult</a></span>&nbsp;<span class="element-name">search</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;query,
+ int&nbsp;maxResults)</span></div>
+<div class="block">Binary-compatible primitive overload searching the SHAFT user guide.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>query</code> - topic to search for</dd>
+<dd><code>maxResults</code> - maximum matches to return (clamped to 1..5)</dd>
 <dt>Returns:</dt>
 <dd>official guide search result</dd>
 </dl>

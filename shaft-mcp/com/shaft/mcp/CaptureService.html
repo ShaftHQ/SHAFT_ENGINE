@@ -59,14 +59,18 @@
 <li><a href="#start(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" tabindex="0">start(String, String, String, Boolean, String)</a></li>
 <li><a href="#codegenFeatures()" tabindex="0">codegenFeatures()</a></li>
 <li><a href="#status()" tabindex="0">status()</a></li>
+<li><a href="#stop(java.lang.Boolean)" tabindex="0">stop(Boolean)</a></li>
 <li><a href="#stop(boolean)" tabindex="0">stop(boolean)</a></li>
 <li><a href="#stepDelete(java.lang.String)" tabindex="0">stepDelete(String)</a></li>
 <li><a href="#stepReorder(java.lang.String,java.lang.String)" tabindex="0">stepReorder(String, String)</a></li>
 <li><a href="#noStepEditorMessage(com.shaft.mcp.ActiveEngine,java.lang.String)" tabindex="0">noStepEditorMessage(ActiveEngine, String)</a></li>
 <li><a href="#apiStart(java.lang.String,java.lang.String,java.lang.Boolean,com.shaft.capture.runtime.NetworkCaptureOptions,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">apiStart(String, String, Boolean, NetworkCaptureOptions, String, String, String)</a></li>
 <li><a href="#apiStatus()" tabindex="0">apiStatus()</a></li>
+<li><a href="#apiStop(java.lang.Boolean)" tabindex="0">apiStop(Boolean)</a></li>
 <li><a href="#apiStop(boolean)" tabindex="0">apiStop(boolean)</a></li>
+<li><a href="#apiTransactions(java.lang.Boolean,java.lang.String)" tabindex="0">apiTransactions(Boolean, String)</a></li>
 <li><a href="#apiTransactions(boolean,java.lang.String)" tabindex="0">apiTransactions(boolean, String)</a></li>
+<li><a href="#generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.util.List,java.util.List)" tabindex="0">generateApi(String, String, String, String, String, String, Boolean, Boolean, String, List, List)</a></li>
 <li><a href="#generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.util.List,java.util.List)" tabindex="0">generateApi(String, String, String, String, String, String, boolean, boolean, String, List, List)</a></li>
 <li><a href="#apiResponseLeaves(java.lang.String,java.util.List)" tabindex="0">apiResponseLeaves(String, List)</a></li>
 <li><a href="#checkpoint(java.lang.String,java.lang.String)" tabindex="0">checkpoint(String, String)</a></li>
@@ -74,9 +78,12 @@
 <li><a href="#pickLocator(java.util.List)" tabindex="0">pickLocator(List)</a></li>
 <li><a href="#generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String)" tabindex="0">generateReplay(String, String, String, String, boolean, boolean, boolean, boolean, boolean, String)</a></li>
 <li><a href="#generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String,java.lang.String,io.modelcontextprotocol.server.McpSyncServerExchange)" tabindex="0">generateReplay(String, String, String, String, boolean, boolean, boolean, boolean, boolean, String, String, String, McpSyncServerExchange)</a></li>
+<li><a href="#generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,io.modelcontextprotocol.server.McpSyncServerExchange)" tabindex="0">generateReplay(String, String, String, String, boolean, boolean, boolean, boolean, boolean, String, String, Boolean, String, String, String, String, McpSyncServerExchange)</a></li>
 <li><a href="#codeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String)" tabindex="0">codeBlocks(String, String, String, String, Boolean, String, String)</a></li>
 <li><a href="#recordAtTargetCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">recordAtTargetCodeBlocks(String, String, String, String, Boolean, String, String, String, String)</a></li>
+<li><a href="#targetCandidates(java.lang.String,java.lang.Integer)" tabindex="0">targetCandidates(String, Integer)</a></li>
 <li><a href="#targetCandidates(java.lang.String,int)" tabindex="0">targetCandidates(String, int)</a></li>
+<li><a href="#compareCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" tabindex="0">compareCodeBlocks(String, String, String, String, Boolean, String)</a></li>
 <li><a href="#compareCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" tabindex="0">compareCodeBlocks(String, String, String, String, boolean, String)</a></li>
 <li><a href="#evidencePack(java.lang.String,java.lang.String,java.lang.String,java.util.List)" tabindex="0">evidencePack(String, String, String, List)</a></li>
 <li><a href="#generate(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,java.lang.String,boolean,boolean,boolean,boolean)" tabindex="0">generate(String, String, String, String, boolean, boolean, boolean, String, boolean, boolean, boolean, boolean)</a></li>
@@ -175,17 +182,17 @@ Java callers and tests that construct this class without Spring.</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/generate/api/ApiCaptureGenerator.TransactionLeaves.html" title="class or interface in com.shaft.capture.generate.api" class="external-link">ApiCaptureGenerator.TransactionLeaves</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#apiResponseLeaves(java.lang.String,java.util.List)" class="member-name-link">apiResponseLeaves</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;excludedTransactionIds)</code></div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;excludedTransactionIds)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Lists classified response leaves (stable/volatile/sensitive) per transaction for a recorded
 session, without generating any test source -- the data source for a "pin this path as a
 business assertion" picker (issue #3530 negative-case).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureApiUnionStatus.html" title="class in com.shaft.mcp">McpCaptureApiUnionStatus</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#apiStart(java.lang.String,java.lang.String,java.lang.Boolean,com.shaft.capture.runtime.NetworkCaptureOptions,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">apiStart</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;browser,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
- <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkCaptureOptions.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkCaptureOptions</a>&nbsp;networkOptions,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#apiStart(java.lang.String,java.lang.String,java.lang.Boolean,com.shaft.capture.runtime.NetworkCaptureOptions,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">apiStart</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;browser,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
+ @Nullable <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkCaptureOptions.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkCaptureOptions</a>&nbsp;networkOptions,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mobilePlatform,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mobileDeviceLabel)</code></div>
@@ -200,11 +207,22 @@ business assertion" picker (issue #3530 negative-case).</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureApiUnionStatus.html" title="class in com.shaft.mcp">McpCaptureApiUnionStatus</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#apiStop(boolean)" class="member-name-link">apiStop</a><wbr>(boolean&nbsp;discard)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java overload.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureApiUnionStatus.html" title="class in com.shaft.mcp">McpCaptureApiUnionStatus</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#apiStop(java.lang.Boolean)" class="member-name-link">apiStop</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;discard)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Stops the active API capture recording.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkTransaction.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkTransaction</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#apiTransactions(boolean,java.lang.String)" class="member-name-link">apiTransactions</a><wbr>(boolean&nbsp;includeAssets,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;excludePattern)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java overload.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkTransaction.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkTransaction</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#apiTransactions(boolean,java.lang.String)" class="member-name-link">apiTransactions</a><wbr>(boolean&nbsp;includeAssets,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;excludePattern)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#apiTransactions(java.lang.Boolean,java.lang.String)" class="member-name-link">apiTransactions</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeAssets,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;excludePattern)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns sanitized summaries of captured network transactions.</div>
 </div>
@@ -240,25 +258,35 @@ business assertion" picker (issue #3530 negative-case).</div>
 <div class="block">Returns the Playwright codegen feature inventory and SHAFT support mapping.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="CaptureService.CaptureBackendComparisonResult.html" title="class in com.shaft.mcp">CaptureService.CaptureBackendComparisonResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#compareCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" class="member-name-link">compareCodeBlocks</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#compareCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" class="member-name-link">compareCodeBlocks</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;overwrite,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Compares generated WebDriver and Playwright code blocks for the same Capture session.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="CaptureService.CaptureBackendComparisonResult.html" title="class in com.shaft.mcp">CaptureService.CaptureBackendComparisonResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#compareCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" class="member-name-link">compareCodeBlocks</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
  boolean&nbsp;overwrite,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Compares generated WebDriver and Playwright code blocks for the same Capture session.</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java overload.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpEvidencePack.html" title="class in com.shaft.mcp">McpEvidencePack</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#evidencePack(java.lang.String,java.lang.String,java.lang.String,java.util.List)" class="member-name-link">evidencePack</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpEvidencePack.html" title="class in com.shaft.mcp">McpEvidencePack</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#evidencePack(java.lang.String,java.lang.String,java.lang.String,java.util.List)" class="member-name-link">evidencePack</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;reportPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;reviewPath,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;screenshotPaths)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;screenshotPaths)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds a local manifest of Capture codegen evidence for PR review.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/generate/CaptureGenerationResult.html" title="class or interface in com.shaft.capture.generate" class="external-link">CaptureGenerationResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generate(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,java.lang.String,boolean,boolean,boolean,boolean)" class="member-name-link">generate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/generate/CaptureGenerationResult.html" title="class or interface in com.shaft.capture.generate" class="external-link">CaptureGenerationResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generate(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,java.lang.String,boolean,boolean,boolean,boolean)" class="member-name-link">generate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
@@ -270,11 +298,11 @@ business assertion" picker (issue #3530 negative-case).</div>
  boolean&nbsp;approveEnrichment,
  boolean&nbsp;allowLocalAi,
  boolean&nbsp;allowRemoteAi)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Generates a deterministic SHAFT TestNG test from a persisted Capture session.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.util.List,java.util.List)" class="member-name-link">generateApi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.util.List,java.util.List)" class="member-name-link">generateApi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
@@ -285,12 +313,44 @@ business assertion" picker (issue #3530 negative-case).</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;openApiSpecPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;excludedTransactionIds,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;pinnedJsonPaths)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java-caller primitive overload for <a href="#generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.util.List,java.util.List)"><code>generateApi(String, String, String, String, String, String, Boolean, Boolean, String, List, List)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.util.List,java.util.List)" class="member-name-link">generateApi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;style,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;validationDepth,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;overwrite,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;replay,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;openApiSpecPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;excludedTransactionIds,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;pinnedJsonPaths)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Generates, compiles, and returns copy-paste <code>SHAFT.API</code> code blocks from a recorded
 session's API transactions.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String)" class="member-name-link">generateReplay</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String,java.lang.String,io.modelcontextprotocol.server.McpSyncServerExchange)" class="member-name-link">generateReplay</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ boolean&nbsp;overwrite,
+ boolean&nbsp;replay,
+ boolean&nbsp;useAi,
+ boolean&nbsp;allowLocalAi,
+ boolean&nbsp;allowRemoteAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;progressToken,
+ @Nullable io.modelcontextprotocol.server.McpSyncServerExchange&nbsp;exchange)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java-caller 13-arg overload.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String)" class="member-name-link">generateReplay</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
@@ -300,11 +360,11 @@ session's API transactions.</div>
  boolean&nbsp;allowLocalAi,
  boolean&nbsp;allowRemoteAi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Generates, compiles, and optionally replays a deterministic SHAFT TestNG test from a Capture session.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String,java.lang.String,io.modelcontextprotocol.server.McpSyncServerExchange)" class="member-name-link">generateReplay</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,io.modelcontextprotocol.server.McpSyncServerExchange)" class="member-name-link">generateReplay</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
@@ -315,27 +375,30 @@ session's API transactions.</div>
  boolean&nbsp;allowRemoteAi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;progressToken,
- io.modelcontextprotocol.server.McpSyncServerExchange&nbsp;exchange)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Generates, compiles, and optionally replays a deterministic SHAFT TestNG test from a Capture session,
-streaming best-effort milestone progress over the MCP exchange when the caller requested it.</div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;emitPageObject,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pagesPackage,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetSource,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;insertAfter,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;progressToken,
+ @Nullable io.modelcontextprotocol.server.McpSyncServerExchange&nbsp;exchange)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Generates, compiles, and optionally replays SHAFT code from a saved recording.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#noStepEditorMessage(com.shaft.mcp.ActiveEngine,java.lang.String)" class="member-name-link">noStepEditorMessage</a><wbr>(<a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a>&nbsp;engine,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#noStepEditorMessage(com.shaft.mcp.ActiveEngine,java.lang.String)" class="member-name-link">noStepEditorMessage</a><wbr>(<a href="ActiveEngine.html" title="enum class in com.shaft.mcp">ActiveEngine</a>&nbsp;engine,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;toolName)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Actionable unsupported message for WEB CDP / idle engines that have no JSON step editor
 (issue #5964 SC-002).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="CaptureService.McpPickLocatorResult.html" title="class in com.shaft.mcp">CaptureService.McpPickLocatorResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pickLocator(java.util.List)" class="member-name-link">pickLocator</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CaptureService.McpLocatorCandidate.html" title="class in com.shaft.mcp">CaptureService.McpLocatorCandidate</a>&gt;&nbsp;candidates)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="CaptureService.McpPickLocatorResult.html" title="class in com.shaft.mcp">CaptureService.McpPickLocatorResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pickLocator(java.util.List)" class="member-name-link">pickLocator</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CaptureService.McpLocatorCandidate.html" title="class in com.shaft.mcp">CaptureService.McpLocatorCandidate</a>&gt;&nbsp;candidates)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ranks caller-supplied locator candidates for one picked element (best-first) and renders a
 copy-paste <code>SHAFT.GUI.Locator...</code> Java snippet for the winner.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#recordAtTargetCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">recordAtTargetCodeBlocks</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#recordAtTargetCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">recordAtTargetCodeBlocks</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
@@ -344,31 +407,31 @@ copy-paste <code>SHAFT.GUI.Locator...</code> Java snippet for the winner.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;insertAfter,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Generates focused record-at-target code blocks for an existing Java source anchor.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setMode(java.lang.String)" class="member-name-link">setMode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setMode(java.lang.String)" class="member-name-link">setMode</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Reads or toggles the active recorder's live authoring mode.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#start(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" class="member-name-link">start</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#start(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" class="member-name-link">start</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;browser,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionGoal)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Java-caller convenience overload defaulting <code>codegenOptions</code> to unset; not an MCP tool.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#start(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,com.shaft.mcp.CaptureService.CaptureCodegenStartRequest)" class="member-name-link">start</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#start(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,com.shaft.mcp.CaptureService.CaptureCodegenStartRequest)" class="member-name-link">start</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;browser,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionGoal,
  <a href="CaptureService.CaptureCodegenStartRequest.html" title="class in com.shaft.mcp">CaptureService.CaptureCodegenStartRequest</a>&nbsp;codegenOptions)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Starts deterministic capture, dispatching on the MCP session's active engine (design doc
 amendment A3): a WEB session (or no active session) always launches a fresh SHAFT-managed
 browser via its own CDP capture, regardless of what else is active; a PLAYWRIGHT or mobile
@@ -377,28 +440,33 @@ driver, delegating to that engine's own recorder start (package-private
 <a href="PlaywrightService.html#recordStart(java.lang.String,java.lang.String,boolean)"><code>PlaywrightService.recordStart(String, String, boolean)</code></a>/<a href="MobileService.html#recordStart(java.lang.String,java.lang.String,boolean)"><code>MobileService.recordStart(String, String, boolean)</code></a>, no longer separate
 tool names since commit 4).</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#status()" class="member-name-link">status</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#status()" class="member-name-link">status</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns safe recorder status, dispatching on the MCP session's active engine (design doc
 amendment A3): the returned union's <code>engine</code> discriminator names which recording family
 (<code>webStatus</code>, <code>playwrightStatus</code>, or <code>mobileStatus</code>) is populated.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileRecordingStatus.html" title="class in com.shaft.mcp">McpMobileRecordingStatus</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stepDelete(java.lang.String)" class="member-name-link">stepDelete</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileRecordingStatus.html" title="class in com.shaft.mcp">McpMobileRecordingStatus</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stepDelete(java.lang.String)" class="member-name-link">stepDelete</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Deletes a recorded step by its stable stepId from the active Playwright or mobile recording,
 dispatching on the MCP session's active engine.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileRecordingStatus.html" title="class in com.shaft.mcp">McpMobileRecordingStatus</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stepReorder(java.lang.String,java.lang.String)" class="member-name-link">stepReorder</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpMobileRecordingStatus.html" title="class in com.shaft.mcp">McpMobileRecordingStatus</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stepReorder(java.lang.String,java.lang.String)" class="member-name-link">stepReorder</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stepId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;direction)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Moves a recorded step up or down by its stable stepId within the active Playwright, mobile,
 or WEB recording.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stop(boolean)" class="member-name-link">stop</a><wbr>(boolean&nbsp;discard)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java overload.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stop(boolean)" class="member-name-link">stop</a><wbr>(boolean&nbsp;discard)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stop(java.lang.Boolean)" class="member-name-link">stop</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;discard)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Stops the active recording, dispatching on the MCP session's active engine (design doc
 amendment A3); see <a href="#status()"><code>status()</code></a> for the union return shape.</div>
@@ -407,6 +475,12 @@ amendment A3); see <a href="#status()"><code>status()</code></a> for the union r
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#targetCandidates(java.lang.String,int)" class="member-name-link">targetCandidates</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
  int&nbsp;maxResults)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java overload.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;com.shaft.mcp.McpJavaTargetScanner.Candidate&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#targetCandidates(java.lang.String,java.lang.Integer)" class="member-name-link">targetCandidates</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxResults)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Suggests existing Java classes and anchors for record-at-target insertion.</div>
 </div>
 </div>
@@ -540,12 +614,13 @@ amendment A3): the returned union's <code>engine</code> discriminator names whic
 </section>
 </li>
 <li>
-<section class="detail" id="stop(boolean)">
+<section class="detail" id="stop(java.lang.Boolean)">
 <h3>stop</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_stop",
       description="stops the active engine's recording; pass the WEB outputPath to capture_generate_replay to prove the generated code")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></span>&nbsp;<span class="element-name">stop</span><wbr><span class="parameters">(boolean&nbsp;discard)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></span>&nbsp;<span class="element-name">stop</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;discard)</span></div>
 <div class="block">Stops the active recording, dispatching on the MCP session's active engine (design doc
 amendment A3); see <a href="#status()"><code>status()</code></a> for the union return shape.</div>
 <dl class="notes">
@@ -554,6 +629,15 @@ amendment A3); see <a href="#status()"><code>status()</code></a> for the union r
 <dt>Returns:</dt>
 <dd>final recorder status for the active engine</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="stop(boolean)">
+<h3>stop</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureUnionStatus.html" title="class in com.shaft.mcp">McpCaptureUnionStatus</a></span>&nbsp;<span class="element-name">stop</span><wbr><span class="parameters">(boolean&nbsp;discard)</span></div>
+<div class="block">Java overload.</div>
 </div>
 </section>
 </li>
@@ -615,10 +699,14 @@ or WEB recording.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_api_start",
       description="starts API network capture; uses the mobile MITM proxy when a mobile engine or mobilePlatform is set, otherwise WEB capture")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureApiUnionStatus.html" title="class in com.shaft.mcp">McpCaptureApiUnionStatus</a></span>&nbsp;<span class="element-name">apiStart</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;browser,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
- <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkCaptureOptions.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkCaptureOptions</a>&nbsp;networkOptions,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureApiUnionStatus.html" title="class in com.shaft.mcp">McpCaptureApiUnionStatus</a></span>&nbsp;<span class="element-name">apiStart</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;browser,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;headless,
+ @ToolParam(required=false)
+ @Nullable <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkCaptureOptions.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkCaptureOptions</a>&nbsp;networkOptions,
  @ToolParam(required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
  @ToolParam(required=false)
@@ -655,12 +743,13 @@ or WEB recording.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="apiStop(boolean)">
+<section class="detail" id="apiStop(java.lang.Boolean)">
 <h3>apiStop</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_api_stop",
       description="stops API capture for the active WEB session or a running mobile MITM session, using the same single-session lock as capture_stop")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureApiUnionStatus.html" title="class in com.shaft.mcp">McpCaptureApiUnionStatus</a></span>&nbsp;<span class="element-name">apiStop</span><wbr><span class="parameters">(boolean&nbsp;discard)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureApiUnionStatus.html" title="class in com.shaft.mcp">McpCaptureApiUnionStatus</a></span>&nbsp;<span class="element-name">apiStop</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;discard)</span></div>
 <div class="block">Stops the active API capture recording.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -672,13 +761,24 @@ or WEB recording.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="apiTransactions(boolean,java.lang.String)">
+<section class="detail" id="apiStop(boolean)">
+<h3>apiStop</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureApiUnionStatus.html" title="class in com.shaft.mcp">McpCaptureApiUnionStatus</a></span>&nbsp;<span class="element-name">apiStop</span><wbr><span class="parameters">(boolean&nbsp;discard)</span></div>
+<div class="block">Java overload.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="apiTransactions(java.lang.Boolean,java.lang.String)">
 <h3>apiTransactions</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_api_transactions",
       description="lists captured API transactions without bodies or sensitive headers; mobile reads the MITM proxy, and WEB can filter asset noise")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkTransaction.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkTransaction</a>&gt;</span>&nbsp;<span class="element-name">apiTransactions</span><wbr><span class="parameters">(boolean&nbsp;includeAssets,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;excludePattern)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkTransaction.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkTransaction</a>&gt;</span>&nbsp;<span class="element-name">apiTransactions</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeAssets,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;excludePattern)</span></div>
 <div class="block">Returns sanitized summaries of captured network transactions.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -691,7 +791,17 @@ or WEB recording.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.util.List,java.util.List)">
+<section class="detail" id="apiTransactions(boolean,java.lang.String)">
+<h3>apiTransactions</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/runtime/NetworkTransaction.html" title="class or interface in com.shaft.capture.runtime" class="external-link">NetworkTransaction</a>&gt;</span>&nbsp;<span class="element-name">apiTransactions</span><wbr><span class="parameters">(boolean&nbsp;includeAssets,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;excludePattern)</span></div>
+<div class="block">Java overload.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.util.List,java.util.List)">
 <h3>generateApi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_api_generate",
@@ -702,8 +812,10 @@ or WEB recording.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;style,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;validationDepth,
- boolean&nbsp;overwrite,
- boolean&nbsp;replay,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;overwrite,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;replay,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;openApiSpecPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;excludedTransactionIds,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;pinnedJsonPaths)</span></div>
@@ -742,13 +854,49 @@ session's API transactions.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,java.lang.String,java.util.List,java.util.List)">
+<h3>generateApi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></span>&nbsp;<span class="element-name">generateApi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;style,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;validationDepth,
+ boolean&nbsp;overwrite,
+ boolean&nbsp;replay,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;openApiSpecPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;excludedTransactionIds,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;pinnedJsonPaths)</span></div>
+<div class="block">Java-caller primitive overload for <a href="#generateApi(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.util.List,java.util.List)"><code>generateApi(String, String, String, String, String, String, Boolean, Boolean, String, List, List)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>sessionPath</code> - persisted Capture JSON path inside the MCP workspace</dd>
+<dd><code>outputDirectory</code> - generated project root inside the MCP workspace</dd>
+<dd><code>packageName</code> - generated Java package</dd>
+<dd><code>className</code> - optional generated class name</dd>
+<dd><code>style</code> - API codegen style</dd>
+<dd><code>validationDepth</code> - assertion depth</dd>
+<dd><code>overwrite</code> - whether existing artifacts may be replaced</dd>
+<dd><code>replay</code> - whether to execute the generated test after compiling</dd>
+<dd><code>openApiSpecPath</code> - optional path to an OpenAPI spec</dd>
+<dd><code>excludedTransactionIds</code> - recorded transaction IDs to omit</dd>
+<dd><code>pinnedJsonPaths</code> - response JSON paths to force-assert</dd>
+<dt>Returns:</dt>
+<dd>generated artifacts, compile/replay result, and copy-paste code blocks</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="apiResponseLeaves(java.lang.String,java.util.List)">
 <h3>apiResponseLeaves</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_api_response_leaves",
       description="classifies a session's response-body leaves as stable, volatile, or sensitive without generating test source")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/generate/api/ApiCaptureGenerator.TransactionLeaves.html" title="class or interface in com.shaft.capture.generate.api" class="external-link">ApiCaptureGenerator.TransactionLeaves</a>&gt;</span>&nbsp;<span class="element-name">apiResponseLeaves</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;excludedTransactionIds)</span></div>
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;excludedTransactionIds)</span></div>
 <div class="block">Lists classified response leaves (stable/volatile/sensitive) per transaction for a recorded
 session, without generating any test source -- the data source for a "pin this path as a
 business assertion" picker (issue #3530 negative-case). A sensitive leaf's value is redacted.</div>
@@ -789,7 +937,8 @@ business assertion" picker (issue #3530 negative-case). A sensitive leaf's value
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_set_mode",
       description="reads or toggles the active recorder's live authoring mode: record (default), inspect, assert, or paused")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">setMode</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">setMode</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mode)</span></div>
 <div class="block">Reads or toggles the active recorder's live authoring mode.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -807,7 +956,8 @@ business assertion" picker (issue #3530 negative-case). A sensitive leaf's value
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_pick_locator",
       description="ranks caller-supplied locator candidates for a picked element and returns a copy-paste SHAFT.GUI.Locator snippet")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="CaptureService.McpPickLocatorResult.html" title="class in com.shaft.mcp">CaptureService.McpPickLocatorResult</a></span>&nbsp;<span class="element-name">pickLocator</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CaptureService.McpLocatorCandidate.html" title="class in com.shaft.mcp">CaptureService.McpLocatorCandidate</a>&gt;&nbsp;candidates)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="CaptureService.McpPickLocatorResult.html" title="class in com.shaft.mcp">CaptureService.McpPickLocatorResult</a></span>&nbsp;<span class="element-name">pickLocator</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CaptureService.McpLocatorCandidate.html" title="class in com.shaft.mcp">CaptureService.McpLocatorCandidate</a>&gt;&nbsp;candidates)</span></div>
 <div class="block">Ranks caller-supplied locator candidates for one picked element (best-first) and renders a
 copy-paste <code>SHAFT.GUI.Locator...</code> Java snippet for the winner. Mirrors
 <code>CaptureControlServer</code>'s <code>/locator/pick</code> endpoint (used by a detached recorder
@@ -869,6 +1019,27 @@ white-box tests); the MCP-exposed tool is <a href="#generateReplay(java.lang.Str
 <section class="detail" id="generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String,java.lang.String,io.modelcontextprotocol.server.McpSyncServerExchange)">
 <h3>generateReplay</h3>
 <div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></span>&nbsp;<span class="element-name">generateReplay</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ boolean&nbsp;overwrite,
+ boolean&nbsp;replay,
+ boolean&nbsp;useAi,
+ boolean&nbsp;allowLocalAi,
+ boolean&nbsp;allowRemoteAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;progressToken,
+ @Nullable io.modelcontextprotocol.server.McpSyncServerExchange&nbsp;exchange)</span></div>
+<div class="block">Java-caller 13-arg overload.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="generateReplay(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,boolean,boolean,boolean,boolean,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String,java.lang.String,java.lang.String,java.lang.String,io.modelcontextprotocol.server.McpSyncServerExchange)">
+<h3>generateReplay</h3>
+<div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@McpTool(name="capture_generate_replay",
          description="generates, compiles, and optionally replays SHAFT code from a saved recording; backend web, playwright, or mobile defaults to the active engine")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCaptureReplayResult.html" title="class in com.shaft.mcp">McpCaptureReplayResult</a></span>&nbsp;<span class="element-name">generateReplay</span><wbr><span class="parameters">(@McpToolParam(required=false,description="persisted Capture JSON path inside the MCP workspace; blank uses the most recently modified recording under recordings/")
@@ -893,31 +1064,18 @@ white-box tests); the MCP-exposed tool is <a href="#generateReplay(java.lang.Str
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
  @McpToolParam(required=false,description="codegen target: web (default) | playwright | mobile; blank infers from the active engine")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend,
+ @McpToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;emitPageObject,
+ @McpToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pagesPackage,
+ @McpToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetSource,
+ @McpToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;insertAfter,
  @McpProgressToken
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;progressToken,
- io.modelcontextprotocol.server.McpSyncServerExchange&nbsp;exchange)</span></div>
-<div class="block">Generates, compiles, and optionally replays a deterministic SHAFT TestNG test from a Capture session,
-streaming best-effort milestone progress over the MCP exchange when the caller requested it.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>sessionPath</code> - persisted Capture JSON path inside the MCP workspace; blank uses the most
-                    recently modified recording under this workspace's <code>recordings/</code></dd>
-<dd><code>outputDirectory</code> - generated project root inside the MCP workspace</dd>
-<dd><code>packageName</code> - generated Java package</dd>
-<dd><code>className</code> - optional generated class name</dd>
-<dd><code>overwrite</code> - whether existing generated source and test-data files may be replaced; status reports are always refreshed</dd>
-<dd><code>replay</code> - whether to execute the generated test</dd>
-<dd><code>useAi</code> - whether to request optional AI enrichment preview</dd>
-<dd><code>allowLocalAi</code> - explicit approval for local inference</dd>
-<dd><code>allowRemoteAi</code> - explicit approval for remote inference</dd>
-<dd><code>driverVariableName</code> - Java driver variable name used in extracted snippets</dd>
-<dd><code>progressToken</code> - MCP progress token supplied by the requester; null when the client did
-                     not request progress notifications</dd>
-<dd><code>exchange</code> - live MCP server exchange used to emit progress notifications; injected by the
-                annotation-scanning MCP tool provider, never exposed in the tool's input schema</dd>
-<dt>Returns:</dt>
-<dd>generation report plus copy-paste code blocks</dd>
-</dl>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;progressToken,
+ @Nullable io.modelcontextprotocol.server.McpSyncServerExchange&nbsp;exchange)</span></div>
+<div class="block">Generates, compiles, and optionally replays SHAFT code from a saved recording.</div>
 </div>
 </section>
 </li>
@@ -997,13 +1155,14 @@ streaming best-effort milestone progress over the MCP exchange when the caller r
 </section>
 </li>
 <li>
-<section class="detail" id="targetCandidates(java.lang.String,int)">
+<section class="detail" id="targetCandidates(java.lang.String,java.lang.Integer)">
 <h3>targetCandidates</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_target_candidates",
       description="suggests existing Java Page Object or test targets for Capture record-at-target insertion")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;com.shaft.mcp.McpJavaTargetScanner.Candidate&gt;</span>&nbsp;<span class="element-name">targetCandidates</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
- int&nbsp;maxResults)</span></div>
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxResults)</span></div>
 <div class="block">Suggests existing Java classes and anchors for record-at-target insertion.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -1016,17 +1175,33 @@ streaming best-effort milestone progress over the MCP exchange when the caller r
 </section>
 </li>
 <li>
-<section class="detail" id="compareCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)">
+<section class="detail" id="targetCandidates(java.lang.String,int)">
+<h3>targetCandidates</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;com.shaft.mcp.McpJavaTargetScanner.Candidate&gt;</span>&nbsp;<span class="element-name">targetCandidates</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryPath,
+ int&nbsp;maxResults)</span></div>
+<div class="block">Java overload.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="compareCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)">
 <h3>compareCodeBlocks</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="capture_backend_comparison",
       description="compares WebDriver and Playwright Capture code-block outputs without editing source")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="CaptureService.CaptureBackendComparisonResult.html" title="class in com.shaft.mcp">CaptureService.CaptureBackendComparisonResult</a></span>&nbsp;<span class="element-name">compareCodeBlocks</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
- boolean&nbsp;overwrite,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="CaptureService.CaptureBackendComparisonResult.html" title="class in com.shaft.mcp">CaptureService.CaptureBackendComparisonResult</a></span>&nbsp;<span class="element-name">compareCodeBlocks</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;overwrite,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName)</span></div>
 <div class="block">Compares generated WebDriver and Playwright code blocks for the same Capture session.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -1043,6 +1218,20 @@ streaming best-effort milestone progress over the MCP exchange when the caller r
 </section>
 </li>
 <li>
+<section class="detail" id="compareCodeBlocks(java.lang.String,java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)">
+<h3>compareCodeBlocks</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="CaptureService.CaptureBackendComparisonResult.html" title="class in com.shaft.mcp">CaptureService.CaptureBackendComparisonResult</a></span>&nbsp;<span class="element-name">compareCodeBlocks</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sessionPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className,
+ boolean&nbsp;overwrite,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName)</span></div>
+<div class="block">Java overload.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="evidencePack(java.lang.String,java.lang.String,java.lang.String,java.util.List)">
 <h3>evidencePack</h3>
 <div class="horizontal-scroll">
@@ -1051,7 +1240,8 @@ streaming best-effort milestone progress over the MCP exchange when the caller r
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpEvidencePack.html" title="class in com.shaft.mcp">McpEvidencePack</a></span>&nbsp;<span class="element-name">evidencePack</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;reportPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;reviewPath,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;screenshotPaths)</span></div>
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;screenshotPaths)</span></div>
 <div class="block">Builds a local manifest of Capture codegen evidence for PR review.</div>
 <dl class="notes">
 <dt>Parameters:</dt>

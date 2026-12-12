@@ -56,14 +56,19 @@
 <ol class="toc-list">
 <li><a href="#managedLocalAiStatus()" tabindex="0">managedLocalAiStatus()</a></li>
 <li><a href="#envPreflight(java.lang.String)" tabindex="0">envPreflight(String)</a></li>
+<li><a href="#analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.Integer,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)" tabindex="0">analyzeFailedAllure(List, List, String, Boolean, Boolean, Integer, String, List, Boolean, Boolean, Boolean, String, String)</a></li>
 <li><a href="#analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,boolean,boolean,int,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)" tabindex="0">analyzeFailedAllure(List, List, String, boolean, boolean, int, String, List, boolean, boolean, boolean, String, String)</a></li>
 <li><a href="#firstRealError(java.lang.String)" tabindex="0">firstRealError(String)</a></li>
 <li><a href="#collapseFailureNoise(java.lang.String,int)" tabindex="0">collapseFailureNoise(String, int)</a></li>
 <li><a href="#causeLabel(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">causeLabel(String, String, String, String)</a></li>
+<li><a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)" tabindex="0">suggestFix(String, String, List, Boolean, Boolean, Boolean, String, String)</a></li>
 <li><a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)" tabindex="0">suggestFix(String, String, List, boolean, boolean, boolean, String, String)</a></li>
 <li><a href="#analyze(java.util.List,java.util.List,java.util.List,java.lang.String,boolean,boolean,int)" tabindex="0">analyze(List, List, List, String, boolean, boolean, int)</a></li>
+<li><a href="#proposeFix(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.util.List,java.util.List,java.lang.Boolean,java.lang.String,java.lang.Boolean)" tabindex="0">proposeFix(String, String, String, String, String, List, List, List, Boolean, String, Boolean)</a></li>
 <li><a href="#proposeFix(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.util.List,java.util.List,boolean,java.lang.String,boolean)" tabindex="0">proposeFix(String, String, String, String, String, List, List, List, boolean, String, boolean)</a></li>
+<li><a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" tabindex="0">proposeHealedLocator(String, String, String, Boolean, String)</a></li>
 <li><a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" tabindex="0">proposeHealedLocator(String, String, String, boolean, String)</a></li>
+<li><a href="#proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" tabindex="0">proposeAdvisoryLocator(String, String, String, Boolean, String)</a></li>
 <li><a href="#proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" tabindex="0">proposeAdvisoryLocator(String, String, String, boolean, String)</a></li>
 <li><a href="#publishDraftPr(java.lang.String,boolean,java.lang.String,boolean,java.lang.String,java.lang.String)" tabindex="0">publishDraftPr(String, boolean, String, boolean, String, String)</a></li>
 </ol>
@@ -127,7 +132,24 @@
 <div class="block">Analyzes explicitly allowed local evidence and optionally appends a configured provider advisory.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,boolean,boolean,int,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)" class="member-name-link">analyzeFailedAllure</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allureResultPaths,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.Integer,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)" class="member-name-link">analyzeFailedAllure</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allureResultPaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;historicalBundlePaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeScreenshots,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includePageSnapshots,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;minimumAllureResults,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;useAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowLocalAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowRemoteAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Analyzes failed Allure evidence and returns deterministic remediation plus optional AI advisory snippets.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,boolean,boolean,int,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)" class="member-name-link">analyzeFailedAllure</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allureResultPaths,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;historicalBundlePaths,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  boolean&nbsp;includeScreenshots,
@@ -140,45 +162,54 @@
  boolean&nbsp;allowRemoteAi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Analyzes failed Allure evidence and returns deterministic remediation plus optional AI advisory snippets.</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java-caller primitive overload for <a href="#analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.Integer,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)"><code>analyzeFailedAllure(List, List, String, Boolean, Boolean, Integer, String, List, Boolean, Boolean, Boolean, String, String)</code></a>.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCauseLabelResult.html" title="class in com.shaft.mcp">McpCauseLabelResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#causeLabel(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">causeLabel</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCauseLabelResult.html" title="class in com.shaft.mcp">McpCauseLabelResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#causeLabel(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">causeLabel</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;signature,
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;causeCategory,
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;evidencePath)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Confirms or suggests a persisted Doctor defect label keyed by historical signature
 (issue #5971 / S3-05).</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#collapseFailureNoise(java.lang.String,int)" class="member-name-link">collapseFailureNoise</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;log,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#collapseFailureNoise(java.lang.String,int)" class="member-name-link">collapseFailureNoise</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;log,
  int&nbsp;maxLines)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Collapses SLF4J/Maven noise lines to surface primary root-cause failure lines (#8339).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#envPreflight(java.lang.String)" class="member-name-link">envPreflight</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;surface)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#envPreflight(java.lang.String)" class="member-name-link">envPreflight</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;surface)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Runs 6-surface preflight diagnostics across JDK/AppCDS, Web/Playwright, Mobile, JDBC, Desktop, and AI.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#firstRealError(java.lang.String)" class="member-name-link">firstRealError</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;log)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#firstRealError(java.lang.String)" class="member-name-link">firstRealError</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;log)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Extracts the first non-noise Exception/Assertion error line from verbose triage output (#8339).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpManagedLocalAiStatus.html" title="class in com.shaft.mcp">McpManagedLocalAiStatus</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#managedLocalAiStatus()" class="member-name-link">managedLocalAiStatus</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpManagedLocalAiStatus.html" title="class in com.shaft.mcp">McpManagedLocalAiStatus</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#managedLocalAiStatus()" class="member-name-link">managedLocalAiStatus</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the effective, credential-free managed local AI lifecycle status without provisioning or inference.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" class="member-name-link">proposeAdvisoryLocator</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" class="member-name-link">proposeAdvisoryLocator</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healingReportPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
  boolean&nbsp;sourcePatchConsent,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java-caller primitive overload for <a href="#proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)"><code>proposeAdvisoryLocator(String, String, String, Boolean, String)</code></a>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" class="member-name-link">proposeAdvisoryLocator</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healingReportPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;sourcePatchConsent,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Creates an advisory-only, unconfirmed locator patch proposal from a low-trust
 (<code>BELOW_THRESHOLD</code>) SHAFT Heal report (issue #4194).</div>
@@ -196,14 +227,38 @@
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
  boolean&nbsp;useAi)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java-caller primitive overload for <a href="#proposeFix(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.util.List,java.util.List,java.lang.Boolean,java.lang.String,java.lang.Boolean)"><code>proposeFix(String, String, String, String, String, List, List, List, Boolean, String, Boolean)</code></a>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/DoctorRepairProposalResult.html" title="class or interface in com.shaft.doctor.repair" class="external-link">DoctorRepairProposalResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proposeFix(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.util.List,java.util.List,java.lang.Boolean,java.lang.String,java.lang.Boolean)" class="member-name-link">proposeFix</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseSha,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;diagnosisPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;evidenceBundlePath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;issueReference,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedPaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/DoctorRepairRequest.FilePatch.html" title="class or interface in com.shaft.doctor.repair" class="external-link">DoctorRepairRequest.FilePatch</a>&gt;&nbsp;patches,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&gt;&nbsp;validationCommands,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;networkValidationApproved,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;useAi)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Creates a repair proposal in an isolated worktree without writing to GitHub.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" class="member-name-link">proposeHealedLocator</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)" class="member-name-link">proposeHealedLocator</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healingReportPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
  boolean&nbsp;sourcePatchConsent,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java-caller primitive overload for <a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)"><code>proposeHealedLocator(String, String, String, Boolean, String)</code></a>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)" class="member-name-link">proposeHealedLocator</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healingReportPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;sourcePatchConsent,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Creates a proposal-only locator patch from a verified SHAFT Heal report.</div>
 </div>
@@ -218,7 +273,19 @@
 <div class="block">Publishes an approved proposal as a draft pull request only.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)" class="member-name-link">suggestFix</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonReportPath,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)" class="member-name-link">suggestFix</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonReportPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;useAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowLocalAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowRemoteAi,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Rebuilds MCP remediation actions and code blocks from an existing Doctor JSON report.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)" class="member-name-link">suggestFix</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonReportPath,
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
  boolean&nbsp;useAi,
@@ -226,8 +293,8 @@
  boolean&nbsp;allowRemoteAi,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Rebuilds MCP remediation actions and code blocks from an existing Doctor JSON report.</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Java-caller primitive overload for <a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)"><code>suggestFix(String, String, List, Boolean, Boolean, Boolean, String, String)</code></a>.</div>
 </div>
 </div>
 </div>
@@ -291,23 +358,35 @@
 </section>
 </li>
 <li>
-<section class="detail" id="analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,boolean,boolean,int,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)">
+<section class="detail" id="analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.Integer,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)">
 <h3>analyzeFailedAllure</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="doctor_analyze_failed_allure",
       description="analyzes failed Allure evidence into actions and copy-paste fixes; empty paths use the newest workspace evidence; backend web or playwright")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></span>&nbsp;<span class="element-name">analyzeFailedAllure</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allureResultPaths,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;historicalBundlePaths,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
- boolean&nbsp;includeScreenshots,
- boolean&nbsp;includePageSnapshots,
- int&nbsp;minimumAllureResults,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></span>&nbsp;<span class="element-name">analyzeFailedAllure</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allureResultPaths,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;historicalBundlePaths,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeScreenshots,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includePageSnapshots,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;minimumAllureResults,
+ @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
- boolean&nbsp;useAi,
- boolean&nbsp;allowLocalAi,
- boolean&nbsp;allowRemoteAi,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;useAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowLocalAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowRemoteAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
  @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</span></div>
 <div class="block">Analyzes failed Allure evidence and returns deterministic remediation plus optional AI advisory snippets.</div>
@@ -329,6 +408,27 @@
 <dt>Returns:</dt>
 <dd>deterministic diagnosis, action records, code blocks, report paths, and provider metadata</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,boolean,boolean,int,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)">
+<h3>analyzeFailedAllure</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></span>&nbsp;<span class="element-name">analyzeFailedAllure</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allureResultPaths,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;historicalBundlePaths,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ boolean&nbsp;includeScreenshots,
+ boolean&nbsp;includePageSnapshots,
+ int&nbsp;minimumAllureResults,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
+ boolean&nbsp;useAi,
+ boolean&nbsp;allowLocalAi,
+ boolean&nbsp;allowRemoteAi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</span></div>
+<div class="block">Java-caller primitive overload for <a href="#analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,java.lang.Boolean,java.lang.Boolean,java.lang.Integer,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)"><code>analyzeFailedAllure(List, List, String, Boolean, Boolean, Integer, String, List, Boolean, Boolean, Boolean, String, String)</code></a>.</div>
 </div>
 </section>
 </li>
@@ -392,18 +492,24 @@ are redacted and never written. Override replaces the stored label.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="suggestFix(java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)">
+<section class="detail" id="suggestFix(java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)">
 <h3>suggestFix</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="doctor_suggest_fix",
       description="returns copy-paste remediation blocks from an existing Doctor report; backend web or playwright selects the snippet engine")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></span>&nbsp;<span class="element-name">suggestFix</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonReportPath,
+ @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
- boolean&nbsp;useAi,
- boolean&nbsp;allowLocalAi,
- boolean&nbsp;allowRemoteAi,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;useAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowLocalAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;allowRemoteAi,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
  @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</span></div>
 <div class="block">Rebuilds MCP remediation actions and code blocks from an existing Doctor JSON report.</div>
@@ -420,6 +526,22 @@ are redacted and never written. Override replaces the stored label.</div>
 <dt>Returns:</dt>
 <dd>deterministic diagnosis, action records, code blocks, report paths, and provider metadata</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="suggestFix(java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)">
+<h3>suggestFix</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpAnalysisReport.html" title="class in com.shaft.mcp">McpAnalysisReport</a></span>&nbsp;<span class="element-name">suggestFix</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jsonReportPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedSourcePaths,
+ boolean&nbsp;useAi,
+ boolean&nbsp;allowLocalAi,
+ boolean&nbsp;allowRemoteAi,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;driverVariableName,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;backend)</span></div>
+<div class="block">Java-caller primitive overload for <a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)"><code>suggestFix(String, String, List, Boolean, Boolean, Boolean, String, String)</code></a>.</div>
 </div>
 </section>
 </li>
@@ -451,20 +573,29 @@ are redacted and never written. Override replaces the stored label.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="proposeFix(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.util.List,java.util.List,boolean,java.lang.String,boolean)">
+<section class="detail" id="proposeFix(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.util.List,java.util.List,java.lang.Boolean,java.lang.String,java.lang.Boolean)">
 <h3>proposeFix</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/DoctorRepairProposalResult.html" title="class or interface in com.shaft.doctor.repair" class="external-link">DoctorRepairProposalResult</a></span>&nbsp;<span class="element-name">proposeFix</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+<div class="member-signature"><span class="annotations">@Tool(name="doctor_propose_fix",
+      description="creates and validates an isolated Git worktree repair proposal from a Doctor diagnosis without mutating the caller branch or publishing to GitHub")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/DoctorRepairProposalResult.html" title="class or interface in com.shaft.doctor.repair" class="external-link">DoctorRepairProposalResult</a></span>&nbsp;<span class="element-name">proposeFix</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseSha,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;diagnosisPath,
+ @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;evidenceBundlePath,
+ @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;issueReference,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedPaths,
+ @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/DoctorRepairRequest.FilePatch.html" title="class or interface in com.shaft.doctor.repair" class="external-link">DoctorRepairRequest.FilePatch</a>&gt;&nbsp;patches,
+ @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&gt;&nbsp;validationCommands,
- boolean&nbsp;networkValidationApproved,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;networkValidationApproved,
+ @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
- boolean&nbsp;useAi)</span></div>
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;useAi)</span></div>
 <div class="block">Creates a repair proposal in an isolated worktree without writing to GitHub.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -486,7 +617,26 @@ are redacted and never written. Override replaces the stored label.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)">
+<section class="detail" id="proposeFix(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.util.List,java.util.List,boolean,java.lang.String,boolean)">
+<h3>proposeFix</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/DoctorRepairProposalResult.html" title="class or interface in com.shaft.doctor.repair" class="external-link">DoctorRepairProposalResult</a></span>&nbsp;<span class="element-name">proposeFix</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseSha,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;diagnosisPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;evidenceBundlePath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;issueReference,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allowedPaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/DoctorRepairRequest.FilePatch.html" title="class or interface in com.shaft.doctor.repair" class="external-link">DoctorRepairRequest.FilePatch</a>&gt;&nbsp;patches,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&gt;&nbsp;validationCommands,
+ boolean&nbsp;networkValidationApproved,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ boolean&nbsp;useAi)</span></div>
+<div class="block">Java-caller primitive overload for <a href="#proposeFix(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List,java.util.List,java.util.List,java.lang.Boolean,java.lang.String,java.lang.Boolean)"><code>proposeFix(String, String, String, String, String, List, List, List, Boolean, String, Boolean)</code></a>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)">
 <h3>proposeHealedLocator</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="doctor_propose_healed_locator",
@@ -494,8 +644,10 @@ are redacted and never written. Override replaces the stored label.</div>
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></span>&nbsp;<span class="element-name">proposeHealedLocator</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healingReportPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
- boolean&nbsp;sourcePatchConsent,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</span></div>
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;sourcePatchConsent,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</span></div>
 <div class="block">Creates a proposal-only locator patch from a verified SHAFT Heal report.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -511,7 +663,20 @@ are redacted and never written. Override replaces the stored label.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)">
+<section class="detail" id="proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)">
+<h3>proposeHealedLocator</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></span>&nbsp;<span class="element-name">proposeHealedLocator</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healingReportPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
+ boolean&nbsp;sourcePatchConsent,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</span></div>
+<div class="block">Java-caller primitive overload for <a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)"><code>proposeHealedLocator(String, String, String, Boolean, String)</code></a>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)">
 <h3>proposeAdvisoryLocator</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="doctor_propose_advisory_locator",
@@ -519,12 +684,14 @@ are redacted and never written. Override replaces the stored label.</div>
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></span>&nbsp;<span class="element-name">proposeAdvisoryLocator</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healingReportPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
- boolean&nbsp;sourcePatchConsent,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</span></div>
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;sourcePatchConsent,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</span></div>
 <div class="block">Creates an advisory-only, unconfirmed locator patch proposal from a low-trust
 (<code>BELOW_THRESHOLD</code>) SHAFT Heal report (issue #4194).
 
-<p>Unlike <a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)"><code>proposeHealedLocator(String, String, String, boolean, String)</code></a>, this never requires a confirmed recovery -- a
+<p>Unlike <a href="#proposeHealedLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)"><code>proposeHealedLocator(String, String, String, Boolean, String)</code></a>, this never requires a confirmed recovery -- a
 low-confidence best candidate is exactly the signal this exists for. The resulting patch
 only adds a review comment; it never replaces the existing locator.</p></div>
 <dl class="notes">
@@ -537,6 +704,19 @@ only adds a review comment; it never replaces the existing locator.</p></div>
 <dt>Returns:</dt>
 <dd>reviewable advisory proposal and structured Doctor patch</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,boolean,java.lang.String)">
+<h3>proposeAdvisoryLocator</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-doctor/apidocs/com/shaft/doctor/repair/HealingLocatorProposal.html" title="class or interface in com.shaft.doctor.repair" class="external-link">HealingLocatorProposal</a></span>&nbsp;<span class="element-name">proposeAdvisoryLocator</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;repositoryRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;healingReportPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;sourcePath,
+ boolean&nbsp;sourcePatchConsent,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory)</span></div>
+<div class="block">Java-caller primitive overload for <a href="#proposeAdvisoryLocator(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean,java.lang.String)"><code>proposeAdvisoryLocator(String, String, String, Boolean, String)</code></a>.</div>
 </div>
 </section>
 </li>

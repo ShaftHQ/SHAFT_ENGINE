@@ -78,9 +78,9 @@
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">ToolsCommand</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/Callable.html" title="class or interface in java.util.concurrent" class="external-link">Callable</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</span></div>
-<div class="block">Lists the tools shaft-mcp exposes. <code>--cached</code> reads the bundled index offline.
-<code>--group</code> filters by service or tool-name prefix, <code>--compact</code> prints required
-argument names only, and <code>describe</code> prints one tool.</div>
+<div class="block">Lists the tools shaft-mcp exposes, defaulting to the bundled zero-daemon offline catalog
+(<code>/META-INF/shaft-mcp/tool-index.json</code> with <code>/tool-index-cache.json</code> fallback).
+<code>--live</code> opts into querying a live shaft-mcp server.</div>
 </div>
 </section>
 <section class="summary">
@@ -95,7 +95,7 @@ argument names only, and <code>describe</code> prints one tool.</div>
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E()" class="member-name-link">ToolsCommand</a>()</code></div>
 <div class="col-last even-row-color">
-<div class="block">Uses the real connection factory.</div>
+<div class="block">Uses the real connection factory when <code>--live</code> is passed.</div>
 </div>
 <div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(com.shaft.commandline.runtime.McpConnector)" class="member-name-link">ToolsCommand</a><wbr>(<a href="../runtime/McpConnector.html" title="interface in com.shaft.commandline.runtime">McpConnector</a>&nbsp;factory)</code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
@@ -138,7 +138,7 @@ argument names only, and <code>describe</code> prints one tool.</div>
 <h3>ToolsCommand</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ToolsCommand</span>()</div>
-<div class="block">Uses the real connection factory.</div>
+<div class="block">Uses the real connection factory when <code>--live</code> is passed.</div>
 </div>
 </section>
 </li>

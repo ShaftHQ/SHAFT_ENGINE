@@ -57,6 +57,9 @@
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#durableJourneyDir(java.nio.file.Path,java.lang.String)" tabindex="0">durableJourneyDir(Path, String)</a></li>
+<li><a href="#record(java.nio.file.Path,java.nio.file.Path,java.nio.file.Path,long,java.util.function.Function)" tabindex="0">record(Path, Path, Path, long, Function)</a></li>
+<li><a href="#merge(java.nio.file.Path,java.nio.file.Path,java.nio.file.Path,java.util.function.Function)" tabindex="0">merge(Path, Path, Path, Function)</a></li>
 <li><a href="#record(java.nio.file.Path,java.nio.file.Path,long,java.util.function.Function)" tabindex="0">record(Path, Path, long, Function)</a></li>
 <li><a href="#merge(java.nio.file.Path,java.nio.file.Path,java.util.function.Function)" tabindex="0">merge(Path, Path, Function)</a></li>
 <li><a href="#filesHash(java.nio.file.Path,java.util.Set)" tabindex="0">filesHash(Path, Set)</a></li>
@@ -81,10 +84,10 @@
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Incremental per-test pass store with a validity-stamped merge (#7335).
 
-<p><a href="#record(java.nio.file.Path,java.nio.file.Path,long,java.util.function.Function)"><code>record(Path, Path, long, Function)</code></a> copies every <em>passed</em> Allure result of the current run (with its attachments and
+<p><a href="#record(java.nio.file.Path,java.nio.file.Path,java.nio.file.Path,long,java.util.function.Function)"><code>record(Path, Path, Path, long, Function)</code></a> copies every <em>passed</em> Allure result of the current run (with its attachments and
 the fixture containers that reference it) to <code>&lt;store&gt;/&lt;journey&gt;/&lt;testId&gt;/</code> plus a <code>manifest.json</code>
 holding the <a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal"><code>IncrementalResultStore.ValidityKey</code></a>. A failure never overwrites a stored pass; it is appended to
-<code>failures.jsonl</code> next to it. <a href="#merge(java.nio.file.Path,java.nio.file.Path,java.util.function.Function)"><code>merge(Path, Path, Function)</code></a> rebuilds one results folder from the stored passes, rejecting
+<code>failures.jsonl</code> next to it. <a href="#merge(java.nio.file.Path,java.nio.file.Path,java.nio.file.Path,java.util.function.Function)"><code>merge(Path, Path, Path, Function)</code></a> rebuilds one results folder from the stored passes, rejecting
 entries whose files-hash, app hash or SHAFT version differ from the current key (<em>stale</em>) and passes
 that have a newer failure on the same files-hash (<em>flagged</em>).</div>
 </div>
@@ -151,17 +154,32 @@ that have a newer failure on the same files-hash (<em>flagged</em>).</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#filesHash(java.nio.file.Path,java.util.Set)" class="member-name-link">filesHash</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;root,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;&nbsp;files)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#durableJourneyDir(java.nio.file.Path,java.lang.String)" class="member-name-link">durableJourneyDir</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;workspaceRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;journey)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Resolves the durable <code>.shaft/state/passed-results/&lt;journey&gt;</code> folder outside <code>target/</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#filesHash(java.nio.file.Path,java.util.Set)" class="member-name-link">filesHash</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;root,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;&nbsp;files)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Hashes files (path + content) in a stable order.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#filesMatching(java.nio.file.Path,java.lang.String)" class="member-name-link">filesMatching</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;root,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#filesMatching(java.nio.file.Path,java.lang.String)" class="member-name-link">filesMatching</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;root,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;globs)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Collects files under <code>root</code> matching any of the comma-separated glob patterns.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="IncrementalResultStore.MergeResult.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.MergeResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#merge(java.nio.file.Path,java.nio.file.Path,java.nio.file.Path,java.util.function.Function)" class="member-name-link">merge</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;journeyDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;durableJourneyDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.ValidityKey</a>&gt;&nbsp;currentKey)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Merges the newest valid pass of every stored test into <code>outDir</code>, falling back to
+<code>durableJourneyDir</code> when <code>journeyDir</code> was wiped by <code>mvn clean</code>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="IncrementalResultStore.MergeResult.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.MergeResult</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#merge(java.nio.file.Path,java.nio.file.Path,java.util.function.Function)" class="member-name-link">merge</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;journeyDir,
@@ -175,12 +193,19 @@ that have a newer failure on the same files-hash (<em>flagged</em>).</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;journeyDir,
  long&nbsp;runStartMs,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.ValidityKey</a>&gt;&nbsp;keyForClass)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Records the current run's results into the store.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#sha256Hex(java.nio.file.Path)" class="member-name-link">sha256Hex</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;file)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#record(java.nio.file.Path,java.nio.file.Path,java.nio.file.Path,long,java.util.function.Function)" class="member-name-link">record</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;resultsDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;journeyDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;durableJourneyDir,
+ long&nbsp;runStartMs,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.ValidityKey</a>&gt;&nbsp;keyForClass)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Records the current run's results into <code>journeyDir</code> and mirrors them to <code>durableJourneyDir</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#sha256Hex(java.nio.file.Path)" class="member-name-link">sha256Hex</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;file)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Hashes one file.</div>
 </div>
 </div>
@@ -260,6 +285,74 @@ that have a newer failure on the same files-hash (<em>flagged</em>).</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="durableJourneyDir(java.nio.file.Path,java.lang.String)">
+<h3>durableJourneyDir</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a></span>&nbsp;<span class="element-name">durableJourneyDir</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;workspaceRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;journey)</span></div>
+<div class="block">Resolves the durable <code>.shaft/state/passed-results/&lt;journey&gt;</code> folder outside <code>target/</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>workspaceRoot</code> - workspace root directory</dd>
+<dd><code>journey</code> - sanitized or raw journey name</dd>
+<dt>Returns:</dt>
+<dd>durable journey directory</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="record(java.nio.file.Path,java.nio.file.Path,java.nio.file.Path,long,java.util.function.Function)">
+<h3>record</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">record</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;resultsDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;journeyDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;durableJourneyDir,
+ long&nbsp;runStartMs,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.ValidityKey</a>&gt;&nbsp;keyForClass)</span>
+                  throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
+<div class="block">Records the current run's results into <code>journeyDir</code> and mirrors them to <code>durableJourneyDir</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>resultsDir</code> - Allure results folder of the run</dd>
+<dd><code>journeyDir</code> - primary <code>target/passed-results/&lt;journey&gt;</code> folder</dd>
+<dd><code>durableJourneyDir</code> - durable <code>.shaft/state/passed-results/&lt;journey&gt;</code> mirror folder (may be null)</dd>
+<dd><code>runStartMs</code> - run start timestamp in epoch millis</dd>
+<dd><code>keyForClass</code> - validity key resolver per test class</dd>
+<dt>Returns:</dt>
+<dd>number of passes stored</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - when the store cannot be written</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="merge(java.nio.file.Path,java.nio.file.Path,java.nio.file.Path,java.util.function.Function)">
+<h3>merge</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="IncrementalResultStore.MergeResult.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.MergeResult</a></span>&nbsp;<span class="element-name">merge</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;journeyDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;durableJourneyDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;outDir,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.ValidityKey</a>&gt;&nbsp;currentKey)</span>
+                                                throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
+<div class="block">Merges the newest valid pass of every stored test into <code>outDir</code>, falling back to
+<code>durableJourneyDir</code> when <code>journeyDir</code> was wiped by <code>mvn clean</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>journeyDir</code> - primary <code>target/passed-results/&lt;journey&gt;</code> folder</dd>
+<dd><code>durableJourneyDir</code> - durable <code>.shaft/state/passed-results/&lt;journey&gt;</code> folder (may be null)</dd>
+<dd><code>outDir</code> - Allure results folder to fill</dd>
+<dd><code>currentKey</code> - current validity key for a test class</dd>
+<dt>Returns:</dt>
+<dd>merge outcome</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - when the store or output cannot be accessed</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="record(java.nio.file.Path,java.nio.file.Path,long,java.util.function.Function)">
 <h3>record</h3>
 <div class="horizontal-scroll">
@@ -268,17 +361,9 @@ that have a newer failure on the same files-hash (<em>flagged</em>).</div>
  long&nbsp;runStartMs,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.ValidityKey</a>&gt;&nbsp;keyForClass)</span>
                   throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
-<div class="block">Records the current run's results into the store.</div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>resultsDir</code> - Allure results folder of the run</dd>
-<dd><code>journeyDir</code> - <code>&lt;store&gt;/&lt;journey&gt;</code> folder</dd>
-<dd><code>runStartMs</code> - run start; results that started earlier are leftovers and are ignored</dd>
-<dd><code>keyForClass</code> - validity key for a test class (fully qualified name, may be empty)</dd>
-<dt>Returns:</dt>
-<dd>number of passes stored</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - when the store cannot be written</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
 </dl>
 </div>
 </section>

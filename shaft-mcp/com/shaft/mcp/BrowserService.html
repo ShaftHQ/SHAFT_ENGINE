@@ -85,6 +85,12 @@
 <li><a href="#emulate(java.lang.Integer,java.lang.Integer,java.lang.Double,java.lang.Double,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">emulate(Integer, Integer, Double, Double, String, String, String, String)</a></li>
 <li><a href="#cookies(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">cookies(String, String, String)</a></li>
 <li><a href="#lighthouseAudit()" tabindex="0">lighthouseAudit()</a></li>
+<li><a href="#setWindowSize(java.lang.Integer,java.lang.Integer,com.shaft.mcp.WindowSizeMode)" tabindex="0">setWindowSize(Integer, Integer, WindowSizeMode)</a></li>
+<li><a href="#getPageDom(java.lang.Integer)" tabindex="0">getPageDom(Integer)</a></li>
+<li><a href="#openForIntent(java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer)" tabindex="0">openForIntent(String, String, Integer, Integer)</a></li>
+<li><a href="#takeScreenshot(java.lang.String,java.lang.Boolean)" tabindex="0">takeScreenshot(String, Boolean)</a></li>
+<li><a href="#networkRequests(java.lang.String,java.lang.Integer,java.lang.Integer)" tabindex="0">networkRequests(String, Integer, Integer)</a></li>
+<li><a href="#route(java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.String,java.util.Map)" tabindex="0">route(String, String, String, Integer, String, Map)</a></li>
 </ol>
 </li>
 </ol>
@@ -146,8 +152,8 @@ violations found.</div>
 <div class="block">Adds a cookie to the current browser session.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ariaSnapshot(com.shaft.mcp.locatorStrategy,java.lang.String)" class="member-name-link">ariaSnapshot</a><wbr>(<a href="locatorStrategy.html" title="enum class in com.shaft.mcp">locatorStrategy</a>&nbsp;locatorStrategy,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;locatorValue)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ariaSnapshot(com.shaft.mcp.locatorStrategy,java.lang.String)" class="member-name-link">ariaSnapshot</a><wbr>(@Nullable <a href="locatorStrategy.html" title="enum class in com.shaft.mcp">locatorStrategy</a>&nbsp;locatorStrategy,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;locatorValue)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Captures an accessible-name-tree aria snapshot (SHAFT's YAML subset of Playwright's aria snapshot
 DSL) of the whole page or a single element for MCP browser automation inspection.</div>
@@ -202,107 +208,134 @@ whichever engine is currently active.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpPageDomSnapshot.html" title="class in com.shaft.mcp">McpPageDomSnapshot</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPageDom(int)" class="member-name-link">getPageDom</a><wbr>(int&nbsp;maxCharacters)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Captures the current page DOM for MCP browser automation inspection.</div>
+<div class="block">Returns a trimmed DOM snapshot of the current page.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getTitle()" class="member-name-link">getTitle</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpPageDomSnapshot.html" title="class in com.shaft.mcp">McpPageDomSnapshot</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getPageDom(java.lang.Integer)" class="member-name-link">getPageDom</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxCharacters)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#getPageDom(int)"><code>getPageDom(int)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getTitle()" class="member-name-link">getTitle</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Retrieves the title of the current page in the browser, dispatching to whichever engine is
 currently active.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#handleAlert(java.lang.String,java.lang.String)" class="member-name-link">handleAlert</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#handleAlert(java.lang.String,java.lang.String)" class="member-name-link">handleAlert</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;promptText)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Handles a JavaScript alert, confirm, or prompt dialog (accept, dismiss, getText, or type).</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lighthouseAudit()" class="member-name-link">lighthouseAudit</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#lighthouseAudit()" class="member-name-link">lighthouseAudit</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Generates a Google Lighthouse audit report for the current page.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#loadStorageState(java.lang.String)" class="member-name-link">loadStorageState</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;filePath)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#loadStorageState(java.lang.String)" class="member-name-link">loadStorageState</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;filePath)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Loads cookies, <code>localStorage</code>, and <code>sessionStorage</code> from a JSON file into the active
 browser session.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#manageTabs(java.lang.String,java.lang.String)" class="member-name-link">manageTabs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#manageTabs(java.lang.String,java.lang.String)" class="member-name-link">manageTabs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;target)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Lists, opens, switches, or closes browser tabs and windows on the active session.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigate(java.lang.String)" class="member-name-link">navigate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigate(java.lang.String)" class="member-name-link">navigate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Java-caller convenience overload defaulting <code>newWindow</code> to false; not an MCP tool.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigate(java.lang.String,java.lang.Boolean)" class="member-name-link">navigate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigate(java.lang.String,java.lang.Boolean)" class="member-name-link">navigate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;newWindow)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Navigates the browser to the specified URL, dispatching to whichever engine is currently
 active.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigateBack()" class="member-name-link">navigateBack</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigateBack()" class="member-name-link">navigateBack</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Navigates back to the previous page in the browser's history, dispatching to whichever engine
 is currently active.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigateForward()" class="member-name-link">navigateForward</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigateForward()" class="member-name-link">navigateForward</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Navigates forward to the next page in the browser's history, dispatching to whichever engine is
 currently active.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigateWithBasicAuth(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">navigateWithBasicAuth</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#navigateWithBasicAuth(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">navigateWithBasicAuth</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;username,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrlAfterAuth)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Navigates the browser to the specified URL using Basic Authentication.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpNetworkTransactionList.html" title="class in com.shaft.mcp">McpNetworkTransactionList</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkRequests(java.lang.String,int,java.lang.Integer)" class="member-name-link">networkRequests</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFilter,
+ int&nbsp;limit,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;id)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Lists recorded network requests, filtered by URL, or returns one request by id.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpNetworkTransactionList.html" title="class in com.shaft.mcp">McpNetworkTransactionList</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkRequests(java.lang.String,int)" class="member-name-link">networkRequests</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFilter,
- int&nbsp;limit)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkRequests(java.lang.String,java.lang.Integer,java.lang.Integer)" class="member-name-link">networkRequests</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFilter,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;limit,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;id)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Java-caller convenience overload defaulting <code>id</code> to unset; not an MCP tool.</div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#networkRequests(java.lang.String,int,java.lang.Integer)"><code>networkRequests(String, int, Integer)</code></a>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpNetworkTransactionList.html" title="class in com.shaft.mcp">McpNetworkTransactionList</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkRequests(java.lang.String,int,java.lang.Integer)" class="member-name-link">networkRequests</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFilter,
- int&nbsp;limit,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;id)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#networkRequests(java.lang.String,int)" class="member-name-link">networkRequests</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFilter,
+ int&nbsp;limit)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Lists the active browser session's observed network transactions without request/response
-bodies.</div>
+<div class="block">Java-caller convenience overload defaulting <code>id</code> to unset; not an MCP tool.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#openForIntent(java.lang.String,java.lang.String,int,int)" class="member-name-link">openForIntent</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#openForIntent(java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer)" class="member-name-link">openForIntent</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;userIntent,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxCharacters,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxElements)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#openForIntent(java.lang.String,java.lang.String,int,int)"><code>openForIntent(String, String, int, int)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#openForIntent(java.lang.String,java.lang.String,int,int)" class="member-name-link">openForIntent</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;userIntent,
  int&nbsp;maxCharacters,
  int&nbsp;maxElements)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Opens a URL and returns bounded DOM plus capture-ranked locator candidates for the user's intent.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#refreshPage()" class="member-name-link">refreshPage</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Opens the URL and returns the page elements most relevant to the user's intent.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#refreshPage()" class="member-name-link">refreshPage</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Refreshes the current page in the browser, dispatching to whichever engine is currently active.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#route(java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.util.Map)" class="member-name-link">route</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;method,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlGlob,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;url,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#route(java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.util.Map)" class="member-name-link">route</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;method,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlGlob,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;url,
  int&nbsp;responseStatus,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;responseBody,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;responseHeaders)</code></div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;responseBody,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;responseHeaders)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Adds a network route that answers matching requests with the given response.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#route(java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.String,java.util.Map)" class="member-name-link">route</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;method,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlGlob,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;url,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;responseStatus,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;responseBody,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;responseHeaders)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registers a mock network route on the active browser session, reusing the same
-<a href="https://shafthq.github.io/apidocs/com/shaft/gui/browser/internal/BrowserNetworkInterceptionRule.html" title="class or interface in com.shaft.gui.browser.internal" class="external-link"><code>BrowserNetworkInterceptionRule</code></a> mock machinery that backs
-<code>routeFromHar</code> and the fluent <code>interceptRequest()</code> builder.</div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#route(java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.util.Map)"><code>route(String, String, String, int, String, Map)</code></a>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#saveStorageState(java.lang.String)" class="member-name-link">saveStorageState</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;filePath)</code></div>
@@ -320,19 +353,31 @@ an MCP tool.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setWindowSize(int,int,com.shaft.mcp.WindowSizeMode)" class="member-name-link">setWindowSize</a><wbr>(int&nbsp;width,
  int&nbsp;height,
- <a href="WindowSizeMode.html" title="enum class in com.shaft.mcp">WindowSizeMode</a>&nbsp;mode)</code></div>
+ @Nullable <a href="WindowSizeMode.html" title="enum class in com.shaft.mcp">WindowSizeMode</a>&nbsp;mode)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Sets the browser window size, or maximizes/fullscreens it, dispatching to whichever engine is
-currently active.</div>
+<div class="block">Resizes the browser window, or maximizes it or switches it to full screen.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setWindowSize(java.lang.Integer,java.lang.Integer,com.shaft.mcp.WindowSizeMode)" class="member-name-link">setWindowSize</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;width,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;height,
+ @Nullable <a href="WindowSizeMode.html" title="enum class in com.shaft.mcp">WindowSizeMode</a>&nbsp;mode)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nullable-parameter MCP entry point for <a href="#setWindowSize(int,int,com.shaft.mcp.WindowSizeMode)"><code>setWindowSize(int, int, WindowSizeMode)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpScreenshotResult.html" title="class in com.shaft.mcp">McpScreenshotResult</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#takeScreenshot(java.lang.String,boolean)" class="member-name-link">takeScreenshot</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
+ boolean&nbsp;includeBase64)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Saves a screenshot of the current page and optionally returns it as Base64.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpScreenshotResult.html" title="class in com.shaft.mcp">McpScreenshotResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#takeScreenshot(java.lang.String,boolean)" class="member-name-link">takeScreenshot</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
- boolean&nbsp;includeBase64)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#takeScreenshot(java.lang.String,java.lang.Boolean)" class="member-name-link">takeScreenshot</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeBase64)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Takes a PNG screenshot of the current browser viewport for MCP browser automation inspection.</div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#takeScreenshot(java.lang.String,boolean)"><code>takeScreenshot(String, boolean)</code></a>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#unroute(java.lang.String)" class="member-name-link">unroute</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;routeId)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#unroute(java.lang.String)" class="member-name-link">unroute</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;routeId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Clears registered browser mock routes for the active session.</div>
 </div>
@@ -462,21 +507,11 @@ currently active.</div>
 <section class="detail" id="setWindowSize(int,int,com.shaft.mcp.WindowSizeMode)">
 <h3>setWindowSize</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="browser_set_window_size",
-      description="sets the browser window size; mode is custom with width and height, maximize, or fullscreen")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setWindowSize</span><wbr><span class="parameters">(int&nbsp;width,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setWindowSize</span><wbr><span class="parameters">(int&nbsp;width,
  int&nbsp;height,
  @ToolParam(required=false)
- <a href="WindowSizeMode.html" title="enum class in com.shaft.mcp">WindowSizeMode</a>&nbsp;mode)</span></div>
-<div class="block">Sets the browser window size, or maximizes/fullscreens it, dispatching to whichever engine is
-currently active.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>width</code> - The desired width of the browser window; used only when mode is custom.</dd>
-<dd><code>height</code> - The desired height of the browser window; used only when mode is custom.</dd>
-<dd><code>mode</code> - custom (default, uses width/height) | maximize | fullscreen, absorbing
-              <code>browser_maximize_window</code>/<code>browser_fullscreen_window</code></dd>
-</dl>
+ @Nullable <a href="WindowSizeMode.html" title="enum class in com.shaft.mcp">WindowSizeMode</a>&nbsp;mode)</span></div>
+<div class="block">Resizes the browser window, or maximizes it or switches it to full screen.</div>
 </div>
 </section>
 </li>
@@ -592,16 +627,8 @@ currently active.</div>
 <section class="detail" id="getPageDom(int)">
 <h3>getPageDom</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="browser_get_page_dom",
-      description="returns bounded current-page DOM for locator inspection before element_*; dispatches to the active engine")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpPageDomSnapshot.html" title="class in com.shaft.mcp">McpPageDomSnapshot</a></span>&nbsp;<span class="element-name">getPageDom</span><wbr><span class="parameters">(int&nbsp;maxCharacters)</span></div>
-<div class="block">Captures the current page DOM for MCP browser automation inspection.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>maxCharacters</code> - maximum DOM characters to return; uses a safe default when unset or non-positive</dd>
-<dt>Returns:</dt>
-<dd>page DOM snapshot and browser context metadata</dd>
-</dl>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpPageDomSnapshot.html" title="class in com.shaft.mcp">McpPageDomSnapshot</a></span>&nbsp;<span class="element-name">getPageDom</span><wbr><span class="parameters">(int&nbsp;maxCharacters)</span></div>
+<div class="block">Returns a trimmed DOM snapshot of the current page.</div>
 </div>
 </section>
 </li>
@@ -609,22 +636,11 @@ currently active.</div>
 <section class="detail" id="openForIntent(java.lang.String,java.lang.String,int,int)">
 <h3>openForIntent</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="browser_open_intent",
-      description="opens a URL and returns bounded DOM plus capture-ranked locator candidates for the user intent; dispatches to the active engine")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">openForIntent</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">openForIntent</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;userIntent,
  int&nbsp;maxCharacters,
  int&nbsp;maxElements)</span></div>
-<div class="block">Opens a URL and returns bounded DOM plus capture-ranked locator candidates for the user's intent.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>targetUrl</code> - URL to open in the active WebDriver session</dd>
-<dd><code>userIntent</code> - natural-language action goal, such as click sign in or type email</dd>
-<dd><code>maxCharacters</code> - maximum DOM characters to return</dd>
-<dd><code>maxElements</code> - maximum element candidates to return</dd>
-<dt>Returns:</dt>
-<dd>JSON-shaped DOM orientation and locator candidates</dd>
-</dl>
+<div class="block">Opens the URL and returns the page elements most relevant to the user's intent.</div>
 </div>
 </section>
 </li>
@@ -632,18 +648,9 @@ currently active.</div>
 <section class="detail" id="takeScreenshot(java.lang.String,boolean)">
 <h3>takeScreenshot</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="browser_take_screenshot",
-      description="takes a PNG screenshot of the current browser viewport; dispatches to the active engine (web, mobile, or Playwright)")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpScreenshotResult.html" title="class in com.shaft.mcp">McpScreenshotResult</a></span>&nbsp;<span class="element-name">takeScreenshot</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpScreenshotResult.html" title="class in com.shaft.mcp">McpScreenshotResult</a></span>&nbsp;<span class="element-name">takeScreenshot</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
  boolean&nbsp;includeBase64)</span></div>
-<div class="block">Takes a PNG screenshot of the current browser viewport for MCP browser automation inspection.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>outputPath</code> - optional workspace-relative or workspace-contained output file path</dd>
-<dd><code>includeBase64</code> - whether to include the PNG bytes as base64 in the response</dd>
-<dt>Returns:</dt>
-<dd>screenshot metadata and optional base64 payload</dd>
-</dl>
+<div class="block">Saves a screenshot of the current page and optionally returns it as Base64.</div>
 </div>
 </section>
 </li>
@@ -690,23 +697,11 @@ apply.</div>
 <section class="detail" id="networkRequests(java.lang.String,int,java.lang.Integer)">
 <h3>networkRequests</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="browser_network_requests",
-      description="lists the active browser's network transactions without bodies; optional id returns one redacted detail; DevTools trace only, not Playwright")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpNetworkTransactionList.html" title="class in com.shaft.mcp">McpNetworkTransactionList</a></span>&nbsp;<span class="element-name">networkRequests</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFilter,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpNetworkTransactionList.html" title="class in com.shaft.mcp">McpNetworkTransactionList</a></span>&nbsp;<span class="element-name">networkRequests</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFilter,
  int&nbsp;limit,
  @ToolParam(required=false)
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;id)</span></div>
-<div class="block">Lists the active browser session's observed network transactions without request/response
-bodies. Backed by <a href="https://shafthq.github.io/apidocs/com/shaft/tools/io/internal/BrowserObservabilityRecorder.html" title="class or interface in com.shaft.tools.io.internal" class="external-link"><code>BrowserObservabilityRecorder</code></a>'s per-thread trace capture, which is
-active by default (<code>shaft.trace.enabled</code> and <code>shaft.trace.includeNetwork</code>) for any
-DevTools-capable driver started with <code>driver_initialize</code>.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>urlFilter</code> - optional substring the transaction URL must contain</dd>
-<dd><code>limit</code> - maximum transactions to return; non-positive selects the default of 50</dd>
-<dt>Returns:</dt>
-<dd>matching transactions in observed order, newest last</dd>
-</dl>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;id)</span></div>
+<div class="block">Lists recorded network requests, filtered by URL, or returns one request by id.</div>
 </div>
 </section>
 </li>
@@ -731,28 +726,16 @@ DevTools-capable driver started with <code>driver_initialize</code>.</div>
 <section class="detail" id="route(java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.util.Map)">
 <h3>route</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Tool(name="browser_route",
-      description="mocks one browser request by method and URL glob and returns the given status, body, and headers; browser_unroute clears every route")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">route</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;method,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlGlob,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;url,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">route</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;method,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlGlob,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;url,
  int&nbsp;responseStatus,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;responseBody,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;responseHeaders)</span></div>
-<div class="block">Registers a mock network route on the active browser session, reusing the same
-<a href="https://shafthq.github.io/apidocs/com/shaft/gui/browser/internal/BrowserNetworkInterceptionRule.html" title="class or interface in com.shaft.gui.browser.internal" class="external-link"><code>BrowserNetworkInterceptionRule</code></a> mock machinery that backs
-<code>routeFromHar</code> and the fluent <code>interceptRequest()</code> builder.</div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;responseBody,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;responseHeaders)</span></div>
+<div class="block">Adds a network route that answers matching requests with the given response.</div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>method</code> - optional HTTP method to match; blank matches any method</dd>
-<dd><code>urlGlob</code> - optional Playwright-style URL glob (<code>*</code> and <code>?</code>); takes
-                       precedence over <code>url</code> when both are set</dd>
-<dd><code>url</code> - optional exact URL to match; ignored when <code>urlGlob</code> is set</dd>
-<dd><code>responseStatus</code> - mocked response status code; non-positive selects 200</dd>
-<dd><code>responseBody</code> - mocked response body</dd>
-<dd><code>responseHeaders</code> - optional mocked response headers</dd>
 <dt>Returns:</dt>
-<dd>a route id for reference in logs and reports</dd>
+<dd>the id of the new route</dd>
 </dl>
 </div>
 </section>
@@ -763,7 +746,8 @@ DevTools-capable driver started with <code>driver_initialize</code>.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="browser_unroute",
       description="clears every mock route on the active browser session; routeId is reference-only because a single rule cannot be removed")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">unroute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;routeId)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">unroute</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;routeId)</span></div>
 <div class="block">Clears registered browser mock routes for the active session. SHAFT's browser network
 interceptor (<a href="https://shafthq.github.io/apidocs/com/shaft/gui/browser/internal/BrowserNetworkInterceptor.html" title="class or interface in com.shaft.gui.browser.internal" class="external-link"><code>BrowserNetworkInterceptor</code></a>) only supports
 clearing every rule at once today, so <code>routeId</code> is accepted for symmetry with
@@ -784,8 +768,10 @@ clearing every rule at once today, so <code>routeId</code> is accepted for symme
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="browser_aria_snapshot",
       description="captures an accessible-name-tree aria snapshot (YAML) of the whole page, or of one element when a locator is supplied; dispatches to the active engine")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ariaSnapshot</span><wbr><span class="parameters">(<a href="locatorStrategy.html" title="enum class in com.shaft.mcp">locatorStrategy</a>&nbsp;locatorStrategy,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;locatorValue)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ariaSnapshot</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="locatorStrategy.html" title="enum class in com.shaft.mcp">locatorStrategy</a>&nbsp;locatorStrategy,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;locatorValue)</span></div>
 <div class="block">Captures an accessible-name-tree aria snapshot (SHAFT's YAML subset of Playwright's aria snapshot
 DSL) of the whole page or a single element for MCP browser automation inspection.</div>
 <dl class="notes">
@@ -805,7 +791,8 @@ DSL) of the whole page or a single element for MCP browser automation inspection
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="browser_accessibility_audit",
       description="runs a non-failing axe-core WCAG audit of the current page and returns the violations it finds")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpAccessibilityAuditResult.html" title="class in com.shaft.mcp">McpAccessibilityAuditResult</a></span>&nbsp;<span class="element-name">accessibilityAudit</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;wcagTags)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpAccessibilityAuditResult.html" title="class in com.shaft.mcp">McpAccessibilityAuditResult</a></span>&nbsp;<span class="element-name">accessibilityAudit</span><wbr><span class="parameters">(@ToolParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>...&nbsp;wcagTags)</span></div>
 <div class="block">Runs a non-asserting axe-core WCAG accessibility audit on the current page and returns the
 violations found. Unlike <code>AccessibilityActions.assertIsAccessible</code>, this tool never fails
 the call when violations exist; it reports them so the caller can decide what to do.</div>
@@ -825,7 +812,8 @@ the call when violations exist; it reports them so the caller can decide what to
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="browser_handle_alert",
       description="handles a JavaScript alert, confirm, or prompt dialog: accept, dismiss, getText, or type")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">handleAlert</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">handleAlert</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
  @ToolParam(required=false,description="text to enter for prompt dialogs")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;promptText)</span></div>
 <div class="block">Handles a JavaScript alert, confirm, or prompt dialog (accept, dismiss, getText, or type).</div>
@@ -912,6 +900,150 @@ the call when violations exist; it reports them so the caller can decide what to
       description="generates a Google Lighthouse performance/accessibility/SEO report for the current page")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">lighthouseAudit</span>()</div>
 <div class="block">Generates a Google Lighthouse audit report for the current page.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="setWindowSize(java.lang.Integer,java.lang.Integer,com.shaft.mcp.WindowSizeMode)">
+<h3>setWindowSize</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="browser_set_window_size",
+      description="sets the browser window size; mode is custom with width and height, maximize, or fullscreen")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setWindowSize</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;width,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;height,
+ @ToolParam(required=false)
+ @Nullable <a href="WindowSizeMode.html" title="enum class in com.shaft.mcp">WindowSizeMode</a>&nbsp;mode)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#setWindowSize(int,int,com.shaft.mcp.WindowSizeMode)"><code>setWindowSize(int, int, WindowSizeMode)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>width</code> - desired window width</dd>
+<dd><code>height</code> - desired window height</dd>
+<dd><code>mode</code> - window sizing mode</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getPageDom(java.lang.Integer)">
+<h3>getPageDom</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="browser_get_page_dom",
+      description="returns bounded current-page DOM for locator inspection before element_*; dispatches to the active engine")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpPageDomSnapshot.html" title="class in com.shaft.mcp">McpPageDomSnapshot</a></span>&nbsp;<span class="element-name">getPageDom</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxCharacters)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#getPageDom(int)"><code>getPageDom(int)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>maxCharacters</code> - maximum DOM characters</dd>
+<dt>Returns:</dt>
+<dd>page DOM snapshot</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="openForIntent(java.lang.String,java.lang.String,java.lang.Integer,java.lang.Integer)">
+<h3>openForIntent</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="browser_open_intent",
+      description="opens a URL and returns bounded DOM plus capture-ranked locator candidates for the user intent; dispatches to the active engine")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">openForIntent</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;userIntent,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxCharacters,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;maxElements)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#openForIntent(java.lang.String,java.lang.String,int,int)"><code>openForIntent(String, String, int, int)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>targetUrl</code> - URL to open</dd>
+<dd><code>userIntent</code> - natural-language action goal</dd>
+<dd><code>maxCharacters</code> - maximum DOM characters</dd>
+<dd><code>maxElements</code> - maximum element candidates</dd>
+<dt>Returns:</dt>
+<dd>DOM orientation and locator candidates</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="takeScreenshot(java.lang.String,java.lang.Boolean)">
+<h3>takeScreenshot</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="browser_take_screenshot",
+      description="takes a PNG screenshot of the current browser viewport; dispatches to the active engine (web, mobile, or Playwright)")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpScreenshotResult.html" title="class in com.shaft.mcp">McpScreenshotResult</a></span>&nbsp;<span class="element-name">takeScreenshot</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputPath,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;includeBase64)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#takeScreenshot(java.lang.String,boolean)"><code>takeScreenshot(String, boolean)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>outputPath</code> - optional output path</dd>
+<dd><code>includeBase64</code> - whether to include base64 PNG bytes</dd>
+<dt>Returns:</dt>
+<dd>screenshot result</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="networkRequests(java.lang.String,java.lang.Integer,java.lang.Integer)">
+<h3>networkRequests</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="browser_network_requests",
+      description="lists the active browser's network transactions without bodies; optional id returns one redacted detail; DevTools trace only, not Playwright")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpNetworkTransactionList.html" title="class in com.shaft.mcp">McpNetworkTransactionList</a></span>&nbsp;<span class="element-name">networkRequests</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFilter,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;limit,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;id)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#networkRequests(java.lang.String,int,java.lang.Integer)"><code>networkRequests(String, int, Integer)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>urlFilter</code> - optional URL substring filter</dd>
+<dd><code>limit</code> - maximum transactions</dd>
+<dd><code>id</code> - optional transaction ID</dd>
+<dt>Returns:</dt>
+<dd>transaction list</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="route(java.lang.String,java.lang.String,java.lang.String,java.lang.Integer,java.lang.String,java.util.Map)">
+<h3>route</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="browser_route",
+      description="mocks one browser request by method and URL glob and returns the given status, body, and headers; browser_unroute clears every route")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">route</span><wbr><span class="parameters">(@ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;method,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlGlob,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;url,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;responseStatus,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;responseBody,
+ @ToolParam(required=false)
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;responseHeaders)</span></div>
+<div class="block">Nullable-parameter MCP entry point for <a href="#route(java.lang.String,java.lang.String,java.lang.String,int,java.lang.String,java.util.Map)"><code>route(String, String, String, int, String, Map)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>method</code> - HTTP method filter</dd>
+<dd><code>urlGlob</code> - URL glob filter</dd>
+<dd><code>url</code> - exact URL filter</dd>
+<dd><code>responseStatus</code> - HTTP status code</dd>
+<dd><code>responseBody</code> - response payload</dd>
+<dd><code>responseHeaders</code> - response headers</dd>
+<dt>Returns:</dt>
+<dd>route identifier</dd>
+</dl>
 </div>
 </section>
 </li>
