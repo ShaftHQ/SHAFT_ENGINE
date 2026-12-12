@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "analyzed_files": 1123,
+  "max_import_cycle_files": 214,
+  "max_function_complexity": 119,
+  "rule_counts": {
+    "complexity/function::info": 119,
+    "complexity/function::warning": 18,
+    "complexity/function::warning_complexity_ge_25": 14,
+    "complexity/function::warning_nesting_only": 4,
+    "coupling/concentration::file": 14,
+    "coupling/concentration::module_info": 1,
+    "coupling/concentration::module_warning": 2,
+    "coupling/import-cycle::warning": 3
+  },
+  "module_rule_counts": {
+    "shaft-ai::complexity/function::info": 11,
+    "shaft-ai::complexity/function::warning": 2,
+    "shaft-ai::coupling/concentration::file": 1,
+    "shaft-capture::complexity/function::info": 12,
+    "shaft-capture::complexity/function::warning": 4,
+    "shaft-capture::coupling/concentration::file": 2,
+    "shaft-cli::complexity/function::info": 2,
+    "shaft-doctor::complexity/function::info": 7,
+    "shaft-doctor::complexity/function::warning": 1,
+    "shaft-engine::complexity/function::info": 60,
+    "shaft-engine::complexity/function::warning": 10,
+    "shaft-engine::coupling/concentration::file": 9,
+    "shaft-engine::coupling/concentration::module_warning": 1,
+    "shaft-engine::coupling/import-cycle::warning": 2,
+    "shaft-infrastructure::complexity/function::info": 3,
+    "shaft-infrastructure::coupling/concentration::module_info": 1,
+    "shaft-mcp::complexity/function::info": 19,
+    "shaft-mcp::coupling/concentration::file": 2,
+    "shaft-mcp::coupling/import-cycle::warning": 1,
+    "shaft-ocr::complexity/function::info": 1,
+    "shaft-pilot-core::complexity/function::info": 2,
+    "shaft-pilot-core::coupling/concentration::module_warning": 1,
+    "shaft-visual::complexity/function::info": 2,
+    "shaft-visual::complexity/function::warning": 1
+  },
+  "oversized_files": [
+    "shaft-ai/src/main/java/com/shaft/ai/local/ManagedLocalAiProcess.java",
+    "shaft-capture/src/main/java/com/shaft/capture/generate/CaptureGenerator.java",
+    "shaft-capture/src/main/java/com/shaft/capture/runtime/ManagedCaptureRecorder.java",
+    "shaft-engine/src/main/java/com/shaft/api/RestActions.java",
+    "shaft-engine/src/main/java/com/shaft/driver/SHAFT.java",
+    "shaft-engine/src/main/java/com/shaft/driver/internal/DriverFactory/DriverFactoryHelper.java",
+    "shaft-engine/src/main/java/com/shaft/gui/browser/BrowserActions.java",
+    "shaft-engine/src/main/java/com/shaft/gui/element/TouchActions.java",
+    "shaft-engine/src/main/java/com/shaft/gui/element/internal/Actions.java",
+    "shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManager.java",
+    "shaft-engine/src/main/java/com/shaft/tools/io/internal/FailureTraceReporter.java",
+    "shaft-engine/src/main/java/com/shaft/validation/internal/ValidationsHelper.java",
+    "shaft-mcp/src/main/java/com/shaft/mcp/BrowserService.java",
+    "shaft-mcp/src/main/java/com/shaft/mcp/CaptureService.java"
+  ],
+  "notes": {
+    "spike_ticket_3": "archify --baseline stores per-finding evidenceDigest.sha256 and re-raises accepted findings whenever any participating file changes (including all 214 files in the shaft-engine cycle or any edit to an oversized file); --new-only compares only against a prior findings.json without monotonic count locking or diff-scoped <=15 enforcement. This ratchet script replaces both.",
+    "cross_check_ticket_6": "jdeps -verbose:class on compiled shaft-engine/target/classes confirms the shaft-engine SCC (134 bytecode-coupled classes vs 214 source-import files, because source imports and SHAFT.Properties references widen the source graph) and identifies LocatorBuilder<->ShaftLocator at bytecode level."
+  }
+}
