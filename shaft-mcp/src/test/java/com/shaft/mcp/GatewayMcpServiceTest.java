@@ -18,6 +18,8 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import tools.jackson.databind.node.JsonNodeFactory;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -139,5 +141,59 @@ class GatewayMcpServiceTest {
                 k -> null);
         assertNotNull(autobotSvc.runLocalAgent("CODEX", null, "hi", null, null, null, (Integer) null, (Boolean) null));
         assertEquals("ok", autobotSvc.runProviderChat(null, null, null, "hi", null, (Integer) null, (Boolean) null).answer());
+    }
+
+    @Test
+    void serviceNullableWrappersLexiconCatalogAndHealerBranches(@TempDir Path temp) throws Exception {
+        Files.writeString(temp.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        Path lexicon = temp.resolve(DesignLexiconStore.RELATIVE);
+        Files.createDirectories(lexicon.getParent());
+        Files.writeString(lexicon, "first phrase\n\nsecond phrase\n", StandardCharsets.UTF_8);
+        assertEquals(List.of("first phrase"), DesignLexiconStore.suggest(temp, "first").suggestions());
+        Files.writeString(lexicon, "{\"other\":[]}", StandardCharsets.UTF_8);
+        assertEquals("error", DesignLexiconStore.accept(temp, "another phrase").status());
+
+        assertTrue(McpToolCatalogSearch.search("capture", "all", 5).containsKey("matches"));
+        assertTrue(McpToolCatalogSearch.search("xyz", "all", 5).containsKey("matches"));
+
+        assertNotNull(new DesignService(McpWorkspacePolicy.of(temp)).ingest(null, "missing-story.txt", null));
+        TestAutomationService testAuto = new TestAutomationService(McpWorkspacePolicy.of(temp));
+        assertFalse(testAuto.testAutomationScenarios("ui", "no-such-intent-xyz", 1).warnings().isEmpty());
+        assertFalse(testAuto.testAutomationScenarios("nonexistent-area", "anything", 1).warnings().isEmpty());
+        assertFalse(testAuto.checkGeneratedCode("java", "   ").warnings().isEmpty());
+        assertNotNull(testAuto.generateFullstackCode("Sample", null, temp.toString(), null, null, null));
+
+        CodingPartnerService partner = new CodingPartnerService(McpWorkspacePolicy.of(temp));
+        assertNotNull(partner.plan(".", null, null, null, null, null, null));
+
+        HealerService healer = new HealerService(McpWorkspacePolicy.of(temp),
+                (cmd, dir, timeout) -> new HealerService.ProcessResult(0, false, "Tests run: 1, Failures: 0"));
+        assertNotNull(healer.runFailedTest(".", List.of("mvn", "test"), null, null, null, null, null, null, null, null, null, null, null));
+        assertNotNull(healer.verifyFocused(".", List.of("mvn", "compile"), null));
+
+        BrowserService browser = new BrowserService(McpWorkspacePolicy.of(temp));
+        assertThrows(RuntimeException.class, () -> browser.setWindowSize(null, null, null));
+        assertThrows(RuntimeException.class, () -> browser.getPageDom(null));
+        assertThrows(RuntimeException.class, () -> browser.openForIntent("about:blank", null, null, null));
+        assertThrows(RuntimeException.class, () -> browser.takeScreenshot(null, null));
+        assertThrows(RuntimeException.class, () -> browser.route(null, null, null, null, null, null));
+
+        MobileService mobile = new MobileService(new EngineService(), McpWorkspacePolicy.of(temp));
+        assertThrows(RuntimeException.class, () -> mobile.inspectorRecordStart("android", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+        assertNotNull(mobile.inspectorRecordStop(null));
+        assertThrows(RuntimeException.class, () -> mobile.getContexts(null));
+        assertThrows(RuntimeException.class, () -> mobile.getAccessibilityTree(null));
+
+        GatewayMcpService gateway = new GatewayMcpService(List.of(testAuto, new DummyPlainToolService()));
+        assertNotNull(gateway.callTool("test_automation_scenarios", null));
+        assertEquals(Map.of("tool", "dummy_plain_echo", "result", "\"plain-text-ok\""),
+                gateway.callTool("dummy_plain_echo", Map.of("count", 10.5, "items", List.of("a"), "meta", Map.of("k", "v"))));
+    }
+
+    static class DummyPlainToolService {
+        @org.springframework.ai.tool.annotation.Tool(name = "dummy_plain_echo", description = "echo")
+        public String echo(Double count, List<String> items, Map<String, Object> meta) {
+            return "plain-text-ok";
+        }
     }
 }

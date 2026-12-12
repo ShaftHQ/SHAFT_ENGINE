@@ -425,6 +425,9 @@ class Wave2CliParityTest {
                 .execute("effective", "-DheadlessExecution"));
         assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
                 .setErr(new PrintWriter(new StringWriter(), true)).execute("propose-fix", "issue=#1"));
+        assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
+                .setErr(new PrintWriter(new StringWriter(), true))
+                .execute("propose-fix", "--approval-token=tok", "extraPos", "--args", "{\"k\":null}"));
     }
 
     private static void cleanDir(Path d) throws IOException {

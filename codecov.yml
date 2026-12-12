@@ -77,8 +77,12 @@ flag_management:
     - name: report-aggregate
       carryforward: true
     # #7057: every non-PR upload without a module flag (e2e, release, nightly).
+    # Exclude shaft-mcp/: nightly smoke coverage under main-suites collides with
+    # PR Gate's full shaft-mcp upload when PRs shift lines in shaft-mcp services.
     - name: main-suites
       carryforward: true
+      paths:
+        - "!shaft-mcp/"
 
 comment:
   layout: "reach,diff,flags,tree"
