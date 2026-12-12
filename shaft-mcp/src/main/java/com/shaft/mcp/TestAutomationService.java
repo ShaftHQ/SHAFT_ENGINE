@@ -1,7 +1,8 @@
 package com.shaft.mcp;
 
 
-import java.util.Objects;import com.shaft.capture.guardrail.GeneratedCodeGuardrails;
+import java.util.Objects;
+import com.shaft.capture.guardrail.GeneratedCodeGuardrails;
 import com.shaft.capture.guardrail.GuardrailCheckResult;
 import com.shaft.capture.guardrail.GuardrailViolation;
 import org.jspecify.annotations.Nullable;

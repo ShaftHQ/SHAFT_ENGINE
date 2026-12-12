@@ -237,7 +237,7 @@ public final class InProcessStatelessEngine {
             JsonNode n = Json.MAPPER.readTree(body);
             String p = jp.startsWith("$.") ? jp.substring(2) : ("$".equals(jp) ? "" : jp);
             if (!p.isEmpty()) {
-                for (String seg : p.split("\\.")) {
+                for (String seg : p.split("\\.", -1)) {
                     if (n != null) {
                         n = n.get(seg);
                     }

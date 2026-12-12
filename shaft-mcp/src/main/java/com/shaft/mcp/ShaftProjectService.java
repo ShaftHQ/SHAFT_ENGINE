@@ -786,7 +786,7 @@ public class ShaftProjectService {
             List<Path> generatedFiles) throws IOException {
         Path normalized = safeDestination(destination, targetRoot);
         String current = Files.exists(normalized) ? Files.readString(normalized, StandardCharsets.UTF_8) : "";
-        boolean alreadyImportsAgents = Arrays.stream(current.split("\\R"))
+        boolean alreadyImportsAgents = Arrays.stream(current.split("\\R", -1))
                 .map(String::trim)
                 .anyMatch(GEMINI_AGENTS_IMPORT::equals);
         if (alreadyImportsAgents) {

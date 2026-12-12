@@ -255,6 +255,7 @@ class RetroStoreTest {
 
         Path writtenDigest = RetroDigestIndex.writeDigest(workspace, manyItems);
         assertTrue(Files.size(writtenDigest) <= RetroDigestIndex.MAX_DIGEST_BYTES);
+        assertTrue(Files.readString(writtenDigest, StandardCharsets.UTF_8).contains("\"causeCategory\":\"LOCATOR\""));
 
         // Exercise DurableStatePaths and RetroModels/RetroRedactor public helpers directly.
         assertEquals(workspace.toAbsolutePath().normalize(), DurableStatePaths.normalizeRoot(workspace));

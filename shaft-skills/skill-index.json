@@ -1,7 +1,7 @@
 {
   "entries": [
     {
-      "bytes": 12955,
+      "bytes": 13262,
       "hopDistance": 1,
       "keywords": [
         "cli",
@@ -10,7 +10,7 @@
         "digest"
       ],
       "path": "cache/cli-commands.digest.json",
-      "sha256": "03a7c6557e106adce577cebfba57d53e2102c38fb09f1a055a35d4f7fa48e7ed",
+      "sha256": "9abcb939a1b034bbe6e1b6370508dc795d5038ee6935e3a31de9ac672ad93cd4",
       "tier": "L2"
     },
     {
@@ -64,7 +64,7 @@
         "aliases",
         "these"
       ],
-      "path": "references/cli-cache.md",
+      "path": "shaft-developer/references/cli-cache.md",
       "sha256": "9004afed381e254a44185404040caf5666ab675a8588f61c05ab76096f64da07",
       "tier": "L2"
     },
@@ -75,7 +75,7 @@
         "mcp",
         "cache"
       ],
-      "path": "references/mcp-cache.md",
+      "path": "shaft-developer/references/mcp-cache.md",
       "sha256": "ab0234dd8dc9255f42804a9650fc9b1b72a9fdfc59acc09fa89153c879a85acf",
       "tier": "L2"
     },
@@ -91,7 +91,7 @@
         "memory",
         "pressure"
       ],
-      "path": "references/mobile-session-policy.md",
+      "path": "shaft-developer/references/mobile-session-policy.md",
       "sha256": "9a00b4c2c2bade98f6a74f1740e93a68e02f98593c29c4efebfdf3ff3dae63a7",
       "tier": "L2"
     },
@@ -107,7 +107,7 @@
         "reporting",
         "lifecycle"
       ],
-      "path": "references/routing.md",
+      "path": "shaft-developer/references/routing.md",
       "sha256": "b3fc5f5a7f50f6d0d61fc8a9c6c01178883cc73011125f74743cd1def8b3da43",
       "tier": "L2"
     },
@@ -123,7 +123,7 @@
         "state",
         "discovery"
       ],
-      "path": "references/shaft-cli-commands.md",
+      "path": "shaft-developer/references/shaft-cli-commands.md",
       "sha256": "6685e0124cd3dc31ea15f0fcc89f8eae3115832e9e1a89540fc7622d3bd3673a",
       "tier": "L2"
     },
@@ -134,7 +134,7 @@
         "mcp",
         "tools"
       ],
-      "path": "references/shaft-mcp-tools.md",
+      "path": "shaft-developer/references/shaft-mcp-tools.md",
       "sha256": "992ff3342cb6411f451e96b9961cf81093c53ff020bc26539b92f49e1bf69d5a",
       "tier": "L2"
     },
@@ -144,7 +144,7 @@
       "keywords": [
         "sources"
       ],
-      "path": "references/sources.md",
+      "path": "shaft-developer/references/sources.md",
       "sha256": "040d0d1e414ebb723928d72599632c537e8a1d68fed0a812a77794b090f4a234",
       "tier": "L2"
     },
@@ -160,7 +160,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/accessibility-testing.md",
+      "path": "shaft-developer/references/specialists/accessibility-testing.md",
       "sha256": "ddea631c2401df32915d8bb06e9865972b05c35af845a5be80f43bf332004b62",
       "tier": "L2"
     },
@@ -176,7 +176,7 @@
         "examples",
         "status"
       ],
-      "path": "references/specialists/api-testing.md",
+      "path": "shaft-developer/references/specialists/api-testing.md",
       "sha256": "0b8564c60e8583cf242c6b310d7ff7e3af33404c0e1bbb1189f6ae1c51d4c150",
       "tier": "L2"
     },
@@ -192,7 +192,7 @@
         "boundary",
         "execution"
       ],
-      "path": "references/specialists/assertions.md",
+      "path": "shaft-developer/references/specialists/assertions.md",
       "sha256": "b3a719f6a7a3ed8880231f09c399b85ccf558b310d1c1d1733a833e967f7b9be",
       "tier": "L2"
     },
@@ -208,7 +208,7 @@
         "valid",
         "examples"
       ],
-      "path": "references/specialists/automated-test-authoring.md",
+      "path": "shaft-developer/references/specialists/automated-test-authoring.md",
       "sha256": "896cf65525f0cebdcbebcb8f511871adc81bea52d16ff7c46b9019a00fd55944",
       "tier": "L2"
     },
@@ -224,7 +224,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/change-verification.md",
+      "path": "shaft-developer/references/specialists/change-verification.md",
       "sha256": "8cab3615e6bdff214c6b865b8fd5790c7ee7760f750f882f7dcb75789204989b",
       "tier": "L2"
     },
@@ -240,7 +240,7 @@
         "boundary",
         "usage"
       ],
-      "path": "references/specialists/cli.md",
+      "path": "shaft-developer/references/specialists/cli.md",
       "sha256": "00887cb2e0557295afc1d24fca1a2e31cd87fce10e04f88cff22701004d44097",
       "tier": "L2"
     },
@@ -256,7 +256,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/database-testing.md",
+      "path": "shaft-developer/references/specialists/database-testing.md",
       "sha256": "d31415b08a30c47ccd65e824015220189674aa56166675a3157e54aba34cdf9c",
       "tier": "L2"
     },
@@ -272,7 +272,7 @@
         "status",
         "examples"
       ],
-      "path": "references/specialists/defect-reporting.md",
+      "path": "shaft-developer/references/specialists/defect-reporting.md",
       "sha256": "7700e5766ee69dad499103693366dfaabdc54a6a412e09c68c1cd136ae5e8cb8",
       "tier": "L2"
     },
@@ -288,7 +288,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/desktop-automation.md",
+      "path": "shaft-developer/references/specialists/desktop-automation.md",
       "sha256": "4a2f4946fe006f106f2b30d3c7d4f2ac50d496c417ff3d6f5c3498697ae9520a",
       "tier": "L2"
     },
@@ -304,7 +304,7 @@
         "practices",
         "valid"
       ],
-      "path": "references/specialists/execution-modes.md",
+      "path": "shaft-developer/references/specialists/execution-modes.md",
       "sha256": "1bdfa2d7898e146bedbfadb79332c2bf3852cab62cd37be83ef81ba45e08509f",
       "tier": "L2"
     },
@@ -320,7 +320,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/execution-reporting.md",
+      "path": "shaft-developer/references/specialists/execution-reporting.md",
       "sha256": "4b2ad02a1b0c2dc3d94a418fc67c789282803fc415ad5aa171c4bd918dba03c5",
       "tier": "L2"
     },
@@ -336,7 +336,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/failure-analysis.md",
+      "path": "shaft-developer/references/specialists/failure-analysis.md",
       "sha256": "a8a52fb0a3c1ac7d2e39b7af1989d9379bb2532424690f12cb124a7b7fbd12aa",
       "tier": "L2"
     },
@@ -352,7 +352,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/flaky-test-analysis.md",
+      "path": "shaft-developer/references/specialists/flaky-test-analysis.md",
       "sha256": "c4257e5c325f2a2774d8d439e4e5eec893fd2bbe72dd12531d027cfaf078df9b",
       "tier": "L2"
     },
@@ -368,7 +368,7 @@
         "reconciliation",
         "side"
       ],
-      "path": "references/specialists/journey-coverage-map.md",
+      "path": "shaft-developer/references/specialists/journey-coverage-map.md",
       "sha256": "0e13c6238ccbd81872de86157fac8219d171545bd04ab56073acd82a989480dc",
       "tier": "L2"
     },
@@ -384,7 +384,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/locator-design.md",
+      "path": "shaft-developer/references/specialists/locator-design.md",
       "sha256": "dc40f1de432ee7f32a9f0132c2e0d014d9493100b3cc639c7aee377929b42722",
       "tier": "L2"
     },
@@ -400,7 +400,7 @@
         "boundary",
         "usage"
       ],
-      "path": "references/specialists/mcp.md",
+      "path": "shaft-developer/references/specialists/mcp.md",
       "sha256": "74ab0cea866a04947dbf283a760db3173d29fe2e3b650ca806d428ab2fbee446",
       "tier": "L2"
     },
@@ -416,7 +416,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/mobile-actions.md",
+      "path": "shaft-developer/references/specialists/mobile-actions.md",
       "sha256": "e800839526160c56209f181fb931a88f70162f8d0815132a2a36ff57314495d1",
       "tier": "L2"
     },
@@ -432,7 +432,7 @@
         "tap",
         "succeeds"
       ],
-      "path": "references/specialists/mobile-retest-hygiene.md",
+      "path": "shaft-developer/references/specialists/mobile-retest-hygiene.md",
       "sha256": "3237d3148281f41c2011c2cccdb2dd861fc5965eb9b7967809166ac466c8e20e",
       "tier": "L2"
     },
@@ -448,7 +448,7 @@
         "split",
         "appium"
       ],
-      "path": "references/specialists/mobile-runtime.md",
+      "path": "shaft-developer/references/specialists/mobile-runtime.md",
       "sha256": "bbf8164af3761ba5b7ced9e33fa089b1c2723f4181f2501993fea59485f41be7",
       "tier": "L2"
     },
@@ -464,7 +464,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/nonfunctional-test-design.md",
+      "path": "shaft-developer/references/specialists/nonfunctional-test-design.md",
       "sha256": "7a6ed28945f9500d9b3574a5054ca723b9e6e785a92894c76ce69c27228cadee",
       "tier": "L2"
     },
@@ -480,7 +480,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/page-objects.md",
+      "path": "shaft-developer/references/specialists/page-objects.md",
       "sha256": "2a6a2ade2c243e13fbbf27877a6bc987be726ecf2eed47326cbd33b5ca8b310b",
       "tier": "L2"
     },
@@ -495,7 +495,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/properties-and-profiles.md",
+      "path": "shaft-developer/references/specialists/properties-and-profiles.md",
       "sha256": "45f80daf83f7263ad39ee611930e4bfb3dbe3b09eadb0e66bcee51c4af59cf0a",
       "tier": "L2"
     },
@@ -511,7 +511,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/recording-codegen.md",
+      "path": "shaft-developer/references/specialists/recording-codegen.md",
       "sha256": "9d4893c3cddda22bc80f77b3c22c55fb7a609fd80b1a6230608e7a4a46157496",
       "tier": "L2"
     },
@@ -527,7 +527,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/requirements-analysis.md",
+      "path": "shaft-developer/references/specialists/requirements-analysis.md",
       "sha256": "b3aaf88ad6a431733da3f173fb836fb3b40de7c0683458dd617f4b94bd872e97",
       "tier": "L2"
     },
@@ -543,7 +543,7 @@
         "status",
         "vocabulary"
       ],
-      "path": "references/specialists/shaft-docs-hygiene.md",
+      "path": "shaft-developer/references/specialists/shaft-docs-hygiene.md",
       "sha256": "d629166896ce4c17020ecc20f0931d4b8e21e3e672f06e776dbf9d6ee61bb663",
       "tier": "L2"
     },
@@ -559,7 +559,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/stakeholder-reporting.md",
+      "path": "shaft-developer/references/specialists/stakeholder-reporting.md",
       "sha256": "335fb1ace6d44a033f1d7375a943cabc0f2ec946fb6ad2a67cf7f848acc21917",
       "tier": "L2"
     },
@@ -575,7 +575,7 @@
         "valid",
         "examples"
       ],
-      "path": "references/specialists/terminal-and-file-testing.md",
+      "path": "shaft-developer/references/specialists/terminal-and-file-testing.md",
       "sha256": "3e443626771a80b5e792a5ac663d8d149b445bf37521ea9d89ec6aabc5270eee",
       "tier": "L2"
     },
@@ -591,7 +591,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/test-case-design.md",
+      "path": "shaft-developer/references/specialists/test-case-design.md",
       "sha256": "34c95578c92281d214aa437fe4b126dce6cad0ee75ee00d2e8fef4ecaf30869f",
       "tier": "L2"
     },
@@ -607,7 +607,7 @@
         "status",
         "examples"
       ],
-      "path": "references/specialists/test-completion.md",
+      "path": "shaft-developer/references/specialists/test-completion.md",
       "sha256": "c4c56f051ebd5c4be13bf919ca62b0ca960786db14abb326d4728e941f6365af",
       "tier": "L2"
     },
@@ -623,7 +623,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/test-data-design.md",
+      "path": "shaft-developer/references/specialists/test-data-design.md",
       "sha256": "6510db870555be782687057b2481c48d466658f02dc1626c06bb43177f6bf216",
       "tier": "L2"
     },
@@ -639,7 +639,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/test-environment.md",
+      "path": "shaft-developer/references/specialists/test-environment.md",
       "sha256": "e508115684c4944e4b387093bdc5228fc5825a88bef1768b0c17c684b17ca509",
       "tier": "L2"
     },
@@ -655,7 +655,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/test-execution.md",
+      "path": "shaft-developer/references/specialists/test-execution.md",
       "sha256": "0315fb3f9360958b37746f71c4241c897534af13fc5b903a3d4c61f130b60d09",
       "tier": "L2"
     },
@@ -671,7 +671,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/test-monitoring.md",
+      "path": "shaft-developer/references/specialists/test-monitoring.md",
       "sha256": "909c6fb7a8fb620d96caab3c2deb0e063175915b756661a66af975d1692e5c6e",
       "tier": "L2"
     },
@@ -687,7 +687,7 @@
         "boundary",
         "case"
       ],
-      "path": "references/specialists/test-planning.md",
+      "path": "shaft-developer/references/specialists/test-planning.md",
       "sha256": "281bb479ee6dac63ce9295cea786630a2f5924d6a63fc9981ecc4627f38ceb5c",
       "tier": "L2"
     },
@@ -703,7 +703,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/test-recording.md",
+      "path": "shaft-developer/references/specialists/test-recording.md",
       "sha256": "99e2e6bb960c08a42086a995972e532c9e71496406253cc7603d658826f20278",
       "tier": "L2"
     },
@@ -719,7 +719,7 @@
         "examples",
         "boundary"
       ],
-      "path": "references/specialists/web-actions.md",
+      "path": "shaft-developer/references/specialists/web-actions.md",
       "sha256": "4a4fc6010cd733a61bd1266c44ba3850299dabef8f831869ccfb4a9a2103cb19",
       "tier": "L2"
     },
@@ -735,7 +735,7 @@
         "apimcpservice",
         "database"
       ],
-      "path": "references/tools/tools-api-db-cli.md",
+      "path": "shaft-developer/references/tools/tools-api-db-cli.md",
       "sha256": "2a105d858dcc6bbb40333c2eddeee47272bd7e2226e659292a7fe6aac5daba96",
       "tier": "L2"
     },
@@ -751,7 +751,7 @@
         "designservice",
         "doctor"
       ],
-      "path": "references/tools/tools-design-capture-report.md",
+      "path": "shaft-developer/references/tools/tools-design-capture-report.md",
       "sha256": "b17ff3d3790e1a2a704349387105591937d23fa3b81fbc695220a19a8fe927ce",
       "tier": "L2"
     },
@@ -767,7 +767,7 @@
         "visualmcpservice",
         "trace"
       ],
-      "path": "references/tools/tools-mobile.md",
+      "path": "shaft-developer/references/tools/tools-mobile.md",
       "sha256": "297cbb62358aa867ae706ef3f0f03a8124a74e86a08929a7e3761e7c6ddfb975",
       "tier": "L2"
     },
@@ -783,7 +783,7 @@
         "browser",
         "browserservice"
       ],
-      "path": "references/tools/tools-web-desktop.md",
+      "path": "shaft-developer/references/tools/tools-web-desktop.md",
       "sha256": "0dd584c6292c486202bacbd5cf1c26fa7fb40d3160c83baa7c154f250406b8d6",
       "tier": "L2"
     },
@@ -799,7 +799,7 @@
         "testing",
         "task"
       ],
-      "path": "SKILL.md",
+      "path": "shaft-developer/SKILL.md",
       "sha256": "c047c8fef18794abdfe5693e177e7ef7c83c31151c39e9330ef74ffe03ea1225",
       "tier": "L1"
     }

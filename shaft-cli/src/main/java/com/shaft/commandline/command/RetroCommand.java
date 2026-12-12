@@ -60,7 +60,7 @@ public final class RetroCommand implements Callable<Integer> {
     private List<String> files = new ArrayList<>();
 
     @Option(names = "--top", description = "Maximum items to return for brief/list.")
-    private int top = 3;
+    private @Nullable Integer top;
 
     @Option(names = "--status", description = "Status filter (open, in_progress, resolved, verified, wontfix, active, all).")
     private @Nullable String status;
@@ -130,11 +130,11 @@ public final class RetroCommand implements Callable<Integer> {
             err.flush();
             return 2;
         }
+        Map<String, String> kv = parseKeyValues();
         if (live) {
-            return ToolInvoker.invoke(factory, tool, options, extraArgs, false, out, err);
+            return ToolInvoker.invoke(factory, tool, options, buildLiveKeyValues(normalized, kv), false, out, err);
         }
         RetroStore store = RetroStore.open(workspace == null ? Path.of(".") : workspace);
-        Map<String, String> kv = parseKeyValues();
         return dispatchLocal(normalized, store, kv, out, err);
     }
 
@@ -157,7 +157,8 @@ public final class RetroCommand implements Callable<Integer> {
     private Integer runBrief(RetroStore store, Map<String, String> kv, PrintWriter out) {
         String effSurface = firstNonBlank(surface, kv.get("surface"));
         List<String> effFiles = effectiveFiles(kv);
-        String brief = store.brief(effSurface, effFiles, top <= 0 ? 3 : top);
+        int limit = top == null || top <= 0 ? 3 : top;
+        String brief = store.brief(effSurface, effFiles, limit);
         if (options.json()) {
             Map<String, Object> payload = Map.of(
                     "brief", brief,
@@ -179,7 +180,7 @@ public final class RetroCommand implements Callable<Integer> {
     private Integer runList(RetroStore store, Map<String, String> kv, PrintWriter out) {
         String effStatus = firstNonBlank(status, kv.getOrDefault("status", "active"));
         String effSurface = firstNonBlank(surface, kv.get("surface"));
-        int limit = top <= 3 ? 20 : top;
+        int limit = top == null || top <= 0 ? 20 : top;
         RetroModels.QueryResult res = store.query(new RetroModels.QueryFilter(
                 effStatus, effSurface, effectiveFiles(kv), kv.getOrDefault("query", ""), includeEphemeral, limit));
         if (options.json()) {
@@ -241,6 +242,59 @@ public final class RetroCommand implements Callable<Integer> {
         return 0;
     }
 
+    private List<String> buildLiveKeyValues(String normalized, Map<String, String> kv) {
+        Map<String, String> merged = new LinkedHashMap<>(kv);
+        List<String> effFiles = effectiveFiles(kv);
+        if ("brief".equals(normalized) || "list".equals(normalized)) {
+            merged.putIfAbsent("mode", "brief".equals(normalized) ? "brief" : "query");
+            putIfPresent(merged, "surface", surface);
+            putIfPresent(merged, "status", status);
+            if (!effFiles.isEmpty()) {
+                merged.put("files", Json.MAPPER.writeValueAsString(effFiles));
+            }
+            if (includeEphemeral) {
+                merged.put("includeEphemeral", "true");
+            }
+            if (top != null && top > 0) {
+                merged.put("limit", Integer.toString(top));
+            }
+        } else if ("record".equals(normalized)) {
+            putIfPresent(merged, "title", title);
+            putIfPresent(merged, "signature", signature);
+            putIfPresent(merged, "surface", surface);
+            putIfPresent(merged, "causeCategory", cause);
+            putIfPresent(merged, "severity", severity);
+            putIfPresent(merged, "runId", runId);
+            putIfPresent(merged, "detail", detail);
+            putIfPresent(merged, "testId", testId);
+            if (!effFiles.isEmpty()) {
+                merged.put("impactedFiles", Json.MAPPER.writeValueAsString(effFiles));
+            }
+            if (forcePromote) {
+                merged.put("forcePromote", "true");
+            }
+        } else {
+            merged.put("action", normalized);
+            String targetId = resolveTargetId(kv);
+            if (!targetId.isBlank()) {
+                merged.put("id", targetId);
+            }
+            putIfPresent(merged, "status", status);
+            putIfPresent(merged, "note", detail);
+            putIfPresent(merged, "testId", testId);
+            putIfPresent(merged, "runId", runId);
+        }
+        List<String> forwarded = new ArrayList<>(merged.size());
+        merged.forEach((k, v) -> forwarded.add(k + "=" + v));
+        return forwarded;
+    }
+
+    private static void putIfPresent(Map<String, String> target, String key, @Nullable String value) {
+        if (value != null && !value.isBlank()) {
+            target.put(key, value.trim());
+        }
+    }
+
     private Map<String, String> parseKeyValues() {
         Map<String, String> parsed = new LinkedHashMap<>();
         for (String arg : extraArgs) {
@@ -274,7 +328,7 @@ public final class RetroCommand implements Callable<Integer> {
             return List.of();
         }
         List<String> items = new ArrayList<>();
-        for (String part : raw.split(",")) {
+        for (String part : raw.split(",", -1)) {
             if (!part.isBlank()) {
                 items.add(part.trim());
             }

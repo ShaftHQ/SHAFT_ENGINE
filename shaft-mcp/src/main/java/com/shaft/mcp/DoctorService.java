@@ -7,7 +7,14 @@ package com.shaft.mcp;
 
 
 
-import java.util.regex.Pattern;import java.util.function.Predicate;import java.util.function.Function;import java.util.Map;import java.util.Locale;import java.util.ArrayList;import java.io.File;import com.shaft.doctor.DoctorAiAnalysisRequest;
+import java.util.regex.Pattern;
+import java.util.function.Predicate;
+import java.util.function.Function;
+import java.util.Map;
+import java.util.Locale;
+import java.util.ArrayList;
+import java.io.File;
+import com.shaft.doctor.DoctorAiAnalysisRequest;
 import com.shaft.doctor.DoctorAnalysisRequest;
 import com.shaft.doctor.DoctorAnalyzer;
 import com.shaft.doctor.label.ConfirmedCauseLabelStore;
@@ -98,10 +105,10 @@ public class DoctorService {
 
     /** Runs 6-surface preflight diagnostics across JDK/AppCDS, Web/Playwright, Mobile, JDBC, Desktop, and AI. */
     @Tool(name = "doctor_env_preflight", description = "runs 6-surface preflight diagnostics across JDK/AppCDS, Web/Playwright, Android/iOS emulators, JDBC, Desktop A11y/Xvfb, and Allure CLI")
-    public java.util.Map<String, Object> envPreflight(
+    public Map<String, Object> envPreflight(
             @ToolParam(required = false, description = "surface filter: all (default), web, mobile, db, desktop, ai") @Nullable String surface) {
         String filter = surface == null || surface.isBlank() ? "all" : surface.trim().toLowerCase(Locale.ROOT);
-        List<java.util.Map<String, Object>> checks = new ArrayList<>();
+        List<Map<String, Object>> checks = new ArrayList<>();
         if (matchesSurface(filter, "web", "jdk")) {
             appendWebAndJdkChecks(checks);
         }
@@ -117,7 +124,7 @@ public class DoctorService {
         if (matchesSurface(filter, "ai")) {
             appendAiCheck(checks);
         }
-        return java.util.Map.of("surface", filter, "checkCount", checks.size(), "checks", checks);
+        return Map.of("surface", filter, "checkCount", checks.size(), "checks", checks);
     }
 
     private static boolean matchesSurface(String filter, String... names) {
@@ -232,9 +239,9 @@ public class DoctorService {
         return false;
     }
 
-    private void appendAiCheck(List<java.util.Map<String, Object>> checks) {
+    private void appendAiCheck(List<Map<String, Object>> checks) {
         var ai = managedLocalAiStatus();
-        checks.add(java.util.Map.of(
+        checks.add(Map.of(
                 "surface", "ai",
                 "status", ai.enabled() ? "PASS" : "INFO",
                 "detail", "enabled=" + ai.enabled() + ", state=" + ai.state() + ", eligibleModels=" + ai.eligibleModels(),

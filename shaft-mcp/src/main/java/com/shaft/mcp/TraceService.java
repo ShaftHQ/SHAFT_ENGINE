@@ -486,9 +486,6 @@ public class TraceService {
      * @return deterministic failure summary
      */
     @Tool(name = "trace_summarize", description = "returns a deterministic summary of a persisted SHAFT trace without AI")
-    /**
-     * Summarizes a trace file.
-     */
     public McpTraceSummary traceSummarize(String tracePath) {
         return summarize(readTrace(tracePath));
     }
@@ -503,9 +500,6 @@ public class TraceService {
      * @return the resolved viewer HTML path and whether it had to be freshly extracted
      */
     @Tool(name = "trace_open_viewer", description = "resolves (extracting from the trace ZIP if needed) the offline SHAFT Trace Report HTML viewer for a persisted trace")
-    /**
-     * Opens a trace file in the trace viewer.
-     */
     public McpTraceViewerResult traceOpenViewer(String tracePath) {
         Path path = workspacePolicy.existing(tracePath, "Trace path");
         Path directory = Files.isDirectory(path) ? path : path.getParent();
@@ -565,9 +559,6 @@ public class TraceService {
      * @return merged Allure results directory, speedboard path, and flaky-clustering summary
      */
     @Tool(name = "report_merge_shards", description = "merges N per-shard Allure/trace/doctor-intelligence blobs into one Allure result set plus a flaky-clustering speedboard HTML")
-    /**
-     * Merges report shard blobs into one report.
-     */
     public McpMergeShardsResult reportMergeShards(List<String> shardBlobPaths, @Nullable @ToolParam(required = false) String outputDirectory) {
         List<Path> shardRoots = workspacePolicy.existingList(shardBlobPaths, "Shard blob path");
         Path output = outputDirectory == null || outputDirectory.isBlank()
@@ -599,9 +590,6 @@ public class TraceService {
      * @return append-only history view for the IDE Reporting canvas / CLI
      */
     @Tool(name = "report_history", description = "ingests Allure history.jsonl and optional Doctor JSON for cross-run history; missing history is an empty state, not a failure")
-    /**
-     * Returns the Allure history view.
-     */
     public AllureHistoryModels.HistoryView reportHistory(
             @ToolParam(required = false) String historyPath,
             @ToolParam(required = false) String doctorReportPath,
@@ -629,9 +617,6 @@ public class TraceService {
      * @return flake table with independent retry-hidden and transition assessments
      */
     @Tool(name = "report_flake", description = "builds separate intra-run and cross-launch flake tables; unknown history stays explicit, and CI commit metadata is optional")
-    /**
-     * Returns the flaky test table from Allure history.
-     */
     public FlakeModels.FlakeTable reportFlake(
             @ToolParam(required = false) String historyPath,
             @ToolParam(required = false) String doctorReportPath,
@@ -663,9 +648,6 @@ public class TraceService {
      * @return smart-tag table for Reporting / SHAFT Tests
      */
     @Tool(name = "report_smart_tags", description = "tags Allure history as New, Always-failing, Flaky, Regressed, or Fixed; a first failure is New, and thin history is not Flaky")
-    /**
-     * Returns the smart tags table from Allure history.
-     */
     public SmartTagModels.SmartTagTable reportSmartTags(
             @ToolParam(required = false) String historyPath,
             @ToolParam(required = false) String doctorReportPath,
@@ -695,9 +677,6 @@ public class TraceService {
      * @return unique-error cluster table for the IDE Reporting canvas / CLI
      */
     @Tool(name = "report_clusters", description = "clusters failed Allure results by Doctor historical-signature keys into error → impacted tests; deterministic, no cloud ML; empty results are empty-state")
-    /**
-     * Groups failures in Allure results into error clusters.
-     */
     public ErrorClusterModels.ClusterTable reportClusters(
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) String doctorReportPath) {
@@ -721,9 +700,6 @@ public class TraceService {
      * @return heal insights table for the IDE Reporting canvas / CLI
      */
     @Tool(name = "report_heal", description = "dashboards Heal decisions with a persist-on-pass review gate; RECOVERED plus pass is reviewable, and it never writes locators")
-    /**
-     * Returns insights from healing reports and proposals.
-     */
     public HealInsightModels.HealInsightsTable reportHeal(
             @ToolParam(required = false) String reportsPath,
             @ToolParam(required = false) String proposalsPath) {
@@ -746,9 +722,6 @@ public class TraceService {
      * @return open view with path or generate_test_report CTA
      */
     @Tool(name = "report_open", description = "opens the newest Allure HTML report, or names generate_test_report when none exists; never rewrites the HTML")
-    /**
-     * Opens the report and returns where to view it.
-     */
     public ReportSummaryModels.OpenView reportOpen(
             @ToolParam(required = false) String reportPath,
             @ToolParam(required = false) String allureResultsPath,
@@ -795,9 +768,6 @@ public class TraceService {
      * @return dual-audience summary with reconciled counts
      */
     @Tool(name = "report_summary", description = "builds engineer and stakeholder report summaries from Allure, flake, and heal counts, and never includes secrets")
-    /**
-     * Summarizes the test results.
-     */
     public ReportSummaryModels.SummaryView reportSummary(
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) String reportPath,
@@ -862,9 +832,6 @@ public class TraceService {
      * @return mute table (active mutes; observe may include a RECOVERED row)
      */
     @Tool(name = "report_mute", description = "mutes a local flake with a required reason until N local passes; the store is gitignored .shaft/local-mutes.json unless a path is set")
-    /**
-     * Lists, adds or removes local test mutes.
-     */
     public LocalMuteModels.MuteTable reportMute(
             @ToolParam(required = false) String action,
             @ToolParam(required = false) String testId,
@@ -1202,9 +1169,6 @@ public class TraceService {
      * @return deterministic MCP Doctor analysis and remediation snippets
      */
     @Tool(name = "doctor_analyze_trace", description = "analyzes a persisted SHAFT trace and returns deterministic Doctor remediation guidance")
-    /**
-     * Analyzes a trace file for the likely failure cause.
-     */
     public McpAnalysisReport doctorAnalyzeTrace(String tracePath, @Nullable @ToolParam(required = false) String backend) {
         TraceDocument trace = readTrace(tracePath);
         McpTraceSummary summary = summarize(trace);

@@ -87,6 +87,14 @@ class ShaftSkillToolCachesCiTest(unittest.TestCase):
         self.assertIn("generate", by_name["report"]["subcommands"])
         self.assertIn("flake", by_name["report"]["subcommands"])
         self.assertIn("analyze", by_name["doctor"]["subcommands"])
+        self.assertIn("start", by_name["session"]["subcommands"])
+        self.assertIn("catalog", by_name["setup"]["subcommands"])
+        self.assertIn("bash", by_name["completion"]["subcommands"])
+        for leaf in ("call", "codegen", "help", "triage"):
+            self.assertNotIn("subcommands", by_name[leaf], f"{leaf} must omit empty subcommands")
+        for entry in cli_digest["commands"]:
+            if "subcommands" in entry:
+                self.assertTrue(entry["subcommands"], f"{entry['name']} must not have empty subcommands=[]")
         self.assertIn("api_request", cli_digest["inProcessStatelessTools"])
         self.assertIn("db_query", cli_digest["inProcessStatelessTools"])
 
@@ -140,10 +148,12 @@ class ShaftSkillToolCachesCiTest(unittest.TestCase):
         skill_index = cache_gen.build_skill_index(ROOT)
         self.assertGreater(skill_index["entryCount"], 0)
         by_path = {entry["path"]: entry for entry in skill_index["entries"]}
-        self.assertEqual("L1", by_path["SKILL.md"]["tier"])
-        self.assertEqual(0, by_path["SKILL.md"]["hopDistance"])
+        self.assertEqual("L1", by_path["shaft-developer/SKILL.md"]["tier"])
+        self.assertEqual(0, by_path["shaft-developer/SKILL.md"]["hopDistance"])
         self.assertIn("cache/mcp-tool-schemas.digest.json", by_path)
-        self.assertLessEqual(len(by_path["references/routing.md"]["keywords"]), 7)
+        self.assertLessEqual(len(by_path["shaft-developer/references/routing.md"]["keywords"]), 7)
+        for p in by_path:
+            self.assertTrue((ROOT / "shaft-skills" / p).is_file(), f"Unresolved skill-index path: {p}")
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

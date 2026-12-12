@@ -197,6 +197,7 @@ public final class RetroModels {
      * @param status {@code open} or {@code in_progress}
      * @param severity severity level
      * @param surface target surface
+     * @param causeCategory Doctor cause category token
      * @param strikeCount strike count ({@code >= 2})
      * @param recurrenceCount recurrence count
      * @param title bounded redacted title
@@ -208,6 +209,7 @@ public final class RetroModels {
             String status,
             String severity,
             String surface,
+            String causeCategory,
             int strikeCount,
             int recurrenceCount,
             String title,
@@ -219,6 +221,9 @@ public final class RetroModels {
             status = normalizeStatus(status);
             severity = normalizeSeverity(severity);
             surface = surface == null || surface.isBlank() ? "general" : surface.trim().toLowerCase(Locale.ROOT);
+            causeCategory = causeCategory == null || causeCategory.isBlank()
+                    ? "UNKNOWN"
+                    : causeCategory.trim().toUpperCase(Locale.ROOT);
             title = RetroRedactor.redact(title);
             files = files == null ? List.of() : List.copyOf(files);
             tests = tests == null ? List.of() : List.copyOf(tests);

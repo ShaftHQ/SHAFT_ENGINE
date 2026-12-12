@@ -208,6 +208,29 @@ def _validate_always_loaded_hosts(root: Path, hosts_cfg: object) -> list[dict[st
                     f"{total} startup bytes exceeds cap {max_bytes}",
                 )
             )
+    agent_hosts_path = root / "scripts/mcp/agent_hosts.json"
+    if agent_hosts_path.is_file():
+        try:
+            hosts_manifest = json.loads(agent_hosts_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errors.append(
+                issue("always-loaded-budget-config", "scripts/mcp/agent_hosts.json", f"invalid JSON: {exc}")
+            )
+            return errors
+        required_hosts = sorted(
+            str(entry["id"])
+            for entry in (hosts_manifest.get("hosts") or [])
+            if isinstance(entry, dict) and entry.get("id") and entry.get("instructionFile")
+        )
+        for req_host in required_hosts:
+            if req_host not in hosts_cfg:
+                errors.append(
+                    issue(
+                        "always-loaded-host-coverage",
+                        req_host,
+                        "host with non-null instructionFile in scripts/mcp/agent_hosts.json is missing from always-loaded-budget.json",
+                    )
+                )
     return errors
 
 

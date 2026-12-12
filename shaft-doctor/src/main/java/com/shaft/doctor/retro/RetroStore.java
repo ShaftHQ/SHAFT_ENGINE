@@ -873,7 +873,7 @@ public final class RetroStore {
             if (raw == null) {
                 continue;
             }
-            for (String part : raw.split(",")) {
+            for (String part : raw.split(",", -1)) {
                 String clean = RetroRedactor.sanitizeRelativePath(workspaceRoot, part);
                 if (!clean.isBlank()) {
                     out.add(clean);

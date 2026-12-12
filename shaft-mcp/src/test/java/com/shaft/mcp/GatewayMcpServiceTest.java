@@ -4,7 +4,11 @@ package com.shaft.mcp;
 
 
 
-import java.util.ArrayList;import org.jspecify.annotations.Nullable;import io.modelcontextprotocol.server.McpSyncServerExchange;import com.shaft.capture.runtime.CaptureManager;import org.junit.jupiter.api.Test;
+import java.util.ArrayList;
+import org.jspecify.annotations.Nullable;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
+import com.shaft.capture.runtime.CaptureManager;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;

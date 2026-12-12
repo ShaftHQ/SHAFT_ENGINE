@@ -1,7 +1,8 @@
 package com.shaft.mcp;
 
 
-import java.util.Collection;import io.modelcontextprotocol.server.McpSyncServerExchange;
+import java.util.Collection;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;

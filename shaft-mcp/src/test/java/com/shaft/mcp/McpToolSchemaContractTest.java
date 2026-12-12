@@ -1,7 +1,8 @@
 package com.shaft.mcp;
 
 
-import org.springframework.ai.support.ToolCallbacks;import io.modelcontextprotocol.server.McpServerFeatures;
+import org.springframework.ai.support.ToolCallbacks;
+import io.modelcontextprotocol.server.McpServerFeatures;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.annotation.Autowired;

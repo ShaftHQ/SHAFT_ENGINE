@@ -24,10 +24,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
 final class HealingHistoryStore {
     private static final Object LOCK = new Object();
+    private static final ConcurrentHashMap<Path, ReentrantLock> JVM_FILE_LOCKS = new ConcurrentHashMap<>();
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final ObjectMapper CHECKSUM_JSON = JsonMapper.builder()
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
@@ -422,9 +425,11 @@ final class HealingHistoryStore {
         Path lockDir = configuration.durableHistoryPath()
                 .map(durable -> durable.getParent().getParent().resolve(".locks"))
                 .orElseGet(() -> parent.resolve(".locks"));
+        Path lockPath = lockDir.resolve(path.getFileName() + ".lock").toAbsolutePath().normalize();
+        ReentrantLock jvmLock = JVM_FILE_LOCKS.computeIfAbsent(lockPath, ignored -> new ReentrantLock());
+        jvmLock.lock();
         try {
             Files.createDirectories(lockDir);
-            Path lockPath = lockDir.resolve(path.getFileName() + ".lock");
             try (FileChannel channel = FileChannel.open(
                     lockPath,
                     StandardOpenOption.CREATE,
@@ -434,6 +439,8 @@ final class HealingHistoryStore {
             }
         } catch (IOException exception) {
             return action.get();
+        } finally {
+            jvmLock.unlock();
         }
     }
 

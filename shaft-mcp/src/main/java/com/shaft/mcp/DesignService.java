@@ -2,7 +2,9 @@ package com.shaft.mcp;
 
 
 
-import org.springframework.ai.tool.annotation.ToolParam;import org.jspecify.annotations.Nullable;import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.jspecify.annotations.Nullable;
+import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -75,7 +77,7 @@ public class DesignService {
         return DesignAnalyzer.analyze(pack, DesignAnalyzer.parseAcceptedIds(acceptedGapIds));
     }
 
-        /**
+    /**
      * Drafts Gherkin scenarios from a design document.
      */
     @Tool(name = "design_gherkin_draft", description = "drafts declarative Gherkin from an analyzed story pack for human review; never writes files or Java")
@@ -83,7 +85,7 @@ public class DesignService {
         return DesignGherkinDrafter.draft(analyze(text, filePath, sourceUrl, acceptedGapIds));
     }
 
-        /**
+    /**
      * Proposes example data tables for a design document.
      */
     @Tool(name = "design_examples", description = "proposes a Scenario Outline and editable Examples rows from an analyzed pack; never writes files")
@@ -93,7 +95,7 @@ public class DesignService {
                 DesignAnalyzer.parseAcceptedIds(droppedExampleIds));
     }
 
-        /**
+    /**
      * Looks up, adds or checks phrases in the shared design lexicon.
      */
     @Tool(name = "design_lexicon", description = "suggests or accepts project-local business phrases; never indexes SHAFT locator steps")
@@ -109,7 +111,7 @@ public class DesignService {
         }
     }
 
-        /**
+    /**
      * Measures how well the Gherkin covers the design document.
      */
     @Tool(name = "design_coverage", description = "maps AC IDs to Gherkin @AC-* scenario tags; uncovered AC blocks Ready unless waived with a reason")
@@ -123,7 +125,7 @@ public class DesignService {
         return DesignCoverageComputer.compute(pack, feature, waived);
     }
 
-        /**
+    /**
      * Lints Gherkin scenarios written for a design document.
      */
     @Tool(name = "design_lint", description = "lints a Gherkin draft for missing Then, click/xpath smells, duplicates, and invented SHAFT APIs; fail closed on errors")
@@ -136,7 +138,7 @@ public class DesignService {
         return DesignLintComputer.lint(feature, waived);
     }
 
-        /**
+    /**
      * Maps the gaps between a design document and its Gherkin scenarios.
      */
     @Tool(name = "design_gap_map", description = "classifies accepted Gherkin steps as mapped to SHAFT fluent API, new-helper, needs-recording, or ambiguous; never writes production Java")
@@ -149,7 +151,7 @@ public class DesignService {
         return DesignGapMapComputer.map(feature);
     }
 
-        /**
+    /**
      * Reports whether a design document and its scenarios are ready for automation.
      */
     @Tool(name = "design_readiness", description = "evaluates Draft / Needs questions / Ready for a Design pack; handoffAllowed only when Ready after analysis, lint, coverage, and explicit accept")
@@ -172,7 +174,7 @@ public class DesignService {
     }
 
 
-        /**
+    /**
      * Builds the automation handoff package for a design document.
      */
     @Tool(name = "design_handoff", description = "serializes a Ready Design pack for Automation prefill; sourceUrl is used only when the user supplied it, and it writes no Java")

@@ -1,7 +1,8 @@
 package com.shaft.mcp;
 
 
-import java.util.Objects;import com.deque.html.axecore.results.CheckedNode;
+import java.util.Objects;
+import com.deque.html.axecore.results.CheckedNode;
 import com.deque.html.axecore.results.Rule;
 import com.shaft.capture.generate.LocatorPolicy;
 import com.shaft.capture.generate.LocatorRanker;

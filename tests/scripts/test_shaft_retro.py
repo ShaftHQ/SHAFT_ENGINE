@@ -81,8 +81,45 @@ class ShaftRetroPythonCliTest(unittest.TestCase):
             self.assertLessEqual(len(brief.encode("utf-8")), 600)
             self.assertEqual("", shaft_retro.render_brief(ws, surface="mobile", files=["Other.java"], top=3))
 
+            # Verify 1-to-1 Java RetroModels / ProjectPatternRuleLoader schema parity
+            eph_doc = json.loads((ws / ".shaft/state/retro/ephemeral.json").read_text(encoding="utf-8"))
+            self.assertEqual("shaft-retro-item-1.0", eph_doc["schemaVersion"])
+            persisted_item = json.loads(raw_disk)
+            self.assertEqual(["run-1", "run-2"], persisted_item["recentRunIds"])
+            self.assertNotIn("observedRunIds", persisted_item)
+            self.assertIn("observedAt", persisted_item["evidence"][0])
+            self.assertNotIn("recordedAt", persisted_item["evidence"][0])
+            self.assertIn("resolution", persisted_item)
+            self.assertNotIn("resolutionNote", persisted_item)
+
+            digest_doc = json.loads(digest_file.read_text(encoding="utf-8"))
+            self.assertEqual(
+                {"id", "status", "severity", "surface", "causeCategory", "strikeCount", "recurrenceCount", "title", "files", "tests"},
+                set(digest_doc["items"][0].keys()),
+            )
+            patterns_doc = json.loads(patterns_file.read_text(encoding="utf-8"))
+            self.assertIn("patterns", patterns_doc)
+            self.assertNotIn("rules", patterns_doc)
+            self.assertEqual(
+                {"name", "retroId", "causeCategory", "messageRegex"},
+                set(patterns_doc["patterns"][0].keys()),
+            )
+            self.assertEqual("TIMING_SYNCHRONIZATION", patterns_doc["patterns"][0]["causeCategory"])
+            for raw_cat, expected_cat in (
+                ("INFRASTRUCTURE", "INFRASTRUCTURE"),
+                ("DATA", "DATA"),
+                ("CONFIGURATION", "ENVIRONMENT_CONFIGURATION"),
+                ("SYNCHRONIZATION", "TIMING_SYNCHRONIZATION"),
+            ):
+                self.assertEqual(expected_cat, shaft_retro._map_doctor_cause(raw_cat))
+
+            # Corrupt ephemeral.json fails closed cleanly instead of crashing
+            (ws / ".shaft/state/retro/ephemeral.json").write_text("{corrupt", encoding="utf-8")
+            self.assertEqual({}, shaft_retro._load_ephemeral_map(ws))
+
             resolved = shaft_retro.update_item(ws, retro_id, action="resolve", note="Added readiness wait")
             self.assertEqual("resolved", resolved["item"]["status"])
+            self.assertEqual("Added readiness wait", resolved["item"]["resolution"])
             self.assertEqual("", shaft_retro.render_brief(ws, surface="web", files=["PayTest.java"], top=3))
 
             out_buf = io.StringIO()

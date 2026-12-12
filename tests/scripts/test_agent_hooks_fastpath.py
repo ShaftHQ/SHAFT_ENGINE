@@ -20,6 +20,25 @@ from scripts.agents import guard
 
 
 class AgentHooksFastpathTest(unittest.TestCase):
+    _created_overlay_stub = False
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        hooks_dir = ROOT / '.chaos-engine' / 'hooks'
+        if not (hooks_dir / 'lifecycle.py').is_file():
+            hooks_dir.mkdir(parents=True, exist_ok=True)
+            for stub_name in ('lifecycle.py', 'kernel.py'):
+                stub_file = hooks_dir / stub_name
+                if not stub_file.exists():
+                    stub_file.write_text('# offline fast-path test stub\n', encoding='utf-8')
+            cls._created_overlay_stub = True
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        if cls._created_overlay_stub:
+            import shutil as _shutil
+            _shutil.rmtree(ROOT / '.chaos-engine', ignore_errors=True)
+
     def _time_guard_invocation(self, payload: dict, *, runs: int = 5) -> tuple[float, subprocess.CompletedProcess[str]]:
         raw = json.dumps(payload)
         env = {**os.environ, "PYTHONPATH": str(ROOT)}
@@ -153,6 +172,38 @@ class AgentHooksFastpathTest(unittest.TestCase):
                     {"hook_event_name": "PostToolUse", "tool_name": "Edit", "cwd": tmp, "tool_input": {"file_path": str(clean_test)}}
                 )
             )
+
+            # Regression: SHAFT engine/CLI/MCP sources under src/main/java/com/shaft/ must NEVER be false-positive blocked
+            for fw_rel in (
+                "shaft-cli/src/main/java/com/shaft/commandline/command/TestCommand.java",
+                "shaft-mcp/src/main/java/com/shaft/mcp/TestAutomationService.java",
+            ):
+                fw_file = Path(tmp) / fw_rel
+                fw_file.parent.mkdir(parents=True, exist_ok=True)
+                fw_file.write_text(
+                    'package com.shaft; class Demo { String s = System.getProperty("os.name"); void w() throws Exception { Thread.sleep(10); } }',
+                    encoding="utf-8",
+                )
+                self.assertEqual((False, False), guard._classify_shaft_java_target(fw_rel))
+                self.assertIsNone(
+                    guard.check_posttooluse_java_antipatterns(
+                        {"hook_event_name": "PostToolUse", "tool_name": "Edit", "cwd": tmp, "tool_input": {"file_path": str(fw_file)}}
+                    ),
+                    fw_rel,
+                )
+
+            # Adopter PageObject under src/main/java/com/acme/ MUST still be guarded
+            adopter_page = Path(tmp) / "src/main/java/com/acme/pages/CheckoutPageObject.java"
+            adopter_page.parent.mkdir(parents=True, exist_ok=True)
+            adopter_page.write_text(
+                'class CheckoutPageObject { Object x = By.xpath("/html/body/div[1]"); }',
+                encoding="utf-8",
+            )
+            adopter_reason = guard.check_posttooluse_java_antipatterns(
+                {"hook_event_name": "PostToolUse", "tool_name": "Write", "cwd": tmp, "tool_input": {"file_path": str(adopter_page)}}
+            )
+            self.assertIsNotNone(adopter_reason)
+            self.assertIn("ABSOLUTE_XPATH", adopter_reason)
 
             bad_test = Path(tmp) / "SlowTest.java"
             bad_test.write_text("class SlowTest { void t() throws Exception { Thread.sleep(250); } }", encoding="utf-8")

@@ -1,7 +1,8 @@
 package com.shaft.mcp;
 
 
-import java.util.Collections;import com.networknt.schema.Error;
+import java.util.Collections;
+import com.networknt.schema.Error;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;

@@ -71,6 +71,16 @@ class RetroCommandTest {
         CliResult afterResolveBrief = exec(workspace, "brief", "--surface", "web", "--files", "LoginTest.java");
         assertEquals(0, afterResolveBrief.exit);
         assertEquals("", afterResolveBrief.out);
+
+        StringWriter liveOut = new StringWriter();
+        StringWriter liveErr = new StringWriter();
+        int liveExit = new CommandLine(new RetroCommand(com.shaft.commandline.testsupport.InProcessMcp.connector()))
+                .setOut(new PrintWriter(liveOut, true))
+                .setErr(new PrintWriter(liveErr, true))
+                .execute("record", "--live", "--title", "Live failure", "--surface", "api", "--top", "5");
+        assertEquals(0, liveExit, liveErr.toString());
+        assertTrue(liveOut.toString().contains("called retro_record"), liveOut.toString());
+        assertTrue(liveOut.toString().contains("Live failure"), liveOut.toString());
     }
 
     private static CliResult exec(Path workspace, String... args) {

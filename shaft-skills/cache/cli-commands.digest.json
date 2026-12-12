@@ -51,7 +51,6 @@
     {
       "description": "Invoke any shaft-mcp tool by name.",
       "name": "call",
-      "subcommands": [],
       "supportsSession": true,
       "supportsStateless": true
     },
@@ -85,14 +84,19 @@
     {
       "description": "Generate SHAFT fluent Java (and optional Page Object via --emit-page-object [--pages-package <pkg>]) from a capture recording (deterministic, no MCP session; --target is metadata only).",
       "name": "codegen",
-      "subcommands": [],
       "supportsSession": false,
       "supportsStateless": true
     },
     {
       "description": "Generate shell completion script (bash | zsh | fish | powershell).",
       "name": "completion",
-      "subcommands": [],
+      "subcommands": [
+        "bash",
+        "zsh",
+        "fish",
+        "powershell",
+        "pwsh"
+      ],
       "supportsSession": false,
       "supportsStateless": true
     },
@@ -265,7 +269,6 @@
     {
       "description": "When no COMMAND is given, the usage help for the main command is displayed. If a COMMAND is specified, the help for that command is shown.",
       "name": "help",
-      "subcommands": [],
       "supportsSession": false,
       "supportsStateless": false
     },
@@ -371,14 +374,33 @@
     {
       "description": "Manage named shaft-mcp daemon sessions (start | list | use | status | stop | prune).",
       "name": "session",
-      "subcommands": [],
+      "subcommands": [
+        "start",
+        "list",
+        "use",
+        "status",
+        "stop",
+        "prune"
+      ],
       "supportsSession": true,
       "supportsStateless": true
     },
     {
       "description": "Plan and manage SHAFT-owned local infrastructure.",
       "name": "setup",
-      "subcommands": [],
+      "subcommands": [
+        "catalog",
+        "doctor",
+        "status",
+        "plan",
+        "install",
+        "verify",
+        "start",
+        "stop",
+        "logs",
+        "cloud-status",
+        "cloud-upload"
+      ],
       "supportsSession": false,
       "supportsStateless": true
     },
@@ -427,7 +449,6 @@
     {
       "description": "Offline failure triage from execution-summary.json, allure-results, and healing history (no MCP session).",
       "name": "triage",
-      "subcommands": [],
       "supportsSession": false,
       "supportsStateless": true
     },
@@ -443,7 +464,7 @@
       "supportsStateless": true
     }
   ],
-  "digestSha256": "af793cfb54238c07b41980e1d0c20e2e6cb0fa51a51c740003b2b3d62c98a7f8",
+  "digestSha256": "f8d2f33d751f7c85563cde980f2dff4ccbc4951945e87130bc16bf3bff6daf0f",
   "displayModes": [
     "headless",
     "headed"

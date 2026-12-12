@@ -142,21 +142,48 @@ def _load_persistent_items(workspace: Path) -> list[dict[str, Any]]:
     return loaded
 
 
+def _normalize_loaded_item(raw: dict[str, Any]) -> dict[str, Any]:
+    item = dict(raw)
+    if "recentRunIds" not in item and "observedRunIds" in item:
+        item["recentRunIds"] = list(item.get("observedRunIds") or [])
+    item.pop("observedRunIds", None)
+    if "resolution" not in item:
+        item["resolution"] = str(item.get("resolutionNote") or "")
+    item.pop("resolutionNote", None)
+    norm_ev: list[dict[str, Any]] = []
+    for ev in item.get("evidence") or []:
+        if isinstance(ev, dict):
+            ev_copy = dict(ev)
+            if "observedAt" not in ev_copy:
+                ev_copy["observedAt"] = str(ev_copy.get("recordedAt") or "")
+            ev_copy.pop("recordedAt", None)
+            norm_ev.append(ev_copy)
+    item["evidence"] = norm_ev
+    return item
+
+
 def _load_ephemeral_map(workspace: Path) -> dict[str, dict[str, Any]]:
     eph_path = workspace / ".shaft" / "state" / "retro" / "ephemeral.json"
     if not eph_path.is_file():
         return {}
-    data = json.loads(eph_path.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(eph_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
     raw_items = data.get("items") if isinstance(data, dict) else []
     if isinstance(raw_items, dict):
-        return {str(k): v for k, v in raw_items.items() if isinstance(v, dict)}
+        return {str(k): _normalize_loaded_item(v) for k, v in raw_items.items() if isinstance(v, dict)}
     if isinstance(raw_items, list):
-        return {str(item["id"]): item for item in raw_items if isinstance(item, dict) and item.get("id")}
+        return {
+            str(item["id"]): _normalize_loaded_item(item)
+            for item in raw_items
+            if isinstance(item, dict) and item.get("id")
+        }
     return {}
 
 
 def _rebuild_digest_and_patterns(workspace: Path) -> None:
-    all_items = _load_persistent_items(workspace)
+    all_items = [_normalize_loaded_item(it) for it in _load_persistent_items(workspace)]
     active = [
         item
         for item in all_items
@@ -166,6 +193,7 @@ def _rebuild_digest_and_patterns(workspace: Path) -> None:
     active.sort(
         key=lambda it: (
             -SEVERITY_RANK.get(str(it.get("severity") or "medium").lower(), 2),
+            -int(it.get("strikeCount") or 2),
             -int(it.get("recurrenceCount") or 1),
             str(it.get("id") or ""),
         )
@@ -173,13 +201,15 @@ def _rebuild_digest_and_patterns(workspace: Path) -> None:
     entries = [
         {
             "id": it["id"],
-            "surface": it.get("surface", "general"),
-            "cause": it.get("causeCategory", "UNKNOWN"),
-            "severity": it.get("severity", "medium"),
             "status": it.get("status", "open"),
-            "hits": int(it.get("recurrenceCount") or 1),
+            "severity": it.get("severity", "medium"),
+            "surface": it.get("surface", "general"),
+            "causeCategory": it.get("causeCategory", "UNKNOWN"),
+            "strikeCount": int(it.get("strikeCount") or 2),
+            "recurrenceCount": int(it.get("recurrenceCount") or 1),
             "title": str(it.get("title") or "")[:96],
             "files": list(it.get("impactedFiles") or [])[:3],
+            "tests": list(it.get("linkedTests") or [])[:2],
         }
         for it in active
     ]
@@ -188,7 +218,6 @@ def _rebuild_digest_and_patterns(workspace: Path) -> None:
         digest_doc = {
             "schemaVersion": DIGEST_SCHEMA_VERSION,
             "activeCount": len(entries),
-            "includedCount": len(kept),
             "truncated": len(kept) < len(entries),
             "items": kept,
         }
@@ -201,48 +230,71 @@ def _rebuild_digest_and_patterns(workspace: Path) -> None:
 
 
 def _map_doctor_cause(raw: str) -> str:
-    tok = (raw or "UNKNOWN").strip().upper()
+    tok = (raw or "UNKNOWN").strip().upper().replace("-", "_").replace(" ", "_")
     mapping = {
         "TIMING": "TIMING_SYNCHRONIZATION",
         "TIMING_SYNCHRONIZATION": "TIMING_SYNCHRONIZATION",
+        "SYNCHRONIZATION": "TIMING_SYNCHRONIZATION",
         "ENVIRONMENT": "ENVIRONMENT_CONFIGURATION",
         "ENVIRONMENT_CONFIGURATION": "ENVIRONMENT_CONFIGURATION",
+        "CONFIGURATION": "ENVIRONMENT_CONFIGURATION",
+        "INFRASTRUCTURE": "INFRASTRUCTURE",
         "LOCATOR": "LOCATOR",
+        "DATA": "DATA",
         "PRODUCT": "PRODUCT",
         "TEST": "TEST",
     }
     return mapping.get(tok, "UNKNOWN")
 
 
+def _build_safe_message_regex(raw_sig: str) -> str:
+    cleaned = re.sub(r"\s+", " ", redact(raw_sig)).strip()
+    anchor = cleaned[:64].strip() if len(cleaned) > 64 else cleaned
+    if not anchor:
+        anchor = "RETRO_UNSPECIFIED_SIGNATURE"
+    escaped = anchor.replace("\\E", "\\E\\\\E\\Q")
+    return f".*\\Q{escaped}\\E.*"
+
+
 def _sync_pattern_rules(workspace: Path, active_items: list[dict[str, Any]]) -> None:
     pat_path = workspace / ".shaft" / "patterns" / "shaft-patterns.json"
-    kept_rules: list[dict[str, Any]] = []
+    patterns_by_name: dict[str, dict[str, Any]] = {}
+    passthrough: list[dict[str, Any]] = []
     if pat_path.is_file():
         try:
             existing = json.loads(pat_path.read_text(encoding="utf-8"))
-            for rule in existing.get("rules") or []:
-                if isinstance(rule, dict) and not str(rule.get("id") or "").startswith("retro-RETRO-"):
-                    kept_rules.append(rule)
         except (OSError, json.JSONDecodeError):
             return
+        raw_list: list[Any] = []
+        if isinstance(existing, list):
+            raw_list = existing
+        elif isinstance(existing, dict):
+            if isinstance(existing.get("patterns"), list):
+                raw_list = existing["patterns"]
+            elif isinstance(existing.get("categories"), list):
+                raw_list = existing["categories"]
+        for entry in raw_list:
+            if not isinstance(entry, dict):
+                continue
+            name = str(entry.get("name") or "").strip()
+            if name:
+                patterns_by_name[name] = dict(entry)
+            else:
+                passthrough.append(dict(entry))
     for item in active_items[:32]:
         sig = str(item.get("signature") or item.get("title") or "").strip()
         if not sig:
             continue
-        kept_rules.append(
-            {
-                "id": f"retro-{item['id']}",
-                "title": f"Recurring retrospective {item['id']}: {str(item.get('title') or '')[:80]}",
-                "cause": _map_doctor_cause(str(item.get("causeCategory") or "UNKNOWN")),
-                "confidence": "HIGH",
-                "pattern": "(?i)" + re.escape(sig[:120]),
-                "summary": f"Matched active Strike-2 retrospective {item['id']}.",
-                "remediationTitle": f"Review retrospective {item['id']}",
-                "remediationAction": str(item.get("resolutionNote") or "Inspect .shaft/retrospectives/items for evidence."),
-            }
-        )
-    if kept_rules or pat_path.is_file():
-        _atomic_write_json(pat_path, {"schemaVersion": "1.0", "rules": kept_rules})
+        rule_name = str(item.get("patternRuleId") or f"retro-{item['id']}").strip() or f"retro-{item['id']}"
+        patterns_by_name[rule_name] = {
+            "name": rule_name,
+            "retroId": item["id"],
+            "causeCategory": _map_doctor_cause(str(item.get("causeCategory") or "UNKNOWN")),
+            "messageRegex": _build_safe_message_regex(sig),
+        }
+    combined = [*passthrough, *patterns_by_name.values()]
+    if combined or pat_path.is_file():
+        _atomic_write_json(pat_path, {"schemaVersion": "1.0", "patterns": combined})
 
 
 def _matches_brief_filter(item: dict[str, Any], surface: str, files: list[str]) -> bool:
@@ -320,15 +372,18 @@ def _merge_recorded_dict(
     was_persistent: bool,
     force_promote: bool,
 ) -> tuple[dict[str, Any], bool]:
-    prev = existing or {}
-    runs = list(dict.fromkeys([*(prev.get("observedRunIds") or []), clean_run]))[-20:]
-    distinct_runs = len(runs)
+    prev = _normalize_loaded_item(existing) if existing else {}
+    prev_runs = list(prev.get("recentRunIds") or [])
+    is_new_run = clean_run not in prev_runs
+    runs = list(dict.fromkeys([*prev_runs, clean_run]))[-10:]
+    prev_distinct = int(prev.get("distinctRunsCount") or len(prev_runs))
+    distinct_runs = max(len(runs), prev_distinct + (1 if is_new_run else 0)) if existing else 1
     recurrence = int(prev.get("recurrenceCount") or 0) + 1
     promote = was_persistent or force_promote or clean_sev == "critical" or distinct_runs >= 2
     prev_status = str(prev.get("status") or "open")
     next_status = "open" if prev_status in {"resolved", "verified"} else prev_status
     evidence = list(prev.get("evidence") or [])
-    evidence.append({"runId": clean_run, "recordedAt": now, "summary": redact(detail or clean_sig)[:240], "testId": redact(test_id)})
+    evidence.append({"runId": clean_run, "observedAt": now, "summary": redact(detail or clean_sig)[:240], "testId": redact(test_id)})
     merged_files = list(dict.fromkeys([*(prev.get("impactedFiles") or []), *clean_files]))
     merged_tests = list(dict.fromkeys([*(prev.get("linkedTests") or []), *([redact(test_id)] if test_id else [])]))
     item = {
@@ -349,10 +404,10 @@ def _merge_recorded_dict(
         "lastSeenAt": now,
         "impactedFiles": merged_files,
         "linkedTests": merged_tests,
-        "observedRunIds": runs,
+        "recentRunIds": runs,
         "evidence": evidence[-MAX_EVIDENCE_ITEMS:],
-        "resolutionNote": str(prev.get("resolutionNote") or ""),
-        "patternRuleId": f"retro-{retro_id}" if promote else "",
+        "resolution": str(prev.get("resolution") or ""),
+        "patternRuleId": str(prev.get("patternRuleId") or f"retro-{retro_id}") if promote else "",
         "persistent": promote,
     }
     return item, promote
@@ -369,12 +424,12 @@ def _persist_item_transition(
     if item.get("persistent"):
         if retro_id in eph_map:
             del eph_map[retro_id]
-            _atomic_write_json(eph_file, {"schemaVersion": "1.0", "items": list(eph_map.values())})
+            _atomic_write_json(eph_file, {"schemaVersion": ITEM_SCHEMA_VERSION, "items": list(eph_map.values())})
         _atomic_write_json(item_path, item)
         _rebuild_digest_and_patterns(workspace)
     else:
         eph_map[retro_id] = item
-        _atomic_write_json(eph_file, {"schemaVersion": "1.0", "items": list(eph_map.values())})
+        _atomic_write_json(eph_file, {"schemaVersion": ITEM_SCHEMA_VERSION, "items": list(eph_map.values())})
 
 
 def record_item(
@@ -436,19 +491,20 @@ def update_item(workspace: Path, retro_id: str, *, action: str, note: str = "") 
         item_path = workspace / ".shaft" / "retrospectives" / "items" / f"{retro_id}.json"
         eph_map = _load_ephemeral_map(workspace)
         was_persistent = item_path.is_file()
-        item = json.loads(item_path.read_text(encoding="utf-8")) if was_persistent else eph_map.get(retro_id)
-        if not item:
+        raw_item = json.loads(item_path.read_text(encoding="utf-8")) if was_persistent else eph_map.get(retro_id)
+        if not raw_item:
             return {"status": "error", "message": f"Retrospective item not found: {retro_id}"}
+        item = _normalize_loaded_item(raw_item)
         if action == "promote":
             item["persistent"] = True
             item["strikeCount"] = max(2, int(item.get("strikeCount") or 1))
-            item["patternRuleId"] = f"retro-{retro_id}"
+            item["patternRuleId"] = str(item.get("patternRuleId") or f"retro-{retro_id}")
         elif action in VALID_STATUSES:
             item["status"] = action
         elif action == "resolve":
             item["status"] = "resolved"
         if note:
-            item["resolutionNote"] = redact(note)
+            item["resolution"] = redact(note)
         item["lastSeenAt"] = now
         _persist_item_transition(workspace, item_path, eph_map, retro_id, item)
         return {"status": "ok", "promotedThisCall": bool(item.get("persistent")) and not was_persistent, "item": item}

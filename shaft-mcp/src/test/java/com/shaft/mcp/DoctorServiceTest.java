@@ -3,7 +3,10 @@ package com.shaft.mcp;
 
 
 
-import java.util.Arrays;import com.shaft.ai.local.ManagedLocalAiService;import org.springframework.ai.support.ToolCallbacks;import tools.jackson.databind.JsonNode;
+import java.util.Arrays;
+import com.shaft.ai.local.ManagedLocalAiService;
+import org.springframework.ai.support.ToolCallbacks;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.shaft.driver.SHAFT;
 import com.shaft.doctor.model.CauseCategory;

@@ -1,7 +1,8 @@
 package com.shaft.mcp;
 
 
-import org.jspecify.annotations.Nullable;import com.shaft.capture.generate.LocatorRanker;
+import org.jspecify.annotations.Nullable;
+import com.shaft.capture.generate.LocatorRanker;
 import com.shaft.capture.model.ElementSnapshot;
 import com.shaft.capture.model.EventContext;
 import com.shaft.capture.model.LocatorCandidate;

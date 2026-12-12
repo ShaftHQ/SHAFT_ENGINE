@@ -7176,9 +7176,14 @@ _TERMINAL_ASSERT_VERB_RE = re.compile(
 def _classify_shaft_java_target(raw_path: str) -> tuple[bool, bool]:
     if not raw_path or not raw_path.endswith(".java"):
         return False, False
-    stem = os.path.basename(raw_path)[:-5]
-    is_test = "Test" in stem
-    is_page = "Page" in stem
+    norm = "/" + raw_path.replace("\\", "/").lstrip("/")
+    if "/src/main/java/com/shaft/" in norm:
+        return False, False
+    stem = os.path.basename(norm)[:-5]
+    is_test = ("/src/main/" not in norm) and (
+        stem.endswith(("Test", "Tests", "IT")) or stem.startswith("Test")
+    )
+    is_page = stem.endswith(("Page", "Pages", "PageObject"))
     return is_test, is_page
 
 

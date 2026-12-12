@@ -663,8 +663,8 @@ class ShaftMcpApplicationTests {
         Object defaultSpecs = McpToolsets.exposeToolSpecs("", rawSpecs);
         assertTrue(defaultSpecs instanceof List<?> list && list.isEmpty(),
                 "unset toolsets must not expose domain @McpTool specs: " + defaultSpecs);
-        assertEquals(197, McpToolsets.filter("all", grouped).size());
-        assertEquals(197, McpToolsets.filter("*", grouped).size());
+        assertEquals(201, McpToolsets.filter("all", grouped).size());
+        assertEquals(201, McpToolsets.filter("*", grouped).size());
         assertEquals(McpToolsets.filter("trace", grouped).size(), McpToolsets.filter("retro", grouped).size());
 
         List<ToolCallback> gatewayCallbacks = McpToolsets.exposeCallbacks("", grouped);

@@ -2,7 +2,9 @@ package com.shaft.mcp;
 
 
 
-import java.util.Objects;import com.shaft.capture.generate.CapturePageObjectEmitter;import com.shaft.capture.generate.CaptureGenerationReport;
+import java.util.Objects;
+import com.shaft.capture.generate.CapturePageObjectEmitter;
+import com.shaft.capture.generate.CaptureGenerationReport;
 import com.shaft.capture.generate.CaptureGenerationRequest;
 import com.shaft.capture.generate.CaptureGenerationResult;
 import com.shaft.capture.generate.CaptureGenerator;
@@ -717,8 +719,50 @@ public class CaptureService {
             String className,
             String style,
             String validationDepth,
-            @Nullable Boolean overwrite,
-            @Nullable Boolean replay,
+            @ToolParam(required = false) @Nullable Boolean overwrite,
+            @ToolParam(required = false) @Nullable Boolean replay,
+            String openApiSpecPath,
+            List<String> excludedTransactionIds,
+            List<String> pinnedJsonPaths) {
+        return generateApi(
+                sessionPath,
+                outputDirectory,
+                packageName,
+                className,
+                style,
+                validationDepth,
+                Boolean.TRUE.equals(overwrite),
+                Boolean.TRUE.equals(replay),
+                openApiSpecPath,
+                excludedTransactionIds,
+                pinnedJsonPaths);
+    }
+
+    /**
+     * Java-caller primitive overload for {@link #generateApi}.
+     *
+     * @param sessionPath persisted Capture JSON path inside the MCP workspace
+     * @param outputDirectory generated project root inside the MCP workspace
+     * @param packageName generated Java package
+     * @param className optional generated class name
+     * @param style API codegen style
+     * @param validationDepth assertion depth
+     * @param overwrite whether existing artifacts may be replaced
+     * @param replay whether to execute the generated test after compiling
+     * @param openApiSpecPath optional path to an OpenAPI spec
+     * @param excludedTransactionIds recorded transaction IDs to omit
+     * @param pinnedJsonPaths response JSON paths to force-assert
+     * @return generated artifacts, compile/replay result, and copy-paste code blocks
+     */
+    public McpCaptureReplayResult generateApi(
+            String sessionPath,
+            String outputDirectory,
+            String packageName,
+            String className,
+            String style,
+            String validationDepth,
+            boolean overwrite,
+            boolean replay,
             String openApiSpecPath,
             List<String> excludedTransactionIds,
             List<String> pinnedJsonPaths) {
@@ -996,9 +1040,9 @@ public class CaptureService {
             String className,
             boolean overwrite,
             boolean replay,
-            @Nullable Boolean useAi,
-            @Nullable Boolean allowLocalAi,
-            @Nullable Boolean allowRemoteAi,
+            boolean useAi,
+            boolean allowLocalAi,
+            boolean allowRemoteAi,
             String driverVariableName) {
         return generateReplay(sessionPath, outputDirectory, packageName, className, overwrite, replay, useAi,
                 allowLocalAi, allowRemoteAi, driverVariableName, null, null, null);

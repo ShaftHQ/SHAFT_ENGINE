@@ -240,6 +240,7 @@ public final class TestCommand implements Callable<Integer> {
         List<String> list = Stream.of(rawBrowsers.split(",", -1))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
+                .distinct()
                 .toList();
         return list.isEmpty() ? List.of("chrome") : list;
     }

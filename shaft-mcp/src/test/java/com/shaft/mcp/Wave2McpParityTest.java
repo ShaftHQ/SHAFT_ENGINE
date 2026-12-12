@@ -1,7 +1,8 @@
 package com.shaft.mcp;
 
 
-import static org.junit.jupiter.api.Assertions.assertThrows;import com.shaft.infrastructure.InfrastructureSetupService;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import com.shaft.infrastructure.InfrastructureSetupService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

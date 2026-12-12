@@ -113,7 +113,7 @@ public final class DoctorCommand implements Callable<Integer> {
         if (options.argsJson != null && !options.argsJson.isBlank()) {
             JsonNode tree = Json.MAPPER.readTree(options.argsJson);
             if (tree.isObject()) {
-                tree.properties().forEach(e -> addCliKv(argv, e.getKey(), e.getValue().asText("")));
+                tree.properties().forEach(e -> addCliJsonValue(argv, e.getKey(), e.getValue()));
             }
         }
         for (String t : keyValues) {
@@ -138,6 +138,23 @@ public final class DoctorCommand implements Callable<Integer> {
         } else {
             argv.add(tok);
         }
+    }
+
+    private static void addCliJsonValue(List<String> argv, String rawKey, @Nullable JsonNode valNode) {
+        if (valNode == null || valNode.isNull()) {
+            return;
+        }
+        if (valNode.isArray()) {
+            for (JsonNode item : valNode) {
+                if (item != null && !item.isNull()) {
+                    String text = item.isValueNode() ? item.asText("") : Json.MAPPER.writeValueAsString(item);
+                    addCliKv(argv, rawKey, text);
+                }
+            }
+            return;
+        }
+        String text = valNode.isValueNode() ? valNode.asText("") : Json.MAPPER.writeValueAsString(valNode);
+        addCliKv(argv, rawKey, text);
     }
 
     private static void addCliKv(List<String> argv, String rawKey, String val) {

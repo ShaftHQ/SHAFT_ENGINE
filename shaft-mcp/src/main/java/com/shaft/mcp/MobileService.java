@@ -2,7 +2,9 @@ package com.shaft.mcp;
 
 
 
-import java.util.Objects;import org.jspecify.annotations.Nullable;import com.shaft.capture.runtime.NetworkTransaction;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+import com.shaft.capture.runtime.NetworkTransaction;
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.element.TouchActions;
 import com.shaft.tools.io.internal.MobileTraceMetadata;

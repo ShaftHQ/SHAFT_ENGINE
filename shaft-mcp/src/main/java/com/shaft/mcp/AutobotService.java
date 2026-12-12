@@ -3,7 +3,10 @@ package com.shaft.mcp;
 
 
 
-import java.util.Arrays;import org.springframework.ai.tool.annotation.ToolParam;import org.jspecify.annotations.Nullable;import tools.jackson.databind.JsonNode;
+import java.util.Arrays;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.shaft.doctor.internal.DoctorProviderDiagnosis;
 import com.shaft.driver.SHAFT;

@@ -11,7 +11,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
 /**
@@ -45,7 +45,7 @@ public final class DurableStatePaths {
     /** Git-trackable project pattern rules file relative to a workspace. */
     public static final String PATTERNS_FILE_REL = ".shaft/patterns/shaft-patterns.json";
 
-    private static final ConcurrentMap<Path, Object> JVM_LOCKS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Path, ReentrantLock> JVM_LOCKS = new ConcurrentHashMap<>();
 
     private DurableStatePaths() {
     }
@@ -274,19 +274,20 @@ public final class DurableStatePaths {
         String safeName = (lockName == null || lockName.isBlank() ? "store" : lockName)
                 .replaceAll("[^A-Za-z0-9._-]", "_");
         Path dir = lockDirectory.toAbsolutePath().normalize();
-        Path lockPath = dir.resolve(safeName + ".lock");
-        Object monitor = JVM_LOCKS.computeIfAbsent(lockPath, ignored -> new Object());
-        synchronized (monitor) {
-            try {
-                Files.createDirectories(dir);
-                try (FileChannel channel = FileChannel.open(
-                        lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-                     var ignored = channel.lock()) {
-                    return action.get();
-                }
-            } catch (IOException exception) {
-                throw new IllegalStateException("Failed to acquire file lock: " + lockPath, exception);
+        Path lockPath = dir.resolve(safeName + ".lock").toAbsolutePath().normalize();
+        ReentrantLock jvmLock = JVM_LOCKS.computeIfAbsent(lockPath, ignored -> new ReentrantLock());
+        jvmLock.lock();
+        try {
+            Files.createDirectories(dir);
+            try (FileChannel channel = FileChannel.open(
+                    lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                 var ignored = channel.lock()) {
+                return action.get();
             }
+        } catch (IOException exception) {
+            throw new IllegalStateException("Failed to acquire file lock: " + lockPath, exception);
+        } finally {
+            jvmLock.unlock();
         }
     }
 

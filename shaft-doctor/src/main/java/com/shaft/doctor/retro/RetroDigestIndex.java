@@ -188,6 +188,7 @@ public final class RetroDigestIndex {
                     item.status(),
                     item.severity(),
                     item.surface(),
+                    item.causeCategory(),
                     item.strikeCount(),
                     item.recurrenceCount(),
                     clipChars(item.title(), titleCap),

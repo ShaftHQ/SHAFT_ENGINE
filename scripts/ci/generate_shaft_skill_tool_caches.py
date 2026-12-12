@@ -245,7 +245,7 @@ SKILL_STOP_WORDS = frozenset({
 })
 
 _SUPPORTED_TOOLS_BLOCK_RE = re.compile(r"SUPPORTED_TOOLS\s*=\s*Set\.of\((.*?)\);", re.DOTALL)
-_COMMAND_ANNOTATION_RE = re.compile(r"@Command\((.*?)\)\s*public\s+(?:final\s+)?class\s+(\w+)", re.DOTALL)
+_COMMAND_ANNOTATION_RE = re.compile(r"@Command\((.*?)\)\s*(?:(public)\s+)?(?:static\s+|final\s+)*class\s+(\w+)", re.DOTALL)
 _COMMAND_NAME_ATTR_RE = re.compile(r'\bname\s*=\s*"([^"]+)"')
 _COMMAND_SUBS_ATTR_RE = re.compile(r"\bsubcommands\s*=\s*\{([^}]*)\}")
 _ACTIONS_MAP_RE = re.compile(r"ACTIONS\s*=\s*Map\.(ofEntries|of)\((.*?)\);", re.DOTALL)
@@ -370,27 +370,35 @@ def extract_stateless_tools(root: Path = REPO_ROOT) -> frozenset[str]:
     return tools
 
 
-def _index_command_classes(cmd_dir: Path) -> tuple[dict[str, str], dict[str, str], dict[str, list[str]]]:
-    class_to_name: dict[str, str] = {}
+def _index_command_classes(
+    cmd_dir: Path,
+) -> tuple[dict[str, str], dict[str, str], dict[str, str], dict[str, list[str]]]:
+    top_class_to_name: dict[str, str] = {}
+    all_class_to_name: dict[str, str] = {}
     class_texts: dict[str, str] = {}
     class_subclasses: dict[str, list[str]] = {}
     for java_file in sorted(cmd_dir.glob("*Command.java")):
         raw = java_file.read_text(encoding="utf-8")
-        for ann_body, cls_name in _COMMAND_ANNOTATION_RE.findall(raw):
+        file_stem = java_file.stem
+        for ann_body, _pub_kw, cls_name in _COMMAND_ANNOTATION_RE.findall(raw):
             name_m = _COMMAND_NAME_ATTR_RE.search(ann_body)
             if not name_m:
                 continue
-            class_to_name[cls_name] = name_m.group(1)
-            class_texts[cls_name] = raw
-            subs_m = _COMMAND_SUBS_ATTR_RE.search(ann_body)
-            if subs_m:
-                sub_classes = [
-                    tok.strip().removesuffix(".class").split(".")[-1]
-                    for tok in subs_m.group(1).split(",")
-                    if tok.strip()
-                ]
-                class_subclasses[cls_name] = [c for c in sub_classes if c and c != "HelpCommand"]
-    return class_to_name, class_texts, class_subclasses
+            all_class_to_name[f"{file_stem}.{cls_name}"] = name_m.group(1)
+            if cls_name == file_stem:
+                top_class_to_name[cls_name] = name_m.group(1)
+                class_texts[cls_name] = raw
+                subs_m = _COMMAND_SUBS_ATTR_RE.search(ann_body)
+                if subs_m:
+                    sub_classes = [
+                        tok.strip().removesuffix(".class").split(".")[-1]
+                        for tok in subs_m.group(1).split(",")
+                        if tok.strip()
+                    ]
+                    class_subclasses[cls_name] = [
+                        f"{file_stem}.{c}" for c in sub_classes if c and c != "HelpCommand"
+                    ]
+    return top_class_to_name, all_class_to_name, class_texts, class_subclasses
 
 
 def _extract_actions_from_command_text(
@@ -409,10 +417,15 @@ def _extract_actions_from_command_text(
             lits = _QUOTED_STRING_RE.findall(body)
             subs.extend(lits[0::2])
             mapped_tools.update(lits[1::2])
-    subs.extend(class_to_name[c] for c in sub_cls_names if c in class_to_name)
+    for c in sub_cls_names:
+        bare = c.split(".", 1)[-1]
+        resolved = class_to_name.get(c) or class_to_name.get(f"{bare}.{bare}")
+        if resolved:
+            subs.append(resolved)
     subs.extend(_LOCAL_ACTION_EQ_RE.findall(text))
-    if actions_m or "switch (normalized)" in text:
-        subs.extend(_SWITCH_CASE_ACTION_RE.findall(text))
+    if actions_m or "switch (normalized)" in text or "switch (target)" in text:
+        for case_m in re.finditer(r'case\s+((?:"[a-z][a-z0-9_-]*"(?:\s*,\s*"[a-z][a-z0-9_-]*")*))\s*(?:->|:)', text):
+            subs.extend(_QUOTED_STRING_RE.findall(case_m.group(1)))
     return subs, mapped_tools
 
 
@@ -423,14 +436,14 @@ def _parse_java_cli_commands(root: Path) -> tuple[dict[str, list[str]], dict[str
         cmd_dir = REPO_ROOT / CLI_COMMAND_DIR_REL
     if not cmd_dir.is_dir():
         return {}, {}, set()
-    class_to_name, class_texts, class_subclasses = _index_command_classes(cmd_dir)
+    top_class_to_name, all_class_to_name, class_texts, class_subclasses = _index_command_classes(cmd_dir)
     subs_by_cmd: dict[str, list[str]] = {}
     tools_by_cmd: dict[str, set[str]] = {}
     local_cmds: set[str] = set()
-    for cls_name, cmd_name in class_to_name.items():
+    for cls_name, cmd_name in top_class_to_name.items():
         text = class_texts[cls_name]
         subs, mapped_tools = _extract_actions_from_command_text(
-            text, class_subclasses.get(cls_name, []), class_to_name
+            text, class_subclasses.get(cls_name, []), all_class_to_name
         )
         if "McpConnector" not in text or "RetroStore.open" in text or "ToolCatalog.readCached" in text:
             local_cmds.add(cmd_name)
@@ -528,13 +541,19 @@ def build_mcp_digest(
 
 
 def _fallback_desc_subcommands(desc: str) -> list[str]:
-    if ":" not in desc:
+    candidate = ""
+    if ":" in desc:
+        candidate = desc.split(":", 1)[1].split(".", 1)[0]
+    else:
+        paren_m = re.search(r"\(([^()]*\|[^()]*)\)", desc)
+        if paren_m:
+            candidate = paren_m.group(1)
+    if not candidate:
         return []
-    after_colon = desc.split(":", 1)[1].split(".", 1)[0]
-    sep = "|" if "|" in after_colon else ("," if "," in after_colon else "")
+    sep = "|" if "|" in candidate else ("," if "," in candidate else "")
     if not sep:
         return []
-    tokens = [tok.strip().rstrip(".") for tok in after_colon.split(sep)]
+    tokens = [tok.strip().rstrip(".") for tok in candidate.split(sep)]
     return [tok for tok in tokens if re.fullmatch(r"[a-z][a-z0-9_-]*", tok)]
 
 
@@ -553,15 +572,15 @@ def build_cli_digest(
         name = str(cmd.get("name") or "")
         desc = str(cmd.get("description") or "")
         subs = java_subs.get(name) or _fallback_desc_subcommands(desc)
-        compact_commands.append(
-            {
-                "description": desc,
-                "name": name,
-                "subcommands": subs,
-                "supportsSession": name in SESSION_COMMANDS,
-                "supportsStateless": name in stateless_commands,
-            }
-        )
+        cmd_entry: dict[str, Any] = {
+            "description": desc,
+            "name": name,
+            "supportsSession": name in SESSION_COMMANDS,
+            "supportsStateless": name in stateless_commands,
+        }
+        if subs:
+            cmd_entry["subcommands"] = subs
+        compact_commands.append(cmd_entry)
 
     stateless_tools = sorted(
         str(entry.get("name") or "")
@@ -812,15 +831,17 @@ def build_skill_index(
     root: Path = REPO_ROOT, overrides: dict[Path, bytes] | None = None
 ) -> dict[str, Any]:
     """Build casefold-sorted L1/L2 shaft-skills/skill-index.json with frontmatter/heading keywords and cache digests."""
-    dev_root = root / "shaft-skills/shaft-developer"
+    skills_root = root / "shaft-skills"
+    dev_root = skills_root / "shaft-developer"
     entries: list[dict[str, Any]] = []
     override_map = {p.resolve(): b for p, b in (overrides or {}).items()}
     if dev_root.is_dir():
         for md_path in sorted(dev_root.rglob("*.md")):
-            rel = md_path.relative_to(dev_root).as_posix()
+            rel_dev = md_path.relative_to(dev_root).as_posix()
+            rel = md_path.relative_to(skills_root).as_posix()
             raw = override_map.get(md_path.resolve(), md_path.read_bytes())
-            tier = "L1" if rel == "SKILL.md" else "L2"
-            hop = 0 if rel == "SKILL.md" else (1 if rel.count("/") <= 1 else 2)
+            tier = "L1" if rel_dev == "SKILL.md" else "L2"
+            hop = 0 if rel_dev == "SKILL.md" else (1 if rel_dev.count("/") <= 1 else 2)
             keywords = _extract_markdown_keywords(md_path, raw.decode("utf-8", errors="replace"))
             entries.append(
                 {

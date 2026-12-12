@@ -149,7 +149,7 @@ final class McpToolCatalogSearch {
             return List.of();
         }
         List<String> out = new ArrayList<>();
-        for (String part : QUERY_SPLIT.split(normalizedQuery)) {
+        for (String part : QUERY_SPLIT.split(normalizedQuery, -1)) {
             if (!part.isBlank()) {
                 out.add(part);
             }
