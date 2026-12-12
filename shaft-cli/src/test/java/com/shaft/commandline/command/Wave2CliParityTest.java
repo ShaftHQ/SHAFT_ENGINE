@@ -285,5 +285,61 @@ class Wave2CliParityTest {
             System.clearProperty("allure.singleFile");
         }
         assertEquals(2, new CommandLine(reportWithKeyVal).setErr(new PrintWriter(err, true)).execute("unknown"));
+
+        // Additional Doctor/Project/Visual/Trace branch parity.
+        out = new StringWriter();
+        assertEquals(0, new CommandLine(new DoctorCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("analyze", "tracePath=trace.zip"));
+        assertTrue(out.toString().contains("called doctor_analyze_trace"));
+        assertEquals(0, new CommandLine(new DoctorCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("analyze", "allure-results"));
+        assertEquals(2, new CommandLine(new DoctorCommand(connector)).setErr(new PrintWriter(err, true))
+                .execute("bogus"));
+
+        out = new StringWriter();
+        assertEquals(0, new CommandLine(new ProjectCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("init-ci", "--project-dir", temp.toString(), "--os", "macos-latest",
+                        "--java-version", "25", "--build-tool", "maven", "--overwrite", "--browsers", "chrome"));
+        assertEquals(0, new CommandLine(new ProjectCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("guardrails", "--path", temp.toString()));
+
+        assertEquals(2, new CommandLine(new VisualCommand(connector)).setErr(new PrintWriter(err, true))
+                .execute("bogus"));
+        assertEquals(0, new CommandLine(new VisualCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("accept", "--project-dir", temp.toString()));
+
+        McpConnector failingConnector = (stdioOk, initFallback) -> new com.shaft.commandline.mcp.McpClient() {
+            @Override
+            public com.shaft.commandline.mcp.InitializeResult initialize() {
+                return new com.shaft.commandline.mcp.InitializeResult("shaft-mcp", "1.0", "2025-03-26");
+            }
+
+            @Override
+            public List<com.shaft.commandline.mcp.Tool> listTools() {
+                return List.of();
+            }
+
+            @Override
+            public com.shaft.commandline.mcp.CallToolResult callTool(String name, ObjectNode args) {
+                return new com.shaft.commandline.mcp.CallToolResult(
+                        List.of(new com.shaft.commandline.mcp.Content("text", "trace viewer failed")), true);
+            }
+
+            @Override
+            public tools.jackson.databind.JsonNode listToolsRaw() {
+                return Json.newObject();
+            }
+
+            @Override
+            public tools.jackson.databind.JsonNode callToolRaw(String name, ObjectNode args) {
+                return Json.newObject();
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        assertEquals(1, new CommandLine(new TraceCommand(failingConnector)).setErr(new PrintWriter(err, true))
+                .execute("open", "trace.zip"));
     }
 }

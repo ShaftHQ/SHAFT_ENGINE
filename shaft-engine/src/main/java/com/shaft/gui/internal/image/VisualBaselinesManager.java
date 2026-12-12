@@ -136,6 +136,7 @@ public final class VisualBaselinesManager {
                 // Skip unreadable visual output directory.
             }
         }
+        diffs.sort(Comparator.naturalOrder());
         return diffs;
     }
 

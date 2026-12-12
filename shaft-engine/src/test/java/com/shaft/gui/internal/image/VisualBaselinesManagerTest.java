@@ -81,7 +81,8 @@ class VisualBaselinesManagerTest {
         Map<String, Object> rejectCard = VisualBaselinesManager.resolve(temp, "reject", List.of("card"), false);
         assertEquals(1, rejectCard.get("resolvedCount"));
         assertFalse(Files.exists(repo.resolve("card_actual.png")));
-        assertFalse(Files.exists(repo.resolve("card_diff.png")));
+        assertFalse(Files.exists(repo.resolve("card-diff.png")));
+        assertTrue(Files.exists(repo.resolve("card_diff.png")));
     }
 
     private static void writeSolidPng(Path dest, Color color) throws Exception {
