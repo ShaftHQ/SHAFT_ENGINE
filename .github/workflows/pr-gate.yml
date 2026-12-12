@@ -441,6 +441,11 @@ jobs:
               - 'tests/scripts/test_api_compat_gate.py'
               - 'scripts/ci/errorprone_ratchet.py'
               - 'tests/scripts/test_errorprone_ratchet.py'
+              - 'scripts/ci/archify_ratchet.py'
+              - 'tests/scripts/test_archify_ratchet.py'
+              - '.github/archify-config.json'
+              - '.github/archify-baseline.json'
+              - '.github/workflows/archify-advisory.yml'
               - 'scripts/ci/spotbugs_trend.py'
               - 'tests/scripts/test_spotbugs_trend.py'
               - '.github/errorprone-baseline.json'
@@ -1242,6 +1247,7 @@ jobs:
           tests.scripts.test_validate_codecov_yml
           tests.scripts.test_api_compat_gate
           tests.scripts.test_errorprone_ratchet
+          tests.scripts.test_archify_ratchet
           tests.scripts.test_spotbugs_trend
           tests.scripts.test_workflow_security_gate
           tests.scripts.test_pr_gate_time_to_merge

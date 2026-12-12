@@ -11,6 +11,10 @@ on:
     paths:
       - '**/*.java'
       - '**/pom.xml'
+      - '.github/archify-config.json'
+      - '.github/archify-baseline.json'
+      - 'scripts/ci/archify_ratchet.py'
+      - 'tests/scripts/test_archify_ratchet.py'
       - '.github/workflows/archify-advisory.yml'
   workflow_dispatch:
 
@@ -34,6 +38,7 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js
@@ -69,7 +74,8 @@ jobs:
           out="$RUNNER_TEMP/archify-report"
           mkdir -p "$out"
           if node "$RUNNER_TEMP/archify/archify/bin/archify.mjs" code-analysis check . \
-            --language java --fail-on never --out "$out" --json > "$out/check.json" 2> "$out/check.err"; then
+            --language java --config .github/archify-config.json --fail-on never \
+            --out "$out" --json > "$out/check.json" 2> "$out/check.err"; then
             code=0
           else
             code=$?
@@ -81,11 +87,32 @@ jobs:
             head -c 4000 "$out/check.err" || true
           fi
 
+      - name: Run archify ratchet (advisory)
+        id: ratchet
+        continue-on-error: true
+        if: steps.archify.outcome == 'success' && steps.check.outputs.exit_code == '0'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set +e
+          set -uo pipefail
+          out="$RUNNER_TEMP/archify-report"
+          if [ -n "${BASE_SHA:-}" ]; then
+            python3 scripts/ci/archify_ratchet.py --out-dir "$out" --base-ref "$BASE_SHA"
+            rc=$?
+          else
+            python3 scripts/ci/archify_ratchet.py --out-dir "$out"
+            rc=$?
+          fi
+          echo "ratchet_exit=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+
       - name: Summary
         if: always()
         continue-on-error: true
         env:
           CHECK_EXIT: ${{ steps.check.outputs.exit_code }}
+          RATCHET_EXIT: ${{ steps.ratchet.outputs.ratchet_exit }}
           FETCH_OUTCOME: ${{ steps.archify.outcome }}
         run: |
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -108,24 +135,39 @@ jobs:
           except (OSError, ValueError) as error:
               print(f"No archify report was produced (exit code {os.environ.get('CHECK_EXIT') or 'n/a'}): {error}")
               raise SystemExit(0)
-          counts = {}
-          for item in findings.get("diagnostics", []):
-              key = (item.get("code"), item.get("severity"))
-              counts[key] = counts.get(key, 0) + 1
-          def count(code):
-              return sum(v for (c, _), v in counts.items() if c == code)
-          files = overview.get("coverage", {}).get("files", {})
-          totals = overview.get("counts", {})
+          diags = (findings or {}).get("diagnostics") or []
+          cycles = [d for d in diags if d.get("code") == "coupling/import-cycle"]
+          largest_cycle = max((len((d.get("subject") or {}).get("files") or []) for d in cycles), default=0)
+          conc = [d for d in diags if d.get("code") == "coupling/concentration"]
+          file_conc = sum(1 for d in conc if "file" in (d.get("subject") or {}))
+          mod_warn = sum(1 for d in conc if "module" in (d.get("subject") or {}) and d.get("severity") == "warning")
+          mod_info = sum(1 for d in conc if "module" in (d.get("subject") or {}) and d.get("severity") == "info")
+          comp = [d for d in diags if d.get("code") == "complexity/function"]
+          comp_warn_ge25 = sum(
+              1 for d in comp
+              if d.get("severity") == "warning" and int(((d.get("evidence") or {}).get("complexity") or 0)) >= 25
+          )
+          comp_warn_nest = sum(
+              1 for d in comp
+              if d.get("severity") == "warning" and int(((d.get("evidence") or {}).get("complexity") or 0)) < 25
+          )
+          comp_info = sum(1 for d in comp if d.get("severity") == "info")
+          files = ((overview or {}).get("coverage") or {}).get("files") or {}
+          totals = (overview or {}).get("counts") or {}
+          ratchet_exit = os.environ.get("RATCHET_EXIT") or "n/a"
+          ratchet_label = "pass" if ratchet_exit == "0" else (f"fail (exit {ratchet_exit})" if ratchet_exit != "n/a" else "skipped")
           rows = [
-              ("Modules", len(graph.get("modules", []))),
-              ("Module edges", len(graph.get("edges", []))),
+              ("Modules", len((graph or {}).get("modules") or [])),
+              ("Module edges", len((graph or {}).get("edges") or [])),
               ("Java files analyzed", files.get("analyzed", "n/a")),
-              ("Import cycles (`coupling/import-cycle`)", count("coupling/import-cycle")),
-              ("Oversized files (`coupling/concentration`)", count("coupling/concentration")),
-              ("Complex functions (`complexity/function`)", count("complexity/function")),
+              ("Import cycles (`coupling/import-cycle`)", f"{len(cycles)} (largest: {largest_cycle} files)"),
+              ("Files over 1,500 lines (`coupling/concentration`)", file_conc),
+              ("Module concentration findings (`coupling/concentration`)", f"{mod_warn} warning / {mod_info} info"),
+              ("Complex functions (`complexity/function`)", f"{comp_warn_ge25} complexity>=25 / {comp_warn_nest} nesting>=6 only / {comp_info} info"),
               ("Errors / warnings / info", f"{totals.get('error', 'n/a')} / {totals.get('warning', 'n/a')} / {totals.get('info', 'n/a')}"),
               ("Parse errors", len(files.get("parseErrors", []) or [])),
               ("archify exit code", os.environ.get("CHECK_EXIT") or "n/a"),
+              ("Ratchet status (advisory)", ratchet_label),
           ]
           print("| Metric | Value |")
           print("| --- | --- |")

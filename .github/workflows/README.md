@@ -73,7 +73,7 @@ changing that token silently breaks both distribution publishers.
 | `perf-weekly.yml` | weekly, manual | JMH hot-path benchmarks (`benchmarks/jmh`, standalone, not published); >15% regression vs the previous successful run opens/updates one tracker issue (#7009). |
 | `docs-links.yml` | PR (`**.md`), weekly, manual | lychee (checksum-verified, `lychee.toml`): offline internal Markdown links on PRs; external links weekly, opening/updating one tracker issue (#7008). |
 | `pr-title-lint.yml` | PR | Advisory conventional `type(scope): subject` title check with a suggested fix; never fails (#7010). |
-| `archify-advisory.yml` | PR (`**.java`, `**/pom.xml`), manual | Trial: archify static code analysis on the Java sources, pinned to one archify commit with its update check disabled. Advisory only: the report is uploaded as an artifact and summarized in the run, and the job never fails a pull request. |
+| `archify-advisory.yml` | PR (`**.java`, `**/pom.xml`), manual | Trial: archify static code analysis on Java sources using `.github/archify-config.json` and the count/diff-scoped ratchet (`scripts/ci/archify_ratchet.py` + `.github/archify-baseline.json`), pinned to one archify commit with its update check disabled. Advisory only during the Phase 0 burn-in (#8358). |
 | `spotbugs-nightly.yml` | nightly, manual | Full-reactor SpotBugs + FindSecBugs (`-Pspotbugs`) with SARIF to code scanning; a per-module count above `.github/spotbugs-baseline.json` opens or updates one `ci-spotbugs` issue, closed when clean (#6999). |
 | `quarantine-nightly.yml` | nightly, manual | Runs shaft-engine tests tagged `quarantine` (known-flaky, excluded from the PR gate via `surefire.excludedGroups`) so they keep running without blocking PRs (#7005). |
 

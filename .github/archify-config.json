@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/target/**/*.java",
+    "**/*.d.ts",
+    "**/venv/**",
+    "**/venv-*/**",
+    "**/.venv/**",
+    "**/site-packages/**",
+    "**/__pycache__/**",
+    "**/.pytest_cache/**",
+    "**/.git/**",
+    "**/_archive/**",
+    "**/.chaos-engine/**",
+    "**/.chaos-engine-state/**",
+    "**/.opencode/**"
+  ],
+  "rules": {
+    "complexity": {
+      "function": {
+        "info": {
+          "complexity": 15,
+          "nesting": 5
+        },
+        "warning": {
+          "complexity": 25,
+          "nesting": 6
+        }
+      }
+    },
+    "coupling": {
+      "concentration": {
+        "reachShare": 0.5,
+        "sizeShare": 0.4,
+        "fileLines": 1500,
+        "minModules": 6
+      }
+    }
+  }
+}
