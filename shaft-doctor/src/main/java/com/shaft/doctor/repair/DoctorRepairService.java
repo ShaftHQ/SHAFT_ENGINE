@@ -718,9 +718,9 @@ public final class DoctorRepairService {
     }
 
     private static String firstUrl(String output) {
-        for (String token : output.split("\\s+", -1)) {
-            if (token.startsWith("https://") || token.startsWith("http://")) {
-                return token.trim();
+        for (String word : output.split("\\s+", -1)) {
+            if (word.startsWith("https://") || word.startsWith("http://")) {
+                return word.trim();
             }
         }
         throw new IllegalStateException("GitHub did not return a draft pull-request URL.");

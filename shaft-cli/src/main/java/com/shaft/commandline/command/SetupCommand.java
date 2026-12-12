@@ -112,7 +112,7 @@ public final class SetupCommand implements Runnable {
         @Mixin private PolicyOptions policy = new PolicyOptions();
         @Mixin private AndroidOptions android = new AndroidOptions();
         @Option(names = "--language", description = "OCR language code (repeatable).")
-        private List<String> languages = new java.util.ArrayList<>();
+        private List<String> languages = new ArrayList<>();
 
         @SuppressWarnings("NullAway.Init")
         @Spec
@@ -213,7 +213,7 @@ public final class SetupCommand implements Runnable {
         @Option(names = "--approve", required = true) private String approvedDigest;
         @Option(names = "--accept-license") private Set<String> acceptedLicenses = new LinkedHashSet<>();
         @Option(names = "--json") private boolean json;
-        @Option(names = "--language") private List<String> languages = new java.util.ArrayList<>();
+        @Option(names = "--language") private List<String> languages = new ArrayList<>();
         @Mixin private RootOptions roots = new RootOptions();
         @Mixin private PolicyOptions policy = new PolicyOptions();
         @Mixin private AndroidOptions android = new AndroidOptions();
@@ -255,7 +255,7 @@ public final class SetupCommand implements Runnable {
         @Option(names = "--profile", description = "Deprecated profile-only compatibility input.")
         private @Nullable SetupProfile legacyProfile;
         @Option(names = "--json") private boolean json;
-        @Option(names = "--language") private List<String> languages = new java.util.ArrayList<>();
+        @Option(names = "--language") private List<String> languages = new ArrayList<>();
         @Mixin private RootOptions roots = new RootOptions();
         @Mixin private PolicyOptions policy = new PolicyOptions();
         @Mixin private AndroidOptions android = new AndroidOptions();
@@ -338,7 +338,7 @@ public final class SetupCommand implements Runnable {
         @Mixin private PolicyOptions policy = new PolicyOptions();
         @Mixin private AndroidOptions android = new AndroidOptions();
         @Option(names = "--language", description = "OCR language code (repeatable).")
-        private List<String> languages = new java.util.ArrayList<>();
+        private List<String> languages = new ArrayList<>();
         @SuppressWarnings("NullAway.Init")
         @Spec private CommandSpec spec;
 

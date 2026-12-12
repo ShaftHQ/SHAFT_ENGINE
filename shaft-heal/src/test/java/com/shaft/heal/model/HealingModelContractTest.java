@@ -49,5 +49,10 @@ public class HealingModelContractTest {
 
         String fallback = HealerPatchGenerator.unifiedDiff("  ", 0, null, null);
         assertTrue(fallback.contains("--- a/src/test/java/UnknownTest.java"));
+
+        HealingReport.ActionMetadata pendingAction = HealingReport.ActionMetadata.pending("click");
+        assertEquals(pendingAction.name(), "click");
+        assertEquals(pendingAction.outcome(), "PENDING");
+        assertTrue(pendingAction.recoveryUsed());
     }
 }

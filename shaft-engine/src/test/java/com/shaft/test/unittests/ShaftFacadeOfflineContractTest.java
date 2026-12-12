@@ -199,6 +199,17 @@ public class ShaftFacadeOfflineContractTest {
         FileActions files = SHAFT.CLI.file();
         files.writeToFile(folder.toString(), "note.txt", "kept-offline");
         Assert.assertEquals(files.readFile(folder.toString(), "note.txt"), "kept-offline");
+
+        var cachePaths = new com.shaft.infrastructure.ShaftCachePaths(
+                tempDir, tempDir.resolve("data"), tempDir.resolve("downloads"),
+                tempDir.resolve("data/tools"), tempDir.resolve("data/state"), tempDir.resolve("data/receipts"));
+        var infraOptions = com.shaft.infrastructure.SetupOptions.defaults(
+                com.shaft.infrastructure.SetupProfile.REPORTING, cachePaths);
+        Assert.assertEquals(SHAFT.Infrastructure.doctor(infraOptions).profile(),
+                com.shaft.infrastructure.SetupProfile.REPORTING);
+        var browserSteps = new com.shaft.cucumber.BrowserSteps(null);
+        Runnable openBrowserRef = browserSteps::getBrowser;
+        Assert.assertNotNull(openBrowserRef);
     }
 
     private static BrowserActionsContract browserWith(Set<org.openqa.selenium.Cookie> cookies) {

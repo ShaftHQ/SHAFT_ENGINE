@@ -121,9 +121,17 @@ class Wave2McpParityTest {
 
         Map<String, Object> validated = props.validateProperties(".", null, "web", "local", null, null);
         assertEquals(Boolean.TRUE, validated.get("passed"));
+        Map<String, Object> effective = props.effectiveProperties(".", null, "{\"targetBrowserName\":\"firefox\"}");
+        assertTrue(effective.containsKey("effective"));
+        Map<String, Object> profiles = props.listProfiles(".");
+        assertTrue(profiles.containsKey("profiles"));
+        Map<String, Object> secrets = props.initSecrets(".");
+        assertTrue(secrets.containsKey("createdExample"));
 
         VisualMcpService visual = new VisualMcpService(McpWorkspacePolicy.of(temp));
         Map<String, Object> diffs = visual.listDiffs(".");
         assertEquals(0, diffs.get("diffCount"));
+        Map<String, Object> resolved = visual.resolveDiffs("reject", List.of(), false, ".");
+        assertEquals("reject", resolved.get("action"));
     }
 }

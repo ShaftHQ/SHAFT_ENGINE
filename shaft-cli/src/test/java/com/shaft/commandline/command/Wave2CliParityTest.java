@@ -138,5 +138,121 @@ class Wave2CliParityTest {
         InProcessStatelessEngine.ExecutionResult res = InProcessStatelessEngine.execute("properties_list", propsArgs);
         assertEquals(0, res.exitCode());
         assertTrue(res.payload().path("count").asInt() >= 1);
+
+        ObjectNode projArgs = Json.newObject();
+        projArgs.put("projectDir", temp.toString());
+        assertEquals(0, InProcessStatelessEngine.execute("properties_validate", projArgs).exitCode());
+        assertEquals(0, InProcessStatelessEngine.execute("properties_effective", projArgs).exitCode());
+        assertEquals(0, InProcessStatelessEngine.execute("properties_profiles", projArgs).exitCode());
+        assertEquals(0, InProcessStatelessEngine.execute("properties_init_secrets", projArgs).exitCode());
+        assertEquals(0, InProcessStatelessEngine.execute("visual_baselines_list", projArgs).exitCode());
+
+        ObjectNode resolveArgs = Json.newObject();
+        resolveArgs.put("projectDir", temp.toString());
+        resolveArgs.put("action", "reject");
+        resolveArgs.put("all", true);
+        assertEquals(0, InProcessStatelessEngine.execute("visual_baselines_resolve", resolveArgs).exitCode());
+
+        ObjectNode guardrailArgs = Json.newObject();
+        guardrailArgs.put("code", "class SampleTest {}");
+        assertEquals(0, InProcessStatelessEngine.execute("test_code_guardrails_check", guardrailArgs).exitCode());
+
+        ObjectNode ciArgs = Json.newObject();
+        ciArgs.put("projectDir", temp.toString());
+        ciArgs.put("buildTool", "maven");
+        ciArgs.putArray("browsers").add("chrome");
+        assertEquals(0, InProcessStatelessEngine.execute("shaft_project_init_ci", ciArgs).exitCode());
+    }
+
+    @Test
+    void testTraceReportVisualPropertiesAndDoctorCoverAdditionalActions(@TempDir Path temp) throws Exception {
+        Files.writeString(temp.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        Path failedXmlDir = temp.resolve("allure-results");
+        Files.createDirectories(failedXmlDir);
+        Files.writeString(failedXmlDir.resolve("f1-result.json"),
+                "{\"uuid\":\"f1\",\"name\":\"broken\",\"fullName\":\"com.example.DemoTest.broken\",\"status\":\"failed\"}",
+                StandardCharsets.UTF_8);
+
+        List<List<String>> ran = new ArrayList<>();
+        TestCommand.ProcessRunner okRunner = (command, dir, out, err) -> {
+            ran.add(command);
+            return 0;
+        };
+        StringWriter out = new StringWriter();
+        StringWriter err = new StringWriter();
+        assertEquals(2, new CommandLine(new TestCommand(okRunner)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("run", "--project-dir", temp.toString(), "--headed", "--headless"));
+        assertEquals(2, new CommandLine(new TestCommand(okRunner)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("unknown", "--project-dir", temp.toString()));
+        Path emptyDir = Files.createDirectories(temp.resolve("no-build"));
+        assertEquals(2, new CommandLine(new TestCommand(okRunner)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("run", "--project-dir", emptyDir.toString()));
+
+        assertEquals(0, new CommandLine(new TestCommand(okRunner)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("run", "DemoTest#broken", "--project-dir", temp.toString(), "--offline", "--browser", "chrome", "--json"));
+        assertEquals(0, new CommandLine(new TestCommand(okRunner)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("rerun-failed", "--project-dir", temp.toString(), "--results-dir", failedXmlDir.toString(), "--online"));
+        assertEquals(0, new CommandLine(new TestCommand(okRunner)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("run", "DemoTest#broken", "--project-dir", temp.toString(), "--build-tool", "gradle"));
+        assertEquals(1, new CommandLine(new TestCommand((c, d, o, e) -> 1)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("run", "--project-dir", temp.toString()));
+        assertEquals(3, ran.size());
+
+        Path emptyResults = Files.createDirectories(temp.resolve("empty-results"));
+        assertEquals(0, new CommandLine(new TestCommand(okRunner)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("rerun-failed", "--project-dir", temp.toString(), "--results-dir", emptyResults.toString()));
+
+        Path toClean = temp.resolve("allure-clean-target");
+        Files.createDirectories(toClean);
+        Files.writeString(toClean.resolve("stale.txt"), "x", StandardCharsets.UTF_8);
+        out = new StringWriter();
+        assertEquals(0, new CommandLine(new ReportCommand(InProcessMcp.connector())).setOut(new PrintWriter(out, true))
+                .execute("clean", "--results", toClean.toString()));
+        assertTrue(out.toString().contains("\"clean\""));
+        assertEquals(2, new CommandLine(new ReportCommand(InProcessMcp.connector())).setOut(new PrintWriter(out, true))
+                .setErr(new PrintWriter(err, true)).execute("generate"));
+        assertEquals(0, new CommandLine(new ReportCommand(InProcessMcp.connector())).setOut(new PrintWriter(out, true))
+                .execute("mutes"));
+
+        McpConnector connector = InProcessMcp.connector();
+        out = new StringWriter();
+        assertEquals(0, new CommandLine(new TraceCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("read", "--path", "target/trace.zip", "--max-chars", "500"));
+        assertTrue(out.toString().contains("called trace_read"));
+        assertEquals(0, new CommandLine(new TraceCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("open", "--print-path-only", "--path", "target/trace.zip"));
+        assertEquals(0, new CommandLine(new TraceCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("open", "--path", "target/trace.zip"));
+        assertEquals(2, new CommandLine(new TraceCommand(connector)).setErr(new PrintWriter(err, true)).execute("bogus"));
+
+        out = new StringWriter();
+        assertEquals(0, new CommandLine(new VisualCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("accept", "btn", "--project-dir", temp.toString()));
+        assertTrue(out.toString().contains("called visual_baselines_resolve"));
+        assertEquals(0, new CommandLine(new VisualCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("reject", "--all", "--project-dir", temp.toString()));
+
+        out = new StringWriter();
+        assertEquals(0, new CommandLine(new PropertiesCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("validate", "--project-dir", temp.toString(), "--platform", "web", "--execution", "local"));
+        assertTrue(out.toString().contains("called properties_validate"));
+        assertEquals(0, new CommandLine(new PropertiesCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("effective", "--project-dir", temp.toString()));
+        assertEquals(0, new CommandLine(new PropertiesCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("profiles", "--project-dir", temp.toString()));
+        assertEquals(0, new CommandLine(new PropertiesCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("init-secrets", "--project-dir", temp.toString()));
+
+        out = new StringWriter();
+        assertEquals(0, new CommandLine(new DoctorCommand(connector)).setOut(new PrintWriter(out, true))
+                .execute("analyze-trace", "--results-dir", "target/trace.zip"));
+        assertTrue(out.toString().contains("called doctor_analyze_trace"));
+
+        ObjectNode badGuardrails = Json.newObject();
+        Path badJava = temp.resolve("BadSleepTest.java");
+        String sleepStmt = "Thread." + "sleep(5);";
+        Files.writeString(badJava, "class BadSleepTest { void x() throws Exception { " + sleepStmt + " } }", StandardCharsets.UTF_8);
+        badGuardrails.put("path", badJava.toString());
+        assertEquals(1, InProcessStatelessEngine.execute("test_code_guardrails_check", badGuardrails).exitCode());
     }
 }

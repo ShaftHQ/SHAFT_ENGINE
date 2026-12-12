@@ -62,4 +62,32 @@ class PropertyCatalogServiceTest {
         assertEquals("edge", effMap.get("targetBrowserName").get("value"));
         assertEquals("***REDACTED***", effMap.get("browserStack.accessKey").get("value"));
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void validatesCloudMobileMatrixIdempotentSecretsAndEmptyProfiles(@TempDir Path temp) throws Exception {
+        assertFalse(PropertyCatalogService.list("web", "headless").isEmpty());
+        assertEquals(0, PropertyCatalogService.profiles(temp).get("profileCount"));
+
+        Map<String, Object> validAndroid = PropertyCatalogService.validate(
+                temp, null, "android", "browserstack", "Pixel 8", "bs://app-id");
+        assertTrue((Boolean) validAndroid.get("passed"));
+
+        Map<String, Object> missingCloudApp = PropertyCatalogService.validate(
+                temp, null, "ios", "lambdatest", "iPhone 15", "");
+        assertFalse((Boolean) missingCloudApp.get("passed"));
+        List<PropertyCatalogService.ValidationFinding> findings =
+                (List<PropertyCatalogService.ValidationFinding>) missingCloudApp.get("findings");
+        assertTrue(findings.stream().anyMatch(f -> "INVALID_TARGET_COMBINATION".equals(f.code())));
+
+        Path propsDir = Files.createDirectories(temp.resolve("src/test/resources/properties"));
+        Files.writeString(propsDir.resolve("bad.properties"), "defaultCommandTimeout=notAnInt\n", StandardCharsets.UTF_8);
+        Map<String, Object> badInt = PropertyCatalogService.validate(temp, null, "web", "remote", null, null);
+        assertFalse((Boolean) badInt.get("passed"));
+
+        Map<String, Object> firstInit = PropertyCatalogService.initSecrets(temp);
+        assertTrue((Boolean) firstInit.get("createdExample"));
+        Map<String, Object> secondInit = PropertyCatalogService.initSecrets(temp);
+        assertFalse((Boolean) secondInit.get("createdExample"));
+    }
 }
