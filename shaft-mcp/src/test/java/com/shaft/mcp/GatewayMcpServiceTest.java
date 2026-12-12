@@ -8,12 +8,18 @@ import java.util.ArrayList;
 import org.jspecify.annotations.Nullable;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import com.shaft.capture.runtime.CaptureManager;
+import com.shaft.pilot.agent.LocalAgentService;
+import com.shaft.pilot.ai.AiResponse;
+import com.shaft.pilot.ai.AiUsage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -114,5 +120,24 @@ class GatewayMcpServiceTest {
                 () -> gwShort.callTool("file_rea", Map.of()));
         assertTrue(String.valueOf(unknown.getMessage()).contains("didYouMean"));
         assertThrows(IllegalArgumentException.class, () -> gwShort.callTool("file_read", Map.of("path", "a.txt", "maxChars", 10.5)));
+        assertThrows(IllegalArgumentException.class, () -> new GatewayMcpService().callTool("test_automation_scenarios", Map.of()));
+
+        try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext()) {
+            TestAutomationService testAuto = new TestAutomationService(McpWorkspacePolicy.of(temp));
+            ctx.registerBean(TestAutomationService.class, () -> testAuto);
+            ctx.registerBean(GatewayMcpService.class);
+            ctx.refresh();
+            GatewayMcpService ctxGw = ctx.getBean(GatewayMcpService.class);
+            assertNotNull(ctxGw.callTool("test_automation_scenarios", Map.of()));
+            assertThrows(IllegalStateException.class, () -> ctxGw.callTool("capture_generate_replay", Map.of()));
+        }
+
+        AutobotService autobotSvc = new AutobotService(McpWorkspacePolicy.of(temp),
+                new LocalAgentService(),
+                req -> AiResponse.success("gemini", "m", JsonNodeFactory.instance.objectNode().put("answer", "ok"),
+                        Duration.ofMillis(1), AiUsage.empty(), req.deterministicFallback()),
+                k -> null);
+        assertNotNull(autobotSvc.runLocalAgent("CODEX", null, "hi", null, null, null, (Integer) null, (Boolean) null));
+        assertEquals("ok", autobotSvc.runProviderChat(null, null, null, "hi", null, (Integer) null, (Boolean) null).answer());
     }
 }

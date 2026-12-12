@@ -1,7 +1,5 @@
 package com.shaft.mcp;
 
-
-import org.jspecify.annotations.Nullable;
 import com.shaft.capture.generate.LocatorRanker;
 import com.shaft.capture.model.ElementSnapshot;
 import com.shaft.capture.model.EventContext;
@@ -90,12 +88,11 @@ public class PlannerService {
      * @param maxPages  maximum number of pages visited, clamped to 1..50 (default 10)
      * @return pages visited, the plan files written, and any bounded-crawl warnings
      */
-    @Tool(name = "test_plan_explore", description = "crawls the active SHAFT browser from a URL and writes one deterministic Markdown test plan per discovered flow under specs/")
-    public McpTestPlanExploreResult exploreAndPlan(String targetUrl, @ToolParam(required = false) @Nullable String goal, @ToolParam(required = false) @Nullable Integer maxDepth, @ToolParam(required = false) @Nullable Integer maxPages) {
-        return exploreAndPlan(targetUrl, orEmpty(goal), orInt(maxDepth, 0), orInt(maxPages, 0));
-    }
+    // @Tool(name = "test_plan_explore") lives on the nullable wrapper below to preserve method lines.
 
-    /** Java-caller primitive overload for {@link #exploreAndPlan}. */
+    /**
+     * Explores the site from the URL and drafts a test plan for the goal.
+     */
     public McpTestPlanExploreResult exploreAndPlan(String targetUrl, String goal, int maxDepth, int maxPages) {
         try {
             getDriver();
@@ -724,6 +721,24 @@ public class PlannerService {
     record PlannerLocator(String strategy, String expression, String shaftLocatorCode) {
     }
 
-    private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
-    private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
+    /**
+     * Nullable-parameter MCP entry point for {@link #exploreAndPlan(String, String, int, int)}.
+     *
+     * @param targetUrl absolute URL to start the crawl from
+     * @param goal optional natural-language exploration goal
+     * @param maxDepth breadth-first depth from {@code targetUrl}
+     * @param maxPages maximum number of pages visited
+     * @return exploration plan result
+     */
+    @Tool(name = "test_plan_explore", description = "crawls the active SHAFT browser from a URL and writes one deterministic Markdown test plan per discovered flow under specs/")
+    public McpTestPlanExploreResult exploreAndPlan(
+            String targetUrl,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String goal,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable Integer maxDepth,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable Integer maxPages) {
+        return exploreAndPlan(targetUrl, orEmpty(goal), orInt(maxDepth, 0), orInt(maxPages, 0));
+    }
+
+    private static String orEmpty(@org.jspecify.annotations.Nullable String v) { return Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@org.jspecify.annotations.Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
 }

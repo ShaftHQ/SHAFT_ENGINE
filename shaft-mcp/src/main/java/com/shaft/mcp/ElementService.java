@@ -56,7 +56,11 @@ public class ElementService {
      * @param locatorValue locator value
      * @return the active engine and, when a Playwright recording is active, the recorded step's code block
      */
-    @Tool(name = "element_hover", description = "hovers over an element; dispatches to the active engine and records the step when a Playwright recording is active")
+    @Tool(name = "element_hover", description = "hovers over an element; dispatches to the active engine and "
+            + "records the step when a Playwright recording is active")
+    /**
+     * Hovers over the located element.
+     */
     public ElementActionResult hover(locatorStrategy locatorStrategy, String locatorValue) {
         ActiveEngine engine = EngineService.activeEngine();
         if (engine == ActiveEngine.PLAYWRIGHT) {
@@ -80,6 +84,9 @@ public class ElementService {
      * @return the active engine and, when a recording is active, the recorded step's code block
      */
     @Tool(name = "element_click", description = "clicks an element; mode is single (default), double, or long, and records the step on mobile or Playwright")
+    /**
+     * Clicks the located element with the given click mode.
+     */
     public ElementActionResult click(
             locatorStrategy locatorStrategy,
             String locatorValue,
@@ -163,6 +170,9 @@ public class ElementService {
      * @return the active engine and, when a recording is active, the recorded step's code block
      */
     @Tool(name = "element_type", description = "types text into an element; append adds text and clear=false keeps existing text; records the step on mobile or Playwright")
+    /**
+     * Types text into the located element, optionally appending.
+     */
     public ElementActionResult type(
             locatorStrategy locatorStrategy,
             String locatorValue,
@@ -244,7 +254,11 @@ public class ElementService {
      * @param locatorValue locator value
      * @return the active engine and, when a recording is active, the recorded step's code block
      */
-    @Tool(name = "element_clear", description = "clears text from an element; dispatches to the active engine and records the step when a mobile or Playwright recording is active")
+    @Tool(name = "element_clear", description = "clears text from an element; dispatches to the active engine "
+            + "and records the step when a mobile or Playwright recording is active")
+    /**
+     * Clears the located element.
+     */
     public ElementActionResult clear(locatorStrategy locatorStrategy, String locatorValue) {
         ActiveEngine engine = EngineService.activeEngine();
         return switch (engine) {
@@ -267,7 +281,11 @@ public class ElementService {
      * @param filePath local file path
      * @return the active engine and, when a Playwright recording is active, the recorded step's code block
      */
-    @Tool(name = "element_upload_file", description = "drops file to an element to upload; dispatches to the active engine and records the step when a Playwright recording is active")
+    @Tool(name = "element_upload_file", description = "drops file to an element to upload; dispatches to "
+            + "the active engine and records the step when a Playwright recording is active")
+    /**
+     * Drops a file onto the located upload element.
+     */
     public ElementActionResult dropFileToUpload(locatorStrategy locatorStrategy, String locatorValue, String filePath) {
         ActiveEngine engine = EngineService.activeEngine();
         if (engine == ActiveEngine.PLAYWRIGHT) {
@@ -296,6 +314,9 @@ public class ElementService {
      * @return the active engine and, when a recording is active, the recorded step's code block
      */
     @Tool(name = "element_drag_and_drop", description = "drags an element onto a target locator, or by offsetX and offsetY when no target is given; records the step on Playwright")
+    /**
+     * Drags the source element onto the target element or by an offset.
+     */
     public ElementActionResult dragAndDrop(
             locatorStrategy sourceLocatorStrategy,
             String sourceLocatorValue,
@@ -474,7 +495,11 @@ public class ElementService {
      * @param locatorValue locator value
      * @return the active engine, the match count, and whether the matches were outlined
      */
-    @Tool(name = "element_highlight", description = "briefly outlines the elements a locator matches on the live page and returns the match count; dispatches to the active engine")
+    @Tool(name = "element_highlight", description = "briefly outlines the elements a locator matches on the "
+            + "live page and returns the match count; dispatches to the active engine")
+    /**
+     * Highlights the located elements.
+     */
     public ElementHighlightResult highlight(locatorStrategy locatorStrategy, String locatorValue) {
         ActiveEngine engine = EngineService.activeEngine();
         if (engine == ActiveEngine.PLAYWRIGHT) {
@@ -501,7 +526,11 @@ public class ElementService {
      * @param locatorValue locator value
      * @return the active engine and true when displayed
      */
-    @Tool(name = "element_is_displayed", description = "checks if an element is displayed; dispatches to the active engine")
+    @Tool(name = "element_is_displayed", description = "checks if an element is displayed; dispatches to the "
+            + "active engine")
+    /**
+     * Returns whether the located element is displayed.
+     */
     public ElementQueryResult isDisplayed(locatorStrategy locatorStrategy, String locatorValue) {
         ActiveEngine engine = EngineService.activeEngine();
         try {
@@ -525,7 +554,11 @@ public class ElementService {
      * @param locatorValue locator value
      * @return the active engine and true when enabled
      */
-    @Tool(name = "element_is_enabled", description = "checks if an element is enabled; dispatches to the active engine")
+    @Tool(name = "element_is_enabled", description = "checks if an element is enabled; dispatches to the active "
+            + "engine")
+    /**
+     * Returns whether the located element is enabled.
+     */
     public ElementQueryResult isEnabled(locatorStrategy locatorStrategy, String locatorValue) {
         ActiveEngine engine = EngineService.activeEngine();
         try {
@@ -551,7 +584,11 @@ public class ElementService {
      * @param locatorValue locator value
      * @return the active engine and true when selected
      */
-    @Tool(name = "element_is_selected", description = "checks if an element is selected; dispatches to the active engine")
+    @Tool(name = "element_is_selected", description = "checks if an element is selected; dispatches to the "
+            + "active engine")
+    /**
+     * Returns whether the located element is selected.
+     */
     public ElementQueryResult isSelected(locatorStrategy locatorStrategy, String locatorValue) {
         ActiveEngine engine = EngineService.activeEngine();
         try {

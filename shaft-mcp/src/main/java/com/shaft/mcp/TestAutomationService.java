@@ -1,7 +1,5 @@
 package com.shaft.mcp;
 
-
-import java.util.Objects;
 import com.shaft.capture.guardrail.GeneratedCodeGuardrails;
 import com.shaft.capture.guardrail.GuardrailCheckResult;
 import com.shaft.capture.guardrail.GuardrailViolation;
@@ -93,14 +91,9 @@ public class TestAutomationService {
      * @param area automation area such as all, api, web, mobile, capture, doctor, reporting, ci, cli, or db
      * @param intent optional user intent used to narrow the catalog
      * @param maxResults maximum scenarios to return; 0 returns every match
-     * @return scenario catalog result
+     * @return scenario catalog result (MCP {@code @Tool} on nullable wrapper below)
      */
-    @Tool(name = "test_automation_scenarios", description = "returns SHAFT MCP scenarios, actions, patterns, guardrails, and done criteria for API, GUI, mobile, capture, Doctor, and CI")
-    public McpScenarioCatalogResult testAutomationScenarios(@ToolParam(required = false) @Nullable String area, @ToolParam(required = false) @Nullable String intent, @ToolParam(required = false) @Nullable Integer maxResults) {
-        return testAutomationScenarios(orEmpty(area), orEmpty(intent), orInt(maxResults, 0));
-    }
 
-    /** Java-caller primitive overload for {@link #testAutomationScenarios}. */
     public McpScenarioCatalogResult testAutomationScenarios(String area, String intent, int maxResults) {
         String effectiveArea = normalizeArea(area);
         String effectiveIntent = text(intent);
@@ -652,6 +645,22 @@ public class TestAutomationService {
         return List.of(values);
     }
 
-    private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
-    private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
+    /**
+     * Nullable-parameter MCP entry point for {@link #testAutomationScenarios(String, String, int)}.
+     *
+     * @param area automation area filter
+     * @param intent optional user intent filter
+     * @param maxResults maximum scenarios to return
+     * @return scenario catalog result
+     */
+    @Tool(name = "test_automation_scenarios", description = "returns SHAFT MCP scenarios, actions, patterns, guardrails, and done criteria for API, GUI, mobile, capture, Doctor, and CI")
+    public McpScenarioCatalogResult testAutomationScenarios(
+            @ToolParam(required = false) @Nullable String area,
+            @ToolParam(required = false) @Nullable String intent,
+            @ToolParam(required = false) @Nullable Integer maxResults) {
+        return testAutomationScenarios(orEmpty(area), orEmpty(intent), orInt(maxResults, 0));
+    }
+
+    private static String orEmpty(@Nullable String v) { return java.util.Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@Nullable Integer v, int d) { return java.util.Objects.requireNonNullElse(v, d); }
 }
