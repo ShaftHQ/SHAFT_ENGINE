@@ -1,0 +1,148 @@
+name: Archify advisory
+
+# Trial: archify (https://github.com/tt-a1i/archify) static code analysis on the
+# Java sources. Advisory only: every step that can fail is continue-on-error, and
+# the check runs with --fail-on never, so this job never blocks a pull request.
+# archify is checked out at one pinned commit (supply chain) and its update
+# check, which fetches archify.si, is disabled.
+
+on:
+  pull_request:
+    paths:
+      - '**/*.java'
+      - '**/pom.xml'
+      - '.github/workflows/archify-advisory.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archify-advisory-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  ARCHIFY_SHA: e49d268e89f10970039b2e14975a2da39720fa73
+  ARCHIFY_UPDATE_CHECK_DISABLED: '1'
+
+jobs:
+  archify:
+    name: Archify code analysis (advisory)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '26'
+
+      - name: Fetch archify at the pinned commit
+        id: archify
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/archify"
+          mkdir -p "$dir"
+          git -C "$dir" init --quiet
+          git -C "$dir" remote add origin https://github.com/tt-a1i/archify.git
+          git -C "$dir" fetch --quiet --depth 1 origin "$ARCHIFY_SHA"
+          git -C "$dir" checkout --quiet --detach FETCH_HEAD
+          actual=$(git -C "$dir" rev-parse HEAD)
+          if [ "$actual" != "$ARCHIFY_SHA" ]; then
+            echo "::warning::archify checkout is $actual, expected $ARCHIFY_SHA"
+            exit 1
+          fi
+          echo "archify pinned at $actual"
+
+      - name: Run archify code-analysis check (advisory)
+        id: check
+        continue-on-error: true
+        if: steps.archify.outcome == 'success'
+        run: |
+          set +e
+          set -uo pipefail
+          out="$RUNNER_TEMP/archify-report"
+          mkdir -p "$out"
+          if node "$RUNNER_TEMP/archify/archify/bin/archify.mjs" code-analysis check . \
+            --language java --fail-on never --out "$out" --json > "$out/check.json" 2> "$out/check.err"; then
+            code=0
+          else
+            code=$?
+          fi
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          echo "archify exit code: $code"
+          if [ "$code" -ne 0 ]; then
+            echo "::warning::archify exited with $code (advisory, not blocking)"
+            head -c 4000 "$out/check.err" || true
+          fi
+
+      - name: Summary
+        if: always()
+        continue-on-error: true
+        env:
+          CHECK_EXIT: ${{ steps.check.outputs.exit_code }}
+          FETCH_OUTCOME: ${{ steps.archify.outcome }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          out = os.path.join(os.environ["RUNNER_TEMP"], "archify-report")
+          print("## Archify code analysis (advisory trial)")
+          print()
+          print(f"Pinned archify commit: `{os.environ['ARCHIFY_SHA']}`. Advisory only; this job never blocks a merge.")
+          print()
+          if os.environ.get("FETCH_OUTCOME") != "success":
+              print("archify could not be fetched at the pinned commit; no analysis ran.")
+              raise SystemExit(0)
+          try:
+              with open(os.path.join(out, "overview.json"), encoding="utf-8") as fh:
+                  overview = json.load(fh)
+              with open(os.path.join(out, "module-graph.json"), encoding="utf-8") as fh:
+                  graph = json.load(fh)
+              with open(os.path.join(out, "findings.json"), encoding="utf-8") as fh:
+                  findings = json.load(fh)
+          except (OSError, ValueError) as error:
+              print(f"No archify report was produced (exit code {os.environ.get('CHECK_EXIT') or 'n/a'}): {error}")
+              raise SystemExit(0)
+          counts = {}
+          for item in findings.get("diagnostics", []):
+              key = (item.get("code"), item.get("severity"))
+              counts[key] = counts.get(key, 0) + 1
+          def count(code):
+              return sum(v for (c, _), v in counts.items() if c == code)
+          files = overview.get("coverage", {}).get("files", {})
+          totals = overview.get("counts", {})
+          rows = [
+              ("Modules", len(graph.get("modules", []))),
+              ("Module edges", len(graph.get("edges", []))),
+              ("Java files analyzed", files.get("analyzed", "n/a")),
+              ("Import cycles (`coupling/import-cycle`)", count("coupling/import-cycle")),
+              ("Oversized files (`coupling/concentration`)", count("coupling/concentration")),
+              ("Complex functions (`complexity/function`)", count("complexity/function")),
+              ("Errors / warnings / info", f"{totals.get('error', 'n/a')} / {totals.get('warning', 'n/a')} / {totals.get('info', 'n/a')}"),
+              ("Parse errors", len(files.get("parseErrors", []) or [])),
+              ("archify exit code", os.environ.get("CHECK_EXIT") or "n/a"),
+          ]
+          print("| Metric | Value |")
+          print("| --- | --- |")
+          for name, value in rows:
+              print(f"| {name} | {value} |")
+          PY
+
+      - name: Upload archify report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archify-report
+          path: |
+            ${{ runner.temp }}/archify-report/findings.json
+            ${{ runner.temp }}/archify-report/overview.json
+            ${{ runner.temp }}/archify-report/module-graph.json
+            ${{ runner.temp }}/archify-report/review.json
+          if-no-files-found: warn
+          retention-days: 4
