@@ -248,6 +248,7 @@ public class GuideService {
         }
         try {
             DurableStatePaths.atomicWriteString(indexCacheFile, payload);
+            Files.setLastModifiedTime(indexCacheFile, java.nio.file.attribute.FileTime.from(Instant.now(clock)));
         } catch (IOException ignored) {
             // Cache persistence is best-effort.
         }

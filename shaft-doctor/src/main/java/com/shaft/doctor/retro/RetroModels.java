@@ -1,5 +1,6 @@
 package com.shaft.doctor.retro;
 
+import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -33,7 +34,7 @@ public final class RetroModels {
      * @param raw status token
      * @return canonical lowercase status token
      */
-    public static String normalizeStatus(String raw) {
+    public static String normalizeStatus(@Nullable String raw) {
         if (raw == null || raw.isBlank()) {
             return "open";
         }
@@ -51,7 +52,7 @@ public final class RetroModels {
      * @param raw severity token
      * @return canonical lowercase severity
      */
-    public static String normalizeSeverity(String raw) {
+    public static String normalizeSeverity(@Nullable String raw) {
         if (raw == null || raw.isBlank()) {
             return "medium";
         }
@@ -267,14 +268,14 @@ public final class RetroModels {
      */
     public record RecordRequest(
             String title,
-            String signature,
-            String surface,
-            String causeCategory,
-            String severity,
-            String runId,
-            String evidenceSummary,
-            String testId,
-            List<String> impactedFiles,
+            @Nullable String signature,
+            @Nullable String surface,
+            @Nullable String causeCategory,
+            @Nullable String severity,
+            @Nullable String runId,
+            @Nullable String evidenceSummary,
+            @Nullable String testId,
+            @Nullable List<String> impactedFiles,
             boolean promote) {
         /** Creates a normalized record request. */
         public RecordRequest {
@@ -293,10 +294,10 @@ public final class RetroModels {
      * @param limit maximum items returned (default 20)
      */
     public record QueryFilter(
-            String status,
-            String surface,
-            List<String> files,
-            String testId,
+            @Nullable String status,
+            @Nullable String surface,
+            @Nullable List<String> files,
+            @Nullable String testId,
             boolean includeEphemeral,
             int limit) {
         /** Creates a normalized query filter. */
@@ -321,7 +322,7 @@ public final class RetroModels {
             String schemaVersion,
             String status,
             String message,
-            RetroItem item,
+            @Nullable RetroItem item,
             boolean promotedThisCall,
             String storePath,
             String digestPath,

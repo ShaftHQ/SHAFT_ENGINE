@@ -86,7 +86,13 @@ public class ApiMcpService {
             SHAFT.API client = resolveClient(session, baseUrl, Boolean.TRUE.equals(importBrowserCookies));
             String resolvedEndpoint = endpoint == null ? "" : endpoint.trim();
             RequestBuilder builder = prepareRequestBuilder(client, session, resolvedEndpoint, method, headersJson, body, contentType);
-            builder.performRequest();
+            try {
+                builder.performRequest();
+            } catch (AssertionError statusError) {
+                if (client.getResponse() == null) {
+                    throw statusError;
+                }
+            }
             Response response = client.getResponse();
             Map<String, Object> summary = new LinkedHashMap<>(summarizeResponse(session.sessionId, response));
             List<String> assertionErrors = new ArrayList<>();

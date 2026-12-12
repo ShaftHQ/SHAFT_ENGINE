@@ -473,7 +473,7 @@ public class TraceService {
             miniTimeline.add(clip(timeline.get(timeline.size() - 1).asText(""), Math.max(24, limit / 3)));
         }
         String candidate = JSON.writeValueAsString(minimal);
-        return candidate.length() <= limit ? candidate : "{"truncated":true}";
+        return candidate.length() <= limit ? candidate : "{\"truncated\":true}";
     }
 
     private record StructuredTraceSlice(String json, boolean truncated) {
@@ -987,13 +987,17 @@ public class TraceService {
         List<String> safeFiles = files == null ? List.of() : files;
         String brief = store.brief(surface, safeFiles, Math.min(cap, 10));
         RetroModels.QueryResult queried = store.query(buildRetroFilter(status, surface, safeFiles, query, includeEphemeral, cap));
+        List<RetroModels.RetroItem> allItems = store.query(
+                new RetroModels.QueryFilter("all", "", List.of(), "", true, 100)).items();
+        int totalPersistent = (int) allItems.stream().filter(RetroModels.RetroItem::persistent).count();
+        int totalEphemeral = allItems.size() - totalPersistent;
         return new McpRetroQueryView(
                 "1.0",
                 effectiveMode,
                 brief,
                 queried.matchCount(),
-                queried.totalPersistent(),
-                queried.totalEphemeral(),
+                totalPersistent,
+                totalEphemeral,
                 queried.items());
     }
 
@@ -1067,7 +1071,7 @@ public class TraceService {
             case "promote" -> store.promote(safeId, note);
             case "resolve" -> store.resolve(safeId, note);
             case "observe" -> observeRetroOutcome(store, testId, passed, runId);
-            default -> store.updateStatus(safeId, normalizeRetroText(status, act), note, false);
+            default -> store.update(safeId, normalizeRetroText(status, act), note, null, Boolean.FALSE);
         };
     }
 
@@ -1083,7 +1087,9 @@ public class TraceService {
                 "Observed test outcome across " + touched.size() + " retrospective item(s).",
                 touched.isEmpty() ? null : touched.getFirst(),
                 false,
-                DurableStatePaths.retroItemsDir(workspacePolicy.root()).toString());
+                DurableStatePaths.retroItemsDir(workspacePolicy.root()).toString(),
+                DurableStatePaths.retroDigestFile(workspacePolicy.root()).toString(),
+                DurableStatePaths.patternsFile(workspacePolicy.root()).toString());
     }
 
     private static String resolveRetroMode(@Nullable String mode) {

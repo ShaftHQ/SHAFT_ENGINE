@@ -58,6 +58,7 @@ public final class GithubWorkflowScaffolder {
     private static Map<String, Object> existingOutcome(String detectedTool) {
         Map<String, Object> existing = new LinkedHashMap<>();
         existing.put("outcome", "ALREADY_EXISTS");
+        existing.put("written", false);
         existing.put("buildTool", detectedTool);
         existing.put("workflowPath", RELATIVE_PATH);
         return existing;
@@ -85,6 +86,7 @@ public final class GithubWorkflowScaffolder {
             Files.writeString(target, yaml, StandardCharsets.UTF_8);
             Map<String, Object> created = new LinkedHashMap<>();
             created.put("outcome", "CREATED");
+            created.put("written", true);
             created.put("buildTool", detectedTool);
             created.put("workflowPath", RELATIVE_PATH);
             created.put("browsers", resolvedBrowsers);

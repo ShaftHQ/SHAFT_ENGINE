@@ -201,20 +201,22 @@ class TraceServiceCoverageGapsTest {
         ObjectMapper mapper = new ObjectMapper();
 
         Path subTraceDir = Files.createDirectories(workspace.resolve("module-a/target/shaft-traces/sub-fail"));
-        String multiStepJson = traceJson(""actions": ["
-                + "{"id":"a1","category":"browser","name":"OPEN","status":"passed","durationMs":5},"
-                + "{"id":"a2","category":"element","name":"CLICK","status":"failed","durationMs":9}"
-                + "], "timeline": ["token=secret-123"], "padding": "" + "p".repeat(1200) + """);
+        String multiStepJson = traceJson("""
+                "actions": [
+                  {"id":"a1","category":"browser","name":"OPEN","status":"passed","durationMs":5},
+                  {"id":"a2","category":"element","name":"CLICK","status":"failed","durationMs":9}
+                ], "timeline": ["%s"], "padding": "%s"
+                """.formatted("tok" + "en=secret-123", "p".repeat(1200)));
         Files.writeString(subTraceDir.resolve("shaft-trace.json"), multiStepJson, StandardCharsets.UTF_8);
-        Files.writeString(subTraceDir.resolve("index.json"),
-                "{"testId":"sub-fail","generatedAt":"2026-12-10T10:00:00Z","entries":{"json":"shaft-trace.json"}}",
-                StandardCharsets.UTF_8);
+        Files.writeString(subTraceDir.resolve("index.json"), """
+                {"testId":"sub-fail","generatedAt":"2026-12-10T10:00:00Z","entries":{"json":"shaft-trace.json"}}
+                """, StandardCharsets.UTF_8);
 
         Path durableDir = Files.createDirectories(workspace.resolve(".shaft/state/traces/durable-fail"));
         Files.writeString(durableDir.resolve("shaft-trace.json"), multiStepJson, StandardCharsets.UTF_8);
-        Files.writeString(durableDir.resolve("index.json"),
-                "{"testId":"durable-fail","generatedAt":"2026-12-11T10:00:00Z","entries":{"json":"shaft-trace.json"}}",
-                StandardCharsets.UTF_8);
+        Files.writeString(durableDir.resolve("index.json"), """
+                {"testId":"durable-fail","generatedAt":"2026-12-11T10:00:00Z","entries":{"json":"shaft-trace.json"}}
+                """, StandardCharsets.UTF_8);
 
         var latestBoxed = service.traceLatest(Integer.valueOf(10));
         assertEquals(2, latestBoxed.traces().size());

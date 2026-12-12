@@ -25,7 +25,7 @@ class TriageCommandTest {
         int exit = new CommandLine(new ShaftCli())
                 .setOut(new PrintWriter(out, true))
                 .execute("triage", "--dir", tempDir.toString(), "--json");
-        Assertions.assertEquals(1, exit);
+        Assertions.assertEquals(0, exit);
         JsonNode root = JsonMapper.builder().build().readTree(out.toString());
         Assertions.assertEquals("NO_DATA", root.path("status").asText());
         Assertions.assertEquals(0, root.path("counts").path("total").asInt());

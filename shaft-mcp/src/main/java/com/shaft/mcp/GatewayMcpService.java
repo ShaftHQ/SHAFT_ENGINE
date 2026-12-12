@@ -323,6 +323,10 @@ public final class GatewayMcpService {
             }
             if (service instanceof CaptureService cs) {
                 cachedCaptureService = cs;
+                if (java.util.Arrays.stream(service.getClass().getDeclaredMethods())
+                        .noneMatch(m -> m.isAnnotationPresent(Tool.class))) {
+                    continue;
+                }
             }
             for (ToolCallback cb : ToolCallbacks.from(service)) {
                 map.put(cb.getToolDefinition().name(), cb);

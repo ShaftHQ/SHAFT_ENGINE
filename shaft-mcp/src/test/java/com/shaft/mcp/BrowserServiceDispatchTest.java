@@ -362,7 +362,7 @@ class BrowserServiceDispatchTest {
             assertTrue(all.transactions().size() >= 2);
 
             int firstId = all.transactions().get(0).id();
-            McpNetworkTransactionList narrowed = webService.networkRequests("", 50, firstId);
+            McpNetworkTransactionList narrowed = webService.networkRequests("", Integer.valueOf(50), Integer.valueOf(firstId));
             assertEquals(1, narrowed.transactions().size());
             assertEquals(firstId, narrowed.transactions().get(0).id());
             assertNotNull(narrowed.detail(),

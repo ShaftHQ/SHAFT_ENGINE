@@ -58,7 +58,7 @@ public class DesignService {
             }
             return parsePack(source);
         } catch (IllegalArgumentException | IOException exception) {
-            return error("paste", exception.getMessage());
+            return error("paste", blank(exception.getMessage()));
         }
     }
 
@@ -74,7 +74,7 @@ public class DesignService {
     @Tool(name = "design_analyze", description = "runs the requirements playbook on a story or workspace file and returns GAP IDs; writes nothing and does not draft Gherkin")
     public McpDesignAnalysis analyze(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds) {
         McpDesignPack pack = ingest(text, filePath, sourceUrl);
-        return DesignAnalyzer.analyze(pack, DesignAnalyzer.parseAcceptedIds(acceptedGapIds));
+        return DesignAnalyzer.analyze(pack, DesignAnalyzer.parseAcceptedIds(blank(acceptedGapIds)));
     }
 
     /**
@@ -92,7 +92,7 @@ public class DesignService {
     public McpDesignExamples examples(@ToolParam(required = false) @Nullable String text, @ToolParam(required = false) @Nullable String filePath, @ToolParam(required = false) @Nullable String sourceUrl, @ToolParam(required = false) @Nullable String acceptedGapIds,
                                       @ToolParam(required = false) @Nullable String droppedExampleIds) {
         return DesignExamplesPlanner.plan(analyze(text, filePath, sourceUrl, acceptedGapIds),
-                DesignAnalyzer.parseAcceptedIds(droppedExampleIds));
+                DesignAnalyzer.parseAcceptedIds(blank(droppedExampleIds)));
     }
 
     /**
@@ -100,15 +100,10 @@ public class DesignService {
      */
     @Tool(name = "design_lexicon", description = "suggests or accepts project-local business phrases; never indexes SHAFT locator steps")
     public McpDesignLexicon lexicon(@ToolParam(required = false) @Nullable String action, @ToolParam(required = false) @Nullable String query, @ToolParam(required = false) @Nullable String phrase) {
-        try {
-            if ("accept".equalsIgnoreCase(action == null ? "" : action.strip())) {
-                return DesignLexiconStore.accept(workspacePolicy.root(), phrase);
-            }
-            return DesignLexiconStore.suggest(workspacePolicy.root(), query);
-        } catch (java.io.IOException exception) {
-            return new McpDesignLexicon(McpDesignLexicon.CURRENT_SCHEMA_VERSION, "error",
-                    exception.getMessage(), java.util.List.of(), false);
+        if ("accept".equalsIgnoreCase(blank(action))) {
+            return DesignLexiconStore.accept(workspacePolicy.root(), blank(phrase));
         }
+        return DesignLexiconStore.suggest(workspacePolicy.root(), blank(query));
     }
 
     /**
@@ -122,7 +117,7 @@ public class DesignService {
         if (feature.isEmpty()) {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
         }
-        return DesignCoverageComputer.compute(pack, feature, waived);
+        return DesignCoverageComputer.compute(pack, feature, blank(waived));
     }
 
     /**
@@ -135,7 +130,7 @@ public class DesignService {
         if (feature.isEmpty()) {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
         }
-        return DesignLintComputer.lint(feature, waived);
+        return DesignLintComputer.lint(feature, blank(waived));
     }
 
     /**
@@ -166,11 +161,11 @@ public class DesignService {
         McpDesignLint lint = feature.isEmpty()
                 ? new McpDesignLint(McpDesignLint.CURRENT_SCHEMA_VERSION, McpDesignLint.STATUS_ERROR,
                         "No Gherkin to lint.", List.of(), true, false)
-                : DesignLintComputer.lint(feature, lintWaived);
+                : DesignLintComputer.lint(feature, blank(lintWaived));
         McpDesignCoverage coverage = DesignCoverageComputer.compute(
-                analysis.pack(), feature, coverageWaived);
+                analysis.pack(), feature, blank(coverageWaived));
         return DesignReadinessComputer.evaluate(
-                analysis, lint, coverage, feature, accept, acceptedGherkinSnapshot);
+                analysis, lint, coverage, feature, blank(accept), blank(acceptedGherkinSnapshot));
     }
 
 
@@ -190,7 +185,7 @@ public class DesignService {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
         }
         McpDesignCoverage coverage = DesignCoverageComputer.compute(
-                analysis.pack(), feature, coverageWaived);
+                analysis.pack(), feature, blank(coverageWaived));
         McpDesignGapMap gapMap = feature.isEmpty()
                 ? new McpDesignGapMap(McpDesignGapMap.CURRENT_SCHEMA_VERSION, McpDesignGapMap.STATUS_ERROR,
                         "No Gherkin.", List.of(), false)
@@ -244,11 +239,11 @@ public class DesignService {
                 false);
     }
 
-    private static String blank(String value) {
+    private static String blank(@Nullable String value) {
         return value == null ? "" : value.strip();
     }
 
-    private record Source(String kind, String raw, McpDesignPack pack) {
+    private record Source(String kind, String raw, @Nullable McpDesignPack pack) {
         static Source error(String kind, String message) {
             return new Source(kind, "", DesignService.error(kind, message));
         }

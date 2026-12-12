@@ -272,7 +272,7 @@ public final class ProjectPatternRuleLoader {
         return false;
     }
 
-    private static void addWorkspacePatternFiles(LinkedHashSet<Path> sink, Path startDir) {
+    private static void addWorkspacePatternFiles(Set<Path> sink, Path startDir) {
         DurableStatePaths.inferWorkspaceRoot(startDir)
                 .ifPresent(ws -> addIfRegularFile(sink, DurableStatePaths.patternsFile(ws)));
         Path cursor = startDir;
@@ -282,7 +282,7 @@ public final class ProjectPatternRuleLoader {
         }
     }
 
-    private static void addIfRegularFile(LinkedHashSet<Path> sink, Path candidate) {
+    private static void addIfRegularFile(Set<Path> sink, Path candidate) {
         if (Files.isRegularFile(candidate)) {
             sink.add(candidate.toAbsolutePath().normalize());
         }

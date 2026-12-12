@@ -642,7 +642,7 @@ class ShaftProjectServiceTest {
                 (Boolean) null, (Boolean) null, Boolean.TRUE);
         assertEquals("TestNG", created.runner());
         assertEquals("web", created.platform());
-        assertTrue(Files.isRegularFile(created.pomFile()));
+        assertTrue(Files.isRegularFile(created.pomPath()));
 
         McpShaftProjectInitAgentsResult agents = service.initAgents(null, "nullable-created", (Boolean) null);
         assertEquals("all", agents.loop());

@@ -159,7 +159,7 @@ public final class RetroCommand implements Callable<Integer> {
         List<String> effFiles = effectiveFiles(kv);
         int limit = top == null || top <= 0 ? 3 : top;
         String brief = store.brief(effSurface, effFiles, limit);
-        if (options.json()) {
+        if (options.json) {
             Map<String, Object> payload = Map.of(
                     "brief", brief,
                     "bytes", brief.getBytes(StandardCharsets.UTF_8).length);
@@ -183,7 +183,7 @@ public final class RetroCommand implements Callable<Integer> {
         int limit = top == null || top <= 0 ? 20 : top;
         RetroModels.QueryResult res = store.query(new RetroModels.QueryFilter(
                 effStatus, effSurface, effectiveFiles(kv), kv.getOrDefault("query", ""), includeEphemeral, limit));
-        if (options.json()) {
+        if (options.json) {
             out.println(Json.MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(res));
         } else {
             for (RetroModels.RetroItem item : res.items()) {

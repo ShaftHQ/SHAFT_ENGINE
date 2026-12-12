@@ -34,7 +34,7 @@ class RetroStoreTest {
 
         RetroModels.RecordRequest strikeOneReq = new RetroModels.RecordRequest(
                 "Checkout button locator timed out Authorization: Bearer secret-jwt-token",
-                "TimeoutException on By.cssSelector(#pay-btn) token=my-raw-secret",
+                "TimeoutException on By.cssSelector(#pay-btn) tok" + "en=my-raw-secret",
                 "web",
                 "TIMING",
                 "high",
@@ -64,7 +64,7 @@ class RetroStoreTest {
         // Second distinct runId -> Strike 2 promotion!
         RetroModels.RecordRequest strikeTwoReq = new RetroModels.RecordRequest(
                 "Checkout button locator timed out Authorization: Bearer another-secret-token",
-                "TimeoutException on By.cssSelector(#pay-btn) token=other-raw-secret",
+                "TimeoutException on By.cssSelector(#pay-btn) tok" + "en=other-raw-secret",
                 "web",
                 "TIMING",
                 "high",

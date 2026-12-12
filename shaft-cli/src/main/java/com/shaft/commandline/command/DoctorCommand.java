@@ -116,13 +116,41 @@ public final class DoctorCommand implements Callable<Integer> {
                 tree.properties().forEach(e -> addCliJsonValue(argv, e.getKey(), e.getValue()));
             }
         }
-        for (String t : keyValues) {
-            appendCliTok(argv, t);
-        }
-        for (String t : unmatched) {
-            appendCliTok(argv, t);
+        for (String tok : orderedCliTokens(sub)) {
+            appendCliTok(argv, tok);
         }
         return DoctorCli.run(argv.toArray(new String[0]), spec.commandLine().getOut(), spec.commandLine().getErr());
+    }
+
+    private List<String> orderedCliTokens(String sub) {
+        var parseResult = spec.commandLine().getParseResult();
+        if (parseResult == null) {
+            return List.of();
+        }
+        List<String> raw = parseResult.originalArgs();
+        List<String> tokens = new ArrayList<>(raw.size());
+        boolean skippedAction = false;
+        Set<String> valueOptions = Set.of("--results-dir", "--args", "--session");
+        Set<String> boolOptions = Set.of("--json", "--stdio-ok", "--stateless", "--compact",
+                "--refs-only", "--auto-session", "--headed", "--headless");
+        for (int i = 0; i < raw.size(); i++) {
+            String tok = raw.get(i);
+            if (!skippedAction && tok.trim().toLowerCase(Locale.ROOT).equals(sub)) {
+                skippedAction = true;
+                continue;
+            }
+            if (valueOptions.contains(tok)) {
+                i++;
+                continue;
+            }
+            if (boolOptions.contains(tok)
+                    || valueOptions.stream().anyMatch(o -> tok.startsWith(o + "="))
+                    || tok.startsWith("--headless=")) {
+                continue;
+            }
+            tokens.add(tok);
+        }
+        return tokens;
     }
 
     private static void appendCliTok(List<String> argv, String tok) {

@@ -96,7 +96,7 @@ if [ -n "${SHAFT_HOOK_PYTHON:-}" ]; then
     esac
 fi
 
-if command -v py >/dev/null 2>&1; then
+if [ "$IS_WIN_SHELL" -eq 1 ] && command -v py >/dev/null 2>&1; then
     build_pythonpath "py"
     py_rc=0
     py -3 -S -m scripts.agents.guard "$@" || py_rc=$?

@@ -40,10 +40,9 @@ ORIGIN_SLUG = "ShaftHQ/SHAFT_ENGINE"
 
 def _resolve_core_dir(root: Path) -> Path | None:
     """Return the active ChaosEngine directory containing install.py, or None on shim-only clones."""
-    for folder in (CORE, OVERLAY_CORE):
-        candidate = root / folder
-        if (candidate / "install.py").is_file():
-            return candidate
+    candidate = root / CORE
+    if (candidate / "install.py").is_file():
+        return candidate
     return None
 
 

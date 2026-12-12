@@ -261,62 +261,62 @@ public class CaptureService {
      */
     public static final class CaptureCodegenStartRequest {
         @ToolParam(required = false, description = "initial http, https, or file URL; blank opens about:blank")
-        public String targetUrl;
+        public String targetUrl = "";
         @ToolParam(required = false, description = "Chrome or Edge; blank selects Chrome")
-        public String browser;
+        public String browser = "";
         @ToolParam(required = false, description = "capture JSON path; blank uses a timestamped recording")
-        public String outputPath;
+        public String outputPath = "";
         // Omitted JSON keeps this true so a partial codegenOptions object stays headless.
         @ToolParam(required = false, description = "launch without a visible window; omitted stays headless")
         public boolean headless = true;
         @ToolParam(required = false, description = "codegen language metadata; SHAFT emits Java only")
-        public String targetLanguage;
+        public String targetLanguage = "";
         @ToolParam(required = false, description = "preferred test id attribute, such as data-testid")
-        public String testIdAttribute;
+        public String testIdAttribute = "";
         @ToolParam(required = false, description = "Chromium channel, such as chrome or msedge")
-        public String channel;
+        public String channel = "";
         @ToolParam(required = false, description = "device emulation hint")
-        public String deviceName;
+        public String deviceName = "";
         @ToolParam(required = false, description = "viewport as width,height pixels, such as 1280,720")
-        public String viewportSize;
+        public String viewportSize = "";
         @ToolParam(required = false, description = "color scheme hint, such as light or dark")
-        public String colorScheme;
+        public String colorScheme = "";
         @ToolParam(required = false, description = "geolocation as latitude,longitude")
-        public String geolocation;
+        public String geolocation = "";
         @ToolParam(required = false, description = "ignore HTTPS certificate errors")
         public boolean ignoreHttpsErrors;
         @ToolParam(required = false, description = "block service workers")
         public boolean blockServiceWorkers;
         @ToolParam(required = false, description = "storage-state file to restore before recording")
-        public String loadStoragePath;
+        public String loadStoragePath = "";
         @ToolParam(required = false, description = "storage-state file to write when the session ends")
-        public String saveStoragePath;
+        public String saveStoragePath = "";
         @ToolParam(required = false, description = "locale hint, such as en-US")
-        public String language;
+        public String language = "";
         @ToolParam(required = false, description = "timezone hint, such as America/Los_Angeles")
-        public String timezone;
+        public String timezone = "";
         @ToolParam(required = false, description = "proxy server URL")
-        public String proxyServer;
+        public String proxyServer = "";
         @ToolParam(required = false, description = "comma-separated proxy bypass list")
-        public String proxyBypass;
+        public String proxyBypass = "";
         @ToolParam(required = false, description = "HAR output path; blank disables HAR")
-        public String saveHarPath;
+        public String saveHarPath = "";
         @ToolParam(required = false, description = "URL glob limiting which requests enter the HAR")
-        public String saveHarGlob;
+        public String saveHarGlob = "";
         @ToolParam(required = false, description = "browser timeout in milliseconds; 0 means none")
         public long timeoutMillis;
         @ToolParam(required = false, description = "user-agent override")
-        public String userAgent;
+        public String userAgent = "";
         @ToolParam(required = false, description = "persistent profile directory; blank uses a temp profile")
-        public String userDataDirectory;
+        public String userDataDirectory = "";
         @ToolParam(required = false, description = "journey intent used for generated test names")
-        public String sessionGoal;
+        public String sessionGoal = "";
         @ToolParam(required = false, description = "enable API network recording for this session")
         public boolean apiCapture;
         @ToolParam(required = false, description = "network filters; ignored unless apiCapture is set")
-        public NetworkCaptureOptions networkOptions;
+        public @Nullable NetworkCaptureOptions networkOptions;
         @ToolParam(required = false, description = "HAR bodies: none (default, truncated) or full (unredacted)")
-        public String saveHarContent;
+        public String saveHarContent = "";
     }
 
     /**
@@ -1789,9 +1789,9 @@ public class CaptureService {
                 : fromMobileResult(ht ? playwrightService.recordAtTargetCodeBlocks(sp, dv, ts, ia) : playwrightService.recordingCodeBlocks(sp, dv));
     }
     private void maybeEmitPo(CaptureGenerationResult r, @Nullable String out, @Nullable Boolean emit, @Nullable String pkg) {
-        if (Boolean.TRUE.equals(emit) && r.sourcePath() != null && !r.sourcePath().isBlank() && Files.isRegularFile(Path.of(r.sourcePath()))) {
+        if (Boolean.TRUE.equals(emit) && r.sourcePath() != null && Files.isRegularFile(r.sourcePath())) {
             Path root = (out == null || out.isBlank()) ? workspacePolicy.output("generated-tests", "Capture generation output directory") : workspacePolicy.output(out, "Capture generation output directory");
-            CapturePageObjectEmitter.emit(Path.of(r.sourcePath()), root, orEmpty(pkg));
+            CapturePageObjectEmitter.emit(r.sourcePath(), root, orEmpty(pkg));
         }
     }
     private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }

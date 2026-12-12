@@ -85,12 +85,12 @@ class GatewayMcpServiceTest {
         CaptureService spy = new CaptureService(new CaptureManager(), McpWorkspacePolicy.of(temp), new McpCaptureCodeBlockService()) {
             @Override
             public McpCaptureReplayResult generateReplay(
-                    @Nullable String s, @Nullable String o, @Nullable String pkg, @Nullable String cls,
-                    @Nullable Boolean ow, @Nullable Boolean rp, @Nullable Boolean ai, @Nullable Boolean lai, @Nullable Boolean rai,
-                    @Nullable String dv, @Nullable String be, @Nullable Boolean emitPo, @Nullable String pagesPkg,
+                    String s, String o, String pkg, String cls,
+                    boolean ow, boolean rp, boolean ai, boolean lai, boolean rai,
+                    String dv, String be, @Nullable Boolean emitPo, @Nullable String pagesPkg,
                     @Nullable String tgt, @Nullable String after, @Nullable String tok, @Nullable McpSyncServerExchange ex) {
                 seen.addAll(List.of(String.valueOf(emitPo), String.valueOf(pagesPkg), String.valueOf(tgt), String.valueOf(after)));
-                return new McpCaptureReplayResult("T.java", "", "", "", true, List.of(), null, List.of());
+                return new McpCaptureReplayResult(Path.of("T.java"), null, null, null, true, List.of(), null, List.of());
             }
         };
         GatewayMcpService gw = new GatewayMcpService(List.of(spy));

@@ -101,7 +101,7 @@
     "notes": "An agent loading AGENTS.md must reach every tracked harness element by Markdown link or exact path token.",
     "entrypoint": "AGENTS.md",
     "deployable_root": "chaos-engine",
-    "boundary": "Union of all tracked guidance, adapters, hooks, skills, and enforcement checks.",
+    "boundary": "Union of all tracked guidance, adapters, hooks, skills, and enforcement checks; chaos-engine/README.md, chaos-engine/install.sh, and chaos-engine/install.ps1 remain the forwarding shim outside this boundary.",
     "element_globs": [
       ".agents/**",
       "shaft-skills/ce-pack/**",

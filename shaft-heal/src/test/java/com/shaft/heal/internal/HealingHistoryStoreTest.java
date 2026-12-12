@@ -6,6 +6,7 @@ import com.shaft.heal.HealingConfiguration;
 import com.shaft.heal.model.LocatorFingerprint;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
@@ -23,12 +24,19 @@ import java.util.concurrent.TimeUnit;
 
 public class HealingHistoryStoreTest {
     private static final ObjectMapper JSON = new ObjectMapper();
-    private final Path directory = Path.of("target", "shaft-heal-tests", "history-store").toAbsolutePath();
+    private Path tempWorkspace;
+    private Path directory;
+
+    @BeforeMethod(alwaysRun = true)
+    public void setupWorkspace() throws IOException {
+        tempWorkspace = Files.createTempDirectory("shaft-heal-history-test");
+        directory = tempWorkspace.resolve("target").resolve("shaft-heal-tests").resolve("history-store");
+    }
 
     @AfterMethod(alwaysRun = true)
     public void cleanup() throws IOException {
-        if (Files.exists(directory)) {
-            try (var paths = Files.walk(directory)) {
+        if (tempWorkspace != null && Files.exists(tempWorkspace)) {
+            try (var paths = Files.walk(tempWorkspace)) {
                 paths.sorted(Comparator.reverseOrder()).forEach(path -> {
                     try {
                         Files.deleteIfExists(path);
@@ -198,15 +206,21 @@ public class HealingHistoryStoreTest {
 
     private HealingConfiguration configuration(int maxEntries) throws IOException {
         Files.createDirectories(directory);
+        return configuration(directory.resolve("history.json"), maxEntries, Duration.ofDays(30));
+    }
+
+    private static HealingConfiguration configuration(
+            Path historyPath, int maxEntries, Duration retention) throws IOException {
+        Files.createDirectories(historyPath.getParent());
         return new HealingConfiguration(
                 0.75,
                 0.10,
                 Set.of("accessibility", "label", "test-id", "stable-id-name", "semantic", "dom-fingerprint"),
                 List.of("data-testid"),
                 true,
-                directory.resolve("history.json"),
+                historyPath,
                 maxEntries,
-                Duration.ofDays(30),
+                retention,
                 false,
                 false,
                 false);
@@ -231,25 +245,43 @@ public class HealingHistoryStoreTest {
         return fingerprint;
     }
 
-    @org.junit.jupiter.api.Test
-    void targetHistoryMirrorsToDurableStateAndHydratesAfterMvnClean(@org.junit.jupiter.api.io.TempDir Path workspace) throws IOException {
-        Path targetHistory = workspace.resolve("target/shaft-heal/history.json");
-        HealingConfiguration config = configuration(targetHistory, 10, Duration.ofDays(30));
-        org.junit.jupiter.api.Assertions.assertTrue(config.durableHistoryPath().isPresent());
-        org.junit.jupiter.api.Assertions.assertTrue(config.durableReportsDirectory().isPresent());
+    @Test
+    public void targetHistoryMirrorsToDurableStateAndHydratesAfterMvnClean() throws IOException {
+        Path workspace = Files.createTempDirectory("shaft-heal-durable");
+        try {
+            Path targetHistory = workspace.resolve("target/shaft-heal/history.json");
+            HealingConfiguration config = configuration(targetHistory, 10, Duration.ofDays(30));
+            Assert.assertTrue(config.durableHistoryPath().isPresent());
+            Assert.assertTrue(config.durableReportsDirectory().isPresent());
 
-        HealingHistoryStore store = new HealingHistoryStore(config);
-        store.save("https://app.test/login", "By.id: login", "default", sampleFingerprint("login"), "");
-        Path durableFile = config.durableHistoryPath().orElseThrow();
-        org.junit.jupiter.api.Assertions.assertTrue(Files.isRegularFile(durableFile));
+            HealingHistoryStore store = new HealingHistoryStore(config);
+            store.save(
+                    "https://app.test/login",
+                    "By.id: login",
+                    "default",
+                    DeterministicScorerTest.fingerprint("login", "Login"),
+                    "");
+            Path durableFile = config.durableHistoryPath().orElseThrow();
+            Assert.assertTrue(Files.isRegularFile(durableFile));
 
-        Files.deleteIfExists(targetHistory);
-        org.junit.jupiter.api.Assertions.assertFalse(Files.exists(targetHistory));
+            Files.deleteIfExists(targetHistory);
+            Assert.assertFalse(Files.exists(targetHistory));
 
-        HealingHistoryStore postCleanStore = new HealingHistoryStore(config);
-        org.junit.jupiter.api.Assertions.assertTrue(
-                postCleanStore.find("https://app.test/login", "By.id: login", "default").isPresent());
-        org.junit.jupiter.api.Assertions.assertTrue(Files.isRegularFile(targetHistory));
+            HealingHistoryStore postCleanStore = new HealingHistoryStore(config);
+            Assert.assertTrue(
+                    postCleanStore.find("https://app.test/login", "By.id: login", "default").isPresent());
+            Assert.assertTrue(Files.isRegularFile(targetHistory));
+        } finally {
+            try (var paths = Files.walk(workspace)) {
+                paths.sorted(Comparator.reverseOrder()).forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (IOException ignored) {
+                        // Best-effort temp cleanup.
+                    }
+                });
+            }
+        }
     }
 
     private static String legacyChecksum(Map<String, Object> record) throws IOException {

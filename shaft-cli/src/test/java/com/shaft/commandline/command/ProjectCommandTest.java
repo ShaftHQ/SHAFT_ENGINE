@@ -8,7 +8,6 @@ import com.shaft.commandline.mcp.Tool;
 import com.shaft.commandline.runtime.McpConnector;
 import com.shaft.commandline.util.Json;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -81,44 +80,66 @@ class ProjectCommandTest {
     }
 
     @Test
-    void offlineInProcessActionsSetStatelessAndExecuteWithoutConnectingMcp(@TempDir Path tempDir) throws Exception {
-        Path repo = Files.createDirectories(tempDir.resolve("ci-repo"));
-        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
-        Path sampleTest = Files.createDirectories(repo.resolve("src/test/java/demo")).resolve("CleanTest.java");
-        Files.writeString(sampleTest, "package demo;\nclass CleanTest {}\n", StandardCharsets.UTF_8);
+    void offlineInProcessActionsSetStatelessAndExecuteWithoutConnectingMcp() throws Exception {
+        Path wsRoot = Files.createTempDirectory(Files.createDirectories(Path.of("target")), "proj-offline-");
+        try {
+            Path repo = Files.createDirectories(wsRoot.resolve("ci-repo"));
+            Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+            Path sampleTest = Files.createDirectories(repo.resolve("src/test/java/demo")).resolve("CleanTest.java");
+            Files.writeString(sampleTest, "package demo;\nclass CleanTest {}\n", StandardCharsets.UTF_8);
+            String relRepo = Path.of("").toAbsolutePath().relativize(repo.toAbsolutePath()).toString();
 
-        AtomicBoolean remoteCalled = new AtomicBoolean();
-        McpConnector failIfConnected = (requiresSession, stdioOk) -> {
-            remoteCalled.set(true);
-            throw new AssertionError("Offline in-process action must not open an MCP connection.");
-        };
+            AtomicBoolean remoteCalled = new AtomicBoolean();
+            McpConnector failIfConnected = (requiresSession, stdioOk) -> {
+                remoteCalled.set(true);
+                throw new AssertionError("Offline in-process action must not open an MCP connection.");
+            };
 
-        StringWriter ciOut = new StringWriter();
-        StringWriter ciErr = new StringWriter();
-        int ciExit = new CommandLine(new ProjectCommand(failIfConnected))
-                .setOut(new PrintWriter(ciOut, true))
-                .setErr(new PrintWriter(ciErr, true))
-                .execute("init-ci",
-                        "--project-dir", repo.toString(),
-                        "--browsers", "chrome,firefox",
-                        "--os", "ubuntu-latest",
-                        "--java-version", "25",
-                        "--build-tool", "maven",
-                        "--overwrite");
-        assertEquals(0, ciExit, ciErr.toString());
-        assertFalse(remoteCalled.get());
-        assertTrue(Files.isRegularFile(repo.resolve(".github/workflows/shaft-tests.yml")));
+            StringWriter ciOut = new StringWriter();
+            StringWriter ciErr = new StringWriter();
+            int ciExit = new CommandLine(new ProjectCommand(failIfConnected))
+                    .setOut(new PrintWriter(ciOut, true))
+                    .setErr(new PrintWriter(ciErr, true))
+                    .execute("init-ci",
+                            "--stateless",
+                            "--project-dir", relRepo,
+                            "--browsers", "chrome,firefox",
+                            "--os", "ubuntu-latest",
+                            "--java-version", "25",
+                            "--build-tool", "maven",
+                            "--overwrite");
+            assertEquals(0, ciExit, ciErr.toString());
+            assertFalse(remoteCalled.get());
+            assertTrue(Files.isRegularFile(repo.resolve(".github/workflows/shaft-tests.yml")));
 
-        StringWriter guardOut = new StringWriter();
-        StringWriter guardErr = new StringWriter();
-        int guardExit = new CommandLine(new ProjectCommand(failIfConnected))
-                .setOut(new PrintWriter(guardOut, true))
-                .setErr(new PrintWriter(guardErr, true))
-                .execute("guardrails", "--project-dir", repo.toString());
-        assertEquals(0, guardExit, guardErr.toString());
-        assertFalse(remoteCalled.get());
-        assertTrue(guardOut.toString().contains("\"passed\" : true") || guardOut.toString().contains("\"passed\":true"),
-                guardOut.toString());
+            StringWriter defaultOut = new StringWriter();
+            StringWriter defaultErr = new StringWriter();
+            int defaultCiExit = new CommandLine(new ProjectCommand())
+                    .setOut(new PrintWriter(defaultOut, true))
+                    .setErr(new PrintWriter(defaultErr, true))
+                    .execute("init-ci",
+                            "--project-dir", relRepo,
+                            "--browsers", "chrome",
+                            "--overwrite");
+            assertEquals(0, defaultCiExit, defaultErr.toString());
+
+            StringWriter guardOut = new StringWriter();
+            StringWriter guardErr = new StringWriter();
+            int guardExit = new CommandLine(new ProjectCommand(failIfConnected))
+                    .setOut(new PrintWriter(guardOut, true))
+                    .setErr(new PrintWriter(guardErr, true))
+                    .execute("guardrails", "--stateless", "--project-dir", relRepo);
+            assertEquals(0, guardExit, guardErr.toString());
+            assertFalse(remoteCalled.get());
+            assertTrue(guardOut.toString().contains("\"passed\" : true") || guardOut.toString().contains("\"passed\":true"),
+                    guardOut.toString());
+        } finally {
+            try (var walk = Files.walk(wsRoot)) {
+                for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(p);
+                }
+            }
+        }
     }
 
     @Test

@@ -96,7 +96,7 @@ public final class ProjectCommand implements Callable<Integer> {
     public Integer call() {
         String normalized = action.trim().toLowerCase(Locale.ROOT);
         String resolvedTool = ACTIONS.get(normalized);
-        if (resolvedTool != null && InProcessStatelessEngine.supports(resolvedTool)) {
+        if (factory instanceof ConnectionFactory && resolvedTool != null && InProcessStatelessEngine.supports(resolvedTool)) {
             options.stateless = true;
         }
         List<String> merged = new ArrayList<>(keyValues);

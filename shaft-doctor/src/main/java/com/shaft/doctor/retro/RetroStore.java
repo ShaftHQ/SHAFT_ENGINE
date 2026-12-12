@@ -9,6 +9,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -97,7 +98,7 @@ public final class RetroStore {
      * @param note optional note or resolution annotation
      * @return mutation result
      */
-    public RetroModels.MutationResult promote(String id, String note) {
+    public RetroModels.MutationResult promote(String id, @Nullable String note) {
         return update(id, null, note, null, true);
     }
 
@@ -108,7 +109,7 @@ public final class RetroStore {
      * @param resolution fix summary, PR/commit reference, or root-cause note
      * @return mutation result
      */
-    public RetroModels.MutationResult resolve(String id, String resolution) {
+    public RetroModels.MutationResult resolve(String id, @Nullable String resolution) {
         return update(id, "resolved", resolution, null, false);
     }
 
@@ -124,10 +125,10 @@ public final class RetroStore {
      */
     public RetroModels.MutationResult update(
             String id,
-            String status,
-            String resolution,
-            String severity,
-            Boolean promote) {
+            @Nullable String status,
+            @Nullable String resolution,
+            @Nullable String severity,
+            @Nullable Boolean promote) {
         String cleanId = id == null ? "" : id.trim();
         if (cleanId.isBlank()) {
             return errorResult("Retrospective id (RETRO-<12hex>) is required.");
@@ -147,11 +148,11 @@ public final class RetroStore {
                 () -> updateUnderLock(cleanId, resolvedStatus, resolution, resolvedSeverity, forcePromote));
     }
 
-    private static String parseOptionalStatus(String status) {
+    private static @Nullable String parseOptionalStatus(@Nullable String status) {
         return (status == null || status.isBlank()) ? null : RetroModels.normalizeStatus(status);
     }
 
-    private static String parseOptionalSeverity(String severity) {
+    private static @Nullable String parseOptionalSeverity(@Nullable String severity) {
         return (severity == null || severity.isBlank()) ? null : RetroModels.normalizeSeverity(severity);
     }
 
@@ -165,7 +166,7 @@ public final class RetroStore {
      * @param runId optional run identifier
      * @return list of updated retrospective items
      */
-    public List<RetroModels.RetroItem> observeTestOutcome(String testId, boolean passed, String runId) {
+    public List<RetroModels.RetroItem> observeTestOutcome(String testId, boolean passed, @Nullable String runId) {
         String cleanTest = testId == null ? "" : RetroRedactor.redact(testId).trim();
         if (cleanTest.isBlank()) {
             return List.of();
@@ -218,7 +219,7 @@ public final class RetroStore {
      * @param top maximum items in brief
      * @return compact brief string
      */
-    public String brief(String surface, List<String> files, int top) {
+    public String brief(@Nullable String surface, @Nullable List<String> files, int top) {
         int cap = top <= 0 ? 3 : top;
         RetroModels.QueryFilter filter = new RetroModels.QueryFilter("active", surface, files, "", false, cap);
         List<RetroModels.RetroItem> active = readPersistentItems().stream()
@@ -292,14 +293,14 @@ public final class RetroStore {
                 || merged.distinctRunsCount() >= 2;
     }
 
-    private static String resolveRunToken(String runId) {
+    private static String resolveRunToken(@Nullable String runId) {
         if (runId == null || runId.isBlank()) {
             return "run-" + UUID.randomUUID().toString().substring(0, 8);
         }
         return RetroRedactor.redact(runId);
     }
 
-    private static RetroModels.RetroItem findExistingItem(
+    private static @Nullable RetroModels.RetroItem findExistingItem(
             Path itemFile, Map<String, RetroModels.RetroItem> ephemeral, String id) {
         if (Files.isRegularFile(itemFile)) {
             return readItemFile(itemFile).orElse(null);
@@ -368,7 +369,7 @@ public final class RetroStore {
     }
 
     private RetroModels.RetroItem mergeRecordedItem(
-            RetroModels.RetroItem existing,
+            @Nullable RetroModels.RetroItem existing,
             RetroModels.RecordRequest req,
             String id,
             String fingerprint,
@@ -411,7 +412,7 @@ public final class RetroStore {
     }
 
     private static RetroModels.RetroItem existingOrSeed(
-            RetroModels.RetroItem existing,
+            @Nullable RetroModels.RetroItem existing,
             RetroModels.RecordRequest req,
             String id,
             String fingerprint,
@@ -447,14 +448,14 @@ public final class RetroStore {
                 false);
     }
 
-    private static List<String> singleTestList(String testId) {
+    private static List<String> singleTestList(@Nullable String testId) {
         if (testId == null || testId.isBlank()) {
             return List.of();
         }
         return List.of(RetroRedactor.redact(testId));
     }
 
-    private static RunUpdate appendRunToken(RetroModels.RetroItem existing, String runToken) {
+    private static RunUpdate appendRunToken(@Nullable RetroModels.RetroItem existing, String runToken) {
         if (existing == null) {
             return new RunUpdate(1, List.of(runToken));
         }
@@ -470,7 +471,7 @@ public final class RetroStore {
     }
 
     private static List<RetroModels.RetroEvidence> appendEvidence(
-            RetroModels.RetroItem existing, String runToken, String now, String evText, String testId) {
+            @Nullable RetroModels.RetroItem existing, String runToken, String now, String evText, @Nullable String testId) {
         List<RetroModels.RetroEvidence> evList = new ArrayList<>(existing == null ? List.of() : existing.evidence());
         evList.add(new RetroModels.RetroEvidence(runToken, now, evText, testId));
         if (evList.size() > RetroModels.MAX_EVIDENCE_ITEMS) {
@@ -484,9 +485,9 @@ public final class RetroStore {
 
     private RetroModels.MutationResult updateUnderLock(
             String id,
-            String nextStatus,
-            String resolution,
-            String nextSeverity,
+            @Nullable String nextStatus,
+            @Nullable String resolution,
+            @Nullable String nextSeverity,
             boolean forcePromote) {
         Path itemFile = DurableStatePaths.retroItemsDir(workspaceRoot).resolve(id + ".json");
         Map<String, RetroModels.RetroItem> ephemeral = readEphemeralMap();
@@ -502,9 +503,9 @@ public final class RetroStore {
 
     private static RetroModels.RetroItem buildUpdatedItem(
             RetroModels.RetroItem current,
-            String nextStatus,
-            String resolution,
-            String nextSeverity,
+            @Nullable String nextStatus,
+            @Nullable String resolution,
+            @Nullable String nextSeverity,
             boolean forcePromote) {
         String status = nonBlankOr(nextStatus, current.status());
         String severity = nonBlankOr(nextSeverity, current.severity());
@@ -564,7 +565,7 @@ public final class RetroStore {
         }
     }
 
-    private List<RetroModels.RetroItem> observeUnderLock(String testId, boolean passed, String runId) {
+    private List<RetroModels.RetroItem> observeUnderLock(String testId, boolean passed, @Nullable String runId) {
         List<RetroModels.RetroItem> changed = new ArrayList<>();
         try {
             for (RetroModels.RetroItem item : readPersistentItems()) {
@@ -588,7 +589,7 @@ public final class RetroStore {
     }
 
     private static RetroModels.RetroItem applyPassObservation(
-            RetroModels.RetroItem item, boolean passed, String runId) {
+            RetroModels.RetroItem item, boolean passed, @Nullable String runId) {
         String now = Instant.now().toString();
         if (!passed) {
             return new RetroModels.RetroItem(
@@ -610,7 +611,7 @@ public final class RetroStore {
     }
 
     private static String verificationNote(
-            RetroModels.RetroItem item, String nextStatus, int streak, String runId) {
+            RetroModels.RetroItem item, String nextStatus, int streak, @Nullable String runId) {
         if (!"verified".equals(nextStatus) || "verified".equals(item.status()) || !item.resolution().isBlank()) {
             return item.resolution();
         }
@@ -812,7 +813,7 @@ public final class RetroStore {
         return matchesFilesFilter(item, filter.files());
     }
 
-    private static boolean matchesSurfaceFilter(RetroModels.RetroItem item, String surfaceFilter) {
+    private static boolean matchesSurfaceFilter(RetroModels.RetroItem item, @Nullable String surfaceFilter) {
         if (surfaceFilter == null || surfaceFilter.isBlank() || "all".equalsIgnoreCase(surfaceFilter)) {
             return true;
         }
@@ -820,7 +821,7 @@ public final class RetroStore {
         return wantedSurface.equals(item.surface()) || "general".equals(item.surface());
     }
 
-    private static boolean matchesTestFilter(RetroModels.RetroItem item, String testFilter) {
+    private static boolean matchesTestFilter(RetroModels.RetroItem item, @Nullable String testFilter) {
         if (testFilter == null || testFilter.isBlank()) {
             return true;
         }
@@ -828,7 +829,7 @@ public final class RetroStore {
         return item.linkedTests().stream().anyMatch(t -> t.toLowerCase(Locale.ROOT).contains(needle));
     }
 
-    private static boolean matchesStatusFilter(RetroModels.RetroItem item, String statusFilter) {
+    private static boolean matchesStatusFilter(RetroModels.RetroItem item, @Nullable String statusFilter) {
         if (statusFilter == null || statusFilter.isBlank() || "all".equalsIgnoreCase(statusFilter)) {
             return true;
         }
@@ -838,7 +839,7 @@ public final class RetroStore {
         return item.status().equalsIgnoreCase(statusFilter.trim());
     }
 
-    private boolean matchesFilesFilter(RetroModels.RetroItem item, List<String> wantedFiles) {
+    private boolean matchesFilesFilter(RetroModels.RetroItem item, @Nullable List<String> wantedFiles) {
         List<String> cleanWanted = sanitizeFiles(wantedFiles);
         if (cleanWanted.isEmpty() || item.impactedFiles().isEmpty()) {
             return cleanWanted.isEmpty();
@@ -864,7 +865,7 @@ public final class RetroStore {
         return false;
     }
 
-    private List<String> sanitizeFiles(List<String> rawFiles) {
+    private List<String> sanitizeFiles(@Nullable List<String> rawFiles) {
         if (rawFiles == null || rawFiles.isEmpty()) {
             return List.of();
         }
@@ -883,7 +884,7 @@ public final class RetroStore {
         return List.copyOf(out);
     }
 
-    private static String nonBlankOr(String candidate, String fallback) {
+    private static String nonBlankOr(@Nullable String candidate, String fallback) {
         return (candidate == null || candidate.isBlank()) ? fallback : candidate;
     }
 
@@ -906,11 +907,11 @@ public final class RetroStore {
         return order.indexOf(right) > order.indexOf(left) ? right : left;
     }
 
-    private static String normalizeSurface(String raw) {
+    private static String normalizeSurface(@Nullable String raw) {
         return raw == null || raw.isBlank() ? "general" : RetroRedactor.redact(raw).toLowerCase(Locale.ROOT).trim();
     }
 
-    private static String normalizeCause(String raw) {
+    private static String normalizeCause(@Nullable String raw) {
         return raw == null || raw.isBlank() ? "UNKNOWN" : RetroRedactor.redact(raw).toUpperCase(Locale.ROOT).trim();
     }
 
@@ -927,8 +928,9 @@ public final class RetroStore {
         return normalized.toString().replace('\\', '/');
     }
 
-    private static RetroModels.MutationResult errorResult(String message) {
+    private static RetroModels.MutationResult errorResult(@Nullable String message) {
+        String safe = message == null || message.isBlank() ? "Retrospective operation failed." : message;
         return new RetroModels.MutationResult(
-                RetroModels.ITEM_SCHEMA_VERSION, "error", message, null, false, "", "", "");
+                RetroModels.ITEM_SCHEMA_VERSION, "error", safe, null, false, "", "", "");
     }
 }

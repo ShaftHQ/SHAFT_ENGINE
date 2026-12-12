@@ -423,7 +423,9 @@ final class HealingHistoryStore {
             return action.get();
         }
         Path lockDir = configuration.durableHistoryPath()
-                .map(durable -> durable.getParent().getParent().resolve(".locks"))
+                .map(Path::getParent)
+                .map(Path::getParent)
+                .map(p -> p.resolve(".locks"))
                 .orElseGet(() -> parent.resolve(".locks"));
         Path lockPath = lockDir.resolve(path.getFileName() + ".lock").toAbsolutePath().normalize();
         ReentrantLock jvmLock = JVM_FILE_LOCKS.computeIfAbsent(lockPath, ignored -> new ReentrantLock());

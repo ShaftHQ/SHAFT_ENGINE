@@ -26,7 +26,7 @@ class CallDispatchParityTest {
         StringWriter out = new StringWriter();
         int exit = new CommandLine(new ToolsCommand(connector))
                 .setOut(new PrintWriter(out, true))
-                .execute();
+                .execute("--live");
         assertEquals(0, exit);
         assertTrue(out.toString().contains(FakeMcpServer.ARBITRARY_TOOL),
                 "tools output should list the arbitrary tool name");

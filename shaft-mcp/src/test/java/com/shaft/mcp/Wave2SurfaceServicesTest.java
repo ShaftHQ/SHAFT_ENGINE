@@ -6,6 +6,7 @@ import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -453,8 +454,11 @@ class Wave2SurfaceServicesTest {
             Map<String, Object> jsonMismatch = api.request(baseUrl, "/items", "POST", "{}",
                     "{\"k\":1}", "application/json", false, "api-sess-1", false, 200, "$.method=WRONG", true);
             assertTrue(String.valueOf(jsonMismatch.get("assertionError")).contains("WRONG"));
-            assertThrows(AssertionError.class, () -> api.request(baseUrl, "/items", "POST", "{}",
-                    "{\"k\":1}", "application/json", false, "api-sess-1", false, 201, "", false));
+            Map<String, Object> statusMismatch = api.request(baseUrl, "/items", "POST", "{}",
+                    "{\"k\":1}", "application/json", false, "api-sess-1", false, 201, "", false);
+            assertEquals("FAIL", statusMismatch.get("status"));
+            assertEquals(false, statusMismatch.get("passed"));
+            assertTrue(String.valueOf(statusMismatch.get("assertionError")).contains("201"));
             Map<String, Object> badJsonRule = api.request(baseUrl, "/items", "GET", "",
                     "", "", false, "api-sess-1", true, 0, "noequals", true);
             assertTrue(String.valueOf(badJsonRule.get("javaSnippet")).contains("api.get(\"/items\")"));

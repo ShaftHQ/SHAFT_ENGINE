@@ -1504,7 +1504,7 @@ public class AllureManagerUnitTest {
     }
 
     @Test
-    public void durableHistoryMirrorsAndRestoresAcrossTargetClean() throws IOException {
+    public void durableHistoryMirrorsAndRestoresAcrossTargetClean() throws Exception {
         Path workspace = Files.createTempDirectory("shaft-allure-durable");
         try {
             Path targetHistory = workspace.resolve("target").resolve("history.jsonl");
