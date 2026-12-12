@@ -1011,7 +1011,6 @@ public class TouchActions extends FluentWebDriverAction {
                 var screenshotManager = new ScreenshotManager();
                 var screenshot = screenshotManager.prepareImageForReport(currentScreenImage, "swipeElementIntoView - Current Screen Image");
                 var referenceScreenshot = screenshotManager.prepareImageForReport(referenceImage, "swipeElementIntoView - Reference Screenshot");
-                attachments = new LinkedList<>();
                 attachments.add(referenceScreenshot);
                 attachments.add(screenshot);
 

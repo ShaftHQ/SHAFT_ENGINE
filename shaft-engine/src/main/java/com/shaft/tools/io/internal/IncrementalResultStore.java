@@ -22,6 +22,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
@@ -419,10 +420,8 @@ public final class IncrementalResultStore {
 
     private static void atomicWriteManifest(Path target, String payload) throws IOException {
         Path absolute = target.toAbsolutePath().normalize();
-        Path parent = absolute.getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
+        Path parent = Objects.requireNonNull(absolute.getParent(), "manifest parent directory");
+        Files.createDirectories(parent);
         Path temporary = Files.createTempFile(parent, ".shaft-irs-manifest-", ".tmp");
         try {
             byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);

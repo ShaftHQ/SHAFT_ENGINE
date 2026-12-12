@@ -240,6 +240,13 @@ class PlannerServiceTest {
         assertTrue(markdown.contains("Select \"Pro\" for Plan"));
         assertTrue(markdown.contains("Check Agree"));
         assertTrue(markdown.contains("Click Next"));
+
+        Map<String, Object> bundle = service(chainGraph())
+                .exploreStateGraph("http://example.test/a", "explore", 1, 1, null, "target/explore-test/bundle.json");
+        assertTrue(bundle.containsKey("bundlePath"));
+        Map<String, Object> step = service(chainGraph())
+                .recordCopilotStep("web", "click", "#submit", "visible", null);
+        assertTrue(step.containsKey("logPath"));
     }
 
     private PlannerService service(FakeInspector inspector) {

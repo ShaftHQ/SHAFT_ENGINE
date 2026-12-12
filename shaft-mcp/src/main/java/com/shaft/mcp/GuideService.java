@@ -331,7 +331,8 @@ public class GuideService {
         if (fragment == null || fragment.isBlank()) {
             return null;
         }
-        Element heading = scope.ownerDocument().getElementById(fragment);
+        Document doc = java.util.Objects.requireNonNull(scope.ownerDocument(), "guide document");
+        Element heading = doc.getElementById(fragment);
         if (heading == null || (!scope.equals(heading) && !scope.getAllElements().contains(heading))) {
             return null;
         }
