@@ -229,7 +229,7 @@ public class BrowserService {
      * @param mode   custom (default, uses width/height) | maximize | fullscreen, absorbing
      *               {@code browser_maximize_window}/{@code browser_fullscreen_window}
      */
-    // @Tool(name = "browser_set_window_size") lives on the nullable wrapper below.
+    // MCP tool "browser_set_window_size" lives on the nullable wrapper below.
     /**
      * Resizes the browser window, or maximizes it or switches it to full screen.
      */
@@ -382,7 +382,7 @@ public class BrowserService {
      * @param maxCharacters maximum DOM characters to return; uses a safe default when unset or non-positive
      * @return page DOM snapshot and browser context metadata
      */
-    // @Tool(name = "browser_get_page_dom") lives on the nullable
+    // MCP tool "browser_get_page_dom" lives on the nullable
     // wrapper below
     // to preserve line alignment.
     /**
@@ -424,7 +424,7 @@ public class BrowserService {
      * @param maxElements maximum element candidates to return
      * @return JSON-shaped DOM orientation and locator candidates
      */
-    // @Tool(name = "browser_open_intent") lives on the nullable
+    // MCP tool "browser_open_intent" lives on the nullable
     // wrapper below
     // to preserve line alignment.
     /**
@@ -453,7 +453,7 @@ public class BrowserService {
      * @param includeBase64 whether to include the PNG bytes as base64 in the response
      * @return screenshot metadata and optional base64 payload
      */
-    // @Tool(name = "browser_take_screenshot") lives on the
+    // MCP tool "browser_take_screenshot" lives on the
     // nullable wrapper below.
     /**
      * Saves a screenshot of the current page and optionally returns it as Base64.
@@ -556,7 +556,7 @@ public class BrowserService {
      * @param limit     maximum transactions to return; non-positive selects the default of 50
      * @return matching transactions in observed order, newest last
      */
-    // @Tool(name = "browser_network_requests") lives on the
+    // MCP tool "browser_network_requests" lives on the
     // nullable wrapper below.
     /**
      * Lists recorded network requests, filtered by URL, or returns one request by id.
@@ -622,7 +622,7 @@ public class BrowserService {
      * @param responseHeaders optional mocked response headers
      * @return a route id for reference in logs and reports
      */
-    // @Tool(name = "browser_route") lives on the
+    // MCP tool "browser_route" lives on the
     // nullable wrapper below.
     /**
      * Adds a network route that answers matching requests with the given response.

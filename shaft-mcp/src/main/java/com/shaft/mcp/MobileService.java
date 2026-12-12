@@ -445,7 +445,7 @@ public class MobileService {
      * @param openInspector whether to open the wrapped Inspector URL in the user's browser
      * @return active recording status and Inspector URL
      */
-    // @Tool(name = "mobile_inspector_record_start") lives on the
+    // MCP tool "mobile_inspector_record_start" lives on the
     // nullable wrapper below
     // to preserve line alignment.
     /**
@@ -508,7 +508,7 @@ public class MobileService {
      * @param discard whether to delete the recording output
      * @return final recording status
      */
-    // @Tool(name = "mobile_inspector_record_stop") lives on the
+    // MCP tool "mobile_inspector_record_stop" lives on the
     // nullable wrapper below.
     /**
      * Stops the Inspector recording, optionally discarding it.
@@ -574,7 +574,7 @@ public class MobileService {
      * @param maxCharacters maximum source characters to return; non-positive uses a safe default
      * @return context snapshot
      */
-    // @Tool(name = "mobile_get_contexts") lives on the
+    // MCP tool "mobile_get_contexts" lives on the
     // nullable wrapper below.
     /**
      * Lists the available mobile contexts with a trimmed page source.
@@ -607,7 +607,7 @@ public class MobileService {
      * @param maxCharacters maximum source characters to return; non-positive uses a safe default
      * @return accessibility tree snapshot
      */
-    // @Tool(name = "mobile_get_accessibility_tree") lives on the
+    // MCP tool "mobile_get_accessibility_tree" lives on the
     // nullable wrapper below.
     /**
      * Returns the accessibility tree of the current screen.

@@ -121,7 +121,7 @@ public class AutobotService {
      * @param allowSourceMutation explicit approval required for AGENT mode
      * @return safe local agent response
      */
-    // @Tool(name = "autobot_local_agent_run") lives on the nullable wrapper below.
+    // MCP tool "autobot_local_agent_run" lives on the nullable wrapper below.
     /**
      * Runs a prompt through a local coding-agent client in the given working directory.
      */
@@ -160,7 +160,7 @@ public class AutobotService {
      * @param allowSourceMutation ignored for cloud providers; source mutation is never allowed
      * @return safe provider response
      */
-    // @Tool(name = "autobot_provider_chat") lives on the nullable wrapper below.
+    // MCP tool "autobot_provider_chat" lives on the nullable wrapper below.
     /**
      * Sends a chat prompt to the given AI provider and model.
      */

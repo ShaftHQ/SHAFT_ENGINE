@@ -88,7 +88,7 @@ public class PlannerService {
      * @param maxPages  maximum number of pages visited, clamped to 1..50 (default 10)
      * @return pages visited, the plan files written, and any bounded-crawl warnings
      */
-    // @Tool(name = "test_plan_explore") lives on the nullable wrapper below to preserve method lines.
+    // MCP tool "test_plan_explore" lives on the nullable wrapper below to preserve method lines.
 
     /**
      * Explores the site from the URL and drafts a test plan for the goal.
