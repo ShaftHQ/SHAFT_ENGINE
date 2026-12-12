@@ -51,8 +51,8 @@ jobs:
       MAVEN_USERNAME: ${{ secrets.OSSRH_USERNAME }}
       MAVEN_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
       # A GITHUB_TOKEN-authored release does not emit a `release` event (GitHub's anti-recursion
-      # rule), so publish-intellij-plugin.yml / publish-shaft-mcp.yml would never fire. BOT_TOKEN
-      # is a PAT, so its release does trigger those workflows (mirrors announce_release).
+      # rule), so publish-shaft-mcp.yml would never fire. BOT_TOKEN
+      # is a PAT, so its release does trigger that workflow (mirrors announce_release).
       GH_TOKEN: ${{ secrets.BOT_TOKEN }}
     steps:
       - name: Validate immutable source commit

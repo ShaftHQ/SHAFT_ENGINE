@@ -1079,6 +1079,10 @@ RETIRED_LEAN_SENTENCES = frozenset({
     "- Install or upgrade ([INSTALL.md](https://github.com/ShaftHQ/chaosengine-harness/blob/main/INSTALL.md)): `irm https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/chaos-engine/install.ps1 | iex`.",
     # #8347: the harness core card no longer numbers its iron laws; AGENTS.md now states the safety rule itself.
     "- General safety is iron law 7 of the core card; repository specifics follow.",
+    # #8340: reflection checkpoints moved into harness-learn.md#reflection-checkpoints.
+    "Reflection (`.chaos-engine/references/reflection-checkpoints.md`) applies unchanged.",
+    # #8341: retired shaft-intellij module removed from AGENTS.md repository facts.
+    "SHAFT_ENGINE is a Maven Java automation framework: core `shaft-engine/`, optional `shaft-*`, IntelliJ plugin `shaft-intellij/`, and CI tooling under `scripts/ci/`.",
 })
 
 

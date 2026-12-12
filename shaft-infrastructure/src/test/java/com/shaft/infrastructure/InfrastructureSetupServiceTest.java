@@ -77,6 +77,7 @@ class InfrastructureSetupServiceTest {
                 SetupPlanJson.write(boundPlan).replaceFirst(
                         "(?m)^  \"executionPolicyDigest\".*(?:\\R|$)", "")));
         SetupReport report = service.status(options);
+        assertEquals(report, service.doctor(options));
         assertEquals(SetupProfile.REPORTING, report.profile());
         assertEquals(SetupReadiness.MISSING, report.readiness());
         assertEquals(List.of(SetupTarget.NODE, SetupTarget.ALLURE), report.targets().stream()

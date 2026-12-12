@@ -177,7 +177,7 @@ public class RecordManager {
         }
 
         InputStream inputStream = null;
-        if (SHAFT.Properties.visuals.videoParamsRecordVideo() && videoDriver.get() != null) {
+        if (videoDriver.get() != null) {
             WebDriver activeDriver = videoDriver.get();
             boolean retainAutomaticOwnership = false;
             try {
@@ -210,6 +210,11 @@ public class RecordManager {
             videoDriver.remove();
             isRecordingStarted.remove();
         }
+    }
+
+    static void resetForTesting() {
+        videoDriver.remove();
+        isRecordingStarted.remove();
     }
 
     private static InputStream getDesktopVideoRecording() {

@@ -1,0 +1,25 @@
+package com.shaft.ai.provider;
+
+/**
+ * Preserved stand-in fixture for {@code GeminiProvider#acceptsServedModel}.
+ * Retained in {@code shaft-ai} test resources after {@code shaft-intellij} retirement.
+ */
+public final class GeminiProvider {
+    private GeminiProvider() {
+    }
+
+    public static boolean acceptsServedModel(String requested, String served) {
+        if (requested == null || requested.isBlank() || served == null || served.isBlank()) {
+            return false;
+        }
+        String normalizedServed = served.startsWith("models/") ? served.substring("models/".length()) : served;
+        if (normalizedServed.startsWith(requested)) {
+            return true;
+        }
+        return geminiFlashId(requested) && geminiFlashId(normalizedServed);
+    }
+
+    private static boolean geminiFlashId(String modelId) {
+        return modelId != null && modelId.startsWith("gemini-") && modelId.contains("-flash");
+    }
+}

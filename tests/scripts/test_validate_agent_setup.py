@@ -865,6 +865,17 @@ approval_mode = "prompt"
             errors,
         )
 
+    def test_unique_sentence_loss_exempts_retired_reflection_checkpoints_sentence(self):
+        retired = "Reflection (`.chaos-engine/references/reflection-checkpoints.md`) applies unchanged."
+        before = {"shaft-skills/ce-pack/entrypoint.md": f"First sentence.\n{retired}\n"}
+        after = {
+            "shaft-skills/ce-pack/entrypoint.md": (
+                "First sentence.\n"
+                "Reflection (`.chaos-engine/references/harness-learn.md#reflection-checkpoints`) applies unchanged.\n"
+            )
+        }
+        self.assertEqual(validate_agent_setup.unique_sentence_loss(before, after), [])
+
 
 class MemoryIntegrityTest(unittest.TestCase):
     """Pin the two store signals that were recorded but never enforced.

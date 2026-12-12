@@ -10,7 +10,6 @@ product-track playbook (`.chaos-engine/skills/self-improve/references/product-tr
 | Engine / public API regression | Focused `shaft-engine` (or affected `shaft-*`) unittest + silent-verify |
 | Doctor / CLI repair gap | `shaft-doctor` / `shaft-cli` path — not a new MCP essay surface |
 | Agent effectiveness on product tasks | Link closest ChaosGauge public task under `scripts/ci/chaos_gauge/` |
-| IntelliJ plugin | Focused plugin check; keep docs PR separate when docs-only |
 
 ## Routing
 

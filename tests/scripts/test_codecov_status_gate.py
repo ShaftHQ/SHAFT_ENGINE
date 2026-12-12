@@ -68,10 +68,10 @@ class CodecovStatusGateTest(unittest.TestCase):
         # Coach: poll only after coverage-producing legs finish (no early false green).
         # Next job after codecov-gate is summary (branch-uptodate removed; merge queue covers tip).
         gate = workflow.split("codecov-gate:", 1)[1].split("summary:", 1)[0]
+        # assert-justified: intellij-build retired from pr-gate.yml in Wave 4
         self.assertIn("unit-tests", gate)
         self.assertIn("needs.unit-tests.result", gate)
-        self.assertIn("needs.unit-tests.result == 'success' || needs.intellij-build.result == 'success'", gate)
-        self.assertIn("intellij-build", gate)
+        self.assertIn("needs.unit-tests.result == 'success' || needs.cli.result == 'success'", gate)
         self.assertIn("cli", gate)
         config = (ROOT / "codecov.yml").read_text(encoding="utf-8")
         self.assertIn("wait_for_ci: false", config)

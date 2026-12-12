@@ -3,8 +3,7 @@
 ## Repository facts
 
 ChaosEngine by Mohab Mohie. SHAFT_ENGINE is a Maven Java automation framework:
-core `shaft-engine/`, optional `shaft-*`, IntelliJ plugin `shaft-intellij/`,
-and CI tooling under `scripts/ci/`. Configuration wins. Start from the
+core `shaft-engine/`, optional `shaft-*`, and CI tooling under `scripts/ci/`. Configuration wins. Start from the
 requested goal and affected files.
 
 ## Canonical policy

@@ -15,6 +15,7 @@ import org.apache.commons.io.filefilter.TrueFileFilter;
 import org.apache.commons.lang3.SystemUtils;
 import org.openqa.selenium.Platform;
 
+import javax.annotation.Nullable;
 import java.io.*;
 import java.net.JarURLConnection;
 import java.net.URI;
@@ -804,7 +805,7 @@ public class FileActions {
      *
      * @return the URL of the downloaded file
      */
-    public URL downloadFile(String targetFileURL, String destinationFilePath) {
+    public @Nullable URL downloadFile(String targetFileURL, String destinationFilePath) {
         return downloadFile(targetFileURL, destinationFilePath, 0, 0);
     }
 
@@ -814,7 +815,7 @@ public class FileActions {
      *
      * @return the URL of the downloaded file
      */
-    public URL downloadFile(String targetFileURL, String destinationFilePath, int connectionTimeout,
+    public @Nullable URL downloadFile(String targetFileURL, String destinationFilePath, int connectionTimeout,
                             int readTimeout) {
         if (targetFileURL != null && destinationFilePath != null) {
             // force discrete logging
@@ -872,63 +873,63 @@ public class FileActions {
         failAction(actionName, null, rootCauseException);
     }
 
-    private void failAction(String actionName, String testData, Exception... rootCauseException) {
+    private void failAction(String actionName, @Nullable String testData, Exception... rootCauseException) {
         Exception cause = getRootCauseException(testData, rootCauseException);
         String message = reportActionResult(actionName, testData, null, false, cause);
         FailureReporter.fail(FileActions.class, message, cause);
     }
 
-    private Exception getRootCauseException(String testData, Exception... rootCauseException) {
+    private Exception getRootCauseException(@Nullable String testData, Exception... rootCauseException) {
         if (rootCauseException != null && rootCauseException.length > 0 && rootCauseException[0] != null) {
             return rootCauseException[0];
         }
         return new IllegalStateException(testData == null || testData.isBlank() ? "File action failed." : testData);
     }
 
-    private String reportActionResult(String actionName, String testData, String log, Boolean passFailStatus, Exception... rootCauseException) {
-        actionName = actionName.substring(0, 1).toUpperCase() + actionName.substring(1);
-        String message;
-        if (Boolean.TRUE.equals(passFailStatus)) {
-            message = "File action \"" + actionName + "\" completed.";
-        } else {
-            message = "File action \"" + actionName + "\" failed.";
-        }
+    private String reportActionResult(String actionName, @Nullable String testData, @Nullable String log, Boolean passFailStatus, Exception... rootCauseException) {
+        String normalizedAction = actionName.substring(0, 1).toUpperCase() + actionName.substring(1);
+        String message = buildActionMessage(normalizedAction, testData, passFailStatus);
+        List<List<Object>> attachments = collectActionAttachments(normalizedAction, testData, log, rootCauseException);
+        logFileActionResult(message, attachments, passFailStatus);
+        return message;
+    }
 
+    private static String buildActionMessage(String actionName, @Nullable String testData, Boolean passFailStatus) {
+        String verdict = Boolean.TRUE.equals(passFailStatus) ? "completed." : "failed.";
+        String base = "File action \"" + actionName + "\" " + verdict;
+        if (testData != null && testData.length() < 500 && !testData.isEmpty()) {
+            return base + " Input: \"" + testData + "\".";
+        }
+        return base;
+    }
+
+    private static List<List<Object>> collectActionAttachments(
+            String actionName, @Nullable String testData, @Nullable String log, Exception... rootCauseException) {
         List<List<Object>> attachments = new ArrayList<>();
         if (testData != null && testData.length() >= 500) {
-            List<Object> actualValueAttachment = Arrays.asList("File Action Test Data - " + actionName, "Actual Value",
-                    testData);
-            attachments.add(actualValueAttachment);
-        } else if (testData != null && !testData.isEmpty()) {
-            message = message + " Input: \"" + testData + "\".";
+            attachments.add(Arrays.asList("File Action Test Data - " + actionName, "Actual Value", testData));
         }
-
         if (log != null && !log.trim().isEmpty()) {
             attachments.add(Arrays.asList("File Action Actual Result", "Command Log", log));
         }
-
         if (rootCauseException != null && rootCauseException.length >= 1) {
-            List<Object> actualValueAttachment = Arrays.asList("File Action Exception - " + actionName,
-                    "Stacktrace", ReportManagerHelper.formatStackTraceToLogEntry(rootCauseException[0]));
-            attachments.add(actualValueAttachment);
+            attachments.add(Arrays.asList("File Action Exception - " + actionName,
+                    "Stacktrace", ReportManagerHelper.formatStackTraceToLogEntry(rootCauseException[0])));
         }
+        return attachments;
+    }
 
-        // Minimize File Action log steps and move them to discrete logs if called
-        // within shaft-engine itself.
+    private static void logFileActionResult(String message, List<List<Object>> attachments, Boolean passFailStatus) {
+        // Minimize File Action log steps and move them to discrete logs if called within shaft-engine itself.
         StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
         StackTraceElement parentMethod = stackTrace[4];
         if (parentMethod.getClassName().contains("shaft")) {
             ReportManager.logDiscrete(message);
-        } else {
-            CheckpointStatus status = Boolean.TRUE.equals(passFailStatus) ? CheckpointStatus.PASS : CheckpointStatus.FAIL;
-            if (!attachments.isEmpty()) {
-                ReportManagerHelper.log(message, attachments, status);
-            } else {
-                ReportManagerHelper.log(message, null, status);
-            }
+            return;
         }
-
-        return message;
+        CheckpointStatus status = Boolean.TRUE.equals(passFailStatus) ? CheckpointStatus.PASS : CheckpointStatus.FAIL;
+        List<List<Object>> payload = attachments.isEmpty() ? List.of() : attachments;
+        ReportManagerHelper.log(message, payload, status);
     }
 
     private boolean isTargetOSUnixBased() {

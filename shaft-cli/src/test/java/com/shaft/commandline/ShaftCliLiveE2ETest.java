@@ -21,16 +21,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * End-to-end exercise of {@code shaft-cli} as a real subprocess (issue #3872, tracked by #3866
- * T6): the CLI companion to the IntelliJ-panel live suite ({@code
- * com.shaft.intellij.ui.ShaftAssistantPanelLive*ToolE2ETest}), covering the deterministic
+ * T6), covering the deterministic
  * one-shot commands ({@code tools --cached}, {@code codegen}, {@code session status}) plus the
  * live-server commands ({@code tools}, {@code call}, {@code doctor analyze}).
  *
- * <p>Gated the SAME way as the whole T6 effort: {@code -Dshaft.intellij.liveToolE2E=true} (absent
+ * <p>Gated by {@code -Dshaft.cli.liveToolE2E=true} (absent
  * or false skips every test here, so normal CI stays fast/green). The live-server tests
- * additionally require {@code -Dshaft.intellij.liveMcpCommand} pointing at a freshly built
- * shaft-mcp launcher (a {@code java @<args-file>} command, same property CI's
- * {@code guided-workflows-live.yml} recipe and the IntelliJ live suite already use) -- this test
+ * additionally require {@code -Dshaft.cli.liveMcpCommand} pointing at a freshly built
+ * shaft-mcp launcher (a {@code java @<args-file>} command, matching {@code live-tools-nightly.yml}) -- this test
  * passes that command to the spawned {@code shaft-cli} process via the {@code SHAFT_MCP_JAR}
  * environment variable ({@code McpLauncherLocator.tryEnvOverride}, checked first, before the
  * per-user installed-versions directory). Skipping that override matters: this machine has a
@@ -42,8 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ShaftCliLiveE2ETest {
 
-    private static final String GATE_PROPERTY = "shaft.intellij.liveToolE2E";
-    private static final String MCP_COMMAND_PROPERTY = "shaft.intellij.liveMcpCommand";
+    private static final String GATE_PROPERTY = "shaft.cli.liveToolE2E";
+    private static final String MCP_COMMAND_PROPERTY = "shaft.cli.liveMcpCommand";
 
     @Test
     void toolsCachedOfflineListsToolsWithNoServer(@TempDir Path tempDir) throws IOException {
@@ -78,7 +76,7 @@ class ShaftCliLiveE2ETest {
         Map<String, String> serverEnv = assumeLiveServerConfigured();
 
         // autobot_local_agent_clients is a zero-arg, zero-network, zero-credential tool -- safe
-        // representative for the live `call` path (mirrors the IntelliJ suite's proof-of-concept).
+        // representative for the live `call` path.
         ProcessResult result = runShaftCli(tempDir, serverEnv, "call", "autobot_local_agent_clients");
         assertEquals(0, result.exitCode, "call autobot_local_agent_clients should succeed: " + result.stderr);
         assertTrue(result.stdout.contains("CODEX") && result.stdout.contains("CLAUDE_CODE"),
@@ -141,7 +139,7 @@ class ShaftCliLiveE2ETest {
 
     /**
      * @return an environment map with {@code SHAFT_MCP_JAR} pointing at the args file named by
-     *         {@code -Dshaft.intellij.liveMcpCommand}, so the spawned {@code shaft-cli} process
+     *         {@code -Dshaft.cli.liveMcpCommand}, so the spawned {@code shaft-cli} process
      *         launches the CURRENT build's shaft-mcp server rather than any per-user installed
      *         version (see the class doc for why that distinction matters on this machine)
      */
@@ -224,9 +222,7 @@ class ShaftCliLiveE2ETest {
 
     /**
      * Records the exact {@code {request, response}} pair this call produced against the real
-     * shaft-cli process into {@code shaft-cli/build/live-tool-e2e-examples/<command>.json}, mirroring
-     * the IntelliJ suite's recording mechanism so both halves of this issue capture evidence the
-     * same way.
+     * shaft-cli process into {@code shaft-cli/build/live-tool-e2e-examples/<command>.json}.
      */
     private static void recordExample(Path tempDir, String commandName, String commandLine, ProcessResult result)
             throws IOException {

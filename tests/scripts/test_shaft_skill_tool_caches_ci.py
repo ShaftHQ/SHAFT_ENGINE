@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -27,11 +28,17 @@ class ShaftSkillToolCachesCiTest(unittest.TestCase):
             )
         )
         self.assertEqual(len(tool_index["tools"]), mcp_digest["toolCount"])
-        self.assertEqual(20, mcp_digest["serviceCount"])
-        for preset in ("web", "mobile", "api-db", "desktop", "cli-file", "triage", "authoring"):
+        self.assertEqual(23, mcp_digest["serviceCount"])
+        for preset in ("web", "mobile", "api-db", "desktop", "cli-file", "triage", "authoring", "config"):
             self.assertIn(preset, mcp_digest["presets"])
         self.assertEqual("@e", mcp_digest["tier3DeltaProtocol"]["elementRefPrefix"])
         self.assertEqual(64, len(mcp_digest["digestSha256"]))
+        fluent = ROOT / "shaft-skills/cache/fluent-api.digest.json"
+        props = ROOT / "shaft-skills/cache/properties.digest.json"
+        skill_index = ROOT / "shaft-skills/skill-index.json"
+        self.assertTrue(fluent.is_file() and fluent.stat().st_size <= 14336)
+        self.assertTrue(props.is_file() and props.stat().st_size <= 8192)
+        self.assertTrue(skill_index.is_file())
 
     def test_cli_digest_covers_all_commands_and_modes(self):
         cli_digest = json.loads(
@@ -46,6 +53,50 @@ class ShaftSkillToolCachesCiTest(unittest.TestCase):
         self.assertEqual(["headless", "headed"], cli_digest["displayModes"])
         self.assertIn("api_request", cli_digest["inProcessStatelessTools"])
         self.assertIn("db_query", cli_digest["inProcessStatelessTools"])
+
+    def test_build_cli_digest_marks_wave2_stateless_commands(self):
+        command_index = {
+            "commands": [
+                {"name": "properties", "description": "Inspect properties: list | validate."},
+                {"name": "visual", "description": "Visual baselines: list | resolve."},
+                {"name": "trace", "description": "Trace report: inspect."},
+                {"name": "test", "description": "Run tests: run."},
+                {"name": "browser", "description": "Browser session: navigate | dom."},
+            ]
+        }
+        tool_index = {"tools": [{"name": "properties_list"}, {"name": "visual_baselines_list"}]}
+        digest = cache_gen.build_cli_digest(command_index, tool_index)
+        by_name = {entry["name"]: entry for entry in digest["commands"]}
+        for cmd in ("properties", "visual", "trace", "test"):
+            self.assertTrue(by_name[cmd]["supportsStateless"], f"{cmd} must support stateless")
+        self.assertFalse(by_name["browser"]["supportsStateless"])
+        self.assertTrue(by_name["browser"]["supportsSession"])
+        self.assertEqual(["properties_list", "visual_baselines_list"], digest["inProcessStatelessTools"])
+
+    def test_build_fluent_api_properties_and_skill_index_builders(self):
+        fluent = cache_gen.build_fluent_api_digest(ROOT)
+        self.assertIn("SHAFT.API", fluent["surfaces"])
+        self.assertIn("SHAFT.Validations", fluent["surfaces"])
+        self.assertLessEqual(len(json.dumps(fluent, indent=2, sort_keys=True).encode("utf-8")), 14336)
+
+        skill_index = cache_gen.build_skill_index(ROOT)
+        self.assertGreater(skill_index["entryCount"], 0)
+        by_path = {entry["path"]: entry for entry in skill_index["entries"]}
+        self.assertEqual("L1", by_path["SKILL.md"]["tier"])
+        self.assertEqual(0, by_path["SKILL.md"]["hopDistance"])
+        self.assertLessEqual(len(by_path["references/routing.md"]["keywords"]), 7)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cat_path = root / "shaft-engine/src/main/resources/META-INF/shaft-engine/property-catalog.json"
+            cat_path.parent.mkdir(parents=True)
+            cat_path.write_text(
+                json.dumps({"properties": [{"key": "targetBrowserName", "category": "web"}]}),
+                encoding="utf-8",
+            )
+            props = cache_gen.build_properties_digest(root)
+            self.assertEqual(1, props["propertyCount"])
+            self.assertEqual(["targetBrowserName"], props["categories"]["web"]["keys"])
 
 
 if __name__ == "__main__":

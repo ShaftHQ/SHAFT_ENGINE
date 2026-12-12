@@ -42,7 +42,8 @@ class McpToolsetsTest {
         for (String group : List.of(
                 "browser", "element", "engine", "capture", "mobile", "design", "trace", "doctor",
                 "infrastructure", "setup", "heal", "healer", "project", "autobot", "guide",
-                "planner", "coding-partner", "test-automation", "report")) {
+                "planner", "coding-partner", "test-automation", "report",
+                "properties", "visual", "gateway", "config")) {
             assertTrue(failure.getMessage().contains(group), failure.getMessage());
         }
     }

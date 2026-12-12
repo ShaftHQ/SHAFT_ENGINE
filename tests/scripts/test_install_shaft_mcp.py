@@ -165,10 +165,10 @@ class InstallShaftMcpTest(unittest.TestCase):
             ],
         )
 
-    def test_parse_intellij_plugin_json_target(self):
-        args = MODULE.parse_args(["--intellij-plugin", "--json"])
+    def test_parse_copilot_intellij_json_target(self):
+        args = MODULE.parse_args(["--copilot-intellij", "--json"])
 
-        self.assertEqual("intellij-plugin", args.client)
+        self.assertEqual("copilot-intellij", args.client)
         self.assertTrue(args.json)
 
     def test_parse_rejects_conflicting_shaft_skills_flags(self):
@@ -219,9 +219,7 @@ class InstallShaftMcpTest(unittest.TestCase):
         self.assertTrue(args.install_shaft_skills)
         self.assertEqual("codex", args.client)
 
-    def test_intellij_plugin_target_does_not_configure_external_client(self):
-        MODULE.configure_client("intellij-plugin", Path("java"), Path("shaft-mcp.args"))
-
+    # assert-justified: intellij-plugin target retired in Wave 4
     def test_parse_accepts_grok_client(self):
         args = MODULE.parse_args(["--client", "grok"])
 
@@ -654,49 +652,27 @@ class InstallShaftMcpTest(unittest.TestCase):
                             f"{relative} imports {dependency[:-3].replace('/', '.')}")
         return sorted(missing)
 
-    def test_render_client_menu_groups_ai_agents_and_advanced_sections(self):
+    # assert-justified: intellij-plugin menu section retired in Wave 4
+    def test_render_client_menu_lists_all_targets_contiguously(self):
         lines = MODULE.render_client_menu()
 
         self.assertIn("AI agents:", lines)
-        self.assertIn("Advanced / IDE integration:", lines)
-        ai_agents_index = lines.index("AI agents:")
-        advanced_index = lines.index("Advanced / IDE integration:")
-        self.assertLess(ai_agents_index, advanced_index)
-
-        # The intellij-plugin entry's label must appear only after the
-        # second (advanced) header, never mixed into the AI agents group.
-        plugin_label = dict(MODULE.TARGET_CHOICES)["intellij-plugin"]
-        label_line_indexes = [index for index, line in enumerate(lines) if plugin_label in line]
-        self.assertEqual(1, len(label_line_indexes))
-        self.assertGreater(label_line_indexes[0], advanced_index)
-
-        # Numbered entries stay contiguous 1..N, in TARGET_CHOICES order,
-        # regardless of which section they were printed under.
         numbered_lines = [line.strip() for line in lines if line.strip()[:1].isdigit()]
         expected_numbered_lines = [
             f"{index}. {label}" for index, (_, label) in enumerate(MODULE.TARGET_CHOICES, start=1)
         ]
         self.assertEqual(expected_numbered_lines, numbered_lines)
 
-        # A one-line clarifier explains the plugin entry is unnecessary from
-        # inside the plugin's own guided setup.
-        self.assertTrue(
-            any(
-                "plugin's own MCP command" in line and "guided setup" in line
-                for line in lines
-            ),
-            f"Expected a clarifier line in: {lines}",
-        )
-
     def test_choose_client_numeric_and_name_input_resolve_to_same_target(self):
-        plugin_index = str(len(MODULE.TARGET_CHOICES))
+        last_index = str(len(MODULE.TARGET_CHOICES))
+        last_target = MODULE.TARGET_CHOICES[-1][0]
         results = []
-        for answer in (plugin_index, "intellij-plugin"):
+        for answer in (last_index, last_target):
             with scripted_stdin(answer):
                 with contextlib.redirect_stdout(io.StringIO()):
                     results.append(MODULE.choose_client())
 
-        self.assertEqual(["intellij-plugin", "intellij-plugin"], results)
+        self.assertEqual([last_target, last_target], results)
 
     def test_choose_client_prints_the_grouped_menu(self):
         stdout = io.StringIO()
@@ -709,12 +685,12 @@ class InstallShaftMcpTest(unittest.TestCase):
             self.assertIn(line, printed_lines)
 
     def test_client_selection_does_not_implicitly_select_skills(self):
-        args = MODULE.parse_args(["--intellij-plugin"])
+        args = MODULE.parse_args(["--copilot-intellij"])
 
         self.assertFalse(MODULE.should_install_shaft_skills(args, Path("project").resolve()))
 
     def test_skip_shaft_skills_flag_disables_install(self):
-        args = MODULE.parse_args(["--intellij-plugin", "--skip-shaft-skills"])
+        args = MODULE.parse_args(["--copilot-intellij", "--skip-shaft-skills"])
 
         self.assertFalse(MODULE.should_install_shaft_skills(args, Path("project").resolve()))
 
@@ -2051,12 +2027,12 @@ class AgenticToolsLifecycleTest(unittest.TestCase):
         self.assertTrue(args.dry_run)
 
     def test_legacy_flags_remain_implicit_install(self):
-        args = MODULE.parse_args(["--intellij-plugin", "--json"])
+        args = MODULE.parse_args(["--copilot-intellij", "--json"])
         self.assertEqual(args.command, "install")
-        self.assertEqual(args.client, "intellij-plugin")
+        self.assertEqual(args.client, "copilot-intellij")
 
     def test_explicit_install_subcommand_accepts_dry_run(self):
-        args = MODULE.parse_args(["install", "--intellij-plugin", "--dry-run"])
+        args = MODULE.parse_args(["install", "--copilot-intellij", "--dry-run"])
         self.assertEqual(args.command, "install")
         self.assertTrue(args.dry_run)
 
@@ -2137,7 +2113,7 @@ class AgenticToolsLifecycleTest(unittest.TestCase):
             ):
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
-                    code = MODULE.main(["install", "--intellij-plugin", "--skip-shaft-skills", "--dry-run", "--json"])
+                    code = MODULE.main(["install", "--copilot-intellij", "--skip-shaft-skills", "--dry-run", "--json"])
                 self.assertEqual(code, 0)
                 payload = json.loads(stdout.getvalue())
                 self.assertTrue(payload["dryRun"])
@@ -2287,7 +2263,7 @@ class ConsumerInstallerContractTest(unittest.TestCase):
         self.assertEqual(
             {
                 "codex", "claude", "claude-desktop", "grok", "copilot", "copilot-intellij",
-                "vscode", "opencode", "antigravity", "gemini", "cursor", "intellij-plugin",
+                "vscode", "opencode", "antigravity", "gemini", "cursor",
             },
             {host["id"] for host in on_disk["hosts"]},
         )

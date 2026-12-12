@@ -242,21 +242,7 @@ def _validate_release_workflows(root: Path) -> list[str]:
     pilot_release_workflow = (root / ".github/workflows/shaft-pilot-release.yml").read_text(
         encoding="utf-8"
     )
-    intellij_command = "bash shaft-intellij/gradlew -p shaft-intellij check buildPlugin verifyPlugin"
-    intellij_verify_action = root / ".github/actions/intellij-verify/action.yml"
-    if not intellij_verify_action.is_file() or intellij_command not in intellij_verify_action.read_text(
-        encoding="utf-8"
-    ):
-        errors.append("intellij-verify composite action must verify the IntelliJ plugin release candidate")
-    intellij_verify_reference = "./.github/actions/intellij-verify"
-    for workflow_name, workflow_content in (
-        ("mavenCentral_cd.yml", workflow),
-        ("shaft-pilot-release.yml", pilot_release_workflow),
-    ):
-        if intellij_verify_reference not in workflow_content:
-            errors.append(f"{workflow_name} must verify the IntelliJ plugin release candidate")
     required_steps = (
-        "Verify IntelliJ plugin release candidate",
         "Validate SHAFT Pilot release contract",
         "Run deterministic SHAFT Pilot tests",
         "Run headless SHAFT Capture release journey",
@@ -268,21 +254,6 @@ def _validate_release_workflows(root: Path) -> list[str]:
     if any(position < 0 for position in positions) or positions != sorted(positions):
         errors.append("Maven Central workflow does not enforce the Pilot release gate")
     errors.extend(validate_release_candidate_isolation(pilot_release_workflow))
-    publish_workflow_path = root / ".github/workflows/publish-intellij-plugin.yml"
-    if not publish_workflow_path.is_file():
-        errors.append("publish-intellij-plugin.yml must publish the IntelliJ plugin to Marketplace")
-    else:
-        action_text = (
-            intellij_verify_action.read_text(encoding="utf-8")
-            if intellij_verify_action.is_file()
-            else ""
-        )
-        errors.extend(
-            validate_intellij_marketplace_publish(
-                publish_workflow_path.read_text(encoding="utf-8"),
-                action_text,
-            )
-        )
     return errors
 
 
@@ -290,7 +261,6 @@ def validate_static(root: Path = ROOT) -> list[str]:
     version = reactor_version(root)
     errors = _validate_reactor_and_bom(root, version)
     errors.extend(_validate_internal_defaults(root, version))
-    errors.extend(_validate_intellij_static(root, version))
     errors.extend(_validate_pilot_properties(root))
     errors.extend(_validate_pilot_fixtures(root))
     errors.extend(_validate_release_workflows(root))
@@ -298,8 +268,6 @@ def validate_static(root: Path = ROOT) -> list[str]:
 
 
 ISOLATED_RELEASE_CANDIDATE_JOBS = (
-    "intellij-verify",
-    "intellij-verify-plugin",
     "release-contracts",
     "pilot-tests",
     "capture-journey",
@@ -361,7 +329,6 @@ def validate_release_candidate_isolation(workflow_text: str) -> list[str]:
         ]
 
     errors: list[str] = []
-    errors.extend(_parallel_intellij_verify_errors(workflow_text))
     slice_changed_if = (
         "if: needs.detect-shaft-version-change.outputs.changed == 'true'"
     )
@@ -404,15 +371,6 @@ def validate_release_candidate_isolation(workflow_text: str) -> list[str]:
         errors.append(
             "shaft-pilot-release.yml release-candidate aggregator must stay fail-closed "
             "on DETECT_RESULT/DETECT_CHANGED and isolated slice success"
-        )
-    if "needs.intellij-verify-plugin.result" not in aggregator:
-        errors.append(
-            "release-candidate aggregator must fail closed on intellij-verify-plugin"
-        )
-    loop = re.search(r"for result in .+", aggregator)
-    if loop is None or "INTELLIJ_PLUGIN_RESULT" not in loop.group(0):
-        errors.append(
-            "release-candidate aggregator must include intellij-verify-plugin in the fail-closed result loop"
         )
     return errors
 

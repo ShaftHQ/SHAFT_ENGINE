@@ -1,5 +1,5 @@
 {
-  "commandCount": 25,
+  "commandCount": 29,
   "commands": [
     {
       "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff (supports --assert-status, --assert-json, --emit-java).",
@@ -145,10 +145,12 @@
       "supportsStateless": false
     },
     {
-      "description": "Doctor shortcuts: analyze | suggest | local-ai-status | cause-label.",
+      "description": "Doctor shortcuts: analyze | analyze-allure | analyze-trace | suggest | local-ai-status | cause-label.",
       "name": "doctor",
       "subcommands": [
         "analyze",
+        "analyze-allure",
+        "analyze-trace",
         "suggest",
         "local-ai-status",
         "cause-label"
@@ -294,12 +296,13 @@
       "supportsStateless": false
     },
     {
-      "description": "Project shortcuts: create | upgrade | init-agents | guardrails | scenarios | verify.",
+      "description": "Project shortcuts: create | upgrade | init-agents | init-ci | guardrails | scenarios | verify.",
       "name": "project",
       "subcommands": [
         "create",
         "upgrade",
         "init-agents",
+        "init-ci",
         "guardrails",
         "scenarios",
         "verify"
@@ -308,7 +311,20 @@
       "supportsStateless": true
     },
     {
-      "description": "Reporting shortcuts: generate, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line.",
+      "description": "Properties shortcuts: list | validate | effective | profiles | init-secrets.",
+      "name": "properties",
+      "subcommands": [
+        "list",
+        "validate",
+        "effective",
+        "profiles",
+        "init-secrets"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Reporting shortcuts: generate, merge, clean, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line.",
       "name": "report",
       "subcommands": [],
       "supportsSession": false,
@@ -339,9 +355,32 @@
       "supportsStateless": true
     },
     {
+      "description": "Test runner shortcuts: run | rerun-failed | matrix (Maven + Gradle with --headed, --profile, and merged Allure shards).",
+      "name": "test",
+      "subcommands": [
+        "run",
+        "rerun-failed",
+        "matrix (Maven + Gradle with --headed, --profile, and merged Allure shards)"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
       "description": "List the tools exposed by shaft-mcp. Filter with --group, print one line per tool with --compact, or run describe <tool> for one tool.",
       "name": "tools",
       "subcommands": [],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Trace shortcuts: latest | read | summarize | open.",
+      "name": "trace",
+      "subcommands": [
+        "latest",
+        "read",
+        "summarize",
+        "open"
+      ],
       "supportsSession": false,
       "supportsStateless": true
     },
@@ -351,9 +390,20 @@
       "subcommands": [],
       "supportsSession": false,
       "supportsStateless": true
+    },
+    {
+      "description": "Visual baseline shortcuts: list | accept | reject.",
+      "name": "visual",
+      "subcommands": [
+        "list",
+        "accept",
+        "reject"
+      ],
+      "supportsSession": false,
+      "supportsStateless": true
     }
   ],
-  "digestSha256": "9ec601eebcc976c56ef61a81d25ad393bc3a03ff46d467f5ec94f0569952a42a",
+  "digestSha256": "862346b037ebc7309a1aa21a04a9ee58d1a7f256671e3e3e41f60f5fa17c7093",
   "displayModes": [
     "headless",
     "headed"
@@ -368,9 +418,18 @@
     "file_assert",
     "file_read",
     "file_write",
+    "properties_effective",
+    "properties_init_secrets",
+    "properties_list",
+    "properties_profiles",
+    "properties_validate",
+    "shaft_project_init_ci",
     "terminal_exec",
-    "tools_search"
+    "test_code_guardrails_check",
+    "tools_search",
+    "visual_baselines_list",
+    "visual_baselines_resolve"
   ],
   "schemaVersion": "2.0",
-  "sourceCommandIndexSha256": "c62c065dc6d5cb0e4c6f3a44f5f66ee6887072cdf4d2b14af6fdc3145a3558dc"
+  "sourceCommandIndexSha256": "9965c772e3f6b8672c9ae1835458f072213e38e4b6db6ad3d6a47e759471d685"
 }

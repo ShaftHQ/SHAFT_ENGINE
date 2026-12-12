@@ -13,6 +13,7 @@ public class Log4jTests {
     @BeforeClass(alwaysRun = true)
     public void beforeClass() {
         PropertiesHelper.initialize();
+        PropertiesHelper.postProcessing();
     }
 
     @Test

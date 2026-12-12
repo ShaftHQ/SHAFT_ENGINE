@@ -147,7 +147,7 @@ def write_adapters(package_root: Path, version: str) -> None:
         "| Host | Skill root | Instruction file |\n"
         "| --- | --- | --- |\n"
         "| Claude Code, Claude Desktop | `.claude/skills` | `CLAUDE.md` for Claude Code |\n"
-        "| Codex, Cursor, Grok, Antigravity, Gemini, GitHub Copilot CLI, SHAFT IntelliJ plugin | `.agents/skills` | `AGENTS.md` |\n"
+        "| Codex, Cursor, Grok, Antigravity, Gemini, GitHub Copilot CLI | `.agents/skills` | `AGENTS.md` |\n"
         "| VS Code | `.agents/skills` | `.github/copilot-instructions.md` |\n"
         "| GitHub Copilot for IntelliJ IDEA | `.agents/skills` | Skills only. Copilot IntelliJ reads `.agents/skills` and does not use `.github/copilot-instructions.md`. |\n"
         "| OpenCode | `.opencode/skills` | `AGENTS.md` |\n\n"

@@ -16,6 +16,7 @@ shaft-developer
 │   ├── shaft-test-case-design — scenarios, steps, expected results
 │   ├── shaft-test-data-design — datasets, factories, privacy, cleanup
 │   ├── shaft-test-environment — browser, device, service, configuration readiness
+│   ├── shaft-properties-and-profiles — @Key property catalog, profiles, validation, and secrets hygiene
 │   ├── shaft-test-execution — run approved tests and keep the evidence
 │   ├── shaft-test-monitoring — progress, gates, duration, retries
 │   ├── shaft-test-completion — exit criteria, residual risk, archive, handover
@@ -60,6 +61,7 @@ shaft-developer
 - Allure failure analysis is `shaft-failure-analysis`. The sibling for results that pass and fail under the same conditions is `shaft-flaky-test-analysis`.
 - Record and playback is `shaft-test-recording`. Code generation from that persisted recording is `shaft-recording-codegen`. A generated edit then goes to `shaft-change-verification`.
 - `shaft-automated-test-authoring` owns test code that is not produced from a recording. It hands locator, page-object, fluent, web, mobile, API, database, and assertion detail to those specialists.
+- `shaft-test-environment` prepares runtime dependencies, while `shaft-properties-and-profiles` resolves and validates `@Key` properties, profiles, and secret references.
 - Local mobile setup starts at `shaft-mobile-env`, then `shaft-android-apk-select` or `shaft-ios-ipa-acceptance`, and uses `shaft-browserstack-native` for a cloud device.
 - `shaft-mcp` and `shaft-cli` are the two tool caches. Load one of them only when the entrypoint selects that tool path. Neither cache is part of the ChaosEngine entry.
 

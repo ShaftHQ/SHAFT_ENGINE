@@ -1,5 +1,7 @@
 package com.shaft.doctor.repair;
 
+import javax.annotation.Nullable;
+
 /**
  * MCP-friendly result for deterministic or optional provider-assisted repair proposals.
  *
@@ -7,6 +9,6 @@ package com.shaft.doctor.repair;
  * @param providerPatch optional provider patch status
  */
 public record DoctorRepairProposalResult(
-        RepairProposal proposal,
-        DoctorRepairPatchResult providerPatch) {
+        @Nullable RepairProposal proposal,
+        @Nullable DoctorRepairPatchResult providerPatch) {
 }

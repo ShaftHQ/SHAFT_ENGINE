@@ -224,6 +224,114 @@ def _root_budget(budget: dict, skill_dir: Path, root: Path) -> int | None:
     return None
 
 
+MAX_DESCRIPTION_CHARS = 140
+MAX_L2_REF_BYTES = 16384
+MARKDOWN_LINK_NO_ANCHOR = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+BACKTICK_SPAN = re.compile(r"`[^`]*`")
+
+
+def _wave3_budget_errors(root: Path, hub: Path, skills_root: Path) -> list[dict[str, str]]:
+    errors: list[dict[str, str]] = []
+    fm = parse_frontmatter(hub.read_text(encoding="utf-8")) or {}
+    desc = fm.get("description", "")
+    if len(desc) > MAX_DESCRIPTION_CHARS:
+        errors.append(
+            issue(
+                "description-too-long",
+                relative(root, hub),
+                f"description is {len(desc)} chars > {MAX_DESCRIPTION_CHARS} limit",
+            )
+        )
+    for md_path in sorted(skills_root.rglob("*.md")):
+        byte_len = len(md_path.read_text(encoding="utf-8").encode("utf-8"))
+        if byte_len > MAX_L2_REF_BYTES:
+            errors.append(
+                issue(
+                    "reference-byte-budget",
+                    relative(root, md_path),
+                    f"{byte_len} bytes exceeds {MAX_L2_REF_BYTES} B limit",
+                )
+            )
+    return errors
+
+
+def _wave3_bfs_errors(root: Path, hub: Path, dev_root: Path) -> list[dict[str, str]]:
+    resolved_dev = dev_root.resolve()
+    visited: dict[Path, int] = {hub.resolve(): 0}
+    queue: list[tuple[Path, int]] = [(hub.resolve(), 0)]
+    while queue:
+        current, depth = queue.pop(0)
+        if depth >= 2:
+            continue
+        _enqueue_md_neighbors(current, depth, resolved_dev, visited, queue)
+    errors: list[dict[str, str]] = []
+    for md_path in sorted(resolved_dev.rglob("*.md")):
+        hop = visited.get(md_path.resolve())
+        if hop is None or hop > 2:
+            errors.append(
+                issue(
+                    "unreachable-or-3hop-l2",
+                    relative(root, md_path),
+                    f"must be reachable within <= 2 hops from shaft-developer/SKILL.md (hop={hop})",
+                )
+            )
+    return errors
+
+
+def _enqueue_md_neighbors(
+    current: Path,
+    depth: int,
+    resolved_dev: Path,
+    visited: dict[Path, int],
+    queue: list[tuple[Path, int]],
+) -> None:
+    scrubbed = BACKTICK_SPAN.sub("", current.read_text(encoding="utf-8"))
+    for raw in MARKDOWN_LINK_NO_ANCHOR.findall(scrubbed):
+        target = raw.strip().strip("<>").split("#", 1)[0].split("?", 1)[0]
+        if not target or target.startswith(("http://", "https://", "mailto:")) or not target.endswith(".md"):
+            continue
+        resolved = (current.parent / target).resolve()
+        if resolved.is_file() and resolved.is_relative_to(resolved_dev):
+            if resolved not in visited or depth + 1 < visited[resolved]:
+                visited[resolved] = depth + 1
+                queue.append((resolved, depth + 1))
+
+
+def _wave3_contradiction_errors(root: Path, skills_root: Path, routing: Path) -> list[dict[str, str]]:
+    errors: list[dict[str, str]] = []
+    ce_entry = skills_root / "ce-pack" / "entrypoint.md"
+    if ce_entry.is_file() and "reflection-checkpoints.md" in ce_entry.read_text(encoding="utf-8"):
+        errors.append(issue("sync-contradiction", relative(root, ce_entry), "cites retired reflection-checkpoints.md"))
+    ce_routing = skills_root / "ce-pack" / "references" / "routing.md"
+    if ce_routing.is_file():
+        rt = ce_routing.read_text(encoding="utf-8")
+        for banned in ("consult-first.md", "tdd-failure-modes.md"):
+            if banned in rt:
+                errors.append(issue("sync-contradiction", relative(root, ce_routing), f"cites retired {banned}"))
+    pdca = skills_root / "ce-pack" / "references" / "playbooks" / "agentic-pdca-loop.md"
+    if pdca.is_file() and "two independent adversarial reviews" in " ".join(pdca.read_text(encoding="utf-8").split()).lower():
+        errors.append(issue("sync-contradiction", relative(root, pdca), "hardcodes two independent adversarial reviews"))
+    routing_text = routing.read_text(encoding="utf-8")
+    rt_clean = BACKTICK_SPAN.sub("", routing_text).lower()
+    if "must not publish" in rt_clean and ".mcp.json" in routing_text.lower():
+        errors.append(issue("sync-contradiction", relative(root, routing), "triggers stale-installer-boundary phrase"))
+    return errors
+
+
+def _wave3_shaft_skills_errors(root: Path) -> list[dict[str, str]]:
+    """Enforce #8340 L1/L2 contracts: <=140c desc, <=16,384 B L2 cap, <=2-hop BFS, 0 sync contradictions."""
+    skills_root = root / "shaft-skills"
+    hub = skills_root / "shaft-developer" / "SKILL.md"
+    routing = skills_root / "shaft-developer" / "references" / "routing.md"
+    if not hub.is_file() or not routing.is_file():
+        return []
+    return [
+        *_wave3_budget_errors(root, hub, skills_root),
+        *_wave3_bfs_errors(root, hub, skills_root / "shaft-developer"),
+        *_wave3_contradiction_errors(root, skills_root, routing),
+    ]
+
+
 def validate_repository(
     root: Path = ROOT, budget_path: Path | None = None
 ) -> list[dict[str, str]]:
@@ -233,7 +341,7 @@ def validate_repository(
     directories = skill_dirs(root)
     if not directories and not any(any(root.glob(pattern)) for pattern in SKILLS_ROOTS):
         return sorted(
-            [*product_errors, issue("skill-root-missing", SKILLS_ROOT, "skills root is missing")],
+            [*product_errors, *_wave3_shaft_skills_errors(root), issue("skill-root-missing", SKILLS_ROOT, "skills root is missing")],
             key=lambda item: (item["path"], item["code"], item["message"]),
         )
 
@@ -251,6 +359,7 @@ def validate_repository(
         errors.extend(validate_skill(root, skill_dir, max_skill_md_bytes))
 
     errors.extend(product_errors)
+    errors.extend(_wave3_shaft_skills_errors(root))
     return sorted(errors, key=lambda item: (item["path"], item["code"], item["message"]))
 
 

@@ -1,7 +1,10 @@
 package com.shaft.mcp;
 
 import org.jspecify.annotations.Nullable;
+import com.shaft.capture.guardrail.GithubWorkflowScaffolder;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -160,7 +163,7 @@ public class ShaftProjectService {
     }
 
     /**
-     * Creates a SHAFT Maven project from the same examples and rules used by the guide generator.
+     * Generates a new SHAFT Maven project from the same examples and rules used by the guide generator.
      *
      * @param outputDirectory workspace-relative output directory
      * @param runner TestNG, JUnit, or Cucumber
@@ -175,11 +178,7 @@ public class ShaftProjectService {
      * @param overwrite whether existing files may be replaced
      * @return generated project details
      */
-    @Tool(name = "shaft_project_create",
-            description = "creates a new SHAFT Maven project from the same examples and rules used by the guide generator")
-    /**
-     * Generates a new SHAFT project from the template.
-     */
+    @Tool(name = "shaft_project_create", description = "creates a new SHAFT Maven project from the same examples and rules used by the guide generator")
     @SuppressWarnings("PMD.ExcessiveParameterList")
     public McpShaftProjectGenerationResult createProject(
             String outputDirectory,
@@ -195,7 +194,8 @@ public class ShaftProjectService {
             boolean overwrite) {
         String selectedRunner = selectedRunner(runner);
         String selectedPlatform = selectedPlatform(selectedRunner, platform);
-        String templateProject = PROJECTS.get(selectedRunner).get(selectedPlatform);
+        Map<String, String> runnerProjects = PROJECTS.getOrDefault(selectedRunner, Map.of());
+        String templateProject = runnerProjects.getOrDefault(selectedPlatform, "");
         String projectArtifactId = text(artifactId).isBlank()
                 ? defaultArtifactId(selectedRunner, selectedPlatform)
                 : text(artifactId);
@@ -289,11 +289,7 @@ public class ShaftProjectService {
      * @param allowAiRepair whether to allow the upgrader to use its configured AI repair path
      * @return upgrader process result
      */
-    @Tool(name = "shaft_project_upgrade",
-            description = "runs the existing SHAFT modular project upgrader script against the current Java project")
-    /**
-     * Upgrades an existing SHAFT project, with a dry run and approval step.
-     */
+    @Tool(name = "shaft_project_upgrade", description = "runs the existing SHAFT modular project upgrader script against the current Java project")
     public McpShaftProjectUpgradeResult upgradeProject(
             String projectRoot,
             String upgradeType,
@@ -373,11 +369,7 @@ public class ShaftProjectService {
      * @param overwrite whether existing SHAFT-owned skill files may be replaced
      * @return generated agent-scaffolding details
      */
-    @Tool(name = "shaft_project_init_agents",
-            description = "installs the shaft-developer skill and host instructions for one or all coding-agent loops; overwrite=true replaces only SHAFT-owned files")
-    /**
-     * Writes the AI agent instruction files for the chosen loop into the target folder.
-     */
+    @Tool(name = "shaft_project_init_agents", description = "installs the shaft-developer skill and host instructions for one or all coding-agent loops; overwrite=true replaces only SHAFT-owned files")
     public McpShaftProjectInitAgentsResult initAgents(String loop, String targetDirectory, boolean overwrite) {
         String selectedLoop = selectedAgentLoop(loop);
         Path target = workspacePolicy.output(text(targetDirectory).isBlank() ? "." : targetDirectory,
@@ -967,7 +959,7 @@ public class ShaftProjectService {
 
     private static String titleCase(String skillName) {
         StringBuilder title = new StringBuilder();
-        for (String word : skillName.split("-")) {
+        for (String word : skillName.split("-", -1)) {
             if (title.length() > 0) {
                 title.append(' ');
             }
@@ -998,7 +990,8 @@ public class ShaftProjectService {
 
     private static String selectedPlatform(String runner, String value) {
         String normalized = text(value).toLowerCase(Locale.ROOT);
-        if (!PROJECTS.get(runner).containsKey(normalized)) {
+        Map<String, String> runnerProjects = PROJECTS.get(runner);
+        if (runnerProjects == null || !runnerProjects.containsKey(normalized)) {
             throw new IllegalArgumentException("Unsupported SHAFT project platform for " + runner + ": " + value);
         }
         return normalized;
@@ -1300,8 +1293,8 @@ public class ShaftProjectService {
     }
 
     private static int compareVersions(String left, String right) {
-        String[] leftParts = text(left).split("\\.");
-        String[] rightParts = text(right).split("\\.");
+        String[] leftParts = text(left).split("\\.", -1);
+        String[] rightParts = text(right).split("\\.", -1);
         int maxLength = Math.max(leftParts.length, rightParts.length);
         for (int index = 0; index < maxLength; index++) {
             long leftValue = index < leftParts.length ? numericPart(leftParts[index]) : 0L;
@@ -1350,6 +1343,37 @@ public class ShaftProjectService {
     private static String defaultText(String value, String defaultValue) {
         String text = text(value);
         return text.isBlank() ? defaultValue : text;
+    }
+
+    /**
+     * Generates a standalone GitHub Actions test workflow for an existing Maven or Gradle SHAFT repo (#8339).
+     *
+     * @param projectDir workspace-relative project directory
+     * @param browsers list of browser matrix targets
+     * @param javaVersion Java version (default 25)
+     * @param buildTool {@code auto|maven|gradle}
+     * @param os GitHub Actions runner OS (default {@code ubuntu-latest})
+     * @param overwrite whether to overwrite an existing workflow
+     * @return outcome metadata map
+     */
+    @Tool(name = "shaft_project_init_ci", description = "generates .github/workflows/shaft-tests.yml for an existing Maven or Gradle SHAFT repository with headless browser matrix and Allure upload")
+    public Map<String, Object> initCi(
+            @ToolParam(required = false, description = "workspace-relative project directory") @Nullable String projectDir,
+            @ToolParam(required = false, description = "list of browser matrix targets e.g. [chrome, firefox]") @Nullable List<String> browsers,
+            @ToolParam(required = false, description = "Java version (default 25)") @Nullable String javaVersion,
+            @ToolParam(required = false, description = "auto|maven|gradle (default auto)") @Nullable String buildTool,
+            @ToolParam(required = false, description = "GitHub Actions runner OS (default ubuntu-latest)") @Nullable String os,
+            @ToolParam(required = false, description = "overwrite existing workflow if present") @Nullable Boolean overwrite) {
+        Path root = (projectDir == null || projectDir.isBlank())
+                ? workspacePolicy.root()
+                : workspacePolicy.existing(projectDir, "Project CI root");
+        return GithubWorkflowScaffolder.initCi(
+                root,
+                browsers == null ? List.of() : browsers,
+                javaVersion == null ? "" : javaVersion,
+                buildTool == null ? "auto" : buildTool,
+                os == null ? "" : os,
+                Boolean.TRUE.equals(overwrite));
     }
 
     private static String text(String value) {

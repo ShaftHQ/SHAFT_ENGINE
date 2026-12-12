@@ -98,6 +98,27 @@ class ShaftSkillQualityTest(unittest.TestCase):
     def test_valid_generated_contract_passes(self):
         self.assertEqual(validate_repository(self.root), [])
 
+    def test_inventory_supports_plain_routed_links_and_compact_clients(self):
+        self.write(
+            "shaft-skills/shaft-developer/SKILL.md",
+            "---\nname: shaft-developer\n"
+            "description: Use when any SHAFT testing task starts.\n---\n\n# Hub\n"
+            "See [Routing](references/routing.md).\n",
+        )
+        self.write(
+            "shaft-skills/shaft-developer/references/routing.md",
+            "| Immediate output | Load exactly this reference |\n| --- | --- |\n"
+            "| Use web actions | [shaft-web-actions](specialists/web-actions.md) |\n",
+        )
+        self.write(
+            "shaft-skills/shaft-developer/references/specialists/web-actions.md",
+            "# Web actions\n",
+        )
+        inventory = render_inventory(self.root)
+        self.assertIn("Supported clients: Claude Code; Codex CLI", inventory)
+        self.assertIn("| all 2 configured clients |", inventory)
+        self.assertIn("| shaft-web-actions |", inventory)
+
     def test_inventory_contains_every_required_field(self):
         inventory = render_inventory(self.root)
 
@@ -426,25 +447,32 @@ class ShaftSkillsOptimization7858Test(unittest.TestCase):
         index = json.loads(TOOL_INDEX.read_text(encoding="utf-8"))
         names = [tool["name"] for tool in index["tools"]]
         self.assertGreaterEqual(len(names), 100)
-        catalog = CATALOG.read_text(encoding="utf-8")
-        self.assertNotIn("inputSchema", catalog)
-        missing = [name for name in names if f"`{name}`" not in catalog]
-        extra = re.findall(r"(?m)^\| `([a-z][a-z0-9_]*)` \|", catalog)
+        catalog_hub = CATALOG.read_text(encoding="utf-8")
+        shards_dir = CATALOG.parent / "tools"
+        shard_texts = [p.read_text(encoding="utf-8") for p in sorted(shards_dir.glob("*.md"))]
+        self.assertEqual(4, len(shard_texts))
+        for p in sorted(shards_dir.glob("*.md")):
+            self.assertLessEqual(p.stat().st_size, 16384, p.name)
+        combined = catalog_hub + "\n" + "\n".join(shard_texts)
+        self.assertNotIn("inputSchema", combined)
+        missing = [name for name in names if f"`{name}`" not in combined]
+        extra = re.findall(r"(?m)^\| `([a-z][a-z0-9_]*)` \|", combined)
         self.assertEqual(missing, [])
         self.assertEqual(sorted(extra), sorted(names))
-        self.assertLess(len(catalog.encode("utf-8")), TOOL_INDEX.stat().st_size // 2)
+        self.assertLessEqual(len(catalog_hub.encode("utf-8")), 4096)
 
     def test_mcp_cache_is_a_service_group_index(self):
         cache = MCP_CACHE.read_text(encoding="utf-8")
         rows = re.findall(r"(?m)^\| ([A-Za-z]+Service) \| ([a-z][a-z0-9, -]*) \| (\d+) \|$", cache)
-        self.assertEqual(20, len(rows))
+        self.assertEqual(23, len(rows))
         self.assertIn("SHAFT_MCP_TOOLSETS=<groups>", cache)
         self.assertIn("](shaft-mcp-tools.md)", cache)
         self.assertIn("shaft-cli tools describe <tool> [--json]", cache)
         self.assertNotIn("`browser_navigate`", cache)
         size = len(cache.encode("utf-8"))
         self.assertGreaterEqual(size, 400)
-        self.assertLessEqual(size, 1500)
+        # assert-justified: 23 services + gateway note increase service-table row count to ~1.7 KB (<= 2048 B)
+        self.assertLessEqual(size, 2048)
 
     def test_cli_cache_recovers_a_catalog_command_without_help_discovery(self):
         reference = (
@@ -489,7 +517,9 @@ class ShaftSkillsOptimization7858Test(unittest.TestCase):
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)
         index = json.loads(TOOL_INDEX.read_text(encoding="utf-8"))
-        catalog = CATALOG.read_text(encoding="utf-8")
+        catalog = CATALOG.read_text(encoding="utf-8") + "\n" + "\n".join(
+            p.read_text(encoding="utf-8") for p in sorted((CATALOG.parent / "tools").glob("*.md"))
+        )
         caches = [MCP_CACHE.read_text(encoding="utf-8"), CLI_CACHE.read_text(encoding="utf-8")]
         for tool in index["tools"]:
             when = module.markdown_cell(str(tool.get("description") or ""))

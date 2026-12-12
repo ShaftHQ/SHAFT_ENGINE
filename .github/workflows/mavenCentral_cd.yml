@@ -2,12 +2,11 @@ name: Maven Central Continuous Delivery
 # Executed automatically when a new PR is merged to main.
 # Already-published immutable Maven Central versions skip delivery cleanly (see check_release_needed)
 # instead of failing, since most pushes to main land between releases with nothing new to deliver.
-# Parallel CD gates (#5588): IntelliJ verify + python validators overlap Maven validate;
+# Parallel CD gates (#5588): python validators overlap Maven validate;
 # build_release_and_deliver is the deploy gate and still cannot publish after a failed validation.
 # Named checks stay mirrored with shaft-pilot-release.yml's isolated jobs. Keep the
 # named checks in sync; do not re-serialize the PR gate to match this deploy path.
-# Marketplace publish and release announcement run in parallel after delivery and
-# public-installer verification; the standalone plugin workflow is manual recovery only.
+# Release announcement runs after delivery and public-installer verification.
 
 on:
   push:
@@ -41,7 +40,6 @@ on:
       - '.github/actions/reclaim-disk-space/action.yml'
       - '.github/workflows/mavenCentral_cd.yml'
       - 'shaft-capture-proxy/**'
-      - 'shaft-intellij/**'
       - 'agent-plugins/**'
       - 'scripts/ci/check_maven_release_version.py'
       - 'scripts/ci/validate_reactor_versions.py'
@@ -85,38 +83,6 @@ jobs:
       - name: Reject existing Maven Central release version
         id: guard
         run: python3 scripts/ci/check_maven_release_version.py --github-output "$GITHUB_OUTPUT"
-
-  cd_intellij_verify:
-    name: CD — verify IntelliJ plugin
-    needs: check_release_needed
-    if: github.event.repository.fork == false && needs.check_release_needed.outputs.already_released != 'true'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Reclaim disk space
-        uses: ./.github/actions/reclaim-disk-space
-      - name: Set up Python 3.14
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - name: Verify IntelliJ plugin release candidate
-        id: intellij_verify
-        uses: ./.github/actions/intellij-verify
-      # Issue #6206: the combined release build runs the plugin's JVM tests
-      # (`check`), so its JaCoCo report is uploaded like the PR Gate leg's.
-      - name: Upload IntelliJ release coverage to Codecov
-        if: always() && steps.intellij_verify.outcome != 'skipped'
-        continue-on-error: true
-        uses: ./.github/actions/upload-jacoco-coverage
-        with:
-          codecov-token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./shaft-intellij/build/reports/jacoco/test/jacocoTestReport.xml
-          required-files: ./shaft-intellij/build/reports/jacoco/test/jacocoTestReport.xml
-          source-id: cd-intellij-verify
 
   cd_python_validators:
     name: CD — python contract validators
@@ -265,7 +231,7 @@ jobs:
           if-no-files-found: error
 
   # Kept job id `build_release_and_deliver` so downstream needs/outputs stay stable.
-  # This job is now the publish gate: waits for parallel IntelliJ + python + Maven validate, then deploys.
+  # This job is now the publish gate: waits for parallel python + Maven validate, then deploys.
   # #7002: the release fails on a binary-incompatible API change unless a PR
   # merged since the previous release carries the `breaking-change` label.
   # Added as one more pre-deploy gate; nothing is deployed when it fails.
@@ -341,7 +307,7 @@ jobs:
 
   build_release_and_deliver:
     name: CD — deploy Maven Central
-    needs: [check_release_needed, cd_intellij_verify, cd_python_validators, cd_maven_validate, cd_api_compat]
+    needs: [check_release_needed, cd_python_validators, cd_maven_validate, cd_api_compat]
     if: github.event.repository.fork == false && needs.check_release_needed.outputs.already_released != 'true'
     env:
       gpg.keyname: ${{ secrets.GPG_KEYNAME }}
@@ -484,50 +450,6 @@ jobs:
       - name: Run the public LATEST installer twice
         run: python scripts/ci/verify_shaft_mcp_installer_release.py
 
-  publish_intellij_plugin:
-    name: Publish IntelliJ plugin
-    needs: [build_release_and_deliver, verify_public_shaft_mcp_installer]
-    if: needs.build_release_and_deliver.result == 'success'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-    concurrency:
-      group: publish-intellij-plugin
-      cancel-in-progress: false
-    steps:
-      - name: Checkout released source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Publish to JetBrains Marketplace
-        uses: ./.github/actions/intellij-verify
-        with:
-          publish: 'true'
-          verify: 'false'
-          marketplace-token: ${{ secrets.JETBRAINS_MARKETPLACE_TOKEN }}
-          certificate-chain: ${{ secrets.JETBRAINS_PLUGIN_CERTIFICATE_CHAIN }}
-          private-key: ${{ secrets.JETBRAINS_PLUGIN_PRIVATE_KEY }}
-          private-key-password: ${{ secrets.JETBRAINS_PLUGIN_PRIVATE_KEY_PASSWORD }}
-
-  notify_intellij_marketplace_publish:
-    name: Fail closed on missed Marketplace publish
-    needs: [build_release_and_deliver, verify_public_shaft_mcp_installer, publish_intellij_plugin]
-    if: always()
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - name: Checkout released source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: File, keep, or close the Marketplace publish tracker
-        uses: ./.github/actions/notify-intellij-marketplace-publish
-        with:
-          verify-result: ${{ needs.build_release_and_deliver.result }}
-          publish-result: ${{ needs.publish_intellij_plugin.result }}
-          manage-tracker: 'true'
-          publish-required: ${{ needs.build_release_and_deliver.result == 'success' && needs.verify_public_shaft_mcp_installer.result == 'success' }}
-          plugin-version: ${{ needs.build_release_and_deliver.outputs.release_version }}
-          label: intellij-marketplace-publish-miss
-
   announce_release:
     name: Announce verified release
     needs: [build_release_and_deliver, verify_public_shaft_mcp_installer]
@@ -637,7 +559,7 @@ jobs:
 
   notify_release_failure:
     name: Notify on release failure
-    needs: [ check_release_needed, cd_intellij_verify, cd_python_validators, cd_maven_validate, build_release_and_deliver, verify_public_shaft_mcp_installer, announce_release ]
+    needs: [ check_release_needed, cd_python_validators, cd_maven_validate, build_release_and_deliver, verify_public_shaft_mcp_installer, announce_release ]
     # Runs regardless of upstream outcome so a failure anywhere in the pipeline is caught.
     # Most pushes to main land between releases with nothing new to deliver (see top-of-file
     # comment): build_release_and_deliver/verify_public_shaft_mcp_installer/announce_release

@@ -399,7 +399,6 @@ class ClassifierTest(unittest.TestCase):
             "tests/scripts/test_repository_context.py",
             "tests/scripts/test_watch_pr_checks.py",
             "tests/scripts/test_worktree_hygiene.py",
-            "tools/intellij-plugin-recording/install.ps1",
         ):
             with self.subTest(path=path):
                 self.assertIn("fallback", classify_paths([path]).surfaces)
@@ -703,7 +702,7 @@ class OutputAndWorkflowTest(unittest.TestCase):
         self.assertEqual(set(), referenced - outputs)
         # Tier outputs come from the installer-tier step, coverage_all from the
         # event, and same_tree from the same-tree step, not the path filter (#6990).
-        tier_outputs = {"cli_os", "run_capture_browser", "run_intellij_verify", "coverage_all", "same_tree"}
+        tier_outputs = {"cli_os", "run_capture_browser", "coverage_all", "same_tree"}
         self.assertNotIn("chaos_installer", outputs)
         self.assertNotIn("installer_os", outputs)
         self.assertNotIn("installer_contracts_os", outputs)
@@ -715,7 +714,6 @@ class OutputAndWorkflowTest(unittest.TestCase):
         filters = self.filters()
         product_jobs = (
             "installer-verify",
-            "intellij-build",
             "cli",
             "capture-e2e",
             "unit-tests",
@@ -1122,7 +1120,6 @@ class WeeklyOnlyModulesOnPrGateTest(unittest.TestCase):
         "tests.scripts.test_assemble_shaft_skills_plugin": "plugin-assembly-contract",
         "tests.scripts.test_chaos_engine_research": "research-matrix-contract",
         "tests.scripts.test_graphify_maintenance": "graphify-maintenance-contract",
-        "tests.scripts.test_intellij_plugin_development_skill": "intellij-skill-contract",
         "tests.scripts.test_chaos_engine_s3_self_improve": "self-improve-overlay-contract",
     }
 
@@ -1157,14 +1154,6 @@ class WeeklyOnlyModulesOnPrGateTest(unittest.TestCase):
             (".github/workflows/mavenCentral_cd.yml", "research-matrix-contract"),
             ("tools/repository-map/graphify_maintenance.py", "graphify-maintenance-contract"),
             (".agents/skills/README.md", "router-contract"),
-            # #6240: every input of the two formerly unselected suites.
-            (".agents/skills/README.md", "intellij-skill-contract"),
-            ("scripts/ci/agent_guidance_budget.json", "intellij-skill-contract"),
-            ("shaft-skills/ce-pack/references/routing.md", "intellij-skill-contract"),
-            (
-                "shaft-skills/ce-pack/references/shaft-mastery/intellij-plugin.md",
-                "intellij-skill-contract",
-            ),
             ("scripts/ci/chaos-engine-upstream.txt", "self-improve-overlay-contract"),
             ("shaft-skills/ce-pack/references/product-track.md", "self-improve-overlay-contract"),
             ("shaft-skills/ce-pack/references/routing.md", "self-improve-overlay-contract"),

@@ -3,9 +3,14 @@ package com.shaft.commandline.runtime;
 import com.shaft.api.GraphQlRequestBuilder;
 import com.shaft.api.RequestBuilder;
 import com.shaft.api.SseEvent;
+import com.shaft.capture.guardrail.GeneratedCodeGuardrails;
+import com.shaft.capture.guardrail.GithubWorkflowScaffolder;
+import com.shaft.capture.guardrail.GuardrailCheckResult;
 import com.shaft.commandline.mcp.McpException;
 import com.shaft.commandline.util.Json;
 import com.shaft.driver.SHAFT;
+import com.shaft.gui.internal.image.VisualBaselinesManager;
+import com.shaft.properties.internal.PropertyCatalogService;
 import com.shaft.tools.io.PdfFileManager;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
@@ -52,7 +57,16 @@ public final class InProcessStatelessEngine {
             "file_write",
             "file_assert",
             "terminal_exec",
-            "tools_search");
+            "tools_search",
+            "properties_list",
+            "properties_validate",
+            "properties_effective",
+            "properties_profiles",
+            "properties_init_secrets",
+            "visual_baselines_list",
+            "visual_baselines_resolve",
+            "test_code_guardrails_check",
+            "shaft_project_init_ci");
 
     private static final Pattern SECRET_PATTERN = Pattern.compile(
             "(?i)(password|passwd|token|secret|api[-_]?key|access[-_]?token|authorization)\\s*[=:]\\s*(?!Bearer\\s+\\*\\*\\*)\\S+");
@@ -81,6 +95,15 @@ public final class InProcessStatelessEngine {
             case "file_assert" -> fileAssert(safeArgs);
             case "terminal_exec" -> terminalExec(safeArgs);
             case "tools_search" -> toolsSearch(safeArgs);
+            case "properties_list" -> propertiesList(safeArgs);
+            case "properties_validate" -> propertiesValidate(safeArgs);
+            case "properties_effective" -> propertiesEffective(safeArgs);
+            case "properties_profiles" -> propertiesProfiles(safeArgs);
+            case "properties_init_secrets" -> propertiesInitSecrets(safeArgs);
+            case "visual_baselines_list" -> visualBaselinesList(safeArgs);
+            case "visual_baselines_resolve" -> visualBaselinesResolve(safeArgs);
+            case "test_code_guardrails_check" -> testCodeGuardrailsCheck(safeArgs);
+            case "shaft_project_init_ci" -> projectInitCi(safeArgs);
             default -> throw new McpException("Unsupported in-process stateless tool: " + toolName);
         };
     }
@@ -391,6 +414,105 @@ public final class InProcessStatelessEngine {
         } catch (IOException ex) {
             return ExecutionResult.envError("Failed reading tool-index-cache.json: " + ex.getMessage());
         }
+    }
+
+    private static ExecutionResult propertiesList(ObjectNode args) {
+        List<PropertyCatalogService.PropertyEntry> entries = PropertyCatalogService.list(
+                optText(args, "category", ""),
+                optText(args, "query", ""));
+        ObjectNode out = Json.newObject();
+        out.put("schemaVersion", "1.0");
+        out.put("count", entries.size());
+        out.set("properties", Json.MAPPER.valueToTree(entries));
+        return ExecutionResult.ok(out);
+    }
+
+    private static ExecutionResult propertiesValidate(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        Map<String, Object> result = PropertyCatalogService.validate(
+                root,
+                optText(args, "profile", ""),
+                optText(args, "platform", ""),
+                optText(args, "execution", ""),
+                optText(args, "deviceOs", ""),
+                optText(args, "appAlias", ""));
+        ObjectNode node = (ObjectNode) Json.MAPPER.valueToTree(result);
+        return Boolean.TRUE.equals(result.get("passed"))
+                ? ExecutionResult.ok(node)
+                : ExecutionResult.assertionFailure(node);
+    }
+
+    private static ExecutionResult propertiesEffective(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        Map<String, String> overrides = new LinkedHashMap<>();
+        String overridesJson = optText(args, "jvmOverridesJson", "");
+        if (!overridesJson.isBlank()) {
+            JsonNode tree = Json.MAPPER.readTree(overridesJson);
+            tree.properties().forEach(e -> overrides.put(e.getKey(), e.getValue().asText()));
+        }
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(
+                PropertyCatalogService.effective(root, optText(args, "profile", ""), overrides)));
+    }
+
+    private static ExecutionResult propertiesProfiles(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(PropertyCatalogService.profiles(root)));
+    }
+
+    private static ExecutionResult propertiesInitSecrets(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(PropertyCatalogService.initSecrets(root)));
+    }
+
+    private static ExecutionResult visualBaselinesList(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(root);
+        ObjectNode out = Json.newObject();
+        out.put("schemaVersion", "1.0");
+        out.put("diffCount", diffs.size());
+        out.set("diffs", Json.MAPPER.valueToTree(diffs));
+        return ExecutionResult.ok(out);
+    }
+
+    private static ExecutionResult visualBaselinesResolve(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        String action = optText(args, "action", "accept");
+        boolean all = args.path("all").asBoolean(false);
+        List<String> keys = new ArrayList<>();
+        if (args.has("keys") && args.get("keys").isArray()) {
+            args.get("keys").forEach(k -> keys.add(k.asText("")));
+        }
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(
+                VisualBaselinesManager.resolve(root, action, keys, all)));
+    }
+
+    private static ExecutionResult testCodeGuardrailsCheck(ObjectNode args) {
+        String pathArg = optText(args, "path", "");
+        GuardrailCheckResult res = pathArg.isBlank()
+                ? GeneratedCodeGuardrails.check(optText(args, "code", ""))
+                : GeneratedCodeGuardrails.checkPath(Path.of(pathArg));
+        ObjectNode out = Json.newObject();
+        out.put("schemaVersion", "1.0");
+        out.put("language", optText(args, "language", "java"));
+        out.put("passed", res.passed());
+        out.set("violations", Json.MAPPER.valueToTree(res.violations()));
+        return res.passed() ? ExecutionResult.ok(out) : ExecutionResult.assertionFailure(out);
+    }
+
+    private static ExecutionResult projectInitCi(ObjectNode args) {
+        Path root = Path.of(optText(args, "projectDir", "."));
+        List<String> browsers = new ArrayList<>();
+        if (args.has("browsers") && args.get("browsers").isArray()) {
+            args.get("browsers").forEach(b -> browsers.add(b.asText("")));
+        }
+        Map<String, Object> result = GithubWorkflowScaffolder.initCi(
+                root,
+                browsers,
+                optText(args, "javaVersion", "25"),
+                optText(args, "buildTool", "auto"),
+                optText(args, "os", "ubuntu-latest"),
+                args.path("overwrite").asBoolean(false));
+        return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(result));
     }
 
     private static String resolveJdbcUrl(ObjectNode args) {

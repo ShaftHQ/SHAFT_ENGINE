@@ -1,5 +1,6 @@
 package com.shaft.mcp;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.tool.annotation.Tool;
 
@@ -22,7 +23,7 @@ final class McpToolCatalogSearch {
     private McpToolCatalogSearch() {
     }
 
-    static Map<String, Object> search(String query, String surface, int limit) {
+    static Map<String, Object> search(@Nullable String query, @Nullable String surface, int limit) {
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         String normalizedSurface = surface == null ? "" : surface.trim().toLowerCase(Locale.ROOT);
         int boundedLimit = Math.max(1, Math.min(limit <= 0 ? 20 : limit, 100));
@@ -79,6 +80,9 @@ final class McpToolCatalogSearch {
         List<ToolDescriptor> items = new ArrayList<>();
         for (Map.Entry<String, Class<?>> group : McpToolsets.registeredServiceTypes().entrySet()) {
             String key = group.getKey();
+            if ("gateway".equals(key)) {
+                continue;
+            }
             Class<?> type = group.getValue();
             for (Method method : type.getDeclaredMethods()) {
                 Tool tool = method.getAnnotation(Tool.class);

@@ -38,17 +38,16 @@ class MacosInstallerTierTest(unittest.TestCase):
         pr = dict(line.split("=", 1) for line in tier.outputs("pull_request", set()).splitlines())
         self.assertEqual('["ubuntu-22.04"]', pr["cli_os"])
         self.assertEqual("false", pr["run_capture_browser"])
-        self.assertEqual("false", pr["run_intellij_verify"])
         push = dict(line.split("=", 1) for line in tier.outputs("push", set()).splitlines())
         self.assertEqual('["ubuntu-22.04", "windows-2025"]', push["cli_os"])
         self.assertEqual("true", push["run_capture_browser"])
         full = dict(line.split("=", 1) for line in tier.outputs("pull_request", {"ci:full"}).splitlines())
-        self.assertEqual("true", full["run_intellij_verify"])
+        self.assertEqual("true", full["run_capture_browser"])
         self.assertIn("macos-15", full["installer_os"])
         self.assertEqual("true", tier.outputs("pull_request", {"ci:capture-e2e"}).splitlines()[3].split("=")[1])
         rerun = (ROOT / ".github/workflows/installer-macos-rerun.yml").read_text(encoding="utf-8")
         job_if = load("installer-macos-rerun.yml")["jobs"]["rerun"]["if"]
-        for label in ("ci:full", "ci:capture-e2e", "ci:intellij-verify", "ci:cli-windows"):
+        for label in ("ci:full", "ci:capture-e2e", "ci:cli-windows"):
             self.assertIn(label, job_if)
         for label in ("ci:installer-macos", "ci:installer-windows"):
             self.assertNotIn(label, job_if)
@@ -171,16 +170,9 @@ class CodeqlScopeTest(unittest.TestCase):
 
 
 class QualityConfigurationGuardTest(unittest.TestCase):
-    """#6206: the quality validator runs in PR Gate and the release leg uploads coverage."""
+    """#6206: the quality validator runs in PR Gate."""
 
-    def test_release_intellij_verify_uploads_coverage_after_the_build(self) -> None:
-        steps = load("mavenCentral_cd.yml")["jobs"]["cd_intellij_verify"]["steps"]
-        uses = [step.get("uses", "") for step in steps]
-        verify = uses.index("./.github/actions/intellij-verify")
-        upload = uses.index("./.github/actions/upload-jacoco-coverage")
-        self.assertGreater(upload, verify)
-        self.assertTrue(steps[upload]["if"].startswith("always()"))
-
+    # assert-justified: cd_intellij_verify retired from mavenCentral_cd.yml with shaft-intellij in Wave 4
     def test_pr_gate_runs_the_quality_validator_on_workflow_and_pom_edits(self) -> None:
         job = load("pr-gate.yml")["jobs"]["workflow-timeouts"]
         runs = " ".join(step.get("run", "") for step in job["steps"])

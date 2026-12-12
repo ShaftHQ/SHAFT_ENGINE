@@ -15,8 +15,6 @@ assert SPEC.loader is not None
 SPEC.loader.exec_module(MODULE)
 WORKFLOW_PATH = ROOT / ".github/workflows/shaft-pilot-release.yml"
 ISOLATED_SLICES = (
-    "intellij-verify",
-    "intellij-verify-plugin",
     "release-contracts",
     "pilot-tests",
     "capture-journey",
@@ -127,69 +125,18 @@ String pilotTelemetryEnabled();
 """,
     )
     _write_text(
-        root / "shaft-intellij/gradle.properties",
-        f"""pluginGroup=io.github.shafthq
-pluginVersion={plugin_version}
-pluginSinceBuild=243
-platformVersion=2024.3
-""",
-    )
-    _write_text(
-        root / "shaft-intellij/build.gradle.kts",
-        """import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
-
-        intellijPlatform {
-            publishing {
-                channels = listOf("default")
-            }
-        }
-        """,
-    )
-    _write_text(
-        root / "shaft-intellij/src/main/java/com/shaft/intellij/mcp/ShaftMcpStdioClient.java",
-        """package com.shaft.intellij.mcp;
-
-        public class ShaftMcpStdioClient {
-            private void init() {
-                clientInfo.addProperty("version", pluginVersion());
-            }
-
-            private static String pluginVersion() {
-                return "fromBundle";
-            }
-        }
-        """,
-    )
-    _write_text(
         root / "shaft-mcp/src/test/resources/fixtures/shaft-pilot/fixture.json",
         """{"status":"passed"}""",
     )
     _write_text(
-        root / ".github/actions/intellij-verify/action.yml",
-        """name: 'Verify or Publish IntelliJ Plugin'
-        runs:
-          using: 'composite'
-          steps:
-            - name: Run Gradle build
-              shell: bash
-              run: bash shaft-intellij/gradlew -p shaft-intellij check buildPlugin verifyPlugin
-        """,
-    )
-    _write_text(
         root / ".github/workflows/mavenCentral_cd.yml",
-        """Verify IntelliJ plugin release candidate
-      uses: ./.github/actions/intellij-verify
-Validate SHAFT Pilot release contract
+        """Validate SHAFT Pilot release contract
 Run deterministic SHAFT Pilot tests
 Run headless SHAFT Capture release journey
 Validate Maven publication
 Deploy to Maven Central
 Verify published Maven Central coordinates
 """,
-    )
-    _write_text(
-        root / ".github/workflows/publish-intellij-plugin.yml",
-        _minimal_publish_intellij_workflow_text(),
     )
     isolated = _minimal_isolated_workflow_text()
     # Named-check tokens remain discoverable for static contract scans that
@@ -199,8 +146,6 @@ Verify published Maven Central coordinates
         isolated
         + """
 # Fixture tokens retained for static phrase scans:
-# Verify IntelliJ plugin release candidate
-# uses: ./.github/actions/intellij-verify
 # Validate SHAFT Pilot release contract
 # Run deterministic SHAFT Pilot tests
 # Run headless SHAFT Capture release journey
@@ -220,16 +165,6 @@ def _needs_list(job: dict) -> list[str]:
     return list(needs)
 
 
-def _verify_modes(job: dict) -> list[str]:
-    modes = []
-    for step in job.get("steps") or []:
-        if not isinstance(step, dict):
-            continue
-        if str(step.get("uses") or "").rstrip("/").endswith("intellij-verify"):
-            modes.append(str((step.get("with") or {}).get("verify") or ""))
-    return modes
-
-
 def _step_blob(job: dict) -> str:
     parts = []
     for step in job.get("steps") or []:
@@ -244,54 +179,9 @@ def _step_blob(job: dict) -> str:
 SLICE_CHANGED_IF = "needs.detect-shaft-version-change.outputs.changed == 'true'"
 
 
-def _minimal_publish_intellij_workflow_text() -> str:
-    return """name: Publish IntelliJ Plugin
-jobs:
-  verify:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    steps:
-      - uses: ./.github/actions/intellij-verify
-  publish:
-    needs: verify
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-    steps:
-      - uses: ./.github/actions/intellij-verify
-        with:
-          publish: 'true'
-          verify: 'false'
-      - run: python3 scripts/ci/assert_intellij_marketplace_receipt.py --log log --properties props
-  notify-missed-publish:
-    if: always()
-    needs: [verify, publish]
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
-    permissions:
-      issues: write
-    steps:
-      - uses: ./.github/actions/notify-intellij-marketplace-publish
-        with:
-          label: intellij-marketplace-publish-miss
-"""
-
-
 def _minimal_isolated_workflow_text() -> str:
     slice_jobs = []
     for name in ISOLATED_SLICES:
-        verify_step = ""
-        if name == "intellij-verify":
-            verify_step = (
-                "      - uses: ./.github/actions/intellij-verify\n"
-                "        with:\n"
-                "          verify: build\n"
-            )
-        elif name == "intellij-verify-plugin":
-            verify_step = (
-                "      - uses: ./.github/actions/intellij-verify\n"
-                "        with:\n"
-                "          verify: plugin\n"
-            )
         slice_jobs.append(
             f"""  {name}:
     needs: detect-shaft-version-change
@@ -300,7 +190,7 @@ def _minimal_isolated_workflow_text() -> str:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-{verify_step}"""
+"""
         )
     needs_lines = "\n".join(f"      - {name}" for name in ISOLATED_SLICES)
     return f"""name: SHAFT Pilot Release Candidate
@@ -324,8 +214,6 @@ jobs:
         env:
           DETECT_RESULT: ${{{{ needs.detect-shaft-version-change.result }}}}
           DETECT_CHANGED: ${{{{ needs.detect-shaft-version-change.outputs.changed }}}}
-          INTELLIJ_RESULT: ${{{{ needs.intellij-verify.result }}}}
-          INTELLIJ_PLUGIN_RESULT: ${{{{ needs.intellij-verify-plugin.result }}}}
           CONTRACTS_RESULT: ${{{{ needs.release-contracts.result }}}}
           PILOT_RESULT: ${{{{ needs.pilot-tests.result }}}}
           CAPTURE_RESULT: ${{{{ needs.capture-journey.result }}}}
@@ -341,7 +229,7 @@ jobs:
             exit 0
           fi
           status=0
-          for result in "${{INTELLIJ_RESULT}}" "${{INTELLIJ_PLUGIN_RESULT}}" "${{CONTRACTS_RESULT}}" "${{PILOT_RESULT}}" "${{CAPTURE_RESULT}}" "${{PACKAGE_RESULT}}" "${{CONTAINER_RESULT}}"; do
+          for result in "${{CONTRACTS_RESULT}}" "${{PILOT_RESULT}}" "${{CAPTURE_RESULT}}" "${{PACKAGE_RESULT}}" "${{CONTAINER_RESULT}}"; do
             case "$result" in
               success) ;;
               *)
@@ -396,151 +284,7 @@ class ShaftPilotReleaseValidatorTest(unittest.TestCase):
             any("capture-browser-secret-canary" in error for error in errors)
         )
 
-    def test_intellij_verify_composite_reference_satisfies_release_gate(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            _write_minimal_reactor(
-                root, reactor_version="10.2.20260630", plugin_version="10.2.20260630"
-            )
-
-            errors = MODULE.validate_static(root)
-
-        self.assertEqual([], errors)
-
-    def test_missing_intellij_verify_composite_is_rejected(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            _write_minimal_reactor(
-                root, reactor_version="10.2.20260630", plugin_version="10.2.20260630"
-            )
-            (root / ".github/actions/intellij-verify/action.yml").unlink()
-
-            errors = MODULE.validate_static(root)
-
-        self.assertIn(
-            "intellij-verify composite action must verify the IntelliJ plugin release candidate",
-            errors,
-        )
-
-    def test_intellij_verify_composite_missing_gradle_command_is_rejected(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            _write_minimal_reactor(
-                root, reactor_version="10.2.20260630", plugin_version="10.2.20260630"
-            )
-            _write_text(
-                root / ".github/actions/intellij-verify/action.yml",
-                """name: 'Verify or Publish IntelliJ Plugin'
-                runs:
-                  using: 'composite'
-                  steps:
-                    - name: Run Gradle build
-                      shell: bash
-                      run: echo "gradle command removed"
-                """,
-            )
-
-            errors = MODULE.validate_static(root)
-
-        self.assertIn(
-            "intellij-verify composite action must verify the IntelliJ plugin release candidate",
-            errors,
-        )
-
-    def test_workflows_missing_intellij_verify_reference_are_rejected(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            _write_minimal_reactor(
-                root, reactor_version="10.2.20260630", plugin_version="10.2.20260630"
-            )
-            for workflow in ("mavenCentral_cd.yml", "shaft-pilot-release.yml"):
-                _write_text(
-                    root / ".github/workflows" / workflow,
-                    """Verify IntelliJ plugin release candidate
-Validate SHAFT Pilot release contract
-Run deterministic SHAFT Pilot tests
-Run headless SHAFT Capture release journey
-Validate Maven publication
-Deploy to Maven Central
-Verify published Maven Central coordinates
-""",
-                )
-
-            errors = MODULE.validate_static(root)
-
-        self.assertIn(
-            "mavenCentral_cd.yml must verify the IntelliJ plugin release candidate", errors
-        )
-        self.assertIn(
-            "shaft-pilot-release.yml must verify the IntelliJ plugin release candidate", errors
-        )
-
-    def test_plugin_version_must_match_reactor_version(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            _write_minimal_reactor(
-                root, reactor_version="10.2.20260630", plugin_version="10.2.20260630-beta.0"
-            )
-
-            errors = MODULE.validate_static(root)
-
-        self.assertTrue(
-            any(
-                "shaft-intellij pluginVersion must match the reactor version"
-                in error
-                for error in errors
-            )
-        )
-
-    def test_plugin_publish_channel_must_be_stable(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            _write_minimal_reactor(
-                root, reactor_version="10.2.20260630", plugin_version="10.2.20260630"
-            )
-            _write_text(
-                root / "shaft-intellij/build.gradle.kts",
-                """intellijPlatform {
-                    publishing {
-                        channels = listOf("beta")
-                    }
-                }
-                """,
-            )
-            errors = MODULE.validate_static(root)
-
-        self.assertTrue(
-            any(
-                "shaft-intellij publishing channel must explicitly target the stable Marketplace channel"
-                in error
-                for error in errors
-            )
-        )
-
-    def test_plugin_publish_channel_must_be_explicit(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            _write_minimal_reactor(
-                root, reactor_version="10.2.20260630", plugin_version="10.2.20260630"
-            )
-            _write_text(
-                root / "shaft-intellij/build.gradle.kts",
-                """intellijPlatform {
-                    publishing {
-                    }
-                }
-                """,
-            )
-            errors = MODULE.validate_static(root)
-
-        self.assertTrue(
-            any(
-                "shaft-intellij publishing channel must explicitly target the stable Marketplace channel"
-                in error
-                for error in errors
-            )
-        )
-
+    # assert-justified: intellij-verify and Marketplace publish checks retired with shaft-intellij in Wave 4
     def test_packaged_secret_canaries_are_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -704,36 +448,12 @@ class ShaftPilotReleaseIsolationTest(unittest.TestCase):
         self.assertIn('!= "success"', blob)
         self.assertIn("success)", blob)
         self.assertNotIn("mvn --batch-mode", blob)
-        self.assertNotIn("./.github/actions/intellij-verify", blob)
 
-    def test_serial_combined_intellij_verify_is_rejected(self):
-        workflow = yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
-        jobs = workflow["jobs"]
-        self.assertEqual(["build"], _verify_modes(jobs["intellij-verify"]))
-        self.assertEqual(["plugin"], _verify_modes(jobs["intellij-verify-plugin"]))
-        self.assertEqual(
-            ["detect-shaft-version-change"],
-            _needs_list(jobs["intellij-verify-plugin"]),
-        )
-        self.assertEqual(
-            SLICE_CHANGED_IF,
-            jobs["intellij-verify-plugin"].get("if"),
-        )
-        text = WORKFLOW_PATH.read_text(encoding="utf-8")
-        self.assertEqual([], MODULE.validate_release_candidate_isolation(text))
-        serial = text.replace("verify: build", "verify: 'true'", 1)
-        self.assertNotEqual(text, serial)
-        errors = MODULE.validate_release_candidate_isolation(serial)
-        self.assertTrue(
-            any("verify: build" in error or "serial" in error for error in errors),
-            errors,
-        )
-
+    # assert-justified: intellij-verify and intellij-verify-plugin slices retired in Wave 4
     def test_isolated_slices_keep_the_named_release_checks(self):
         workflow = yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
         jobs = workflow["jobs"]
         required = {
-            "intellij-verify": "./.github/actions/intellij-verify",
             "release-contracts": "./.github/actions/release-contract-validators",
             "pilot-tests": "Run deterministic SHAFT Pilot tests",
             "capture-journey": "./.github/actions/capture-browser-e2e",
@@ -852,127 +572,6 @@ Run deterministic SHAFT Pilot tests
             _minimal_isolated_workflow_text()
         )
         self.assertEqual([], errors)
-
-
-class IntellijMarketplacePublishContractTest(unittest.TestCase):
-    def test_live_publish_workflow_matches_the_marketplace_contract(self):
-        workflow = (
-            ROOT / ".github/workflows/publish-intellij-plugin.yml"
-        ).read_text(encoding="utf-8")
-        action = (ROOT / ".github/actions/intellij-verify/action.yml").read_text(
-            encoding="utf-8"
-        )
-        self.assertEqual([], MODULE.validate_intellij_marketplace_publish(workflow, action))
-
-    def test_minimal_publish_fixture_passes(self):
-        self.assertEqual(
-            [],
-            MODULE.validate_intellij_marketplace_publish(
-                _minimal_publish_intellij_workflow_text()
-            ),
-        )
-
-    def test_one_job_verify_and_publish_fails(self):
-        collapsed = """name: Publish IntelliJ Plugin
-jobs:
-  publish:
-    timeout-minutes: 20
-    steps:
-      - uses: ./.github/actions/intellij-verify
-        with:
-          publish: 'true'
-      - run: python3 scripts/ci/assert_intellij_marketplace_receipt.py
-  notify-missed-publish:
-    if: always()
-    permissions:
-      issues: write
-    steps:
-      - uses: ./.github/actions/notify-intellij-marketplace-publish
-        with:
-          label: intellij-marketplace-publish-miss
-"""
-        errors = MODULE.validate_intellij_marketplace_publish(collapsed)
-        self.assertTrue(
-            any("isolate verify" in error or "skip verifyPlugin" in error for error in errors),
-            errors,
-        )
-
-    def test_always_must_bind_to_notify_missed_publish_job(self):
-        workflow = (
-            ROOT / ".github/workflows/publish-intellij-plugin.yml"
-        ).read_text(encoding="utf-8")
-        action = (ROOT / ".github/actions/intellij-verify/action.yml").read_text(
-            encoding="utf-8"
-        )
-        mutated = workflow.replace(
-            "  notify-missed-publish:\n"
-            "    name: Fail closed on missed Marketplace publish\n"
-            "    needs: [verify, publish]\n"
-            "    if: always()\n",
-            "  notify-missed-publish:\n"
-            "    name: Fail closed on missed Marketplace publish\n"
-            "    needs: [verify, publish]\n",
-            1,
-        )
-        self.assertNotEqual(workflow, mutated)
-        self.assertIn("if: always()", mutated)
-        notify_at = mutated.index("  notify-missed-publish:")
-        notify_block = mutated[notify_at:]
-        next_job = notify_block.find("\n  ", 4)
-        if next_job != -1:
-            notify_block = notify_block[:next_job]
-        self.assertNotIn("if: always()", notify_block)
-        errors = MODULE.validate_intellij_marketplace_publish(mutated, action)
-        self.assertTrue(
-            any("always()" in error and "notify" in error for error in errors),
-            errors,
-        )
-
-    def test_nightly_cancelled_skip_fails(self):
-        mutated = _minimal_publish_intellij_workflow_text().replace(
-            "if: always()",
-            "uses: ./.github/actions/notify-nightly-failure\n"
-            "        with:\n"
-            "          outcome: ${{ contains(needs.*.result, 'cancelled') && 'skip' || 'success' }}",
-            1,
-        )
-        errors = MODULE.validate_intellij_marketplace_publish(mutated)
-        self.assertTrue(
-            any("nightly" in error or "skip" in error for error in errors),
-            errors,
-        )
-
-    def test_missing_receipt_pin_fails(self):
-        mutated = _minimal_publish_intellij_workflow_text().replace(
-            "assert_intellij_marketplace_receipt.py --log log --properties props",
-            "echo no receipt",
-        )
-        errors = MODULE.validate_intellij_marketplace_publish(mutated)
-        self.assertTrue(any("receipt" in error for error in errors), errors)
-
-    def test_publish_wrapped_in_build_retry_fails(self):
-        action = """
-    - name: Sign and publish the plugin
-      run: bash scripts/ci/build_retry.sh 2 15 bash shaft-intellij/gradlew signPlugin publishPlugin
-"""
-        errors = MODULE.validate_intellij_marketplace_publish(
-            _minimal_publish_intellij_workflow_text(),
-            action,
-        )
-        self.assertTrue(any("retry publishPlugin" in error for error in errors), errors)
-
-    def test_missing_publish_workflow_fails_static_contract(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            _write_minimal_reactor(
-                root, reactor_version="10.2.20260630", plugin_version="10.2.20260630"
-            )
-            (root / ".github/workflows/publish-intellij-plugin.yml").unlink()
-            errors = MODULE.validate_static(root)
-        self.assertTrue(
-            any("publish-intellij-plugin.yml" in error for error in errors),
-            errors,
-        )
 
 
 if __name__ == "__main__":

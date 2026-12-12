@@ -1,6 +1,5 @@
 package com.shaft.commandline.command;
 
-import com.shaft.infrastructure.ReportingSetupService;
 import com.shaft.infrastructure.InfrastructureSetupService;
 import com.shaft.infrastructure.AndroidSetupRequest;
 import com.shaft.infrastructure.AndroidRuntimeManager;
@@ -19,8 +18,12 @@ import com.shaft.infrastructure.SetupReadiness;
 import com.shaft.infrastructure.SetupReport;
 import com.shaft.infrastructure.SetupSelection;
 import com.shaft.infrastructure.ShaftCachePaths;
+import com.shaft.commandline.runtime.ConnectionFactory;
+import com.shaft.commandline.runtime.ToolInvoker;
+import com.shaft.commandline.runtime.ToolOptions;
 import com.shaft.commandline.util.Json;
 import com.shaft.ai.local.ManagedLocalAiService;
+import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
@@ -30,6 +33,7 @@ import picocli.CommandLine.Model.CommandSpec;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -40,8 +44,10 @@ import java.util.List;
         description = "Plan and manage SHAFT-owned local infrastructure.", subcommands = {
         SetupCommand.Catalog.class, SetupCommand.Doctor.class, SetupCommand.Status.class,
         SetupCommand.Plan.class, SetupCommand.Install.class, SetupCommand.Verify.class,
-        SetupCommand.Start.class, SetupCommand.Stop.class, SetupCommand.Logs.class})
+        SetupCommand.Start.class, SetupCommand.Stop.class, SetupCommand.Logs.class,
+        SetupCommand.CloudStatus.class, SetupCommand.CloudUpload.class})
 public final class SetupCommand implements Runnable {
+    @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
 
@@ -55,7 +61,9 @@ public final class SetupCommand implements Runnable {
     static final class Catalog implements Callable<Integer> {
         @Option(names = "--json", description = "Print machine-readable JSON.")
         private boolean json;
-        @Spec private CommandSpec spec;
+        @SuppressWarnings("NullAway.Init")
+        @Spec
+        private CommandSpec spec;
 
         @Override
         public Integer call() {
@@ -83,27 +91,30 @@ public final class SetupCommand implements Runnable {
     @Command(name = "plan", mixinStandardHelpOptions = true,
             description = "Create an exact, reviewable setup plan.")
     static final class Plan implements Callable<Integer> {
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--profile", required = true, description = "Setup profile.")
         private SetupProfile profile;
 
         @Option(names = "--mode", defaultValue = "EXTERNAL", description = "Ownership mode.")
-        private SetupMode mode;
+        private SetupMode mode = SetupMode.EXTERNAL;
 
         @Option(names = "--operation", defaultValue = "INSTALL", description = "Plan operation.")
-        private SetupOperation operation;
+        private SetupOperation operation = SetupOperation.INSTALL;
 
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--output", required = true, description = "Plan JSON output file.")
         private Path output;
 
         @Option(names = "--json", description = "Print the plan as JSON.")
         private boolean json;
 
-        @Mixin private RootOptions roots;
-        @Mixin private PolicyOptions policy;
-        @Mixin private AndroidOptions android;
+        @Mixin private RootOptions roots = new RootOptions();
+        @Mixin private PolicyOptions policy = new PolicyOptions();
+        @Mixin private AndroidOptions android = new AndroidOptions();
         @Option(names = "--language", description = "OCR language code (repeatable).")
-        private List<String> languages = new java.util.ArrayList<>();
+        private List<String> languages = new ArrayList<>();
 
+        @SuppressWarnings("NullAway.Init")
         @Spec
         private CommandSpec spec;
 
@@ -147,19 +158,22 @@ public final class SetupCommand implements Runnable {
     @Command(name = "install", aliases = {"apply", "update"}, mixinStandardHelpOptions = true,
             description = "Install one exact approved setup plan.")
     static final class Install implements Callable<Integer> {
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--plan", required = true, description = "Persisted setup plan JSON.")
         private Path planFile;
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--approve", required = true, description = "Exact plan digest to approve.")
         private String approvedDigest;
         @Option(names = "--accept-license", description = "Accepted license identifier.")
         private Set<String> acceptedLicenses = new LinkedHashSet<>();
         @Option(names = "--json", description = "Print machine-readable JSON.")
         private boolean json;
-        @Mixin private RootOptions roots;
-        @Mixin private PolicyOptions policy;
-        @Mixin private AndroidOptions android;
+        @Mixin private RootOptions roots = new RootOptions();
+        @Mixin private PolicyOptions policy = new PolicyOptions();
+        @Mixin private AndroidOptions android = new AndroidOptions();
         @Option(names = "--language", description = "OCR language code from the reviewed plan (repeatable).")
         private List<String> languages = new java.util.ArrayList<>();
+        @SuppressWarnings("NullAway.Init")
         @Spec private CommandSpec spec;
 
         @Override
@@ -193,14 +207,17 @@ public final class SetupCommand implements Runnable {
     @Command(name = "start", mixinStandardHelpOptions = true,
             description = "Start a SHAFT-owned service from its verified receipt.")
     static final class Start implements Callable<Integer> {
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--plan", required = true) private Path planFile;
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--approve", required = true) private String approvedDigest;
         @Option(names = "--accept-license") private Set<String> acceptedLicenses = new LinkedHashSet<>();
         @Option(names = "--json") private boolean json;
-        @Option(names = "--language") private List<String> languages = new java.util.ArrayList<>();
-        @Mixin private RootOptions roots;
-        @Mixin private PolicyOptions policy;
-        @Mixin private AndroidOptions android;
+        @Option(names = "--language") private List<String> languages = new ArrayList<>();
+        @Mixin private RootOptions roots = new RootOptions();
+        @Mixin private PolicyOptions policy = new PolicyOptions();
+        @Mixin private AndroidOptions android = new AndroidOptions();
+        @SuppressWarnings("NullAway.Init")
         @Spec private CommandSpec spec;
 
         @Override
@@ -232,24 +249,26 @@ public final class SetupCommand implements Runnable {
     @Command(name = "stop", mixinStandardHelpOptions = true,
             description = "Stop a SHAFT-owned service identified by its lease.")
     static final class Stop implements Callable<Integer> {
-        @Option(names = "--plan") private Path planFile;
-        @Option(names = "--approve") private String approvedDigest;
+        @Option(names = "--plan") private @Nullable Path planFile;
+        @Option(names = "--approve") private @Nullable String approvedDigest;
         @Option(names = "--accept-license") private Set<String> acceptedLicenses = new LinkedHashSet<>();
         @Option(names = "--profile", description = "Deprecated profile-only compatibility input.")
-        private SetupProfile legacyProfile;
+        private @Nullable SetupProfile legacyProfile;
         @Option(names = "--json") private boolean json;
-        @Option(names = "--language") private List<String> languages = new java.util.ArrayList<>();
-        @Mixin private RootOptions roots;
-        @Mixin private PolicyOptions policy;
-        @Mixin private AndroidOptions android;
+        @Option(names = "--language") private List<String> languages = new ArrayList<>();
+        @Mixin private RootOptions roots = new RootOptions();
+        @Mixin private PolicyOptions policy = new PolicyOptions();
+        @Mixin private AndroidOptions android = new AndroidOptions();
+        @SuppressWarnings("NullAway.Init")
         @Spec private CommandSpec spec;
 
         @Override
         public Integer call() {
             try {
                 if (planFile == null || approvedDigest == null || approvedDigest.isBlank()) {
-                    throw new IllegalArgumentException("setup stop requires --plan and --approve; profile-only stop "
-                            + "cannot satisfy exact approval.");
+                    throw new IllegalArgumentException("setup stop requires --plan and --approve; profile-only stop"
+                            + (legacyProfile != null ? " (" + legacyProfile + ")" : "")
+                            + " cannot satisfy exact approval.");
                 }
                 SetupPlan plan = SetupPlanStore.read(planFile);
                 SetupSelection selection = selectionFromPlan(plan, languages, android);
@@ -280,10 +299,12 @@ public final class SetupCommand implements Runnable {
     @Command(name = "logs", mixinStandardHelpOptions = true,
             description = "Read logs for a SHAFT-owned setup provider.")
     static final class Logs implements Callable<Integer> {
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--profile", required = true) private SetupProfile profile;
-        @Mixin private RootOptions roots;
-        @Mixin private PolicyOptions policy;
-        @Mixin private AndroidOptions android;
+        @Mixin private RootOptions roots = new RootOptions();
+        @Mixin private PolicyOptions policy = new PolicyOptions();
+        @Mixin private AndroidOptions android = new AndroidOptions();
+        @SuppressWarnings("NullAway.Init")
         @Spec private CommandSpec spec;
 
         @Override
@@ -308,15 +329,17 @@ public final class SetupCommand implements Runnable {
     }
 
     static class ReadinessCommand implements Callable<Integer> {
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--profile", required = true) private SetupProfile profile;
         @Option(names = "--mode", defaultValue = "EXTERNAL", description = "Ownership mode.")
-        private SetupMode mode;
+        private SetupMode mode = SetupMode.EXTERNAL;
         @Option(names = "--json", description = "Print machine-readable JSON.") private boolean json;
-        @Mixin private RootOptions roots;
-        @Mixin private PolicyOptions policy;
-        @Mixin private AndroidOptions android;
+        @Mixin private RootOptions roots = new RootOptions();
+        @Mixin private PolicyOptions policy = new PolicyOptions();
+        @Mixin private AndroidOptions android = new AndroidOptions();
         @Option(names = "--language", description = "OCR language code (repeatable).")
-        private List<String> languages = new java.util.ArrayList<>();
+        private List<String> languages = new ArrayList<>();
+        @SuppressWarnings("NullAway.Init")
         @Spec private CommandSpec spec;
 
         @Override
@@ -389,22 +412,24 @@ public final class SetupCommand implements Runnable {
     }
 
     static class UnsupportedLifecycle implements Callable<Integer> {
+        @SuppressWarnings("NullAway.Init")
         @Option(names = "--profile", required = true) private SetupProfile profile;
+        @SuppressWarnings("NullAway.Init")
         @Spec private CommandSpec spec;
         @Override public Integer call() { return unsupported(spec, profile); }
     }
 
     static final class RootOptions {
         @Option(names = "--cache-root", description = "Override the absolute SHAFT cache root.")
-        private Path cacheRoot;
+        private @Nullable Path cacheRoot;
         @Option(names = "--data-root", description = "Override the absolute SHAFT durable-data root.")
-        private Path dataRoot;
+        private @Nullable Path dataRoot;
 
         ShaftCachePaths paths() {
             return paths(null);
         }
 
-        ShaftCachePaths paths(SetupProfile profile) {
+        ShaftCachePaths paths(@Nullable SetupProfile profile) {
             if (cacheRoot == null && dataRoot == null) {
                 ShaftCachePaths defaults = ShaftCachePaths.current();
                 if (profile != SetupProfile.LOCAL_AI) return defaults;
@@ -437,9 +462,9 @@ public final class SetupCommand implements Runnable {
                 description = "Reuse compatible SHAFT-owned services (true or false).")
         private boolean reuseOwnedProcesses;
         @Option(names = "--startup-timeout", defaultValue = "PT2M")
-        private String startupTimeout;
+        private String startupTimeout = "PT2M";
         @Option(names = "--shutdown-timeout", defaultValue = "PT30S")
-        private String shutdownTimeout;
+        private String shutdownTimeout = "PT30S";
 
         SetupOptions options(SetupProfile profile, SetupMode mode, ShaftCachePaths paths) {
             try {
@@ -455,14 +480,14 @@ public final class SetupCommand implements Runnable {
     }
 
     static final class AndroidOptions {
-        @Option(names = "--api-level") private Integer apiLevel;
-        @Option(names = "--device-profile") private String deviceProfile;
-        @Option(names = "--image-tag") private String imageTag;
-        @Option(names = "--abi") private String abi;
-        @Option(names = "--avd-name") private String avdName;
-        @Option(names = "--ram-mb") private Integer ramMb;
-        @Option(names = "--cores") private Integer cores;
-        @Option(names = "--port") private Integer port;
+        @Option(names = "--api-level") private @Nullable Integer apiLevel;
+        @Option(names = "--device-profile") private @Nullable String deviceProfile;
+        @Option(names = "--image-tag") private @Nullable String imageTag;
+        @Option(names = "--abi") private @Nullable String abi;
+        @Option(names = "--avd-name") private @Nullable String avdName;
+        @Option(names = "--ram-mb") private @Nullable Integer ramMb;
+        @Option(names = "--cores") private @Nullable Integer cores;
+        @Option(names = "--port") private @Nullable Integer port;
 
         AndroidSetupRequest request(SetupProfile profile) {
             if (profile != SetupProfile.MOBILE_ANDROID) {
@@ -496,11 +521,11 @@ public final class SetupCommand implements Runnable {
                     selected(port, base.appiumPort()));
         }
 
-        private static int selected(Integer supplied, int fallback) {
+        private static int selected(@Nullable Integer supplied, int fallback) {
             return supplied == null ? fallback : supplied;
         }
 
-        private static String selected(String supplied, String fallback) {
+        private static String selected(@Nullable String supplied, String fallback) {
             return supplied == null ? fallback : supplied;
         }
 
@@ -508,10 +533,6 @@ public final class SetupCommand implements Runnable {
             return apiLevel != null || deviceProfile != null || imageTag != null || abi != null || avdName != null
                     || ramMb != null || cores != null || port != null;
         }
-    }
-
-    private static ReportingSetupService service(RootOptions roots) {
-        return new ReportingSetupService(roots.paths(), SetupPlatform.current(), SetupArchitecture.current());
     }
 
     private static int unsupported(CommandSpec spec, SetupProfile profile) {
@@ -530,5 +551,49 @@ public final class SetupCommand implements Runnable {
             }
         }
         return details.isEmpty() ? failure.getClass().getSimpleName() : details.toString();
+    }
+
+    @Command(name = "cloud-status", mixinStandardHelpOptions = true,
+            description = "Query active/queued BrowserStack or LambdaTest sessions via env credentials.")
+    static final class CloudStatus implements Callable<Integer> {
+        @Option(names = "--provider", defaultValue = "browserstack", description = "browserstack | lambdatest")
+        private String provider = "browserstack";
+        @Mixin
+        private ToolOptions options = new ToolOptions();
+        @SuppressWarnings("NullAway.Init")
+        @Spec
+        private CommandSpec spec;
+
+        @Override
+        public Integer call() {
+            return ToolInvoker.invoke(new ConnectionFactory(), "cloud_session_status", options,
+                    List.of("provider=" + provider), false, spec.commandLine().getOut(), spec.commandLine().getErr());
+        }
+    }
+
+    @Command(name = "cloud-upload", mixinStandardHelpOptions = true,
+            description = "Upload an .apk/.ipa app to BrowserStack or LambdaTest and update .shaft/cloud-apps.json.")
+    static final class CloudUpload implements Callable<Integer> {
+        @Option(names = "--provider", defaultValue = "browserstack", description = "browserstack | lambdatest")
+        private String provider = "browserstack";
+        @Option(names = "--app", required = true, description = "Workspace path to .apk/.ipa/.zip artifact")
+        private String appPath = "";
+        @Option(names = "--custom-id", defaultValue = "", description = "Optional alias id")
+        private String customId = "";
+        @Mixin
+        private ToolOptions options = new ToolOptions();
+        @SuppressWarnings("NullAway.Init")
+        @Spec
+        private CommandSpec spec;
+
+        @Override
+        public Integer call() {
+            List<String> kvs = new ArrayList<>(List.of("provider=" + provider, "appPath=" + appPath));
+            if (!customId.isBlank()) {
+                kvs.add("customId=" + customId.trim());
+            }
+            return ToolInvoker.invoke(new ConnectionFactory(), "cloud_app_upload", options,
+                    kvs, false, spec.commandLine().getOut(), spec.commandLine().getErr());
+        }
     }
 }

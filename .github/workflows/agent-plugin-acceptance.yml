@@ -102,7 +102,6 @@ jobs:
             tests.scripts.test_guard_memory_worktree
             tests.scripts.test_guard_nul_corruption
             tests.scripts.test_harness_pr_gate
-            tests.scripts.test_intellij_recording_powershell
             tests.scripts.test_issue_filing
             tests.scripts.test_knowledge_stores
             tests.scripts.test_planning_contract
@@ -187,7 +186,6 @@ jobs:
           tests.scripts.test_build_retry
           tests.scripts.test_prefetch_kind_toolcache
           tests.scripts.test_extract_allure_failures
-          tests.scripts.test_intellij_recording_powershell
           -v
 
   agnix-conformance:

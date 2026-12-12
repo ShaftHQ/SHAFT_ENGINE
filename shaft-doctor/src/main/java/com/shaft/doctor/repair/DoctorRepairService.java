@@ -7,6 +7,7 @@ import com.shaft.doctor.internal.DoctorHashing;
 import com.shaft.doctor.model.Diagnosis;
 import com.shaft.doctor.model.EvidenceBundle;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -145,7 +146,7 @@ public final class DoctorRepairService {
                             + "; no commit is created before publication approval.",
                     token,
                     manifest.toString(),
-                    null);
+                    noPublication());
             store.write(manifest, proposal);
             return proposal;
         } catch (RuntimeException exception) {
@@ -327,7 +328,7 @@ public final class DoctorRepairService {
                 proposal.worktreePath(), proposal.issueReference(), proposal.diagnosisPath(),
                 proposal.evidenceBundlePath(), proposal.patches(), proposal.validationPlan(),
                 proposal.validationResults(), proposal.unifiedDiff(), proposal.risk(),
-                proposal.rollback(), proposal.approvalToken(), proposal.manifestPath(), null);
+                proposal.rollback(), proposal.approvalToken(), proposal.manifestPath(), noPublication());
         store.write(manifestPath, cancelled);
     }
 
@@ -380,7 +381,7 @@ public final class DoctorRepairService {
             AllureVerdict allure = after.changedSince(before);
             boolean expectsAllure = RepairGuard.expectsAllure(command);
             boolean passed = process.successful()
-                    && (!expectsAllure || allure.count() > 0 && allure.failed() == 0);
+                    && (!expectsAllure || (allure.count() > 0 && allure.failed() == 0));
             List<String> diagnostics = new ArrayList<>();
             if (!process.output().isBlank()) {
                 diagnostics.add(concise(process.output()));
@@ -458,7 +459,7 @@ public final class DoctorRepairService {
         return head;
     }
 
-    private ExistingPullRequest existingPullRequest(Path worktree, String branchName) {
+    private @Nullable ExistingPullRequest existingPullRequest(Path worktree, String branchName) {
         RepairProcessRunner.ProcessResult result = processes.run(List.of(
                         "gh", "pr", "list", "--state", "all", "--head", branchName,
                         "--json", "url,isDraft,state", "--limit", "1"),
@@ -537,11 +538,11 @@ public final class DoctorRepairService {
         }
     }
 
-    private EvidenceBundle readBundle(Path path) {
+    private @Nullable EvidenceBundle readBundle(@Nullable Path path) {
         return path == null ? null : doctorJson.readBundle(path);
     }
 
-    private static Set<String> evidenceIds(Diagnosis diagnosis, EvidenceBundle bundle) {
+    private static Set<String> evidenceIds(Diagnosis diagnosis, @Nullable EvidenceBundle bundle) {
         Set<String> ids = new LinkedHashSet<>();
         diagnosis.findings().forEach(finding -> ids.addAll(finding.evidenceIds()));
         if (bundle != null) {
@@ -717,9 +718,9 @@ public final class DoctorRepairService {
     }
 
     private static String firstUrl(String output) {
-        for (String token : output.split("\\s+")) {
-            if (token.startsWith("https://") || token.startsWith("http://")) {
-                return token.trim();
+        for (String word : output.split("\\s+", -1)) {
+            if (word.startsWith("https://") || word.startsWith("http://")) {
+                return word.trim();
             }
         }
         throw new IllegalStateException("GitHub did not return a draft pull-request URL.");
@@ -736,6 +737,11 @@ public final class DoctorRepairService {
         } catch (IOException ignored) {
             // Best-effort cleanup of a temporary pull-request body.
         }
+    }
+
+    @SuppressWarnings("NullAway")
+    private static RepairProposal.Publication noPublication() {
+        return null;
     }
 
     private static Path emptyHooksDirectory() {

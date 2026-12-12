@@ -151,6 +151,7 @@ shaft-cli doctor
   option --headless arity=0
   option --json arity=0
   option --refs-only arity=0
+  option --results-dir arity=1
   option --session arity=1
   option --stateless arity=0
   option --stdio-ok arity=0
@@ -259,10 +260,40 @@ shaft-cli mobile
 shaft-cli project
   option --args arity=1
   option --auto-session arity=0
+  option --browsers arity=1
+  option --build-tool arity=1
   option --compact arity=0
   option --headed arity=0
   option --headless arity=0
+  option --java-version arity=1
   option --json arity=0
+  option --os arity=1
+  option --overwrite arity=0
+  option --path arity=1
+  option --project-dir arity=1
+  option --refs-only arity=0
+  option --session arity=1
+  option --stateless arity=0
+  option --stdio-ok arity=0
+  option -V,--version arity=0
+  option -h,--help arity=0
+  param 0 ACTION arity=1 required
+  param 1..* key=value arity=0..1
+shaft-cli properties
+  option --app arity=1
+  option --args arity=1
+  option --auto-session arity=0
+  option --category arity=1
+  option --compact arity=0
+  option --device-os arity=1
+  option --execution arity=1
+  option --headed arity=0
+  option --headless arity=0
+  option --json arity=0
+  option --platform arity=1
+  option --profile arity=1
+  option --project-dir arity=1
+  option --query arity=1
   option --refs-only arity=0
   option --session arity=1
   option --stateless arity=0
@@ -278,6 +309,7 @@ shaft-cli report
   option --headed arity=0
   option --headless arity=0
   option --json arity=0
+  option --output arity=1
   option --refs-only arity=0
   option --results arity=1
   option --session arity=1
@@ -322,6 +354,36 @@ shaft-cli setup
   option -h,--help arity=0
 shaft-cli setup catalog
   option --json arity=0
+  option -V,--version arity=0
+  option -h,--help arity=0
+shaft-cli setup cloud-status
+  option --args arity=1
+  option --auto-session arity=0
+  option --compact arity=0
+  option --headed arity=0
+  option --headless arity=0
+  option --json arity=0
+  option --provider arity=1
+  option --refs-only arity=0
+  option --session arity=1
+  option --stateless arity=0
+  option --stdio-ok arity=0
+  option -V,--version arity=0
+  option -h,--help arity=0
+shaft-cli setup cloud-upload
+  option --app arity=1 required
+  option --args arity=1
+  option --auto-session arity=0
+  option --compact arity=0
+  option --custom-id arity=1
+  option --headed arity=0
+  option --headless arity=0
+  option --json arity=0
+  option --provider arity=1
+  option --refs-only arity=0
+  option --session arity=1
+  option --stateless arity=0
+  option --stdio-ok arity=0
   option -V,--version arity=0
   option -h,--help arity=0
 shaft-cli setup doctor
@@ -526,6 +588,24 @@ shaft-cli terminal
   option -h,--help arity=0
   param 0 ACTION arity=1 required
   param 1..* key=value arity=0..1
+shaft-cli test
+  option --browser arity=1
+  option --browsers arity=1
+  option --build-tool arity=1
+  option --headed arity=0
+  option --headless arity=0
+  option --json arity=0
+  option --offline arity=0
+  option --online arity=0
+  option --parallel arity=1
+  option --profile arity=1
+  option --project-dir arity=1
+  option --results-dir arity=1
+  option --single-file-report arity=0
+  option -V,--version arity=0
+  option -h,--help arity=0
+  param 0 ACTION arity=1 required
+  param 1..* SELECTOR arity=0..*
 shaft-cli tools
   option --cached arity=0
   option --compact arity=0
@@ -538,9 +618,44 @@ shaft-cli tools describe
   option -V,--version arity=0
   option -h,--help arity=0
   param 0 TOOL arity=1 required
+shaft-cli trace
+  option --args arity=1
+  option --auto-session arity=0
+  option --compact arity=0
+  option --headed arity=0
+  option --headless arity=0
+  option --json arity=0
+  option --max-chars arity=1
+  option --path arity=1
+  option --print-path-only arity=0
+  option --refs-only arity=0
+  option --session arity=1
+  option --stateless arity=0
+  option --stdio-ok arity=0
+  option -V,--version arity=0
+  option -h,--help arity=0
+  param 0 ACTION arity=1 required
+  param 1..* key=value arity=0..1
 shaft-cli triage
   option --json arity=0
   option --max-clusters arity=1
   option -V,--version arity=0
   option -d,--dir,--target arity=1
   option -h,--help arity=0
+shaft-cli visual
+  option --all arity=0
+  option --args arity=1
+  option --auto-session arity=0
+  option --compact arity=0
+  option --headed arity=0
+  option --headless arity=0
+  option --json arity=0
+  option --project-dir arity=1
+  option --refs-only arity=0
+  option --session arity=1
+  option --stateless arity=0
+  option --stdio-ok arity=0
+  option -V,--version arity=0
+  option -h,--help arity=0
+  param 0 ACTION arity=1 required
+  param 1..* KEYS arity=0..1

@@ -8,6 +8,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -56,7 +57,7 @@ public class FirestoreRestClient {
 
     // Lazily initialized, stable installation UUID.  Loaded once from disk and cached for the
     // lifetime of the JVM so that repeated telemetry calls avoid redundant file I/O.
-    private static volatile String cachedClientId;
+    private static volatile @Nullable String cachedClientId;
     private static final Object CLIENT_ID_LOCK = new Object();
 
     /**

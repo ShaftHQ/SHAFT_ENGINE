@@ -127,4 +127,16 @@ public class SshShellSessionUnitTest {
         shellOutput.close();
         Assert.assertEquals(terminal.countActiveShellSessions(), 0);
     }
+
+    @Test(description = "SshConnectionOptions exposes configured credentials and host")
+    public void sshConnectionOptionsExposesConfiguredFields() {
+        SshConnectionOptions options = SshConnectionOptions.builder()
+                .host("host.example.com")
+                .username("alice")
+                .password("sample-cred")
+                .build();
+        Assert.assertEquals(options.getHost(), "host.example.com");
+        Assert.assertEquals(options.getUsername(), "alice");
+        Assert.assertEquals(options.getPassword(), "sample-cred");
+    }
 }

@@ -25,6 +25,7 @@ implements. Record which phase produced each commit.
 
 Use the canonical TDD/PDCA phase boundary (`.chaos-engine/references/tdd.md#workflow`).
 The harness close is the delivery cycle ([`references/delivery-cycle.md`](https://github.com/ShaftHQ/chaosengine-harness/blob/main/harness/references/delivery-cycle.md) in the harness):
-at most 3 PDCA iterations, then two independent adversarial reviews. Bruce's
+at most 3 PDCA iterations, then risk-tiered independent adversarial review (1 focused
+review on scoped low-risk changes, 2 independent reviews on high-risk cross-cutting changes). Bruce's
 in-session check is Check. It is not one of those two reviews, and the author
 is neither reviewer. Stop when Check accepts. The cap is not a quota.

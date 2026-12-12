@@ -39,7 +39,7 @@
     },
     {
       "name": "doctor",
-      "description": "Doctor shortcuts: analyze | suggest | local-ai-status | cause-label."
+      "description": "Doctor shortcuts: analyze | analyze-allure | analyze-trace | suggest | local-ai-status | cause-label."
     },
     {
       "name": "element",
@@ -75,11 +75,15 @@
     },
     {
       "name": "project",
-      "description": "Project shortcuts: create | upgrade | init-agents | guardrails | scenarios | verify."
+      "description": "Project shortcuts: create | upgrade | init-agents | init-ci | guardrails | scenarios | verify."
+    },
+    {
+      "name": "properties",
+      "description": "Properties shortcuts: list | validate | effective | profiles | init-secrets."
     },
     {
       "name": "report",
-      "description": "Reporting shortcuts: generate, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line."
+      "description": "Reporting shortcuts: generate, merge, clean, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line."
     },
     {
       "name": "session",
@@ -94,12 +98,24 @@
       "description": "Terminal shortcuts: exec | run."
     },
     {
+      "name": "test",
+      "description": "Test runner shortcuts: run | rerun-failed | matrix (Maven + Gradle with --headed, --profile, and merged Allure shards)."
+    },
+    {
       "name": "tools",
       "description": "List the tools exposed by shaft-mcp. Filter with --group, print one line per tool with --compact, or run describe <tool> for one tool."
     },
     {
+      "name": "trace",
+      "description": "Trace shortcuts: latest | read | summarize | open."
+    },
+    {
       "name": "triage",
       "description": "Offline failure triage from execution-summary.json, allure-results, and healing history (no MCP session)."
+    },
+    {
+      "name": "visual",
+      "description": "Visual baseline shortcuts: list | accept | reject."
     }
   ]
 }

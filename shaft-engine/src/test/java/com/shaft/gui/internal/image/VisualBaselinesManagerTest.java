@@ -1,0 +1,97 @@
+package com.shaft.gui.internal.image;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class VisualBaselinesManagerTest {
+
+    @Test
+    void listsAndAcceptsSpecificVisualBaseline(@TempDir Path temp) throws Exception {
+        Path repo = Files.createDirectories(temp.resolve("dynamicObjectRepository"));
+        writeSolidPng(repo.resolve("loginButton.png"), Color.BLACK);
+        writeSolidPng(repo.resolve("loginButton_actual.png"), Color.WHITE);
+        writeSolidPng(repo.resolve("loginButton_diff.png"), Color.RED);
+
+        List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(temp);
+        assertEquals(1, diffs.size());
+        assertEquals("loginButton", diffs.getFirst().key());
+        assertEquals("2x2", diffs.getFirst().dimensions());
+        assertEquals(1.0, diffs.getFirst().mismatchRatio());
+
+        Map<String, Object> accepted = VisualBaselinesManager.resolve(temp, "accept", List.of("loginButton"), false);
+        assertEquals(1, accepted.get("resolvedCount"));
+        assertFalse(Files.exists(repo.resolve("loginButton_diff.png")));
+        BufferedImage updated = ImageIO.read(repo.resolve("loginButton.png").toFile());
+        assertEquals(Color.WHITE.getRGB(), updated.getRGB(0, 0));
+    }
+
+    @Test
+    void rejectsAllPendingDiffsAndValidatesUnsupportedAction(@TempDir Path temp) throws Exception {
+        Path allure = Files.createDirectories(temp.resolve("allure-results"));
+        writeSolidPng(allure.resolve("heroBanner-actual.png"), Color.BLUE);
+        writeSolidPng(allure.resolve("heroBanner-diff.png"), Color.RED);
+
+        List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(temp);
+        assertEquals(1, diffs.size());
+        assertEquals(-1.0, diffs.getFirst().mismatchRatio());
+
+        Map<String, Object> rejected = VisualBaselinesManager.resolve(temp, "reject", null, true);
+        assertEquals(1, rejected.get("resolvedCount"));
+        assertFalse(Files.exists(allure.resolve("heroBanner-actual.png")));
+        assertFalse(Files.exists(allure.resolve("heroBanner-diff.png")));
+        assertTrue(VisualBaselinesManager.listDiffs(temp).isEmpty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> VisualBaselinesManager.resolve(temp, "archive", List.of(), false));
+    }
+
+    @Test
+    void handlesCorruptDimensionMismatchDuplicateAndTargetedReject(@TempDir Path temp) throws Exception {
+        Path repo = Files.createDirectories(temp.resolve("dynamicObjectRepository"));
+        writeSolidPng(repo.resolve("card.png"), Color.BLACK);
+        BufferedImage largerActual = new BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB);
+        largerActual.setRGB(0, 0, Color.GREEN.getRGB());
+        ImageIO.write(largerActual, "png", repo.resolve("card_actual.png").toFile());
+        writeSolidPng(repo.resolve("card_diff.png"), Color.RED);
+        writeSolidPng(repo.resolve("card-diff.png"), Color.YELLOW);
+
+        Path targetAllure = Files.createDirectories(temp.resolve("target/allure-results"));
+        Files.writeString(targetAllure.resolve("corrupt_diff.png"), "not-a-png", java.nio.charset.StandardCharsets.UTF_8);
+
+        List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(temp);
+        assertEquals(2, diffs.size());
+        VisualBaselinesManager.VisualDiffEntry card = diffs.stream().filter(d -> "card".equals(d.key())).findFirst().orElseThrow();
+        VisualBaselinesManager.VisualDiffEntry corrupt = diffs.stream().filter(d -> "corrupt".equals(d.key())).findFirst().orElseThrow();
+        assertTrue(card.mismatchRatio() > 0.0);
+        assertEquals("unknown", corrupt.dimensions());
+
+        Map<String, Object> rejectCard = VisualBaselinesManager.resolve(temp, "reject", List.of("card"), false);
+        assertEquals(1, rejectCard.get("resolvedCount"));
+        assertFalse(Files.exists(repo.resolve("card_actual.png")));
+        assertFalse(Files.exists(repo.resolve("card-diff.png")));
+        assertTrue(Files.exists(repo.resolve("card_diff.png")));
+    }
+
+    private static void writeSolidPng(Path dest, Color color) throws Exception {
+        BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 2; y++) {
+            for (int x = 0; x < 2; x++) {
+                img.setRGB(x, y, color.getRGB());
+            }
+        }
+        ImageIO.write(img, "png", dest.toFile());
+    }
+}

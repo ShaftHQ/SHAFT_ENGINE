@@ -2,7 +2,7 @@
 """Fail the build when a JUnit-style test report shows nothing actually ran.
 
 Guards live-test workflows (issue #3932) against a silent false-green: a typo
-in the gate system property (e.g. -Dshaft.intellij.liveToolE2E) makes every
+in the gate system property (e.g. -Dshaft.cli.liveToolE2E) makes every
 test self-skip via Assumptions, and the job still exits 0. Parses the same
 JUnit XML schema Maven Surefire and Gradle's Test task both emit
 (<testsuite tests="" failures="" errors="" skipped="">), following the

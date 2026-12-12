@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Pure payload-parsing coverage for {@link GeminiProvider}, no live credentials required.
  * <p>
- * Reproduces the nightly {@code IntelliJ live Gemini E2E} failure (issue #4072): Gemini's
+ * Reproduces the nightly live Gemini E2E failure (issue #4072): Gemini's
  * thinking-enabled models can emit a leading {@code "thought": true} part before the real
  * answer part. {@code parseStructuredPayload} used to read {@code parts[0]} unconditionally,
  * so a thought-first response was misread as malformed JSON even though a valid answer part
@@ -173,11 +173,11 @@ class GeminiProviderTest {
 
     @Test
     void liveAssertionUsesTheSameServedModelPredicate() throws Exception {
-        // The IntelliJ live test cannot load this Java 25 module, so it compiles a stand-in.
+        // Standalone stand-in fixture preserved in shaft-ai test resources.
         String production = Files.readString(Path.of(
                 "src/main/java/com/shaft/ai/provider/GeminiProvider.java"));
         String liveStandIn = Files.readString(Path.of(
-                "../shaft-intellij/src/test/java/com/shaft/ai/provider/GeminiProvider.java"));
+                "src/test/resources/com/shaft/ai/provider/GeminiProviderStandIn.txt"));
         int start = liveStandIn.indexOf("public static boolean acceptsServedModel");
         int helper = liveStandIn.indexOf("private static boolean geminiFlashId", start);
         int end = liveStandIn.indexOf('}', helper) + 1;

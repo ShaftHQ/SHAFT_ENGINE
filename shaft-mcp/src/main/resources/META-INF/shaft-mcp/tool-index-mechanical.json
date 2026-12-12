@@ -323,7 +323,7 @@
   }, {
     "name" : "autobot_provider_status",
     "service" : "AutobotService",
-    "description" : "reports the configured SHAFT cloud provider, model, API-key presence (never the value), and structured-output support for the IntelliJ readiness view",
+    "description" : "reports the configured SHAFT cloud provider, model, API-key presence (never the value), and structured-output support for client readiness checks",
     "params" : [ {
       "name" : "model",
       "type" : "string",
@@ -1201,6 +1201,36 @@
       "description" : null
     } ]
   }, {
+    "name" : "cloud_app_upload",
+    "service" : "InfrastructureMcpService",
+    "description" : "uploads a mobile .apk/.ipa app to BrowserStack or LambdaTest via env credentials and records its app URL + SHA-256 in .shaft/cloud-apps.json",
+    "params" : [ {
+      "name" : "appPath",
+      "type" : "string",
+      "required" : true,
+      "description" : "workspace-relative .apk/.ipa/.zip path"
+    }, {
+      "name" : "customId",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional friendly alias id"
+    }, {
+      "name" : "provider",
+      "type" : "string",
+      "required" : true,
+      "description" : "cloud provider: browserstack or lambdatest"
+    } ]
+  }, {
+    "name" : "cloud_session_status",
+    "service" : "InfrastructureMcpService",
+    "description" : "queries active and queued cloud test sessions for BrowserStack or LambdaTest using environment credentials without logging secrets",
+    "params" : [ {
+      "name" : "provider",
+      "type" : "string",
+      "required" : true,
+      "description" : "cloud provider: browserstack or lambdatest"
+    } ]
+  }, {
     "name" : "codegen_fullstack",
     "service" : "TestAutomationService",
     "description" : "generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs and checked against GeneratedCodeGuardrails",
@@ -1987,7 +2017,7 @@
     }, {
       "name" : "repositoryRoot",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "useAi",
@@ -2147,7 +2177,7 @@
     }, {
       "name" : "repositoryRoot",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "useAi",
@@ -3526,6 +3556,96 @@
       "description" : "optional ADB serial or simulator UDID"
     } ]
   }, {
+    "name" : "properties_effective",
+    "service" : "PropertiesMcpService",
+    "description" : "computes effective SHAFT properties across JVM -D overrides, profile, properties, and defaults with secrets redacted",
+    "params" : [ {
+      "name" : "jvmOverridesJson",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional JSON object of JVM -D overrides"
+    }, {
+      "name" : "profile",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional profile subdirectory name"
+    }, {
+      "name" : "projectDir",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative project directory"
+    } ]
+  }, {
+    "name" : "properties_init_secrets",
+    "service" : "PropertiesMcpService",
+    "description" : "creates secrets.properties.example and gitignored secrets.properties guardrails without committing credentials",
+    "params" : [ {
+      "name" : "projectDir",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative project directory"
+    } ]
+  }, {
+    "name" : "properties_list",
+    "service" : "PropertiesMcpService",
+    "description" : "lists SHAFT @Key property definitions, types, allowed enum values, and defaults",
+    "params" : [ {
+      "name" : "category",
+      "type" : "string",
+      "required" : false,
+      "description" : "property interface category e.g. web, mobile, paths"
+    }, {
+      "name" : "query",
+      "type" : "string",
+      "required" : false,
+      "description" : "substring filter matched against key or description"
+    } ]
+  }, {
+    "name" : "properties_profiles",
+    "service" : "PropertiesMcpService",
+    "description" : "discovers environment profile subdirectories under src/{main,test}/resources/properties/*",
+    "params" : [ {
+      "name" : "projectDir",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative project directory"
+    } ]
+  }, {
+    "name" : "properties_validate",
+    "service" : "PropertiesMcpService",
+    "description" : "validates *.properties files for misspelled keys, type mismatches, plaintext secrets, and Platform x Execution matrix errors",
+    "params" : [ {
+      "name" : "appAlias",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional cloud mobile app alias or URL"
+    }, {
+      "name" : "deviceOs",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional device or OS label"
+    }, {
+      "name" : "execution",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional execution mode (local|browserstack|lambdatest|saucelabs)"
+    }, {
+      "name" : "platform",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional target platform (web|android|ios)"
+    }, {
+      "name" : "profile",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional profile subdirectory name"
+    }, {
+      "name" : "projectDir",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative project directory"
+    } ]
+  }, {
     "name" : "report_clusters",
     "service" : "TraceService",
     "description" : "clusters failed Allure results by Doctor historical-signature keys into error → impacted tests; deterministic, no cloud ML; empty results are empty-state",
@@ -3896,6 +4016,21 @@
       "description" : "setup profile, paths, policy, and components"
     } ]
   }, {
+    "name" : "shaft_call_tool",
+    "service" : "GatewayMcpService",
+    "description" : "Validates args and runs any SHAFT MCP tool.",
+    "params" : [ {
+      "name" : "arguments",
+      "type" : "object",
+      "required" : false,
+      "description" : "Tool argument map"
+    }, {
+      "name" : "name",
+      "type" : "string",
+      "required" : true,
+      "description" : "Exact tool name"
+    } ]
+  }, {
     "name" : "shaft_coding_partner_diff",
     "service" : "CodingPartnerService",
     "description" : "previews a unified diff that inserts reviewed SHAFT code at a Java method or text anchor; never writes files",
@@ -3961,6 +4096,36 @@
       "description" : null
     } ]
   }, {
+    "name" : "shaft_describe_tool",
+    "service" : "GatewayMcpService",
+    "description" : "Describes parameters and CLI form for one tool.",
+    "params" : [ {
+      "name" : "name",
+      "type" : "string",
+      "required" : true,
+      "description" : "Exact tool name"
+    } ]
+  }, {
+    "name" : "shaft_find_tools",
+    "service" : "GatewayMcpService",
+    "description" : "Finds SHAFT MCP tools by query or toolset.",
+    "params" : [ {
+      "name" : "limit",
+      "type" : "integer",
+      "required" : false,
+      "description" : "Max results"
+    }, {
+      "name" : "query",
+      "type" : "string",
+      "required" : true,
+      "description" : "Search query"
+    }, {
+      "name" : "toolset",
+      "type" : "string",
+      "required" : false,
+      "description" : "Optional toolset"
+    } ]
+  }, {
     "name" : "shaft_guide_search",
     "service" : "GuideService",
     "description" : "searches the live official SHAFT user guide before writing SHAFT tests, page objects, locators, API, GUI, CLI, mobile, troubleshooting, or best-practice code",
@@ -3975,6 +4140,11 @@
       "required" : true,
       "description" : null
     } ]
+  }, {
+    "name" : "shaft_list_toolsets",
+    "service" : "GatewayMcpService",
+    "description" : "Lists SHAFT MCP toolsets, counts, and presets.",
+    "params" : [ ]
   }, {
     "name" : "shaft_project_create",
     "service" : "ShaftProjectService",
@@ -4054,6 +4224,41 @@
       "type" : "string",
       "required" : true,
       "description" : null
+    } ]
+  }, {
+    "name" : "shaft_project_init_ci",
+    "service" : "ShaftProjectService",
+    "description" : "generates .github/workflows/shaft-tests.yml for an existing Maven or Gradle SHAFT repository with headless browser matrix and Allure upload",
+    "params" : [ {
+      "name" : "browsers",
+      "type" : "array",
+      "required" : false,
+      "description" : "list of browser matrix targets e.g. [chrome, firefox]"
+    }, {
+      "name" : "buildTool",
+      "type" : "string",
+      "required" : false,
+      "description" : "auto|maven|gradle (default auto)"
+    }, {
+      "name" : "javaVersion",
+      "type" : "string",
+      "required" : false,
+      "description" : "Java version (default 25)"
+    }, {
+      "name" : "os",
+      "type" : "string",
+      "required" : false,
+      "description" : "GitHub Actions runner OS (default ubuntu-latest)"
+    }, {
+      "name" : "overwrite",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "overwrite existing workflow if present"
+    }, {
+      "name" : "projectDir",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative project directory"
     } ]
   }, {
     "name" : "shaft_project_upgrade",
@@ -4158,17 +4363,22 @@
   }, {
     "name" : "test_code_guardrails_check",
     "service" : "TestAutomationService",
-    "description" : "checks SHAFT test code for sleeps, brittle locators, raw driver calls, headed setup, direct properties, and obvious secrets",
+    "description" : "checks SHAFT test code or a workspace path for sleeps, brittle locators, raw driver calls, deprecated APIs, and secrets",
     "params" : [ {
       "name" : "code",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "inline source code snippet to check"
     }, {
       "name" : "language",
       "type" : "string",
       "required" : true,
       "description" : null
+    }, {
+      "name" : "path",
+      "type" : "string",
+      "required" : false,
+      "description" : "optional workspace file or directory path to scan recursively"
     } ]
   }, {
     "name" : "test_plan_explore",
@@ -4263,7 +4473,7 @@
   }, {
     "name" : "verify_run_focused",
     "service" : "HealerService",
-    "description" : "runs guarded Maven compile, test-compile, test, verify, or package in the workspace and returns a bounded pass or fail summary",
+    "description" : "runs guarded Maven or Gradle compile, test, check, or verify in the workspace (supporting --headed and --online) and returns a bounded pass/fail summary",
     "params" : [ {
       "name" : "command",
       "type" : "array",
@@ -4277,8 +4487,43 @@
     }, {
       "name" : "repositoryRoot",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
+    } ]
+  }, {
+    "name" : "visual_baselines_list",
+    "service" : "VisualMcpService",
+    "description" : "lists pending visual regression diffs, baseline/actual paths, dimensions, and mismatch ratios",
+    "params" : [ {
+      "name" : "projectDir",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative project directory"
+    } ]
+  }, {
+    "name" : "visual_baselines_resolve",
+    "service" : "VisualMcpService",
+    "description" : "accepts or rejects visual baseline regression diffs by key list or all=true",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : true,
+      "description" : "resolution action: accept or reject"
+    }, {
+      "name" : "all",
+      "type" : "boolean",
+      "required" : false,
+      "description" : "apply action across all pending diffs"
+    }, {
+      "name" : "keys",
+      "type" : "array",
+      "required" : false,
+      "description" : "list of visual diff keys to resolve"
+    }, {
+      "name" : "projectDir",
+      "type" : "string",
+      "required" : false,
+      "description" : "workspace-relative project directory"
     } ]
   } ]
 }

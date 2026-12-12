@@ -17,12 +17,16 @@ import com.shaft.commandline.command.GuideCommand;
 import com.shaft.commandline.command.HealerCommand;
 import com.shaft.commandline.command.MobileCommand;
 import com.shaft.commandline.command.ProjectCommand;
+import com.shaft.commandline.command.PropertiesCommand;
 import com.shaft.commandline.command.ReportCommand;
 import com.shaft.commandline.command.SessionCommand;
 import com.shaft.commandline.command.SetupCommand;
 import com.shaft.commandline.command.TerminalCommand;
+import com.shaft.commandline.command.TestCommand;
 import com.shaft.commandline.command.ToolsCommand;
+import com.shaft.commandline.command.TraceCommand;
 import com.shaft.commandline.command.TriageCommand;
+import com.shaft.commandline.command.VisualCommand;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 
@@ -58,6 +62,10 @@ import java.nio.charset.StandardCharsets;
                 CodegenCommand.class,
                 HealerCommand.class,
                 ProjectCommand.class,
+                PropertiesCommand.class,
+                TestCommand.class,
+                TraceCommand.class,
+                VisualCommand.class,
                 GuideCommand.class,
                 DesignCommand.class,
                 DoctorCommand.class,

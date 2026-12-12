@@ -329,6 +329,27 @@
       "mutation": false,
       "sensitive": false
     },
+    "cloud_app_upload": {
+      "mutation": true,
+      "sensitive": true,
+      "cliCommand": "shaft-cli setup cloud-upload",
+      "intentKeywords": [
+        "cloud",
+        "upload",
+        "apk",
+        "ipa"
+      ]
+    },
+    "cloud_session_status": {
+      "mutation": false,
+      "sensitive": true,
+      "cliCommand": "shaft-cli setup cloud-status",
+      "intentKeywords": [
+        "cloud",
+        "browserstack",
+        "lambdatest"
+      ]
+    },
     "codegen_fullstack": {
       "mutation": false,
       "sensitive": false
@@ -926,6 +947,56 @@
       "mutation": true,
       "sensitive": false
     },
+    "properties_effective": {
+      "mutation": false,
+      "sensitive": true,
+      "cliCommand": "shaft-cli properties effective",
+      "intentKeywords": [
+        "properties",
+        "effective",
+        "precedence"
+      ]
+    },
+    "properties_init_secrets": {
+      "mutation": true,
+      "sensitive": true,
+      "cliCommand": "shaft-cli properties init-secrets",
+      "intentKeywords": [
+        "properties",
+        "secrets",
+        "gitignore"
+      ]
+    },
+    "properties_list": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "shaft-cli properties list",
+      "intentKeywords": [
+        "properties",
+        "catalog",
+        "key"
+      ]
+    },
+    "properties_profiles": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "shaft-cli properties profiles",
+      "intentKeywords": [
+        "properties",
+        "profiles",
+        "environment"
+      ]
+    },
+    "properties_validate": {
+      "mutation": false,
+      "sensitive": true,
+      "cliCommand": "shaft-cli properties validate",
+      "intentKeywords": [
+        "properties",
+        "validate",
+        "matrix"
+      ]
+    },
     "report_clusters": {
       "mutation": false,
       "sensitive": false,
@@ -1117,6 +1188,16 @@
       "mutation": false,
       "sensitive": false
     },
+    "shaft_call_tool": {
+      "mutation": true,
+      "sensitive": false,
+      "cliCommand": "shaft-cli call",
+      "intentKeywords": [
+        "gateway",
+        "call",
+        "dispatch"
+      ]
+    },
     "shaft_coding_partner_diff": {
       "example": {
         "request": {
@@ -1155,6 +1236,26 @@
       "mutation": false,
       "sensitive": false
     },
+    "shaft_describe_tool": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "shaft-cli tools describe",
+      "intentKeywords": [
+        "gateway",
+        "describe",
+        "schema"
+      ]
+    },
+    "shaft_find_tools": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "shaft-cli tools --cached",
+      "intentKeywords": [
+        "gateway",
+        "find",
+        "search"
+      ]
+    },
     "shaft_guide_search": {
       "cliCommand": "guide search",
       "example": {
@@ -1176,6 +1277,16 @@
       ],
       "mutation": false,
       "sensitive": false
+    },
+    "shaft_list_toolsets": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "shaft-cli tools",
+      "intentKeywords": [
+        "gateway",
+        "toolsets",
+        "presets"
+      ]
     },
     "shaft_project_create": {
       "mutation": true,
@@ -1208,6 +1319,16 @@
         },
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
+    },
+    "shaft_project_init_ci": {
+      "mutation": true,
+      "sensitive": false,
+      "cliCommand": "shaft-cli project init-ci",
+      "intentKeywords": [
+        "ci",
+        "github actions",
+        "workflow"
+      ]
     },
     "shaft_project_upgrade": {
       "intentKeywords": [
@@ -1329,6 +1450,26 @@
         },
         "response": "recorded live 2026-07-21 via ShaftAssistantPanelLive*ToolE2ETest (see shaft-skills Example calls)"
       }
+    },
+    "visual_baselines_list": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "shaft-cli visual list",
+      "intentKeywords": [
+        "visual",
+        "baseline",
+        "diff"
+      ]
+    },
+    "visual_baselines_resolve": {
+      "mutation": true,
+      "sensitive": false,
+      "cliCommand": "shaft-cli visual accept|reject",
+      "intentKeywords": [
+        "visual",
+        "baseline",
+        "resolve"
+      ]
     }
   }
 }
