@@ -193,6 +193,47 @@ EOF
   return 0
 }
 
+case "$attempts" in
+  ''|*[!0-9]*|0)
+    echo "build-retry: attempts must be a positive integer: $attempts" >&2
+    exit 2
+    ;;
+esac
+
+case "$pause" in
+  ''|*[!0-9.]*|*.*.*)
+    echo "build-retry: pause-seconds must be a non-negative number: $pause" >&2
+    exit 2
+    ;;
+  .)
+    echo "build-retry: pause-seconds must be a non-negative number: $pause" >&2
+    exit 2
+    ;;
+esac
+
+compute_backoff_seconds() {
+  local base=$1
+  local attempt_num=$2
+  case "$base" in
+    *.*)
+      printf '%s\n' "$base"
+      return 0
+      ;;
+  esac
+  if [ "$base" -le 0 ]; then
+    printf '0\n'
+    return 0
+  fi
+  local exponent=$((attempt_num - 1))
+  if [ "$exponent" -gt 2 ]; then
+    exponent=2
+  fi
+  local delay=$((base * (1 << exponent)))
+  local jitter_cap=$((base / 2 + 1))
+  local jitter=$((RANDOM % jitter_cap))
+  printf '%s\n' $((delay + jitter))
+}
+
 output=$(mktemp)
 trap 'rm -f "$output"' EXIT
 
@@ -225,7 +266,8 @@ while :; do
     find "${HOME}/.m2/repository" \( -name '*.lastUpdated' -o -name 'resolver-status.properties' -o -name '_remote.repositories' \) -type f -delete
   fi
 
-  echo "build-retry: transfer refused on attempt ${attempt}/${attempts}; sleeping ${pause}s, then retrying in a fresh process." >&2
-  sleep "$pause"
+  sleep_seconds=$(compute_backoff_seconds "$pause" "$attempt")
+  echo "build-retry: transfer refused on attempt ${attempt}/${attempts}; sleeping ${sleep_seconds}s, then retrying in a fresh process." >&2
+  sleep "$sleep_seconds"
   attempt=$((attempt + 1))
 done

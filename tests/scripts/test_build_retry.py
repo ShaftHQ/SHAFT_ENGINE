@@ -529,6 +529,60 @@ class BuildRetryScriptTest(unittest.TestCase):
             self.assertFalse(stale_meta.exists())
             self.assertFalse(stale_status.exists())
 
+    def test_429_retries_use_jittered_exponential_backoff_and_e2e_throttles_threads(self) -> None:
+        bin_dir = self.workspace / "stub-bin"
+        bin_dir.mkdir()
+        sleep_log = self.workspace / "sleep.log"
+        sleep_stub = bin_dir / "sleep"
+        sleep_stub.write_text(
+            f"#!/usr/bin/env sh\nprintf '%s\\n' \"$1\" >> '{sleep_log.name}'\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        os.chmod(sleep_stub, 0o755)
+        command = self._fake_command(output=CENTRAL_429, fail_times=3)
+        completed, attempts = self._run(command, attempts=4, pause=10, path_prefix=str(bin_dir))
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
+        self.assertEqual(4, attempts)
+        sleeps = [int(line) for line in sleep_log.read_text(encoding="utf-8").splitlines() if line.strip()]
+        self.assertEqual(3, len(sleeps))
+        self.assertGreaterEqual(sleeps[0], 10)
+        self.assertLessEqual(sleeps[0], 15)
+        self.assertGreaterEqual(sleeps[1], 20)
+        self.assertLessEqual(sleeps[1], 25)
+        self.assertGreaterEqual(sleeps[2], 40)
+        self.assertLessEqual(sleeps[2], 45)
+
+        e2e_workflow = (REPO_ROOT / ".github/workflows/e2eTests.yml").read_text(encoding="utf-8")
+        self.assertIn("MAVEN_ARGS: -ntp -Dmaven.artifact.threads=2", e2e_workflow)
+        self.assertIn("bash scripts/ci/build_retry.sh 3 30", e2e_workflow)
+        self.assertNotIn("bash scripts/ci/build_retry.sh 2 60", e2e_workflow)
+
+    def test_invalid_pause_fails_fast_and_fractional_pause_passes_through(self) -> None:
+        bad, _ = self._run(self._fake_command(output="", fail_times=0), attempts=2, pause="abc")  # type: ignore[arg-type]
+        self.assertEqual(2, bad.returncode)
+        self.assertIn("pause-seconds", bad.stderr)
+
+        bin_dir = self.workspace / "stub-frac"
+        bin_dir.mkdir()
+        sleep_log = self.workspace / "sleep-frac.log"
+        sleep_stub = bin_dir / "sleep"
+        sleep_stub.write_text(
+            f"#!/usr/bin/env sh\nprintf '%s\\n' \"$1\" >> '{sleep_log.name}'\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        os.chmod(sleep_stub, 0o755)
+        ok, attempts = self._run(
+            self._fake_command(output=CENTRAL_429, fail_times=1),
+            attempts=2,
+            pause="0.5",  # type: ignore[arg-type]
+            path_prefix=str(bin_dir),
+        )
+        self.assertEqual(0, ok.returncode, ok.stdout + ok.stderr)
+        self.assertEqual(2, attempts)
+        self.assertEqual(["0.5"], sleep_log.read_text(encoding="utf-8").splitlines())
+
 
 if __name__ == "__main__":
     unittest.main()

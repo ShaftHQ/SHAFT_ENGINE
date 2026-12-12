@@ -1,7 +1,7 @@
 {
-  "digestSha256": "0e4bef95ed2ed8ba1dd209add57eaf24db3ba653b6d6995b9b63b5fed6254645",
+  "digestSha256": "f5a5e45a2d71e4accb76340862375f61736a6b762ca8557118ffe16a2e63cfc2",
   "schemaVersion": "1.0",
-  "sourceSha256": "b710d4ac64223283f3947874eea364cf6519e5616680f22b8dfb742cf7a5a67e",
+  "sourceSha256": "9d7eddd335d1aca01367bb942481cc60ad855d5eb71aff4fdc86f39f7b21ac21",
   "surfaces": {
     "SHAFT.API": [
       "buildNewRequest(String, String, RequestType)",
@@ -162,11 +162,7 @@
     ],
     "SHAFT.Validations": [
       "assertThat()",
-      "verifyThat()",
-      "catalog()",
-      "doctor()",
-      "doctor(com.shaft.infrastructure.SetupOptions)",
-      "status()"
+      "verifyThat()"
     ]
   }
 }

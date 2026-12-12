@@ -18,6 +18,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -143,6 +145,7 @@ public class ImageProcessingActionsScreenshotBaselineUnitTest {
         Assert.assertFalse(result.matched());
         Assert.assertEquals(result.diffPixels(), 42);
         Assert.assertEquals(FILE_ACTIONS.readFileAsByteArray(tempDir.resolve(hashed + browserPlatformSuffix() + "_diff.png").toString()), diffImage);
+        Assert.assertEquals(FILE_ACTIONS.readFileAsByteArray(tempDir.resolve(hashed + browserPlatformSuffix() + "_actual.png").toString()), actual);
     }
 
     @Test
@@ -150,9 +153,13 @@ public class ImageProcessingActionsScreenshotBaselineUnitTest {
         By locator = By.id("existing-baseline-match");
         String hashed = ImageProcessingActions.formatElementLocatorToImagePath(locator);
         String newSchemePath = tempDir.resolve(hashed + browserPlatformSuffix() + ".png").toString();
+        String staleActualPath = tempDir.resolve(hashed + browserPlatformSuffix() + "_actual.png").toString();
+        String staleDiffPath = tempDir.resolve(hashed + browserPlatformSuffix() + "_diff.png").toString();
         byte[] baseline = png(Color.GREEN);
         byte[] actual = png(Color.GREEN);
         FILE_ACTIONS.writeToFile(newSchemePath, baseline);
+        FILE_ACTIONS.writeToFile(staleActualPath, png(Color.RED));
+        FILE_ACTIONS.writeToFile(staleDiffPath, png(Color.MAGENTA));
 
         VisualProcessingProvider provider = mock(VisualProcessingProvider.class);
         when(provider.compareScreenshotAgainstBaseline(any(), any(), any(), any(), any()))
@@ -162,7 +169,61 @@ public class ImageProcessingActionsScreenshotBaselineUnitTest {
         var result = ImageProcessingActions.compareScreenshotAgainstBaseline(locator, actual, null, null, null);
 
         Assert.assertTrue(result.matched());
-        Assert.assertFalse(FILE_ACTIONS.doesFileExist(tempDir.resolve(hashed + browserPlatformSuffix() + "_diff.png").toString()));
+        Assert.assertFalse(FILE_ACTIONS.doesFileExist(staleDiffPath));
+        Assert.assertFalse(FILE_ACTIONS.doesFileExist(staleActualPath));
+    }
+
+    @Test
+    public void mismatchShouldPersistActualAndRoundTripThroughVisualBaselinesAcceptToMatch() throws Exception {
+        Path projectDir = tempDir.resolve("project");
+        Path repoDir = projectDir.resolve("dynamicObjectRepository");
+        FILE_ACTIONS.createFolder(repoDir.toString());
+        setAiFolderPath(repoDir.toAbsolutePath() + File.separator);
+
+        String baselineKey = "checkout_cta_button";
+        String hashed = ImageProcessingActions.formatElementLocatorToImagePath(baselineKey);
+        String suffix = browserPlatformSuffix();
+        String baselinePath = repoDir.resolve(hashed + suffix + ".png").toString();
+        String actualPath = repoDir.resolve(hashed + suffix + "_actual.png").toString();
+        String diffPath = repoDir.resolve(hashed + suffix + "_diff.png").toString();
+
+        byte[] initialBaseline = png(Color.BLUE);
+        byte[] updatedCapture = png(Color.ORANGE);
+        byte[] diffImage = png(Color.MAGENTA);
+        FILE_ACTIONS.writeToFile(baselinePath, initialBaseline);
+
+        VisualProcessingProvider provider = mock(VisualProcessingProvider.class);
+        when(provider.compareScreenshotAgainstBaseline(any(byte[].class), any(byte[].class), any(), any(), any()))
+                .thenAnswer(invocation -> {
+                    byte[] base = invocation.getArgument(0);
+                    byte[] cur = invocation.getArgument(1);
+                    boolean matched = Arrays.equals(base, cur);
+                    return new VisualProcessingProvider.ScreenshotComparisonResult(
+                            matched,
+                            matched ? new byte[0] : diffImage,
+                            matched ? 0L : 36L,
+                            matched ? 0.0 : 1.0);
+                });
+        VisualProcessingProviderRegistry.setProviderForTesting(provider);
+
+        var mismatch = ImageProcessingActions.compareScreenshotAgainstBaseline(baselineKey, updatedCapture, null, null, null);
+        Assert.assertFalse(mismatch.matched());
+        Assert.assertTrue(FILE_ACTIONS.doesFileExist(diffPath));
+        Assert.assertTrue(FILE_ACTIONS.doesFileExist(actualPath));
+
+        List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(projectDir);
+        Assert.assertEquals(diffs.size(), 1);
+        Assert.assertEquals(diffs.getFirst().key(), hashed + suffix);
+        Assert.assertFalse(diffs.getFirst().actualPath().isBlank());
+
+        Map<String, Object> accepted = VisualBaselinesManager.resolve(projectDir, "accept", List.of(hashed + suffix), false);
+        Assert.assertEquals(accepted.get("resolvedCount"), 1);
+        Assert.assertTrue(VisualBaselinesManager.listDiffs(projectDir).isEmpty());
+
+        var rematch = ImageProcessingActions.compareScreenshotAgainstBaseline(baselineKey, updatedCapture, null, null, null);
+        Assert.assertTrue(rematch.matched());
+        Assert.assertFalse(FILE_ACTIONS.doesFileExist(diffPath));
+        Assert.assertFalse(FILE_ACTIONS.doesFileExist(actualPath));
     }
 
     @Test

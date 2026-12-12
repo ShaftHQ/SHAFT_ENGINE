@@ -11,7 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from scripts.ci import generate_property_catalog as prop_gen  # noqa: E402
 from scripts.ci import generate_shaft_skill_tool_caches as cache_gen  # noqa: E402
+from scripts.mcp import generate_shaft_skill_tool_caches as tier1_cache  # noqa: E402
 
 
 class ShaftSkillToolCachesCiTest(unittest.TestCase):
@@ -97,6 +99,85 @@ class ShaftSkillToolCachesCiTest(unittest.TestCase):
             props = cache_gen.build_properties_digest(root)
             self.assertEqual(1, props["propertyCount"])
             self.assertEqual(["targetBrowserName"], props["categories"]["web"]["keys"])
+
+    def test_property_catalog_is_fresh_and_verify_fails_on_drift(self):
+        self.assertEqual(0, prop_gen.main(["--verify"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            stale = Path(tmp) / "property-catalog.json"
+            stale.write_text('{"properties": []}\n', encoding="utf-8")
+            original = prop_gen.CATALOG_PATH
+            try:
+                prop_gen.CATALOG_PATH = stale
+                self.assertEqual(1, prop_gen.main(["--verify"]))
+            finally:
+                prop_gen.CATALOG_PATH = original
+
+    def test_fluent_digest_ignores_private_helpers_and_annotations_but_tracks_public_signatures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            java_rel = "shaft-engine/src/main/java/com/shaft/cli/FileActions.java"
+            target = root / java_rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            base_java = (
+                "package com.shaft.cli;\n"
+                "public class FileActions {\n"
+                "    public static FileActions getInstance() { return new FileActions(); }\n"
+                "    public void copyFile(String src, String dst) {}\n"
+                "}\n"
+            )
+            target.write_text(base_java, encoding="utf-8")
+            baseline = cache_gen.build_fluent_api_digest(root)["sourceSha256"]
+
+            private_refactor = (
+                "package com.shaft.cli;\n"
+                "import org.jspecify.annotations.Nullable;\n"
+                "public class FileActions {\n"
+                "    public static @Nullable FileActions getInstance() { return new FileActions(); }\n"
+                "    public void copyFile(@Nullable String src, String dst) { helper(); }\n"
+                "    private void helper() {}\n"
+                "}\n"
+            )
+            target.write_text(private_refactor, encoding="utf-8")
+            self.assertEqual(baseline, cache_gen.build_fluent_api_digest(root)["sourceSha256"])
+
+            public_change = (
+                "package com.shaft.cli;\n"
+                "public class FileActions {\n"
+                "    public static FileActions getInstance() { return new FileActions(); }\n"
+                "    public void copyFile(String src, String dst) {}\n"
+                "    public boolean exists(String path) { return true; }\n"
+                "}\n"
+            )
+            target.write_text(public_change, encoding="utf-8")
+            self.assertNotEqual(baseline, cache_gen.build_fluent_api_digest(root)["sourceSha256"])
+
+            shaft_rel = "shaft-engine/src/main/java/com/shaft/driver/SHAFT.java"
+            shaft_file = root / shaft_rel
+            shaft_file.parent.mkdir(parents=True, exist_ok=True)
+            shaft_file.write_text(
+                "public class SHAFT {\n"
+                "    public static class Validations {\n"
+                "        public static Object assertThat() { return null; }\n"
+                "    }\n"
+                "    public static class TestData {\n"
+                "        public static Object catalog() { return null; }\n"
+                "    }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            validations_sigs = cache_gen.build_fluent_api_digest(root)["surfaces"]["SHAFT.Validations"]
+            self.assertEqual(["assertThat()"], validations_sigs)
+
+    def test_stateless_tools_and_cli_commands_sync_with_in_process_engine(self):
+        tools = cache_gen.extract_stateless_tools(ROOT)
+        self.assertIn("properties_list", tools)
+        self.assertIn("visual_baselines_resolve", tools)
+        cmds = cache_gen.extract_stateless_cli_commands(ROOT, tools)
+        for expected_cmd in ("api", "db", "file", "terminal", "properties", "visual", "tools"):
+            self.assertIn(expected_cmd, cmds)
+        self.assertIs(tier1_cache.render_mcp, cache_gen.render_mcp)
+        self.assertIs(tier1_cache.render_cli, cache_gen.render_cli)
+        self.assertEqual(0, tier1_cache.main(["--check"]))
 
 
 if __name__ == "__main__":
