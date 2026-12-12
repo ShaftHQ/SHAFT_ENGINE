@@ -85,5 +85,16 @@ class AgentOwnershipValidationTest(unittest.TestCase):
         self.assertTrue(any("router" in error and "adapter.md" in error for error in errors), errors)
 
 
+    def test_vocab_short_circuit_and_sub_200ms_budget(self):
+        import time
+        t0 = time.perf_counter()
+        self.assertEqual([], validate_agent_ownership.validate(ROOT))
+        self.assertLess((time.perf_counter() - t0) * 1000.0, 200.0)
+        doc = validate_agent_ownership._IndexedDoc("plain text")
+        ps, ov = validate_agent_ownership._compile_phrases(["dispatch lifecycle events"])
+        self.assertFalse(doc.matches(ps, ov))
+        self.assertIsNone(doc._lsets)
+
+
 if __name__ == "__main__":
     unittest.main()

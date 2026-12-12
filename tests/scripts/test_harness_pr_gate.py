@@ -155,7 +155,6 @@ class ClassifierTest(unittest.TestCase):
             self.assertIn("javadoc-param-arity-contract", check_ids)
             modules = set(plan.test_modules)
             self.assertIn("tests.scripts.test_check_javadoc_param_arity", modules)
-            self.assertIn("tests.scripts.test_chaos_engine_zero_llm_catalog", modules)
 
     def test_plan_drops_missing_and_docstring_only_moved_suites(self) -> None:
         # #8057: a gone module and a one-line move notice must not be scheduled.
@@ -230,8 +229,8 @@ class ClassifierTest(unittest.TestCase):
             tuple(check.id for check in plan.checks),
         )
         self.assertEqual((), plan.unknown_paths)
-        self.assertIn("tests.scripts.test_chaos_engine_bootstrap", plan.test_modules)
-        self.assertIn("tests.scripts.test_chaos_engine_harness_map_7242", plan.test_modules)
+        self.assertIn("tests.scripts.test_install_shaft_mcp", plan.test_modules)
+        self.assertIn("tests.scripts.test_assemble_shaft_skills_plugin", plan.test_modules)
         self.assertNotIn(
             "tests.scripts.test_agent_plugin_client_smoke",
             plan.test_modules,
@@ -240,7 +239,7 @@ class ClassifierTest(unittest.TestCase):
     def test_skill_file_selects_harness_map_test(self) -> None:
         plan = classify_paths(["chaos-engine/install.sh"])
 
-        self.assertIn("tests.scripts.test_chaos_engine_harness_map_7242", plan.test_modules)
+        self.assertIn("tests.scripts.test_assemble_shaft_skills_plugin", plan.test_modules)
 
     def test_copilot_repository_hook_selects_host_contract(self) -> None:
         plan = classify_paths([".github/hooks/chaos-engine.json"])
@@ -258,8 +257,8 @@ class ClassifierTest(unittest.TestCase):
         protected = {check.id for check in plan.checks if check.protected}
         self.assertIn("protected-installer-acceptance", protected)
         self.assertIn("protected-rollback", protected)
-        self.assertIn("tests.scripts.test_chaos_engine_bootstrap", plan.test_modules)
-        self.assertIn("tests.scripts.test_chaos_engine_dependencies", plan.test_modules)
+        self.assertIn("tests.scripts.test_install_shaft_mcp", plan.test_modules)
+        self.assertIn("tests.scripts.test_validate_installer_contract", plan.test_modules)
 
     def test_protected_installer_acceptance_module_list_is_bounded(self) -> None:
         """Design craft/lessons belong in design-skills-contract, not the protected suite.
@@ -293,7 +292,7 @@ class ClassifierTest(unittest.TestCase):
         self.assertIn("documentation-inventory-contract", {check.id for check in plan.checks})
         # The account manifest moved with ChaosEngine, so the shim README does not select it.
         self.assertNotIn("dependency-account-contract", {check.id for check in plan.checks})
-        self.assertTrue(account_proofs.issubset(set(CHECKS["dependency-account-contract"].modules)))
+        self.assertEqual((), CHECKS["dependency-account-contract"].modules)
 
     def test_harness_tree_change_closes_coupled_identity_checks(self) -> None:
         plan = classify_paths(["chaos-engine/README.md"])
@@ -331,8 +330,8 @@ class ClassifierTest(unittest.TestCase):
     def test_installer_ux_and_managed_runtime_tests_stay_on_installer_surface(self) -> None:
         plan = classify_paths(
             [
-                "tests/scripts/test_chaos_engine_installer_ux.py",
-                "tests/scripts/test_chaos_engine_managed_runtimes.py",
+                "tests/scripts/test_ce_hooks_7955_7960.py",
+                "tests/scripts/test_ce_tool_missing_7964.py",
             ]
         )
         check_ids = {check.id for check in plan.checks}
@@ -341,11 +340,11 @@ class ClassifierTest(unittest.TestCase):
         self.assertEqual((), plan.unknown_paths)
         self.assertIn("installer-ux-contract", check_ids)
         self.assertIn(
-            "tests.scripts.test_chaos_engine_installer_ux",
+            "tests.scripts.test_ce_hooks_7955_7960",
             plan.test_modules,
         )
         self.assertIn(
-            "tests.scripts.test_chaos_engine_managed_runtimes",
+            "tests.scripts.test_ce_tool_missing_7964",
             plan.test_modules,
         )
 
@@ -372,7 +371,8 @@ class ClassifierTest(unittest.TestCase):
     def test_shared_store_paths_use_retrieval_surface(self) -> None:
         for path in (
             "mempalace.yaml",
-            "tests/scripts/test_chaos_engine_stores.py",
+            "tests/scripts/test_knowledge_stores.py",
+            "tests/scripts/test_resolve_mempalace.py",
             "tools/agent-infra/shaft_knowledge_refresh.py",
             "tests/scripts/test_shaft_knowledge_refresh.py",
         ):
@@ -419,7 +419,7 @@ class ClassifierTest(unittest.TestCase):
         self.assertIn("tests.scripts.test_agent_harness_portability", plan.test_modules)
 
     def test_lean_implement_files_select_the_unique_sentence_module(self) -> None:
-        module = "tests.scripts.test_chaos_engine_token_economy_6173"
+        module = "tests.scripts.test_ce_tool_missing_7964"
         for path in (
             "shaft-skills/ce-pack/profile.json",
             "shaft-skills/ce-pack/entrypoint.md",
@@ -534,8 +534,8 @@ class ClassifierTest(unittest.TestCase):
 
     def test_generation_and_live_installer_contracts_never_use_full_fallback(self) -> None:
         for path in (
-            "tests/scripts/test_chaos_engine_generation_runtime.py",
-            "tests/scripts/test_chaos_engine_live_installer_acceptance.py",
+            "tests/scripts/test_install_shaft_mcp.py",
+            "tests/scripts/test_validate_installer_contract.py",
         ):
             with self.subTest(path=path):
                 plan = classify_paths([path])
@@ -622,7 +622,7 @@ class WaiverTest(unittest.TestCase):
                             {
                                 "protected-security": ["scripts/agents/guard.py"],
                                 "lifecycle-contract": ["scripts/agents/guard.py"],
-                                "host-contract": ["tests/scripts/test_chaos_engine_hosts.py"],
+                                "host-contract": ["tests/scripts/test_copilot_cli_hook.py"],
                             }[check_id]
                         ).checks
                         if check.id == check_id
@@ -766,10 +766,10 @@ class OutputAndWorkflowTest(unittest.TestCase):
 
     def test_installer_ux_modules_still_run_on_every_os(self) -> None:
         legacy = {
-            "tests.scripts.test_chaos_engine_installer_ux",
-            "tests.scripts.test_chaos_engine_same_commit_payload_heal_5839",
-            "tests.scripts.test_chaos_engine_bootstrap",
-            "tests.scripts.test_chaos_engine_install_wrappers",
+            "tests.scripts.test_install_shaft_mcp",
+            "tests.scripts.test_validate_installer_contract",
+            "tests.scripts.test_ce_hooks_7955_7960",
+            "tests.scripts.test_ce_tool_missing_7964",
         }
         linux = set(classify_paths(["chaos-engine/install.sh"]).test_modules)
         self.assertLessEqual(legacy, linux)
@@ -821,8 +821,7 @@ class OutputAndWorkflowTest(unittest.TestCase):
         )
 
         def result_for(command: list[str], *_: object, **__: object) -> tuple[str, int | None]:
-            module = command[3]
-            return ("failed", 1) if "test_chaos_engine_bootstrap" in module else ("passed", 0)
+            return ("failed", 1) if any("test_install_shaft_mcp" in arg for arg in command[3:]) else ("passed", 0)
 
         with patch("scripts.ci.harness_pr_gate._run_check", side_effect=result_for):
             payload, exit_code = run_plan(
@@ -984,7 +983,7 @@ class ConcurrentRunPlanTest(unittest.TestCase):
     @staticmethod
     def verdict(command: list[str], *_: object, **__: object) -> tuple[str, int | None]:
         modules = command[3:-1]
-        return ("failed", 1) if any("test_chaos_engine_installer" in m for m in modules) else ("passed", 0)
+        return ("failed", 1) if any("test_validate_installer_contract" in m for m in modules) else ("passed", 0)
 
     def run_with(self, jobs: int, side_effect=None) -> tuple[dict, int, list]:
         plan = classify_paths(self.PATHS)
@@ -1043,10 +1042,10 @@ class ConcurrentRunPlanTest(unittest.TestCase):
             self.assertEqual(
                 [(module, "--shard", f"{index}/{total}") for index in range(1, total + 1)], shards
             )
-        self.assertNotIn(("tests.scripts.test_chaos_engine_installer",), calls)
+        self.assertNotIn(("tests.scripts.test_install_shaft_mcp",), calls)
         rollback = next(c for c in payload["checks"] if c["id"] == "protected-rollback")
-        self.assertEqual(["tests.scripts.test_chaos_engine_installer"], rollback["tests"])
-        self.assertIn("python -m unittest tests.scripts.test_chaos_engine_installer", rollback["reproduction_command"])
+        self.assertEqual(["tests.scripts.test_validate_installer_contract"], rollback["tests"])
+        self.assertIn("python -m unittest tests.scripts.test_validate_installer_contract", rollback["reproduction_command"])
         self.assertEqual(len(set(calls)), payload["timing"]["units"])
 
     def test_one_failing_shard_fails_its_check_and_timeout_wins(self) -> None:
@@ -1055,7 +1054,7 @@ class ConcurrentRunPlanTest(unittest.TestCase):
 
         payload, exit_code, _ = self.run_with(4, side_effect=shard_two_fails)
         statuses = {c["id"]: c["status"] for c in payload["checks"]}
-        self.assertEqual("failed", statuses["protected-rollback"])
+        self.assertEqual("failed", statuses["lifecycle-contract"])
         self.assertEqual(1, exit_code)
         self.assertEqual(("timeout", None, 3.0), _combine([("passed", 0, 1.0), ("timeout", None, 2.0)]))
         self.assertEqual(("failed", 1, 2.0), _combine([("passed", 0, 1.0), ("failed", 1, 1.0)]))
@@ -1068,10 +1067,10 @@ class ConcurrentRunPlanTest(unittest.TestCase):
         )
         self.assertEqual([sys.executable, "-m", "unittest", "a", "b", "-v"], unit_command(("a", "b")))
         self.assertEqual(
-            [("tests.scripts.test_chaos_engine_dependencies",)]
-            + [("tests.scripts.test_chaos_engine_bootstrap", "--shard", f"{i}/2") for i in (1, 2)],
+            [("tests.scripts.test_allure_compose_7178",)]
+            + [("tests.scripts.test_install_shaft_mcp", "--shard", f"{i}/2") for i in (1, 2)],
             execution_units(
-                ("tests.scripts.test_chaos_engine_bootstrap", "tests.scripts.test_chaos_engine_dependencies")
+                ("tests.scripts.test_install_shaft_mcp", "tests.scripts.test_allure_compose_7178")
             ),
         )
 
@@ -1114,13 +1113,10 @@ class WeeklyOnlyModulesOnPrGateTest(unittest.TestCase):
 
     MODULES = {
         "tests.scripts.test_sync_user_harness": "user-harness-sync-contract",
-        "tests.scripts.test_chaos_engine_portable_core": "portable-core-contract",
         "tests.scripts.test_agent_router_contract": "router-contract",
         "tests.scripts.test_agent_harness_portability": "harness-portability-contract",
         "tests.scripts.test_assemble_shaft_skills_plugin": "plugin-assembly-contract",
-        "tests.scripts.test_chaos_engine_research": "research-matrix-contract",
         "tests.scripts.test_graphify_maintenance": "graphify-maintenance-contract",
-        "tests.scripts.test_chaos_engine_s3_self_improve": "self-improve-overlay-contract",
     }
 
     def test_each_module_has_a_check_selected_by_its_own_inputs(self) -> None:

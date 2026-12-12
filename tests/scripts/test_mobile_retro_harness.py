@@ -563,5 +563,42 @@ class LessonCardLiveWiringTest(unittest.TestCase):
 
 
 
+
+
+class MobileRetroRuntimeNoneGuardAndRuntimePathTest(unittest.TestCase):
+    def test_runtime_probes_dot_chaos_engine_runtime_directory(self) -> None:
+        from scripts.ci import mobile_retro_runtime as mrr
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            rt_dir = repo / ".chaos-engine" / "runtime"
+            rt_dir.mkdir(parents=True)
+            (rt_dir / "mobile_retro.py").write_text("PIN_REL = 'p.json'\n", encoding="utf-8")
+            self.assertEqual(rt_dir, mrr._resolve_mobile_retro_home(repo))
+
+    def test_none_mobile_retro_guards_all_entrypoints_without_attribute_error(self) -> None:
+        from scripts.ci import mobile_retro_runtime as mrr
+
+        saved = mrr.mobile_retro
+        mrr.mobile_retro = None
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                self.assertTrue(str(mrr.pin_path(root)).endswith("mobile-evidence-pin.json"))
+                self.assertTrue(str(mrr.snapshot_path(root)).endswith("results-green"))
+                bid, br = mrr.current_build_and_branch(root)
+                self.assertTrue(bid)
+                self.assertTrue(br)
+                self.assertIsNone(mrr.after_green_allure_run(root, root / "results", green=True))
+                self.assertEqual("Unclassified", mrr.classify_before_rebuild("sig"))
+                self.assertFalse(mrr.should_stop_rebuild("Blocked"))
+                self.assertEqual("fb", mrr.run_device_with_fallback("error", fallback="fb", cap_s=0.1))
+                self.assertEqual("ok", mrr.run_device_with_fallback("ok", fallback="fb", cap_s=0.1))
+                self.assertEqual([], mrr.evidence_pin_failures(root))
+                self.assertEqual([], mrr.report_named_blocks_from_failures([("a", "g", "m")]))
+        finally:
+            mrr.mobile_retro = saved
+
+
 if __name__ == "__main__":
     unittest.main()

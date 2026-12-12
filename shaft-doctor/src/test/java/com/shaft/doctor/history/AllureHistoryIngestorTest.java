@@ -93,6 +93,20 @@ class AllureHistoryIngestorTest {
     }
 
     @Test
+    void ingestFallsBackToDurableAllureHistoryAfterTargetClean(@TempDir Path workspace) throws Exception {
+        Path durable = workspace.resolve(".shaft/state/allure/history.jsonl");
+        Files.createDirectories(durable.getParent());
+        Files.copy(FIXTURES.resolve("history.jsonl"), durable);
+        Path cleanedTargetHistory = workspace.resolve("target/history.jsonl");
+
+        AllureHistoryModels.HistoryView view = AllureHistoryIngestor.ingest(
+                cleanedTargetHistory, null, workspace.resolve("target/allure-results"), 10);
+
+        assertEquals(false, view.empty());
+        assertEquals(2, view.launchCount());
+    }
+
+    @Test
     void limitPerHistoryIdTruncatesNewestFirst() {
         AllureHistoryModels.HistoryView view = AllureHistoryIngestor.ingest(
                 FIXTURES.resolve("history.jsonl"),

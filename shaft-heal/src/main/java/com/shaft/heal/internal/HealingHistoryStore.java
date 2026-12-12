@@ -9,6 +9,7 @@ import com.shaft.heal.model.HealingPlatform;
 import com.shaft.heal.model.LocatorFingerprint;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -23,10 +24,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
 final class HealingHistoryStore {
     private static final Object LOCK = new Object();
+    private static final ConcurrentHashMap<Path, ReentrantLock> JVM_FILE_LOCKS = new ConcurrentHashMap<>();
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final ObjectMapper CHECKSUM_JSON = JsonMapper.builder()
             .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
@@ -187,14 +191,30 @@ final class HealingHistoryStore {
         return HealingSupport.sha256(pageKey + "\n" + originalLocator + "\n" + context);
     }
 
+    private Path resolveReadableHistoryPath() {
+        Path primary = configuration.historyPath();
+        if (Files.isRegularFile(primary)) {
+            return primary;
+        }
+        Optional<Path> durable = configuration.durableHistoryPath();
+        if (durable.isPresent() && Files.isRegularFile(durable.get())) {
+            return durable.get();
+        }
+        return primary;
+    }
+
     private HistoryDocument load() {
-        Path path = configuration.historyPath();
-        if (!Files.isRegularFile(path)) {
+        Path primary = configuration.historyPath();
+        Path source = resolveReadableHistoryPath();
+        if (!Files.isRegularFile(source)) {
             return new HistoryDocument(HistoryDocument.CURRENT_SCHEMA_VERSION, List.of());
         }
         try {
-            HistoryDocument document = JSON.readValue(path.toFile(), HistoryDocument.class);
+            HistoryDocument document = JSON.readValue(source.toFile(), HistoryDocument.class);
             if (HistoryDocument.CURRENT_SCHEMA_VERSION.equals(document.schemaVersion())) {
+                if (!source.equals(primary)) {
+                    writeSingleAtomically(primary, JSON.writerWithDefaultPrettyPrinter().writeValueAsString(document) + "\n");
+                }
                 return document;
             }
             if ("1.0".equals(document.schemaVersion())) {
@@ -202,38 +222,50 @@ final class HealingHistoryStore {
                 write(migrated);
                 return migrated;
             }
-            quarantine(path);
+            quarantine(source);
             return empty();
         } catch (RuntimeException exception) {
-            quarantine(path);
+            quarantine(source);
             return empty();
         }
     }
 
     private void write(HistoryDocument document) {
-        Path path = configuration.historyPath();
+        try {
+            String payload = JSON.writerWithDefaultPrettyPrinter().writeValueAsString(document) + "\n";
+            Path primary = configuration.historyPath();
+            writeSingleAtomically(primary, payload);
+            Optional<Path> durable = configuration.durableHistoryPath();
+            if (durable.isPresent() && !durable.get().equals(primary.toAbsolutePath().normalize())) {
+                writeSingleAtomically(durable.get(), payload);
+            }
+        } catch (RuntimeException ignored) {
+            // Optional history must never change the action result.
+        }
+    }
+
+    private static void writeSingleAtomically(Path target, String payload) {
+        Path absolute = target.toAbsolutePath().normalize();
+        Path parent = absolute.getParent();
+        if (parent == null) {
+            return;
+        }
         Path temporary = null;
         try {
-            Path parent = path.getParent();
-            if (parent == null) {
-                return;
-            }
             Files.createDirectories(parent);
             temporary = Files.createTempFile(parent, ".shaft-heal-", ".tmp");
-            Files.writeString(
-                    temporary,
-                    JSON.writerWithDefaultPrettyPrinter().writeValueAsString(document) + "\n",
-                    StandardCharsets.UTF_8);
-            try {
-                Files.move(
-                        temporary,
-                        path,
-                        StandardCopyOption.ATOMIC_MOVE,
-                        StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException exception) {
-                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+            byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
+            try (FileChannel channel = FileChannel.open(
+                    temporary, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                while (buffer.hasRemaining()) {
+                    channel.write(buffer);
+                }
+                channel.force(true);
             }
-        } catch (IOException | RuntimeException ignored) {
+            moveAtomically(temporary, absolute);
+            temporary = null;
+        } catch (IOException ignored) {
             // Optional history must never change the action result.
         } finally {
             if (temporary != null) {
@@ -243,6 +275,14 @@ final class HealingHistoryStore {
                     // Best-effort temporary file cleanup.
                 }
             }
+        }
+    }
+
+    private static void moveAtomically(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException exception) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -377,14 +417,19 @@ final class HealingHistoryStore {
     }
 
     private <T> T withFileLock(Supplier<T> action) {
-        Path path = configuration.historyPath();
+        Path path = configuration.historyPath().toAbsolutePath().normalize();
         Path parent = path.getParent();
         if (parent == null) {
             return action.get();
         }
+        Path lockDir = configuration.durableHistoryPath()
+                .map(durable -> durable.getParent().getParent().resolve(".locks"))
+                .orElseGet(() -> parent.resolve(".locks"));
+        Path lockPath = lockDir.resolve(path.getFileName() + ".lock").toAbsolutePath().normalize();
+        ReentrantLock jvmLock = JVM_FILE_LOCKS.computeIfAbsent(lockPath, ignored -> new ReentrantLock());
+        jvmLock.lock();
         try {
-            Files.createDirectories(parent);
-            Path lockPath = parent.resolve(path.getFileName() + ".lock");
+            Files.createDirectories(lockDir);
             try (FileChannel channel = FileChannel.open(
                     lockPath,
                     StandardOpenOption.CREATE,
@@ -394,6 +439,8 @@ final class HealingHistoryStore {
             }
         } catch (IOException exception) {
             return action.get();
+        } finally {
+            jvmLock.unlock();
         }
     }
 

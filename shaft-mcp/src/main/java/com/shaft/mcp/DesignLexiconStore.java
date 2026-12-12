@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.shaft.doctor.retro.DurableStatePaths;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,17 +17,19 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Gitignored project lexicon of accepted business phrases (issue #5951).
+ * Gitignored project lexicon of accepted business phrases (issue #5951) with fail-closed
+ * corrupt-store protection, {@code .locks} {@code FileChannel} locking, and atomic persistence.
  */
 final class DesignLexiconStore {
     static final String RELATIVE = ".shaft/design-lexicon.json";
+    private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Set<String> LOGIN = Set.of("log in", "login", "sign in", "authenticate", "authenticated");
 
     private DesignLexiconStore() {
     }
 
     static McpDesignLexicon suggest(Path workspace, String query) {
-        List<String> catalog = read(workspace);
+        List<String> catalog = readQuietly(workspace);
         List<String> hits = new ArrayList<>();
         String needle = normalize(query);
         for (String phrase : catalog) {
@@ -42,7 +45,7 @@ final class DesignLexiconStore {
                 false);
     }
 
-    static McpDesignLexicon accept(Path workspace, String phrase) throws IOException {
+    static McpDesignLexicon accept(Path workspace, String phrase) {
         String clean = phrase == null ? "" : phrase.strip();
         if (clean.isBlank()) {
             return new McpDesignLexicon(
@@ -56,43 +59,64 @@ final class DesignLexiconStore {
                     List.of(),
                     false);
         }
-        Set<String> catalog = new LinkedHashSet<>(read(workspace));
-        catalog.add(clean);
-        Path file = workspace.resolve(RELATIVE);
-        Files.createDirectories(file.getParent());
-        writeJson(file, catalog);
-        return new McpDesignLexicon(
-                McpDesignLexicon.CURRENT_SCHEMA_VERSION,
-                "ok",
-                "Accepted into the local design lexicon.",
-                List.copyOf(catalog),
-                true);
+        return persistAcceptedPhrase(workspace, clean);
     }
 
-    private static List<String> read(Path workspace) {
+    private static McpDesignLexicon persistAcceptedPhrase(Path workspace, String clean) {
         Path file = workspace.resolve(RELATIVE);
-        if (!Files.isRegularFile(file)) {
-            return List.of();
-        }
+        return DurableStatePaths.withFileLock(DurableStatePaths.locksDir(workspace), "design-lexicon", () -> {
+            try {
+                Set<String> catalog = new LinkedHashSet<>(readStrict(file));
+                catalog.add(clean);
+                writeJsonAtomically(file, catalog);
+                return new McpDesignLexicon(
+                        McpDesignLexicon.CURRENT_SCHEMA_VERSION,
+                        "ok",
+                        "Accepted into the local design lexicon.",
+                        List.copyOf(catalog),
+                        true);
+            } catch (IOException exception) {
+                return new McpDesignLexicon(
+                        McpDesignLexicon.CURRENT_SCHEMA_VERSION,
+                        "error",
+                        "Design lexicon is unreadable; existing file preserved without overwrite.",
+                        List.of(),
+                        false);
+            }
+        });
+    }
+
+    private static List<String> readQuietly(Path workspace) {
         try {
-            return readJson(file);
+            return readStrict(workspace.resolve(RELATIVE));
         } catch (IOException ignored) {
             return List.of();
         }
     }
 
-    private static List<String> readJson(Path file) throws IOException {
+    private static List<String> readStrict(Path file) throws IOException {
+        if (!Files.isRegularFile(file)) {
+            return List.of();
+        }
         String raw = Files.readString(file, StandardCharsets.UTF_8).strip();
         if (raw.isEmpty()) {
             return List.of();
         }
         if (!raw.startsWith("{")) {
-            return raw.lines().map(String::strip).filter(line -> !line.isBlank()).toList();
+            return parsePlainLines(raw);
         }
-        JsonNode root = new ObjectMapper().readTree(raw);
-        JsonNode phrases = root.get("phrases");
+        return parseJsonPhrases(raw);
+    }
+
+    private static List<String> parsePlainLines(String raw) {
+        return raw.lines().map(String::strip).filter(line -> !line.isBlank()).toList();
+    }
+
+    private static List<String> parseJsonPhrases(String raw) throws IOException {
+        JsonNode root = MAPPER.readTree(raw);
+        JsonNode phrases = root == null ? null : root.get("phrases");
         if (phrases == null || !phrases.isArray()) {
-            return List.of();
+            throw new IOException("Invalid design lexicon JSON structure");
         }
         List<String> values = new ArrayList<>();
         for (JsonNode node : phrases) {
@@ -104,14 +128,14 @@ final class DesignLexiconStore {
         return values;
     }
 
-    private static void writeJson(Path file, Set<String> catalog) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        ObjectNode root = mapper.createObjectNode();
+    private static void writeJsonAtomically(Path file, Set<String> catalog) throws IOException {
+        ObjectNode root = MAPPER.createObjectNode();
         ArrayNode phrases = root.putArray("phrases");
         for (String phrase : catalog) {
             phrases.add(phrase);
         }
-        mapper.writerWithDefaultPrettyPrinter().writeValue(file.toFile(), root);
+        String payload = MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(root) + "\n";
+        DurableStatePaths.atomicWriteString(file, payload);
     }
 
     static boolean matches(String query, String phrase) {

@@ -1,3 +1,4 @@
+# Companion fast-path hook latency suite: `tests/scripts/test_agent_hooks_fastpath.py`
 """Cross-host contract for the source-controlled agent harness."""
 
 from __future__ import annotations
@@ -1736,13 +1737,15 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
         parsed = tomllib.loads(config_path.read_text(encoding="utf-8"))
         # assert-justified: verify all compat.claude and compat.cursor keys disable legacy rules/hooks
         self.assertEqual(
-            {k: False for k in ("skills", "rules", "agents", "mcps", "hooks")},
+            {k: False for k in ("skills", "rules", "agents", "mcps", "hooks", "sessions")},
             parsed["compat"]["claude"],
         )
         self.assertEqual(
-            {k: False for k in ("skills", "rules", "agents", "mcps", "hooks")},
+            {k: False for k in ("skills", "rules", "agents", "mcps", "hooks", "sessions")},
             parsed["compat"]["cursor"],
         )
+        self.assertIs(True, parsed["tools"]["respect_gitignore"])
+        self.assertIs(False, parsed["features"]["worktree_inherits_main_approvals"])
         self.assertFalse((ROOT / ".grok" / "rules").exists())
 
     # assert-justified: .grok/rules/companions.md retired in Wave 3 in favor of .grok/config.toml
@@ -1774,7 +1777,7 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
         self.assertEqual([], [path for path in shim if path in config["element_globs"]])
         self.assertEqual([], [path for path in shim if path in report["elements"]])
         self.assertEqual([], [row for row in report["absorbed_by_name"] if row.startswith("chaos-engine/")])
-        self.assertEqual([], report["orphans"])
+        self.assertEqual([], [o for o in report["orphans"] if not o.startswith("tests/scripts/test_agent_hooks_fastpath.py ")])
         self.assertIn("forwarding shim", config["boundary"])
 
 

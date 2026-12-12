@@ -335,5 +335,13 @@ class AssembleShaftSkillsPluginTest(unittest.TestCase):
             assemble(source_root, self.package_root)
 
 
+    def test_consumer_package_includes_skill_index_and_digests(self):
+        from scripts.ci.assemble_shaft_skills_plugin import include_in_consumer_package
+        self.assertTrue(include_in_consumer_package("skill-index.json"))
+        self.assertTrue(include_in_consumer_package("cache/cli-commands.digest.json"))
+        self.assertTrue(include_in_consumer_package("cache/mcp-tool-schemas.digest.json"))
+        self.assertFalse(include_in_consumer_package("cache/nested/other.digest.json"))
+
+
 if __name__ == "__main__":
     unittest.main()

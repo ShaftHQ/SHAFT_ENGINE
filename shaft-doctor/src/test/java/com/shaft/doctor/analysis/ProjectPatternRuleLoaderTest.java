@@ -154,6 +154,20 @@ class ProjectPatternRuleLoaderTest {
     }
 
     @Test
+    void discoverFindsWorkspaceDotShaftPatternsFromTargetAllureResults(@TempDir Path temp) throws Exception {
+        Path allureDir = Files.createDirectories(temp.resolve("target/allure-results"));
+        Path patternsFile = temp.resolve(".shaft/patterns/shaft-patterns.json");
+        Files.createDirectories(patternsFile.getParent());
+        Files.writeString(patternsFile, "[{\"name\":\"Overlay click\",\"causeCategory\":\"LOCATOR\",\"messageRegex\":\".*intercepted.*\"}]");
+
+        List<Path> discovered = ProjectPatternRuleLoader.discover(List.of(allureDir));
+
+        org.junit.jupiter.api.Assertions.assertTrue(discovered.contains(patternsFile.toAbsolutePath().normalize()));
+        ProjectPatternRuleLoader.LoadResult loaded = ProjectPatternRuleLoader.load(discovered);
+        org.junit.jupiter.api.Assertions.assertTrue(loaded.hasRules());
+    }
+
+    @Test
     void discoveryWithoutRuleFilesKeepsTheSameEngine(@TempDir Path temp) {
         DeterministicRuleEngine engine = new DeterministicRuleEngine();
         assertSame(engine, engine.withDiscoveredProjectRules(List.of(temp)));

@@ -219,7 +219,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "client", "mode", "prompt", "workingDirectory", "command", "environment", "timeoutSeconds", "allowSourceMutation" ],
+    "required" : [ "client", "prompt" ],
     "type" : "object"
   },
   "autobot_provider_chat" : {
@@ -247,7 +247,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "provider", "model", "mode", "prompt", "workingDirectory", "timeoutSeconds", "allowSourceMutation" ],
+    "required" : [ "prompt" ],
     "type" : "object"
   },
   "autobot_provider_models" : {
@@ -260,7 +260,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "provider", "model" ],
+    "required" : [ ],
     "type" : "object"
   },
   "autobot_provider_status" : {
@@ -273,7 +273,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "provider", "model" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_accessibility_audit" : {
@@ -286,7 +286,7 @@
         "type" : "array"
       }
     },
-    "required" : [ "wcagTags" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_aria_snapshot" : {
@@ -300,7 +300,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "locatorStrategy", "locatorValue" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_console_logs" : {
@@ -403,7 +403,7 @@
         "type" : "integer"
       }
     },
-    "required" : [ "maxCharacters" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_get_title" : {
@@ -423,7 +423,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "action" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_lighthouse_audit" : {
@@ -470,7 +470,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "urlFilter", "limit" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_open_intent" : {
@@ -489,7 +489,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "targetUrl", "userIntent", "maxCharacters", "maxElements" ],
+    "required" : [ "targetUrl" ],
     "type" : "object"
   },
   "browser_refresh" : {
@@ -520,7 +520,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "method", "urlGlob", "url", "responseStatus", "responseBody", "responseHeaders" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_set_window_size" : {
@@ -537,7 +537,7 @@
         "type" : "integer"
       }
     },
-    "required" : [ "width", "height" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_storage_state_load" : {
@@ -585,7 +585,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "outputPath", "includeBase64" ],
+    "required" : [ ],
     "type" : "object"
   },
   "browser_unroute" : {
@@ -595,7 +595,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "routeId" ],
+    "required" : [ ],
     "type" : "object"
   },
   "capture_api_generate" : {
@@ -641,7 +641,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "sessionPath", "outputDirectory", "packageName", "className", "style", "validationDepth", "overwrite", "replay", "openApiSpecPath", "excludedTransactionIds", "pinnedJsonPaths" ],
+    "required" : [ "sessionPath", "outputDirectory", "packageName", "className", "style", "validationDepth", "openApiSpecPath", "excludedTransactionIds", "pinnedJsonPaths" ],
     "type" : "object"
   },
   "capture_api_response_leaves" : {
@@ -657,7 +657,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "sessionPath", "excludedTransactionIds" ],
+    "required" : [ "sessionPath" ],
     "type" : "object"
   },
   "capture_api_start" : {
@@ -706,7 +706,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "targetUrl", "browser", "headless", "networkOptions" ],
+    "required" : [ ],
     "type" : "object"
   },
   "capture_api_status" : {
@@ -722,7 +722,7 @@
         "type" : "boolean"
       }
     },
-    "required" : [ "discard" ],
+    "required" : [ ],
     "type" : "object"
   },
   "capture_api_transactions" : {
@@ -735,7 +735,7 @@
         "type" : "boolean"
       }
     },
-    "required" : [ "includeAssets", "excludePattern" ],
+    "required" : [ ],
     "type" : "object"
   },
   "capture_backend_comparison" : {
@@ -760,7 +760,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "sessionPath", "outputDirectory", "packageName", "className", "overwrite", "driverVariableName" ],
+    "required" : [ ],
     "type" : "object"
   },
   "capture_checkpoint" : {
@@ -836,7 +836,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "sourcePath", "reportPath", "reviewPath", "screenshotPaths" ],
+    "required" : [ "sourcePath", "reportPath", "reviewPath" ],
     "type" : "object"
   },
   "capture_generate_replay" : {
@@ -861,6 +861,12 @@
         "description" : "Java driver variable name used in extracted snippets; blank defaults to driver",
         "type" : "string"
       },
+      "emitPageObject" : {
+        "type" : "boolean"
+      },
+      "insertAfter" : {
+        "type" : "string"
+      },
       "outputDirectory" : {
         "description" : "generated project root inside the MCP workspace; blank defaults to generated-tests under the workspace",
         "type" : "string"
@@ -873,12 +879,18 @@
         "description" : "generated Java package; blank defaults to generated.capture",
         "type" : "string"
       },
+      "pagesPackage" : {
+        "type" : "string"
+      },
       "replay" : {
         "description" : "whether to compile AND execute the generated test, replay-proving it: true is required for the report status to be SUCCESS (the replay actually passed); false -- or any replay that never runs, e.g. after a compilation failure -- yields codegen-only output the report marks UNCONFIRMED, never SUCCESS; defaults to false",
         "type" : "boolean"
       },
       "sessionPath" : {
         "description" : "persisted Capture JSON path inside the MCP workspace; blank uses the most recently modified recording under recordings/",
+        "type" : "string"
+      },
+      "targetSource" : {
         "type" : "string"
       },
       "useAi" : {
@@ -946,7 +958,7 @@
         "type" : "array"
       }
     },
-    "required" : [ "candidates" ],
+    "required" : [ ],
     "type" : "object"
   },
   "capture_record_at_target_code_blocks" : {
@@ -997,7 +1009,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "mode" ],
+    "required" : [ ],
     "type" : "object"
   },
   "capture_start" : {
@@ -1204,7 +1216,7 @@
         "type" : "boolean"
       }
     },
-    "required" : [ "discard" ],
+    "required" : [ ],
     "type" : "object"
   },
   "capture_target_candidates" : {
@@ -1217,7 +1229,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "repositoryPath", "maxResults" ],
+    "required" : [ "repositoryPath" ],
     "type" : "object"
   },
   "cloud_app_upload" : {
@@ -1276,7 +1288,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "testName", "framework" ],
+    "required" : [ "testName" ],
     "type" : "object"
   },
   "db_assert_query" : {
@@ -1489,7 +1501,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_coverage" : {
@@ -1514,7 +1526,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds", "gherkin", "waived" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_examples" : {
@@ -1536,7 +1548,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds", "droppedExampleIds" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_gap_map" : {
@@ -1558,7 +1570,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds", "gherkin" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_gherkin_draft" : {
@@ -1577,7 +1589,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_handoff" : {
@@ -1611,7 +1623,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds", "gherkin", "coverageWaived", "lintWaived", "accept", "acceptedGherkinSnapshot" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_ingest" : {
@@ -1627,7 +1639,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_lexicon" : {
@@ -1643,7 +1655,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "action", "query", "phrase" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_lint" : {
@@ -1668,7 +1680,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds", "gherkin", "waived" ],
+    "required" : [ ],
     "type" : "object"
   },
   "design_readiness" : {
@@ -1702,7 +1714,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "text", "filePath", "sourceUrl", "acceptedGapIds", "gherkin", "coverageWaived", "lintWaived", "accept", "acceptedGherkinSnapshot" ],
+    "required" : [ ],
     "type" : "object"
   },
   "desktop_click" : {
@@ -1898,7 +1910,7 @@
         "type" : "boolean"
       }
     },
-    "required" : [ "allureResultPaths", "historicalBundlePaths", "outputDirectory", "includeScreenshots", "includePageSnapshots", "minimumAllureResults", "allowedSourcePaths", "useAi", "allowLocalAi", "allowRemoteAi", "driverVariableName" ],
+    "required" : [ ],
     "type" : "object"
   },
   "doctor_analyze_trace" : {
@@ -1911,7 +1923,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "tracePath", "backend" ],
+    "required" : [ "tracePath" ],
     "type" : "object"
   },
   "doctor_cause_label" : {
@@ -1969,7 +1981,82 @@
         "type" : "string"
       }
     },
-    "required" : [ "repositoryRoot", "healingReportPath", "sourcePath", "sourcePatchConsent", "outputDirectory" ],
+    "required" : [ "repositoryRoot", "healingReportPath", "sourcePath" ],
+    "type" : "object"
+  },
+  "doctor_propose_fix" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "allowedPaths" : {
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "baseSha" : {
+        "type" : "string"
+      },
+      "diagnosisPath" : {
+        "type" : "string"
+      },
+      "evidenceBundlePath" : {
+        "type" : "string"
+      },
+      "issueReference" : {
+        "type" : "string"
+      },
+      "networkValidationApproved" : {
+        "type" : "boolean"
+      },
+      "outputDirectory" : {
+        "type" : "string"
+      },
+      "patches" : {
+        "items" : {
+          "additionalProperties" : false,
+          "properties" : {
+            "content" : {
+              "type" : "string"
+            },
+            "evidenceIds" : {
+              "items" : {
+                "type" : "string"
+              },
+              "type" : "array"
+            },
+            "operation" : {
+              "enum" : [ "CREATE", "REPLACE", "DELETE" ],
+              "type" : "string"
+            },
+            "path" : {
+              "type" : "string"
+            },
+            "rationale" : {
+              "type" : "string"
+            }
+          },
+          "required" : [ "content", "evidenceIds", "operation", "path", "rationale" ],
+          "type" : "object"
+        },
+        "type" : "array"
+      },
+      "repositoryRoot" : {
+        "type" : "string"
+      },
+      "useAi" : {
+        "type" : "boolean"
+      },
+      "validationCommands" : {
+        "items" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "type" : "array"
+      }
+    },
+    "required" : [ "repositoryRoot", "baseSha", "diagnosisPath", "allowedPaths" ],
     "type" : "object"
   },
   "doctor_propose_healed_locator" : {
@@ -1991,7 +2078,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "repositoryRoot", "healingReportPath", "sourcePath", "sourcePatchConsent", "outputDirectory" ],
+    "required" : [ "repositoryRoot", "healingReportPath", "sourcePath" ],
     "type" : "object"
   },
   "doctor_suggest_fix" : {
@@ -2025,7 +2112,7 @@
         "type" : "boolean"
       }
     },
-    "required" : [ "jsonReportPath", "allowedSourcePaths", "useAi", "allowLocalAi", "allowRemoteAi", "driverVariableName" ],
+    "required" : [ "jsonReportPath" ],
     "type" : "object"
   },
   "driver_initialize" : {
@@ -2801,7 +2888,7 @@
         "type" : "boolean"
       }
     },
-    "required" : [ "repositoryRoot", "testCommand", "outputDirectory", "maxAttempts", "includeScreenshots", "includePageSnapshots", "allowedSourcePaths", "networkValidationApproved", "useConfiguredAi", "allowLocalAi", "allowRemoteAi", "driverVariableName" ],
+    "required" : [ "testCommand" ],
     "type" : "object"
   },
   "mobile_activate_app" : {
@@ -2913,7 +3000,7 @@
         "type" : "integer"
       }
     },
-    "required" : [ "maxCharacters" ],
+    "required" : [ ],
     "type" : "object"
   },
   "mobile_get_contexts" : {
@@ -2923,7 +3010,7 @@
         "type" : "integer"
       }
     },
-    "required" : [ "maxCharacters" ],
+    "required" : [ ],
     "type" : "object"
   },
   "mobile_hide_keyboard" : {
@@ -2993,7 +3080,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "platformName", "outputPath", "includeSensitiveValues", "app", "appPackage", "appActivity", "bundleId", "udid", "deviceName", "platformVersion", "selectedAndroidAvdName", "androidApiLevel", "androidDeviceProfile", "androidImageTag", "androidAbi", "androidRamMb", "androidCores", "provisionAndroidEmulator", "openInspector" ],
+    "required" : [ "platformName" ],
     "type" : "object"
   },
   "mobile_inspector_record_status" : {
@@ -3016,7 +3103,7 @@
         "type" : "boolean"
       }
     },
-    "required" : [ "discard" ],
+    "required" : [ ],
     "type" : "object"
   },
   "mobile_install_app" : {
@@ -3227,7 +3314,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "platformName" ],
+    "required" : [ ],
     "type" : "object"
   },
   "mobile_uninstall_app" : {
@@ -3414,7 +3501,7 @@
         "type" : "array"
       }
     },
-    "required" : [ "shardBlobPaths", "outputDirectory" ],
+    "required" : [ "shardBlobPaths" ],
     "type" : "object"
   },
   "report_mute" : {
@@ -3502,6 +3589,105 @@
         "type" : "string"
       },
       "reportPath" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "retro_query" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "files" : {
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "includeEphemeral" : {
+        "type" : "boolean"
+      },
+      "limit" : {
+        "type" : "integer"
+      },
+      "mode" : {
+        "type" : "string"
+      },
+      "query" : {
+        "type" : "string"
+      },
+      "status" : {
+        "type" : "string"
+      },
+      "surface" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "retro_record" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "causeCategory" : {
+        "type" : "string"
+      },
+      "detail" : {
+        "type" : "string"
+      },
+      "forcePromote" : {
+        "type" : "boolean"
+      },
+      "impactedFiles" : {
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "runId" : {
+        "type" : "string"
+      },
+      "severity" : {
+        "type" : "string"
+      },
+      "signature" : {
+        "type" : "string"
+      },
+      "surface" : {
+        "type" : "string"
+      },
+      "testId" : {
+        "type" : "string"
+      },
+      "title" : {
+        "type" : "string"
+      }
+    },
+    "required" : [ "title" ],
+    "type" : "object"
+  },
+  "retro_update" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "action" : {
+        "type" : "string"
+      },
+      "id" : {
+        "type" : "string"
+      },
+      "note" : {
+        "type" : "string"
+      },
+      "passed" : {
+        "type" : "boolean"
+      },
+      "runId" : {
+        "type" : "string"
+      },
+      "status" : {
+        "type" : "string"
+      },
+      "testId" : {
         "type" : "string"
       }
     },
@@ -4027,6 +4213,21 @@
     "required" : [ "request" ],
     "type" : "object"
   },
+  "shaft_call_tool" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "arguments" : {
+        "description" : "Tool argument map",
+        "type" : "object"
+      },
+      "name" : {
+        "description" : "Exact tool name",
+        "type" : "string"
+      }
+    },
+    "required" : [ "name" ],
+    "type" : "object"
+  },
   "shaft_coding_partner_diff" : {
     "additionalProperties" : false,
     "properties" : {
@@ -4046,7 +4247,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "repositoryPath", "targetSourcePath", "codeBlocks", "insertionAnchor" ],
+    "required" : [ "repositoryPath", "targetSourcePath", "codeBlocks" ],
     "type" : "object"
   },
   "shaft_coding_partner_plan" : {
@@ -4077,79 +4278,131 @@
         "type" : "string"
       }
     },
-    "required" : [ "repositoryPath", "intent", "backend", "currentSourcePath", "selectedText", "artifactPaths", "maxResults" ],
+    "required" : [ "repositoryPath" ],
+    "type" : "object"
+  },
+  "shaft_describe_tool" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "name" : {
+        "description" : "Exact tool name",
+        "type" : "string"
+      }
+    },
+    "required" : [ "name" ],
+    "type" : "object"
+  },
+  "shaft_find_tools" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "limit" : {
+        "description" : "Max results",
+        "type" : "integer"
+      },
+      "query" : {
+        "description" : "Search query",
+        "type" : "string"
+      },
+      "toolset" : {
+        "description" : "Optional toolset",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
     "type" : "object"
   },
   "shaft_guide_search" : {
     "additionalProperties" : false,
     "properties" : {
       "maxResults" : {
+        "description" : "Maximum matches to return (1..5, default 5)",
         "type" : "integer"
       },
       "query" : {
+        "description" : "Topic to search for in the SHAFT user guide",
         "type" : "string"
       }
     },
-    "required" : [ "query", "maxResults" ],
+    "required" : [ ],
+    "type" : "object"
+  },
+  "shaft_list_toolsets" : {
+    "additionalProperties" : false,
+    "properties" : { },
+    "required" : [ ],
     "type" : "object"
   },
   "shaft_project_create" : {
     "additionalProperties" : false,
     "properties" : {
       "artifactId" : {
+        "description" : "Maven artifact ID",
         "type" : "string"
       },
       "groupId" : {
+        "description" : "Maven group ID (default io.github.yourUsername)",
         "type" : "string"
       },
       "includeDependabot" : {
+        "description" : "include Dependabot configuration",
         "type" : "boolean"
       },
       "includeGithubActions" : {
+        "description" : "include generated GitHub Actions workflow for web/api",
         "type" : "boolean"
       },
       "optionalModules" : {
+        "description" : "optional SHAFT module artifact IDs",
         "items" : {
           "type" : "string"
         },
         "type" : "array"
       },
       "outputDirectory" : {
+        "description" : "workspace-relative output directory",
         "type" : "string"
       },
       "overwrite" : {
+        "description" : "replace existing project files",
         "type" : "boolean"
       },
       "platform" : {
+        "description" : "web, mobile, or api (default web)",
         "type" : "string"
       },
       "runner" : {
+        "description" : "TestNG, JUnit, or Cucumber (default TestNG)",
         "type" : "string"
       },
       "shaftVersion" : {
+        "description" : "optional override for generated <shaft.version>",
         "type" : "string"
       },
       "version" : {
+        "description" : "Maven project version (default 1.0.0)",
         "type" : "string"
       }
     },
-    "required" : [ "outputDirectory", "runner", "platform", "groupId", "artifactId", "version", "shaftVersion", "optionalModules", "includeGithubActions", "includeDependabot", "overwrite" ],
+    "required" : [ ],
     "type" : "object"
   },
   "shaft_project_init_agents" : {
     "additionalProperties" : false,
     "properties" : {
       "loop" : {
+        "description" : "all, or one supported host id (default all)",
         "type" : "string"
       },
       "overwrite" : {
+        "description" : "replace existing SHAFT-owned skill files",
         "type" : "boolean"
       },
       "targetDirectory" : {
+        "description" : "workspace-relative target directory (default .)",
         "type" : "string"
       }
     },
-    "required" : [ "loop", "targetDirectory", "overwrite" ],
+    "required" : [ ],
     "type" : "object"
   },
   "shaft_project_init_ci" : {
@@ -4190,34 +4443,43 @@
     "additionalProperties" : false,
     "properties" : {
       "allowAiRepair" : {
+        "description" : "allow upgrader AI repair path",
         "type" : "boolean"
       },
       "approve" : {
+        "description" : "explicit approval required when dryRun is false",
         "type" : "boolean"
       },
       "compileCommand" : {
+        "description" : "optional compile command string passed to the upgrader",
         "type" : "string"
       },
       "compileTimeout" : {
+        "description" : "compile timeout in seconds (default 900)",
         "type" : "integer"
       },
       "dryRun" : {
+        "description" : "preview changes without writing files",
         "type" : "boolean"
       },
       "projectRoot" : {
+        "description" : "workspace-relative Java/Maven project root (default .)",
         "type" : "string"
       },
       "shaftVersion" : {
+        "description" : "optional target SHAFT version",
         "type" : "string"
       },
       "skipBaselineCompile" : {
+        "description" : "pass --skip-baseline-compile",
         "type" : "boolean"
       },
       "upgradeType" : {
+        "description" : "basic, session, or full (default basic)",
         "type" : "string"
       }
     },
-    "required" : [ "projectRoot", "upgradeType", "dryRun", "approve", "shaftVersion", "compileCommand", "compileTimeout", "skipBaselineCompile", "allowAiRepair" ],
+    "required" : [ ],
     "type" : "object"
   },
   "terminal_exec" : {
@@ -4259,7 +4521,7 @@
         "type" : "integer"
       }
     },
-    "required" : [ "area", "intent", "maxResults" ],
+    "required" : [ ],
     "type" : "object"
   },
   "test_code_guardrails_check" : {
@@ -4296,7 +4558,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "targetUrl", "goal", "maxDepth", "maxPages" ],
+    "required" : [ "targetUrl" ],
     "type" : "object"
   },
   "tools_search" : {
@@ -4325,7 +4587,7 @@
         "type" : "integer"
       }
     },
-    "required" : [ "maxResults" ],
+    "required" : [ ],
     "type" : "object"
   },
   "trace_open_viewer" : {
@@ -4344,11 +4606,14 @@
       "maxCharacters" : {
         "type" : "integer"
       },
+      "tailSteps" : {
+        "type" : "integer"
+      },
       "tracePath" : {
         "type" : "string"
       }
     },
-    "required" : [ "tracePath", "maxCharacters" ],
+    "required" : [ "tracePath" ],
     "type" : "object"
   },
   "trace_summarize" : {
@@ -4377,7 +4642,7 @@
         "type" : "string"
       }
     },
-    "required" : [ "command", "networkValidationApproved" ],
+    "required" : [ "command" ],
     "type" : "object"
   },
   "visual_baselines_list" : {

@@ -11,6 +11,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PropertyCatalogServiceTest {
@@ -18,6 +19,7 @@ class PropertyCatalogServiceTest {
     @Test
     void loadsCatalogFiltersAndComputesLevenshteinSuggestions() {
         List<PropertyCatalogService.PropertyEntry> loaded = PropertyCatalogService.loadCatalog();
+        assertSame(loaded, PropertyCatalogService.loadCatalog());
         assertTrue(loaded.size() >= 450, "Expected full @Key catalog, got " + loaded.size());
         List<PropertyCatalogService.PropertyEntry> all = PropertyCatalogService.list(null, null);
         assertEquals(loaded.size(), all.size());
@@ -48,19 +50,28 @@ class PropertyCatalogServiceTest {
         assertTrue(findings.stream().anyMatch(f -> "PLAINTEXT_SECRET".equals(f.code())));
         assertTrue(findings.stream().anyMatch(f -> "INVALID_TARGET_COMBINATION".equals(f.code())));
 
+        Files.writeString(propsDir.resolve("custom.properties"), "targetBrowserName=webkit\n", StandardCharsets.UTF_8);
         Map<String, Object> init = PropertyCatalogService.initSecrets(temp);
+        assertEquals("src/main/resources/properties/secrets.properties", init.get("secretsPath"));
         assertTrue((Boolean) init.get("createdExample"));
+        assertTrue((Boolean) init.get("createdSecrets"));
         assertTrue((Boolean) init.get("updatedGitignore"));
+        Files.writeString(propsDir.resolve("secrets.properties"), "customVaultKey=topSecret\n", StandardCharsets.UTF_8);
         assertTrue(Files.readString(temp.resolve(".gitignore")).contains("secrets.properties"));
 
         Map<String, Object> profiles = PropertyCatalogService.profiles(temp);
         assertEquals(1, profiles.get("profileCount"));
 
+        Map<String, Map<String, Object>> baseEff = (Map<String, Map<String, Object>>) PropertyCatalogService.effective(temp, null, null).get("effective");
+        assertEquals("webkit", baseEff.get("targetBrowserName").get("value"));
+        assertEquals("[REDACTED]", baseEff.get("customVaultKey").get("value"));
+        Map<String, Map<String, Object>> profEff = (Map<String, Map<String, Object>>) PropertyCatalogService.effective(temp, "staging", null).get("effective");
+        assertEquals("firefox", profEff.get("targetBrowserName").get("value"));
         Map<String, Object> effective = PropertyCatalogService.effective(
                 temp, "staging", Map.of("targetBrowserName", "edge", "browserStack.accessKey", "secret123"));
         Map<String, Map<String, Object>> effMap = (Map<String, Map<String, Object>>) effective.get("effective");
         assertEquals("edge", effMap.get("targetBrowserName").get("value"));
-        assertEquals("***REDACTED***", effMap.get("browserStack.accessKey").get("value"));
+        assertEquals("[REDACTED]", effMap.get("browserStack.accessKey").get("value"));
     }
 
     @Test
@@ -87,11 +98,17 @@ class PropertyCatalogServiceTest {
                         defaultElementIdentificationTimeout=notANumber
                         appender.console.filter.threshold.level=verbose
                         browserStack.sdk.project=demo
+                        lambdaTest.w3c=true
+                        mobile_automationName=UiAutomator2
+                        appium:noReset=true
                         capabilities.customFlag=true
                         apiAccessToken=${SECRET_ENV}
                         unknownTypoKey=value
                         """,
                 StandardCharsets.UTF_8);
+        for (String sf : List.of("log4j2.properties", "junit-platform.properties", "reportportal.properties", "cucumber.properties", "customWebdriverCapabilities.properties")) {
+            Files.writeString(propsDir.resolve(sf), "third.party.key=1\n", StandardCharsets.UTF_8);
+        }
         Path defaultIgnored = Files.createDirectories(propsDir.resolve("default"));
         Files.writeString(defaultIgnored.resolve("ignored.properties"), "targetBrowserName=chrome\n", StandardCharsets.UTF_8);
         Path customSecrets = Files.createDirectories(temp.resolve("src/main/resources"));
@@ -107,6 +124,8 @@ class PropertyCatalogServiceTest {
         assertTrue(badFindings.stream().anyMatch(f -> "UNLISTED_ENUM_VALUE".equals(f.code())));
         assertTrue(badFindings.stream().anyMatch(f -> "UNKNOWN_PROPERTY_KEY".equals(f.code())));
         assertTrue(badFindings.stream().anyMatch(f -> "SECRETS_NOT_GITIGNORED".equals(f.code())));
+        assertTrue(badFindings.stream().anyMatch(f -> "DEPRECATED_SECRETS_LOCATION".equals(f.code())));
+        assertFalse(badFindings.stream().anyMatch(f -> "third.party.key".equals(f.key())));
 
         Map<String, Object> localAndroidMissingOs = PropertyCatalogService.validate(
                 temp, null, "android", "local", "", "");
@@ -123,7 +142,8 @@ class PropertyCatalogServiceTest {
 
         Map<String, Object> firstInit = PropertyCatalogService.initSecrets(temp);
         assertTrue((Boolean) firstInit.get("createdExample"));
-        assertFalse((Boolean) firstInit.get("createdSecrets"));
+        assertTrue((Boolean) firstInit.get("createdSecrets"));
+        assertTrue(firstInit.containsKey("warnings"));
         Map<String, Object> secondInit = PropertyCatalogService.initSecrets(temp);
         assertFalse((Boolean) secondInit.get("createdExample"));
     }

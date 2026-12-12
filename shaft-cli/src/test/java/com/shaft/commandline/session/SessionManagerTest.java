@@ -93,7 +93,7 @@ class SessionManagerTest {
         SessionInfo started = null;
         try {
             started = manager.start();
-            assertTrue(Files.readString(hits).length() > 0);
+            assertFalse(Files.readString(hits).isEmpty());
             assertTrue(started.port() > 0);
             assertEquals(jar.toString(), started.jarPath());
             assertTrue(manager.status().running());
@@ -116,6 +116,29 @@ class SessionManagerTest {
             if (started != null) {
                 manager.stop();
                 deleteDaemonLog("daemon-" + started.port() + ".log");
+            }
+        }
+    }
+
+    @Test
+    void toolsetsDefaultToAllStatusChecksPortAndStopKillsDescendants() throws Exception {
+        SessionStore store = new SessionStore(temp.resolve("s2"));
+        SessionManager mgr = new SessionManager(locatorForMissingMain(), store);
+        assertTrue(mgr.buildStartCommand(new LaunchSpec(java.util.List.of("java", "-jar", "m.jar"), "m.jar"),
+                9001, null, null, null).contains("--shaft.mcp.toolsets=all"));
+        if (!System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win")) {
+            Path pf = temp.resolve("c.pid");
+            Process p = new ProcessBuilder("bash", "-c", "sleep 30 & echo $! > '" + pf + "'; wait").start();
+            try {
+                for (int i = 0; i < 40 && !Files.exists(pf); i++) Thread.sleep(25);
+                store.forName("dead").save(new SessionInfo(FreePort.find(), p.pid(), "j", "2026-12-01T00:00:00Z"));
+                assertFalse(mgr.status("dead").running());
+                assertTrue(mgr.stop("dead"));
+                long cpid = Long.parseLong(Files.readString(pf).trim());
+                for (int i = 0; i < 40 && ProcessHandle.of(cpid).map(ProcessHandle::isAlive).orElse(false); i++) Thread.sleep(25);
+                assertFalse(ProcessHandle.of(cpid).map(ProcessHandle::isAlive).orElse(false));
+            } finally {
+                p.destroyForcibly();
             }
         }
     }

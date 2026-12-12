@@ -9,34 +9,26 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Design doc amendment A6, "runtime index skew" drift gate: this test rebuilds the mechanical
- * half of the tool-index (names/services/descriptions/param schemas) straight from the live
- * Spring-registered {@code ToolCallback}/{@code @McpTool} beans -- via {@link ToolIndexDumper},
- * never a regex scan -- and asserts it is byte-for-byte the checked-in
- * {@code META-INF/shaft-mcp/tool-index-mechanical.json} resource. Any tool added, removed, or
- * schema-changed in shaft-mcp without regenerating that resource fails this test.
+ * Design doc amendment A6, "runtime index skew" drift gate: rebuilds the mechanical half of the
+ * tool-index (names/services/descriptions/param schemas) straight from the live Spring-registered
+ * {@code ToolCallback}/{@code @McpTool} beans via {@link ToolIndexDumper} and asserts it matches
+ * {@code scripts/mcp/data/tool-index-mechanical.json}.
  *
- * <p>To regenerate the checked-in baseline after an intentional tool change, run:
+ * <p>To regenerate after an intentional tool change, run:
  * {@code mvn -pl shaft-mcp test -Dtest=ToolIndexMechanicalDumpTest -Dshaft.toolIndex.write=true}
- * -- mirroring the existing {@code generate_shaft_skills_tool_catalog.py --check} vs. plain-run
- * convention used for the markdown catalog.
+ * and then {@code python3 scripts/mcp/generate_tool_index.py}.
  */
-@SpringBootTest(properties = "spring.ai.mcp.server.enabled=false")
+@SpringBootTest(properties = {"spring.ai.mcp.server.enabled=false", "shaft.mcp.toolsets=all"})
 class ToolIndexMechanicalDumpTest {
-
-    private static final Path RESOURCE_PATH = Path.of(
-            "src/main/resources/META-INF/shaft-mcp/tool-index-mechanical.json");
 
     @Autowired
     private ApplicationContext context;
@@ -104,27 +96,35 @@ class ToolIndexMechanicalDumpTest {
         liveDocument.putPOJO("tools", liveEntries);
         String liveJson = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(liveDocument) + "\n";
 
+        Path mechanicalPath = resolveMechanicalIndexPath();
         if (Boolean.getBoolean("shaft.toolIndex.write")) {
-            Files.createDirectories(RESOURCE_PATH.getParent());
-            Files.writeString(RESOURCE_PATH, liveJson, StandardCharsets.UTF_8);
+            Files.createDirectories(mechanicalPath.getParent());
+            Files.writeString(mechanicalPath, liveJson, StandardCharsets.UTF_8);
             return;
         }
 
-        String checkedInJson = readCheckedInMechanicalIndex();
+        String checkedInJson = readCheckedInMechanicalIndex(mechanicalPath);
         assertEquals(normalize(checkedInJson), normalize(liveJson),
-                "shaft-mcp/src/main/resources/META-INF/shaft-mcp/tool-index-mechanical.json is out of "
-                        + "date with the live Spring-registered tool schemas. Regenerate with: "
+                "scripts/mcp/data/tool-index-mechanical.json is out of date with the live "
+                        + "Spring-registered tool schemas. Regenerate with: "
                         + "mvn -pl shaft-mcp test -Dtest=ToolIndexMechanicalDumpTest "
                         + "-Dshaft.toolIndex.write=true -- then re-run "
                         + "'python3 scripts/mcp/generate_tool_index.py' to refresh the merged index.");
     }
 
-    private String readCheckedInMechanicalIndex() throws IOException {
-        try (InputStream stream = getClass().getResourceAsStream("/META-INF/shaft-mcp/tool-index-mechanical.json")) {
-            assertNotNull(stream, "tool-index-mechanical.json is missing from the classpath; generate it with "
-                    + "-Dshaft.toolIndex.write=true (see this test's Javadoc)");
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+    private static Path resolveMechanicalIndexPath() {
+        Path fromModule = Path.of("..", "scripts", "mcp", "data", "tool-index-mechanical.json");
+        if (Files.isRegularFile(fromModule) || Files.isDirectory(fromModule.getParent())) {
+            return fromModule.normalize();
         }
+        return Path.of("scripts", "mcp", "data", "tool-index-mechanical.json");
+    }
+
+    private static String readCheckedInMechanicalIndex(Path mechanicalPath) throws IOException {
+        assertTrue(Files.isRegularFile(mechanicalPath),
+                "scripts/mcp/data/tool-index-mechanical.json is missing at " + mechanicalPath
+                        + "; generate it with -Dshaft.toolIndex.write=true (see this test's Javadoc)");
+        return Files.readString(mechanicalPath, StandardCharsets.UTF_8);
     }
 
     /** CRLF-insensitive: Windows checkouts materialize the committed file with CRLF line endings. */

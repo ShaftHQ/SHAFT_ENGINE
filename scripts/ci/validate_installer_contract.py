@@ -10,8 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 JAVA_SERVICE = Path("shaft-mcp/src/main/java/com/shaft/mcp/ShaftProjectService.java")
+MCP_POM = Path("shaft-mcp/pom.xml")
 ASSEMBLER = Path("scripts/ci/assemble_shaft_skills_plugin.py")
 HOST_REGISTRY = Path("scripts/mcp/agent_hosts.json")
+REQUIRED_DIGEST_TOKENS = ("skill-index.json", ".digest.json")
 
 
 def parse_targets_from_python(py_file: Path) -> set[str]:
@@ -57,7 +59,6 @@ def parse_installer_targets_from_java(java_file: Path) -> dict[str, str]:
     """
     content = java_file.read_text(encoding="utf-8")
 
-    # Parse INSTALLER_TARGETS array
     targets_match = re.search(
         r'static\s+final\s+String\[\]\s+INSTALLER_TARGETS\s*=\s*\{(.*?)\};',
         content,
@@ -69,8 +70,6 @@ def parse_installer_targets_from_java(java_file: Path) -> dict[str, str]:
     targets_str = targets_match.group(1)
     installer_targets = re.findall(r'"([^"]+)"', targets_str)
 
-    # Parse installerArgumentFor switch statement
-    # Match: public or private static String installerArgumentFor(String target) { return switch (normalize(...)) { ... }; }
     arg_for_match = re.search(
         r'(?:public|private)\s+static\s+String\s+installerArgumentFor\s*\(\s*String\s+target\s*\)\s*\{.*?return\s+switch\s*\(\s*normalize\s*\([^)]*\)\s*\)\s*\{(.*?)\s*\}\s*;',
         content,
@@ -80,7 +79,6 @@ def parse_installer_targets_from_java(java_file: Path) -> dict[str, str]:
     mapping = {}
     if arg_for_match:
         switch_body = arg_for_match.group(1)
-        # Parse each case: case "CLAUDE_CODE" -> "claude";
         cases = re.findall(
             r'case\s+"([^"]+)"\s*->\s*"([^"]+)"',
             switch_body
@@ -88,12 +86,9 @@ def parse_installer_targets_from_java(java_file: Path) -> dict[str, str]:
         for case_name, case_value in cases:
             mapping[case_name] = case_value
 
-        # Parse default case: default -> "codex";
         default_match = re.search(r'default\s*->\s*"([^"]+)"', switch_body)
         if default_match:
-            # The default case covers entries without explicit cases
             default_value = default_match.group(1)
-            # CODEX doesn't have an explicit case, so it maps through default
             for target in installer_targets:
                 if target not in mapping:
                     mapping[target] = default_value
@@ -227,7 +222,7 @@ def one_liner_errors(root: Path) -> list[str]:
 
 
 def validate_registry_parity(root: Path, py_installer: Path) -> list[str]:
-    """Exact host parity. Skipped when a fixture has no canonical registry."""
+    """Exact host and digest-packaging parity. Skipped when a fixture has no canonical registry."""
     registry_path = root / HOST_REGISTRY
     if not registry_path.is_file():
         return []
@@ -235,6 +230,7 @@ def validate_registry_parity(root: Path, py_installer: Path) -> list[str]:
     errors = embedded_registry_errors(py_installer, registry)
     errors.extend(service_registry_errors(root / JAVA_SERVICE, registry))
     errors.extend(assembler_registry_errors(root / ASSEMBLER, registry))
+    errors.extend(digest_packaging_errors(root, py_installer))
     return errors
 
 
@@ -274,8 +270,17 @@ def service_registry_errors(java_service: Path, registry: dict) -> list[str]:
     ))
     if 'resolve(".github/instructions")' in text:
         errors.append(f"{java_service} must not copy skills into .github/instructions")
-    if '".github/copilot-instructions.md"' not in text:
-        errors.append(f"{java_service} must write .github/copilot-instructions.md")
+    for adapter in (
+        '".github/copilot-instructions.md"',
+        '"GEMINI.md"',
+        '".windsurf/rules/shaft.md"',
+        '".clinerules/shaft.md"',
+        '".roo/rules/shaft.md"',
+        '".junie/guidelines.md"',
+        '".kiro/steering/shaft.md"',
+    ):
+        if adapter not in text:
+            errors.append(f"{java_service} must write {adapter}")
     return errors
 
 
@@ -298,11 +303,11 @@ def panel_registry_errors(java_setup: Path, registry: dict) -> list[str]:
         errors.append(f"{java_setup} INSTALLER_TARGETS is {actual_names}, expected {expected_names}")
     mapping = parse_installer_targets_from_java(java_setup)
     for host in hosts:
-        targetName = str(host["intellijTarget"])
+        target_name = str(host["intellijTarget"])
         host_id = str(host["id"])
-        if mapping.get(targetName) != host_id:
+        if mapping.get(target_name) != host_id:
             errors.append(
-                f"{java_setup} installerArgumentFor('{targetName}') is {mapping.get(targetName)!r}, expected {host_id!r}"
+                f"{java_setup} installerArgumentFor('{target_name}') is {mapping.get(target_name)!r}, expected {host_id!r}"
             )
     return errors
 
@@ -313,7 +318,7 @@ def assembler_registry_errors(assembler: Path, registry: dict) -> list[str]:
     text = assembler.read_text(encoding="utf-8")
     errors: list[str] = []
     if 'CONSUMER_SKILL_PREFIX = "shaft-developer/"' not in text:
-        errors.append(f"{assembler} must package only shaft-developer/")
+        errors.append(f"{assembler} must package shaft-developer/")
     hosts = [host for host in registry.get("hosts", []) if isinstance(host, dict)]
     for skill_root in sorted({str(host["skillRoot"]) for host in hosts if host.get("skillRoot")}):
         if skill_root not in text:
@@ -321,6 +326,25 @@ def assembler_registry_errors(assembler: Path, registry: dict) -> list[str]:
     for instruction in sorted({str(host["instructionFile"]) for host in hosts if host.get("instructionFile")}):
         if instruction not in text and Path(instruction).name not in text:
             errors.append(f"{assembler} is missing instruction file {instruction}")
+    return errors
+
+
+def digest_packaging_errors(root: Path, py_installer: Path) -> list[str]:
+    """Verify L0/L1/L2 skill-index.json and *.digest.json ship across all consumer packaging surfaces."""
+    surfaces = (
+        ("shaft-mcp/pom.xml", root / MCP_POM),
+        ("assemble_shaft_skills_plugin.py", root / ASSEMBLER),
+        ("ShaftProjectService.java", root / JAVA_SERVICE),
+        ("install_shaft_agentic_tools.py", py_installer),
+    )
+    errors: list[str] = []
+    for label, path in surfaces:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        for token in REQUIRED_DIGEST_TOKENS:
+            if token not in text:
+                errors.append(f"{label} must package {token}: {path}")
     return errors
 
 
@@ -335,3 +359,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+# Companion hook fast-path suite: `tests/scripts/test_agent_hooks_fastpath.py`

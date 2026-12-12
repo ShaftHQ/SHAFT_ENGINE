@@ -591,6 +591,18 @@
       "mutation": false,
       "sensitive": false
     },
+    "doctor_propose_fix": {
+      "cliCommand": "doctor propose-fix",
+      "deprecated": false,
+      "intentKeywords": [
+        "propose fix",
+        "doctor propose fix",
+        "repair proposal",
+        "isolated worktree repair"
+      ],
+      "mutation": true,
+      "sensitive": false
+    },
     "doctor_propose_healed_locator": {
       "mutation": false,
       "sensitive": false
@@ -1113,6 +1125,92 @@
         "stakeholder reporting",
         "copy summary"
       ]
+    },
+    "retro_query": {
+      "mutation": false,
+      "sensitive": false,
+      "cliCommand": "shaft-cli retro list",
+      "slashAlias": "retro",
+      "intentKeywords": [
+        "retrospective",
+        "retro",
+        "recurring failure",
+        "lessons learned",
+        "brief"
+      ],
+      "paramDefaults": {
+        "mode": "query",
+        "status": "active",
+        "includeEphemeral": false,
+        "limit": 20
+      },
+      "example": {
+        "request": {
+          "mode": "brief",
+          "surface": "web",
+          "files": [
+            "src/test/java/tests/CheckoutTest.java"
+          ],
+          "limit": 3
+        },
+        "response": "{\"schemaVersion\":\"1.0\",\"mode\":\"brief\",\"brief\":\"RETRO-a1b2c3d4e5f6 [open|high|x2] web/TIMING: Checkout button locator timed out\",\"matchCount\":1}"
+      }
+    },
+    "retro_record": {
+      "mutation": true,
+      "sensitive": false,
+      "cliCommand": "shaft-cli retro record",
+      "intentKeywords": [
+        "retrospective",
+        "retro",
+        "record failure",
+        "two-strike"
+      ],
+      "paramDefaults": {
+        "surface": "general",
+        "causeCategory": "UNKNOWN",
+        "severity": "medium",
+        "forcePromote": false
+      },
+      "example": {
+        "request": {
+          "title": "Checkout button locator timed out",
+          "signature": "TimeoutException on By.cssSelector(#pay-btn)",
+          "surface": "web",
+          "causeCategory": "TIMING",
+          "severity": "high",
+          "runId": "run-102",
+          "testId": "com.example.CheckoutTest#pay",
+          "impactedFiles": [
+            "src/test/java/com/example/CheckoutTest.java"
+          ],
+          "forcePromote": false
+        },
+        "response": "{\"schemaVersion\":\"1.0\",\"status\":\"ok\",\"promotedThisCall\":true}"
+      }
+    },
+    "retro_update": {
+      "mutation": true,
+      "sensitive": false,
+      "cliCommand": "shaft-cli retro resolve",
+      "intentKeywords": [
+        "retrospective",
+        "retro",
+        "resolve",
+        "promote",
+        "verify"
+      ],
+      "paramDefaults": {
+        "action": "status"
+      },
+      "example": {
+        "request": {
+          "action": "resolve",
+          "id": "RETRO-a1b2c3d4e5f6",
+          "note": "Added explicit readiness assertion before pay click"
+        },
+        "response": "{\"schemaVersion\":\"1.0\",\"status\":\"ok\",\"promotedThisCall\":false}"
+      }
     },
     "setup_catalog": {
       "intentKeywords": [

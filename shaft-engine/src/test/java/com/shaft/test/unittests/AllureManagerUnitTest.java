@@ -1503,6 +1503,31 @@ public class AllureManagerUnitTest {
         }
     }
 
+    @Test
+    public void durableHistoryMirrorsAndRestoresAcrossTargetClean() throws IOException {
+        Path workspace = Files.createTempDirectory("shaft-allure-durable");
+        try {
+            Path targetHistory = workspace.resolve("target").resolve("history.jsonl");
+            Files.createDirectories(targetHistory.getParent());
+            String line = "{\"uuid\":\"launch-1\",\"testResults\":{}}\n";
+            Files.writeString(targetHistory, line, StandardCharsets.UTF_8);
+
+            AllureManager.mirrorDurableHistoryAfterGenerate(workspace);
+            Path durable = AllureManager.durableHistoryPath(workspace);
+            Assert.assertTrue(Files.isRegularFile(durable));
+            Assert.assertEquals(Files.readString(durable, StandardCharsets.UTF_8), line);
+
+            Files.delete(targetHistory);
+            Assert.assertFalse(Files.exists(targetHistory));
+
+            AllureManager.syncDurableHistoryBeforeGenerate(workspace);
+            Assert.assertTrue(Files.isRegularFile(targetHistory));
+            Assert.assertEquals(Files.readString(targetHistory, StandardCharsets.UTF_8), line);
+        } finally {
+            deleteRecursively(workspace);
+        }
+    }
+
     private static void restoreSystemProperty(String key, String previous) {
         if (previous == null) {
             System.clearProperty(key);

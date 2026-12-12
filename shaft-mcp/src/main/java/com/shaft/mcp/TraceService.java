@@ -2,6 +2,7 @@ package com.shaft.mcp;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.shaft.capture.generate.CaptureGenerator.CodegenBackend;
 import com.shaft.doctor.history.AllureHistoryIngestor;
@@ -33,7 +34,11 @@ import com.shaft.doctor.model.EvidenceProvenance;
 import com.shaft.doctor.model.Finding;
 import com.shaft.doctor.model.RedactionSummary;
 import com.shaft.doctor.model.Remediation;
+import com.shaft.doctor.retro.DurableStatePaths;
+import com.shaft.doctor.retro.RetroModels;
+import com.shaft.doctor.retro.RetroStore;
 import com.shaft.pilot.ai.ApprovalPolicy;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Service;
@@ -43,6 +48,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -56,6 +62,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -98,67 +105,378 @@ public class TraceService {
     }
 
 
+    private static final int MAX_TRACE_SCAN_DEPTH = 5;
+    private static final Set<String> SKIPPED_SCAN_DIRS = Set.of(
+            ".git", ".idea", ".gradle", "node_modules", ".m2", ".venv", "venv");
+    private static final Set<String> CORE_TRACE_FIELDS = Set.of(
+            "schemaVersion", "generatedAt", "test", "testId", "exception", "source",
+            "actions", "events", "evidence", "session", "timeline", "locatorHealth",
+            "truncated", "tailStepsApplied", "omittedLeadingSteps");
+
     /**
-     * Lists recent persisted SHAFT trace indexes under {@code target/shaft-traces}.
+     * Lists recent persisted SHAFT trace indexes across {@code .shaft/state/traces} and
+     * multi-module {@code <module>/target/shaft-traces} directories (depth {@code <= 5}).
+     *
+     * @param maxResults optional maximum trace indexes to return (default 5, max 50)
+     * @return recent trace index metadata
+     */
+    @Tool(name = "trace_latest", description = "returns recent persisted SHAFT trace indexes from .shaft/state/traces and **/target/shaft-traces")
+    public McpTraceLatestResult traceLatest(@Nullable @ToolParam(required = false) Integer maxResults) {
+        return traceLatest(maxResults == null ? DEFAULT_LATEST_LIMIT : maxResults.intValue());
+    }
+
+    /**
+     * Lists recent persisted SHAFT trace indexes with a primitive limit for binary compatibility.
      *
      * @param maxResults maximum trace indexes to return
      * @return recent trace index metadata
      */
-    @Tool(name = "trace_latest",
-            description = "returns recent persisted SHAFT trace indexes from target/shaft-traces")
-    /**
-     * Lists the most recent trace files.
-     */
     public McpTraceLatestResult traceLatest(int maxResults) {
-        Path traceRoot = workspacePolicy.output("target/shaft-traces", "SHAFT trace directory");
-        if (!Files.isDirectory(traceRoot)) {
-            return new McpTraceLatestResult("1.0", List.of(),
-                    List.of("No SHAFT traces were found under target/shaft-traces."));
-        }
         List<String> warnings = new ArrayList<>();
-        List<TraceIndex> indexes = new ArrayList<>();
-        try (Stream<Path> paths = Files.walk(traceRoot, 3)) {
-            paths.filter(path -> path.getFileName().toString().equals("index.json"))
-                    .forEach(path -> readIndex(path, warnings).ifPresent(indexes::add));
-        } catch (IOException | UncheckedIOException exception) {
-            warnings.add("Could not scan target/shaft-traces: " + exception.getMessage());
+        List<Path> traceRoots = discoverTraceRoots(warnings);
+        if (traceRoots.isEmpty() && warnings.isEmpty()) {
+            return new McpTraceLatestResult("1.0", List.of(),
+                    List.of("No SHAFT traces were found under .shaft/state/traces or target/shaft-traces."));
+        }
+        Map<String, TraceIndex> deduplicated = new LinkedHashMap<>();
+        List<TraceIndex> collected = new ArrayList<>();
+        for (Path traceRoot : traceRoots) {
+            collectTraceIndexesFromRoot(traceRoot, 0, collected, warnings);
+        }
+        collected.sort((left, right) -> compareTraceIndexes(left, right));
+        for (TraceIndex candidate : collected) {
+            String key = candidate.record().testId().isBlank()
+                    ? candidate.record().tracePath()
+                    : candidate.record().testId();
+            deduplicated.putIfAbsent(key, candidate);
         }
         int limit = maxResults <= 0 ? DEFAULT_LATEST_LIMIT : Math.min(maxResults, MAX_LATEST_LIMIT);
-        List<McpTraceIndexRecord> traces = indexes.stream()
-                .sorted((left, right) -> right.sortKey().compareTo(left.sortKey()))
+        List<McpTraceIndexRecord> traces = deduplicated.values().stream()
                 .limit(limit)
                 .map(TraceIndex::record)
                 .toList();
         if (traces.isEmpty() && warnings.isEmpty()) {
-            warnings.add("No SHAFT trace indexes were found under target/shaft-traces.");
+            warnings.add("No SHAFT trace indexes were found under .shaft/state/traces or target/shaft-traces.");
         }
         return new McpTraceLatestResult("1.0", traces, warnings);
     }
 
+    private List<Path> discoverTraceRoots(List<String> warnings) {
+        List<Path> roots = new ArrayList<>();
+        Path workspaceRoot = workspacePolicy.root();
+        Path primaryTarget = workspaceRoot.resolve("target/shaft-traces").normalize();
+        if (Files.isDirectory(primaryTarget)) {
+            roots.add(primaryTarget);
+        }
+        Path durableRoot = DurableStatePaths.tracesDir(workspaceRoot);
+        if (Files.isDirectory(durableRoot)) {
+            roots.add(durableRoot);
+        }
+        scanForModuleTraceRoots(workspaceRoot, 0, roots, warnings);
+        return roots;
+    }
+
+    private void scanForModuleTraceRoots(Path dir, int depth, List<Path> roots, List<String> warnings) {
+        if (depth > MAX_TRACE_SCAN_DEPTH || !Files.isDirectory(dir)) {
+            return;
+        }
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+            for (Path child : stream) {
+                visitScanChildDirectory(child, depth, roots, warnings);
+            }
+        } catch (IOException exception) {
+            warnings.add("Could not scan " + relativeOrAbsolute(dir) + ": " + exception.getMessage());
+        }
+    }
+
+    private void visitScanChildDirectory(Path child, int depth, List<Path> roots, List<String> warnings) {
+        if (!Files.isDirectory(child)) {
+            return;
+        }
+        Path fn = child.getFileName();
+        String name = fn == null ? "" : fn.toString();
+        if (shouldSkipScanDir(name)) {
+            return;
+        }
+        if ("shaft-traces".equals(name) && isTargetParent(child)) {
+            addUniqueNormalizedRoot(child, roots);
+        } else if (depth < MAX_TRACE_SCAN_DEPTH) {
+            scanForModuleTraceRoots(child, depth + 1, roots, warnings);
+        }
+    }
+
+    private static boolean shouldSkipScanDir(String name) {
+        return name.isEmpty() || ".shaft".equals(name) || SKIPPED_SCAN_DIRS.contains(name);
+    }
+
+    private static void addUniqueNormalizedRoot(Path child, List<Path> roots) {
+        Path normalized = child.toAbsolutePath().normalize();
+        if (!roots.contains(normalized)) {
+            roots.add(normalized);
+        }
+    }
+
+    private static boolean isTargetParent(Path child) {
+        Path parent = child.getParent();
+        return parent != null && parent.getFileName() != null
+                && "target".equals(parent.getFileName().toString());
+    }
+
+    private void collectTraceIndexesFromRoot(
+            Path dir, int depth, List<TraceIndex> indexes, List<String> warnings) {
+        if (depth > 3 || !Files.isDirectory(dir)) {
+            return;
+        }
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir)) {
+            for (Path entry : stream) {
+                String name = entry.getFileName() == null ? "" : entry.getFileName().toString();
+                if (Files.isRegularFile(entry) && "index.json".equals(name)) {
+                    readIndex(entry, warnings).ifPresent(indexes::add);
+                } else if (Files.isDirectory(entry) && depth < 3) {
+                    collectTraceIndexesFromRoot(entry, depth + 1, indexes, warnings);
+                }
+            }
+        } catch (IOException exception) {
+            warnings.add("Could not scan " + relativeOrAbsolute(dir) + ": " + exception.getMessage());
+        }
+    }
+
+    private static int compareTraceIndexes(TraceIndex left, TraceIndex right) {
+        int byTime = right.sortKey().compareTo(left.sortKey());
+        if (byTime != 0) {
+            return byTime;
+        }
+        boolean leftTarget = left.record().tracePath().contains("target/shaft-traces");
+        boolean rightTarget = right.record().tracePath().contains("target/shaft-traces");
+        if (leftTarget != rightTarget) {
+            return leftTarget ? -1 : 1;
+        }
+        return left.record().tracePath().compareTo(right.record().tracePath());
+    }
+
     /**
-     * Reads a persisted trace JSON file, trace ZIP, trace directory, or index path with bounded output.
+     * Reads a persisted trace JSON file, trace ZIP, trace directory, or index path with valid
+     * structured JSON truncation and optional tail-step pagination.
      *
      * @param tracePath trace path inside the MCP workspace
-     * @param maxCharacters maximum characters to return
-     * @return bounded redacted trace JSON content
+     * @param maxCharacters optional maximum characters to return (default 20000, max 100000)
+     * @param tailSteps optional count of trailing action/event steps to keep
+     * @return bounded redacted valid-JSON trace content
      */
-    @Tool(name = "trace_read",
-            description = "returns redacted SHAFT trace JSON from a trace path with explicit output bounds")
-    /**
-     * Reads a trace file, trimmed to the given length.
-     */
-    public McpTraceReadResult traceRead(String tracePath, int maxCharacters) {
+    @Tool(name = "trace_read", description = "returns redacted valid-JSON SHAFT trace output with structured maxCharacters truncation and optional tailSteps pagination")
+    public McpTraceReadResult traceRead(
+            String tracePath,
+            @Nullable @ToolParam(required = false) Integer maxCharacters,
+            @Nullable @ToolParam(required = false) Integer tailSteps) {
         TraceDocument trace = readTrace(tracePath);
-        String content = redact(trace.content());
-        int limit = characterLimit(maxCharacters);
-        boolean truncated = content.length() > limit;
+        String redacted = redact(trace.content());
+        int limit = characterLimit(maxCharacters == null ? 0 : maxCharacters.intValue());
+        StructuredTraceSlice slice = sliceStructuredTraceJson(redacted, limit, tailSteps);
+        List<String> warnings = new ArrayList<>();
+        if (slice.truncated()) {
+            warnings.add("Trace output was truncated as valid JSON within maxCharacters=" + limit + ".");
+        }
         return new McpTraceReadResult(
                 "1.0",
                 relative(trace.path()),
-                truncated ? content.substring(0, limit) : content,
+                slice.json(),
                 limit,
-                truncated,
-                truncated ? List.of("Trace output was truncated to maxCharacters=" + limit + ".") : List.of());
+                slice.truncated(),
+                warnings);
+    }
+
+    /**
+     * Reads a persisted trace with a primitive character limit for binary compatibility.
+     *
+     * @param tracePath trace path inside the MCP workspace
+     * @param maxCharacters maximum characters to return
+     * @return bounded redacted valid-JSON trace content
+     */
+    public McpTraceReadResult traceRead(String tracePath, int maxCharacters) {
+        return traceRead(tracePath, Integer.valueOf(maxCharacters), null);
+    }
+
+    private static StructuredTraceSlice sliceStructuredTraceJson(
+            String redactedContent, int limit, @Nullable Integer tailSteps) {
+        int requestedTail = tailSteps == null ? 0 : Math.max(0, tailSteps.intValue());
+        if (requestedTail == 0 && redactedContent.length() <= limit) {
+            return new StructuredTraceSlice(redactedContent, false);
+        }
+        JsonNode parsed = tryParseTraceJson(redactedContent);
+        if (parsed == null) {
+            return fallbackUnparsedTraceSlice(redactedContent, limit);
+        }
+        if (!(parsed instanceof ObjectNode rootObj)) {
+            return sliceNonObjectTraceJson(parsed, redactedContent.length() > limit, limit);
+        }
+        return sliceObjectTraceJson(rootObj, redactedContent.length() > limit, limit, requestedTail);
+    }
+
+    private static @Nullable JsonNode tryParseTraceJson(String content) {
+        try {
+            return JSON.readTree(content);
+        } catch (RuntimeException exception) {
+            return null;
+        }
+    }
+
+    private static StructuredTraceSlice fallbackUnparsedTraceSlice(String content, int limit) {
+        String fallback = JSON.writeValueAsString(Map.of(
+                "truncated", true,
+                "excerpt", clip(content, Math.max(16, limit - 48))));
+        return new StructuredTraceSlice(fallback.length() <= limit ? fallback : "{\"truncated\":true}", true);
+    }
+
+    private static StructuredTraceSlice sliceNonObjectTraceJson(JsonNode parsed, boolean wasOversized, int limit) {
+        String compact = JSON.writeValueAsString(parsed);
+        return compact.length() <= limit
+                ? new StructuredTraceSlice(compact, wasOversized)
+                : new StructuredTraceSlice("{\"truncated\":true}", true);
+    }
+
+    private static StructuredTraceSlice sliceObjectTraceJson(
+            ObjectNode rootObj, boolean wasOversized, int limit, int requestedTail) {
+        ObjectNode working = rootObj.deepCopy();
+        boolean slicedByTail = requestedTail > 0 && trimActionArraysToTail(working, requestedTail);
+        if (!wasOversized) {
+            String serialized = JSON.writeValueAsString(working);
+            if (serialized.length() <= limit) {
+                return new StructuredTraceSlice(serialized, slicedByTail);
+            }
+        }
+        return shrinkOversizedTraceObject(rootObj, working, limit);
+    }
+
+    private static StructuredTraceSlice shrinkOversizedTraceObject(
+            ObjectNode rootObj, ObjectNode working, int limit) {
+        working.put("truncated", true);
+        pruneNonCoreAndHeavyFields(working);
+        String passOne = JSON.writeValueAsString(working);
+        if (passOne.length() <= limit) {
+            return new StructuredTraceSlice(passOne, true);
+        }
+        pruneSecondaryEvidenceArrays(working);
+        String passTwo = JSON.writeValueAsString(working);
+        if (passTwo.length() <= limit) {
+            return new StructuredTraceSlice(passTwo, true);
+        }
+        return shrinkTraceActionsToBudget(rootObj, working, limit);
+    }
+
+    private static StructuredTraceSlice shrinkTraceActionsToBudget(
+            ObjectNode rootObj, ObjectNode working, int limit) {
+        for (int keep : new int[]{3, 1, 0}) {
+            trimActionArraysToTail(working, keep);
+            trimTimelineToTail(working, Math.max(1, keep), Math.max(32, limit / 4));
+            String candidate = JSON.writeValueAsString(working);
+            if (candidate.length() <= limit) {
+                return new StructuredTraceSlice(candidate, true);
+            }
+        }
+        return new StructuredTraceSlice(buildMinimalValidTraceJson(rootObj, limit), true);
+    }
+
+    private static void pruneNonCoreAndHeavyFields(ObjectNode working) {
+        List<String> extraKeys = new ArrayList<>();
+        working.properties().forEach(entry -> {
+            if (!CORE_TRACE_FIELDS.contains(entry.getKey())) {
+                extraKeys.add(entry.getKey());
+            }
+        });
+        extraKeys.forEach(working::remove);
+        if (working.path("source") instanceof ObjectNode src) {
+            src.remove("fileContent");
+        }
+        stripActionDomSnapshots(working.path("actions"));
+        if (working.path("evidence") instanceof ObjectNode ev) {
+            stripActionDomSnapshots(ev.path("actions"));
+        }
+    }
+
+    private static void stripActionDomSnapshots(JsonNode actions) {
+        if (!actions.isArray()) {
+            return;
+        }
+        for (JsonNode item : actions) {
+            if (item instanceof ObjectNode actionObj) {
+                actionObj.remove("domSnapshotBefore");
+                actionObj.remove("domSnapshotAfter");
+                actionObj.remove("screenshot");
+            }
+        }
+    }
+
+    private static void pruneSecondaryEvidenceArrays(ObjectNode working) {
+        working.remove("locatorHealth");
+        if (working.path("evidence") instanceof ObjectNode ev) {
+            ev.remove("network");
+            ev.remove("console");
+            ev.remove("playwright");
+            ev.remove("visualComparisons");
+            ev.remove("browserObservability");
+        }
+        if (working.path("session") instanceof ObjectNode sess) {
+            sess.remove("artifacts");
+        }
+    }
+
+    private static boolean trimActionArraysToTail(ObjectNode working, int keepTail) {
+        boolean changed = trimArrayFieldToTail(working, "actions", keepTail);
+        changed |= trimArrayFieldToTail(working, "events", keepTail);
+        if (working.path("evidence") instanceof ObjectNode ev) {
+            changed |= trimArrayFieldToTail(ev, "actions", keepTail);
+        }
+        if (working.path("session") instanceof ObjectNode sess) {
+            changed |= trimArrayFieldToTail(sess, "events", keepTail);
+        }
+        if (changed && keepTail > 0) {
+            working.put("tailStepsApplied", keepTail);
+        }
+        return changed;
+    }
+
+    private static boolean trimArrayFieldToTail(ObjectNode container, String fieldName, int keepTail) {
+        JsonNode node = container.get(fieldName);
+        if (!(node instanceof ArrayNode arr) || arr.size() <= keepTail) {
+            return false;
+        }
+        int total = arr.size();
+        List<JsonNode> retained = new ArrayList<>();
+        for (int i = Math.max(0, total - keepTail); i < total; i++) {
+            retained.add(arr.get(i));
+        }
+        arr.removeAll();
+        retained.forEach(arr::add);
+        container.put("omittedLeadingSteps", total - retained.size());
+        return true;
+    }
+
+    private static void trimTimelineToTail(ObjectNode working, int keepEntries, int clipEach) {
+        if (!(working.get("timeline") instanceof ArrayNode timeline)) {
+            return;
+        }
+        List<String> tail = new ArrayList<>();
+        int start = Math.max(0, timeline.size() - keepEntries);
+        for (int i = start; i < timeline.size(); i++) {
+            tail.add(clip(timeline.get(i).asText(""), clipEach));
+        }
+        timeline.removeAll();
+        tail.forEach(timeline::add);
+    }
+
+    private static String buildMinimalValidTraceJson(ObjectNode original, int limit) {
+        ObjectNode minimal = JSON.createObjectNode();
+        minimal.put("schemaVersion", original.path("schemaVersion").asText("1.0"));
+        minimal.put("truncated", true);
+        if (original.get("timeline") instanceof ArrayNode timeline && !timeline.isEmpty()) {
+            ArrayNode miniTimeline = minimal.putArray("timeline");
+            miniTimeline.add(clip(timeline.get(timeline.size() - 1).asText(""), Math.max(24, limit / 3)));
+        }
+        String candidate = JSON.writeValueAsString(minimal);
+        return candidate.length() <= limit ? candidate : "{"truncated":true}";
+    }
+
+    private record StructuredTraceSlice(String json, boolean truncated) {
     }
 
     /**
@@ -167,11 +485,7 @@ public class TraceService {
      * @param tracePath trace path inside the MCP workspace
      * @return deterministic failure summary
      */
-    @Tool(name = "trace_summarize",
-            description = "returns a deterministic summary of a persisted SHAFT trace without AI")
-    /**
-     * Summarizes a trace file.
-     */
+    @Tool(name = "trace_summarize", description = "returns a deterministic summary of a persisted SHAFT trace without AI")
     public McpTraceSummary traceSummarize(String tracePath) {
         return summarize(readTrace(tracePath));
     }
@@ -185,11 +499,7 @@ public class TraceService {
      * @param tracePath trace path inside the MCP workspace (directory, index.json, or ZIP)
      * @return the resolved viewer HTML path and whether it had to be freshly extracted
      */
-    @Tool(name = "trace_open_viewer",
-            description = "resolves (extracting from the trace ZIP if needed) the offline SHAFT Trace Report HTML viewer for a persisted trace")
-    /**
-     * Opens a trace file in the trace viewer.
-     */
+    @Tool(name = "trace_open_viewer", description = "resolves (extracting from the trace ZIP if needed) the offline SHAFT Trace Report HTML viewer for a persisted trace")
     public McpTraceViewerResult traceOpenViewer(String tracePath) {
         Path path = workspacePolicy.existing(tracePath, "Trace path");
         Path directory = Files.isDirectory(path) ? path : path.getParent();
@@ -248,12 +558,8 @@ public class TraceService {
      *                        {@code target/shaft-merged-report}
      * @return merged Allure results directory, speedboard path, and flaky-clustering summary
      */
-    @Tool(name = "report_merge_shards",
-            description = "merges N per-shard Allure/trace/doctor-intelligence blobs into one Allure result set plus a flaky-clustering speedboard HTML")
-    /**
-     * Merges report shard blobs into one report.
-     */
-    public McpMergeShardsResult reportMergeShards(List<String> shardBlobPaths, String outputDirectory) {
+    @Tool(name = "report_merge_shards", description = "merges N per-shard Allure/trace/doctor-intelligence blobs into one Allure result set plus a flaky-clustering speedboard HTML")
+    public McpMergeShardsResult reportMergeShards(List<String> shardBlobPaths, @Nullable @ToolParam(required = false) String outputDirectory) {
         List<Path> shardRoots = workspacePolicy.existingList(shardBlobPaths, "Shard blob path");
         Path output = outputDirectory == null || outputDirectory.isBlank()
                 ? workspacePolicy.output("target/shaft-merged-report", "Merged report output directory")
@@ -283,11 +589,7 @@ public class TraceService {
      * @param limitPerHistoryId max launches retained per historyId (default 10, max 50)
      * @return append-only history view for the IDE Reporting canvas / CLI
      */
-    @Tool(name = "report_history",
-            description = "ingests Allure history.jsonl and optional Doctor JSON for cross-run history; missing history is an empty state, not a failure")
-    /**
-     * Returns the Allure history view.
-     */
+    @Tool(name = "report_history", description = "ingests Allure history.jsonl and optional Doctor JSON for cross-run history; missing history is an empty state, not a failure")
     public AllureHistoryModels.HistoryView reportHistory(
             @ToolParam(required = false) String historyPath,
             @ToolParam(required = false) String doctorReportPath,
@@ -314,11 +616,7 @@ public class TraceService {
      * @param transitionThreshold min flips to tag transitions (default 3)
      * @return flake table with independent retry-hidden and transition assessments
      */
-    @Tool(name = "report_flake",
-            description = "builds separate intra-run and cross-launch flake tables; unknown history stays explicit, and CI commit metadata is optional")
-    /**
-     * Returns the flaky test table from Allure history.
-     */
+    @Tool(name = "report_flake", description = "builds separate intra-run and cross-launch flake tables; unknown history stays explicit, and CI commit metadata is optional")
     public FlakeModels.FlakeTable reportFlake(
             @ToolParam(required = false) String historyPath,
             @ToolParam(required = false) String doctorReportPath,
@@ -349,11 +647,7 @@ public class TraceService {
      * @param flakyTransitionThreshold min flips to tag Flaky (default 3)
      * @return smart-tag table for Reporting / SHAFT Tests
      */
-    @Tool(name = "report_smart_tags",
-            description = "tags Allure history as New, Always-failing, Flaky, Regressed, or Fixed; a first failure is New, and thin history is not Flaky")
-    /**
-     * Returns the smart tags table from Allure history.
-     */
+    @Tool(name = "report_smart_tags", description = "tags Allure history as New, Always-failing, Flaky, Regressed, or Fixed; a first failure is New, and thin history is not Flaky")
     public SmartTagModels.SmartTagTable reportSmartTags(
             @ToolParam(required = false) String historyPath,
             @ToolParam(required = false) String doctorReportPath,
@@ -382,11 +676,7 @@ public class TraceService {
      * @param doctorReportPath optional Doctor JSON that may carry clusterFingerprint evidence
      * @return unique-error cluster table for the IDE Reporting canvas / CLI
      */
-    @Tool(name = "report_clusters",
-            description = "clusters failed Allure results by Doctor historical-signature keys into error → impacted tests; deterministic, no cloud ML; empty results are empty-state")
-    /**
-     * Groups failures in Allure results into error clusters.
-     */
+    @Tool(name = "report_clusters", description = "clusters failed Allure results by Doctor historical-signature keys into error → impacted tests; deterministic, no cloud ML; empty results are empty-state")
     public ErrorClusterModels.ClusterTable reportClusters(
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) String doctorReportPath) {
@@ -409,11 +699,7 @@ public class TraceService {
      *                      {@code target/shaft-doctor/healing-proposals} when present
      * @return heal insights table for the IDE Reporting canvas / CLI
      */
-    @Tool(name = "report_heal",
-            description = "dashboards Heal decisions with a persist-on-pass review gate; RECOVERED plus pass is reviewable, and it never writes locators")
-    /**
-     * Returns insights from healing reports and proposals.
-     */
+    @Tool(name = "report_heal", description = "dashboards Heal decisions with a persist-on-pass review gate; RECOVERED plus pass is reviewable, and it never writes locators")
     public HealInsightModels.HealInsightsTable reportHeal(
             @ToolParam(required = false) String reportsPath,
             @ToolParam(required = false) String proposalsPath) {
@@ -435,11 +721,7 @@ public class TraceService {
      * @param openInBrowser when true (default), attempt to open the HTML in the host browser
      * @return open view with path or generate_test_report CTA
      */
-    @Tool(name = "report_open",
-            description = "opens the newest Allure HTML report, or names generate_test_report when none exists; never rewrites the HTML")
-    /**
-     * Opens the report and returns where to view it.
-     */
+    @Tool(name = "report_open", description = "opens the newest Allure HTML report, or names generate_test_report when none exists; never rewrites the HTML")
     public ReportSummaryModels.OpenView reportOpen(
             @ToolParam(required = false) String reportPath,
             @ToolParam(required = false) String allureResultsPath,
@@ -485,11 +767,7 @@ public class TraceService {
      * @param healProposalsPath optional heal proposals directory
      * @return dual-audience summary with reconciled counts
      */
-    @Tool(name = "report_summary",
-            description = "builds engineer and stakeholder report summaries from Allure, flake, and heal counts, and never includes secrets")
-    /**
-     * Summarizes the test results.
-     */
+    @Tool(name = "report_summary", description = "builds engineer and stakeholder report summaries from Allure, flake, and heal counts, and never includes secrets")
     public ReportSummaryModels.SummaryView reportSummary(
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) String reportPath,
@@ -553,11 +831,7 @@ public class TraceService {
      * @param writeSurefireExcludes refused in v1 — warning only
      * @return mute table (active mutes; observe may include a RECOVERED row)
      */
-    @Tool(name = "report_mute",
-            description = "mutes a local flake with a required reason until N local passes; the store is gitignored .shaft/local-mutes.json unless a path is set")
-    /**
-     * Lists, adds or removes local test mutes.
-     */
+    @Tool(name = "report_mute", description = "mutes a local flake with a required reason until N local passes; the store is gitignored .shaft/local-mutes.json unless a path is set")
     public LocalMuteModels.MuteTable reportMute(
             @ToolParam(required = false) String action,
             @ToolParam(required = false) String testId,
@@ -648,15 +922,223 @@ public class TraceService {
     }
 
     private Path resolveOptionalReadable(String value, String defaultRelative, String label) {
-        String raw = value == null || value.isBlank() ? defaultRelative : value.trim();
-        if (raw == null || raw.isBlank()) {
+        if (value != null && !value.isBlank()) {
+            return workspacePolicy.output(value.trim(), label);
+        }
+        if (defaultRelative == null || defaultRelative.isBlank()) {
             return null;
         }
-        Path candidate = workspacePolicy.output(raw, label);
-        if (Files.exists(candidate)) {
-            return candidate;
+        return resolveDefaultReadablePath(defaultRelative, label);
+    }
+
+    private Path resolveDefaultReadablePath(String defaultRelative, String label) {
+        Path root = workspacePolicy.root();
+        Path primary = workspacePolicy.output(defaultRelative, label);
+        return switch (defaultRelative) {
+            case "target/allure-results" -> resolveAllureResultsDir(root, primary);
+            case "target/history.jsonl" ->
+                    DurableStatePaths.resolveReadableFile(primary, DurableStatePaths.allureHistoryFile(root));
+            case "target/shaft-heal/reports" ->
+                    preferDurableDirectory(primary, DurableStatePaths.healReportsDir(root));
+            case "target/shaft-doctor/healing-proposals" ->
+                    preferDurableDirectory(primary, DurableStatePaths.doctorProposalsDir(root));
+            default -> primary;
+        };
+    }
+
+    private static Path resolveAllureResultsDir(Path root, Path primary) {
+        if (Files.isDirectory(primary)) {
+            return primary;
         }
-        return candidate;
+        Path discovered = McpAllureResultsLocator.latest(root);
+        return discovered != null ? discovered : primary;
+    }
+
+    private static Path preferDurableDirectory(Path primary, Path durableFallback) {
+        return !Files.isDirectory(primary) && Files.isDirectory(durableFallback) ? durableFallback : primary;
+    }
+
+    /**
+     * Queries active or historical SHAFT retrospectives or renders a compact {@code <= 600 B}
+     * brief filtered by surface and impacted files.
+     *
+     * @param mode optional mode ({@code query} or {@code brief})
+     * @param status optional lifecycle status filter ({@code open}, {@code in_progress}, {@code resolved},
+     *               {@code verified}, {@code wontfix}, {@code active}, or {@code all})
+     * @param surface optional surface filter ({@code web}, {@code mobile}, {@code api}, {@code desktop}, {@code cli})
+     * @param files optional impacted file filter list
+     * @param query optional substring filter
+     * @param includeEphemeral whether to include Strike-1 ephemeral entries
+     * @param limit optional maximum items to return
+     * @return structured retrospective query result and compact brief
+     */
+    @Tool(name = "retro_query", description = "queries active or historical SHAFT retrospectives or renders a compact <=600B brief filtered by surface and files")
+    public McpRetroQueryView retroQuery(
+            @Nullable @ToolParam(required = false) String mode,
+            @Nullable @ToolParam(required = false) String status,
+            @Nullable @ToolParam(required = false) String surface,
+            @Nullable @ToolParam(required = false) List<String> files,
+            @Nullable @ToolParam(required = false) String query,
+            @Nullable @ToolParam(required = false) Boolean includeEphemeral,
+            @Nullable @ToolParam(required = false) Integer limit) {
+        RetroStore store = RetroStore.open(workspacePolicy.root());
+        String effectiveMode = resolveRetroMode(mode);
+        int cap = resolveRetroLimit(limit, effectiveMode);
+        List<String> safeFiles = files == null ? List.of() : files;
+        String brief = store.brief(surface, safeFiles, Math.min(cap, 10));
+        RetroModels.QueryResult queried = store.query(buildRetroFilter(status, surface, safeFiles, query, includeEphemeral, cap));
+        return new McpRetroQueryView(
+                "1.0",
+                effectiveMode,
+                brief,
+                queried.matchCount(),
+                queried.totalPersistent(),
+                queried.totalEphemeral(),
+                queried.items());
+    }
+
+    /**
+     * Records a redacted failure signature under the Two-Strike retrospective lifecycle.
+     *
+     * @param title short human-readable failure title
+     * @param signature optional failure signature or exception summary
+     * @param surface optional surface ({@code web}, {@code mobile}, {@code api}, {@code desktop}, {@code cli})
+     * @param causeCategory optional cause category ({@code LOCATOR}, {@code TIMING}, {@code ENVIRONMENT}, {@code PRODUCT}, {@code TEST})
+     * @param severity optional severity ({@code low}, {@code medium}, {@code high}, {@code critical})
+     * @param runId optional run identifier for Two-Strike distinct-run counting
+     * @param detail optional evidence summary
+     * @param testId optional linked test identifier
+     * @param impactedFiles optional workspace-relative impacted file paths
+     * @param forcePromote optional flag forcing immediate Strike-2 persistence
+     * @return mutation result describing ephemeral or persistent item state
+     */
+    @Tool(name = "retro_record", description = "records a redacted failure signature under the Two-Strike retrospective lifecycle (Strike 1 ephemeral, Strike 2 persistent + pattern rule)")
+    public RetroModels.MutationResult retroRecord(
+            String title,
+            @Nullable @ToolParam(required = false) String signature,
+            @Nullable @ToolParam(required = false) String surface,
+            @Nullable @ToolParam(required = false) String causeCategory,
+            @Nullable @ToolParam(required = false) String severity,
+            @Nullable @ToolParam(required = false) String runId,
+            @Nullable @ToolParam(required = false) String detail,
+            @Nullable @ToolParam(required = false) String testId,
+            @Nullable @ToolParam(required = false) List<String> impactedFiles,
+            @Nullable @ToolParam(required = false) Boolean forcePromote) {
+        RetroStore store = RetroStore.open(workspacePolicy.root());
+        return store.record(new RetroModels.RecordRequest(
+                title,
+                signature,
+                surface,
+                causeCategory,
+                severity,
+                runId,
+                detail,
+                testId,
+                impactedFiles == null ? List.of() : impactedFiles,
+                Boolean.TRUE.equals(forcePromote)));
+    }
+
+    /**
+     * Updates a retrospective item lifecycle status ({@code promote}, {@code resolve},
+     * {@code status}) or observes a linked test pass/fail outcome ({@code observe}).
+     *
+     * @param action optional action ({@code promote}, {@code resolve}, {@code status}, or {@code observe})
+     * @param id optional {@code RETRO-<12hex>} identifier
+     * @param status optional target status ({@code open}, {@code in_progress}, {@code resolved}, {@code verified}, {@code wontfix})
+     * @param note optional resolution or promotion note
+     * @param testId optional linked test identifier when {@code action=observe}
+     * @param passed optional pass/fail flag when {@code action=observe}
+     * @param runId optional run identifier when {@code action=observe}
+     * @return mutation outcome
+     */
+    @Tool(name = "retro_update", description = "updates a retrospective item lifecycle status (promote, resolve, wontfix, open, in_progress) or observes a linked test pass/fail outcome")
+    public RetroModels.MutationResult retroUpdate(
+            @Nullable @ToolParam(required = false) String action,
+            @Nullable @ToolParam(required = false) String id,
+            @Nullable @ToolParam(required = false) String status,
+            @Nullable @ToolParam(required = false) String note,
+            @Nullable @ToolParam(required = false) String testId,
+            @Nullable @ToolParam(required = false) Boolean passed,
+            @Nullable @ToolParam(required = false) String runId) {
+        RetroStore store = RetroStore.open(workspacePolicy.root());
+        String act = normalizeRetroText(action, "status").toLowerCase(Locale.ROOT);
+        String safeId = normalizeRetroText(id, "");
+        return switch (act) {
+            case "promote" -> store.promote(safeId, note);
+            case "resolve" -> store.resolve(safeId, note);
+            case "observe" -> observeRetroOutcome(store, testId, passed, runId);
+            default -> store.updateStatus(safeId, normalizeRetroText(status, act), note, false);
+        };
+    }
+
+    private RetroModels.MutationResult observeRetroOutcome(
+            RetroStore store, @Nullable String testId, @Nullable Boolean passed, @Nullable String runId) {
+        if (passed == null) {
+            throw new IllegalArgumentException("passed=true|false is required when action=observe");
+        }
+        List<RetroModels.RetroItem> touched = store.observeTestOutcome(normalizeRetroText(testId, ""), passed, runId);
+        return new RetroModels.MutationResult(
+                "1.0",
+                "ok",
+                "Observed test outcome across " + touched.size() + " retrospective item(s).",
+                touched.isEmpty() ? null : touched.getFirst(),
+                false,
+                DurableStatePaths.retroItemsDir(workspacePolicy.root()).toString());
+    }
+
+    private static String resolveRetroMode(@Nullable String mode) {
+        return mode != null && "brief".equalsIgnoreCase(mode.trim()) ? "brief" : "query";
+    }
+
+    private static int resolveRetroLimit(@Nullable Integer limit, String effectiveMode) {
+        if (limit != null && limit > 0) {
+            return limit;
+        }
+        return "brief".equals(effectiveMode) ? 3 : 20;
+    }
+
+    private static RetroModels.QueryFilter buildRetroFilter(
+            @Nullable String status, @Nullable String surface, List<String> safeFiles,
+            @Nullable String query, @Nullable Boolean includeEphemeral, int cap) {
+        return new RetroModels.QueryFilter(
+                normalizeRetroText(status, "active"),
+                surface == null ? "" : surface,
+                safeFiles,
+                query == null ? "" : query,
+                Boolean.TRUE.equals(includeEphemeral),
+                cap);
+    }
+
+    private static String normalizeRetroText(@Nullable String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value.trim();
+    }
+
+    /**
+     * Structured response for {@code retro_query}.
+     *
+     * @param schemaVersion schema version
+     * @param mode query or brief mode
+     * @param brief compact {@code <= 600 B} brief text (empty when clean)
+     * @param matchCount number of matched items
+     * @param totalPersistent total Strike-2 persistent items
+     * @param totalEphemeral total Strike-1 ephemeral items
+     * @param items matched items
+     */
+    public record McpRetroQueryView(
+            String schemaVersion,
+            String mode,
+            String brief,
+            int matchCount,
+            int totalPersistent,
+            int totalEphemeral,
+            List<RetroModels.RetroItem> items) {
+        /** Creates an immutable retrospective query view. */
+        public McpRetroQueryView {
+            schemaVersion = schemaVersion == null || schemaVersion.isBlank() ? "1.0" : schemaVersion.trim();
+            mode = mode == null || mode.isBlank() ? "query" : mode.trim();
+            brief = brief == null ? "" : brief;
+            items = items == null ? List.of() : List.copyOf(items);
+        }
     }
 
     private Path resolveArchiveForViewer(Path path, Path directory) {
@@ -686,12 +1168,8 @@ public class TraceService {
      * @param backend optional backend label, {@code playwright} or {@code webdriver}
      * @return deterministic MCP Doctor analysis and remediation snippets
      */
-    @Tool(name = "doctor_analyze_trace",
-            description = "analyzes a persisted SHAFT trace and returns deterministic Doctor remediation guidance")
-    /**
-     * Analyzes a trace file for the likely failure cause.
-     */
-    public McpAnalysisReport doctorAnalyzeTrace(String tracePath, String backend) {
+    @Tool(name = "doctor_analyze_trace", description = "analyzes a persisted SHAFT trace and returns deterministic Doctor remediation guidance")
+    public McpAnalysisReport doctorAnalyzeTrace(String tracePath, @Nullable @ToolParam(required = false) String backend) {
         TraceDocument trace = readTrace(tracePath);
         McpTraceSummary summary = summarize(trace);
         CauseCategory cause = cause(summary);

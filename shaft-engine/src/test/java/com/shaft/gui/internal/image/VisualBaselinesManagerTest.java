@@ -20,20 +20,24 @@ class VisualBaselinesManagerTest {
 
     @Test
     void listsAndAcceptsSpecificVisualBaseline(@TempDir Path temp) throws Exception {
-        Path repo = Files.createDirectories(temp.resolve("dynamicObjectRepository"));
+        Path repo = Files.createDirectories(temp.resolve("dynamicObjectRepository/checkout"));
         writeSolidPng(repo.resolve("loginButton.png"), Color.BLACK);
         writeSolidPng(repo.resolve("loginButton_actual.png"), Color.WHITE);
         writeSolidPng(repo.resolve("loginButton_diff.png"), Color.RED);
+        writeSolidPng(repo.resolve("missingActual_diff.png"), Color.RED);
 
         List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(temp);
-        assertEquals(1, diffs.size());
-        assertEquals("loginButton", diffs.getFirst().key());
+        assertEquals(2, diffs.size());
+        assertEquals("checkout/loginButton", diffs.getFirst().key());
         assertEquals("2x2", diffs.getFirst().dimensions());
         assertEquals(1.0, diffs.getFirst().mismatchRatio());
 
-        Map<String, Object> accepted = VisualBaselinesManager.resolve(temp, "accept", List.of("loginButton"), false);
+        Map<String, Object> accepted = VisualBaselinesManager.resolve(
+                temp, "accept", List.of("checkout/loginButton", "checkout/missingActual"), false);
         assertEquals(1, accepted.get("resolvedCount"));
+        assertEquals(1, accepted.get("unresolvedCount"));
         assertFalse(Files.exists(repo.resolve("loginButton_diff.png")));
+        assertTrue(Files.exists(repo.resolve("missingActual_diff.png")));
         BufferedImage updated = ImageIO.read(repo.resolve("loginButton.png").toFile());
         assertEquals(Color.WHITE.getRGB(), updated.getRGB(0, 0));
     }

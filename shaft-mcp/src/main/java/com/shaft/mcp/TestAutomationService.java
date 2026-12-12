@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+
+import java.util.Objects;
 import com.shaft.capture.guardrail.GeneratedCodeGuardrails;
 import com.shaft.capture.guardrail.GuardrailCheckResult;
 import com.shaft.capture.guardrail.GuardrailViolation;
@@ -94,6 +96,11 @@ public class TestAutomationService {
      * @return scenario catalog result
      */
     @Tool(name = "test_automation_scenarios", description = "returns SHAFT MCP scenarios, actions, patterns, guardrails, and done criteria for API, GUI, mobile, capture, Doctor, and CI")
+    public McpScenarioCatalogResult testAutomationScenarios(@ToolParam(required = false) @Nullable String area, @ToolParam(required = false) @Nullable String intent, @ToolParam(required = false) @Nullable Integer maxResults) {
+        return testAutomationScenarios(orEmpty(area), orEmpty(intent), orInt(maxResults, 0));
+    }
+
+    /** Java-caller primitive overload for {@link #testAutomationScenarios}. */
     public McpScenarioCatalogResult testAutomationScenarios(String area, String intent, int maxResults) {
         String effectiveArea = normalizeArea(area);
         String effectiveIntent = text(intent);
@@ -476,7 +483,7 @@ public class TestAutomationService {
     @Tool(name = "codegen_fullstack", description = "generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs and checked against GeneratedCodeGuardrails")
     public java.util.Map<String, Object> generateFullstackCode(
             String testName,
-            String framework,
+            @ToolParam(required = false) @Nullable String framework,
             @ToolParam(required = false, description = "workspace root scanned by McpJavaTargetScanner for existing POM/API classes") String workspaceRoot,
             @ToolParam(required = false, description = "package name e.g. tests.e2e") String packageName,
             @ToolParam(required = false, description = "optional target URL or API base URL") String targetUrl,
@@ -644,4 +651,7 @@ public class TestAutomationService {
     private static List<String> t(String... values) {
         return List.of(values);
     }
+
+    private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
 }

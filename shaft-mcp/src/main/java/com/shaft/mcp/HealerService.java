@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+
+import java.util.Objects;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.shaft.capture.generate.CaptureGenerator.CodegenBackend;
@@ -76,20 +78,35 @@ public class HealerService {
      * @return guarded rerun attempts plus review-only remediation
      */
     @Tool(name = "healer_run_failed_test", description = "reruns a failing SHAFT test across web, playwright, android, ios, desktop, api, or db and returns evidence-backed fixes")
+    @SuppressWarnings("PMD.ExcessiveParameterList")
     public McpHealerRunResult runFailedTest(
-            String repositoryRoot,
+            @ToolParam(required = false) @Nullable String repositoryRoot,
             List<String> testCommand,
-            String outputDirectory,
-            int maxAttempts,
-            boolean includeScreenshots,
-            boolean includePageSnapshots,
-            List<String> allowedSourcePaths,
-            boolean networkValidationApproved,
-            boolean useConfiguredAi,
-            boolean allowLocalAi,
-            boolean allowRemoteAi,
-            String driverVariableName,
+            @ToolParam(required = false) @Nullable String outputDirectory,
+            @ToolParam(required = false) @Nullable Integer maxAttempts,
+            @ToolParam(required = false) @Nullable Boolean includeScreenshots,
+            @ToolParam(required = false) @Nullable Boolean includePageSnapshots,
+            @ToolParam(required = false) @Nullable List<String> allowedSourcePaths,
+            @ToolParam(required = false) @Nullable Boolean networkValidationApproved,
+            @ToolParam(required = false) @Nullable Boolean useConfiguredAi,
+            @ToolParam(required = false) @Nullable Boolean allowLocalAi,
+            @ToolParam(required = false) @Nullable Boolean allowRemoteAi,
+            @ToolParam(required = false) @Nullable String driverVariableName,
             @ToolParam(required = false) @Nullable String backend) {
+        return runFailedTest(Objects.requireNonNullElse(repositoryRoot, "."), testCommand, orEmpty(outputDirectory),
+                orInt(maxAttempts, 2), Boolean.TRUE.equals(includeScreenshots), Boolean.TRUE.equals(includePageSnapshots),
+                orList(allowedSourcePaths), Boolean.TRUE.equals(networkValidationApproved),
+                Boolean.TRUE.equals(useConfiguredAi), Boolean.TRUE.equals(allowLocalAi),
+                Boolean.TRUE.equals(allowRemoteAi), orDriver(driverVariableName), backend);
+    }
+
+    /** Java-caller primitive overload for {@link #runFailedTest}. */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public McpHealerRunResult runFailedTest(
+            String repositoryRoot, List<String> testCommand, String outputDirectory, int maxAttempts,
+            boolean includeScreenshots, boolean includePageSnapshots, List<String> allowedSourcePaths,
+            boolean networkValidationApproved, boolean useConfiguredAi, boolean allowLocalAi,
+            boolean allowRemoteAi, String driverVariableName, @Nullable String backend) {
         CodegenBackend resolved = DoctorService.isPlaywrightBackend(backend)
                 ? CodegenBackend.PLAYWRIGHT
                 : CodegenBackend.WEBDRIVER;
@@ -413,9 +430,14 @@ public class HealerService {
      */
     @Tool(name = "verify_run_focused", description = "runs guarded Maven or Gradle compile, test, check, or verify in the workspace (supporting --headed and --online) and returns a bounded pass/fail summary")
     public McpVerificationResult verifyFocused(
-            @Nullable String repositoryRoot,
+            @ToolParam(required = false) @Nullable String repositoryRoot,
             List<String> command,
-            boolean networkValidationApproved) {
+            @ToolParam(required = false) @Nullable Boolean networkValidationApproved) {
+        return verifyFocused(repositoryRoot, command, Boolean.TRUE.equals(networkValidationApproved));
+    }
+
+    /** Java-caller primitive overload for {@link #verifyFocused}. */
+    public McpVerificationResult verifyFocused(@Nullable String repositoryRoot, List<String> command, boolean networkValidationApproved) {
         Path directory = repositoryRoot == null || repositoryRoot.isBlank()
                 ? workspacePolicy.root()
                 : workspacePolicy.existing(repositoryRoot, "Verification working directory");
@@ -720,4 +742,9 @@ public class HealerService {
             return files.stream().filter(file -> !previous.contains(file)).toList();
         }
     }
+
+    private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
+    private static <T> List<T> orList(@Nullable List<T> v) { return v == null ? List.of() : v; }
+    private static String orDriver(@Nullable String v) { return (v == null || v.isBlank()) ? "driver" : v; }
 }

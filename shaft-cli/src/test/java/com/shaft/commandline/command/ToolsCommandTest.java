@@ -37,6 +37,12 @@ class ToolsCommandTest {
         assertEquals("tools", spec.name());
         assertTrue(spec.findOption("--json") != null, "must declare --json");
         assertTrue(spec.findOption("--cached") != null, "must declare --cached");
+        assertTrue(spec.findOption("--live") != null, "must declare --live");
+        StringWriter defaultOut = new StringWriter();
+        int exit = new CommandLine(new ToolsCommand((req, stdio) -> { throw new AssertionError("default must stay offline"); }))
+                .setOut(new PrintWriter(defaultOut, true)).execute();
+        assertEquals(0, exit);
+        assertTrue(defaultOut.toString().contains("browser_navigate"));
     }
 
     @Test
@@ -48,7 +54,7 @@ class ToolsCommandTest {
 
         int exit = new CommandLine(new ToolsCommand((requiresSession, stdioOk) -> client))
                 .setOut(new PrintWriter(out, true))
-                .execute("--json");
+                .execute("--live", "--json");
 
         assertEquals(0, exit);
         assertTrue(out.toString().contains("raw-tools-list"), out.toString());
@@ -64,7 +70,7 @@ class ToolsCommandTest {
 
         int exit = new CommandLine(new ToolsCommand((requiresSession, stdioOk) -> client))
                 .setOut(new PrintWriter(out, true))
-                .execute();
+                .execute("--live");
 
         assertEquals(0, exit);
         assertTrue(out.toString().contains("browser_navigate — Navigates to a URL."), out.toString());

@@ -62,6 +62,20 @@ flag_management:
       carryforward: true
     - name: templates
       carryforward: true
+    - name: shaft-capture-proxy
+      carryforward: true
+    - name: shaft-browserstack
+      carryforward: true
+    - name: shaft-video
+      carryforward: true
+    - name: shaft-visual
+      carryforward: true
+    - name: shaft-ui-match
+      carryforward: true
+    - name: shaft-sikulix
+      carryforward: true
+    - name: report-aggregate
+      carryforward: true
     # #7057: every non-PR upload without a module flag (e2e, release, nightly).
     - name: main-suites
       carryforward: true

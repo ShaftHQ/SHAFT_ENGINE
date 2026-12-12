@@ -8,9 +8,14 @@ import org.apache.logging.log4j.Level;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
@@ -56,14 +61,79 @@ public final class FailureDiagnosticsReporter {
             if (!shouldAttachDiagnostics(info)) {
                 return;
             }
+            String diagnosticsJson = renderDiagnosticsJson(info, logText, attachments);
+            persistDurableDiagnostics(info, diagnosticsJson);
             attach("zip", "shaft-diagnostics.zip",
-                    renderDiagnosticsZip(renderDiagnosticsJson(info, logText, attachments)),
+                    renderDiagnosticsZip(diagnosticsJson),
                     "shaft-diagnostics");
         } catch (RuntimeException e) {
             ReportManagerHelper.logDiscrete("Could not attach SHAFT diagnostics bundle: " + e.getMessage(), Level.WARN);
         } finally {
             // This is the final native-trace consumer in both supported listener pipelines.
             PlaywrightTraceManager.clearLastTracePath();
+        }
+    }
+
+    private static void persistDurableDiagnostics(TestExecutionInfo info, String diagnosticsJson) {
+        if (diagnosticsJson == null || diagnosticsJson.isBlank()) {
+            return;
+        }
+        Path dir = Path.of("").toAbsolutePath().normalize()
+                .resolve(".shaft").resolve("state").resolve("doctor").resolve("diagnostics");
+        writeDurableDiagnosticsFile(dir, dir.resolve(resolveDiagnosticsSafeId(info) + "-diagnostics.json"), diagnosticsJson);
+    }
+
+    private static String resolveDiagnosticsSafeId(TestExecutionInfo info) {
+        if (info == null) {
+            return "latest";
+        }
+        String stable = value(info.stableId());
+        String raw = stable.isBlank() ? (value(info.className()) + "." + value(info.methodName())) : stable;
+        String safe = raw.replaceAll("[^A-Za-z0-9._-]", "_");
+        return (safe.isBlank() || ".".equals(safe)) ? "latest" : safe;
+    }
+
+    private static void writeDurableDiagnosticsFile(Path dir, Path dest, String diagnosticsJson) {
+        Path temporary = null;
+        try {
+            Files.createDirectories(dir);
+            temporary = Files.createTempFile(dir, ".shaft-diag-", ".tmp");
+            writeAndForceChannel(temporary, diagnosticsJson.getBytes(StandardCharsets.UTF_8));
+            moveDiagnosticsAtomically(temporary, dest);
+            temporary = null;
+        } catch (IOException ignored) {
+            // Best-effort durable diagnostics persistence.
+        } finally {
+            cleanupTempQuietly(temporary);
+        }
+    }
+
+    private static void writeAndForceChannel(Path temporary, byte[] bytes) throws IOException {
+        try (FileChannel channel = FileChannel.open(
+                temporary, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+            ByteBuffer buffer = ByteBuffer.wrap(bytes);
+            while (buffer.hasRemaining()) {
+                channel.write(buffer);
+            }
+            channel.force(true);
+        }
+    }
+
+    private static void moveDiagnosticsAtomically(Path source, Path dest) throws IOException {
+        try {
+            Files.move(source, dest, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException ignored) {
+            Files.move(source, dest, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void cleanupTempQuietly(Path temporary) {
+        if (temporary != null) {
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException ignored) {
+                // Best-effort temp cleanup.
+            }
         }
     }
 

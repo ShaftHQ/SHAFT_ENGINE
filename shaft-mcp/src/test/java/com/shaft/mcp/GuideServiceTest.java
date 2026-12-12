@@ -360,6 +360,63 @@ class GuideServiceTest {
         }
     }
 
+    @Test
+    void diskCacheServesWithin24hTtlAndFallsBackWhenOffline(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
+        org.junit.jupiter.api.Assertions.assertNotNull(new GuideService(temp));
+        java.nio.file.Path cacheFile = temp.resolve(".shaft/state/cache/guide-index.json");
+        java.util.concurrent.atomic.AtomicInteger indexCalls = new java.util.concurrent.atomic.AtomicInteger();
+        String indexPayload = """
+                {
+                  "documents": [
+                    {"id": "1", "pageTitle": "Locators", "sectionTitle": "Builder", "sectionRoute": "/docs/guides/locators#builder", "type": "docs"}
+                  ],
+                  "index": {"invertedIndex": [["locators", {"title": {"1": {}}}]]}
+                }
+                """;
+        GuideService.GuideHttpClient countingClient = uri -> {
+            if (GuideService.GUIDE_INDEX_URI.equals(uri)) {
+                if (indexCalls.incrementAndGet() > 1) {
+                    throw new IOException("offline");
+                }
+                return indexPayload;
+            }
+            return "<html><body><main><h2 id=\"builder\">Builder</h2><p>Use SHAFT.GUI.Locator</p></main></body></html>";
+        };
+        java.time.Instant t0 = java.time.Instant.parse("2026-12-12T00:00:00Z");
+        GuideService freshService = new GuideService(countingClient, cacheFile, java.time.Clock.fixed(t0, java.time.ZoneOffset.UTC));
+        McpGuideSearchResult first = freshService.search("locators", Integer.valueOf(3));
+        assertEquals(1, first.matches().size());
+        assertEquals(1, indexCalls.get());
+        assertTrue(java.nio.file.Files.isRegularFile(cacheFile));
+
+        // Within 24h TTL -> does not re-fetch GUIDE_INDEX_URI
+        McpGuideSearchResult second = freshService.search("locators", (Integer) null);
+        assertEquals(1, second.matches().size());
+        assertEquals(1, indexCalls.get());
+
+        // Past 24h TTL + offline -> falls back to stale disk cache cleanly
+        GuideService expiredOffline = new GuideService(
+                countingClient,
+                cacheFile,
+                java.time.Clock.fixed(t0.plus(java.time.Duration.ofHours(25)), java.time.ZoneOffset.UTC));
+        McpGuideSearchResult third = expiredOffline.search("locators", 2);
+        assertEquals(1, third.matches().size());
+        assertEquals(2, indexCalls.get());
+        assertTrue(third.warnings().stream().anyMatch(w -> w.contains("cached SHAFT guide index")));
+    }
+
+    @Test
+    void catalogSearchCoversConfigDesktopEngineRetroAndMultiTokenAndScoring() {
+        Map<String, Object> configHits = McpToolCatalogSearch.search("properties", "config", 20);
+        assertTrue(((Integer) configHits.get("matchCount")) > 0);
+
+        Map<String, Object> visualDiffHits = McpToolCatalogSearch.search("visual baseline", "all", 20);
+        assertTrue(((Integer) visualDiffHits.get("matchCount")) > 0);
+
+        Map<String, Object> retroHits = McpToolCatalogSearch.search("", "retro", 20);
+        assertEquals(3, retroHits.get("matchCount"));
+    }
+
     private static final class InterruptGuideClient implements GuideService.GuideHttpClient {
         private final Map<String, String> responses;
         private final Set<String> interruptedUris;

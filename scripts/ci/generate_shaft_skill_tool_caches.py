@@ -33,7 +33,6 @@ SKILL_INDEX_PATH = REPO_ROOT / "shaft-skills/skill-index.json"
 PROPERTY_CATALOG_PATH = (
     REPO_ROOT / "shaft-engine/src/main/resources/META-INF/shaft-engine/property-catalog.json"
 )
-# Primary SHAFT_MCP_TOOLSETS key first, then the extra aliases McpToolsets accepts.
 SERVICE_TOOLSETS = {
     "ApiMcpService": "api",
     "AutobotService": "autobot",
@@ -67,8 +66,9 @@ COLLISION_TOOLS = (
     "capture_status",
 )
 CLI_FORMS = (
-    "shaft-cli tools --cached --group <group> --compact",
+    "shaft-cli tools [--group <group>] [--compact] [--live]",
     "shaft-cli tools describe <tool> [--json]",
+    "shaft-cli retro brief|list|record|resolve|promote [--surface <surface>] [--files <paths>]",
     "shaft-cli design ingest|analyze|gherkin|examples|lexicon|coverage|lint|gap-map|readiness|handoff",
     "shaft-cli report generate|open|summary|history|flake|tags|clusters|heal|mute|unmute|mutes",
     "shaft-cli doctor analyze|suggest|local-ai-status|cause-label",
@@ -89,17 +89,124 @@ CLI_FORMS = (
     "shaft-cli call <tool> [json]",
     "shaft-cli call <TOOL> [key=value ...] [--args '<json>'] [--json] [--stdio-ok]",
 )
-FLUENT_API_SOURCES: tuple[tuple[str, str], ...] = (
-    ("SHAFT.GUI.WebDriver.browser", "shaft-engine/src/main/java/com/shaft/gui/browser/BrowserActions.java"),
-    ("SHAFT.GUI.WebDriver.element", "shaft-engine/src/main/java/com/shaft/gui/element/ElementActions.java"),
-    ("SHAFT.GUI.Locator", "shaft-engine/src/main/java/com/shaft/gui/internal/locator/Locator.java"),
-    ("SHAFT.GUI.Mobile", "shaft-engine/src/main/java/com/shaft/gui/mobile/MobileActions.java"),
-    ("SHAFT.API", "shaft-engine/src/main/java/com/shaft/api/RestActions.java"),
-    ("SHAFT.API.RequestBuilder", "shaft-engine/src/main/java/com/shaft/api/RequestBuilder.java"),
-    ("SHAFT.DB", "shaft-engine/src/main/java/com/shaft/db/DatabaseActions.java"),
-    ("SHAFT.CLI.terminal", "shaft-engine/src/main/java/com/shaft/cli/TerminalActions.java"),
-    ("SHAFT.CLI.file", "shaft-engine/src/main/java/com/shaft/cli/FileActions.java"),
-    ("SHAFT.Validations", "shaft-engine/src/main/java/com/shaft/driver/SHAFT.java"),
+
+FLUENT_API_SURFACE_SOURCES: tuple[tuple[str, tuple[str, ...], int], ...] = (
+    (
+        "SHAFT.GUI.WebDriver.browser",
+        ("shaft-engine/src/main/java/com/shaft/gui/browser/BrowserActions.java",),
+        14,
+    ),
+    (
+        "SHAFT.GUI.WebDriver.element",
+        (
+            "shaft-engine/src/main/java/com/shaft/gui/element/internal/Actions.java",
+            "shaft-engine/src/main/java/com/shaft/gui/element/ElementActions.java",
+            "shaft-engine/src/main/java/com/shaft/driver/SHAFT.java#SikuliActions",
+        ),
+        18,
+    ),
+    (
+        "SHAFT.GUI.WebDriver.touch",
+        ("shaft-engine/src/main/java/com/shaft/gui/element/TouchActions.java",),
+        12,
+    ),
+    (
+        "SHAFT.GUI.Locator",
+        (
+            "shaft-engine/src/main/java/com/shaft/gui/internal/locator/Locator.java",
+            "shaft-engine/src/main/java/com/shaft/gui/internal/locator/LocatorBuilder.java",
+        ),
+        18,
+    ),
+    (
+        "SHAFT.GUI.Playwright",
+        (
+            "shaft-engine/src/main/java/com/shaft/gui/playwright/browser/BrowserActions.java",
+            "shaft-engine/src/main/java/com/shaft/gui/playwright/element/ElementActions.java",
+            "shaft-engine/src/main/java/com/shaft/gui/playwright/validation/PlaywrightDriverAssertions.java",
+        ),
+        14,
+    ),
+    (
+        "SHAFT.GUI.Mobile",
+        ("shaft-engine/src/main/java/com/shaft/gui/mobile/MobileActions.java",),
+        12,
+    ),
+    (
+        "SHAFT.API",
+        ("shaft-engine/src/main/java/com/shaft/api/RestActions.java",),
+        12,
+    ),
+    (
+        "SHAFT.API.RequestBuilder",
+        ("shaft-engine/src/main/java/com/shaft/api/RequestBuilder.java",),
+        14,
+    ),
+    (
+        "SHAFT.DB",
+        ("shaft-engine/src/main/java/com/shaft/db/DatabaseActions.java",),
+        10,
+    ),
+    (
+        "SHAFT.CLI.terminal",
+        ("shaft-engine/src/main/java/com/shaft/cli/TerminalActions.java",),
+        10,
+    ),
+    (
+        "SHAFT.CLI.file",
+        ("shaft-engine/src/main/java/com/shaft/cli/FileActions.java",),
+        12,
+    ),
+    (
+        "SHAFT.Validations",
+        (
+            "shaft-engine/src/main/java/com/shaft/driver/SHAFT.java#Validations",
+            "shaft-engine/src/main/java/com/shaft/validation/internal/ValidationsBuilder.java",
+            "shaft-engine/src/main/java/com/shaft/validation/internal/WebDriverElementValidationsBuilder.java",
+            "shaft-engine/src/main/java/com/shaft/validation/internal/ValidationsExecutor.java",
+        ),
+        14,
+    ),
+)
+
+FORBIDDEN_LOCATOR_METHODS = frozenset({
+    "xpath",
+    "id",
+    "name",
+    "cssSelector",
+    "className",
+    "tagName",
+    "clickableField",
+    "inputField",
+})
+CORE_FLUENT_VERBS = (
+    "navigateToURL",
+    "click",
+    "type",
+    "select",
+    "hover",
+    "getText",
+    "get",
+    "performRequest",
+    "hasRole",
+    "hasTagName",
+    "hasAnyTagName",
+    "hasId",
+    "hasNormalizedText",
+    "hasText",
+    "containsText",
+    "hasAttribute",
+    "build",
+    "tap",
+    "doubleTap",
+    "longTap",
+    "swipeElementIntoView",
+    "assertThat",
+    "verifyThat",
+    "element",
+    "browser",
+    "object",
+    "perform",
 )
 
 TOOLSET_PRESETS: dict[str, tuple[str, ...]] = {
@@ -121,6 +228,7 @@ NON_DAEMON_STATELESS_COMMANDS = frozenset({
     "guide",
     "project",
     "report",
+    "retro",
     "setup",
     "test",
     "tools",
@@ -130,12 +238,24 @@ NON_DAEMON_STATELESS_COMMANDS = frozenset({
 SESSION_COMMANDS = frozenset({
     "browser", "element", "mobile", "desktop", "explore", "capture", "session", "call",
 })
+SKILL_STOP_WORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "by", "do", "for", "from", "how", "if",
+    "in", "into", "is", "it", "no", "not", "of", "on", "or", "shaft", "that", "the",
+    "this", "to", "use", "used", "using", "when", "with", "your",
+})
 
 _SUPPORTED_TOOLS_BLOCK_RE = re.compile(r"SUPPORTED_TOOLS\s*=\s*Set\.of\((.*?)\);", re.DOTALL)
-_COMMAND_NAME_RE = re.compile(r'@Command\([^)]*\bname\s*=\s*"([^"]+)"', re.DOTALL)
-_ACTIONS_MAP_RE = re.compile(r"ACTIONS\s*=\s*Map\.(?:of|ofEntries)\((.*?)\);", re.DOTALL)
+_COMMAND_ANNOTATION_RE = re.compile(r"@Command\((.*?)\)\s*(?:(public)\s+)?(?:static\s+|final\s+)*class\s+(\w+)", re.DOTALL)
+_COMMAND_NAME_ATTR_RE = re.compile(r'\bname\s*=\s*"([^"]+)"')
+_COMMAND_SUBS_ATTR_RE = re.compile(r"\bsubcommands\s*=\s*\{([^}]*)\}")
+_ACTIONS_MAP_RE = re.compile(r"ACTIONS\s*=\s*Map\.(ofEntries|of)\((.*?)\);", re.DOTALL)
+_MAP_ENTRY_RE = re.compile(r'Map\.entry\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)')
 _QUOTED_STRING_RE = re.compile(r'"([^"]+)"')
 _TOOL_INVOKER_LITERAL_RE = re.compile(r'ToolInvoker\.invoke\([^,]+,\s*"([^"]+)"')
+_LOCAL_ACTION_EQ_RE = re.compile(r'"([a-z][a-z0-9_-]*)"\.equals\((?:normalized|act|action)\)')
+_SWITCH_CASE_ACTION_RE = re.compile(r'case\s+"([a-z][a-z0-9_-]*)"\s*(?:->|:)')
+_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+_LINE_COMMENT_RE = re.compile(r"//[^\n]*")
 
 
 class CacheError(RuntimeError):
@@ -250,30 +370,99 @@ def extract_stateless_tools(root: Path = REPO_ROOT) -> frozenset[str]:
     return tools
 
 
+def _index_command_classes(
+    cmd_dir: Path,
+) -> tuple[dict[str, str], dict[str, str], dict[str, str], dict[str, list[str]]]:
+    top_class_to_name: dict[str, str] = {}
+    all_class_to_name: dict[str, str] = {}
+    class_texts: dict[str, str] = {}
+    class_subclasses: dict[str, list[str]] = {}
+    for java_file in sorted(cmd_dir.glob("*Command.java")):
+        raw = java_file.read_text(encoding="utf-8")
+        file_stem = java_file.stem
+        for ann_body, _pub_kw, cls_name in _COMMAND_ANNOTATION_RE.findall(raw):
+            name_m = _COMMAND_NAME_ATTR_RE.search(ann_body)
+            if not name_m:
+                continue
+            all_class_to_name[f"{file_stem}.{cls_name}"] = name_m.group(1)
+            if cls_name == file_stem:
+                top_class_to_name[cls_name] = name_m.group(1)
+                class_texts[cls_name] = raw
+                subs_m = _COMMAND_SUBS_ATTR_RE.search(ann_body)
+                if subs_m:
+                    sub_classes = [
+                        tok.strip().removesuffix(".class").split(".")[-1]
+                        for tok in subs_m.group(1).split(",")
+                        if tok.strip()
+                    ]
+                    class_subclasses[cls_name] = [
+                        f"{file_stem}.{c}" for c in sub_classes if c and c != "HelpCommand"
+                    ]
+    return top_class_to_name, all_class_to_name, class_texts, class_subclasses
+
+
+def _extract_actions_from_command_text(
+    text: str, sub_cls_names: list[str], class_to_name: dict[str, str]
+) -> tuple[list[str], set[str]]:
+    subs: list[str] = []
+    mapped_tools: set[str] = set(_TOOL_INVOKER_LITERAL_RE.findall(text))
+    actions_m = _ACTIONS_MAP_RE.search(text)
+    if actions_m:
+        kind, body = actions_m.group(1), actions_m.group(2)
+        if kind == "ofEntries":
+            for act_key, tool_name in _MAP_ENTRY_RE.findall(body):
+                subs.append(act_key)
+                mapped_tools.add(tool_name)
+        else:
+            lits = _QUOTED_STRING_RE.findall(body)
+            subs.extend(lits[0::2])
+            mapped_tools.update(lits[1::2])
+    for c in sub_cls_names:
+        bare = c.split(".", 1)[-1]
+        resolved = class_to_name.get(c) or class_to_name.get(f"{bare}.{bare}")
+        if resolved:
+            subs.append(resolved)
+    subs.extend(_LOCAL_ACTION_EQ_RE.findall(text))
+    if actions_m or "switch (normalized)" in text or "switch (target)" in text:
+        for case_m in re.finditer(r'case\s+((?:"[a-z][a-z0-9_-]*"(?:\s*,\s*"[a-z][a-z0-9_-]*")*))\s*(?:->|:)', text):
+            subs.extend(_QUOTED_STRING_RE.findall(case_m.group(1)))
+    return subs, mapped_tools
+
+
+def _parse_java_cli_commands(root: Path) -> tuple[dict[str, list[str]], dict[str, set[str]], set[str]]:
+    """Inspect *Command.java classes and return (subcommands_by_cmd, mapped_tools_by_cmd, local_exec_cmds)."""
+    cmd_dir = root / CLI_COMMAND_DIR_REL
+    if not cmd_dir.is_dir():
+        cmd_dir = REPO_ROOT / CLI_COMMAND_DIR_REL
+    if not cmd_dir.is_dir():
+        return {}, {}, set()
+    top_class_to_name, all_class_to_name, class_texts, class_subclasses = _index_command_classes(cmd_dir)
+    subs_by_cmd: dict[str, list[str]] = {}
+    tools_by_cmd: dict[str, set[str]] = {}
+    local_cmds: set[str] = set()
+    for cls_name, cmd_name in top_class_to_name.items():
+        text = class_texts[cls_name]
+        subs, mapped_tools = _extract_actions_from_command_text(
+            text, class_subclasses.get(cls_name, []), all_class_to_name
+        )
+        if "McpConnector" not in text or "RetroStore.open" in text or "ToolCatalog.readCached" in text:
+            local_cmds.add(cmd_name)
+        subs_by_cmd[cmd_name] = list(dict.fromkeys(s for s in subs if s and s != cmd_name))
+        tools_by_cmd[cmd_name] = mapped_tools
+    return subs_by_cmd, tools_by_cmd, local_cmds
+
+
 def extract_stateless_cli_commands(
     root: Path = REPO_ROOT,
     stateless_tools: frozenset[str] | None = None,
 ) -> frozenset[str]:
     """Derive CLI commands supporting stateless execution from InProcessStatelessEngine + Command sources."""
     tools = stateless_tools if stateless_tools is not None else extract_stateless_tools(root)
-    cmd_dir = root / CLI_COMMAND_DIR_REL
-    if not cmd_dir.is_dir():
-        cmd_dir = REPO_ROOT / CLI_COMMAND_DIR_REL
-    derived = set(NON_DAEMON_STATELESS_COMMANDS)
-    if cmd_dir.is_dir():
-        for java_file in sorted(cmd_dir.glob("*Command.java")):
-            text = java_file.read_text(encoding="utf-8")
-            cmd_match = _COMMAND_NAME_RE.search(text)
-            if not cmd_match:
-                continue
-            cmd_name = cmd_match.group(1)
-            mapped_tools: set[str] = set(_TOOL_INVOKER_LITERAL_RE.findall(text))
-            actions_match = _ACTIONS_MAP_RE.search(text)
-            if actions_match:
-                literals = _QUOTED_STRING_RE.findall(actions_match.group(1))
-                mapped_tools.update(literals[1::2])
-            if mapped_tools & tools:
-                derived.add(cmd_name)
+    _, tools_by_cmd, local_cmds = _parse_java_cli_commands(root)
+    derived = set(NON_DAEMON_STATELESS_COMMANDS) | local_cmds
+    for cmd_name, mapped_tools in tools_by_cmd.items():
+        if mapped_tools & tools:
+            derived.add(cmd_name)
     return frozenset(derived)
 
 
@@ -289,56 +478,83 @@ def _load_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _format_tool_sig(params: list[dict[str, Any]]) -> str:
+    reqs = [f"{p['name']}*" for p in params if p.get("name") and p.get("required")]
+    opts = [f"{p['name']}?" for p in params if p.get("name") and not p.get("required")]
+    if len(opts) > 2:
+        opts = opts[:1] + [f"+{len(opts) - 1}?"]
+    return "(" + ",".join(reqs + opts) + ")"
+
+
+def _render_mcp_json(payload: dict[str, Any]) -> str:
+    for candidate in (
+        _canonical_json(payload),
+        json.dumps(payload, indent=1, sort_keys=True, ensure_ascii=False) + chr(10),
+        json.dumps(payload, separators=(chr(44), chr(58)), sort_keys=True, ensure_ascii=False) + chr(10),
+    ):
+        if len(candidate.encode("utf-8")) <= 14336:
+            return candidate
+    raise CacheError("mcp-tool-schemas.digest.json exceeded 14 KB ceiling")
+
+
 def build_mcp_digest(
     tool_index: dict[str, Any],
     schema_bytes: bytes | None = None,
     stateless_tools: frozenset[str] | None = None,
 ) -> dict[str, Any]:
-    """Build deterministic content-addressed Tier-2 MCP schema digest."""
+    """Build compact <= 14 KB content-addressed Tier-2 MCP schema signature digest."""
     resolved_stateless = stateless_tools if stateless_tools is not None else extract_stateless_tools(REPO_ROOT)
     tools = sorted(tool_index.get("tools") or [], key=lambda item: str(item.get("name") or ""))
     schema_hash = _sha256_bytes(
         schema_bytes if schema_bytes is not None else _canonical_json(tool_index).encode("utf-8")
     )
-    by_service: dict[str, dict[str, Any]] = {}
-    compact_tools: list[dict[str, Any]] = []
+    by_service: dict[str, str] = {}
+    signature_map: dict[str, str] = {}
+    stateless_list: list[str] = []
     for entry in tools:
         name = str(entry.get("name") or "")
         service = str(entry.get("service") or "")
-        toolset = SERVICE_TOOLSETS.get(service, service.lower())
-        params = [str(param.get("name") or "") for param in (entry.get("params") or [])]
-        required = [
-            str(param.get("name") or "")
-            for param in (entry.get("params") or [])
-            if bool(param.get("required"))
-        ]
-        by_service.setdefault(service, {"toolset": toolset, "tools": []})["tools"].append(name)
-        compact_tools.append(
-            {
-                "name": name,
-                "params": params,
-                "required": required,
-                "service": service,
-                "statelessHint": name in resolved_stateless,
-            }
-        )
+        by_service.setdefault(service, SERVICE_TOOLSETS.get(service, service.lower()))
+        signature_map[name] = _format_tool_sig(entry.get("params") or [])
+        if name in resolved_stateless:
+            stateless_list.append(name)
 
     payload: dict[str, Any] = {
-        "schemaVersion": "2.0",
+        "schemaVersion": "3.0",
         "sourceSchemaSha256": schema_hash,
-        "toolCount": len(compact_tools),
+        "toolCount": len(signature_map),
         "serviceCount": len(by_service),
         "presets": {key: list(value) for key, value in sorted(TOOLSET_PRESETS.items())},
         "services": {service: by_service[service] for service in sorted(by_service)},
-        "tools": compact_tools,
+        "statelessCount": len(stateless_list),
+        "tools": signature_map,
         "tier3DeltaProtocol": {
             "elementRefPrefix": "@e",
             "etagHeader": "x-shaft-snapshot-etag",
             "unchangedField": "unchanged",
         },
     }
-    payload["digestSha256"] = _sha256_bytes(_canonical_json(payload).encode("utf-8"))
+    compact_text = json.dumps(payload, separators=(",", ":"), sort_keys=True, ensure_ascii=False)
+    payload["digestSha256"] = _sha256_bytes(compact_text.encode("utf-8"))
+    _render_mcp_json(payload)
     return payload
+
+
+def _fallback_desc_subcommands(desc: str) -> list[str]:
+    candidate = ""
+    if ":" in desc:
+        candidate = desc.split(":", 1)[1].split(".", 1)[0]
+    else:
+        paren_m = re.search(r"\(([^()]*\|[^()]*)\)", desc)
+        if paren_m:
+            candidate = paren_m.group(1)
+    if not candidate:
+        return []
+    sep = "|" if "|" in candidate else ("," if "," in candidate else "")
+    if not sep:
+        return []
+    tokens = [tok.strip().rstrip(".") for tok in candidate.split(sep)]
+    return [tok for tok in tokens if re.fullmatch(r"[a-z][a-z0-9_-]*", tok)]
 
 
 def build_cli_digest(
@@ -346,28 +562,25 @@ def build_cli_digest(
     tool_index: dict[str, Any],
     root: Path = REPO_ROOT,
 ) -> dict[str, Any]:
-    """Build deterministic content-addressed Tier-2 CLI command digest."""
+    """Build deterministic content-addressed Tier-2 CLI command digest from Java Command classes."""
     resolved_stateless = extract_stateless_tools(root)
     stateless_commands = extract_stateless_cli_commands(root, resolved_stateless)
+    java_subs, _, _ = _parse_java_cli_commands(root)
     commands = sorted(command_index.get("commands") or [], key=lambda item: str(item.get("name") or ""))
     compact_commands: list[dict[str, Any]] = []
     for cmd in commands:
         name = str(cmd.get("name") or "")
         desc = str(cmd.get("description") or "")
-        subs = [
-            token.strip().rstrip(".")
-            for token in (desc.split(":", 1)[1].split(".", 1)[0].split("|") if ":" in desc and "|" in desc else [])
-            if token.strip()
-        ]
-        compact_commands.append(
-            {
-                "description": desc,
-                "name": name,
-                "subcommands": subs,
-                "supportsSession": name in SESSION_COMMANDS,
-                "supportsStateless": name in stateless_commands,
-            }
-        )
+        subs = java_subs.get(name) or _fallback_desc_subcommands(desc)
+        cmd_entry: dict[str, Any] = {
+            "description": desc,
+            "name": name,
+            "supportsSession": name in SESSION_COMMANDS,
+            "supportsStateless": name in stateless_commands,
+        }
+        if subs:
+            cmd_entry["subcommands"] = subs
+        compact_commands.append(cmd_entry)
 
     stateless_tools = sorted(
         str(entry.get("name") or "")
@@ -375,7 +588,7 @@ def build_cli_digest(
         if str(entry.get("name") or "") in resolved_stateless
     )
     payload: dict[str, Any] = {
-        "schemaVersion": "2.0",
+        "schemaVersion": "3.0",
         "sourceCommandIndexSha256": _sha256_bytes(_canonical_json(command_index).encode("utf-8")),
         "commandCount": len(compact_commands),
         "commands": compact_commands,
@@ -413,10 +626,23 @@ def _split_top_level_commas(params: str) -> list[str]:
     return parts
 
 
+def _strip_balanced_angles(text: str) -> str:
+    out: list[str] = []
+    depth = 0
+    for ch in text:
+        if ch == "<":
+            depth += 1
+        elif ch == ">" and depth > 0:
+            depth -= 1
+        elif depth == 0:
+            out.append(ch)
+    return "".join(out)
+
+
 def _extract_class_block(source_text: str, marker: str) -> str:
     idx = source_text.find(marker)
     if idx < 0:
-        return source_text
+        return ""
     brace_start = source_text.find("{", idx)
     if brace_start < 0:
         return source_text[idx:]
@@ -432,32 +658,42 @@ def _extract_class_block(source_text: str, marker: str) -> str:
     return source_text[brace_start:]
 
 
-def _extract_public_methods(source_text: str, *, limit: int | None = 24) -> list[str]:
-    pattern = re.compile(
-        r"^\s{4,8}public\s+(?:static\s+)?(?:(?:@\w+(?:\([^)]*\))?\s+)*)(?:[\w.<>?\[\], @()]+?)\s+([a-z][A-Za-z0-9_]*)\s*\(([^;{}]{0,160})\)"
+def _parse_param_type(part: str, annotation_re: re.Pattern[str]) -> str | None:
+    part_no_ann = annotation_re.sub("", part).strip()
+    part_no_gen = _strip_balanced_angles(part_no_ann)
+    part_no_gen = re.sub(r"\bfinal\s+", "", part_no_gen)
+    part_no_gen = re.sub(r"\s*\[\s*\]", "[]", part_no_gen).strip()
+    tokens = part_no_gen.split()
+    return tokens[-2].split(".")[-1] if len(tokens) >= 2 else None
+
+
+def _extract_public_methods(
+    source_text: str,
+    *,
+    forbidden_names: frozenset[str] = frozenset(),
+    limit: int | None = None,
+) -> list[str]:
+    cleaned_src = _LINE_COMMENT_RE.sub("", _BLOCK_COMMENT_RE.sub("", source_text))
+    decl_re = re.compile(
+        r"(?:^|[;{}])\s*public\s+(?:static\s+|final\s+|default\s+)*"
+        r"(?:<[^;{}()]*>\s*)?"
+        r"(?:@[A-Za-z_][\w.]*(?:\([^)]*\))?\s*)*"
+        r"([\w.$<>?\[\], ]+?)\s+([a-z][A-Za-z0-9_]*)\s*\(([^;{}]*)\)\s*(?:throws\s+[\w.,\s]+)?\{",
+        re.MULTILINE,
     )
-    annotation_re = re.compile(r"@\w+(?:\([^)]*\))?\s*")
+    annotation_re = re.compile(r"@[A-Za-z_][\w.]*(?:\([^)]*\))?\s*")
     seen: list[str] = []
     seen_set: set[str] = set()
-    for line in source_text.splitlines():
-        m = pattern.match(line)
-        if not m:
+    for match in decl_re.finditer(cleaned_src):
+        ret_raw, name, params_raw = match.group(1), match.group(2), match.group(3)
+        if name in forbidden_names or any(kw in ret_raw.split() for kw in ("class", "interface", "enum", "record")):
             continue
-        name = m.group(1)
-        params = re.sub(r"\s+", " ", m.group(2).strip())
-        # Compact parameter type-only list for tight offline digest size (<= 14 KB total)
-        param_types = []
-        if params:
-            for part in _split_top_level_commas(params):
-                cleaned = annotation_re.sub("", part).strip()
-                cleaned = re.sub(r"\s*\[\s*\]", "[]", cleaned)
-                tokens = cleaned.split()
-                if len(tokens) >= 2:
-                    raw_type = tokens[-2]
-                    if "<" in raw_type:
-                        suffix = "[]" if raw_type.endswith("[]") else ""
-                        raw_type = raw_type.split("<", 1)[0] + suffix
-                    param_types.append(raw_type)
+        params = re.sub(r"\s+", " ", params_raw.strip())
+        param_types = [
+            ptype
+            for part in (_split_top_level_commas(params) if params else [])
+            if (ptype := _parse_param_type(part, annotation_re)) is not None
+        ]
         sig = f"{name}({', '.join(param_types)})"
         if sig not in seen_set:
             seen_set.add(sig)
@@ -467,23 +703,38 @@ def _extract_public_methods(source_text: str, *, limit: int | None = 24) -> list
     return seen
 
 
+def _prioritize_signatures(signatures: list[str], cap: int) -> list[str]:
+    preferred = [s for s in signatures if s.split("(", 1)[0] in CORE_FLUENT_VERBS]
+    rest = [s for s in signatures if s.split("(", 1)[0] not in CORE_FLUENT_VERBS]
+    return (preferred + rest)[:cap]
+
+
+def _read_spec_methods(root: Path, spec: str, forbidden: frozenset[str]) -> list[str]:
+    rel_path, _, block_name = spec.partition("#")
+    file_path = root / rel_path
+    text = file_path.read_text(encoding="utf-8", errors="replace") if file_path.is_file() else ""
+    if block_name and text:
+        text = _extract_class_block(text, f"class {block_name}")
+    return _extract_public_methods(text, forbidden_names=forbidden, limit=None) if text else []
+
+
 def build_fluent_api_digest(root: Path = REPO_ROOT) -> dict[str, Any]:
     """Build <= 14 KB content-addressed fluent SHAFT Java API signature digest."""
     hasher = hashlib.sha256()
     surfaces: dict[str, list[str]] = {}
-    for label, rel_path in FLUENT_API_SOURCES:
-        file_path = root / rel_path
-        text = file_path.read_text(encoding="utf-8", errors="replace") if file_path.is_file() else ""
-        # For SHAFT.Validations, isolate the nested Validations class by brace depth
-        if label == "SHAFT.Validations" and "public static class Validations" in text:
-            text = _extract_class_block(text, "public static class Validations")
-        all_signatures = _extract_public_methods(text, limit=None)
-        canonical_signatures = "\n".join(all_signatures)
-        hasher.update(f"{label}\0{rel_path}\0{canonical_signatures}\n".encode("utf-8"))
-        surfaces[label] = all_signatures[:16]
+    for label, specs, cap in FLUENT_API_SURFACE_SOURCES:
+        combined_sigs: list[str] = []
+        forbidden = FORBIDDEN_LOCATOR_METHODS if label == "SHAFT.GUI.Locator" else frozenset()
+        for spec in specs:
+            sigs = _read_spec_methods(root, spec, forbidden)
+            joined_sigs = "\n".join(sigs)
+            hasher.update(f"{label}\0{spec}\0{joined_sigs}\n".encode("utf-8"))
+            combined_sigs.extend(sigs)
+        deduped = list(dict.fromkeys(combined_sigs))
+        surfaces[label] = _prioritize_signatures(deduped, cap)
 
     payload: dict[str, Any] = {
-        "schemaVersion": "1.0",
+        "schemaVersion": "2.0",
         "sourceSha256": hasher.hexdigest(),
         "surfaces": surfaces,
     }
@@ -494,63 +745,118 @@ def build_fluent_api_digest(root: Path = REPO_ROOT) -> dict[str, Any]:
 
 
 def build_properties_digest(root: Path = REPO_ROOT) -> dict[str, Any]:
-    """Build <= 8 KB content-addressed digest of property-catalog.json categories and core keys."""
+    """Build <= 18 KB content-addressed digest of all ~470 property-catalog.json keys with defaults."""
     cat_path = root / "shaft-engine/src/main/resources/META-INF/shaft-engine/property-catalog.json"
     raw = cat_path.read_bytes() if cat_path.is_file() else b"{}"
     catalog = json.loads(raw.decode("utf-8"))
     entries = catalog.get("properties") or []
-    by_category: dict[str, dict[str, Any]] = {}
+    by_category: dict[str, list[str]] = {}
     for entry in entries:
         cat = str(entry.get("category") or entry.get("ownerInterface") or "general")
-        bucket = by_category.setdefault(cat, {"count": 0, "keys": []})
-        bucket["count"] += 1
-        key = str(entry.get("key") or "")
-        if key and len(bucket["keys"]) < 4:
-            bucket["keys"].append(key)
+        key = str(entry.get("key") or "").strip()
+        if not key:
+            continue
+        is_secret = bool(entry.get("secret"))
+        raw_default = "" if is_secret or entry.get("defaultValue") is None else str(entry.get("defaultValue"))
+        by_category.setdefault(cat, []).append(f"{key}={raw_default}")
+    categories_out = {
+        k: sorted(dict.fromkeys(by_category[k]), key=str.casefold)
+        for k in sorted(by_category, key=str.casefold)
+    }
     payload: dict[str, Any] = {
-        "schemaVersion": "1.0",
+        "schemaVersion": "2.0",
         "sourceCatalogSha256": _sha256_bytes(raw),
         "propertyCount": len(entries),
-        "categories": {k: by_category[k] for k in sorted(by_category, key=str.casefold)},
+        "categories": categories_out,
     }
-    payload["digestSha256"] = _sha256_bytes(_canonical_json(payload).encode("utf-8"))
-    if len(_canonical_json(payload).encode("utf-8")) > 8192:
-        raise CacheError("properties.digest.json exceeded 8 KB ceiling")
+    compact_text = json.dumps(payload, separators=(",", ":"), sort_keys=True, ensure_ascii=False)
+    payload["digestSha256"] = _sha256_bytes(compact_text.encode("utf-8"))
+    _render_properties_json(payload)
     return payload
+
+
+def _render_properties_json(payload: dict[str, Any]) -> str:
+    for candidate in (
+        _canonical_json(payload),
+        json.dumps(payload, indent=1, sort_keys=True, ensure_ascii=False) + "\n",
+        json.dumps(payload, separators=(",", ":"), sort_keys=True, ensure_ascii=False) + "\n",
+    ):
+        if len(candidate.encode("utf-8")) <= 18432:
+            return candidate
+    raise CacheError("properties.digest.json exceeded 18 KB ceiling")
+
+
+def _extract_markdown_keywords(md_path: Path, text: str) -> list[str]:
+    tokens: list[str] = []
+    tokens.extend(re.findall(r"[a-z0-9]{2,}", md_path.stem.lower()))
+    if text.startswith("---\n"):
+        end_idx = text.find("\n---\n", 4)
+        if end_idx > 4:
+            tokens.extend(re.findall(r"[a-z0-9]{3,}", text[4:end_idx].lower()))
+    for heading in re.findall(r"(?m)^##\s+(.+)$", text):
+        tokens.extend(re.findall(r"[a-z0-9]{3,}", heading.lower()))
+    filtered = [tok for tok in dict.fromkeys(tokens) if tok not in SKILL_STOP_WORDS and not tok.isdigit()]
+    return filtered[:7]
+
+
+def _collect_digest_skill_entries(
+    cache_root: Path, override_map: dict[Path, bytes]
+) -> list[dict[str, Any]]:
+    digest_paths: set[Path] = set(cache_root.glob("*.digest.json")) if cache_root.is_dir() else set()
+    resolved_cache = cache_root.resolve()
+    for ov_path in override_map:
+        if ov_path.parent == resolved_cache and ov_path.name.endswith(".digest.json"):
+            digest_paths.add(ov_path)
+    out: list[dict[str, Any]] = []
+    for digest_path in sorted(digest_paths, key=lambda p: p.name):
+        raw = override_map.get(digest_path.resolve(), digest_path.read_bytes() if digest_path.is_file() else b"")
+        if not raw:
+            continue
+        stem = digest_path.name.removesuffix(".digest.json").lower()
+        stem_words = [w for w in re.findall(r"[a-z0-9]{2,}", stem) if w not in SKILL_STOP_WORDS]
+        out.append(
+            {
+                "bytes": len(raw),
+                "hopDistance": 1,
+                "keywords": (stem_words + ["cache", "digest"])[:7],
+                "path": f"cache/{digest_path.name}",
+                "sha256": _sha256_bytes(raw),
+                "tier": "L2",
+            }
+        )
+    return out
 
 
 def build_skill_index(
     root: Path = REPO_ROOT, overrides: dict[Path, bytes] | None = None
 ) -> dict[str, Any]:
-    """Build casefold-sorted L1/L2 shaft-skills/skill-index.json with bytes, sha256, and <=7 keywords."""
-    dev_root = root / "shaft-skills/shaft-developer"
+    """Build casefold-sorted L1/L2 shaft-skills/skill-index.json with frontmatter/heading keywords and cache digests."""
+    skills_root = root / "shaft-skills"
+    dev_root = skills_root / "shaft-developer"
     entries: list[dict[str, Any]] = []
     override_map = {p.resolve(): b for p, b in (overrides or {}).items()}
-    for md_path in sorted(dev_root.rglob("*.md")):
-        rel = md_path.relative_to(dev_root).as_posix()
-        raw = override_map.get(md_path.resolve(), md_path.read_bytes())
-        tier = "L1" if rel == "SKILL.md" else "L2"
-        if rel == "SKILL.md":
-            hop = 0
-        elif "/" not in rel or rel.count("/") == 1:
-            hop = 1
-        else:
-            hop = 2
-        stem = md_path.stem.replace("-", " ").lower().split()
-        keywords = [w for w in dict.fromkeys(stem) if len(w) > 1][:7]
-        entries.append(
-            {
-                "bytes": len(raw),
-                "hopDistance": hop,
-                "keywords": keywords,
-                "path": rel,
-                "sha256": _sha256_bytes(raw),
-                "tier": tier,
-            }
-        )
+    if dev_root.is_dir():
+        for md_path in sorted(dev_root.rglob("*.md")):
+            rel_dev = md_path.relative_to(dev_root).as_posix()
+            rel = md_path.relative_to(skills_root).as_posix()
+            raw = override_map.get(md_path.resolve(), md_path.read_bytes())
+            tier = "L1" if rel_dev == "SKILL.md" else "L2"
+            hop = 0 if rel_dev == "SKILL.md" else (1 if rel_dev.count("/") <= 1 else 2)
+            keywords = _extract_markdown_keywords(md_path, raw.decode("utf-8", errors="replace"))
+            entries.append(
+                {
+                    "bytes": len(raw),
+                    "hopDistance": hop,
+                    "keywords": keywords,
+                    "path": rel,
+                    "sha256": _sha256_bytes(raw),
+                    "tier": tier,
+                }
+            )
+    entries.extend(_collect_digest_skill_entries(root / "shaft-skills/cache", override_map))
     entries.sort(key=lambda item: item["path"].casefold())
     return {
-        "schemaVersion": "1.0",
+        "schemaVersion": "2.0",
         "entryCount": len(entries),
         "entries": entries,
     }
@@ -566,7 +872,7 @@ def expected_outputs(root: Path = REPO_ROOT) -> dict[Path, str]:
 
     mcp_md = render_mcp(tool_index)
     cli_md = render_cli(tool_index)
-    mcp_digest = _canonical_json(build_mcp_digest(tool_index, schema_bytes, stateless_tools=stateless_tools))
+    mcp_digest = _render_mcp_json(build_mcp_digest(tool_index, schema_bytes, stateless_tools=stateless_tools))
     cli_digest = _canonical_json(build_cli_digest(command_index, tool_index, root=root))
 
     outputs: dict[Path, str] = {
@@ -578,12 +884,11 @@ def expected_outputs(root: Path = REPO_ROOT) -> dict[Path, str]:
     if (root / "shaft-engine/src/main/java/com/shaft/driver/SHAFT.java").is_file():
         outputs[root / "shaft-skills/cache/fluent-api.digest.json"] = _canonical_json(build_fluent_api_digest(root))
     if (root / "shaft-engine/src/main/resources/META-INF/shaft-engine/property-catalog.json").is_file():
-        outputs[root / "shaft-skills/cache/properties.digest.json"] = _canonical_json(build_properties_digest(root))
+        outputs[root / "shaft-skills/cache/properties.digest.json"] = _render_properties_json(
+            build_properties_digest(root)
+        )
     if (root / "shaft-skills/shaft-developer/SKILL.md").is_file():
-        cache_overrides = {
-            root / MCP_CACHE_REL: mcp_md.encode("utf-8"),
-            root / CLI_CACHE_REL: cli_md.encode("utf-8"),
-        }
+        cache_overrides = {path: text.encode("utf-8") for path, text in outputs.items()}
         outputs[root / "shaft-skills/skill-index.json"] = _canonical_json(
             build_skill_index(root, overrides=cache_overrides)
         )
@@ -613,6 +918,7 @@ def main_tier1(argv: list[str] | None = None) -> int:
     """CLI entrypoint preserving Tier-1-only mcp/cli markdown cache generation."""
     parser = argparse.ArgumentParser(description="Write or check Tier-1 MCP and CLI markdown caches.")
     parser.add_argument("--check", "--verify", dest="check", action="store_true")
+    parser.add_argument("--write", action="store_true")
     parser.add_argument("--tool-index", type=Path, default=None)
     parser.add_argument("--root", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
@@ -626,7 +932,7 @@ def main_tier1(argv: list[str] | None = None) -> int:
     except (OSError, json.JSONDecodeError, CacheError) as exc:
         print(f"shaft skill tool cache: {exc}", file=sys.stderr)
         return 1
-    if args.check:
+    if args.check and not args.write:
         stale = [
             path.relative_to(root).as_posix()
             for path, content in expected.items()
@@ -647,13 +953,14 @@ def main_tier1(argv: list[str] | None = None) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify", "--check", dest="verify", action="store_true", help="verify zero cache drift without writing")
+    parser.add_argument("--write", action="store_true", help="write all Tier-1 and Tier-2 cache artifacts")
     parser.add_argument("--tier1-only", action="store_true", help="only write/verify Tier-1 mcp-cache.md and cli-cache.md")
     parser.add_argument("--tool-index", type=Path, default=None, help="tool-index.json path (used with --tier1-only)")
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help="Repository root")
     args, remaining = parser.parse_known_args(argv)
     if args.tier1_only:
         tier1_argv: list[str] = ["--root", str(args.root)]
-        if args.verify:
+        if args.verify and not args.write:
             tier1_argv.append("--check")
         if args.tool_index is not None:
             tier1_argv.extend(["--tool-index", str(args.tool_index)])
@@ -663,7 +970,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.parse_args(argv)
     root = args.root.resolve()
     try:
-        if args.verify:
+        if args.verify and not args.write:
             stale = verify_caches(root)
             if stale:
                 print("stale shaft 3-tier caches: " + ", ".join(stale), file=sys.stderr)

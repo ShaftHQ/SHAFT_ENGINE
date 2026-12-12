@@ -1,11 +1,12 @@
 # CLI cache
 
-Do not run `--help` for ordinary discovery. Do not paste the 202-tool catalog into prompts. Names and summaries: [shaft-mcp-tools.md](shaft-mcp-tools.md).
+Do not run `--help` for ordinary discovery. Do not paste the 206-tool catalog into prompts. Names and summaries: [shaft-mcp-tools.md](shaft-mcp-tools.md).
 
 ## Command forms
 
-- `shaft-cli tools --cached --group <group> --compact`
+- `shaft-cli tools [--group <group>] [--compact] [--live]`
 - `shaft-cli tools describe <tool> [--json]`
+- `shaft-cli retro brief|list|record|resolve|promote [--surface <surface>] [--files <paths>]`
 - `shaft-cli design ingest|analyze|gherkin|examples|lexicon|coverage|lint|gap-map|readiness|handoff`
 - `shaft-cli report generate|open|summary|history|flake|tags|clusters|heal|mute|unmute|mutes`
 - `shaft-cli doctor analyze|suggest|local-ai-status|cause-label`

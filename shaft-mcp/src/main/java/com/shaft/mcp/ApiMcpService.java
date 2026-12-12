@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+
+import java.util.Collections;
 import com.networknt.schema.Error;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
@@ -84,14 +86,18 @@ public class ApiMcpService {
             SHAFT.API client = resolveClient(session, baseUrl, Boolean.TRUE.equals(importBrowserCookies));
             String resolvedEndpoint = endpoint == null ? "" : endpoint.trim();
             RequestBuilder builder = prepareRequestBuilder(client, session, resolvedEndpoint, method, headersJson, body, contentType);
-            if (assertStatus != null && assertStatus > 0) {
-                builder.setTargetStatusCode(assertStatus);
-            }
             builder.performRequest();
             Response response = client.getResponse();
             Map<String, Object> summary = new LinkedHashMap<>(summarizeResponse(session.sessionId, response));
-            recordStatusAssertion(assertStatus, response.getStatusCode(), summary);
-            recordJsonAssertion(client, assertJson, summary);
+            List<String> assertionErrors = new ArrayList<>();
+            recordStatusAssertion(assertStatus, response.getStatusCode(), assertionErrors);
+            recordJsonAssertion(client, assertJson, summary, assertionErrors);
+            summary.put("assertionErrors", List.copyOf(assertionErrors));
+            summary.put("passed", assertionErrors.isEmpty());
+            summary.put("status", assertionErrors.isEmpty() ? "PASS" : "FAIL");
+            if (!assertionErrors.isEmpty()) {
+                summary.put("assertionError", String.join("; ", assertionErrors));
+            }
             if (Boolean.TRUE.equals(emitJava)) {
                 int statusTarget = assertStatus != null && assertStatus > 0 ? assertStatus : response.getStatusCode();
                 Map<String, String> mergedHeaders = new LinkedHashMap<>(session.apiDefaultHeaders());
@@ -99,32 +105,39 @@ public class ApiMcpService {
                 summary.put("javaSnippet", renderFluentApiJava(
                         baseUrl, resolvedEndpoint, method, mergedHeaders, body, contentType, statusTarget, assertJson));
             }
-            return Map.copyOf(summary);
+            return Collections.unmodifiableMap(summary);
         });
     }
 
-    private static void recordStatusAssertion(Integer assertStatus, int actualStatus, Map<String, Object> summary) {
+    private static void recordStatusAssertion(@Nullable Integer assertStatus, int actualStatus, List<String> errors) {
         if (assertStatus != null && assertStatus > 0 && actualStatus != assertStatus) {
-            summary.put("assertionError", "Expected status " + assertStatus + " got " + actualStatus);
+            errors.add("Expected status " + assertStatus + " got " + actualStatus);
         }
     }
 
-    private static void recordJsonAssertion(SHAFT.API client, String assertJson, Map<String, Object> summary) {
+    private static void recordJsonAssertion(
+            SHAFT.API client, @Nullable String assertJson, Map<String, Object> summary, List<String> errors) {
         if (assertJson == null || assertJson.isBlank()) {
             return;
         }
         int eq = assertJson.indexOf('=');
         if (eq <= 0) {
+            errors.add("Invalid assertJson (expected jsonPath=expected): " + assertJson.trim());
             return;
         }
         String jsonPath = assertJson.substring(0, eq).trim();
         String expectedVal = assertJson.substring(eq + 1).trim();
-        Object actualVal = client.getResponseJSONValue(jsonPath);
         summary.put("assertJsonPath", jsonPath);
         summary.put("assertJsonExpected", expectedVal);
-        summary.put("assertJsonActual", actualVal);
-        if (!expectedVal.equals(String.valueOf(actualVal))) {
-            summary.put("assertionError", "Expected " + jsonPath + "=" + expectedVal + " got " + actualVal);
+        try {
+            Object actualVal = client.getResponseJSONValue(jsonPath);
+            summary.put("assertJsonActual", actualVal == null ? "" : actualVal);
+            if (!expectedVal.equals(String.valueOf(actualVal))) {
+                errors.add("Expected " + jsonPath + "=" + expectedVal + " got " + actualVal);
+            }
+        } catch (RuntimeException ex) {
+            summary.put("assertJsonActual", "");
+            errors.add("Failed evaluating " + jsonPath + ": " + ex.getMessage());
         }
     }
 

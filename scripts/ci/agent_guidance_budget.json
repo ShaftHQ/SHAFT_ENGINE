@@ -2,24 +2,25 @@
   "limit_sources": {
     "max_always_loaded_body_chars": "Legacy key name: measured as LF-normalized UTF-8 bytes. ChaosEngine caps aggregate always-loaded guidance at 16 KiB across every supported host.",
     "max_skill_listing_chars": "Codex renders its skill listing within a small fixed character budget and drops entries on overflow; Claude Code allots roughly 1 percent of the context window. 4000 is a conservative floor across both. NOT a quoted constant -- treat as this repository's own ceiling, re-derive if a host publishes an exact figure.",
-    "max_description_chars": "Agent Skills spec caps description at 1024 characters. Capped far tighter at 220 because descriptions are always resident for every skill on every task. The SHAFT product pack lists one entrypoint; shaft_skill_quality.py caps that description at 180 characters and the product listing total at 500 characters.",
+    "max_description_chars": "Agent Skills spec caps description at 1024 characters. Unified at 140 characters across agent_guidance_budget.json, shaft_skill_quality.py, and validate_skills.py because descriptions are always resident on every task.",
     "max_skill_md_bytes": "Agent Skills spec recommends a SKILL.md body under 5000 tokens. Tokens are not directly measurable here, so this is a deliberately coarse character proxy and max_skill_md_lines below is the primary gate.",
     "max_skill_md_lines": "Agent Skills spec, quoted: keep SKILL.md under 500 lines. This is the exact published limit and the primary body gate.",
     "measurement": "Use the documented unit: UTF-8 bytes, characters, or lines. Where only a token limit exists (max_skill_md_bytes) the character figure is an explicit coarse proxy, not a measurement. Text counts are LF-normalized via read_text().",
-    "file_budgets": "A key may be a literal path or a glob; a glob binds each matched file on its own and never their sum. The references cap is 16384 bytes per on-demand file; it remains deliberately independent from the always-loaded ceiling. A task loads SEVERAL references, not one -- routing.md itself sends every dispatch through delegation.md and roles.md -- so this bounds the worst single file rather than a session total. #4458 decided against a pool spanning that surface, because under a pool the only way to fund one file's growth is deleting unrelated prose that no session loads. Under a per-file cap the file that grew is the file that pays and the fix is to split it, though a split half is usually reached from the other. Incentive locality is the whole claim; do not read a session total into it. The cap does not limit aggregate reference growth, so many files can grow together without failure. #3745 item 2 designated references/ the UNCOUNTED relief valve for oversized skill bodies; it is counted now, but per file and at a ceiling no skill body would hit, so the valve stays open."
+    "file_budgets": "A key may be a literal path or a glob; a glob binds each matched file on its own and never their sum. Always-loaded startup caps are additionally enforced fail-closed via scripts/ci/always-loaded-budget.json."
   },
   "max_always_loaded_body_chars": 16384,
   "max_skill_listing_chars": 4000,
   "file_budgets": {
     "AGENTS.md": {
-      "max_bytes": 6528
+      "max_bytes": 1300
     },
     "CLAUDE.md": {
-      "max_bytes": 1536,
-      "max_lines": 40
+      "max_bytes": 64,
+      "max_lines": 5
     },
+    "GEMINI.md": {},
     ".github/copilot-instructions.md": {
-      "max_chars": 1500
+      "max_chars": 150
     },
     ".github/instructions/framework-source.instructions.md": {
       "max_chars": 3999
@@ -28,10 +29,10 @@
       "max_chars": 3999
     },
     "shaft-mcp/.github/copilot-instructions.md": {
-      "max_chars": 1500
+      "max_chars": 150
     },
     "shaft-skills/ce-pack/references/**/*.md": {
-      "max_bytes": 16384
+      "max_bytes": 11500
     }
   },
   "host_contexts": {
@@ -43,10 +44,10 @@
       "CLAUDE.md"
     ],
     "grok": [
-      "AGENTS.md",
-      "CLAUDE.md"
+      "AGENTS.md"
     ],
     "gemini": [
+      "GEMINI.md",
       "AGENTS.md"
     ],
     "copilot": [
@@ -73,6 +74,7 @@
   "active_guidance_globs": [
     "AGENTS.md",
     "CLAUDE.md",
+    "GEMINI.md",
     ".agents/skills/README.md",
     "shaft-skills/ce-pack/**/*.md",
     ".github/copilot-instructions.md",
@@ -81,6 +83,7 @@
   "total_guidance_globs": [
     "AGENTS.md",
     "CLAUDE.md",
+    "GEMINI.md",
     ".agents/skills/README.md",
     "shaft-skills/ce-pack/**/*.md",
     ".github/copilot-instructions.md",
@@ -89,16 +92,16 @@
   "expected_skill_names": {},
   "skill_budgets": {
     ".agents/skills": {
-      "max_description_chars": 220,
+      "max_description_chars": 140,
       "max_skill_md_bytes": 20000,
       "max_skill_md_lines": 500
     }
   },
   "harness_reachability": {
-    "notes": "Owner directive behind #4485: an agent that loads the entrypoint must reach the whole harness from it, so every tracked harness element is reachable or carries a stated exemption. Two reachability mechanisms cover both halves. Inside deployable_root every element is a real markdown link -- a backtick mention does not count there, per #4489. Outside it, elements are named as exact path tokens in a link-reachable file and each token must resolve -- which keeps the rule from failing open when a path moves (#4481). A wildcard cannot fail because it re-derives itself from the tree it checks; wildcards remain legal prose but satisfy nothing. A file under a templates path segment is reached by an incoming link, and its outgoing links are workspace examples, not repository links; a file only those links name stays unreachable. A path token also resolves when an ancestor of the naming file holds that relative file. A wildcard does not use that ancestor rule, and a same-named file outside those ancestors does not count.",
-    "entrypoint": ".agents/skills/README.md",
+    "notes": "An agent loading AGENTS.md must reach every tracked harness element by Markdown link or exact path token.",
+    "entrypoint": "AGENTS.md",
     "deployable_root": "chaos-engine",
-    "boundary": "The union of every boundary anyone has drawn for this, because narrowing one silently is the failure this whole check exists to stop. #4485 measured 71 files: guidance, adapters, roles, hooks and the checks that police them. A second pass added the enforcement tests, scripts/ci/local_gate.py and .claude-plugin/marketplace.json. An adversarial review then refuted two exclusions and both are now in. .github/skills/** is agent guidance: its SKILL.md files are redirects structurally identical to the .claude/skills ones that were already counted, expected_skill_names checks their presence rather than their reachability, and pr-gate.yml already lists .github/skills/** under its agent_guidance path filter -- the repository had classified them before this check did. .github/workflows/pr-gate.yml is in as an exact path rather than the earlier agent|skill|guard regex over the workflow directory: that regex matched no file, and the one workflow it needed to match is the one that decides whether this check runs at all. A boundary drawn so that the thing running the gate falls outside the gate is convenient rather than honest. After #8056, chaos-engine/README.md, chaos-engine/install.sh, and chaos-engine/install.ps1 are the forwarding shim, not guidance elements, and the skills map points at the harness. deployable_root stays chaos-engine so a file placed back under that prefix and added to element_globs still needs a real markdown link. Leaving that directory with no glob is the recorded decision that the shim sits outside this boundary; absorption cannot re-enrol a path whose first segment is not already a root.",
+    "boundary": "Union of all tracked guidance, adapters, hooks, skills, and enforcement checks.",
     "element_globs": [
       ".agents/**",
       "shaft-skills/ce-pack/**",
@@ -121,8 +124,10 @@
       ".memory/schema/*",
       "AGENTS.md",
       "CLAUDE.md",
+      "GEMINI.md",
       "mempalace.yaml",
       "scripts/agents/*.py",
+      "scripts/ci/always-loaded-budget.json",
       "scripts/ci/agent_guidance_budget.json",
       "scripts/ci/agent_harness_parity.json",
       "scripts/ci/local_gate.py",
@@ -165,13 +170,14 @@
       "scripts/ci/flutter_emulator_preflight.sh",
       "scripts/ci/run_ubuntu_flutter_emulator_e2e.sh"
     ],
-    "exemptions_note": "Empty, and that is the result rather than a placeholder. #4488 asked for a deliberate decision on the enforcement layer and the inbound adapters, the two categories with a real case for exemption; both were made reachable instead, so no category needs one. The mechanism stays because the next element may not be reachable, and it is exercised by a fixture in tests/scripts/test_agent_harness_reachability.py rather than by live data -- an exemption list is the one place a number can be made to look good without doing the work.",
+    "exemptions_note": "Empty by design.",
     "exemptions": [],
-    "memory_store_note": "The store splits into a contract and its data, and only the contract is an element. .memory/config.json and .memory/schema/* define what the store is and validate every write, so they are named in routing.md and reachable like any other instrument. The 736 objects under .memory/memory/** and .memory/relations/** are data the memory CLI owns: they are reached on demand by `memory query` followed by targeted `memory inspect`, never by SessionStart. They are deliberately not elements. Requiring 736 markdown links would be noise, and an exemption entry would be worse: an empty exemption list is the healthy end state, not a symptom (gotcha.a-check-whose-healthy-end-state-is-unreachable-is-a-check-that-will-be-weakened). Note that .memory/** was already inside pr-gate.yml's agent_guidance path filter -- the repository classified the store as agent guidance before this boundary did, the same argument that brought .github/skills/** in."
+    "memory_store_note": "Only .memory/config.json and .memory/schema/* are contract elements; objects under .memory/memory/** and .memory/relations/** are queried on demand."
   },
   "reference_scan_globs": [
     "AGENTS.md",
     "CLAUDE.md",
+    "GEMINI.md",
     "CONTRIBUTING.md",
     ".agents/skills/README.md",
     "shaft-skills/ce-pack/**/*.md",
@@ -235,16 +241,16 @@
     "shaft-ui-design-standards.md",
     "references/shaft-mastery.md"
   ],
-  "notes": "One substantive portable entrypoint lives under .agents; host skill files are relative redirects. Ceilings are derived from documented host limits and measured in characters -- see limit_sources. Always-loaded body counts the mandatory fronts plus the entrypoint; the skill listing counts discovery metadata only. Canonical references are on-demand but included in deduplication, forbidden-pattern, stale-reference, and link checks.",
+  "notes": "Always-loaded entrypoints are slim pointers enforced by agent_guidance_budget.json and always-loaded-budget.json.",
   "host_skill_metadata_exemptions": {
-    "codex": "No host-local skill listing. Always-loaded guidance is AGENTS.md, already counted in host_contexts. An empty glob would look budgeted and scan nothing.",
-    "claude": "No host-local skill listing. Always-loaded guidance is AGENTS.md and CLAUDE.md, already counted in host_contexts. An empty glob would look budgeted and scan nothing.",
-    "grok": "No host-local skill listing. Always-loaded guidance is AGENTS.md and CLAUDE.md, already counted in host_contexts. An empty glob would look budgeted and scan nothing.",
-    "gemini": "No host-local skill listing. Always-loaded guidance is AGENTS.md, already counted in host_contexts. An empty glob would look budgeted and scan nothing."
+    "codex": "No host-local skill listing. Always-loaded guidance is AGENTS.md, already counted in host_contexts.",
+    "claude": "No host-local skill listing. Always-loaded guidance is AGENTS.md and CLAUDE.md, already counted in host_contexts.",
+    "grok": "No host-local skill listing. Always-loaded guidance is AGENTS.md, already counted in host_contexts.",
+    "gemini": "No host-local skill listing. Always-loaded guidance is GEMINI.md and AGENTS.md, already counted in host_contexts."
   },
-  "host_skill_metadata_note": "#4531 gap 3. Vendors are enumerated rather than generalised: each host reads guidance at paths only that host knows, and no pattern discovers them. The enumeration is therefore enforced instead of assumed -- tests/scripts/test_validate_agent_guidance.py::VendorEnumerationIsEnforcedTest fails when a host_contexts entry has no glob list here and no exemption with a stated reason, so a fourth vendor dropping in an adapter is loud rather than silently uncovered. copilot lists .github/instructions/*.instructions.md. claude, codex, gemini, and grok have no separate skill listing, so they are exempt with a stated reason instead of an empty glob.",
+  "host_skill_metadata_note": "Vendors are enumerated and enforced by VendorEnumerationIsEnforcedTest.",
   "mandated_chain": {
-    "notes": "#6176: bytes every host must load before any task, measured end to end: host pointer files, the router core card, identity, the selected profile entrypoint, and (hook hosts) the SessionStart cap. max_always_loaded_body_chars only counts pointer files; this bounds the whole chain.",
+    "notes": "#6176: bytes every host must load before any task.",
     "max_bytes": 24576,
     "session_start_bytes": 4096,
     "session_start_hosts": [
@@ -293,7 +299,7 @@
     }
   },
   "lean_chain": {
-    "notes": "Epic #6342 & #8340: bytes a host carries on the implement path (pointer files + core card + identity + selected profile + companion cards + measured SessionStart) and on the orchestrate path (+ kanban + delegate card). Links before the router's Route section may only target files listed here.",
+    "notes": "Epic #6342 & #8340: bytes a host carries on the implement path and on the orchestrate path.",
     "always_loaded_overhead_bytes_for_adopters": 0,
     "implement_max_bytes": 16384,
     "orchestrate_max_bytes": 32768,

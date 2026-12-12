@@ -21,7 +21,7 @@ Use when implementing or repairing SHAFT.DB checks for persisted state, queries,
 - Call the public API, query the resulting order state through `SHAFT.DB`, and assert only the stable persisted fields.
 - Verify an update with `executeUpdateQuery(...)`, reselect the row, assert the changed value, and restore or remove the fixture.
 - Test a uniqueness constraint with two isolated attempts and assert the specified rejection without exposing connection credentials.
-- Use expanded `DatabaseActions` parameterized queries and schema introspection (`db_query`, `db_list_tables`, or `shaft-cli db --stateless`) instead of unparameterized SQL strings. [`SHAFT-GUIDE`, `OWASP-WSTG`]
+- Use expanded `DatabaseActions` parameterized queries and schema introspection (`db_query`, `db_inspect_schema`, or `shaft-cli db schema`) instead of unparameterized SQL strings. [`SHAFT-GUIDE`, `OWASP-WSTG`]
 
 ## Boundary
 

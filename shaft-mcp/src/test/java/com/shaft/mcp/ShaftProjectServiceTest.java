@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -71,6 +72,7 @@ class ShaftProjectServiceTest {
             assertTrue(Files.isRegularFile(file), hook);
             assertTrue(Files.isExecutable(file), hook);
         }
+        assertTrue(Files.readString(generated.resolve("tools/git-hooks/pre-commit")).contains("WindowsApps"));
         assertTrue(Files.readString(generated.resolve("tools/git-hooks/pre-push")).contains("secret_guard.py\" --push"));
         assertTrue(Files.readString(generated.resolve(".gitignore")).contains("*allure*.html"));
         assertTrue(result.warnings().isEmpty(), String.valueOf(result.warnings()));
@@ -133,14 +135,6 @@ class ShaftProjectServiceTest {
         assertTrue(pom.contains("<shaft.version>10.10.20260703</shaft.version>"));
     }
 
-    // Issue #3788 Defect C: the sample used to search a phrase and click Wikipedia's top-ranked
-    // full-text result, asserting exact equality against that live, ranked title -- unfixable by
-    // data updates alone (drifted three times in one day during grid verification: "Unit testing"
-    // -> "Test automation" -> "Robot Framework - Wikipedia"). The redesigned flow types the *exact*
-    // title of an existing article and submits (Enter); MediaWiki redirects an exact title match
-    // straight to that article (verified server-side via `curl -L`), so the assertions below no
-    // longer depend on search ranking. This test is the spec for that template shape -- it must
-    // mirror shaft-engine's example templates (TestNG/JUnit/Cucumber web samples) exactly.
     @Test
     void generatedWebSamplesSearchExactTitleAndValidateArticlePage() throws Exception {
         ShaftProjectService service = new ShaftProjectService(
@@ -165,13 +159,10 @@ class ShaftProjectServiceTest {
         Path testngProject = testngResult.projectDirectory();
         String testngSample = Files.readString(
                 testngProject.resolve("src/test/java/testPackage/TestClass.java"));
-        // No more "click the ranked first search result" step or locator.
         assertFalse(testngSample.contains("firstSearchResult"));
         assertFalse(testngSample.contains("click(firstSearchResult)"));
-        // Deterministic title/text assertions still read from test data, same field names.
         assertTrue(testngSample.contains("expectedResultTitle"));
         assertTrue(testngSample.contains("expectedResultText"));
-        // Visual check repointed at the larger, always-static logo lockup, not the small icon alone.
         assertTrue(testngSample.contains("//a[@class='mw-logo']"));
         assertFalse(testngSample.contains("mw-logo-icon"));
 
@@ -213,7 +204,7 @@ class ShaftProjectServiceTest {
     }
 
     @Test
-    void initAgentsScaffoldsAllSupportedHostsInAnEmptyRepository() throws Exception {
+    void initAgentsScaffoldsAllSupportedHostsWithDeduplicatedSiblingRedirectsAndDigests() throws Exception {
         ShaftProjectService service = new ShaftProjectService(
                 McpWorkspacePolicy.of(temp),
                 new FakeRunner(),
@@ -230,41 +221,50 @@ class ShaftProjectServiceTest {
         assertHostAdapter(repo.resolve("AGENTS.md"), ".agents/skills/shaft-developer/SKILL.md");
         assertEquals(1, countOf(agents, "SHAFT-MANAGED:BEGIN"));
         assertTrue(agents.contains("SHAFT-MANAGED:BEGIN shaft-developer:agents"));
-        assertFalse(agents.contains("shaft-developer:grok"));
-        assertFalse(agents.contains("shaft-developer:codex"));
-        assertFalse(agents.contains("shaft-developer:opencode"));
+        assertEquals("@AGENTS.md\n", Files.readString(repo.resolve("GEMINI.md")));
         assertHostAdapter(repo.resolve("CLAUDE.md"), ".claude/skills/shaft-developer/SKILL.md");
         assertHostAdapter(repo.resolve(".github/copilot-instructions.md"),
                 ".agents/skills/shaft-developer/SKILL.md");
+        assertHostAdapter(repo.resolve(".windsurf/rules/shaft.md"), ".agents/skills/shaft-developer/SKILL.md");
+        assertHostAdapter(repo.resolve(".clinerules/shaft.md"), ".agents/skills/shaft-developer/SKILL.md");
+        assertHostAdapter(repo.resolve(".roo/rules/shaft.md"), ".agents/skills/shaft-developer/SKILL.md");
+        assertHostAdapter(repo.resolve(".junie/guidelines.md"), ".agents/skills/shaft-developer/SKILL.md");
+        assertHostAdapter(repo.resolve(".kiro/steering/shaft.md"), ".agents/skills/shaft-developer/SKILL.md");
         assertEquals(1, skillMarkdownCount(repo.resolve(".agents/skills")));
         assertTrue(Files.exists(repo.resolve(".agents/skills/shaft-developer/references/routing.md")));
         assertTrue(Files.exists(repo.resolve(".agents/skills/shaft-developer/references/sources.md")));
         assertTrue(Files.exists(repo.resolve(".agents/skills/shaft-developer/agents/openai.yaml")));
-        assertFalse(Files.exists(repo.resolve(".agents/skills/shaft-automated-test-authoring")));
-        assertFalse(Files.exists(repo.resolve(".agents/skills/references/shaft-mcp-tools.md")));
-        assertFalse(Files.exists(repo.resolve(".agents/skills/evaluation-prompts.md")));
+        assertTrue(Files.isRegularFile(repo.resolve(".agents/skills/skill-index.json")));
+        assertTrue(Files.isRegularFile(repo.resolve(".agents/skills/cache/mcp-tool-schemas.digest.json")));
+        assertTrue(Files.isRegularFile(repo.resolve(".agents/skills/cache/cli-commands.digest.json")));
         assertFalse(Files.exists(repo.resolve(".agents/skills/ce-pack")));
         assertFalse(Files.exists(repo.resolve(".agents/skills/ce-addons")));
-        assertEquals(1, skillMarkdownCount(repo.resolve(".claude/skills")));
-        assertEquals(1, skillMarkdownCount(repo.resolve(".opencode/skills")));
+        for (String siblingRoot : List.of(".claude/skills", ".grok/skills", ".opencode/skills")) {
+            Path pointer = repo.resolve(siblingRoot).resolve("shaft-developer/SKILL.md");
+            assertEquals(1, skillMarkdownCount(repo.resolve(siblingRoot)), siblingRoot);
+            assertTrue(Files.isRegularFile(pointer), siblingRoot);
+            List<String> lines = Files.readAllLines(pointer);
+            assertTrue(lines.size() <= 10, siblingRoot + " lines=" + lines.size());
+            assertTrue(Files.readString(pointer).contains(".agents/skills/shaft-developer/SKILL.md"), siblingRoot);
+            assertFalse(Files.exists(repo.resolve(siblingRoot).resolve("shaft-developer/references")), siblingRoot);
+        }
         assertFalse(Files.exists(repo.resolve(".github/instructions")));
         assertTrue(Files.readString(repo.resolve(".agents/skills/shaft-developer/SKILL.md"))
                 .contains("name: shaft-developer"));
-        assertFalse(Files.exists(repo.resolve(".agents/skills/act-as-shaft-dev")));
-        assertFalse(Files.exists(repo.resolve(".claude/skills/act-as-shaft-dev")));
-        assertFalse(Files.exists(repo.resolve(".github/instructions/act-as-shaft-dev.instructions.md")));
         assertFalse(Files.exists(repo.resolve(".codex")));
         assertFalse(Files.exists(repo.resolve("SHAFT-AGENTS.md")));
     }
 
     @Test
-    void bundledSkillsAreTheSingleShaftDeveloperEntrypoint() throws Exception {
+    void bundledSkillsAreTheSingleShaftDeveloperEntrypointPlusDigests() throws Exception {
         URL resource = ShaftProjectService.class.getClassLoader().getResource("META-INF/shaft-mcp/shaft-skills");
         assertNotNull(resource);
         assertEquals("file", resource.getProtocol());
         Path root = Path.of(resource.toURI());
         assertEquals(1, skillMarkdownCount(root));
         assertTrue(Files.isRegularFile(root.resolve("shaft-developer/SKILL.md")));
+        assertTrue(Files.isRegularFile(root.resolve("skill-index.json")));
+        assertTrue(Files.isRegularFile(root.resolve("cache/mcp-tool-schemas.digest.json")));
         try (var paths = Files.walk(root)) {
             boolean contributorPack = paths.map(path -> path.toString().replace('\\', '/'))
                     .anyMatch(path -> path.contains("/ce-pack") || path.contains("/ce-addons"));
@@ -273,20 +273,44 @@ class ShaftProjectServiceTest {
     }
 
     @Test
-    void initAgentsAcceptsCursorAntigravityGeminiAndCopilot() throws Exception {
+    void initAgentsAcceptsAllCanonicalSkillHostsAndEmitsHostSpecificAdapters() throws Exception {
         ShaftProjectService service = projectService();
-        for (String loop : List.of("cursor", "antigravity", "gemini", "copilot", "vscode")) {
+        for (String loop : List.of("cursor", "antigravity", "gemini", "copilot", "vscode",
+                "windsurf", "cline", "roo", "junie", "kiro")) {
             service.initAgents(loop, loop + "-repo", false);
             Path repo = temp.resolve(loop + "-repo");
             assertTrue(Files.exists(repo.resolve(".agents/skills/shaft-developer/SKILL.md")), loop);
+            assertTrue(Files.exists(repo.resolve(".agents/skills/skill-index.json")), loop);
             assertFalse(Files.exists(repo.resolve(".github/instructions")), loop);
-            if ("vscode".equals(loop)) {
-                assertHostAdapter(repo.resolve(".github/copilot-instructions.md"),
+            switch (loop) {
+                case "vscode" -> {
+                    assertHostAdapter(repo.resolve(".github/copilot-instructions.md"),
+                            ".agents/skills/shaft-developer/SKILL.md");
+                    assertFalse(Files.exists(repo.resolve("AGENTS.md")), loop);
+                }
+                case "copilot" -> {
+                    assertHostAdapter(repo.resolve(".github/copilot-instructions.md"),
+                            ".agents/skills/shaft-developer/SKILL.md");
+                    assertHostAdapter(repo.resolve("AGENTS.md"), ".agents/skills/shaft-developer/SKILL.md");
+                }
+                case "gemini" -> {
+                    assertHostAdapter(repo.resolve("AGENTS.md"), ".agents/skills/shaft-developer/SKILL.md");
+                    assertEquals("@AGENTS.md\n", Files.readString(repo.resolve("GEMINI.md")));
+                }
+                case "windsurf" -> assertHostAdapter(repo.resolve(".windsurf/rules/shaft.md"),
                         ".agents/skills/shaft-developer/SKILL.md");
-                assertFalse(Files.exists(repo.resolve("AGENTS.md")), loop);
-            } else {
-                assertHostAdapter(repo.resolve("AGENTS.md"), ".agents/skills/shaft-developer/SKILL.md");
-                assertEquals(1, countOf(Files.readString(repo.resolve("AGENTS.md")), "SHAFT-MANAGED:BEGIN"), loop);
+                case "cline" -> assertHostAdapter(repo.resolve(".clinerules/shaft.md"),
+                        ".agents/skills/shaft-developer/SKILL.md");
+                case "roo" -> assertHostAdapter(repo.resolve(".roo/rules/shaft.md"),
+                        ".agents/skills/shaft-developer/SKILL.md");
+                case "junie" -> assertHostAdapter(repo.resolve(".junie/guidelines.md"),
+                        ".agents/skills/shaft-developer/SKILL.md");
+                case "kiro" -> assertHostAdapter(repo.resolve(".kiro/steering/shaft.md"),
+                        ".agents/skills/shaft-developer/SKILL.md");
+                default -> {
+                    assertHostAdapter(repo.resolve("AGENTS.md"), ".agents/skills/shaft-developer/SKILL.md");
+                    assertEquals(1, countOf(Files.readString(repo.resolve("AGENTS.md")), "SHAFT-MANAGED:BEGIN"), loop);
+                }
             }
         }
     }
@@ -302,6 +326,7 @@ class ShaftProjectServiceTest {
         assertEquals("# team notes\n", Files.readString(repo.resolve("AGENTS.md")));
         assertFalse(Files.exists(repo.resolve(".agents")));
         assertTrue(Files.exists(repo.resolve(".claude/skills/shaft-developer/SKILL.md")));
+        assertTrue(Files.exists(repo.resolve(".claude/skills/shaft-developer/references/routing.md")));
         assertTrue(result.warnings().isEmpty());
     }
 
@@ -311,6 +336,7 @@ class ShaftProjectServiceTest {
         Path repo = Files.createDirectories(temp.resolve("legacy-skills"));
         writeOwnedRetiredSkill(repo.resolve(".agents/skills/shaft-automated-test-authoring"),
                 "shaft-automated-test-authoring");
+        writeOwnedRetiredSkill(repo.resolve(".grok/skills/shaft-cli"), "shaft-cli");
         writeOwnedRetiredSkill(repo.resolve(".github/skills/writing-shaft-tests"), "writing-shaft-tests");
         writeOwnedRetiredSkill(repo.resolve(".github/instructions/shaft-cli"), "shaft-cli");
         Path custom = repo.resolve(".claude/skills/team-notes");
@@ -320,6 +346,7 @@ class ShaftProjectServiceTest {
         service.initAgents("codex", "legacy-skills", true);
 
         assertFalse(Files.exists(repo.resolve(".agents/skills/shaft-automated-test-authoring")));
+        assertFalse(Files.exists(repo.resolve(".grok/skills/shaft-cli")));
         assertFalse(Files.exists(repo.resolve(".github/skills/writing-shaft-tests")));
         assertFalse(Files.exists(repo.resolve(".github/instructions/shaft-cli")));
         assertEquals("custom skill", Files.readString(custom.resolve("SKILL.md")));
@@ -400,32 +427,25 @@ class ShaftProjectServiceTest {
     }
 
     @Test
-    void initAgentsScaffoldsGrokLoopOnAgentsMdOnly() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+    void initAgentsScaffoldsGrokLoopUnderGrokSkillsDirectory() throws Exception {
+        ShaftProjectService service = projectService();
 
         McpShaftProjectInitAgentsResult result = service.initAgents("grok", "grok-repo", false);
 
         assertEquals("grok", result.loop());
         Path repo = temp.resolve("grok-repo");
         Path agents = repo.resolve("AGENTS.md");
-        assertTrue(Files.exists(repo.resolve(".agents/skills/shaft-developer/SKILL.md")));
-        assertHostAdapter(agents, ".agents/skills/shaft-developer/SKILL.md");
+        assertTrue(Files.exists(repo.resolve(".grok/skills/shaft-developer/SKILL.md")));
+        assertTrue(Files.exists(repo.resolve(".grok/skills/skill-index.json")));
+        assertHostAdapter(agents, ".grok/skills/shaft-developer/SKILL.md");
         assertTrue(Files.readString(agents).contains("SHAFT-MANAGED:BEGIN shaft-developer:agents"));
-        assertFalse(Files.exists(repo.resolve(".grok")));
+        assertFalse(Files.exists(repo.resolve(".agents")));
         assertFalse(Files.exists(repo.resolve("SHAFT-AGENTS.md")));
     }
 
     @Test
     void initAgentsPreservesUserAgentsProseOutsideGrokManagedBlock() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
         Path repo = Files.createDirectories(temp.resolve("grok-prose"));
         Path agents = repo.resolve("AGENTS.md");
         Files.writeString(agents, "user owned grok notes\n");
@@ -434,27 +454,19 @@ class ShaftProjectServiceTest {
 
         String text = Files.readString(agents);
         assertTrue(text.startsWith("user owned grok notes"));
-        assertHostAdapter(agents, ".agents/skills/shaft-developer/SKILL.md");
+        assertHostAdapter(agents, ".grok/skills/shaft-developer/SKILL.md");
     }
 
     @Test
     void initAgentsRejectsUnsupportedLoop() {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
 
         assertThrows(IllegalArgumentException.class, () -> service.initAgents("claude-desktop", "repo", false));
     }
 
     @Test
     void initAgentsRetainsTheOpenCodePublicLoopWithoutCreatingCodexFiles() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
 
         McpShaftProjectInitAgentsResult result = service.initAgents("opencode", "opencode-repo", false);
 
@@ -468,11 +480,7 @@ class ShaftProjectServiceTest {
 
     @Test
     void initAgentsPreservesPreexistingClaudeTextAndUsesItsNestedAdapter() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
         Path repo = Files.createDirectories(temp.resolve("claude-repo"));
         Path claudeDirectory = Files.createDirectories(repo.resolve(".claude"));
         Path adapter = claudeDirectory.resolve("CLAUDE.md");
@@ -490,11 +498,7 @@ class ShaftProjectServiceTest {
 
     @Test
     void initAgentsUpdatesEveryRecognizedExistingAdapterOnAMixedHostRepository() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
         Path repo = Files.createDirectories(temp.resolve("mixed-repo"));
         Path agents = repo.resolve("AGENTS.md");
         Path claude = repo.resolve("CLAUDE.md");
@@ -520,17 +524,14 @@ class ShaftProjectServiceTest {
         assertHostAdapter(copilot, ".agents/skills/shaft-developer/SKILL.md");
         assertTrue(Files.exists(repo.resolve(".agents/skills/shaft-developer/SKILL.md")));
         assertTrue(Files.exists(repo.resolve(".claude/skills/shaft-developer/SKILL.md")));
+        assertFalse(Files.exists(repo.resolve(".claude/skills/shaft-developer/references")));
         assertFalse(Files.exists(repo.resolve(".github/instructions")));
         assertFalse(Files.exists(repo.resolve(".opencode")));
     }
 
     @Test
     void initAgentsIsByteIdempotentWhenRefreshed() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
         Path repo = temp.resolve("idempotent-repo");
 
         service.initAgents("all", "idempotent-repo", true);
@@ -539,7 +540,7 @@ class ShaftProjectServiceTest {
         Map<Path, byte[]> second = fileBytes(repo);
 
         assertEquals(first.keySet(), second.keySet());
-        first.forEach((path, bytes) -> assertTrue(java.util.Arrays.equals(bytes, second.get(path)), path.toString()));
+        first.forEach((path, bytes) -> assertTrue(Arrays.equals(bytes, second.get(path)), path.toString()));
         String agents = Files.readString(repo.resolve("AGENTS.md"));
         String marker = "SHAFT-MANAGED:BEGIN shaft-developer:agents";
         assertEquals(agents.indexOf(marker), agents.lastIndexOf(marker));
@@ -549,11 +550,7 @@ class ShaftProjectServiceTest {
 
     @Test
     void initAgentsDoesNotClobberAMalformedManagedBlock() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
         Path repo = Files.createDirectories(temp.resolve("malformed-repo"));
         Path agents = repo.resolve("AGENTS.md");
         String malformed = "user text\n<!-- SHAFT-MANAGED:BEGIN shaft-developer:codex -->\nunfinished";
@@ -567,11 +564,7 @@ class ShaftProjectServiceTest {
 
     @Test
     void initAgentsNeverOverwritesAnUnownedSkillFile() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
         Path repo = Files.createDirectories(temp.resolve("existing-repo"));
         Path adapter = repo.resolve("CLAUDE.md");
         Files.writeString(adapter, "custom instructions");
@@ -594,11 +587,7 @@ class ShaftProjectServiceTest {
 
     @Test
     void initAgentsRefreshesAProvenanceTrackedSkillFile() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
 
         service.initAgents("claude", "managed-repo", true);
         Path skill = temp.resolve("managed-repo/.claude/skills/shaft-developer/SKILL.md");
@@ -611,11 +600,7 @@ class ShaftProjectServiceTest {
 
     @Test
     void initAgentsRejectsHostSkillDirectorySymlinkOutsideTheProject() throws Exception {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
         Path repo = Files.createDirectories(temp.resolve("symlink-repo"));
         Path outside = Files.createDirectories(temp.resolve("outside-skills"));
         Path link = repo.resolve(".agents");
@@ -635,14 +620,39 @@ class ShaftProjectServiceTest {
 
     @Test
     void initAgentsRejectsTargetTraversalWithoutWritingOutsideTheWorkspace() {
-        ShaftProjectService service = new ShaftProjectService(
-                McpWorkspacePolicy.of(temp),
-                new FakeRunner(),
-                temp.resolve("upgrade_to_modular_shaft.py"),
-                List.of("python"));
+        ShaftProjectService service = projectService();
 
         assertThrows(IllegalArgumentException.class, () -> service.initAgents("codex", "../outside", true));
         assertFalse(Files.exists(temp.getParent().resolve("outside/AGENTS.md")));
+    }
+
+    @Test
+    void nullableBoxedToolOverloadsDefaultSafelyWithoutNullPointerExceptions() throws Exception {
+        FakeRunner runner = new FakeRunner();
+        runner.result = new McpProcessRunner.ProcessResult(0, "ok", "", false);
+        ShaftProjectService service = new ShaftProjectService(
+                McpWorkspacePolicy.of(temp),
+                runner,
+                temp.resolve("upgrade_to_modular_shaft.py"),
+                List.of("python"),
+                () -> "10.4.20261211");
+
+        McpShaftProjectGenerationResult created = service.createProject(
+                "nullable-created", null, null, null, null, null, null, null,
+                (Boolean) null, (Boolean) null, Boolean.TRUE);
+        assertEquals("TestNG", created.runner());
+        assertEquals("web", created.platform());
+        assertTrue(Files.isRegularFile(created.pomFile()));
+
+        McpShaftProjectInitAgentsResult agents = service.initAgents(null, "nullable-created", (Boolean) null);
+        assertEquals("all", agents.loop());
+        assertTrue(Files.isRegularFile(temp.resolve("nullable-created/GEMINI.md")));
+
+        McpShaftProjectUpgradeResult upgraded = service.upgradeProject(
+                "nullable-created", null, (Boolean) null, (Boolean) null,
+                null, null, (Integer) null, (Boolean) null, (Boolean) null);
+        assertTrue(upgraded.dryRun());
+        assertEquals(0, upgraded.exitCode());
     }
 
     private static void assertIntellijRunTemplates(Path project, Set<String> expectedTypes) throws Exception {

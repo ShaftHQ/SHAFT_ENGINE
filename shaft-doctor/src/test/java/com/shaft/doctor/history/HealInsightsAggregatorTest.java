@@ -122,6 +122,21 @@ class HealInsightsAggregatorTest {
                 .orElse(0);
     }
 
+    @Test
+    void aggregateFallsBackToDurableHealStateWhenTargetIsCleaned() throws Exception {
+        Path durableReports = temp.resolve(".shaft/state/heal/reports");
+        Files.createDirectories(durableReports);
+        writeReport(durableReports, "attempt-durable-1", "RECOVERED", "cand-1", 0.91, "PASSED", "VERIFIED", true);
+
+        HealInsightModels.HealInsightsTable table = HealInsightsAggregator.aggregate(
+                temp.resolve("target/shaft-heal/reports"),
+                temp.resolve("target/shaft-doctor/healing-proposals"));
+
+        org.junit.jupiter.api.Assertions.assertFalse(table.empty());
+        org.junit.jupiter.api.Assertions.assertEquals(1, table.totalAttempts());
+        org.junit.jupiter.api.Assertions.assertEquals("attempt-durable-1", table.insights().get(0).attemptId());
+    }
+
     private static void writeReport(
             Path reports,
             String attemptId,

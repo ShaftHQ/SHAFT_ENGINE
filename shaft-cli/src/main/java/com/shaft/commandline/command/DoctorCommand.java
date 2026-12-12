@@ -5,6 +5,7 @@ import com.shaft.commandline.runtime.McpConnector;
 import com.shaft.commandline.runtime.ToolInvoker;
 import com.shaft.commandline.runtime.ToolOptions;
 import com.shaft.commandline.util.Json;
+import com.shaft.doctor.cli.DoctorCli;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
@@ -12,6 +13,8 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
+import picocli.CommandLine.Unmatched;
+import tools.jackson.databind.JsonNode;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 
 /**
@@ -46,8 +50,14 @@ public final class DoctorCommand implements Callable<Integer> {
     @Option(names = "--results-dir", description = "Allure results directory for analyze-allure / analyze")
     private @Nullable String resultsDir;
 
+    private static final Set<String> BOOL_FLAGS = Set.of("include-screenshots", "include-page-snapshots",
+            "ai", "ai-cache", "approve", "override-failed-validation", "approve-network-validation");
+
     @Mixin
     private ToolOptions options = new ToolOptions();
+
+    @Unmatched
+    private List<String> unmatched = new ArrayList<>();
 
     @SuppressWarnings("NullAway.Init")
     @Spec
@@ -67,7 +77,18 @@ public final class DoctorCommand implements Callable<Integer> {
 
     @Override
     public Integer call() {
-        String normalized = action.trim().toLowerCase(Locale.ROOT);
+        String normalized = action == null ? "" : action.trim().toLowerCase(Locale.ROOT);
+        if ("propose-fix".equals(normalized) || "publish-draft-pr".equals(normalized)) {
+            return invokeDoctorCli(normalized);
+        }
+        if (!unmatched.isEmpty()) {
+            spec.commandLine().getErr().println("Unknown option(s): " + String.join(" ", unmatched));
+            return 2;
+        }
+        return invokeMcpDoctor(normalized);
+    }
+
+    private int invokeMcpDoctor(String normalized) {
         String tool = AliasSupport.resolve(ACTIONS, normalized, "doctor", spec.commandLine().getErr());
         if (tool == null) {
             return 2;
@@ -85,6 +106,67 @@ public final class DoctorCommand implements Callable<Integer> {
         }
         return ToolInvoker.invoke(factory, tool, options, forwarded, false,
                 spec.commandLine().getOut(), spec.commandLine().getErr());
+    }
+
+    private int invokeDoctorCli(String sub) {
+        List<String> argv = new ArrayList<>(List.of(sub));
+        if (options.argsJson != null && !options.argsJson.isBlank()) {
+            JsonNode tree = Json.MAPPER.readTree(options.argsJson);
+            if (tree.isObject()) {
+                tree.properties().forEach(e -> addCliJsonValue(argv, e.getKey(), e.getValue()));
+            }
+        }
+        for (String t : keyValues) {
+            appendCliTok(argv, t);
+        }
+        for (String t : unmatched) {
+            appendCliTok(argv, t);
+        }
+        return DoctorCli.run(argv.toArray(new String[0]), spec.commandLine().getOut(), spec.commandLine().getErr());
+    }
+
+    private static void appendCliTok(List<String> argv, String tok) {
+        int eq = tok.indexOf('=');
+        if (tok.startsWith("--")) {
+            if (eq > 2) {
+                addCliKv(argv, tok.substring(2, eq), tok.substring(eq + 1));
+            } else {
+                argv.add(tok);
+            }
+        } else if (eq > 0) {
+            addCliKv(argv, tok.substring(0, eq), tok.substring(eq + 1));
+        } else {
+            argv.add(tok);
+        }
+    }
+
+    private static void addCliJsonValue(List<String> argv, String rawKey, @Nullable JsonNode valNode) {
+        if (valNode == null || valNode.isNull()) {
+            return;
+        }
+        if (valNode.isArray()) {
+            for (JsonNode item : valNode) {
+                if (item != null && !item.isNull()) {
+                    String text = item.isValueNode() ? item.asText("") : Json.MAPPER.writeValueAsString(item);
+                    addCliKv(argv, rawKey, text);
+                }
+            }
+            return;
+        }
+        String text = valNode.isValueNode() ? valNode.asText("") : Json.MAPPER.writeValueAsString(valNode);
+        addCliKv(argv, rawKey, text);
+    }
+
+    private static void addCliKv(List<String> argv, String rawKey, String val) {
+        String flag = rawKey.replaceAll("([a-z0-9])([A-Z])", "$1-$2").replace('_', '-').toLowerCase(Locale.ROOT);
+        if (BOOL_FLAGS.contains(flag)) {
+            if ("true".equalsIgnoreCase(val)) {
+                argv.add("--" + flag);
+            }
+        } else {
+            argv.add("--" + flag);
+            argv.add(val);
+        }
     }
 
     private String resolveResultsDir() {

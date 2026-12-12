@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(properties = "spring.ai.mcp.server.enabled=false")
+@SpringBootTest(properties = {"spring.ai.mcp.server.enabled=false", "shaft.mcp.toolsets=all"})
 class ShaftMcpApplicationTests {
     private static final Pattern GENERIC_PARAMETER_NAME = Pattern.compile("\"arg\\d+\"");
     private static final Set<String> GUIDANCE_AND_CODEGEN_TOOL_NAMES = Set.of(
@@ -78,7 +78,7 @@ class ShaftMcpApplicationTests {
                         "shaft_call_tool").contains(name))
                 .collect(Collectors.toCollection(HashSet::new));
         assertEquals(expected, toolNames);
-        assertEquals(198, toolNames.size(), "default SHAFT_MCP_TOOLSETS=all exposes 198 domain tools "
+        assertEquals(202, toolNames.size(), "default SHAFT_MCP_TOOLSETS=all exposes 202 domain tools "
                 + "(excluding the 4 lazy gateway tools under SHAFT_MCP_TOOLSETS=gateway)");
         assertTrue(toolNames.contains("design_ingest"));
         assertTrue(toolNames.contains("design_analyze"));
@@ -622,7 +622,7 @@ class ShaftMcpApplicationTests {
     @Test
     void exposedToolDescriptionsAreShortAndSchemasOmitTheDialectUrl() throws Exception {
         List<McpToolsets.ToolView> views = exposedViews();
-        assertEquals(198, views.size());
+        assertEquals(202, views.size());
         int closedSchemas = 0;
         ObjectMapper mapper = new ObjectMapper();
         for (McpToolsets.ToolView view : views) {
@@ -640,17 +640,34 @@ class ShaftMcpApplicationTests {
                         view.name() + " additionalProperties changed: " + additionalProperties);
             }
         }
-        assertEquals(197, closedSchemas);
+        assertEquals(201, closedSchemas);
     }
 
     @Test
-    void defaultToolsetStaysCompleteAndANamedSubsetShrinksTheToolsList() {
+    void unsetToolsetDefaultsToGatewayWhileAllAndWildcardExposeFullDomainCatalog() {
         Map<String, List<ToolCallback>> grouped = groupedServices();
-        assertEquals(197, McpToolsets.filter(null, grouped).size());
-        assertEquals(197, McpToolsets.filter("", grouped).size());
-        assertEquals(197, McpToolsets.filter("all", grouped).size());
+        List<ToolCallback> defaultNull = McpToolsets.filter(null, grouped);
+        List<ToolCallback> defaultBlank = McpToolsets.filter("", grouped);
+        assertEquals(4, defaultNull.size());
+        assertEquals(4, defaultBlank.size());
+        Set<String> defaultNames = defaultNull.stream()
+                .map(callback -> callback.getToolDefinition().name())
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(
+                "shaft_list_toolsets",
+                "shaft_find_tools",
+                "shaft_describe_tool",
+                "shaft_call_tool"), defaultNames);
 
-        List<ToolCallback> gatewayCallbacks = McpToolsets.exposeCallbacks("gateway", grouped);
+        List<?> rawSpecs = context.getBean("toolSpecs", List.class);
+        Object defaultSpecs = McpToolsets.exposeToolSpecs("", rawSpecs);
+        assertTrue(defaultSpecs instanceof List<?> list && list.isEmpty(),
+                "unset toolsets must not expose domain @McpTool specs: " + defaultSpecs);
+        assertEquals(201, McpToolsets.filter("all", grouped).size());
+        assertEquals(201, McpToolsets.filter("*", grouped).size());
+        assertEquals(McpToolsets.filter("trace", grouped).size(), McpToolsets.filter("retro", grouped).size());
+
+        List<ToolCallback> gatewayCallbacks = McpToolsets.exposeCallbacks("", grouped);
         assertEquals(4, gatewayCallbacks.size());
         int gatewayBytes = McpToolsets.compactToolsListBytes(McpToolsets.views(gatewayCallbacks, List.of()));
         assertTrue(gatewayBytes <= 2_048, "gateway compact tools/list is " + gatewayBytes + " bytes");

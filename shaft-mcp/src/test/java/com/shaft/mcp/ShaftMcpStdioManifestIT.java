@@ -21,21 +21,22 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * Boots the real {@link ShaftMcpApplication} in a child JVM over stdio, launched from a working
- * directory outside the SHAFT_ENGINE repository, and asserts that {@code tools/list} always
- * reports the guidance/codegen tools alongside the runtime tools. This is the packaged-jar
- * equivalent of {@link ShaftMcpApplicationTests#shaftToolsBeanAlwaysRegistersGuidanceAndCodegenTools()}
- * and is the source of the tool-listing evidence captured for this change.
- *
- * <p>Tagged {@code external-e2e} because it forks an additional JVM process; run it explicitly with
- * {@code mvn -pl shaft-mcp test -DincludeMcpBrowserE2E -Dtest=ShaftMcpStdioManifestIT}.</p>
+ * directory outside the SHAFT_ENGINE repository, and verifies both the default 4-tool gateway mode
+ * (&lt;2 KB) and full {@code SHAFT_MCP_TOOLSETS=all} domain tool catalog exposure.
  */
 @Tag("external-e2e")
 class ShaftMcpStdioManifestIT {
+    private static final Set<String> GATEWAY_TOOL_NAMES = Set.of(
+            "shaft_list_toolsets",
+            "shaft_find_tools",
+            "shaft_describe_tool",
+            "shaft_call_tool");
     private static final Set<String> REQUIRED_TOOL_NAMES = Set.of(
             "shaft_guide_search",
             "test_automation_scenarios",
@@ -57,10 +58,46 @@ class ShaftMcpStdioManifestIT {
     Path launchDirectoryOutsideRepo;
 
     @Test
-    void toolsListOverStdioAlwaysIncludesGuidanceAndCodegenTools() throws Exception {
+    void defaultUnsetToolsetExposesCompactFourToolGatewayOverStdio() throws Exception {
         assertTrue(Files.isDirectory(launchDirectoryOutsideRepo));
 
         Path argsFile = writeLaunchArgsFile();
+        ProcessBuilder builder = new ProcessBuilder(List.of(javaExecutable(), "@" + argsFile));
+        builder.directory(launchDirectoryOutsideRepo.toFile());
+        builder.environment().remove("SHAFT_MCP_WORKSPACE_ROOT");
+        builder.environment().remove("SHAFT_MCP_TOOLSETS");
+        Process process = builder.start();
+        ExecutorService ioExecutor = Executors.newFixedThreadPool(2);
+        try {
+            CompletableFuture<String> stderr = CompletableFuture.supplyAsync(
+                    () -> readAll(process.getErrorStream()), ioExecutor);
+            try (BufferedReader input = new BufferedReader(
+                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+                 OutputStream output = process.getOutputStream()) {
+
+                send(output, initializeRequest(1));
+                readResponseFor(input, ioExecutor, 1, STARTUP_TIMEOUT, process, stderr);
+                send(output, initializedNotification());
+
+                send(output, toolsListRequest(2));
+                JsonNode result = readResponseFor(input, ioExecutor, 2, STARTUP_TIMEOUT, process, stderr);
+                assertEquals(GATEWAY_TOOL_NAMES, toolNames(result));
+                int compactBytes = JSON.writeValueAsString(result).getBytes(StandardCharsets.UTF_8).length;
+                assertTrue(compactBytes <= 2_048, "default gateway tools/list is " + compactBytes + " bytes");
+            }
+        } finally {
+            process.destroyForcibly();
+            process.waitFor(5, TimeUnit.SECONDS);
+            ioExecutor.shutdownNow();
+            Files.deleteIfExists(argsFile);
+        }
+    }
+
+    @Test
+    void toolsListOverStdioWithAllToolsetsAlwaysIncludesGuidanceAndCodegenTools() throws Exception {
+        assertTrue(Files.isDirectory(launchDirectoryOutsideRepo));
+
+        Path argsFile = writeLaunchArgsFile("--shaft.mcp.toolsets=all");
         List<String> command = List.of(javaExecutable(), "@" + argsFile);
 
         ProcessBuilder builder = new ProcessBuilder(command);
@@ -120,21 +157,18 @@ class ShaftMcpStdioManifestIT {
         return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
     }
 
-    /**
-     * Writes a {@code java @argfile} so the (possibly very long) test classpath never has to be
-     * passed as a single command-line argument, matching how the packaged shaft-mcp jar is actually
-     * launched by {@code scripts/mcp/install_shaft_mcp.py}. Classpath entries use forward slashes:
-     * {@code @argfile} tokens are quote-parsed, and unescaped backslashes before other characters are
-     * significant, so a literal Windows path with backslashes must not be embedded as-is.
-     */
-    private static Path writeLaunchArgsFile() throws IOException {
+    private static Path writeLaunchArgsFile(String... appArgs) throws IOException {
         String classpath = System.getProperty("java.class.path").replace('\\', '/');
         String mainClass = ShaftMcpApplication.class.getName();
-        String content = "-cp" + System.lineSeparator()
-                + "\"" + classpath + "\"" + System.lineSeparator()
-                + mainClass + System.lineSeparator();
+        StringBuilder content = new StringBuilder();
+        content.append("-cp").append(System.lineSeparator())
+                .append("\"").append(classpath).append("\"").append(System.lineSeparator())
+                .append(mainClass).append(System.lineSeparator());
+        for (String arg : appArgs) {
+            content.append(arg).append(System.lineSeparator());
+        }
         Path argsFile = Files.createTempFile("shaft-mcp-stdio-manifest-it-", ".args");
-        Files.writeString(argsFile, content, StandardCharsets.UTF_8);
+        Files.writeString(argsFile, content.toString(), StandardCharsets.UTF_8);
         return argsFile;
     }
 
@@ -192,7 +226,6 @@ class ShaftMcpStdioManifestIT {
             try {
                 message = JSON.readTree(trimmed);
             } catch (RuntimeException exception) {
-                // Startup logs and banners may be written to stdout before JSON-RPC frames; ignore them.
                 continue;
             }
             if (message.has("id") && message.path("id").asInt(-1) == requestId) {

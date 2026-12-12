@@ -48,10 +48,17 @@ _JAVA_LENGTH_GT_ZERO = re.compile(
 _SOURCES = (".py", ".java")
 _SET_ACCESSIBLE = re.compile(r"\.setAccessible\s*\(\s*true\s*\)")
 _IMPORT_SIMPLE = re.compile(r"^\s*import\s+(?!static\b)([a-zA-Z0-9_.]+\.([A-Z][A-Za-z0-9_]*))\s*;")
-_APT_INSTALL = re.compile(r"\bapt-get(?:\s+-\S+)*\s+install\b([^#\n]*)")
+_JAVA_SCRUB = re.compile(
+    r"//[^\n]*|/\*[\s\S]*?\*/"
+    r'|"""(?:\\.|(?!""")[\s\S])*?(?:"""|\Z)'
+    r'|"(?:\\.|[^"\\\n])*"?'
+    r"|'(?:\\.|[^'\\\n])*'?"
+)
+_HADOLINT_DL3008 = re.compile(r"^\s*#\s*hadolint\s+ignore\s*=[^\n]*\bDL3008\b", re.IGNORECASE)
+_DOCKER_RUN = re.compile(r"^\s*RUN\b", re.IGNORECASE)
+_APT_INSTALL = re.compile(r"\bapt-get(?:\s+(?:-[oO]\s+\S+|-\S+))*\s+install\b([^;&|\n#]*)")
 _HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 _BRANCHES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.match_case)
-
 
 
 def _is_checked_source(name: str) -> bool:
@@ -59,53 +66,96 @@ def _is_checked_source(name: str) -> bool:
     return name.endswith(_SOURCES) or base == "Dockerfile" or base.startswith("Dockerfile.")
 
 
-def _imported_fqns(source: str) -> dict[str, str]:
-    mapping: dict[str, str] = {}
-    for line in source.splitlines():
+def _scrub_java_lines(source: str) -> list[str]:
+    return _JAVA_SCRUB.sub(
+        lambda m: ('""' if m.group(0).startswith(('"', "'")) else " ") + "\n" * m.group(0).count("\n"),
+        source,
+    ).splitlines()
+
+
+def _imported_fqns(code_lines: list[str]) -> dict[str, tuple[str, re.Pattern[str]]]:
+    mapping: dict[str, tuple[str, re.Pattern[str]]] = {}
+    for line in code_lines:
         match = _IMPORT_SIMPLE.match(line)
         if match:
-            mapping[match.group(1)] = match.group(2)
+            fqn = match.group(1)
+            mapping[fqn] = (match.group(2), re.compile(rf"(?<![\w.]){re.escape(fqn)}(?!\w)"))
     return mapping
 
 
-def _java_line_hygiene(line: str, lineno: int, display: str, imported: dict[str, str]) -> list[str]:
-    stripped = line.strip()
-    if stripped.startswith(("//", "/*", "*", "import ", "package ")):
+def _java_line_hygiene(
+    raw_line: str, code_line: str, lineno: int, display: str, imported: dict[str, tuple[str, re.Pattern[str]]]
+) -> list[str]:
+    stripped = code_line.strip()
+    if not stripped or stripped.startswith(("import ", "package ")) or "NOPMD" in raw_line:
         return []
     out: list[str] = []
-    if _SET_ACCESSIBLE.search(line) and "NOPMD" not in line:
+    if _SET_ACCESSIBLE.search(code_line):
         out.append(
             f"{display}:{lineno} java-avoid-accessibility-alteration: "
             "`.setAccessible(true)` trips PMD AvoidAccessibilityAlteration; use package-private access instead"
         )
-    for fqn, simple in imported.items():
-        if fqn in line and "NOPMD" not in line:
-            out.append(
-                f"{display}:{lineno} java-unnecessary-fqn: `{fqn}` is already imported; use `{simple}`"
-            )
+    for fqn, (simple, pat) in imported.items():
+        if pat.search(code_line):
+            out.append(f"{display}:{lineno} java-unnecessary-fqn: `{fqn}` is already imported; use `{simple}`")
             break
     return out
 
 
+def _consume_docker_instruction(
+    raw_lines: list[str], idx: int, ignored: bool
+) -> tuple[int, int, set[int], str, bool]:
+    start_ln, span, parts = idx + 1, set(), []
+    while idx < len(raw_lines):
+        cur = raw_lines[idx]
+        span.add(idx + 1)
+        idx += 1
+        if cur.strip().startswith("#"):
+            ignored = ignored or bool(_HADOLINT_DL3008.match(cur))
+            continue
+        rstripped = cur.rstrip()
+        if rstripped.endswith("\\"):
+            parts.append(rstripped[:-1])
+            continue
+        parts.append(cur)
+        break
+    return idx, start_ln, span, " ".join(parts), ignored
+
+
+def _apt_unpinned(joined: str) -> bool:
+    for m in _APT_INSTALL.finditer(joined):
+        skip, pkgs = False, []
+        for tok in m.group(1).split():
+            if skip:
+                skip = False
+            elif tok in ("-o", "--option", "-t", "--target-release", "-c", "--config-file"):
+                skip = True
+            elif not tok.startswith("-") and tok != "\\" and not tok.endswith(".deb") and "/" not in tok:
+                pkgs.append(tok)
+        if any("=" not in pkg for pkg in pkgs):
+            return True
+    return False
+
+
 def dockerfile_findings(path: Path, lines: set[int], display: str) -> list[str]:
-    """Flag unpinned apt-get install commands without `# hadolint ignore=DL3008` (#8286)."""
+    """Flag unpinned apt-get install commands without per-RUN `# hadolint ignore=DL3008` (#8286)."""
     try:
         raw_lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError):
         return []
-    if any("DL3008" in ln for ln in raw_lines):
-        return []
-    findings: list[str] = []
-    for lineno, line in enumerate(raw_lines, start=1):
-        if 0 not in lines and lineno not in lines:
+    findings, pending_ignore, idx = [], False, 0
+    while idx < len(raw_lines):
+        raw = raw_lines[idx]
+        stripped = raw.strip()
+        if not stripped or stripped.startswith("#"):
+            pending_ignore = bool(stripped) and (pending_ignore or bool(_HADOLINT_DL3008.match(raw)))
+            idx += 1
             continue
-        match = _APT_INSTALL.search(line)
-        if not match:
-            continue
-        pkgs = [tok for tok in match.group(1).split() if not tok.startswith("-") and tok not in {"&&", "\\"}]
-        if any("=" not in pkg for pkg in pkgs):
+        idx, start_ln, span, joined, ignored = _consume_docker_instruction(raw_lines, idx, pending_ignore)
+        pending_ignore = False
+        if not ignored and _DOCKER_RUN.match(joined) and (0 in lines or (span & lines)) and _apt_unpinned(joined):
             findings.append(
-                f"{display}:{lineno} dockerfile-dl3008: unpinned `apt-get install` package(s); "
+                f"{display}:{start_ln} dockerfile-dl3008: unpinned `apt-get install` package(s); "
                 "pin versions or document `# hadolint ignore=DL3008` above the RUN instruction"
             )
     return findings
@@ -269,17 +319,20 @@ def java_findings(path: Path, lines: set[int], display: str, baseline: str | Non
         if npath > max(MAX_NPATH, before.get(name, 0))
         and (0 in lines or any(first <= line <= last for line in lines))
     ]
-    imported = _imported_fqns(source)
-    for lineno, line in enumerate(source.splitlines(), start=1):
+    raw_lines = source.splitlines()
+    code_lines = _scrub_java_lines(source)
+    imported = _imported_fqns(code_lines)
+    for lineno, raw_line in enumerate(raw_lines, start=1):
         if 0 not in lines and lineno not in lines:
             continue
-        if _JAVA_LENGTH_GT_ZERO.search(line):
+        code_line = code_lines[lineno - 1] if lineno <= len(code_lines) else ""
+        if _JAVA_LENGTH_GT_ZERO.search(code_line):
             findings.append(
                 f"{display}:{lineno} java-length-gt-zero: "
                 "Assert.assertTrue(...length()/size() > 0) trips code-quality; "
                 "use Assert.assertFalse(...isEmpty()) instead"
             )
-        findings.extend(_java_line_hygiene(line, lineno, display, imported))
+        findings.extend(_java_line_hygiene(raw_line, code_line, lineno, display, imported))
     return findings
 
 

@@ -119,6 +119,15 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(1, len(gone))
         self.assertIn("Use the tool for memory.", gone[0])
 
+class CeLeanCleanCloneLintTest(unittest.TestCase):
+    def test_clean_clone_without_install_py_exits_zero(self) -> None:
+        import subprocess
+        import sys
+        script = Path(__file__).resolve().parents[2] / "scripts/ci/ce_lean_lint.py"
+        completed = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, check=False)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
 

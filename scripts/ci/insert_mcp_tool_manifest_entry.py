@@ -18,16 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = (
     REPO_ROOT / "shaft-mcp" / "src" / "test" / "resources" / "fixtures" / "mcp-tool-manifest.json"
 )
-DEFAULT_OVERLAY = (
-    REPO_ROOT
-    / "shaft-mcp"
-    / "src"
-    / "main"
-    / "resources"
-    / "META-INF"
-    / "shaft-mcp"
-    / "tool-index-overlay.json"
-)
+DEFAULT_OVERLAY = REPO_ROOT / "scripts" / "mcp" / "data" / "tool-index-overlay.json"
 
 
 def _fail(message: str, code: int = 2) -> None:
