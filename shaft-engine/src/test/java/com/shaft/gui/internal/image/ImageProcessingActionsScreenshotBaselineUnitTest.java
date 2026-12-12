@@ -227,6 +227,30 @@ public class ImageProcessingActionsScreenshotBaselineUnitTest {
     }
 
     @Test
+    public void mismatchWithEmptyArtifactsShouldDeleteStaleActualAndDiff() {
+        By locator = By.id("mismatch-empty-artifacts");
+        String hashed = ImageProcessingActions.formatElementLocatorToImagePath(locator);
+        String suffix = browserPlatformSuffix();
+        String baselinePath = tempDir.resolve(hashed + suffix + ".png").toString();
+        String actualPath = tempDir.resolve(hashed + suffix + "_actual.png").toString();
+        String diffPath = tempDir.resolve(hashed + suffix + "_diff.png").toString();
+        FILE_ACTIONS.writeToFile(baselinePath, png(Color.GREEN));
+        FILE_ACTIONS.writeToFile(actualPath, png(Color.RED));
+        FILE_ACTIONS.writeToFile(diffPath, png(Color.MAGENTA));
+
+        VisualProcessingProvider provider = mock(VisualProcessingProvider.class);
+        when(provider.compareScreenshotAgainstBaseline(any(), any(), any(), any(), any()))
+                .thenReturn(new VisualProcessingProvider.ScreenshotComparisonResult(false, new byte[0], 1, 0.1));
+        VisualProcessingProviderRegistry.setProviderForTesting(provider);
+
+        var result = ImageProcessingActions.compareScreenshotAgainstBaseline(locator, new byte[0], null, null, null);
+
+        Assert.assertFalse(result.matched());
+        Assert.assertFalse(FILE_ACTIONS.doesFileExist(actualPath));
+        Assert.assertFalse(FILE_ACTIONS.doesFileExist(diffPath));
+    }
+
+    @Test
     public void legacyBaselineOnlyShouldBeUsedAsFallbackAndNotBeUpgraded() {
         By locator = By.id("legacy-only-baseline");
         String hashed = ImageProcessingActions.formatElementLocatorToImagePath(locator);

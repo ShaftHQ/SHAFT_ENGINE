@@ -539,7 +539,7 @@ class BuildRetryScriptTest(unittest.TestCase):
             encoding="utf-8",
             newline="\n",
         )
-        os.chmod(sleep_stub, 0o755)
+        sleep_stub.chmod(0o700)
         command = self._fake_command(output=CENTRAL_429, fail_times=3)
         completed, attempts = self._run(command, attempts=4, pause=10, path_prefix=str(bin_dir))
         self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
@@ -572,7 +572,7 @@ class BuildRetryScriptTest(unittest.TestCase):
             encoding="utf-8",
             newline="\n",
         )
-        os.chmod(sleep_stub, 0o755)
+        sleep_stub.chmod(0o700)
         ok, attempts = self._run(
             self._fake_command(output=CENTRAL_429, fail_times=1),
             attempts=2,
