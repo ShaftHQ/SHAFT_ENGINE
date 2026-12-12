@@ -879,7 +879,7 @@ jobs:
           bash scripts/ci/build_retry.sh 2 60
           mvn --batch-mode
           -pl ${{ matrix.module }}
-          -am install -DskipTests '-DheadlessExecution=true' '-Dallure.automaticallyOpen=false' -Dgpg.skip
+          -am install -DskipTests -Djacoco.skip=true '-DheadlessExecution=true' '-Dallure.automaticallyOpen=false' -Dgpg.skip
       - name: Run shaft-engine unit tests
         if: matrix.module == 'shaft-engine'
         env:

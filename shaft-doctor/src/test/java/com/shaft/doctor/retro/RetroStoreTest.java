@@ -417,5 +417,32 @@ class RetroStoreTest {
         RetroModels.DigestEntry blankCauseEntry = new RetroModels.DigestEntry(
                 "RETRO-333333333333", "open", "high", "", "", 2, 2, "Title", null, null);
         assertEquals("UNKNOWN", blankCauseEntry.causeCategory());
+
+        assertTrue(RetroDigestIndex.selectActiveStrikeTwoItems(null).isEmpty());
+        List<RetroModels.RetroItem> trimmedTier = new ArrayList<>();
+        for (int i = 0; i < 11; i++) {
+            trimmedTier.add(new RetroModels.RetroItem(
+                    RetroModels.ITEM_SCHEMA_VERSION, "RETRO-4444444444" + String.format("%02d", i),
+                    "tfp" + i, "Trimmed digest title number " + i + " " + "y".repeat(60), "sig",
+                    "web", "LOCATOR", "high", "open", 2, 2, 2, 0,
+                    "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z",
+                    List.of("pkg/one/LongFileA" + i + ".java", "pkg/two/LongFileB" + i + ".java", "pkg/three/LongFileC" + i + ".java"),
+                    List.of("com.shaft.LongSuiteName#firstTestMethod" + i, "com.shaft.LongSuiteName#secondTestMethod" + i),
+                    List.of("r1", "r2"), List.of(), "", "", true));
+        }
+        String trimmedDigest = RetroDigestIndex.buildDigestJson(trimmedTier);
+        assertTrue(trimmedDigest.getBytes(StandardCharsets.UTF_8).length <= RetroDigestIndex.MAX_DIGEST_BYTES);
+        assertTrue(trimmedDigest.contains("\"truncated\":false"));
+
+        String oversizedSingleBrief = RetroDigestIndex.formatCompactBrief(List.of(new RetroModels.RetroItem(
+                RetroModels.ITEM_SCHEMA_VERSION, "RETRO-555555555555", "fp5",
+                "Oversized single brief entry", "sig", "web", "LOCATOR", "critical", "open",
+                2, 2, 2, 0, "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z",
+                List.of("deep/".repeat(120) + "File.java"), List.of(), List.of("r1", "r2"), List.of(), "", "", true)), 5);
+        assertTrue(oversizedSingleBrief.getBytes(StandardCharsets.UTF_8).length <= RetroDigestIndex.MAX_BRIEF_BYTES);
+        assertTrue(oversizedSingleBrief.endsWith("..."));
+
+        String multiItemBrief = RetroDigestIndex.formatCompactBrief(trimmedTier, 10);
+        assertTrue(multiItemBrief.getBytes(StandardCharsets.UTF_8).length <= RetroDigestIndex.MAX_BRIEF_BYTES);
     }
 }

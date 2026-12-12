@@ -386,6 +386,19 @@ class Wave2CliParityTest {
         assertEquals(2, threads.size());
         assertTrue(scripts.getFirst().contains("systemProperty('customProp', 'val1')"));
 
+        assertEquals(2, new CommandLine(cmd).setErr(new PrintWriter(new StringWriter(), true))
+                .execute("run", "--project-dir", temp.toString(), "--unknown-flag"));
+        assertTrue(cmd.buildCommand(temp, "maven", List.of("SampleTest"), "chrome", "target/allure-results")
+                .contains("-DtargetBrowserName=chrome"));
+
+        Files.createDirectories(temp.resolve("allure-results-chrome"));
+        StringWriter matrixOut = new StringWriter();
+        assertEquals(1, new CommandLine(new TestCommand((c, d, o, e) -> 1))
+                .setOut(new PrintWriter(matrixOut, true))
+                .execute("matrix", "--project-dir", temp.toString(), "--browsers", "chrome",
+                        "--parallel", "1", "--json", "-DflagOnly"));
+        assertTrue(matrixOut.toString().contains("\"action\":\"matrix\""));
+
         StringWriter pOut = new StringWriter();
         assertEquals(0, new CommandLine(new PropertiesCommand()).setOut(new PrintWriter(pOut, true))
                 .execute("effective", "-DtargetBrowserName=safari"));
