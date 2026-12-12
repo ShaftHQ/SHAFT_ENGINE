@@ -395,6 +395,10 @@ class Wave2CliParityTest {
         assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
                 .setErr(new PrintWriter(dErr, true)).execute("publish-draft-pr", "--approval-token", "t"));
         assertTrue(dErr.toString().contains("--manifest is required"));
+        StringWriter dErrEq = new StringWriter();
+        assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
+                .setErr(new PrintWriter(dErrEq, true)).execute("publish-draft-pr", "--approval-token", "t=1", "--json=false"));
+        assertTrue(dErrEq.toString().contains("--manifest is required"));
         assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
                 .setErr(new PrintWriter(new StringWriter(), true)).execute("propose-fix", "issue=#1"));
     }

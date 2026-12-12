@@ -210,6 +210,8 @@ class RetroStoreTest {
         RetroModels.QueryResult queried = store.query(
                 new RetroModels.QueryFilter("verified", "mobile", List.of(), "MobileLoginTest", false, 10));
         assertEquals(1, queried.matchCount());
+        assertTrue(store.findById("../escape").isEmpty());
+        assertEquals("error", store.update("..\\escape", "resolved", "nope", null, true).status());
     }
 
     @Test

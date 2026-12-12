@@ -986,7 +986,12 @@ public class TraceService {
         int cap = resolveRetroLimit(limit, effectiveMode);
         List<String> safeFiles = files == null ? List.of() : files;
         String brief = store.brief(surface, safeFiles, Math.min(cap, 10));
-        RetroModels.QueryResult queried = store.query(buildRetroFilter(status, surface, safeFiles, query, includeEphemeral, cap));
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        int queryCap = needle.isEmpty() ? cap : Math.max(cap, 100);
+        RetroModels.QueryResult queried = store.query(buildRetroFilter(status, surface, safeFiles, includeEphemeral, queryCap));
+        List<RetroModels.RetroItem> matched = needle.isEmpty()
+                ? queried.items()
+                : queried.items().stream().filter(it -> matchesRetroQuery(it, needle)).limit(cap).toList();
         List<RetroModels.RetroItem> allItems = store.query(
                 new RetroModels.QueryFilter("all", "", List.of(), "", true, 100)).items();
         int totalPersistent = (int) allItems.stream().filter(RetroModels.RetroItem::persistent).count();
@@ -995,10 +1000,10 @@ public class TraceService {
                 "1.0",
                 effectiveMode,
                 brief,
-                queried.matchCount(),
+                matched.size(),
                 totalPersistent,
                 totalEphemeral,
-                queried.items());
+                matched);
     }
 
     /**
@@ -1105,14 +1110,28 @@ public class TraceService {
 
     private static RetroModels.QueryFilter buildRetroFilter(
             @Nullable String status, @Nullable String surface, List<String> safeFiles,
-            @Nullable String query, @Nullable Boolean includeEphemeral, int cap) {
+            @Nullable Boolean includeEphemeral, int cap) {
         return new RetroModels.QueryFilter(
                 normalizeRetroText(status, "active"),
                 surface == null ? "" : surface,
                 safeFiles,
-                query == null ? "" : query,
+                "",
                 Boolean.TRUE.equals(includeEphemeral),
                 cap);
+    }
+
+    private static boolean matchesRetroQuery(RetroModels.RetroItem item, String needle) {
+        return containsLower(item.id(), needle)
+                || containsLower(item.title(), needle)
+                || containsLower(item.signature(), needle)
+                || containsLower(item.causeCategory(), needle)
+                || containsLower(item.surface(), needle)
+                || containsLower(item.resolution(), needle)
+                || item.linkedTests().stream().anyMatch(t -> containsLower(t, needle));
+    }
+
+    private static boolean containsLower(@Nullable String text, String needle) {
+        return text != null && text.toLowerCase(Locale.ROOT).contains(needle);
     }
 
     private static String normalizeRetroText(@Nullable String value, String fallback) {

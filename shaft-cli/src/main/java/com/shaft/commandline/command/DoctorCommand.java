@@ -116,8 +116,9 @@ public final class DoctorCommand implements Callable<Integer> {
                 tree.properties().forEach(e -> addCliJsonValue(argv, e.getKey(), e.getValue()));
             }
         }
+        boolean expectingFlagValue = false;
         for (String tok : orderedCliTokens(sub)) {
-            appendCliTok(argv, tok);
+            expectingFlagValue = appendCliTok(argv, tok, expectingFlagValue);
         }
         return DoctorCli.run(argv.toArray(new String[0]), spec.commandLine().getOut(), spec.commandLine().getErr());
     }
@@ -145,7 +146,7 @@ public final class DoctorCommand implements Callable<Integer> {
             }
             if (boolOptions.contains(tok)
                     || valueOptions.stream().anyMatch(o -> tok.startsWith(o + "="))
-                    || tok.startsWith("--headless=")) {
+                    || boolOptions.stream().anyMatch(o -> tok.startsWith(o + "="))) {
                 continue;
             }
             tokens.add(tok);
@@ -153,19 +154,27 @@ public final class DoctorCommand implements Callable<Integer> {
         return tokens;
     }
 
-    private static void appendCliTok(List<String> argv, String tok) {
+    private static boolean appendCliTok(List<String> argv, String tok, boolean expectingFlagValue) {
+        if (expectingFlagValue) {
+            argv.add(tok);
+            return false;
+        }
         int eq = tok.indexOf('=');
         if (tok.startsWith("--")) {
             if (eq > 2) {
                 addCliKv(argv, tok.substring(2, eq), tok.substring(eq + 1));
-            } else {
-                argv.add(tok);
+                return false;
             }
-        } else if (eq > 0) {
+            argv.add(tok);
+            String flagName = tok.substring(2).toLowerCase(Locale.ROOT);
+            return !BOOL_FLAGS.contains(flagName);
+        }
+        if (eq > 0) {
             addCliKv(argv, tok.substring(0, eq), tok.substring(eq + 1));
         } else {
             argv.add(tok);
         }
+        return false;
     }
 
     private static void addCliJsonValue(List<String> argv, String rawKey, @Nullable JsonNode valNode) {

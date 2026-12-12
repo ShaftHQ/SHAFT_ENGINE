@@ -241,7 +241,10 @@ public final class RetroStore {
             return Optional.empty();
         }
         String clean = id.trim();
-        Path persistentFile = DurableStatePaths.retroItemsDir(workspaceRoot).resolve(clean + ".json");
+        Path persistentFile = resolveItemFile(clean);
+        if (persistentFile == null) {
+            return Optional.empty();
+        }
         if (Files.isRegularFile(persistentFile)) {
             return readItemFile(persistentFile);
         }
@@ -489,7 +492,10 @@ public final class RetroStore {
             @Nullable String resolution,
             @Nullable String nextSeverity,
             boolean forcePromote) {
-        Path itemFile = DurableStatePaths.retroItemsDir(workspaceRoot).resolve(id + ".json");
+        Path itemFile = resolveItemFile(id);
+        if (itemFile == null) {
+            return errorResult("Invalid retrospective item ID: " + id);
+        }
         Map<String, RetroModels.RetroItem> ephemeral = readEphemeralMap();
         RetroModels.RetroItem current = findExistingItem(itemFile, ephemeral, id);
         if (current == null) {
@@ -499,6 +505,16 @@ public final class RetroStore {
                 current, nextStatus, resolution, nextSeverity, forcePromote);
         boolean promotedNow = updated.persistent() && !current.persistent();
         return persistUpdatedItem(updated, ephemeral, itemFile, promotedNow);
+    }
+
+    private @Nullable Path resolveItemFile(String rawId) {
+        String clean = rawId == null ? "" : rawId.trim();
+        if (clean.isBlank() || clean.contains("/") || clean.contains("\\") || clean.contains("..") || clean.indexOf('\0') >= 0) {
+            return null;
+        }
+        Path retroDir = DurableStatePaths.retroItemsDir(workspaceRoot).toAbsolutePath().normalize();
+        Path resolved = retroDir.resolve(clean + ".json").normalize();
+        return retroDir.equals(resolved.getParent()) ? resolved : null;
     }
 
     private static RetroModels.RetroItem buildUpdatedItem(

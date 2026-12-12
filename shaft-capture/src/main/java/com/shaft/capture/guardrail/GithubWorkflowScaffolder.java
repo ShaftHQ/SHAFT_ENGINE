@@ -134,26 +134,31 @@ public final class GithubWorkflowScaffolder {
 
                 jobs:
                   test:
-                    runs-on: %s
+                    runs-on: __RUNNER_OS__
                     strategy:
                       fail-fast: false
                       matrix:
-                        browser: [%s]
+                        browser: [__BROWSERS__]
                     steps:
                       - uses: actions/checkout@v4
                       - uses: actions/setup-java@v4
                         with:
                           distribution: temurin
-                          java-version: "%s"
-                          cache: %s
+                          java-version: "__JDK__"
+                          cache: __CACHE__
                       - name: Run SHAFT test suite
-                        run: %s -DtargetBrowserName=${{ matrix.browser }} -DheadlessExecution=true -Dallure.report.open=false
+                        run: __RUN_CMD__ -DtargetBrowserName=${{ matrix.browser }} -DheadlessExecution=true -Dallure.report.open=false
                       - uses: actions/upload-artifact@v4
                         if: always()
                         with:
                           name: allure-results-${{ matrix.browser }}
                           path: allure-results/
                           if-no-files-found: ignore
-                """.formatted(runnerOs, browserMatrix, jdk, cacheType, runCmd);
+                """
+                .replace("__RUNNER_OS__", runnerOs)
+                .replace("__BROWSERS__", browserMatrix)
+                .replace("__JDK__", jdk)
+                .replace("__CACHE__", cacheType)
+                .replace("__RUN_CMD__", runCmd);
     }
 }

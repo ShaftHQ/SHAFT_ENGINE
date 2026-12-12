@@ -235,7 +235,7 @@ public final class RetroModels {
      * Compact {@code <= 4,096 B} digest document written to {@code .shaft/retrospectives/index.digest.json}.
      *
      * @param schemaVersion digest schema version
-     * @param activeCount total active ({@code open}/{@code in_progress} & {@code strikeCount >= 2}) items
+     * @param activeCount total active ({@code open}/{@code in_progress} &amp; {@code strikeCount >= 2}) items
      * @param truncated whether entries were trimmed to honor the 4,096-byte budget
      * @param items prioritized active digest entries
      */

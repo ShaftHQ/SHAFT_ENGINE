@@ -239,6 +239,8 @@ class TraceServiceCoverageGapsTest {
         var briefView = service.retroQuery("brief", "active", "web", List.of("CheckoutTest.java"), null, false, 3);
         assertFalse(briefView.brief().isEmpty());
         assertEquals(1, briefView.matchCount());
+        var textMatchView = service.retroQuery("query", "active", "web", List.of(), "TimeoutException", false, 10);
+        assertEquals(1, textMatchView.matchCount());
 
         var resolved = service.retroUpdate("resolve", r2.item().id(), null, "Added wait", null, null, null);
         assertEquals("resolved", resolved.item().status());

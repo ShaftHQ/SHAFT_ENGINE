@@ -323,8 +323,9 @@ public final class GatewayMcpService {
             }
             if (service instanceof CaptureService cs) {
                 cachedCaptureService = cs;
-                if (java.util.Arrays.stream(service.getClass().getDeclaredMethods())
-                        .noneMatch(m -> m.isAnnotationPresent(Tool.class))) {
+                if (service.getClass().isAnonymousClass()
+                        && java.util.Arrays.stream(service.getClass().getDeclaredMethods())
+                                .noneMatch(m -> m.isAnnotationPresent(Tool.class))) {
                     continue;
                 }
             }

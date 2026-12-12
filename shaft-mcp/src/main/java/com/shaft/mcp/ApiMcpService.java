@@ -86,17 +86,21 @@ public class ApiMcpService {
             SHAFT.API client = resolveClient(session, baseUrl, Boolean.TRUE.equals(importBrowserCookies));
             String resolvedEndpoint = endpoint == null ? "" : endpoint.trim();
             RequestBuilder builder = prepareRequestBuilder(client, session, resolvedEndpoint, method, headersJson, body, contentType);
+            Response priorResponse = client.getResponse();
+            AssertionError statusError = null;
             try {
                 builder.performRequest();
-            } catch (AssertionError statusError) {
-                if (client.getResponse() == null) {
-                    throw statusError;
+            } catch (AssertionError err) {
+                Response current = client.getResponse();
+                if (current == null || isSameInstance(current, priorResponse)) {
+                    throw err;
                 }
+                statusError = err;
             }
             Response response = client.getResponse();
             Map<String, Object> summary = new LinkedHashMap<>(summarizeResponse(session.sessionId, response));
             List<String> assertionErrors = new ArrayList<>();
-            recordStatusAssertion(assertStatus, response.getStatusCode(), assertionErrors);
+            recordStatusAssertion(assertStatus, response.getStatusCode(), statusError, assertionErrors);
             recordJsonAssertion(client, assertJson, summary, assertionErrors);
             summary.put("assertionErrors", List.copyOf(assertionErrors));
             summary.put("passed", assertionErrors.isEmpty());
@@ -115,9 +119,15 @@ public class ApiMcpService {
         });
     }
 
-    private static void recordStatusAssertion(@Nullable Integer assertStatus, int actualStatus, List<String> errors) {
-        if (assertStatus != null && assertStatus > 0 && actualStatus != assertStatus) {
-            errors.add("Expected status " + assertStatus + " got " + actualStatus);
+    private static void recordStatusAssertion(
+            @Nullable Integer assertStatus, int actualStatus, @Nullable AssertionError statusError, List<String> errors) {
+        if (assertStatus != null && assertStatus > 0) {
+            if (actualStatus != assertStatus) {
+                errors.add("Expected status " + assertStatus + " got " + actualStatus);
+            }
+        } else if (statusError != null) {
+            String msg = statusError.getMessage();
+            errors.add(msg == null || msg.isBlank() ? "HTTP status assertion failed (" + actualStatus + ")" : msg);
         }
     }
 
@@ -517,8 +527,13 @@ public class ApiMcpService {
         };
     }
 
+    @SuppressWarnings("ReferenceEquality")
+    private static boolean isSameInstance(@Nullable Object a, @Nullable Object b) {
+        return a == b;
+    }
+
     @SuppressWarnings("unchecked")
-    private static Map<String, String> parseStringMap(String json) {
+    private static Map<String, String> parseStringMap(@Nullable String json) {
         if (json == null || json.isBlank()) {
             return Map.of();
         }
