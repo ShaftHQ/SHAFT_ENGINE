@@ -253,6 +253,18 @@ class ShaftProjectServiceTest {
                 .contains("name: shaft-developer"));
         assertFalse(Files.exists(repo.resolve(".codex")));
         assertFalse(Files.exists(repo.resolve("SHAFT-AGENTS.md")));
+
+        // Verify overwrite prunes stale previously-managed sibling skill files and empty parent dirs.
+        Path claudeSkills = repo.resolve(".claude/skills");
+        Path staleSkill = claudeSkills.resolve("stale-skill/SKILL.md");
+        Files.createDirectories(staleSkill.getParent());
+        Files.writeString(staleSkill, "stale");
+        Path manifestFile = claudeSkills.resolve(".shaft-mcp-managed-files");
+        String existingManifest = Files.readString(manifestFile);
+        Files.writeString(manifestFile, existingManifest + "stale-skill/SKILL.md\n");
+        service.initAgents("all", "repo", true);
+        assertFalse(Files.exists(staleSkill));
+        assertFalse(Files.exists(staleSkill.getParent()));
     }
 
     @Test

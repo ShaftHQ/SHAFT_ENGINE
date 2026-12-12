@@ -56,13 +56,33 @@ class InProcessStatelessEngineTest {
 
             assertEquals(1, InProcessStatelessEngine.execute("api_request", ok.deepCopy().put("assertStatus", 200)).exitCode());
             assertEquals(1, InProcessStatelessEngine.execute("api_request", ok.deepCopy().put("assertJson", "$.id=99")).exitCode());
+            assertEquals(1, InProcessStatelessEngine.execute("api_request", ok.deepCopy().put("assertJson", "$.missing=99")).exitCode());
+            assertEquals(1, InProcessStatelessEngine.execute("api_request", ok.deepCopy().put("assertJson", "$.nested.missing=1")).exitCode());
+            assertThrows(McpException.class, () -> InProcessStatelessEngine.execute("api_request", ok.deepCopy().put("assertJson", "bad")));
+            assertThrows(McpException.class, () -> InProcessStatelessEngine.execute("api_request", ok.deepCopy().put("headersJson", "[1,2]")));
+            srv.createContext("/boom", ex -> {
+                byte[] b = "{\"err\":true}".getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(500, b.length);
+                try (OutputStream os = ex.getResponseBody()) { os.write(b); }
+            });
+            assertEquals(1, InProcessStatelessEngine.execute("api_request", Json.newObject()
+                    .put("baseUrl", "http://127.0.0.1:" + srv.getAddress().getPort())
+                    .put("endpoint", "/boom").put("method", "GET")).exitCode());
+            for (String m : List.of("GET", "PUT", "PATCH", "DELETE")) {
+                var r = InProcessStatelessEngine.execute("api_request", Json.newObject()
+                        .put("baseUrl", "http://127.0.0.1:" + srv.getAddress().getPort())
+                        .put("endpoint", "/items").put("method", m)
+                        .put("contentType", "application/json")
+                        .put("body", "GET".equals(m) ? "" : "{\"k\":1}").put("emitJava", true));
+                assertEquals(0, r.exitCode());
+            }
         } finally {
             srv.stop(0);
         }
     }
 
     @Test
-    void workspacePathContainmentSqlStateMachineAndArrayDiff() {
+    void workspacePathContainmentSqlStateMachineAndArrayDiff() throws Exception {
         for (String tool : List.of("properties_validate", "properties_effective", "properties_profiles",
                 "properties_init_secrets", "visual_baselines_list", "visual_baselines_resolve", "shaft_project_init_ci")) {
             assertThrows(McpException.class, () -> InProcessStatelessEngine.execute(tool, Json.newObject().put("projectDir", "../../escape")));
@@ -70,9 +90,24 @@ class InProcessStatelessEngineTest {
         assertThrows(McpException.class, () -> InProcessStatelessEngine.execute(
                 "test_code_guardrails_check", Json.newObject().put("path", "../../escape/T.java")));
 
+        Path wsSym = Files.createTempDirectory(Files.createDirectories(Path.of("target")), "sym-");
+        try {
+            Path link = wsSym.resolve("out-link");
+            Files.createSymbolicLink(link, Path.of(System.getProperty("java.io.tmpdir")));
+            String relLink = Path.of("").toAbsolutePath().relativize(link.toAbsolutePath()).toString();
+            assertThrows(McpException.class, () -> InProcessStatelessEngine.execute(
+                    "properties_profiles", Json.newObject().put("projectDir", relLink)));
+        } catch (UnsupportedOperationException ignored) {
+            // Symlinks unsupported on restricted filesystems.
+        } finally {
+            Files.deleteIfExists(wsSym.resolve("out-link"));
+            Files.deleteIfExists(wsSym);
+        }
+
         String stripped = InProcessStatelessEngine.stripSqlCommentsAndLiterals(
                 "/* multi\n ; DROP TABLE x */ SELECT 'a -- b', 'x''y;z', \"c;1\" FROM t;");
         assertFalse(stripped.contains(";"));
+        assertFalse(InProcessStatelessEngine.stripSqlCommentsAndLiterals("SELECT /* open").contains("open"));
         assertEquals(2, InProcessStatelessEngine.execute("db_query", Json.newObject().put("sql", "SELECT 'a -- '; DROP TABLE x")).exitCode());
 
         ObjectNode arr = Json.newObject()
@@ -80,6 +115,8 @@ class InProcessStatelessEngineTest {
                 .put("actualJson", "{\"a\":[{\"k\":1,\"x\":2},{\"k\":2}]}");
         assertEquals(0, InProcessStatelessEngine.execute("api_compare_json", arr).exitCode());
         assertEquals(1, InProcessStatelessEngine.execute("api_compare_json", arr.deepCopy().put("mode", "strict")).exitCode());
+        assertEquals(1, InProcessStatelessEngine.execute("api_compare_json", Json.newObject()
+                .put("expectedJson", "[1,2,3]").put("actualJson", "[1]")).exitCode());
     }
 
     @Test

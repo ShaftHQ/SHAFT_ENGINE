@@ -290,4 +290,105 @@ class RetroStoreTest {
         assertEquals(RetroRedactor.computeRetroId("web", "LOCATOR", "sample-sig"),
                 RetroRedactor.retroIdFromFingerprint(fpSample));
     }
+
+    @Test
+    void coversAutoVerifyNotesEphemeralUpdatesPatternVariantsAndRedaction(@TempDir Path workspace) throws Exception {
+        RetroStore store = RetroStore.open(workspace);
+        assertTrue(store.findById(null).isEmpty());
+        assertTrue(store.findById("  ").isEmpty());
+
+        RetroModels.MutationResult eph = store.record(new RetroModels.RecordRequest(
+                "Ephemeral API data failure", "", "api", "DATA", "low", "r-e1", "", "ApiTest#t", List.of(), false));
+        assertFalse(store.update(eph.item().id(), "in_progress", "Investigating", null, false).promotedThisCall());
+        assertEquals("in_progress", store.findById(eph.item().id()).orElseThrow().status());
+
+        // Pre-seed empty, categories-based, and array-based patterns files across distinct workspaces.
+        Path patterns = DurableStatePaths.patternsFile(workspace);
+        Files.createDirectories(patterns.getParent());
+        Files.writeString(patterns, "", StandardCharsets.UTF_8);
+
+        for (String cat : List.of("INFRASTRUCTURE", "LOCATOR", "DATA", "TEST", "PRODUCT", "UNKNOWN", "")) {
+            var res = store.record(new RetroModels.RecordRequest(
+                    "Force " + cat, "Sig " + cat, "cli", cat, "medium", "run-" + cat, "", "Test#" + cat, List.of(), true));
+            assertTrue(res.item().persistent());
+        }
+
+        // Blank resolution triggers auto-verification note with and without runId.
+        var autoWithRun = store.record(new RetroModels.RecordRequest(
+                "Auto verify blank note", "Sig auto run", "web", "TEST", "high", "r1", "", "AutoTest#a", List.of(), true));
+        for (int i = 1; i <= 3; i++) {
+            store.observeTestOutcome("AutoTest#a", true, i == 3 ? "run-final" : "run-" + i);
+        }
+        assertTrue(store.findById(autoWithRun.item().id()).orElseThrow().resolution().contains("run-final"));
+
+        var autoNoRun = store.record(new RetroModels.RecordRequest(
+                "Auto verify null run", "Sig auto null", "web", "TEST", "high", "r1", "", "AutoTest#b", List.of(), true));
+        store.observeTestOutcome("AutoTest#b", true, null);
+        store.observeTestOutcome("AutoTest#b", true, null);
+        store.observeTestOutcome("AutoTest#b", true, null);
+        assertTrue(store.findById(autoNoRun.item().id()).orElseThrow().resolution().endsWith("consecutive passing runs."));
+
+        // Wontfix ignores outcome observation.
+        store.update(autoNoRun.item().id(), "wontfix", "Accepted", null, false);
+        assertTrue(store.observeTestOutcome("AutoTest#b", false, "r-ign").isEmpty());
+
+        // Categories and array patterns documents, plus corrupt scalar error.
+        Path wsCats = Files.createDirectories(workspace.resolve("ws-cats"));
+        Path catFile = DurableStatePaths.patternsFile(wsCats);
+        Files.createDirectories(catFile.getParent());
+        Files.writeString(catFile, "{\"categories\":[]}", StandardCharsets.UTF_8);
+        assertTrue(RetroStore.open(wsCats).record(new RetroModels.RecordRequest(
+                "Cat doc", "Sig cat", "web", "PRODUCT", "high", "r1", "", "", List.of(), true)).item().persistent());
+
+        Path wsArr = Files.createDirectories(workspace.resolve("ws-arr"));
+        Path arrFile = DurableStatePaths.patternsFile(wsArr);
+        Files.createDirectories(arrFile.getParent());
+        Files.writeString(arrFile, "[]", StandardCharsets.UTF_8);
+        assertTrue(RetroStore.open(wsArr).record(new RetroModels.RecordRequest(
+                "Arr doc", "Sig arr", "web", "INFRASTRUCTURE", "high", "r1", "", "", List.of(), true)).item().persistent());
+
+        assertFalse(RetroDigestIndex.buildDigestJson(List.of()).isEmpty());
+        assertTrue(RetroRedactor.redact("Authorization: Bearer example_val").contains(RetroRedactor.MASK));
+        assertEquals("", RetroRedactor.redact(null));
+
+        assertEquals("error", store.update("", "open", null, null, false).status());
+        assertEquals("error", store.update(eph.item().id(), "not-a-status", null, null, false).status());
+        assertTrue(store.observeTestOutcome("   ", true, null).isEmpty());
+        assertFalse(store.query(null).items().isEmpty());
+        assertFalse(store.query(new RetroModels.QueryFilter("active", "api", List.of(), "", true, 10)).items().isEmpty());
+        assertEquals(0, store.query(new RetroModels.QueryFilter("all", "all", List.of("Unrelated.java"), "NoMatchTest", true, 10)).matchCount());
+        Files.writeString(DurableStatePaths.retroItemsDir(workspace).resolve("RETRO-bad.json"), "{bad", StandardCharsets.UTF_8);
+        Files.writeString(DurableStatePaths.retroItemsDir(workspace).resolve("RETRO-empty.json"), "", StandardCharsets.UTF_8);
+        assertTrue(store.findById("RETRO-bad").isEmpty());
+        assertTrue(store.findById("RETRO-empty").isEmpty());
+
+        Path wsBadPat = Files.createDirectories(workspace.resolve("ws-badpat"));
+        Files.createDirectories(DurableStatePaths.patternsFile(wsBadPat).getParent());
+        Files.writeString(DurableStatePaths.patternsFile(wsBadPat), "123", StandardCharsets.UTF_8);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> RetroStore.open(wsBadPat).record(
+                new RetroModels.RecordRequest("Bad pat", "Sig", "web", "LOCATOR", "high", "r1", "", "", List.of(), true)));
+
+        assertEquals("C.java", RetroRedactor.sanitizeRelativePath(workspace, "C:/dir/C.java"));
+        assertEquals("", RetroRedactor.sanitizeRelativePath(workspace, " "));
+        Path digestTarget = Files.createTempDirectory(workspace, "empty-digest");
+        assertFalse(Files.exists(RetroDigestIndex.writeDigest(digestTarget, List.of())));
+        List<RetroModels.RetroItem> midSized = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            String t = "Long title #" + i + " " + "x".repeat(70);
+            midSized.add(new RetroModels.RetroItem(
+                    RetroModels.ITEM_SCHEMA_VERSION, "RETRO-0000000000" + String.format("%02d", i),
+                    "fp" + i, t, t, "web", "LOCATOR", "high", "open", 2, 2, 2, 0,
+                    "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z",
+                    List.of("a/F" + i + ".java", "b/G" + i + ".java"), List.of("T1#a", "T2#b"),
+                    List.of("r1", "r2"), List.of(), "", "", true));
+        }
+        assertTrue(RetroDigestIndex.buildDigestJson(midSized).getBytes(StandardCharsets.UTF_8).length
+                <= RetroDigestIndex.MAX_DIGEST_BYTES);
+        String longBrief = RetroDigestIndex.formatCompactBrief(List.of(new RetroModels.RetroItem(
+                RetroModels.ITEM_SCHEMA_VERSION, "RETRO-111111111111", "fp",
+                "Very long brief item ".repeat(35), "sig", "web", "LOCATOR", "critical", "open",
+                2, 2, 2, 0, "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z",
+                List.of("File.java"), List.of(), List.of("r1"), List.of(), "", "", true)), 5);
+        assertTrue(longBrief.getBytes(StandardCharsets.UTF_8).length <= RetroDigestIndex.MAX_BRIEF_BYTES);
+    }
 }

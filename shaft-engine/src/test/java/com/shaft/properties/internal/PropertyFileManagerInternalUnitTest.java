@@ -157,6 +157,15 @@ public class PropertyFileManagerInternalUnitTest {
         }
     }
 
+    @Test(description = "JAR archive URL resolution handles non-jar, plain path, and invalid URLs safely")
+    public void resolveJarArchiveUrlHandlesEdgeInputs() {
+        Assert.assertTrue(PropertyFileManager.resolveJarArchiveUrl(null).isEmpty());
+        Assert.assertTrue(PropertyFileManager.resolveJarArchiveUrl("plain/dir").isEmpty());
+        Assert.assertTrue(PropertyFileManager.resolveJarArchiveUrl("archive.txt!/entry").isEmpty());
+        Assert.assertTrue(PropertyFileManager.resolveJarArchiveUrl("local.jar!/resources/").isPresent());
+        Assert.assertTrue(PropertyFileManager.resolveJarArchiveUrl("jar:file:///bad[url].jar!/resources/").isEmpty());
+    }
+
     /** Walks the type and all its super-interfaces, as OWNER's PropertiesManager looks up {@code @HotReload}. */
     private static boolean hasHotReload(Class<?> type) {
         Deque<Class<?>> pending = new ArrayDeque<>();

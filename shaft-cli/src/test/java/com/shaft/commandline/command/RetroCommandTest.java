@@ -83,6 +83,53 @@ class RetroCommandTest {
         assertTrue(liveOut.toString().contains("Live failure"), liveOut.toString());
     }
 
+    @Test
+    void coversCliEdgeBranchesLiveAliasesAndErrors(@TempDir Path workspace) {
+        assertEquals(2, exec(workspace, "bogus").exit);
+        assertEquals(2, exec(workspace, "record").exit);
+        assertEquals(2, exec(workspace, "resolve").exit);
+        assertEquals(1, exec(workspace, "resolve", "RETRO-000000000000").exit);
+
+        CliResult rec = exec(workspace, "record",
+                "--signature", "TimeoutException on checkout",
+                "--cause", "TIMING",
+                "--detail", "Initial timeout note",
+                "files=PageA.java,PageB.java");
+        assertEquals(0, rec.exit, rec.err);
+        String id = Json.MAPPER.readTree(rec.out).path("item").path("id").asText();
+
+        CliResult briefJson = exec(workspace, "brief", "--json", "files=PageA.java");
+        assertEquals(0, briefJson.exit, briefJson.err);
+        assertTrue(briefJson.out.contains("\"bytes\""));
+
+        CliResult promoted = exec(workspace, "promote", "id=" + id, "note=Promoted via kv");
+        assertEquals(0, promoted.exit, promoted.err);
+
+        CliResult briefNonEmpty = exec(workspace, "brief");
+        assertEquals(0, briefNonEmpty.exit, briefNonEmpty.err);
+        assertTrue(briefNonEmpty.out.contains(id));
+
+        CliResult listJson = exec(workspace, "list", "--json", "--include-ephemeral", "--top", "5", "files=PageA.java");
+        assertEquals(0, listJson.exit, listJson.err);
+        assertTrue(listJson.out.contains(id));
+
+        var connector = com.shaft.commandline.testsupport.InProcessMcp.connector();
+        for (String[] argv : new String[][]{
+                {"brief", "--live", "--files", "A.java", "--include-ephemeral", "--top", "3", "--status", "open"},
+                {"list", "--live", "--files", "B.java", "--top", "2"},
+                {"record", "--live", "--signature", "Sig", "--force-promote", "--files", "A.java", "--test-id", "T#m"},
+                {"resolve", "--live", id, "--detail", "Fixed"}
+        }) {
+            StringWriter lo = new StringWriter();
+            StringWriter le = new StringWriter();
+            int exit = new CommandLine(new RetroCommand(connector))
+                    .setOut(new PrintWriter(lo, true))
+                    .setErr(new PrintWriter(le, true))
+                    .execute(argv);
+            assertEquals(0, exit, le.toString());
+        }
+    }
+
     private static CliResult exec(Path workspace, String... args) {
         String[] full = new String[args.length + 2];
         System.arraycopy(args, 0, full, 0, args.length);

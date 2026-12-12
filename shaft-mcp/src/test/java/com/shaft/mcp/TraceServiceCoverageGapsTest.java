@@ -255,6 +255,65 @@ class TraceServiceCoverageGapsTest {
         assertTrue(((Number) configSurface.get("matchCount")).intValue() >= 2);
         Map<String, Object> retroSurface = McpToolCatalogSearch.search("", "retro", 10);
         assertEquals(3, ((Number) retroSurface.get("matchCount")).intValue());
+
+        assertEquals("error", service.retroUpdate("invalid-action", r2.item().id(), null, null, null, null, null).status());
+        assertTrue(service.retroUpdate("promote", r1.item().id(), null, "Promoted", null, null, null).item().persistent());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.retroUpdate("observe", null, null, null, "CheckoutTest#pay", null, null));
+        assertEquals(1, service.retroQuery("query", "verified", "web", List.of(), "CheckoutTest#pay", true, 10).matchCount());
+        assertEquals(0, service.retroQuery("query", "verified", "web", List.of(), "NoSuchQueryMatch", true, 10).matchCount());
+    }
+
+    @Test
+    void traceReadSlicesUnparsedArrayUnderBudgetAndMultiTierPrunedTraces(@TempDir Path root) throws Exception {
+        TraceService service = service(root);
+        Path tracesDir = Files.createDirectories(root.resolve("target/traces"));
+        Files.createDirectories(root.resolve("a/b/c/d/e"));
+
+        Path arrSmall = writeRaw(tracesDir, "array-small-trace.json", "[1,2,3]");
+        var arrSmallView = service.traceRead(relative(root, arrSmall), Integer.valueOf(180), null);
+        assertEquals("[1,2,3]", arrSmallView.content());
+        assertFalse(arrSmallView.truncated());
+
+        Path arrBig = writeRaw(tracesDir, "array-big-trace.json", "[\"" + "y".repeat(250) + "\"]");
+        var arrBigView = service.traceRead(relative(root, arrBig), Integer.valueOf(120), null);
+        assertEquals("{\"truncated\":true}", arrBigView.content());
+        assertTrue(arrBigView.truncated());
+
+        String richJson = """
+                {
+                  "schemaVersion": "1.0",
+                  "generatedAt": "2026-06-26T10:00:00Z",
+                  "source": {"file": "CheckoutTest.java", "fileContent": "%s"},
+                  "locatorHealth": [{"id": "btn", "score": 0.9}, {"id": "pay", "score": 0.8}],
+                  "timeline": ["step-1", "step-2", "step-3", "step-4", "step-5"],
+                  "session": {"events": [{"a":1},{"a":2},{"a":3},{"a":4}], "artifacts": ["a.png"]},
+                  "evidence": {
+                    "actions": [
+                      {"id": "1", "domSnapshotBefore": "dom", "domSnapshotAfter": "dom", "screenshot": "img"},
+                      {"id": "2"},
+                      {"id": "3"},
+                      {"id": "4"}
+                    ],
+                    "network": [{"url": "https://x.test"}],
+                    "console": [{"msg": "warn"}]
+                  },
+                  "attachments": []
+                }
+                """.formatted("code-".repeat(80));
+        Path richPath = writeRaw(tracesDir, "rich-trace.json", richJson);
+        String relRich = relative(root, richPath);
+
+        assertTrue(service.traceRead(relRich, Integer.valueOf(5000), Integer.valueOf(2)).truncated());
+        assertTrue(service.traceRead(relRich, Integer.valueOf(800), null).truncated());
+        assertTrue(service.traceRead(relRich, Integer.valueOf(350), null).truncated());
+        var passTwo = service.traceRead(relRich, Integer.valueOf(500), null);
+        assertTrue(passTwo.truncated());
+        var passMinimal = service.traceRead(relRich, Integer.valueOf(140), null);
+        assertTrue(passMinimal.truncated());
+        var passTiny = service.traceRead(relRich, Integer.valueOf(5), null);
+        assertTrue(passTiny.truncated());
+        assertTrue(service.traceLatest(Integer.valueOf(5)).traces().isEmpty());
     }
 
     private static TraceService service(Path root) {

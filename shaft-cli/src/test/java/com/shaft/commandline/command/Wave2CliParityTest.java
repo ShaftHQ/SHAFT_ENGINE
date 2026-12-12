@@ -400,6 +400,17 @@ class Wave2CliParityTest {
                 .setErr(new PrintWriter(dErrEq, true)).execute("publish-draft-pr", "--approval-token", "t=1", "--json=false"));
         assertTrue(dErrEq.toString().contains("--manifest is required"));
         assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
+                .setErr(new PrintWriter(new StringWriter(), true))
+                .execute("propose-fix", "--args", "{\"issue\":\"#1\",\"approve\":true,\"allowedPath\":[\"A.java\",\"B.java\"]}"));
+        assertEquals(2, new CommandLine(new DoctorCommand()).setErr(new PrintWriter(new StringWriter(), true))
+                .execute("analyze", "--unknown-flag"));
+        assertEquals(2, new CommandLine(new PropertiesCommand()).setErr(new PrintWriter(new StringWriter(), true))
+                .execute("effective", "--unknown-opt"));
+        assertEquals(2, new CommandLine(new PropertiesCommand()).setErr(new PrintWriter(new StringWriter(), true))
+                .execute("effective", "-D=invalid"));
+        assertEquals(0, new CommandLine(new PropertiesCommand()).setOut(new PrintWriter(new StringWriter(), true))
+                .execute("effective", "-DheadlessExecution"));
+        assertEquals(1, new CommandLine(new DoctorCommand()).setOut(new PrintWriter(new StringWriter(), true))
                 .setErr(new PrintWriter(new StringWriter(), true)).execute("propose-fix", "issue=#1"));
     }
 
