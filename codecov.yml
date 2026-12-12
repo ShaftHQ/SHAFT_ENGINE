@@ -19,6 +19,14 @@ coverage:
         target: auto
         threshold: 0.5%
         informational: false
+        paths:
+          - "!shaft-mcp/"
+      shaft-mcp:
+        target: auto
+        threshold: 0.5%
+        informational: false
+        flags:
+          - shaft-mcp
     patch:
       default:
         target: 80%
