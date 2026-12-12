@@ -55,6 +55,7 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#testAutomationScenarios(java.lang.String,java.lang.String,int)" tabindex="0">testAutomationScenarios(String, String, int)</a></li>
+<li><a href="#checkGeneratedCode(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">checkGeneratedCode(String, String, String)</a></li>
 <li><a href="#checkGeneratedCode(java.lang.String,java.lang.String)" tabindex="0">checkGeneratedCode(String, String)</a></li>
 <li><a href="#generateFullstackCode(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">generateFullstackCode(String, String, String, String, String, String)</a></li>
 </ol>
@@ -89,7 +90,9 @@
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E()" class="member-name-link">TestAutomationService</a>()</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block">Creates a <a href="TestAutomationService.html" title="class in com.shaft.mcp"><code>TestAutomationService</code></a> bound to the current workspace policy.</div>
+</div>
 </div>
 </section>
 </li>
@@ -105,26 +108,33 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCodeGuardrailResult.html" title="class in com.shaft.mcp">McpCodeGuardrailResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#checkGeneratedCode(java.lang.String,java.lang.String)" class="member-name-link">checkGeneratedCode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;language,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;code)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#checkGeneratedCode(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">checkGeneratedCode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;language,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;code,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;path)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Checks generated or agent-authored code for SHAFT MCP guardrails.</div>
+<div class="block">Checks generated or agent-authored code (or a workspace file/directory path) for SHAFT MCP guardrails.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateFullstackCode(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">generateFullstackCode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testName,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpCodeGuardrailResult.html" title="class in com.shaft.mcp">McpCodeGuardrailResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#checkGeneratedCode(java.lang.String,java.lang.String)" class="member-name-link">checkGeneratedCode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;language,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;code)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Compatibility 2-arg helper for inline snippet guardrails without path scanning.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateFullstackCode(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">generateFullstackCode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;framework,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;workspaceRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;packageName,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;targetUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;surface)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Generates TestNG, JUnit 6, or Cucumber 8 fluent SHAFT Java tests reusing workspace POMs.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpScenarioCatalogResult.html" title="class in com.shaft.mcp">McpScenarioCatalogResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testAutomationScenarios(java.lang.String,java.lang.String,int)" class="member-name-link">testAutomationScenarios</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpScenarioCatalogResult.html" title="class in com.shaft.mcp">McpScenarioCatalogResult</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testAutomationScenarios(java.lang.String,java.lang.String,int)" class="member-name-link">testAutomationScenarios</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;intent,
  int&nbsp;maxResults)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns SHAFT MCP test automation use cases and the actions a coding agent should take.</div>
 </div>
 </div>
@@ -149,6 +159,7 @@
 <h3>TestAutomationService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">TestAutomationService</span>()</div>
+<div class="block">Creates a <a href="TestAutomationService.html" title="class in com.shaft.mcp"><code>TestAutomationService</code></a> bound to the current workspace policy.</div>
 </div>
 </section>
 </li>
@@ -182,18 +193,39 @@
 </section>
 </li>
 <li>
-<section class="detail" id="checkGeneratedCode(java.lang.String,java.lang.String)">
+<section class="detail" id="checkGeneratedCode(java.lang.String,java.lang.String,java.lang.String)">
 <h3>checkGeneratedCode</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="test_code_guardrails_check",
-      description="checks SHAFT test code for sleeps, brittle locators, raw driver calls, headed setup, direct properties, and obvious secrets")
+      description="checks SHAFT test code or a workspace path for sleeps, brittle locators, raw driver calls, deprecated APIs, and secrets")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCodeGuardrailResult.html" title="class in com.shaft.mcp">McpCodeGuardrailResult</a></span>&nbsp;<span class="element-name">checkGeneratedCode</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;language,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;code)</span></div>
-<div class="block">Checks generated or agent-authored code for SHAFT MCP guardrails.</div>
+ @ToolParam(required=false,description="inline source code snippet to check")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;code,
+ @ToolParam(required=false,description="optional workspace file or directory path to scan recursively")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;path)</span></div>
+<div class="block">Checks generated or agent-authored code (or a workspace file/directory path) for SHAFT MCP guardrails.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>language</code> - source language label, usually java</dd>
-<dd><code>code</code> - source code to check</dd>
+<dd><code>code</code> - source code snippet (optional when <code>path</code> is supplied)</dd>
+<dd><code>path</code> - optional workspace file or directory path to scan recursively</dd>
+<dt>Returns:</dt>
+<dd>code guardrail result</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="checkGeneratedCode(java.lang.String,java.lang.String)">
+<h3>checkGeneratedCode</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpCodeGuardrailResult.html" title="class in com.shaft.mcp">McpCodeGuardrailResult</a></span>&nbsp;<span class="element-name">checkGeneratedCode</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;language,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;code)</span></div>
+<div class="block">Compatibility 2-arg helper for inline snippet guardrails without path scanning.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>language</code> - source language label</dd>
+<dd><code>code</code> - inline source code snippet</dd>
 <dt>Returns:</dt>
 <dd>code guardrail result</dd>
 </dl>

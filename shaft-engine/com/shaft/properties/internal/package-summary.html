@@ -59,7 +59,7 @@
 <ul class="summary-list">
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
@@ -231,52 +231,65 @@ properties at runtime.</div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Initializes and post-processes framework configuration properties for runtime.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="PropertyFileManager.html" title="class in com.shaft.properties.internal">PropertyFileManager</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="PropertyCatalogService.html" title="class in com.shaft.properties.internal">PropertyCatalogService</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Shared SHAFT property catalog, static validator, Levenshtein suggestion engine, profile
+inspector, <code>Platform x Execution</code> target matrix validator, and secrets guardrail helper (#8339).</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="PropertyCatalogService.PropertyEntry.html" title="class in com.shaft.properties.internal">PropertyCatalogService.PropertyEntry</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">One property entry loaded from <code>META-INF/shaft-engine/property-catalog.json</code>.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="PropertyCatalogService.ValidationFinding.html" title="class in com.shaft.properties.internal">PropertyCatalogService.ValidationFinding</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Validation diagnostic with optional closest-key suggestion.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="PropertyFileManager.html" title="class in com.shaft.properties.internal">PropertyFileManager</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Utility class for loading property files and resolving Appium desired capabilities.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="Reporting.html" title="interface in com.shaft.properties.internal">Reporting</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="Reporting.html" title="interface in com.shaft.properties.internal">Reporting</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Configuration properties interface for reporting behavior in the SHAFT framework.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="TestNG.html" title="interface in com.shaft.properties.internal">TestNG</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="TestNG.html" title="interface in com.shaft.properties.internal">TestNG</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Configuration properties interface for TestNG execution settings in the SHAFT framework.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ThreadLocalPropertiesManager.html" title="class in com.shaft.properties.internal">ThreadLocalPropertiesManager</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ThreadLocalPropertiesManager.html" title="class in com.shaft.properties.internal">ThreadLocalPropertiesManager</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Manages per-thread property overrides for SHAFT properties.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="Timeouts.html" title="interface in com.shaft.properties.internal">Timeouts</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="Timeouts.html" title="interface in com.shaft.properties.internal">Timeouts</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Configuration properties interface for timeout settings in the SHAFT framework.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="Timeouts.SetProperty.html" title="class in com.shaft.properties.internal">Timeouts.SetProperty</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="Tinkey.html" title="interface in com.shaft.properties.internal">Tinkey</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="Timeouts.SetProperty.html" title="class in com.shaft.properties.internal">Timeouts.SetProperty</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="Tinkey.html" title="interface in com.shaft.properties.internal">Tinkey</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Configuration properties interface for Google Tink encryption settings in the SHAFT framework.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="Tinkey.SetProperty.html" title="class in com.shaft.properties.internal">Tinkey.SetProperty</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="UnknownPropertyKeys.html" title="class in com.shaft.properties.internal">UnknownPropertyKeys</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="Tinkey.SetProperty.html" title="class in com.shaft.properties.internal">Tinkey.SetProperty</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="UnknownPropertyKeys.html" title="class in com.shaft.properties.internal">UnknownPropertyKeys</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Finds likely misspelled SHAFT property keys in the property files (#7085).</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="Visuals.html" title="interface in com.shaft.properties.internal">Visuals</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="col-first even-row-color class-summary class-summary-tab1"><a href="Visuals.html" title="interface in com.shaft.properties.internal">Visuals</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Configuration properties interface for visual testing settings in the SHAFT framework.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="Visuals.SetProperty.html" title="class in com.shaft.properties.internal">Visuals.SetProperty</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="Web.html" title="interface in com.shaft.properties.internal">Web</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="Visuals.SetProperty.html" title="class in com.shaft.properties.internal">Visuals.SetProperty</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first even-row-color class-summary class-summary-tab1"><a href="Web.html" title="interface in com.shaft.properties.internal">Web</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Configuration properties interface for web browser capabilities in the SHAFT framework.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="Web.SetProperty.html" title="class in com.shaft.properties.internal">Web.SetProperty</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="Web.SetProperty.html" title="class in com.shaft.properties.internal">Web.SetProperty</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
 </div>
 </div>
 </div>

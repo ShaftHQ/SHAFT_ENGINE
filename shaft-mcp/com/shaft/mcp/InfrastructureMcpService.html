@@ -54,6 +54,8 @@
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#cloudSessionStatus(java.lang.String)" tabindex="0">cloudSessionStatus(String)</a></li>
+<li><a href="#cloudAppUpload(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">cloudAppUpload(String, String, String)</a></li>
 <li><a href="#setupCatalog()" tabindex="0">setupCatalog()</a></li>
 <li><a href="#setupDoctor(com.shaft.mcp.McpSetupRequest)" tabindex="0">setupDoctor(McpSetupRequest)</a></li>
 <li><a href="#setupStatus(com.shaft.mcp.McpSetupRequest)" tabindex="0">setupStatus(McpSetupRequest)</a></li>
@@ -118,87 +120,117 @@
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cloudAppUpload(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">cloudAppUpload</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provider,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;appPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;customId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Computes app SHA-256, uploads or stages a mobile app to BrowserStack/LambdaTest, and records alias metadata in <code>.shaft/cloud-apps.json</code> (#8339).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cloudSessionStatus(java.lang.String)" class="member-name-link">cloudSessionStatus</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provider)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Queries active/queued parallel session capacity for BrowserStack or LambdaTest using env credentials only (#8339).</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupCatalog.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupCatalog</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupCatalog()" class="member-name-link">setupCatalog</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the catalog of setup providers.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupReport.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupReport</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupDoctor(com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupDoctor</a><wbr>(<a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Checks the requested setup and reports problems without changing anything.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupReceipt.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupReceipt</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupInstall(java.lang.String,java.lang.String,java.util.List,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupInstall</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
  <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Installs an approved plan after checking its digest and accepted licenses.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupLogs(com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupLogs</a><wbr>(<a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the service logs of the requested setup.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setupLogs(java.lang.String)" class="member-name-link">setupLogs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setupLogs(java.lang.String)" class="member-name-link">setupLogs</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Profile-only lifecycle calls cannot identify provider-owned paths safely.</div>
 </div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupLogs(java.lang.String,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupLogs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupLogs(java.lang.String,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupLogs</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the service logs of a setup profile (legacy capability query form).</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpSetupPlanResult.html" title="class in com.shaft.mcp">McpSetupPlanResult</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupPlan(com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupPlan</a><wbr>(<a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Plans the requested setup and returns the plan with the digest to approve.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setupStart(java.lang.String)" class="member-name-link">setupStart</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setupStart(java.lang.String)" class="member-name-link">setupStart</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Profile-only lifecycle calls cannot carry an exact reviewed plan and approval.</div>
 </div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupStart(java.lang.String,java.lang.String,java.lang.String,java.util.List,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupStart</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupStart(java.lang.String,java.lang.String,java.lang.String,java.util.List,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupStart</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Starts the services of a setup profile (legacy capability query form).</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupStart(java.lang.String,java.lang.String,java.util.List,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupStart</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Installs an approved plan if needed and starts its services.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupReport.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupReport</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupStatus(com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupStatus</a><wbr>(<a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Reports the current state of the requested setup.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setupStop(java.lang.String)" class="member-name-link">setupStop</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setupStop(java.lang.String)" class="member-name-link">setupStop</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Profile-only lifecycle calls cannot carry an exact reviewed plan and approval.</div>
 </div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupStop(java.lang.String,java.lang.String,java.lang.String,java.util.List,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupStop</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupStop(java.lang.String,java.lang.String,java.lang.String,java.util.List,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupStop</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Stops the services of a setup profile (legacy capability query form).</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupStop(java.lang.String,java.lang.String,java.util.List,com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupStop</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Stops the services started for an approved plan.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupReport.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupReport</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setupVerify(com.shaft.mcp.McpSetupRequest)" class="member-name-link">setupVerify</a><wbr>(<a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Verifies that the requested setup is installed and healthy.</div>
+</div>
 </div>
 </div>
 </div>
@@ -234,12 +266,55 @@
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="cloudSessionStatus(java.lang.String)">
+<h3>cloudSessionStatus</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="cloud_session_status",
+      description="queries active and queued cloud test sessions for BrowserStack or LambdaTest using environment credentials without logging secrets")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">cloudSessionStatus</span><wbr><span class="parameters">(@ToolParam(description="cloud provider: browserstack or lambdatest")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provider)</span></div>
+<div class="block">Queries active/queued parallel session capacity for BrowserStack or LambdaTest using env credentials only (#8339).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>provider</code> - cloud provider (<code>browserstack</code> or <code>lambdatest</code>)</dd>
+<dt>Returns:</dt>
+<dd>session status map without secrets</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="cloudAppUpload(java.lang.String,java.lang.String,java.lang.String)">
+<h3>cloudAppUpload</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="cloud_app_upload",
+      description="uploads a mobile .apk/.ipa app to BrowserStack or LambdaTest via env credentials and records its app URL + SHA-256 in .shaft/cloud-apps.json")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">cloudAppUpload</span><wbr><span class="parameters">(@ToolParam(description="cloud provider: browserstack or lambdatest")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provider,
+ @ToolParam(description="workspace-relative .apk/.ipa/.zip path")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;appPath,
+ @ToolParam(required=false,description="optional friendly alias id")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;customId)</span></div>
+<div class="block">Computes app SHA-256, uploads or stages a mobile app to BrowserStack/LambdaTest, and records alias metadata in <code>.shaft/cloud-apps.json</code> (#8339).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>provider</code> - cloud provider (<code>browserstack</code> or <code>lambdatest</code>)</dd>
+<dd><code>appPath</code> - workspace-relative binary path</dd>
+<dd><code>customId</code> - optional friendly alias id</dd>
+<dt>Returns:</dt>
+<dd>recorded upload metadata</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="setupCatalog()">
 <h3>setupCatalog</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Tool(name="setup_catalog",
       description="returns the deterministic SHAFT setup profiles, targets, and capabilities")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupCatalog.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupCatalog</a></span>&nbsp;<span class="element-name">setupCatalog</span>()</div>
+<div class="block">Returns the catalog of setup providers.</div>
 </div>
 </section>
 </li>
@@ -251,6 +326,7 @@
       description="diagnoses a setup profile without installing, downloading, or starting services")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupReport.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupReport</a></span>&nbsp;<span class="element-name">setupDoctor</span><wbr><span class="parameters">(@ToolParam(description="setup profile, paths, policy, and components")
  <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span></div>
+<div class="block">Checks the requested setup and reports problems without changing anything.</div>
 </div>
 </section>
 </li>
@@ -262,6 +338,7 @@
       description="returns actual read-only readiness for a registered setup profile")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupReport.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupReport</a></span>&nbsp;<span class="element-name">setupStatus</span><wbr><span class="parameters">(@ToolParam(description="setup profile, paths, policy, and components")
  <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span></div>
+<div class="block">Reports the current state of the requested setup.</div>
 </div>
 </section>
 </li>
@@ -273,6 +350,7 @@
       description="verifies exact setup readiness without mutating the host")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/shaft-infrastructure/apidocs/com/shaft/infrastructure/SetupReport.html" title="class or interface in com.shaft.infrastructure" class="external-link">SetupReport</a></span>&nbsp;<span class="element-name">setupVerify</span><wbr><span class="parameters">(@ToolParam(description="setup profile, paths, policy, and components")
  <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span></div>
+<div class="block">Verifies that the requested setup is installed and healthy.</div>
 </div>
 </section>
 </li>
@@ -284,6 +362,7 @@
       description="creates an exact reviewable setup plan and approval digest without mutating the host")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupPlanResult.html" title="class in com.shaft.mcp">McpSetupPlanResult</a></span>&nbsp;<span class="element-name">setupPlan</span><wbr><span class="parameters">(@ToolParam(description="setup profile, ownership mode, paths, policy, and components")
  <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span></div>
+<div class="block">Plans the requested setup and returns the plan with the digest to approve.</div>
 </div>
 </section>
 </li>
@@ -298,13 +377,14 @@
  @ToolParam(description="exact plan digest explicitly approved by the caller")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
  @ToolParam(required=false,description="explicitly accepted license identifiers")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
  @ToolParam(description="the same paths and execution policy used to create the plan")
  <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
                           throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
+<div class="block">Installs an approved plan after checking its digest and accepted licenses.</div>
 <dl class="notes">
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - when an artifact cannot be fetched or written</dd>
 </dl>
 </div>
 </section>
@@ -316,19 +396,20 @@
 <div class="member-signature"><span class="annotations">@Tool(name="setup_start",
       description="starts one managed service from an exact reviewed setup plan; profile-only calls remain supported as legacy capability queries")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupStart</span><wbr><span class="parameters">(@ToolParam(required=false,description="legacy setup profile capability query")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
  @ToolParam(required=false,description="exact plan JSON returned by setup_plan")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
  @ToolParam(required=false,description="exact plan digest explicitly approved by the caller")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
  @ToolParam(required=false,description="explicitly accepted license identifiers")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
  @ToolParam(required=false,description="the same paths and execution policy used to create the plan")
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
                                    throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
+<div class="block">Starts the services of a setup profile (legacy capability query form).</div>
 <dl class="notes">
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - when the services cannot be started</dd>
 </dl>
 </div>
 </section>
@@ -338,9 +419,9 @@
 <h3>setupStart</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupStart</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
                                    throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
 <div class="block">Installs an approved plan if needed and starts its services.</div>
 <dl class="notes">
@@ -357,19 +438,20 @@
 <div class="member-signature"><span class="annotations">@Tool(name="setup_stop",
       description="stops one SHAFT-owned service using an exact reviewed setup plan; profile-only calls remain supported as legacy capability queries")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupStop</span><wbr><span class="parameters">(@ToolParam(required=false,description="legacy setup profile capability query")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
  @ToolParam(required=false,description="exact plan JSON returned by setup_plan")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
  @ToolParam(required=false,description="exact plan digest explicitly approved by the caller")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
  @ToolParam(required=false,description="explicitly accepted license identifiers")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
  @ToolParam(required=false,description="the same paths and execution policy used to create the plan")
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
                                   throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
+<div class="block">Stops the services of a setup profile (legacy capability query form).</div>
 <dl class="notes">
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - when the services cannot be stopped</dd>
 </dl>
 </div>
 </section>
@@ -379,9 +461,9 @@
 <h3>setupStop</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupStop</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;planJson,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;approvedDigest,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;acceptedLicenses,
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
                                   throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
 <div class="block">Stops the services started for an approved plan.</div>
 <dl class="notes">
@@ -398,13 +480,14 @@
 <div class="member-signature"><span class="annotations">@Tool(name="setup_logs",
       description="reads bounded logs for a SHAFT-owned setup service without mutating the host; profile-only calls remain supported as legacy capability queries")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupLogs</span><wbr><span class="parameters">(@ToolParam(required=false,description="legacy setup profile capability query")
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile,
  @ToolParam(required=false,description="setup profile, owned paths, policy, and components")
- <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
+ @Nullable <a href="McpSetupRequest.html" title="class in com.shaft.mcp">McpSetupRequest</a>&nbsp;request)</span>
                                   throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></span></div>
+<div class="block">Returns the service logs of a setup profile (legacy capability query form).</div>
 <dl class="notes">
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - when the logs cannot be read</dd>
 </dl>
 </div>
 </section>
@@ -429,7 +512,7 @@
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html" title="class or interface in java.lang" class="external-link">@Deprecated</a>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#since()" title="class or interface in java.lang" class="external-link">since</a>="10.3",
             <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#forRemoval()" title="class or interface in java.lang" class="external-link">forRemoval</a>=false)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupStart</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupStart</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Profile-only lifecycle calls cannot carry an exact reviewed plan and approval.</div>
 </div>
@@ -442,7 +525,7 @@
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html" title="class or interface in java.lang" class="external-link">@Deprecated</a>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#since()" title="class or interface in java.lang" class="external-link">since</a>="10.3",
             <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#forRemoval()" title="class or interface in java.lang" class="external-link">forRemoval</a>=false)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupStop</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupStop</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Profile-only lifecycle calls cannot carry an exact reviewed plan and approval.</div>
 </div>
@@ -455,7 +538,7 @@
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html" title="class or interface in java.lang" class="external-link">@Deprecated</a>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#since()" title="class or interface in java.lang" class="external-link">since</a>="10.3",
             <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#forRemoval()" title="class or interface in java.lang" class="external-link">forRemoval</a>=false)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupLogs</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="McpSetupLifecycleResult.html" title="class in com.shaft.mcp">McpSetupLifecycleResult</a></span>&nbsp;<span class="element-name">setupLogs</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;profile)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated.</span>
 <div class="deprecation-comment">Profile-only lifecycle calls cannot identify provider-owned paths safely.</div>
 </div>
