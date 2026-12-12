@@ -81,12 +81,43 @@ class PropertyCatalogServiceTest {
         assertTrue(findings.stream().anyMatch(f -> "INVALID_TARGET_COMBINATION".equals(f.code())));
 
         Path propsDir = Files.createDirectories(temp.resolve("src/test/resources/properties"));
-        Files.writeString(propsDir.resolve("bad.properties"), "defaultCommandTimeout=notAnInt\n", StandardCharsets.UTF_8);
+        Files.writeString(propsDir.resolve("bad.properties"),
+                """
+                        allure.keepLatestReports=notAnInt
+                        defaultElementIdentificationTimeout=notANumber
+                        appender.console.filter.threshold.level=verbose
+                        browserStack.sdk.project=demo
+                        capabilities.customFlag=true
+                        apiAccessToken=${SECRET_ENV}
+                        unknownTypoKey=value
+                        """,
+                StandardCharsets.UTF_8);
+        Path defaultIgnored = Files.createDirectories(propsDir.resolve("default"));
+        Files.writeString(defaultIgnored.resolve("ignored.properties"), "targetBrowserName=chrome\n", StandardCharsets.UTF_8);
+        Path customSecrets = Files.createDirectories(temp.resolve("src/main/resources"));
+        Files.writeString(customSecrets.resolve("custom.properties"), "targetBrowserName=chrome\n", StandardCharsets.UTF_8);
+        Files.writeString(customSecrets.resolve("secrets.properties"), "apiAccessToken=localOnly\n", StandardCharsets.UTF_8);
+
         Map<String, Object> badInt = PropertyCatalogService.validate(temp, null, "web", "remote", null, null);
         assertFalse((Boolean) badInt.get("passed"));
+        List<PropertyCatalogService.ValidationFinding> badFindings =
+                (List<PropertyCatalogService.ValidationFinding>) badInt.get("findings");
+        assertTrue(badFindings.stream().anyMatch(f -> "INVALID_INTEGER_VALUE".equals(f.code())));
+        assertTrue(badFindings.stream().anyMatch(f -> "INVALID_NUMBER_VALUE".equals(f.code())));
+        assertTrue(badFindings.stream().anyMatch(f -> "UNLISTED_ENUM_VALUE".equals(f.code())));
+        assertTrue(badFindings.stream().anyMatch(f -> "UNKNOWN_PROPERTY_KEY".equals(f.code())));
+        assertTrue(badFindings.stream().anyMatch(f -> "SECRETS_NOT_GITIGNORED".equals(f.code())));
+
+        Map<String, Object> localAndroidMissingOs = PropertyCatalogService.validate(
+                temp, null, "android", "local", "", "");
+        assertFalse((Boolean) localAndroidMissingOs.get("passed"));
+        assertTrue(PropertyCatalogService.list("Log4j", "threshold").stream()
+                .anyMatch(e -> "appender.console.filter.threshold.level".equals(e.key())));
+        assertEquals(3, PropertyCatalogService.levenshtein(null, "abc"));
 
         Map<String, Object> firstInit = PropertyCatalogService.initSecrets(temp);
         assertTrue((Boolean) firstInit.get("createdExample"));
+        assertFalse((Boolean) firstInit.get("createdSecrets"));
         Map<String, Object> secondInit = PropertyCatalogService.initSecrets(temp);
         assertFalse((Boolean) secondInit.get("createdExample"));
     }

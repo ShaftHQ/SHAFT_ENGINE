@@ -58,6 +58,32 @@ class VisualBaselinesManagerTest {
                 () -> VisualBaselinesManager.resolve(temp, "archive", List.of(), false));
     }
 
+    @Test
+    void handlesCorruptDimensionMismatchDuplicateAndTargetedReject(@TempDir Path temp) throws Exception {
+        Path repo = Files.createDirectories(temp.resolve("dynamicObjectRepository"));
+        writeSolidPng(repo.resolve("card.png"), Color.BLACK);
+        BufferedImage largerActual = new BufferedImage(3, 2, BufferedImage.TYPE_INT_ARGB);
+        largerActual.setRGB(0, 0, Color.GREEN.getRGB());
+        ImageIO.write(largerActual, "png", repo.resolve("card_actual.png").toFile());
+        writeSolidPng(repo.resolve("card_diff.png"), Color.RED);
+        writeSolidPng(repo.resolve("card-diff.png"), Color.YELLOW);
+
+        Path targetAllure = Files.createDirectories(temp.resolve("target/allure-results"));
+        Files.writeString(targetAllure.resolve("corrupt_diff.png"), "not-a-png", java.nio.charset.StandardCharsets.UTF_8);
+
+        List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(temp);
+        assertEquals(2, diffs.size());
+        VisualBaselinesManager.VisualDiffEntry card = diffs.stream().filter(d -> "card".equals(d.key())).findFirst().orElseThrow();
+        VisualBaselinesManager.VisualDiffEntry corrupt = diffs.stream().filter(d -> "corrupt".equals(d.key())).findFirst().orElseThrow();
+        assertTrue(card.mismatchRatio() > 0.0);
+        assertEquals("unknown", corrupt.dimensions());
+
+        Map<String, Object> rejectCard = VisualBaselinesManager.resolve(temp, "reject", List.of("card"), false);
+        assertEquals(1, rejectCard.get("resolvedCount"));
+        assertFalse(Files.exists(repo.resolve("card_actual.png")));
+        assertFalse(Files.exists(repo.resolve("card_diff.png")));
+    }
+
     private static void writeSolidPng(Path dest, Color color) throws Exception {
         BufferedImage img = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < 2; y++) {

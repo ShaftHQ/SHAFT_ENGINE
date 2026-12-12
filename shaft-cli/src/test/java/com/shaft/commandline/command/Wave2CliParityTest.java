@@ -254,5 +254,36 @@ class Wave2CliParityTest {
         Files.writeString(badJava, "class BadSleepTest { void x() throws Exception { " + sleepStmt + " } }", StandardCharsets.UTF_8);
         badGuardrails.put("path", badJava.toString());
         assertEquals(1, InProcessStatelessEngine.execute("test_code_guardrails_check", badGuardrails).exitCode());
+
+        // Cover failing matrix shards, malformed/non-failing Allure results, relative results-dir, and process launch I/O failure.
+        Path extraResults = temp.resolve("relative-results");
+        Files.createDirectories(extraResults);
+        Files.writeString(extraResults.resolve("pass-result.json"), "{\"status\":\"passed\",\"fullName\":\"com.example.A.p\"}", StandardCharsets.UTF_8);
+        Files.writeString(extraResults.resolve("nodot-result.json"), "{\"status\":\"broken\",\"fullName\":\"SmokeCheck\"}", StandardCharsets.UTF_8);
+        Files.writeString(extraResults.resolve("bad-result.json"), "{invalid-json", StandardCharsets.UTF_8);
+        assertEquals(0, new CommandLine(new TestCommand(okRunner)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("rerun-failed", "--project-dir", temp.toString(), "--results-dir", "relative-results", "--browser", "firefox"));
+        assertEquals(1, new CommandLine(new TestCommand((c, d, o, e) -> 1)).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("matrix", "--project-dir", temp.toString(), "--browsers", " ", "--json"));
+        assertEquals(1, new CommandLine(new TestCommand((c, d, o, e) -> {
+            throw new java.io.IOException("no mvn");
+        })).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("run", "--project-dir", temp.toString()));
+
+        Path gradleOnly = Files.createDirectories(temp.resolve("gradle-only"));
+        Files.writeString(gradleOnly.resolve("build.gradle"), "// empty", StandardCharsets.UTF_8);
+        assertEquals("gradle", TestCommand.resolveBuildTool(gradleOnly, "auto"));
+
+        ReportCommand reportWithKeyVal = new ReportCommand(connector);
+        out = new StringWriter();
+        try {
+            assertEquals(0, new CommandLine(reportWithKeyVal).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                    .execute("generate", "--single-file", "resultsDirectory=" + extraResults));
+            assertEquals(1, new CommandLine(reportWithKeyVal).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                    .execute("generate", "results=" + temp.resolve("missing-results-dir")));
+        } finally {
+            System.clearProperty("allure.singleFile");
+        }
+        assertEquals(2, new CommandLine(reportWithKeyVal).setErr(new PrintWriter(err, true)).execute("unknown"));
     }
 }
