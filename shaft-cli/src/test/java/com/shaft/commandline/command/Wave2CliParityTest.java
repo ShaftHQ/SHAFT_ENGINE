@@ -341,5 +341,12 @@ class Wave2CliParityTest {
         };
         assertEquals(1, new CommandLine(new TraceCommand(failingConnector)).setErr(new PrintWriter(err, true))
                 .execute("open", "trace.zip"));
+        assertEquals(1, new CommandLine(new TestCommand((c, d, o, e) -> {
+            throw new InterruptedException("cancelled");
+        })).setOut(new PrintWriter(out, true)).setErr(new PrintWriter(err, true))
+                .execute("run", "--project-dir", temp.toString()));
+        assertTrue(Thread.interrupted());
+        assertEquals(2, new CommandLine(new TestCommand()).setErr(new PrintWriter(err, true))
+                .execute("run", "--project-dir", emptyDir.toString()));
     }
 }

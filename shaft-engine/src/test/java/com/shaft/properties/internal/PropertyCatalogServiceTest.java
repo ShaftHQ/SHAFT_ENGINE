@@ -111,9 +111,15 @@ class PropertyCatalogServiceTest {
         Map<String, Object> localAndroidMissingOs = PropertyCatalogService.validate(
                 temp, null, "android", "local", "", "");
         assertFalse((Boolean) localAndroidMissingOs.get("passed"));
+        Map<String, Object> sauceMissingApp = PropertyCatalogService.validate(
+                temp, null, "android", "saucelabs", "Pixel 8", "");
+        assertFalse((Boolean) sauceMissingApp.get("passed"));
         assertTrue(PropertyCatalogService.list("Log4j", "threshold").stream()
                 .anyMatch(e -> "appender.console.filter.threshold.level".equals(e.key())));
         assertEquals(3, PropertyCatalogService.levenshtein(null, "abc"));
+        assertEquals(0, PropertyCatalogService.levenshtein("", null));
+        Map<String, Object> defaultEff = PropertyCatalogService.effective(temp, null, null);
+        assertTrue((int) defaultEff.get("propertyCount") >= 450);
 
         Map<String, Object> firstInit = PropertyCatalogService.initSecrets(temp);
         assertTrue((Boolean) firstInit.get("createdExample"));

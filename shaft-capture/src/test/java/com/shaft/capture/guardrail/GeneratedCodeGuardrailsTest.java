@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GeneratedCodeGuardrailsTest {
@@ -333,5 +334,11 @@ class GeneratedCodeGuardrailsTest {
                 && v.message().startsWith("LegacyTest.java:")));
         assertTrue(result.violations().stream().anyMatch(v -> v.kind().equals("DEPRECATED_SHAFT_API")
                 && "WARNING".equals(v.severity())));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> GeneratedCodeGuardrails.checkPath(temp.resolve("does-not-exist.java")));
+        Path kotlinFile = srcDir.resolve("Helper.kt");
+        Files.writeString(kotlinFile, "class Helper { fun ok() {} }\n");
+        assertTrue(GeneratedCodeGuardrails.checkPath(kotlinFile).passed());
     }
 }
