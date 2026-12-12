@@ -15,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.lang.reflect.Field;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -69,6 +70,16 @@ class ConnectionFactoryTest {
         assertTrue(failure.getMessage().contains("needs a live shaft-mcp session"), failure.getMessage());
     }
 
+    @Test
+    void deadNamedSessionFailsFastAndStdioEnablesAllToolsets(@TempDir Path dir) {
+        SessionStore store = new SessionStore(dir);
+        store.save(new SessionInfo(8081, ProcessHandle.current().pid(), "d.jar", "2026-11-11T00:00:00Z"));
+        ConnectionFactory f = factory(store);
+        assertThrows(McpException.class, () -> f.connect(false, true, "dead-sess", false, null, null));
+        assertTrue(ConnectionFactory.buildStdioCommand(List.of("java", "-jar", "m.jar"), null)
+                .contains("--shaft.mcp.toolsets=all"));
+    }
+
     private static ConnectionFactory factory(SessionStore store) {
         return new ConnectionFactory(new SessionManager(new McpLauncherLocator(), store), new McpLauncherLocator());
     }
@@ -91,7 +102,7 @@ class ConnectionFactoryTest {
 
     private static Object read(Object target, String name) throws Exception {
         Field field = target.getClass().getDeclaredField(name);
-        field.setAccessible(true);
+        field.setAccessible(true); // NOPMD - test seam
         return field.get(target);
     }
 }

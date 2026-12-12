@@ -4,6 +4,7 @@ import com.shaft.commandline.runtime.ConnectionFactory;
 import com.shaft.commandline.runtime.McpConnector;
 import com.shaft.commandline.runtime.ToolInvoker;
 import com.shaft.commandline.runtime.ToolOptions;
+import com.shaft.commandline.util.Json;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
@@ -11,8 +12,10 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
+import picocli.CommandLine.Unmatched;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -61,6 +64,9 @@ public final class PropertiesCommand implements Callable<Integer> {
     @Mixin
     private ToolOptions options = new ToolOptions();
 
+    @Unmatched
+    private List<String> unmatched = new ArrayList<>();
+
     @SuppressWarnings("NullAway.Init")
     @Spec
     private CommandSpec spec;
@@ -88,10 +94,14 @@ public final class PropertiesCommand implements Callable<Integer> {
         if (tool == null) {
             return 2;
         }
+        Map<String, String> jvmOverrides = new LinkedHashMap<>();
+        List<String> merged = new ArrayList<>();
+        if (!collectOverridesAndArgs(merged, jvmOverrides)) {
+            return 2;
+        }
         if (factory instanceof ConnectionFactory) {
             options.stateless = true;
         }
-        List<String> merged = new ArrayList<>(keyValues);
         addIfSet(merged, "category", category);
         addIfSet(merged, "query", query);
         addIfSet(merged, "profile", profile);
@@ -100,8 +110,39 @@ public final class PropertiesCommand implements Callable<Integer> {
         addIfSet(merged, "execution", execution);
         addIfSet(merged, "deviceOs", deviceOs);
         addIfSet(merged, "appAlias", appAlias);
+        if (!jvmOverrides.isEmpty() && merged.stream().noneMatch(s -> s.startsWith("jvmOverridesJson="))) {
+            merged.add("jvmOverridesJson=" + Json.MAPPER.writeValueAsString(jvmOverrides));
+        }
         return ToolInvoker.invoke(factory, tool, options, merged, false,
                 spec.commandLine().getOut(), spec.commandLine().getErr());
+    }
+
+    private boolean collectOverridesAndArgs(List<String> merged, Map<String, String> jvmOverrides) {
+        for (String tok : unmatched) {
+            if (!parseDashD(tok, jvmOverrides)) {
+                spec.commandLine().getErr().println("Unknown option: " + tok);
+                return false;
+            }
+        }
+        for (String kv : keyValues) {
+            if (!parseDashD(kv, jvmOverrides)) {
+                merged.add(kv);
+            }
+        }
+        return true;
+    }
+
+    private static boolean parseDashD(String tok, Map<String, String> target) {
+        if (!tok.startsWith("-D") || tok.length() <= 2) {
+            return false;
+        }
+        int eq = tok.indexOf('=', 2);
+        if (eq == 2) {
+            return false;
+        }
+        target.put(eq > 2 ? tok.substring(2, eq).trim() : tok.substring(2).trim(),
+                eq > 2 ? tok.substring(eq + 1) : "true");
+        return true;
     }
 
     private static void addIfSet(List<String> out, String key, @Nullable String value) {

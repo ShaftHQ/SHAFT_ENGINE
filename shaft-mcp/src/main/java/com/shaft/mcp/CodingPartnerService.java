@@ -74,10 +74,8 @@ public class CodingPartnerService {
      * @param selectedText selected source snippet or pasted manual context
      * @param artifactPaths optional evidence paths such as traces, Allure results, or screenshots
      * @param maxResults maximum reuse candidates to return
-     * @return preview-only coding partner plan
+     * @return preview-only coding partner plan (MCP {@code @Tool} lives on the nullable wrapper below)
      */
-    @Tool(name = "shaft_coding_partner_plan",
-            description = "plans a repository-aware SHAFT coding-partner workflow from source, selection, page objects, capture evidence, and verification")
     /**
      * Plans code changes in the repository for the user's intent.
      */
@@ -150,7 +148,7 @@ public class CodingPartnerService {
             String repositoryPath,
             String targetSourcePath,
             List<String> codeBlocks,
-            String insertionAnchor) {
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String insertionAnchor) {
         Path repository = workspacePolicy().existing(repositoryPath, "Coding partner repository");
         String relativeTarget = normalizeCurrentSource(repository, targetSourcePath);
         if (relativeTarget.isBlank()) {
@@ -745,4 +743,33 @@ public class CodingPartnerService {
     private static String textValue(Object value) {
         return value == null ? "" : value.toString().trim();
     }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #plan(String, String, String, String, String, List, int)}.
+     *
+     * @param repositoryPath workspace-contained repository root
+     * @param intent user scenario or coding intent
+     * @param backend requested backend
+     * @param currentSourcePath current IntelliJ Java file path
+     * @param selectedText selected source snippet
+     * @param artifactPaths optional evidence paths
+     * @param maxResults maximum reuse candidates to return
+     * @return preview-only coding partner plan
+     */
+    @Tool(name = "shaft_coding_partner_plan", description = "plans a repository-aware SHAFT coding-partner workflow from source, selection, page objects, capture evidence, and verification")
+    public McpCodingPartnerPlan plan(
+            String repositoryPath,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String intent,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String backend,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String currentSourcePath,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String selectedText,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable List<String> artifactPaths,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable Integer maxResults) {
+        return plan(repositoryPath, orEmpty(intent), orEmpty(backend), orEmpty(currentSourcePath),
+                orEmpty(selectedText), orList(artifactPaths), orInt(maxResults, 0));
+    }
+
+    private static String orEmpty(@org.jspecify.annotations.Nullable String v) { return java.util.Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@org.jspecify.annotations.Nullable Integer v, int d) { return java.util.Objects.requireNonNullElse(v, d); }
+    private static <T> List<T> orList(@org.jspecify.annotations.Nullable List<T> v) { return v == null ? List.of() : v; }
 }

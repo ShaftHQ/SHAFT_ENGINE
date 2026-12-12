@@ -122,6 +122,24 @@ class ShaftProjectServiceCoverageGapsTest {
         assertTrue(type.getMessage().contains("Unsupported SHAFT project upgrade type"));
     }
 
+    @Test
+    void siblingFullSkillTreeUpgradesToCompactRedirectWhenCanonicalHostJoins() throws Exception {
+        ShaftProjectService service = service();
+        service.initAgents("grok", "upgrade-sibling", true);
+        Path repo = temp.resolve("upgrade-sibling");
+        assertTrue(Files.exists(repo.resolve(".grok/skills/shaft-developer/references/routing.md")));
+
+        Files.writeString(repo.resolve("GEMINI.md"), "# Team Gemini notes\n");
+        service.initAgents("gemini", "upgrade-sibling", Boolean.TRUE);
+
+        assertTrue(Files.exists(repo.resolve(".agents/skills/shaft-developer/references/routing.md")));
+        assertFalse(Files.exists(repo.resolve(".grok/skills/shaft-developer/references")));
+        assertTrue(Files.readAllLines(repo.resolve(".grok/skills/shaft-developer/SKILL.md")).size() <= 10);
+        String geminiMd = Files.readString(repo.resolve("GEMINI.md"));
+        assertTrue(geminiMd.startsWith("# Team Gemini notes"));
+        assertTrue(geminiMd.contains("@AGENTS.md"));
+    }
+
     private ShaftProjectService service() {
         return new ShaftProjectService(
                 McpWorkspacePolicy.of(temp),

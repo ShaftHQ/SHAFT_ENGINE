@@ -71,6 +71,7 @@ public final class InProcessStatelessEngine {
     private static final Pattern SECRET_PATTERN = Pattern.compile(
             "(?i)(password|passwd|token|secret|api[-_]?key|access[-_]?token|authorization)\\s*[=:]\\s*(?!Bearer\\s+\\*\\*\\*)\\S+");
     private static final Pattern BEARER_PATTERN = Pattern.compile("(?i)authorization\\s*:\\s*bearer\\s+\\S+");
+    private static final Pattern SENSITIVE_HEADER = Pattern.compile("(?i).*(authorization|cookie|token|secret|passwd|password|api[-_.]?key).*");
 
     private InProcessStatelessEngine() {
     }
@@ -112,31 +113,193 @@ public final class InProcessStatelessEngine {
         String baseUrl = requireText(args, "baseUrl");
         String endpoint = optText(args, "endpoint", "");
         String method = optText(args, "method", "GET").toUpperCase(Locale.ROOT);
+        int assertStatus = args.path("assertStatus").asInt(0);
+        String assertJson = optText(args, "assertJson", "");
+        boolean emitJava = args.path("emitJava").asBoolean(false);
+        String body = optText(args, "body", "");
+        String contentType = optText(args, "contentType", "");
         SHAFT.API client = new SHAFT.API(baseUrl);
-        RequestBuilder builder = switch (method) {
+        RequestBuilder builder = createBuilder(client, method, endpoint);
+        Map<String, String> headers = parseMapArg(args.get("headersJson"));
+        headers.forEach(builder::addHeader);
+        if (!body.isBlank()) {
+            builder.setContentType(contentType.isBlank() ? ContentType.JSON.toString() : contentType);
+            builder.setRequestBody(body);
+        }
+        if (assertStatus >= 100 && assertStatus <= 999) {
+            builder.setTargetStatusCode(assertStatus);
+        }
+        AssertionError performErr = performQuietly(builder);
+        return finalizeApi(client, client.getResponse(), performErr, baseUrl, endpoint, method,
+                headers, body, contentType, assertStatus, assertJson, emitJava);
+    }
+
+    private static ExecutionResult finalizeApi(
+            SHAFT.API client, @Nullable Response resp, @Nullable AssertionError performErr,
+            String baseUrl, String endpoint, String method, Map<String, String> headers,
+            String body, String contentType, int assertStatus, String assertJson, boolean emitJava) {
+        int code = resp == null ? 0 : resp.getStatusCode();
+        String respBody = extractBody(resp);
+        ObjectNode out = Json.newObject().put("statusCode", code)
+                .put("responseTimeMs", resp == null ? 0L : resp.getTime()).put("body", respBody);
+        List<String> errors = evaluateApiAssertions(client, resp, respBody, code, assertStatus, assertJson, performErr, out);
+        if (emitJava) {
+            out.put("javaSnippet", renderApiJava(baseUrl, endpoint, method, headers, body, contentType,
+                    assertStatus > 0 ? assertStatus : code, assertJson));
+        }
+        return toApiResult(out, errors, assertStatus > 0 || !assertJson.isBlank());
+    }
+
+    private static String extractBody(@Nullable Response resp) {
+        return (resp == null || resp.getBody() == null) ? "" : resp.getBody().asString();
+    }
+
+    private static ExecutionResult toApiResult(ObjectNode out, List<String> errors, boolean asserted) {
+        if (!errors.isEmpty()) {
+            out.put("status", "FAIL").put("assertionError", errors.getFirst());
+            errors.forEach(out.putArray("assertionErrors")::add);
+            return ExecutionResult.assertionFailure(out);
+        }
+        if (asserted) {
+            out.put("status", "PASS");
+        }
+        return ExecutionResult.ok(out);
+    }
+
+    private static RequestBuilder createBuilder(SHAFT.API client, String method, String endpoint) {
+        return switch (method) {
             case "POST" -> client.post(endpoint);
             case "PUT" -> client.put(endpoint);
             case "PATCH" -> client.patch(endpoint);
             case "DELETE" -> client.delete(endpoint);
             default -> client.get(endpoint);
         };
-        String headersJson = optText(args, "headersJson", "");
-        if (!headersJson.isBlank()) {
-            JsonNode h = Json.MAPPER.readTree(headersJson);
-            h.properties().forEach(e -> builder.addHeader(e.getKey(), e.getValue().asText()));
+    }
+
+    private static @Nullable AssertionError performQuietly(RequestBuilder builder) {
+        try {
+            builder.performRequest();
+            return null;
+        } catch (AssertionError err) {
+            return err;
         }
-        String body = optText(args, "body", "");
+    }
+
+    private static List<String> evaluateApiAssertions(
+            SHAFT.API client, @Nullable Response resp, String respBody, int code,
+            int assertStatus, String assertJson, @Nullable AssertionError performErr, ObjectNode out) {
+        List<String> errors = new ArrayList<>();
+        if (assertStatus > 0 && code != assertStatus) {
+            errors.add("Expected status " + assertStatus + " got " + code);
+        } else if (assertStatus == 0 && performErr != null) {
+            errors.add(performErr.getMessage() == null ? "HTTP status assertion failed" : performErr.getMessage());
+        }
+        if (!assertJson.isBlank()) {
+            int eq = assertJson.indexOf('=');
+            if (eq <= 0) {
+                throw new McpException("Invalid assertJson (expected jsonPath=expectedValue): " + assertJson);
+            }
+            String jp = assertJson.substring(0, eq).trim();
+            String exp = assertJson.substring(eq + 1).trim();
+            String act = extractJsonVal(client, resp, respBody, jp);
+            out.put("assertJsonPath", jp).put("assertJsonExpected", exp);
+            if (act == null) {
+                out.putNull("assertJsonActual");
+            } else {
+                out.put("assertJsonActual", act);
+            }
+            if (!exp.equals(act)) {
+                errors.add("Expected " + jp + "=" + exp + " got " + act);
+            }
+        }
+        return errors;
+    }
+
+    private static @Nullable String extractJsonVal(SHAFT.API client, @Nullable Response resp, String body, String jp) {
+        try {
+            if (resp != null) {
+                Object v = client.getResponseJSONValue(jp);
+                if (v != null) {
+                    return String.valueOf(v);
+                }
+            }
+        } catch (RuntimeException | AssertionError ignored) {
+            // Fall back to direct tree walk.
+        }
+        return walkJsonTree(body, jp);
+    }
+
+    private static @Nullable String walkJsonTree(String body, String jp) {
+        if (body.isBlank()) {
+            return null;
+        }
+        try {
+            JsonNode n = Json.MAPPER.readTree(body);
+            String p = jp.startsWith("$.") ? jp.substring(2) : ("$".equals(jp) ? "" : jp);
+            if (!p.isEmpty()) {
+                for (String seg : p.split("\\.", -1)) {
+                    if (n != null) {
+                        n = n.get(seg);
+                    }
+                }
+            }
+            return formatScalarOrJson(n);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static @Nullable String formatScalarOrJson(@Nullable JsonNode n) {
+        if (n == null || n.isNull() || n.isMissingNode()) {
+            return null;
+        }
+        return n.isValueNode() ? n.asText() : n.toString();
+    }
+
+    private static String renderApiJava(
+            String baseUrl, String endpoint, String method, Map<String, String> headers,
+            String body, String contentType, int status, String assertJson) {
+        String verb = List.of("POST", "PUT", "PATCH", "DELETE").contains(method) ? method.toLowerCase(Locale.ROOT) : "get";
+        StringBuilder sb = new StringBuilder("SHAFT.API api = new SHAFT.API(\"")
+                .append(escJava(baseUrl)).append("\");\napi.").append(verb).append("(\"").append(escJava(endpoint)).append("\")");
+        if (!contentType.isBlank()) {
+            sb.append("\n        .setContentType(\"").append(escJava(contentType)).append("\")");
+        }
+        headers.forEach((k, v) -> sb.append("\n        .addHeader(\"").append(escJava(k)).append("\", \"")
+                .append(escJava(SENSITIVE_HEADER.matcher(k).matches() ? "[REDACTED]" : v)).append("\")"));
         if (!body.isBlank()) {
-            builder.setContentType(optText(args, "contentType", ContentType.JSON.toString()));
-            builder.setRequestBody(body);
+            sb.append("\n        .setRequestBody(\"").append(escJava(body)).append("\")");
         }
-        builder.performRequest();
-        Response resp = client.getResponse();
-        ObjectNode out = Json.newObject();
-        out.put("statusCode", resp.getStatusCode());
-        out.put("responseTimeMs", resp.getTime());
-        out.put("body", resp.getBody() == null ? "" : resp.getBody().asString());
-        return ExecutionResult.ok(out);
+        if (status > 0) {
+            sb.append("\n        .setTargetStatusCode(").append(status).append(")");
+        }
+        sb.append("\n        .perform();");
+        int eq = assertJson.indexOf('=');
+        if (eq > 0) {
+            sb.append("\napi.assertThatResponse().extractedJsonValue(\"").append(escJava(assertJson.substring(0, eq).trim()))
+                    .append("\").isEqualTo(\"").append(escJava(assertJson.substring(eq + 1).trim())).append("\").perform();");
+        }
+        return sb.toString();
+    }
+
+    private static String escJava(String s) {
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
+    }
+
+    private static Map<String, String> parseMapArg(@Nullable JsonNode node) {
+        if (node == null || node.isNull()) {
+            return Map.of();
+        }
+        JsonNode tree = node.isObject() ? node : (node.asText("").isBlank() ? null : Json.MAPPER.readTree(node.asText("")));
+        if (tree == null) {
+            return Map.of();
+        }
+        if (!tree.isObject()) {
+            throw new McpException("Expected JSON object but got: " + tree.getNodeType());
+        }
+        Map<String, String> out = new LinkedHashMap<>();
+        tree.properties().forEach(e -> out.put(e.getKey(), e.getValue().asText("")));
+        return out;
     }
 
     private static ExecutionResult apiGraphql(ObjectNode args) {
@@ -355,13 +518,14 @@ public final class InProcessStatelessEngine {
         Path cwd = resolveWorkspacePath(wd);
         int timeoutSec = Math.max(1, Math.min(args.path("timeoutSeconds").asInt(30), 300));
         boolean win = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
-        List<String> argv = win ? List.of("cmd", "/c", cmd) : List.of("bash", "-lc", cmd);
+        List<String> argv = win ? List.of("cmd", "/c", cmd) : List.of("bash", "-c", cmd);
         try {
             Process proc = new ProcessBuilder(argv).directory(cwd.toFile()).start();
             CompletableFuture<byte[]> stdoutFuture = CompletableFuture.supplyAsync(() -> readStreamQuietly(proc.getInputStream()));
             CompletableFuture<byte[]> stderrFuture = CompletableFuture.supplyAsync(() -> readStreamQuietly(proc.getErrorStream()));
             boolean done = proc.waitFor(timeoutSec, java.util.concurrent.TimeUnit.SECONDS);
             if (!done) {
+                proc.descendants().toList().forEach(ProcessHandle::destroyForcibly);
                 proc.destroyForcibly();
                 return ExecutionResult.envError("Command timed out after " + timeoutSec + "s");
             }
@@ -428,7 +592,7 @@ public final class InProcessStatelessEngine {
     }
 
     private static ExecutionResult propertiesValidate(ObjectNode args) {
-        Path root = Path.of(optText(args, "projectDir", "."));
+        Path root = resolveWorkspacePath(optText(args, "projectDir", "."));
         Map<String, Object> result = PropertyCatalogService.validate(
                 root,
                 optText(args, "profile", ""),
@@ -443,29 +607,24 @@ public final class InProcessStatelessEngine {
     }
 
     private static ExecutionResult propertiesEffective(ObjectNode args) {
-        Path root = Path.of(optText(args, "projectDir", "."));
-        Map<String, String> overrides = new LinkedHashMap<>();
-        String overridesJson = optText(args, "jvmOverridesJson", "");
-        if (!overridesJson.isBlank()) {
-            JsonNode tree = Json.MAPPER.readTree(overridesJson);
-            tree.properties().forEach(e -> overrides.put(e.getKey(), e.getValue().asText()));
-        }
+        Path root = resolveWorkspacePath(optText(args, "projectDir", "."));
+        Map<String, String> overrides = parseMapArg(args.get("jvmOverridesJson"));
         return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(
                 PropertyCatalogService.effective(root, optText(args, "profile", ""), overrides)));
     }
 
     private static ExecutionResult propertiesProfiles(ObjectNode args) {
-        Path root = Path.of(optText(args, "projectDir", "."));
+        Path root = resolveWorkspacePath(optText(args, "projectDir", "."));
         return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(PropertyCatalogService.profiles(root)));
     }
 
     private static ExecutionResult propertiesInitSecrets(ObjectNode args) {
-        Path root = Path.of(optText(args, "projectDir", "."));
+        Path root = resolveWorkspacePath(optText(args, "projectDir", "."));
         return ExecutionResult.ok((ObjectNode) Json.MAPPER.valueToTree(PropertyCatalogService.initSecrets(root)));
     }
 
     private static ExecutionResult visualBaselinesList(ObjectNode args) {
-        Path root = Path.of(optText(args, "projectDir", "."));
+        Path root = resolveWorkspacePath(optText(args, "projectDir", "."));
         List<VisualBaselinesManager.VisualDiffEntry> diffs = VisualBaselinesManager.listDiffs(root);
         ObjectNode out = Json.newObject();
         out.put("schemaVersion", "1.0");
@@ -475,7 +634,7 @@ public final class InProcessStatelessEngine {
     }
 
     private static ExecutionResult visualBaselinesResolve(ObjectNode args) {
-        Path root = Path.of(optText(args, "projectDir", "."));
+        Path root = resolveWorkspacePath(optText(args, "projectDir", "."));
         String action = optText(args, "action", "accept");
         boolean all = args.path("all").asBoolean(false);
         List<String> keys = new ArrayList<>();
@@ -490,7 +649,7 @@ public final class InProcessStatelessEngine {
         String pathArg = optText(args, "path", "");
         GuardrailCheckResult res = pathArg.isBlank()
                 ? GeneratedCodeGuardrails.check(optText(args, "code", ""))
-                : GeneratedCodeGuardrails.checkPath(Path.of(pathArg));
+                : GeneratedCodeGuardrails.checkPath(resolveWorkspacePath(pathArg));
         ObjectNode out = Json.newObject();
         out.put("schemaVersion", "1.0");
         out.put("language", optText(args, "language", "java"));
@@ -500,7 +659,7 @@ public final class InProcessStatelessEngine {
     }
 
     private static ExecutionResult projectInitCi(ObjectNode args) {
-        Path root = Path.of(optText(args, "projectDir", "."));
+        Path root = resolveWorkspacePath(optText(args, "projectDir", "."));
         List<String> browsers = new ArrayList<>();
         if (args.has("browsers") && args.get("browsers").isArray()) {
             args.get("browsers").forEach(b -> browsers.add(b.asText("")));
@@ -537,7 +696,7 @@ public final class InProcessStatelessEngine {
     private static Path resolveWorkspacePath(String raw) {
         try {
             Path root = Path.of("").toAbsolutePath().toRealPath();
-            Path resolved = root.resolve(raw).normalize();
+            Path resolved = root.resolve((raw == null || raw.isBlank()) ? "." : raw).normalize();
             if (!resolved.startsWith(root)) {
                 throw new McpException("Path escapes working directory: " + raw);
             }
@@ -562,12 +721,38 @@ public final class InProcessStatelessEngine {
         }
     }
 
-    private static String stripSqlCommentsAndLiterals(String sql) {
-        String noBlockComments = sql.replaceAll("/\\*.*?\\*/", " ");
-        String noLineComments = noBlockComments.replaceAll("--[^\\r\\n]*", " ");
-        String noSingle = noLineComments.replaceAll("'[^']*'", " ");
-        String noDouble = noSingle.replaceAll("\"[^\"]*\"", " ");
-        return noDouble.replaceAll(";\\s*$", "");
+    static String stripSqlCommentsAndLiterals(String sql) {
+        StringBuilder out = new StringBuilder(sql.length());
+        int mode = 0; // 0=normal, 1=lineComment, 2=blockComment, 3=singleQuote, 4=doubleQuote
+        for (int i = 0, n = sql.length(); i < n; i++) {
+            char c = sql.charAt(i), nx = (i + 1 < n) ? sql.charAt(i + 1) : '\0';
+            if (mode == 0) {
+                mode = classifySqlStart(c, nx);
+                out.append(mode == 0 ? c : ' ');
+                if (mode == 1 || mode == 2) {
+                    i++;
+                }
+            } else if (mode == 1 && (c == '\n' || c == '\r')) {
+                out.append(c);
+                mode = 0;
+            } else if (mode == 2 && c == '*' && nx == '/') {
+                i++;
+                mode = 0;
+            } else if ((mode == 3 && c == '\'') || (mode == 4 && c == '"')) {
+                if (nx == c) {
+                    i++;
+                } else {
+                    mode = 0;
+                }
+            }
+        }
+        return out.toString().replaceFirst(";\\s*$", "");
+    }
+
+    private static int classifySqlStart(char c, char nx) {
+        if (c == '-' && nx == '-') return 1;
+        if (c == '/' && nx == '*') return 2;
+        return c == '\'' ? 3 : (c == '"' ? 4 : 0);
     }
 
     private static void diffNodes(String path, JsonNode expected, JsonNode actual, boolean strict, List<String> diffs) {
@@ -586,8 +771,23 @@ public final class InProcessStatelessEngine {
             }
             return;
         }
+        if (expected.isArray() && actual.isArray()) {
+            diffArray(path, expected, actual, strict, diffs);
+            return;
+        }
         if (!expected.equals(actual)) {
             diffs.add(path + ": expected " + expected + " got " + actual);
+        }
+    }
+
+    private static void diffArray(String path, JsonNode expected, JsonNode actual, boolean strict, List<String> diffs) {
+        if (strict && expected.size() != actual.size()) {
+            diffs.add(path + ": expected size " + expected.size() + " got " + actual.size());
+        } else if (!strict && actual.size() < expected.size()) {
+            diffs.add(path + ": expected at least " + expected.size() + " got " + actual.size());
+        }
+        for (int i = 0, lim = Math.min(expected.size(), actual.size()); i < lim; i++) {
+            diffNodes(path + "[" + i + "]", expected.get(i), actual.get(i), strict, diffs);
         }
     }
 
@@ -617,9 +817,10 @@ public final class InProcessStatelessEngine {
 
     private static String optText(ObjectNode args, String field, String fallback) {
         JsonNode node = args.get(field);
-        return (node == null || node.isNull()) ? fallback : node.asText();
+        return (node == null || node.isNull()) ? fallback : (node.isValueNode() ? node.asText() : Json.MAPPER.writeValueAsString(node));
     }
 
+    /** Result of executing a stateless tool in-process with deterministic CLI exit code. */
     public record ExecutionResult(int exitCode, ObjectNode payload) {
         static ExecutionResult ok(ObjectNode payload) {
             return new ExecutionResult(0, payload);

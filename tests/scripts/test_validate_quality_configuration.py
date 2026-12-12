@@ -914,5 +914,16 @@ jobs:
             self.assertIn("report-aggregate/pom.xml is missing", errors)
 
 
+    def test_yaml_and_pom_caches_reuse_parsed_asts(self):
+        from scripts.ci import validate_quality_configuration as vqc
+        vqc._cached_yaml_text.cache_clear()
+        vqc._cached_pom_root.cache_clear()
+        self.assertEqual([], vqc.validate_quality_configuration(vqc.ROOT))
+        misses_1 = vqc._cached_yaml_text.cache_info().misses
+        self.assertEqual([], vqc.validate_quality_configuration(vqc.ROOT))
+        self.assertEqual(misses_1, vqc._cached_yaml_text.cache_info().misses)
+        self.assertGreater(vqc._cached_pom_root.cache_info().hits, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

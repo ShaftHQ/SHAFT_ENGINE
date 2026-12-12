@@ -58,6 +58,63 @@ def job_findings(root: Path, workflow: str, job_name: str, steps: list) -> list[
     return findings
 
 
+
+
+def _wired_script_test_modules(root: Path) -> set[str]:
+    """Return all tests.scripts.test_* modules wired in workflows or harness_pr_gate.py."""
+    wired: set[str] = set()
+    wf_dir = root / ".github/workflows"
+    if wf_dir.is_dir():
+        for wf in sorted(wf_dir.glob("*.yml")):
+            doc = yaml.safe_load(wf.read_text(encoding="utf-8")) or {}
+            for job in (doc.get("jobs") or {}).values():
+                if not isinstance(job, dict):
+                    continue
+                for step in job.get("steps") or []:
+                    if isinstance(step, dict):
+                        run_txt = str(step.get("run") or "")
+                        wired.update(re.findall(r"tests\.scripts\.(test_[A-Za-z0-9_]+)", run_txt))
+    gate_py = root / "scripts/ci/harness_pr_gate.py"
+    if gate_py.is_file():
+        wired.update(re.findall(r"tests\.scripts\.(test_[A-Za-z0-9_]+)", gate_py.read_text(encoding="utf-8")))
+    return wired
+
+
+def pr_gate_path_filter_findings(root: Path = ROOT) -> list[str]:
+    """Assert every literal tests/scripts/test_*.py in pr-gate.yml paths-filter exists and is wired."""
+    pr_gate = root / ".github/workflows/pr-gate.yml"
+    if not pr_gate.is_file():
+        return []
+    doc = yaml.safe_load(pr_gate.read_text(encoding="utf-8")) or {}
+    changes_steps = ((doc.get("jobs") or {}).get("changes") or {}).get("steps") or []
+    filters_raw = ""
+    for step in changes_steps:
+        if isinstance(step, dict) and step.get("id") == "filter":
+            filters_raw = str((step.get("with") or {}).get("filters") or "")
+            break
+    if not filters_raw:
+        return []
+    filters_doc = yaml.safe_load(filters_raw) or {}
+    wired = _wired_script_test_modules(root)
+    findings: list[str] = []
+    seen: set[str] = set()
+    for group_patterns in filters_doc.values():
+        if not isinstance(group_patterns, list):
+            continue
+        for pat in group_patterns:
+            s = str(pat).strip()
+            if not s.startswith("tests/scripts/test_") or not s.endswith(".py") or "*" in s or "?" in s:
+                continue
+            if s in seen:
+                continue
+            seen.add(s)
+            if not (root / s).is_file():
+                findings.append(f"pr-gate.yml: paths-filter references non-existent test {s!r}")
+                continue
+            if Path(s).stem not in wired:
+                findings.append(f"pr-gate.yml: paths-filter test {s!r} is not wired to any CI runner or harness check")
+    return findings
+
 def validate(root: Path = ROOT) -> list[str]:
     """Return every masked test step across .github/workflows."""
     findings = []
@@ -66,6 +123,7 @@ def validate(root: Path = ROOT) -> list[str]:
         for job_name, job in (document.get("jobs") or {}).items():
             if isinstance(job, dict):
                 findings.extend(job_findings(root, path.name, job_name, job.get("steps") or []))
+    findings.extend(pr_gate_path_filter_findings(root))
     return findings
 
 

@@ -19,6 +19,7 @@ import com.shaft.commandline.command.MobileCommand;
 import com.shaft.commandline.command.ProjectCommand;
 import com.shaft.commandline.command.PropertiesCommand;
 import com.shaft.commandline.command.ReportCommand;
+import com.shaft.commandline.command.RetroCommand;
 import com.shaft.commandline.command.SessionCommand;
 import com.shaft.commandline.command.SetupCommand;
 import com.shaft.commandline.command.TerminalCommand;
@@ -70,6 +71,7 @@ import java.nio.charset.StandardCharsets;
                 DesignCommand.class,
                 DoctorCommand.class,
                 ReportCommand.class,
+                RetroCommand.class,
                 TriageCommand.class,
                 CompletionCommand.class,
                 CommandLine.HelpCommand.class})

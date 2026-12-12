@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
@@ -1203,11 +1204,56 @@ public final class FailureTraceReporter {
                     Files.deleteIfExists(directory.resolve("shaft-trace.json"));
                 }
                 writeLatestIndex(testId, directory);
+                mirrorTraceDirectoryToDurable(testId, directory);
             }
             return true;
         } catch (IOException e) {
             ReportManagerHelper.logDiscrete("Could not persist SHAFT trace artifacts: " + e.getMessage(), Level.WARN);
             return false;
+        }
+    }
+
+    private static void mirrorTraceDirectoryToDurable(String testId, Path directory) {
+        if (directory == null || !Files.isDirectory(directory)) {
+            return;
+        }
+        Path current = directory.toAbsolutePath().normalize();
+        Path workspace = findTargetEnclosingWorkspace(current);
+        if (workspace == null) {
+            return;
+        }
+        Path durableDir = workspace.resolve(".shaft").resolve("state").resolve("traces").resolve(testId);
+        if (!durableDir.equals(current)) {
+            copyTraceDirectoryTree(current, durableDir);
+        }
+    }
+
+    private static Path findTargetEnclosingWorkspace(Path current) {
+        for (Path cursor = current; cursor != null; cursor = cursor.getParent()) {
+            Path name = cursor.getFileName();
+            if (name != null && "target".equals(name.toString())) {
+                return cursor.getParent();
+            }
+        }
+        return null;
+    }
+
+    private static void copyTraceDirectoryTree(Path sourceRoot, Path durableDir) {
+        try (var stream = Files.walk(sourceRoot, 2)) {
+            for (Path source : stream.toList()) {
+                copySingleTraceNode(source, durableDir.resolve(sourceRoot.relativize(source)));
+            }
+        } catch (IOException ignored) {
+            // Best-effort durable trace mirror outside target/.
+        }
+    }
+
+    private static void copySingleTraceNode(Path source, Path dest) throws IOException {
+        if (Files.isDirectory(source)) {
+            Files.createDirectories(dest);
+        } else if (Files.isRegularFile(source)) {
+            Files.createDirectories(dest.getParent());
+            Files.copy(source, dest, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

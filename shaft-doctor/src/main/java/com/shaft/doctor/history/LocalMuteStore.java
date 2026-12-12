@@ -1,5 +1,6 @@
 package com.shaft.doctor.history;
 
+import com.shaft.doctor.retro.DurableStatePaths;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -32,6 +33,7 @@ public final class LocalMuteStore {
     private final Path storePath;
     private final int defaultRecoverAfterPasses;
     private final Map<String, LocalMuteModels.MuteEntry> entriesByTestId = new LinkedHashMap<>();
+    private boolean corruptOnLoad;
 
     private LocalMuteStore(Path storePath, int defaultRecoverAfterPasses) {
         this.storePath = Objects.requireNonNull(storePath, "storePath");
@@ -231,8 +233,13 @@ public final class LocalMuteStore {
             return;
         }
         try {
-            JsonNode root = JSON.readTree(Files.readString(storePath, StandardCharsets.UTF_8));
+            String raw = Files.readString(storePath, StandardCharsets.UTF_8).strip();
+            if (raw.isEmpty()) {
+                return;
+            }
+            JsonNode root = JSON.readTree(raw);
             if (root == null || !root.isObject()) {
+                corruptOnLoad = true;
                 return;
             }
             JsonNode entries = root.get("entries");
@@ -246,7 +253,7 @@ public final class LocalMuteStore {
                 }
             }
         } catch (IOException | RuntimeException ignored) {
-            // Corrupt store → start empty; next persist rewrites.
+            corruptOnLoad = true;
         }
     }
 
@@ -279,32 +286,33 @@ public final class LocalMuteStore {
     }
 
     private void persist() {
-        try {
-            Path parent = storePath.getParent();
-            if (parent != null) {
-                Files.createDirectories(parent);
-            }
-            ObjectNode root = JSON.createObjectNode();
-            root.put("schemaVersion", LocalMuteModels.SCHEMA_VERSION);
-            root.put("recoverAfterPasses", defaultRecoverAfterPasses);
-            root.put("writeSurefireExcludes", false);
-            ArrayNode array = root.putArray("entries");
-            for (LocalMuteModels.MuteEntry entry : activeEntries()) {
-                ObjectNode row = array.addObject();
-                row.put("testId", entry.testId());
-                row.put("reason", entry.reason());
-                row.put("mutedAtMillis", entry.mutedAtMillis());
-                row.put("consecutivePasses", entry.consecutivePasses());
-                row.put("recoverAfterPasses", entry.recoverAfterPasses());
-                row.put("status", entry.status().name());
-            }
-            Files.writeString(
-                    storePath,
-                    JSON.writerWithDefaultPrettyPrinter().writeValueAsString(root) + "\n",
-                    StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            throw new IllegalStateException("Failed to persist local mute store: " + storePath, ex);
+        if (corruptOnLoad) {
+            throw new IllegalStateException("Refusing to overwrite corrupt local mute store: " + storePath);
         }
+        Path lockDir = DurableStatePaths.resolveLocksDirForStore(storePath);
+        DurableStatePaths.withFileLock(lockDir, "doctor-local-mutes", () -> {
+            try {
+                ObjectNode root = JSON.createObjectNode();
+                root.put("schemaVersion", LocalMuteModels.SCHEMA_VERSION);
+                root.put("recoverAfterPasses", defaultRecoverAfterPasses);
+                root.put("writeSurefireExcludes", false);
+                ArrayNode array = root.putArray("entries");
+                for (LocalMuteModels.MuteEntry entry : activeEntries()) {
+                    ObjectNode row = array.addObject();
+                    row.put("testId", entry.testId());
+                    row.put("reason", entry.reason());
+                    row.put("mutedAtMillis", entry.mutedAtMillis());
+                    row.put("consecutivePasses", entry.consecutivePasses());
+                    row.put("recoverAfterPasses", entry.recoverAfterPasses());
+                    row.put("status", entry.status().name());
+                }
+                String payload = JSON.writerWithDefaultPrettyPrinter().writeValueAsString(root) + "\n";
+                DurableStatePaths.atomicWriteString(storePath, payload);
+                return null;
+            } catch (IOException ex) {
+                throw new IllegalStateException("Failed to persist local mute store: " + storePath, ex);
+            }
+        });
     }
 
     private static String text(JsonNode node, String field) {

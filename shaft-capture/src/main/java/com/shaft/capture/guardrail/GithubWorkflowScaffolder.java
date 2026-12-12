@@ -58,6 +58,7 @@ public final class GithubWorkflowScaffolder {
     private static Map<String, Object> existingOutcome(String detectedTool) {
         Map<String, Object> existing = new LinkedHashMap<>();
         existing.put("outcome", "ALREADY_EXISTS");
+        existing.put("written", false);
         existing.put("buildTool", detectedTool);
         existing.put("workflowPath", RELATIVE_PATH);
         return existing;
@@ -85,6 +86,7 @@ public final class GithubWorkflowScaffolder {
             Files.writeString(target, yaml, StandardCharsets.UTF_8);
             Map<String, Object> created = new LinkedHashMap<>();
             created.put("outcome", "CREATED");
+            created.put("written", true);
             created.put("buildTool", detectedTool);
             created.put("workflowPath", RELATIVE_PATH);
             created.put("browsers", resolvedBrowsers);
@@ -132,26 +134,31 @@ public final class GithubWorkflowScaffolder {
 
                 jobs:
                   test:
-                    runs-on: %s
+                    runs-on: __RUNNER_OS__
                     strategy:
                       fail-fast: false
                       matrix:
-                        browser: [%s]
+                        browser: [__BROWSERS__]
                     steps:
                       - uses: actions/checkout@v4
                       - uses: actions/setup-java@v4
                         with:
                           distribution: temurin
-                          java-version: "%s"
-                          cache: %s
+                          java-version: "__JDK__"
+                          cache: __CACHE__
                       - name: Run SHAFT test suite
-                        run: %s -DtargetBrowserName=${{ matrix.browser }} -DheadlessExecution=true -Dallure.report.open=false
+                        run: __RUN_CMD__ -DtargetBrowserName=${{ matrix.browser }} -DheadlessExecution=true -Dallure.report.open=false
                       - uses: actions/upload-artifact@v4
                         if: always()
                         with:
                           name: allure-results-${{ matrix.browser }}
                           path: allure-results/
                           if-no-files-found: ignore
-                """.formatted(runnerOs, browserMatrix, jdk, cacheType, runCmd);
+                """
+                .replace("__RUNNER_OS__", runnerOs)
+                .replace("__BROWSERS__", browserMatrix)
+                .replace("__JDK__", jdk)
+                .replace("__CACHE__", cacheType)
+                .replace("__RUN_CMD__", runCmd);
     }
 }

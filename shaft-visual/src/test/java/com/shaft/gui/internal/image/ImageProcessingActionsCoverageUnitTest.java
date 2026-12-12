@@ -147,12 +147,14 @@ public class ImageProcessingActionsCoverageUnitTest {
     }
 
     @Test
-    public void highlightElementInScreenshotShouldThrowForUnsupportedImageBytes() {
-        Assert.assertThrows(Throwable.class, () -> ImageProcessingActions.highlightElementInScreenshot(
-                "not-an-image".getBytes(StandardCharsets.UTF_8),
+    // assert-justified: NightlyEvidencePathHardeningUnitTest intentional contract preserves original bytes on undecodable input
+    public void highlightElementInScreenshotShouldReturnOriginalBytesForUnsupportedImageBytes() {
+        byte[] unsupported = "not-an-image".getBytes(StandardCharsets.UTF_8);
+        Assert.assertSame(ImageProcessingActions.highlightElementInScreenshot(
+                unsupported,
                 new org.openqa.selenium.Rectangle(1, 1, 2, 2),
                 Color.GREEN
-        ));
+        ), unsupported);
     }
 
     @Test

@@ -672,6 +672,11 @@ policy:
         self.assertEqual(frontmatter["description"], "Line one.\nLine two.")
 
 
+class AlwaysLoadedBudgetTest(unittest.TestCase):
+    def test_live_always_loaded_budget_passes(self) -> None:
+        from scripts.ci.validate_agent_guidance import validate_always_loaded_budget
+        self.assertEqual(validate_always_loaded_budget(Path(__file__).resolve().parents[2]), [])
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -293,13 +293,15 @@
             </resource>
             <resource>
                 <!--
-                    Bundles only the self-contained shaft-developer entrypoint.
+                    Bundles only the self-contained shaft-developer entrypoint and L0/L1/L2 digests.
                     Contributor packs and CI scorecards stay out of the consumer JAR.
                 -->
                 <directory>${project.basedir}/../shaft-skills</directory>
                 <targetPath>META-INF/shaft-mcp/shaft-skills</targetPath>
                 <includes>
                     <include>shaft-developer/**/*</include>
+                    <include>skill-index.json</include>
+                    <include>cache/*.digest.json</include>
                 </includes>
                 <filtering>false</filtering>
             </resource>

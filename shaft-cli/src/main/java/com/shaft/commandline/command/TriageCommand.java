@@ -93,7 +93,7 @@ public final class TriageCommand implements Callable<Integer> {
             out.println(toHumanText(payload));
         }
         out.flush();
-        return 0;
+        return "FAIL".equals(payload.status) ? 1 : 0;
     }
 
     private static TriagePayload buildPayload(
@@ -108,8 +108,29 @@ public final class TriageCommand implements Callable<Integer> {
         healTable.ifPresent(table -> collectFromHeals(table, acc));
         List<TriageCluster> ranked = rankClusters(acc.clusterAcc, maxClusters);
         String status = resolvePayloadStatus(summaryNode, clusters, acc, ranked);
-        String batchRerun = acc.rerunSelectors.isEmpty() ? "" : "mvn test -Dtest=" + String.join(",", acc.rerunSelectors);
+        String batchRerun = formatBatchRerun(base, acc.rerunSelectors);
         return new TriagePayload(base.toString(), status, acc.total, acc.passed, acc.failed, acc.skipped, acc.healedCount, ranked, acc.healedProposals, batchRerun);
+    }
+
+    static String formatBatchRerun(Path base, Set<String> selectors) {
+        if (selectors.isEmpty()) {
+            return "";
+        }
+        boolean win = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+        for (Path cur = base; cur != null && cur.getNameCount() >= Math.max(1, base.getNameCount() - 2); cur = cur.getParent()) {
+            if (Files.isRegularFile(cur.resolve("pom.xml"))) {
+                String mvn = Files.isRegularFile(cur.resolve("mvnw")) ? (win ? "mvnw.cmd" : "./mvnw") : "mvn";
+                return mvn + " test -Dtest=" + String.join(",", selectors);
+            }
+            if (Files.isRegularFile(cur.resolve("build.gradle")) || Files.isRegularFile(cur.resolve("build.gradle.kts"))
+                    || Files.isRegularFile(cur.resolve("gradlew"))) {
+                String gr = Files.isRegularFile(cur.resolve("gradlew")) ? (win ? "gradlew.bat" : "./gradlew") : "gradle";
+                StringBuilder sb = new StringBuilder(gr).append(" test");
+                selectors.forEach(s -> sb.append(" --tests ").append(s.replace('#', '.')));
+                return sb.toString();
+            }
+        }
+        return "mvn test -Dtest=" + String.join(",", selectors);
     }
 
     private static void collectFromSummary(JsonNode summaryNode, TriageAccumulator acc) {

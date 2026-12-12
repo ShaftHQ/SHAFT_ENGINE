@@ -133,5 +133,9 @@ class ValidateInstallerContractTest(unittest.TestCase):
         self.assertEqual([], errors, f"Unexpected errors: {errors}")
 
 
+    def test_digest_packaging_contract_passes_on_repo(self):
+        self.assertEqual([], MODULE.digest_packaging_errors(Path(__file__).resolve().parents[2], Path(__file__).resolve().parents[2] / "scripts/mcp/install_shaft_agentic_tools.py"))
+
+
 if __name__ == "__main__":
     unittest.main()

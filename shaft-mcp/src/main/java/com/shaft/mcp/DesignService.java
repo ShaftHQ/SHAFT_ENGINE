@@ -50,7 +50,7 @@ public class DesignService {
     /**
      * Ingests a requirements or design document from text, a file or a URL.
      */
-    public McpDesignPack ingest(String text, String filePath, String sourceUrl) {
+    public McpDesignPack ingest(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl) {
         try {
             Source source = resolveSource(blank(text), blank(filePath), blank(sourceUrl));
             if (source.pack() != null) {
@@ -58,7 +58,7 @@ public class DesignService {
             }
             return parsePack(source);
         } catch (IllegalArgumentException | IOException exception) {
-            return error("paste", exception.getMessage());
+            return error("paste", blank(exception.getMessage()));
         }
     }
 
@@ -76,9 +76,9 @@ public class DesignService {
     /**
      * Analyzes a design document for testable behaviors and gaps.
      */
-    public McpDesignAnalysis analyze(String text, String filePath, String sourceUrl, String acceptedGapIds) {
+    public McpDesignAnalysis analyze(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGapIds) {
         McpDesignPack pack = ingest(text, filePath, sourceUrl);
-        return DesignAnalyzer.analyze(pack, DesignAnalyzer.parseAcceptedIds(acceptedGapIds));
+        return DesignAnalyzer.analyze(pack, DesignAnalyzer.parseAcceptedIds(blank(acceptedGapIds)));
     }
 
     @Tool(name = "design_gherkin_draft",
@@ -86,7 +86,7 @@ public class DesignService {
     /**
      * Drafts Gherkin scenarios from a design document.
      */
-    public McpDesignGherkinDraft gherkinDraft(String text, String filePath, String sourceUrl, String acceptedGapIds) {
+    public McpDesignGherkinDraft gherkinDraft(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGapIds) {
         return DesignGherkinDrafter.draft(analyze(text, filePath, sourceUrl, acceptedGapIds));
     }
 
@@ -95,10 +95,10 @@ public class DesignService {
     /**
      * Proposes example data tables for a design document.
      */
-    public McpDesignExamples examples(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                      String droppedExampleIds) {
+    public McpDesignExamples examples(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGapIds,
+                                      @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String droppedExampleIds) {
         return DesignExamplesPlanner.plan(analyze(text, filePath, sourceUrl, acceptedGapIds),
-                DesignAnalyzer.parseAcceptedIds(droppedExampleIds));
+                DesignAnalyzer.parseAcceptedIds(blank(droppedExampleIds)));
     }
 
     @Tool(name = "design_lexicon",
@@ -106,16 +106,11 @@ public class DesignService {
     /**
      * Looks up, adds or checks phrases in the shared design lexicon.
      */
-    public McpDesignLexicon lexicon(String action, String query, String phrase) {
-        try {
-            if ("accept".equalsIgnoreCase(action == null ? "" : action.strip())) {
-                return DesignLexiconStore.accept(workspacePolicy.root(), phrase);
-            }
-            return DesignLexiconStore.suggest(workspacePolicy.root(), query);
-        } catch (java.io.IOException exception) {
-            return new McpDesignLexicon(McpDesignLexicon.CURRENT_SCHEMA_VERSION, "error",
-                    exception.getMessage(), java.util.List.of(), false);
+    public McpDesignLexicon lexicon(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String action, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String query, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String phrase) {
+        if ("accept".equalsIgnoreCase(blank(action))) {
+            return DesignLexiconStore.accept(workspacePolicy.root(), blank(phrase));
         }
+        return DesignLexiconStore.suggest(workspacePolicy.root(), blank(query));
     }
 
     @Tool(name = "design_coverage",
@@ -123,14 +118,14 @@ public class DesignService {
     /**
      * Measures how well the Gherkin covers the design document.
      */
-    public McpDesignCoverage coverage(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                      String gherkin, String waived) {
+    public McpDesignCoverage coverage(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGapIds,
+                                      @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String gherkin, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String waived) {
         McpDesignPack pack = ingest(text, filePath, sourceUrl);
         String feature = gherkin == null ? "" : gherkin.strip();
         if (feature.isEmpty()) {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
         }
-        return DesignCoverageComputer.compute(pack, feature, waived);
+        return DesignCoverageComputer.compute(pack, feature, blank(waived));
     }
 
     @Tool(name = "design_lint",
@@ -138,13 +133,13 @@ public class DesignService {
     /**
      * Lints Gherkin scenarios written for a design document.
      */
-    public McpDesignLint lint(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                              String gherkin, String waived) {
+    public McpDesignLint lint(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGapIds,
+                              @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String gherkin, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String waived) {
         String feature = gherkin == null ? "" : gherkin.strip();
         if (feature.isEmpty()) {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
         }
-        return DesignLintComputer.lint(feature, waived);
+        return DesignLintComputer.lint(feature, blank(waived));
     }
 
     @Tool(name = "design_gap_map",
@@ -152,8 +147,8 @@ public class DesignService {
     /**
      * Maps the gaps between a design document and its Gherkin scenarios.
      */
-    public McpDesignGapMap gapMap(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                  String gherkin) {
+    public McpDesignGapMap gapMap(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGapIds,
+                                  @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String gherkin) {
         String feature = gherkin == null ? "" : gherkin.strip();
         if (feature.isEmpty()) {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
@@ -166,9 +161,9 @@ public class DesignService {
     /**
      * Reports whether a design document and its scenarios are ready for automation.
      */
-    public McpDesignReadiness readiness(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                        String gherkin, String coverageWaived, String lintWaived,
-                                        String accept, String acceptedGherkinSnapshot) {
+    public McpDesignReadiness readiness(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGapIds,
+                                        @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String gherkin, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String coverageWaived, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String lintWaived,
+                                        @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String accept, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGherkinSnapshot) {
         McpDesignAnalysis analysis = analyze(text, filePath, sourceUrl, acceptedGapIds);
         String feature = gherkin == null ? "" : gherkin.strip();
         if (feature.isEmpty() && analysis.gherkinGenerationAllowed()) {
@@ -177,11 +172,11 @@ public class DesignService {
         McpDesignLint lint = feature.isEmpty()
                 ? new McpDesignLint(McpDesignLint.CURRENT_SCHEMA_VERSION, McpDesignLint.STATUS_ERROR,
                         "No Gherkin to lint.", List.of(), true, false)
-                : DesignLintComputer.lint(feature, lintWaived);
+                : DesignLintComputer.lint(feature, blank(lintWaived));
         McpDesignCoverage coverage = DesignCoverageComputer.compute(
-                analysis.pack(), feature, coverageWaived);
+                analysis.pack(), feature, blank(coverageWaived));
         return DesignReadinessComputer.evaluate(
-                analysis, lint, coverage, feature, accept, acceptedGherkinSnapshot);
+                analysis, lint, coverage, feature, blank(accept), blank(acceptedGherkinSnapshot));
     }
 
 
@@ -190,9 +185,9 @@ public class DesignService {
     /**
      * Builds the automation handoff package for a design document.
      */
-    public McpDesignHandoff handoff(String text, String filePath, String sourceUrl, String acceptedGapIds,
-                                    String gherkin, String coverageWaived, String lintWaived,
-                                    String accept, String acceptedGherkinSnapshot) {
+    public McpDesignHandoff handoff(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String text, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String filePath, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String sourceUrl, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGapIds,
+                                    @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String gherkin, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String coverageWaived, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String lintWaived,
+                                    @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String accept, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String acceptedGherkinSnapshot) {
         McpDesignReadiness readiness = readiness(
                 text, filePath, sourceUrl, acceptedGapIds, gherkin, coverageWaived, lintWaived,
                 accept, acceptedGherkinSnapshot);
@@ -202,7 +197,7 @@ public class DesignService {
             feature = gherkinDraft(text, filePath, sourceUrl, acceptedGapIds).feature();
         }
         McpDesignCoverage coverage = DesignCoverageComputer.compute(
-                analysis.pack(), feature, coverageWaived);
+                analysis.pack(), feature, blank(coverageWaived));
         McpDesignGapMap gapMap = feature.isEmpty()
                 ? new McpDesignGapMap(McpDesignGapMap.CURRENT_SCHEMA_VERSION, McpDesignGapMap.STATUS_ERROR,
                         "No Gherkin.", List.of(), false)
@@ -256,11 +251,11 @@ public class DesignService {
                 false);
     }
 
-    private static String blank(String value) {
+    private static String blank(@org.jspecify.annotations.Nullable String value) {
         return value == null ? "" : value.strip();
     }
 
-    private record Source(String kind, String raw, McpDesignPack pack) {
+    private record Source(String kind, String raw, @org.jspecify.annotations.Nullable McpDesignPack pack) {
         static Source error(String kind, String message) {
             return new Source(kind, "", DesignService.error(kind, message));
         }

@@ -132,4 +132,12 @@ class SessionStoreTest {
         assertTrue(failure.getMessage().contains("Could not remove session file"), failure.getMessage());
         assertTrue(failure.getMessage().contains(store.path().toString()), failure.getMessage());
     }
+
+    @Test
+    void setCurrentSessionNameSanitizesAndMovesAtomically(@TempDir Path dir) {
+        SessionStore store = new SessionStore(dir);
+        store.setCurrentSessionName("qa/mobile 1");
+        assertEquals("qa-mobile-1", store.currentSessionName());
+        assertThrows(IllegalArgumentException.class, () -> store.setCurrentSessionName(".."));
+    }
 }

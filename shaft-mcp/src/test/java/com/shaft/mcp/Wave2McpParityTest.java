@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import com.shaft.infrastructure.InfrastructureSetupService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -123,6 +125,8 @@ class Wave2McpParityTest {
         assertEquals(Boolean.TRUE, validated.get("passed"));
         Map<String, Object> effective = props.effectiveProperties(".", null, "{\"targetBrowserName\":\"firefox\"}");
         assertTrue(effective.containsKey("effective"));
+        assertThrows(IllegalArgumentException.class, () -> PropertiesMcpService.parseOverrides("{bad"));
+        assertThrows(IllegalArgumentException.class, () -> PropertiesMcpService.parseOverrides("[]"));
         Map<String, Object> profiles = props.listProfiles(".");
         assertTrue(profiles.containsKey("profiles"));
         Map<String, Object> secrets = props.initSecrets(".");

@@ -1,19 +1,5 @@
 #!/usr/bin/env python3
-"""Write the single compact SHAFT MCP tool catalog from canonical tool-index.json.
-
-This is a deterministic, offline generator: no LLM, no Maven, no network. The checked-in
-catalog at shaft-skills/shaft-developer/references/shaft-mcp-tools.md is one projection of
-shaft-mcp/src/main/resources/META-INF/shaft-mcp/tool-index.json: every tool, grouped by
-service, with the when-text and key argument names. It does not embed a JSON schema.
-
-The Java @Tool / @McpTool scan below stays importable as scanned_tool_names() so other
-drift gates can compare live annotations with the same tool-name set. That scan is not
-the catalog writer.
-
-Usage:
-    python3 scripts/mcp/generate_shaft_skills_tool_catalog.py            # (re)write the catalog
-    python3 scripts/mcp/generate_shaft_skills_tool_catalog.py --check    # verify no drift; no write
-"""
+"""Write the compact sharded SHAFT MCP tool catalog from canonical tool-index.json."""
 
 from __future__ import annotations
 
@@ -32,25 +18,15 @@ TOOL_INDEX = (
 OUTPUT_PATH = REPO_ROOT / "shaft-skills" / "shaft-developer" / "references" / "shaft-mcp-tools.md"
 GENERATOR_RELATIVE_PATH = "scripts/mcp/generate_shaft_skills_tool_catalog.py"
 TOOL_MARKER = "@Tool("
-# Spring AI exposes MCP tools via two annotations: the plain @Tool (registered through
-# ToolCallbacks.from) and @McpTool (annotation-scanned; the only form that can receive an
-# McpSyncServerExchange / @McpProgressToken and emit notifications/progress — see #3546). Both
-# carry the same name/description attributes, so the catalog scans them identically. "@McpTool("
-# never contains "@Tool(" as a substring, so the two markers count disjointly.
 MCP_TOOL_MARKER = "@McpTool("
 TOOL_MARKERS = (TOOL_MARKER, MCP_TOOL_MARKER)
 SERVICE_CLASS_SUFFIX = "Service"
+JAVA_STRING_ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t", "r": "\r"}
 
 
 def count_tool_markers(text: str) -> int:
     """Total @Tool( plus @McpTool( literal occurrences in one file."""
     return sum(text.count(marker) for marker in TOOL_MARKERS)
-
-# Basic Java escape sequences that can legally appear inside a string literal in these
-# annotations. Anything not listed here is passed through unescaped (the backslash is dropped
-# and the following character is kept literally), matching javac's behavior closely enough for
-# the plain ASCII descriptions used in shaft-mcp tool annotations.
-JAVA_STRING_ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t", "r": "\r"}
 
 
 class CatalogError(RuntimeError):
@@ -78,8 +54,7 @@ def fail(message: str) -> None:
 
 
 def display_path(path: Path) -> str:
-    """Path relative to the repo root when possible (e.g. for real sources), otherwise the raw
-    path (e.g. for temporary test fixtures that live outside the repo)."""
+    """Path relative to the repo root when possible, otherwise the raw path."""
     try:
         return str(path.relative_to(REPO_ROOT))
     except ValueError:
@@ -87,28 +62,21 @@ def display_path(path: Path) -> str:
 
 
 def find_source_files(source_dir: Path) -> list[Path]:
-    """
-    Every *.java file directly under source_dir, plus any @Tool-bearing file nested deeper.
-
-    The 15 shaft-mcp service classes currently live flat in source_dir, so the non-recursive
-    scan covers them all; the recursive fallback only exists so a future @Tool annotation added
-    to a nested file is not silently skipped.
-    """
+    """Every *.java file directly under source_dir, plus any @Tool-bearing file nested deeper."""
     if not source_dir.is_dir():
         fail(f"shaft-mcp source directory not found: {source_dir}")
     flat_files = sorted(source_dir.glob("*.java"))
     flat_set = set(flat_files)
-    nested_files = []
-    for path in sorted(source_dir.rglob("*.java")):
-        if path in flat_set:
-            continue
-        if count_tool_markers(path.read_text(encoding="utf-8")) > 0:
-            nested_files.append(path)
+    nested_files = [
+        path
+        for path in sorted(source_dir.rglob("*.java"))
+        if path not in flat_set and count_tool_markers(path.read_text(encoding="utf-8")) > 0
+    ]
     return flat_files + nested_files
 
 
 def find_tool_annotations(text: str) -> list[int]:
-    """Returns the index right after each literal "@Tool(" / "@McpTool(" occurrence, in source order."""
+    """Returns the index right after each literal '@Tool(' / '@McpTool(' occurrence."""
     positions = []
     for marker in TOOL_MARKERS:
         index = 0
@@ -122,11 +90,7 @@ def find_tool_annotations(text: str) -> list[int]:
 
 
 def extract_annotation_body(text: str, start: int) -> str | None:
-    """
-    Scans from just after "@Tool(" to the matching close paren, tracking string-literal state
-    so parens or commas inside a description string never confuse the match. Returns the body
-    text (exclusive of the closing paren), or None if the annotation is unterminated.
-    """
+    """Scans from just after '@Tool(' to the matching close paren, tracking string literals."""
     depth = 1
     in_string = False
     i = start
@@ -143,25 +107,35 @@ def extract_annotation_body(text: str, start: int) -> str | None:
             continue
         if char == '"':
             in_string = True
-            i += 1
-            continue
-        if char == "(":
+        elif char == "(":
             depth += 1
-            i += 1
-            continue
-        if char == ")":
+        elif char == ")":
             depth -= 1
-            i += 1
             if depth == 0:
-                return text[start:i - 1]
-            continue
+                return text[start:i]
         i += 1
     return None
 
 
+def _advance_top_level(
+    char: str, depth: int, parts: list[str], current: list[str]
+) -> int:
+    if char in "([{":
+        current.append(char)
+        return depth + 1
+    if char in ")]}":
+        current.append(char)
+        return depth - 1
+    if char == "," and depth == 0:
+        parts.append("".join(current))
+        current.clear()
+        return depth
+    current.append(char)
+    return depth
+
+
 def split_top_level_arguments(body: str) -> list[str]:
-    """Splits an annotation body on top-level commas, ignoring commas inside string literals
-    or inside any nested bracket/paren/brace."""
+    """Splits an annotation body on top-level commas."""
     parts: list[str] = []
     current: list[str] = []
     depth = 0
@@ -183,40 +157,35 @@ def split_top_level_arguments(body: str) -> list[str]:
         if char == '"':
             in_string = True
             current.append(char)
-            i += 1
-            continue
-        if char in "([{":
-            depth += 1
-            current.append(char)
-            i += 1
-            continue
-        if char in ")]}":
-            depth -= 1
-            current.append(char)
-            i += 1
-            continue
-        if char == "," and depth == 0:
-            parts.append("".join(current))
-            current = []
-            i += 1
-            continue
-        current.append(char)
+        else:
+            depth = _advance_top_level(char, depth, parts, current)
         i += 1
     if current:
         parts.append("".join(current))
     return [part for part in parts if part.strip()]
 
 
+def _consume_quoted_literal(expression: str, start: int) -> tuple[str | None, int]:
+    buffer: list[str] = []
+    i = start
+    n = len(expression)
+    while i < n:
+        char = expression[i]
+        if char == "\\" and i + 1 < n:
+            escaped = expression[i + 1]
+            buffer.append(JAVA_STRING_ESCAPES.get(escaped, escaped))
+            i += 2
+            continue
+        if char == '"':
+            return "".join(buffer), i + 1
+        buffer.append(char)
+        i += 1
+    return None, i
+
+
 def parse_java_string_concatenation(expression: str) -> str | None:
-    """
-    Parses a Java expression that must be one or more string literals joined by '+' (the shape
-    every @Tool name/description attribute takes in this codebase, including the multi-line
-    concatenation style). Returns the joined, unescaped text, or None if the expression contains
-    anything other than quoted string literals and '+'/whitespace between them (for example a
-    bare constant reference), which the caller treats as unparseable.
-    """
+    """Parses one or more Java string literals joined by '+'."""
     result: list[str] = []
-    found_string = False
     i = 0
     n = len(expression)
     while i < n:
@@ -226,42 +195,24 @@ def parse_java_string_concatenation(expression: str) -> str | None:
             continue
         if char != '"':
             return None
-        i += 1
-        buffer: list[str] = []
-        closed = False
-        while i < n:
-            char = expression[i]
-            if char == "\\" and i + 1 < n:
-                escaped = expression[i + 1]
-                buffer.append(JAVA_STRING_ESCAPES.get(escaped, escaped))
-                i += 2
-                continue
-            if char == '"':
-                closed = True
-                i += 1
-                break
-            buffer.append(char)
-            i += 1
-        if not closed:
+        segment, i = _consume_quoted_literal(expression, i + 1)
+        if segment is None:
             return None
-        result.append("".join(buffer))
-        found_string = True
-    return "".join(result) if found_string else None
+        result.append(segment)
+    return "".join(result) if result else None
 
 
 def parse_tool_attributes(body: str) -> dict[str, str] | None:
-    """Parses an @Tool(...) body into an attribute-name -> string-value mapping, or None if any
-    attribute's value is not a pure string-literal concatenation."""
+    """Parses an @Tool(...) body into an attribute-name -> string-value mapping."""
     attributes: dict[str, str] = {}
     for argument in split_top_level_arguments(body):
         if "=" not in argument:
             return None
         key, _, raw_value = argument.partition("=")
-        key = key.strip()
         value = parse_java_string_concatenation(raw_value.strip())
         if value is None:
             return None
-        attributes[key] = value
+        attributes[key.strip()] = value
     return attributes
 
 
@@ -295,8 +246,7 @@ def parse_file(path: Path, text: str) -> tuple[list[ToolEntry], list[str]]:
 
 
 def build_catalog(source_dir: Path) -> tuple[list[ServiceSection], int]:
-    """Parses every source file and returns (service sections sorted by class name, total tool
-    count), or raises CatalogError if the sources cannot be parsed consistently."""
+    """Parses every source file and returns (service sections sorted by class name, total tool count)."""
     files = find_source_files(source_dir)
     services: list[ServiceSection] = []
     mismatched_files: list[str] = []
@@ -325,38 +275,26 @@ def build_catalog(source_dir: Path) -> tuple[list[ServiceSection], int]:
         detail = "\n".join(f"  - {line}" for line in mismatched_files)
         message = f"@Tool annotation parsing mismatch in the following file(s):\n{detail}"
         if all_errors:
-            error_detail = "\n".join(f"  - {line}" for line in all_errors)
-            message += f"\nParse errors:\n{error_detail}"
+            message += "\nParse errors:\n" + "\n".join(f"  - {line}" for line in all_errors)
         fail(message)
-
     if total_parsed == 0:
         fail(f"No @Tool annotations were found under {source_dir}.")
-
     duplicates = {name: paths for name, paths in name_to_files.items() if len(paths) > 1}
     if duplicates:
         detail = "\n".join(f"  - {name}: {', '.join(paths)}" for name, paths in sorted(duplicates.items()))
         fail(f"Duplicate tool name(s) found:\n{detail}")
-
     services.sort(key=lambda service: service.class_name)
     return services, total_parsed
 
 
 def scanned_tool_names(source_dir: Path = SOURCE_DIR) -> set[str]:
-    """
-    Returns the set of @Tool names scanned from shaft-mcp Java sources.
-
-    This is the reusable half of the catalog generator's static scan: it lets other drift gates
-    (for example tests/scripts/test_mcp_tool_catalog_sync.py, which checks the MCP tool manifest,
-    ToolTemplates.java, and the shaft-cli command ACTIONS maps against the same tool-name set)
-    share one source of truth instead of re-implementing the @Tool parser.
-    """
+    """Returns the set of @Tool names scanned from shaft-mcp Java sources."""
     services, _ = build_catalog(source_dir)
     return {tool.name for service in services for tool in service.tools}
 
 
 def human_heading(class_name: str) -> str:
-    """Derives an H2 heading label from a service class name, e.g. "BrowserService" -> "Browser",
-    "CodingPartnerService" -> "Coding Partner"."""
+    """Derives an H2 heading label from a service class name."""
     base = class_name
     if base.endswith(SERVICE_CLASS_SUFFIX) and len(base) > len(SERVICE_CLASS_SUFFIX):
         base = base[: -len(SERVICE_CLASS_SUFFIX)]
@@ -379,16 +317,22 @@ def markdown_cell(value: str) -> str:
     return text.replace("\\", "\\\\").replace("|", "\\|").replace("`", "'")
 
 
-def key_args(params: list) -> str:
-    """Required names, then optional names marked with ?. Empty means the tool takes no args."""
-    names = []
+def key_args(params: list, *, max_optional: int | None = None) -> str:
+    """Required names, then optional names marked with ?. Empty means no args."""
+    required_names: list[str] = []
+    optional_names: list[str] = []
     for param in params or []:
         name = str(param.get("name") or "").strip()
         if not name:
             continue
-        if not param.get("required"):
-            name += "?"
-        names.append(markdown_cell(name))
+        if param.get("required"):
+            required_names.append(markdown_cell(name))
+        else:
+            optional_names.append(markdown_cell(name) + "?")
+    if max_optional is not None and len(optional_names) > max_optional:
+        omitted = len(optional_names) - max_optional
+        optional_names = [*optional_names[:max_optional], f"+{omitted}?"]
+    names = [*required_names, *optional_names]
     return ", ".join(names) if names else "-"
 
 
@@ -414,31 +358,38 @@ def group_tools(index: dict) -> list[tuple[str, list[dict]]]:
 
 
 SHARD_DIR = OUTPUT_PATH.parent / "tools"
-MAX_SHARD_BYTES = 16384
+MAX_SHARD_BYTES = 11500
 TOOL_SHARD_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "tools-web-desktop.md",
-        "Web, Browser, Element, Desktop, Visual & CLI/File Tools",
+        "Web, Browser, Element & Desktop Tools",
         (
             "EngineService",
             "BrowserService",
             "ElementService",
             "DesktopMcpService",
-            "TerminalFileMcpService",
-            "VisualMcpService",
         ),
     ),
     (
         "tools-mobile.md",
-        "Mobile Automation & Device Tools",
-        ("MobileService",),
+        "Mobile, Visual, Trace, Healer & Partner Orchestration Tools",
+        (
+            "MobileService",
+            "VisualMcpService",
+            "TraceService",
+            "HealerService",
+            "AutobotService",
+            "CodingPartnerService",
+            "PlannerService",
+        ),
     ),
     (
         "tools-api-db-cli.md",
-        "API, Database, Properties, Infrastructure, Project & Gateway Tools",
+        "API, Database, CLI/File, Properties, Setup, Project & Gateway Tools",
         (
             "ApiMcpService",
             "DatabaseMcpService",
+            "TerminalFileMcpService",
             "PropertiesMcpService",
             "InfrastructureMcpService",
             "ShaftProjectService",
@@ -448,32 +399,31 @@ TOOL_SHARD_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ),
     (
         "tools-design-capture-report.md",
-        "Design, Capture, Triage & Authoring Tools",
+        "Design, Capture, Doctor & Reporting Tools",
         (
             "CaptureService",
             "DesignService",
             "DoctorService",
-            "TraceService",
-            "HealerService",
             "TestAutomationService",
-            "CodingPartnerService",
-            "AutobotService",
-            "PlannerService",
         ),
     ),
 )
 
 
-def _render_service_sections(sections: list[tuple[str, list[dict]]]) -> list[str]:
+def _render_service_sections(
+    sections: list[tuple[str, list[dict]]], *, compact_optional: int | None = None
+) -> list[str]:
     lines: list[str] = []
+    separator = "|---|---|---|" if compact_optional is not None else "| --- | --- | --- |"
     for service, tools in sections:
         lines.append(f"## {human_heading(service)} ({service})")
         lines.append("")
         lines.append("| Tool | When | Key args |")
-        lines.append("| --- | --- | --- |")
+        lines.append(separator)
         for tool in tools:
             when = markdown_cell(str(tool.get("description") or ""))
-            lines.append(f"| `{tool['name']}` | {when} | {key_args(tool.get('params') or [])} |")
+            args = key_args(tool.get("params") or [], max_optional=compact_optional)
+            lines.append(f"| `{tool['name']}` | {when} | {args} |")
         lines.append("")
     while lines and lines[-1] == "":
         lines.pop()
@@ -509,7 +459,7 @@ def render_index_catalog(index: dict) -> str:
 def render_sharded_catalog(
     index: dict, output_path: Path = OUTPUT_PATH
 ) -> tuple[dict[Path, str], int, int]:
-    """Render Hop-1 summary index plus <= 16,384 B domain shard Markdown files under tools/."""
+    """Render Hop-1 summary index plus <= 11,500 B domain shard Markdown files under tools/."""
     sections = group_tools(index)
     by_service = dict(sections)
     total = sum(len(tools) for _, tools in sections)
@@ -521,7 +471,6 @@ def render_sharded_catalog(
     for index_pos, (filename, title, service_names) in enumerate(TOOL_SHARD_GROUPS):
         bucket_services = list(service_names)
         if index_pos == len(TOOL_SHARD_GROUPS) - 1:
-            # Assign any newly registered service cleanly to the final shard rather than dropping it.
             extras = [s for s, _ in sections if s not in assigned and s not in service_names]
             bucket_services.extend(extras)
         shard_sections = [(s, by_service[s]) for s in bucket_services if s in by_service]
@@ -530,9 +479,12 @@ def render_sharded_catalog(
         shard_lines = [
             f"# {title}",
             "",
-            f"_Generated by `{GENERATOR_RELATIVE_PATH}` ({shard_total} tools across {len(shard_sections)} services)._",
+            (
+                f"_Generated by `{GENERATOR_RELATIVE_PATH}` ({shard_total} tools across "
+                f"{len(shard_sections)} services; full args via `shaft-cli tools describe <tool>`)._"
+            ),
             "",
-            *_render_service_sections(shard_sections),
+            *_render_service_sections(shard_sections, compact_optional=2),
         ]
         shard_text = "\n".join(shard_lines) + "\n"
         shard_bytes = len(shard_text.encode("utf-8"))
@@ -555,7 +507,7 @@ def render_sharded_catalog(
         "",
         (
             f"{total} tools in {len(sections)} services across {len(TOOL_SHARD_GROUPS)} domain shards "
-            "(all <= 16,384 B). Prefer `shaft-cli tools describe <tool> [--json]`, "
+            f"(all <= {MAX_SHARD_BYTES:,} B). Prefer `shaft-cli tools describe <tool> [--json]`, "
             "`shaft-cli tools --cached --group <group> --compact`, or "
             "`SHAFT_MCP_TOOLSETS=gateway` for lazy 4-tool discovery."
         ),

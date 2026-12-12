@@ -7,11 +7,11 @@ Tool index: [tool catalog](../shaft-mcp-tools.md). Command forms: [CLI cache](..
 ## Ten practices
 
 1. Keep desktop UI checks narrow and hermetic; push business logic to API or unit layers and reserve native window automation for OS-level flows. [`ISTQB-CTFL`, `GOOGLE-SRE-TESTING`]
-2. Prefer accessibility tree locators (accessibility id, name, automation id, window title) from `desktop_snapshot` before image template matching or OCR. [`SHAFT-MCP`, `W3C-ACT`]
+2. Prefer accessibility tree locators (accessibility id, name, automation id, window title) from `desktop_inspect_tree` before image template matching or OCR. [`SHAFT-MCP`, `W3C-ACT`]
 3. Declare explicit execution mode (`headed` on an active desktop session or `headless` on Linux Xvfb) up front via `executionMode` or `--headed`/`--headless`. [`SHAFT-MCP`]
-4. Anchor every desktop launch with explicit executable path or bundle id via `desktop_launch_app` and always tear down with `desktop_close_app` on failure paths. [`SHAFT-GUIDE`, `ISTQB-CTFL`]
+4. Anchor every desktop launch with explicit executable path or bundle id via `desktop_session_start` and always tear down with `driver_quit` on failure paths. [`SHAFT-GUIDE`, `ISTQB-CTFL`]
 5. Wait for window focus and settled UI bounds after launches, modal dialogs, or workspace switches rather than chaining blind keystrokes. [`SELENIUM-PRACTICES`, `GOOGLE-SRE-TESTING`]
-6. Use `desktop_image_match` only for canvas, system tray, or custom-drawn controls lacking accessibility nodes, pairing deterministic DPI/scale baselines with confidence thresholds. [`SHAFT-GUIDE`]
+6. Use `desktop_visual_click` only for canvas, system tray, or custom-drawn controls lacking accessibility nodes, pairing deterministic DPI/scale baselines with confidence thresholds. [`SHAFT-GUIDE`]
 7. Use `desktop_ocr_read` for assertion or state extraction on rendered regions, never as a brittle click substitute when an accessibility handle exists. [`SHAFT-GUIDE`, `W3C-ACT`]
 8. Keep `desktop_hotkey` combinations platform-aware (`Command` on macOS vs `Control` on Windows/Linux) inside named helpers rather than inline literals. [`SHAFT-GUIDE`]
 9. Redact screen captures, OCR transcripts, and window titles containing user tokens or filesystem paths before attaching Allure or MCP evidence. [`SHAFT-REPORTING`, `OWASP-WSTG`]
@@ -19,9 +19,9 @@ Tool index: [tool catalog](../shaft-mcp-tools.md). Command forms: [CLI cache](..
 
 ## Valid examples
 
-- Inspect a desktop window with `desktop_launch_app`, capture its accessibility tree via `desktop_snapshot`, click with `desktop_click`, type with `desktop_type`, and tear down with `desktop_close_app`.
-- Use `shaft-cli desktop snapshot --session desk1 --headed --json` for stateful multi-step desktop exploration.
-- Assert rendered canvas text cleanly with `desktop_ocr_read` or match an icon template via `desktop_image_match` when accessibility nodes are absent.
+- Start a desktop session with `desktop_session_start`, capture its accessibility tree via `desktop_inspect_tree`, click with `desktop_click`, type with `desktop_type`, and tear down with `driver_quit`.
+- Use `shaft-cli desktop start`, `shaft-cli desktop inspect --session desk1 --headed --json`, and `shaft-cli desktop match` for stateful multi-step desktop exploration.
+- Assert rendered canvas text cleanly with `desktop_ocr_read` or click a template match via `desktop_visual_click` when accessibility nodes are absent.
 
 ## Boundary
 

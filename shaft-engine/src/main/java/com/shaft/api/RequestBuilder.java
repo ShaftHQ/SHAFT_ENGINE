@@ -386,6 +386,7 @@ public class RequestBuilder {
                 logResponseTime(normalizedEndpoint, responseTime);
             }
 
+            session.setLastResponse(response);
             handleResponse(response, specs, retryState);
         } catch (Exception e) {
             if (openApiCoverageEnabled && !openApiInteractionRecorded) {
@@ -394,7 +395,6 @@ public class RequestBuilder {
             handleException(request, specs, response, e, retryState);
         }
 
-        session.setLastResponse(response);
         SHAFT.API driver = session.getDriver();
         if (driver == null) {
             driver = new SHAFT.API(session);

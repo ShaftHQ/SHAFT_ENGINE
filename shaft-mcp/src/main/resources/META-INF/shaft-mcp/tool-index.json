@@ -361,7 +361,7 @@
         {
           "name": "allowSourceMutation",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -375,21 +375,21 @@
         {
           "name": "command",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "environment",
           "type": "object",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "mode",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -403,14 +403,14 @@
         {
           "name": "timeoutSeconds",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "workingDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -430,21 +430,21 @@
         {
           "name": "allowSourceMutation",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "mode",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "model",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -458,21 +458,21 @@
         {
           "name": "provider",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "timeoutSeconds",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "workingDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -492,14 +492,14 @@
         {
           "name": "model",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "provider",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -519,14 +519,14 @@
         {
           "name": "model",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "provider",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -552,7 +552,7 @@
         {
           "name": "wcagTags",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -572,14 +572,14 @@
         {
           "name": "locatorStrategy",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "locatorValue",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -768,7 +768,7 @@
         {
           "name": "maxCharacters",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -803,7 +803,7 @@
         {
           "name": "action",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -905,14 +905,14 @@
         {
           "name": "limit",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "urlFilter",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -932,14 +932,14 @@
         {
           "name": "maxCharacters",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "maxElements",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -953,7 +953,7 @@
         {
           "name": "userIntent",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -993,42 +993,42 @@
         {
           "name": "method",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "responseBody",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "responseHeaders",
           "type": "object",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "responseStatus",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "url",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "urlGlob",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1048,7 +1048,7 @@
         {
           "name": "height",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -1062,7 +1062,7 @@
         {
           "name": "width",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1149,14 +1149,14 @@
         {
           "name": "includeBase64",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "outputPath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1176,7 +1176,7 @@
         {
           "name": "routeId",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1224,7 +1224,7 @@
         {
           "name": "overwrite",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -1245,7 +1245,7 @@
         {
           "name": "replay",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -1286,7 +1286,7 @@
         {
           "name": "excludedTransactionIds",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -1313,14 +1313,14 @@
         {
           "name": "browser",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "headless",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -1341,7 +1341,7 @@
         {
           "name": "networkOptions",
           "type": "object",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -1355,7 +1355,7 @@
         {
           "name": "targetUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1402,7 +1402,7 @@
         {
           "name": "discard",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1427,14 +1427,14 @@
         {
           "name": "excludePattern",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "includeAssets",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1454,42 +1454,42 @@
         {
           "name": "className",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "driverVariableName",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "outputDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "overwrite",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "packageName",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sessionPath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1624,7 +1624,7 @@
         {
           "name": "screenshotPaths",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -1684,6 +1684,20 @@
           "description": "Java driver variable name used in extracted snippets; blank defaults to driver"
         },
         {
+          "name": "emitPageObject",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "insertAfter",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
           "name": "outputDirectory",
           "type": "string",
           "required": false,
@@ -1705,6 +1719,13 @@
           "description": "generated Java package; blank defaults to generated.capture"
         },
         {
+          "name": "pagesPackage",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
           "name": "replay",
           "type": "boolean",
           "required": false,
@@ -1717,6 +1738,13 @@
           "required": false,
           "default": null,
           "description": "persisted Capture JSON path inside the MCP workspace; blank uses the most recently modified recording under recordings/"
+        },
+        {
+          "name": "targetSource",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
         },
         {
           "name": "useAi",
@@ -1789,7 +1817,7 @@
         {
           "name": "candidates",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -1885,7 +1913,7 @@
         {
           "name": "mode",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2040,7 +2068,7 @@
         {
           "name": "discard",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2065,7 +2093,7 @@
         {
           "name": "maxResults",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -2155,7 +2183,7 @@
         {
           "name": "framework",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -2561,28 +2589,28 @@
         {
           "name": "acceptedGapIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2607,42 +2635,42 @@
         {
           "name": "acceptedGapIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "gherkin",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "waived",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2667,35 +2695,35 @@
         {
           "name": "acceptedGapIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "droppedExampleIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2720,35 +2748,35 @@
         {
           "name": "acceptedGapIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "gherkin",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2773,28 +2801,28 @@
         {
           "name": "acceptedGapIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2819,63 +2847,63 @@
         {
           "name": "accept",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "acceptedGapIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "acceptedGherkinSnapshot",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "coverageWaived",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "gherkin",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "lintWaived",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2895,21 +2923,21 @@
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2934,21 +2962,21 @@
         {
           "name": "action",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "phrase",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "query",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -2973,42 +3001,42 @@
         {
           "name": "acceptedGapIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "gherkin",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "waived",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -3033,63 +3061,63 @@
         {
           "name": "accept",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "acceptedGapIds",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "acceptedGherkinSnapshot",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "coverageWaived",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "filePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "gherkin",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "lintWaived",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "sourceUrl",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "text",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -3371,28 +3399,28 @@
         {
           "name": "allowLocalAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "allowRemoteAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "allowedSourcePaths",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "allureResultPaths",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3406,42 +3434,42 @@
         {
           "name": "driverVariableName",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "historicalBundlePaths",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "includePageSnapshots",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "includeScreenshots",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "minimumAllureResults",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "outputDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3455,7 +3483,7 @@
         {
           "name": "useAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -3503,7 +3531,7 @@
         {
           "name": "backend",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3622,7 +3650,7 @@
         {
           "name": "outputDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3636,7 +3664,7 @@
         {
           "name": "sourcePatchConsent",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3656,6 +3684,101 @@
       "example": null
     },
     {
+      "name": "doctor_propose_fix",
+      "service": "DoctorService",
+      "description": "creates and validates an isolated Git worktree repair proposal from a Doctor diagnosis without mutating the caller branch or publishing to GitHub",
+      "params": [
+        {
+          "name": "allowedPaths",
+          "type": "array",
+          "required": true,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "baseSha",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "diagnosisPath",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "evidenceBundlePath",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "issueReference",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "networkValidationApproved",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "outputDirectory",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "patches",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "repositoryRoot",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "useAi",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "validationCommands",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description": null
+        }
+      ],
+      "mutation": true,
+      "sensitive": false,
+      "intentKeywords": [
+        "propose fix",
+        "doctor propose fix",
+        "repair proposal",
+        "isolated worktree repair"
+      ],
+      "slashAlias": null,
+      "cliCommand": "doctor propose-fix",
+      "example": null
+    },
+    {
       "name": "doctor_propose_healed_locator",
       "service": "DoctorService",
       "description": "maps a verified SHAFT Heal report to one reviewable locator patch without editing source or publishing",
@@ -3670,7 +3793,7 @@
         {
           "name": "outputDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3684,7 +3807,7 @@
         {
           "name": "sourcePatchConsent",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3711,21 +3834,21 @@
         {
           "name": "allowLocalAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "allowRemoteAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "allowedSourcePaths",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3739,7 +3862,7 @@
         {
           "name": "driverVariableName",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -3760,7 +3883,7 @@
         {
           "name": "useAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -5097,21 +5220,21 @@
         {
           "name": "allowLocalAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "allowRemoteAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "allowedSourcePaths",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -5125,49 +5248,49 @@
         {
           "name": "driverVariableName",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "includePageSnapshots",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "includeScreenshots",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "maxAttempts",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "networkValidationApproved",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "outputDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "repositoryRoot",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -5181,7 +5304,7 @@
         {
           "name": "useConfiguredAi",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -5423,7 +5546,7 @@
         {
           "name": "maxCharacters",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -5443,7 +5566,7 @@
         {
           "name": "maxCharacters",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -5480,98 +5603,98 @@
         {
           "name": "androidAbi",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "androidApiLevel",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "androidCores",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "androidDeviceProfile",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "androidImageTag",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "androidRamMb",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "app",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "appActivity",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "appPackage",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "bundleId",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "deviceName",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "includeSensitiveValues",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "openInspector",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "outputPath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -5585,28 +5708,28 @@
         {
           "name": "platformVersion",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "provisionAndroidEmulator",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "selectedAndroidAvdName",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "udid",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -5653,7 +5776,7 @@
         {
           "name": "discard",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -6082,7 +6205,7 @@
         {
           "name": "platformName",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -6497,7 +6620,7 @@
         {
           "name": "outputDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -6747,6 +6870,262 @@
       "slashAlias": null,
       "cliCommand": "report summary",
       "example": null
+    },
+    {
+      "name": "retro_query",
+      "service": "TraceService",
+      "description": "queries active or historical SHAFT retrospectives or renders a compact <=600B brief filtered by surface and files",
+      "params": [
+        {
+          "name": "files",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "includeEphemeral",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": null
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "required": false,
+          "default": 20,
+          "description": null
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "required": false,
+          "default": "query",
+          "description": null
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "default": "active",
+          "description": null
+        },
+        {
+          "name": "surface",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        }
+      ],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [
+        "retrospective",
+        "retro",
+        "recurring failure",
+        "lessons learned",
+        "brief"
+      ],
+      "slashAlias": "retro",
+      "cliCommand": "shaft-cli retro list",
+      "example": {
+        "request": {
+          "mode": "brief",
+          "surface": "web",
+          "files": [
+            "src/test/java/tests/CheckoutTest.java"
+          ],
+          "limit": 3
+        },
+        "response": "{\"schemaVersion\":\"1.0\",\"mode\":\"brief\",\"brief\":\"RETRO-a1b2c3d4e5f6 [open|high|x2] web/TIMING: Checkout button locator timed out\",\"matchCount\":1}"
+      }
+    },
+    {
+      "name": "retro_record",
+      "service": "TraceService",
+      "description": "records a redacted failure signature under the Two-Strike retrospective lifecycle (Strike 1 ephemeral, Strike 2 persistent + pattern rule)",
+      "params": [
+        {
+          "name": "causeCategory",
+          "type": "string",
+          "required": false,
+          "default": "UNKNOWN",
+          "description": null
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "forcePromote",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": null
+        },
+        {
+          "name": "impactedFiles",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "runId",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "required": false,
+          "default": "medium",
+          "description": null
+        },
+        {
+          "name": "signature",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "surface",
+          "type": "string",
+          "required": false,
+          "default": "general",
+          "description": null
+        },
+        {
+          "name": "testId",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "default": null,
+          "description": null
+        }
+      ],
+      "mutation": true,
+      "sensitive": false,
+      "intentKeywords": [
+        "retrospective",
+        "retro",
+        "record failure",
+        "two-strike"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli retro record",
+      "example": {
+        "request": {
+          "title": "Checkout button locator timed out",
+          "signature": "TimeoutException on By.cssSelector(#pay-btn)",
+          "surface": "web",
+          "causeCategory": "TIMING",
+          "severity": "high",
+          "runId": "run-102",
+          "testId": "com.example.CheckoutTest#pay",
+          "impactedFiles": [
+            "src/test/java/com/example/CheckoutTest.java"
+          ],
+          "forcePromote": false
+        },
+        "response": "{\"schemaVersion\":\"1.0\",\"status\":\"ok\",\"promotedThisCall\":true}"
+      }
+    },
+    {
+      "name": "retro_update",
+      "service": "TraceService",
+      "description": "updates a retrospective item lifecycle status (promote, resolve, wontfix, open, in_progress) or observes a linked test pass/fail outcome",
+      "params": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": "status",
+          "description": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "passed",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "runId",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "testId",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": null
+        }
+      ],
+      "mutation": true,
+      "sensitive": false,
+      "intentKeywords": [
+        "retrospective",
+        "retro",
+        "resolve",
+        "promote",
+        "verify"
+      ],
+      "slashAlias": null,
+      "cliCommand": "shaft-cli retro resolve",
+      "example": {
+        "request": {
+          "action": "resolve",
+          "id": "RETRO-a1b2c3d4e5f6",
+          "note": "Added explicit readiness assertion before pay click"
+        },
+        "response": "{\"schemaVersion\":\"1.0\",\"status\":\"ok\",\"promotedThisCall\":false}"
+      }
     },
     {
       "name": "setup_catalog",
@@ -7079,7 +7458,7 @@
         {
           "name": "insertionAnchor",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -7123,35 +7502,35 @@
         {
           "name": "artifactPaths",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "backend",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "currentSourcePath",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "intent",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "maxResults",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -7165,7 +7544,7 @@
         {
           "name": "selectedText",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -7233,7 +7612,7 @@
         {
           "name": "query",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": "Search query"
         },
@@ -7264,16 +7643,16 @@
         {
           "name": "maxResults",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "Maximum matches to return (1..5, default 5)"
         },
         {
           "name": "query",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "Topic to search for in the SHAFT user guide"
         }
       ],
       "mutation": false,
@@ -7322,79 +7701,79 @@
         {
           "name": "artifactId",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "Maven artifact ID"
         },
         {
           "name": "groupId",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "Maven group ID (default io.github.yourUsername)"
         },
         {
           "name": "includeDependabot",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "include Dependabot configuration"
         },
         {
           "name": "includeGithubActions",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "include generated GitHub Actions workflow for web/api"
         },
         {
           "name": "optionalModules",
           "type": "array",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "optional SHAFT module artifact IDs"
         },
         {
           "name": "outputDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "workspace-relative output directory"
         },
         {
           "name": "overwrite",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "replace existing project files"
         },
         {
           "name": "platform",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "web, mobile, or api (default web)"
         },
         {
           "name": "runner",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "TestNG, JUnit, or Cucumber (default TestNG)"
         },
         {
           "name": "shaftVersion",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "optional override for generated <shaft.version>"
         },
         {
           "name": "version",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "Maven project version (default 1.0.0)"
         }
       ],
       "mutation": true,
@@ -7427,23 +7806,23 @@
         {
           "name": "loop",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "all, or one supported host id (default all)"
         },
         {
           "name": "overwrite",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "replace existing SHAFT-owned skill files"
         },
         {
           "name": "targetDirectory",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "workspace-relative target directory (default .)"
         }
       ],
       "mutation": true,
@@ -7527,65 +7906,65 @@
         {
           "name": "allowAiRepair",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "allow upgrader AI repair path"
         },
         {
           "name": "approve",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "explicit approval required when dryRun is false"
         },
         {
           "name": "compileCommand",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "optional compile command string passed to the upgrader"
         },
         {
           "name": "compileTimeout",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "compile timeout in seconds (default 900)"
         },
         {
           "name": "dryRun",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "preview changes without writing files"
         },
         {
           "name": "projectRoot",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "workspace-relative Java/Maven project root (default .)"
         },
         {
           "name": "shaftVersion",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "optional target SHAFT version"
         },
         {
           "name": "skipBaselineCompile",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "pass --skip-baseline-compile"
         },
         {
           "name": "upgradeType",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
-          "description": null
+          "description": "basic, session, or full (default basic)"
         }
       ],
       "mutation": true,
@@ -7670,21 +8049,21 @@
         {
           "name": "area",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "intent",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "maxResults",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -7762,21 +8141,21 @@
         {
           "name": "goal",
           "type": "string",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "maxDepth",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
         {
           "name": "maxPages",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },
@@ -7840,12 +8219,12 @@
     {
       "name": "trace_latest",
       "service": "TraceService",
-      "description": "returns recent persisted SHAFT trace indexes from target/shaft-traces",
+      "description": "returns recent persisted SHAFT trace indexes from .shaft/state/traces and **/target/shaft-traces",
       "params": [
         {
           "name": "maxResults",
           "type": "integer",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         }
@@ -7885,12 +8264,19 @@
     {
       "name": "trace_read",
       "service": "TraceService",
-      "description": "returns redacted SHAFT trace JSON from a trace path with explicit output bounds",
+      "description": "returns redacted valid-JSON SHAFT trace output with structured maxCharacters truncation and optional tailSteps pagination",
       "params": [
         {
           "name": "maxCharacters",
           "type": "integer",
-          "required": true,
+          "required": false,
+          "default": null,
+          "description": null
+        },
+        {
+          "name": "tailSteps",
+          "type": "integer",
+          "required": false,
           "default": null,
           "description": null
         },
@@ -7944,7 +8330,7 @@
         {
           "name": "networkValidationApproved",
           "type": "boolean",
-          "required": true,
+          "required": false,
           "default": null,
           "description": null
         },

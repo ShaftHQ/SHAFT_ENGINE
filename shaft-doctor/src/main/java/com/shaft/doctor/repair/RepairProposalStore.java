@@ -1,15 +1,13 @@
 package com.shaft.doctor.repair;
 
+import com.shaft.doctor.retro.DurableStatePaths;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 
 final class RepairProposalStore {
     private final ObjectMapper mapper = JsonMapper.builder()
@@ -27,24 +25,16 @@ final class RepairProposalStore {
 
     void write(Path path, RepairProposal proposal) {
         Path absolute = path.toAbsolutePath().normalize();
-        Path temporary = null;
-        try {
-            Files.createDirectories(absolute.getParent());
-            temporary = Files.createTempFile(absolute.getParent(), ".doctor-repair-", ".tmp");
-            Files.writeString(temporary,
-                    mapper.writerWithDefaultPrettyPrinter().writeValueAsString(proposal) + "\n",
-                    StandardCharsets.UTF_8);
-            Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Doctor repair proposal could not be persisted.", exception);
-        } finally {
-            if (temporary != null) {
-                try {
-                    Files.deleteIfExists(temporary);
-                } catch (IOException ignored) {
-                    // Best-effort cleanup of an unpublished manifest.
-                }
+        Path lockDir = DurableStatePaths.resolveLocksDirForStore(absolute);
+        String lockName = "doctor-repair-" + absolute.getFileName();
+        DurableStatePaths.withFileLock(lockDir, lockName, () -> {
+            try {
+                String payload = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(proposal) + "\n";
+                DurableStatePaths.atomicWriteString(absolute, payload);
+                return null;
+            } catch (IOException exception) {
+                throw new IllegalStateException("Doctor repair proposal could not be persisted.", exception);
             }
-        }
+        });
     }
 }

@@ -15,14 +15,29 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# #8057: mobile_retro moved with the harness. The overlay is the surviving import.
-_OVERLAY = REPO_ROOT / ".chaos-engine"
-_LEGACY = REPO_ROOT / "chaos-engine"
-_MOBILE_RETRO_HOME = _OVERLAY if (_OVERLAY / "mobile_retro.py").is_file() else _LEGACY
+_DEFAULT_PIN_REL = ".shaft/state/retro/mobile-evidence-pin.json"
+_DEFAULT_SNAPSHOT_REL = ".shaft/state/retro/results-green"
+
+
+def _resolve_mobile_retro_home(repo_root: Path) -> Path:
+    candidates = (
+        repo_root / ".chaos-engine" / "runtime",
+        repo_root / ".chaos-engine",
+        repo_root / "chaos-engine" / "runtime",
+        repo_root / "chaos-engine",
+    )
+    for candidate in candidates:
+        if (candidate / "mobile_retro.py").is_file():
+            return candidate
+    return candidates[1]
+
+
+_MOBILE_RETRO_HOME = _resolve_mobile_retro_home(REPO_ROOT)
 if str(_MOBILE_RETRO_HOME) not in sys.path:
     sys.path.insert(0, str(_MOBILE_RETRO_HOME))
 
@@ -33,16 +48,29 @@ except ModuleNotFoundError:
 
 
 def pin_path(root: Path) -> Path:
-    return Path(root) / mobile_retro.PIN_REL
+    rel = _DEFAULT_PIN_REL if mobile_retro is None else mobile_retro.PIN_REL
+    return Path(root) / rel
 
 
 def snapshot_path(root: Path) -> Path:
-    return Path(root) / mobile_retro.SNAPSHOT_REL
+    rel = _DEFAULT_SNAPSHOT_REL if mobile_retro is None else mobile_retro.SNAPSHOT_REL
+    return Path(root) / rel
 
 
 def current_build_and_branch(root: Path) -> tuple[str, str]:
     """Delegate to mobile_retro so guard persist and overlay enforce share identity."""
-    return mobile_retro.current_build_and_branch(root)
+    if mobile_retro is not None:
+        return mobile_retro.current_build_and_branch(root)
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, check=True, capture_output=True, text=True
+        ).stdout.strip()
+        branch = subprocess.run(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, check=True, capture_output=True, text=True
+        ).stdout.strip()
+        return (sha or "unknown-build", branch or "unknown-branch")
+    except (OSError, subprocess.SubprocessError):
+        return ("unknown-build", "unknown-branch")
 
 
 def after_green_allure_run(
@@ -92,6 +120,8 @@ def run_device_with_fallback(
             cap_s = float(raw)
         except ValueError:
             cap_s = 120.0
+    if mobile_retro is None:
+        return fallback if mode in ("error", "hang") else "ok"
     return mobile_retro.device_fallback_mode(
         mode,
         fallback=fallback,
@@ -102,11 +132,16 @@ def run_device_with_fallback(
 
 
 def _retro_helper_present(root: Path) -> bool:
-    """True when the harness helper exists at the legacy path or the #8057 overlay."""
+    """True when the harness helper exists at legacy, overlay, or runtime overlay paths."""
     if mobile_retro is None:
         return False
     root = Path(root)
-    if (root / mobile_retro.HELPER_REL).is_file():
+    direct_candidates = (
+        root / ".chaos-engine" / "runtime" / "mobile_retro.py",
+        root / ".chaos-engine" / "mobile_retro.py",
+        root / mobile_retro.HELPER_REL,
+    )
+    if any(candidate.is_file() for candidate in direct_candidates):
         return True
     relative = Path(mobile_retro.HELPER_REL)
     if relative.parts[:1] == ("chaos-engine",):
@@ -120,7 +155,7 @@ def evidence_pin_failures(root: Path, *, build_id: str | None = None, branch: st
 
     No helper or no pin file → []; mismatch → non-empty failure list (callers treat as block).
     """
-    if not _retro_helper_present(root):
+    if mobile_retro is None or not _retro_helper_present(root):
         return []
     path = pin_path(root)
     if not path.is_file():

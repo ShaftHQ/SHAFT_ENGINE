@@ -23,6 +23,13 @@ def findings(source: str, lines: set[int] | None = None) -> list[str]:
         return MODULE.file_findings(path, lines or {0}, "sample.py")
 
 
+def docker_findings(source: str, lines: set[int] | None = None) -> list[str]:
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'Dockerfile'
+        path.write_text(textwrap.dedent(source), encoding='utf-8')
+        return MODULE.dockerfile_findings(path, lines or {0}, 'Dockerfile')
+
+
 class CodeQualityPreflightTest(unittest.TestCase):
     def test_complexity_counts_decisions_like_codacy(self):
         branches = "\n".join(f"    if x == {index}:\n        return {index}" for index in range(15))
@@ -214,6 +221,17 @@ class JavaNpathPreflightTest(unittest.TestCase):
             "}\n"
         )
         self.assertFalse(any("java-length-gt-zero" in item for item in java_findings(good)))
+
+
+    def test_java_fqn_ignores_literals_and_comments_and_dockerfile_scopes_dl3008(self):
+        clean = "import java.util.List;\nclass T { String a = \"java.util.List\"; /* java.util.List */ List<String> f() { return List.of(); } // java.util.List\n}\n"
+        self.assertEqual(java_findings(clean), [])
+        bad = "import java.util.List;\nclass T { java.util.List<String> f() { return List.of(); } }\n"
+        self.assertIn("java-unnecessary-fqn", java_findings(bad)[0])
+        df = "FROM debian:bookworm-slim\n# hadolint ignore=DL3008\nRUN apt-get install -y \\\n  python3\nRUN apt-get -o Acquire::Retries=3 install -y \\\n  git\n"
+        found = docker_findings(df)
+        self.assertEqual(len(found), 1)
+        self.assertIn("Dockerfile:5 dockerfile-dl3008", found[0])
 
 
 if __name__ == "__main__":

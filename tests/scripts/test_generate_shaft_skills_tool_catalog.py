@@ -110,7 +110,7 @@ class CatalogContentsTest(unittest.TestCase):
     def test_compact_tables_group_every_service(self):
         content, total, service_count = MODULE.build()
 
-        self.assertEqual(202, total)
+        self.assertEqual(206, total)
         self.assertEqual(23, service_count)
         self.assertEqual(service_count, content.count("\n## "))
         self.assertEqual(service_count, content.count("| Tool | When | Key args |"))
@@ -249,7 +249,7 @@ class RealRepositoryDriftGateTest(unittest.TestCase):
     def test_real_index_projects_to_expected_magnitude(self):
         content, total, service_count = MODULE.build()
 
-        self.assertEqual(202, total)
+        self.assertEqual(206, total)
         self.assertEqual(23, service_count)
         self.assertIn("SHAFT MCP Tool Catalog", content)
 

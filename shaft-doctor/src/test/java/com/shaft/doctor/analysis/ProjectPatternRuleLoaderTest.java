@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -151,6 +152,20 @@ class ProjectPatternRuleLoaderTest {
                 evidence,
                 new RedactionSummary(List.of(), List.of(), 0),
                 Map.of("minimumAllureResultCount", "1"));
+    }
+
+    @Test
+    void discoverFindsWorkspaceDotShaftPatternsFromTargetAllureResults(@TempDir Path temp) throws Exception {
+        Path allureDir = Files.createDirectories(temp.resolve("target/allure-results"));
+        Path patternsFile = temp.resolve(".shaft/patterns/shaft-patterns.json");
+        Files.createDirectories(patternsFile.getParent());
+        Files.writeString(patternsFile, "[{\"name\":\"Overlay click\",\"causeCategory\":\"LOCATOR\",\"messageRegex\":\".*intercepted.*\"}]");
+
+        List<Path> discovered = ProjectPatternRuleLoader.discover(List.of(allureDir));
+
+        org.junit.jupiter.api.Assertions.assertTrue(discovered.contains(patternsFile.toAbsolutePath().normalize()));
+        ProjectPatternRuleLoader.LoadResult loaded = ProjectPatternRuleLoader.load(discovered);
+        org.junit.jupiter.api.Assertions.assertTrue(loaded.hasRules());
     }
 
     @Test

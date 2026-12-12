@@ -99,6 +99,20 @@ class ConfirmedCauseLabelStoreTest {
         assertFalse(Files.exists(workspace.resolve(ConfirmedCauseLabelStore.RELATIVE)));
     }
 
+    @Test
+    void corruptExistingStoreFailsClosedWithoutWipingFile(@TempDir Path workspace) throws Exception {
+        Path storeFile = workspace.resolve(ConfirmedCauseLabelStore.RELATIVE);
+        Files.createDirectories(storeFile.getParent());
+        String corruptPayload = "{broken-json-keep-me";
+        Files.writeString(storeFile, corruptPayload, StandardCharsets.UTF_8);
+
+        ConfirmedCauseLabelModels.ConfirmResult result = ConfirmedCauseLabelStore.confirm(
+                workspace, "NoSuchElementException#login", "LOCATOR", null);
+
+        assertEquals("error", result.status());
+        assertEquals(corruptPayload, read(storeFile));
+    }
+
     private static String read(Path path) {
         try {
             return Files.readString(path, StandardCharsets.UTF_8);

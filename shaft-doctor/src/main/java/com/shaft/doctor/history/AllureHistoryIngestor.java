@@ -1,5 +1,7 @@
 package com.shaft.doctor.history;
 
+import com.shaft.doctor.retro.DurableStatePaths;
+import java.util.Optional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -54,7 +56,7 @@ public final class AllureHistoryIngestor {
         Map<String, AllureHistoryModels.SeriesBuilder> series = new LinkedHashMap<>();
         int launchCount = 0;
 
-        Path historyPath = historyJsonl == null ? null : historyJsonl.toAbsolutePath().normalize();
+        Path historyPath = resolveEffectiveHistoryPath(historyJsonl, allureResultsRoot);
         if (historyPath == null || !Files.isRegularFile(historyPath)) {
             return new AllureHistoryModels.HistoryView(
                     "1.0",
@@ -299,6 +301,22 @@ public final class AllureHistoryIngestor {
         }
         groups.sort(Comparator.comparing(AllureHistoryModels.RetryGroup::historyId));
         return groups;
+    }
+
+    private static Path resolveEffectiveHistoryPath(Path historyJsonl, Path allureResultsRoot) {
+        Path primary = historyJsonl == null ? null : historyJsonl.toAbsolutePath().normalize();
+        if (primary != null && Files.isRegularFile(primary)) {
+            return primary;
+        }
+        Path anchor = primary != null ? primary : allureResultsRoot;
+        Optional<Path> workspace = DurableStatePaths.inferWorkspaceRoot(anchor);
+        if (workspace.isPresent()) {
+            Path durable = DurableStatePaths.allureHistoryFile(workspace.get());
+            if (Files.isRegularFile(durable)) {
+                return durable;
+            }
+        }
+        return primary;
     }
 
     private static int normalizeLimit(int limitPerHistoryId) {

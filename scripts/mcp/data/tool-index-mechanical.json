@@ -227,7 +227,7 @@
     "params" : [ {
       "name" : "allowSourceMutation",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "client",
@@ -237,17 +237,17 @@
     }, {
       "name" : "command",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "environment",
       "type" : "object",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "mode",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "prompt",
@@ -257,12 +257,12 @@
     }, {
       "name" : "timeoutSeconds",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "workingDirectory",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -272,17 +272,17 @@
     "params" : [ {
       "name" : "allowSourceMutation",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "mode",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "model",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "prompt",
@@ -292,17 +292,17 @@
     }, {
       "name" : "provider",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "timeoutSeconds",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "workingDirectory",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -312,12 +312,12 @@
     "params" : [ {
       "name" : "model",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "provider",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -327,12 +327,12 @@
     "params" : [ {
       "name" : "model",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "provider",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -342,7 +342,7 @@
     "params" : [ {
       "name" : "wcagTags",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -352,12 +352,12 @@
     "params" : [ {
       "name" : "locatorStrategy",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "locatorValue",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -467,7 +467,7 @@
     "params" : [ {
       "name" : "maxCharacters",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -482,7 +482,7 @@
     "params" : [ {
       "name" : "action",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "promptText",
@@ -532,12 +532,12 @@
     }, {
       "name" : "limit",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "urlFilter",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -547,12 +547,12 @@
     "params" : [ {
       "name" : "maxCharacters",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "maxElements",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "targetUrl",
@@ -562,7 +562,7 @@
     }, {
       "name" : "userIntent",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -577,32 +577,32 @@
     "params" : [ {
       "name" : "method",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "responseBody",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "responseHeaders",
       "type" : "object",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "responseStatus",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "url",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "urlGlob",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -612,7 +612,7 @@
     "params" : [ {
       "name" : "height",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "mode",
@@ -622,7 +622,7 @@
     }, {
       "name" : "width",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -667,12 +667,12 @@
     "params" : [ {
       "name" : "includeBase64",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "outputPath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -682,7 +682,7 @@
     "params" : [ {
       "name" : "routeId",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -712,7 +712,7 @@
     }, {
       "name" : "overwrite",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "packageName",
@@ -727,7 +727,7 @@
     }, {
       "name" : "replay",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sessionPath",
@@ -752,7 +752,7 @@
     "params" : [ {
       "name" : "excludedTransactionIds",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sessionPath",
@@ -767,12 +767,12 @@
     "params" : [ {
       "name" : "browser",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "headless",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "mobileDeviceLabel",
@@ -787,7 +787,7 @@
     }, {
       "name" : "networkOptions",
       "type" : "object",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "outputPath",
@@ -797,7 +797,7 @@
     }, {
       "name" : "targetUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -812,7 +812,7 @@
     "params" : [ {
       "name" : "discard",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -822,12 +822,12 @@
     "params" : [ {
       "name" : "excludePattern",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "includeAssets",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -837,32 +837,32 @@
     "params" : [ {
       "name" : "className",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "driverVariableName",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "outputDirectory",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "overwrite",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "packageName",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sessionPath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -942,7 +942,7 @@
     }, {
       "name" : "screenshotPaths",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourcePath",
@@ -980,6 +980,16 @@
       "required" : false,
       "description" : "Java driver variable name used in extracted snippets; blank defaults to driver"
     }, {
+      "name" : "emitPageObject",
+      "type" : "boolean",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "insertAfter",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
       "name" : "outputDirectory",
       "type" : "string",
       "required" : false,
@@ -995,6 +1005,11 @@
       "required" : false,
       "description" : "generated Java package; blank defaults to generated.capture"
     }, {
+      "name" : "pagesPackage",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
       "name" : "replay",
       "type" : "boolean",
       "required" : false,
@@ -1004,6 +1019,11 @@
       "type" : "string",
       "required" : false,
       "description" : "persisted Capture JSON path inside the MCP workspace; blank uses the most recently modified recording under recordings/"
+    }, {
+      "name" : "targetSource",
+      "type" : "string",
+      "required" : false,
+      "description" : null
     }, {
       "name" : "useAi",
       "type" : "boolean",
@@ -1047,7 +1067,7 @@
     "params" : [ {
       "name" : "candidates",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1107,7 +1127,7 @@
     "params" : [ {
       "name" : "mode",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1182,7 +1202,7 @@
     "params" : [ {
       "name" : "discard",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1192,7 +1212,7 @@
     "params" : [ {
       "name" : "maxResults",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "repositoryPath",
@@ -1237,7 +1257,7 @@
     "params" : [ {
       "name" : "framework",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "packageName",
@@ -1497,22 +1517,22 @@
     "params" : [ {
       "name" : "acceptedGapIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1522,32 +1542,32 @@
     "params" : [ {
       "name" : "acceptedGapIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "gherkin",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "waived",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1557,27 +1577,27 @@
     "params" : [ {
       "name" : "acceptedGapIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "droppedExampleIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1587,27 +1607,27 @@
     "params" : [ {
       "name" : "acceptedGapIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "gherkin",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1617,22 +1637,22 @@
     "params" : [ {
       "name" : "acceptedGapIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1642,47 +1662,47 @@
     "params" : [ {
       "name" : "accept",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "acceptedGapIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "acceptedGherkinSnapshot",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "coverageWaived",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "gherkin",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "lintWaived",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1692,17 +1712,17 @@
     "params" : [ {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1712,17 +1732,17 @@
     "params" : [ {
       "name" : "action",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "phrase",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "query",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1732,32 +1752,32 @@
     "params" : [ {
       "name" : "acceptedGapIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "gherkin",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "waived",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1767,47 +1787,47 @@
     "params" : [ {
       "name" : "accept",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "acceptedGapIds",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "acceptedGherkinSnapshot",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "coverageWaived",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "filePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "gherkin",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "lintWaived",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourceUrl",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "text",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -1962,22 +1982,22 @@
     "params" : [ {
       "name" : "allowLocalAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "allowRemoteAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "allowedSourcePaths",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "allureResultPaths",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "backend",
@@ -1987,32 +2007,32 @@
     }, {
       "name" : "driverVariableName",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "historicalBundlePaths",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "includePageSnapshots",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "includeScreenshots",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "minimumAllureResults",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "outputDirectory",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "repositoryRoot",
@@ -2022,7 +2042,7 @@
     }, {
       "name" : "useAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -2032,7 +2052,7 @@
     "params" : [ {
       "name" : "backend",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "tracePath",
@@ -2092,7 +2112,7 @@
     }, {
       "name" : "outputDirectory",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "repositoryRoot",
@@ -2102,12 +2122,72 @@
     }, {
       "name" : "sourcePatchConsent",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourcePath",
       "type" : "string",
       "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "doctor_propose_fix",
+    "service" : "DoctorService",
+    "description" : "creates and validates an isolated Git worktree repair proposal from a Doctor diagnosis without mutating the caller branch or publishing to GitHub",
+    "params" : [ {
+      "name" : "allowedPaths",
+      "type" : "array",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "baseSha",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "diagnosisPath",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "evidenceBundlePath",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "issueReference",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "networkValidationApproved",
+      "type" : "boolean",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "outputDirectory",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "patches",
+      "type" : "array",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "repositoryRoot",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    }, {
+      "name" : "useAi",
+      "type" : "boolean",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "validationCommands",
+      "type" : "array",
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -2122,7 +2202,7 @@
     }, {
       "name" : "outputDirectory",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "repositoryRoot",
@@ -2132,7 +2212,7 @@
     }, {
       "name" : "sourcePatchConsent",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "sourcePath",
@@ -2147,17 +2227,17 @@
     "params" : [ {
       "name" : "allowLocalAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "allowRemoteAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "allowedSourcePaths",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "backend",
@@ -2167,7 +2247,7 @@
     }, {
       "name" : "driverVariableName",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "jsonReportPath",
@@ -2182,7 +2262,7 @@
     }, {
       "name" : "useAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -2952,17 +3032,17 @@
     "params" : [ {
       "name" : "allowLocalAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "allowRemoteAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "allowedSourcePaths",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "backend",
@@ -2972,37 +3052,37 @@
     }, {
       "name" : "driverVariableName",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "includePageSnapshots",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "includeScreenshots",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "maxAttempts",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "networkValidationApproved",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "outputDirectory",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "repositoryRoot",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "testCommand",
@@ -3012,7 +3092,7 @@
     }, {
       "name" : "useConfiguredAi",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -3137,7 +3217,7 @@
     "params" : [ {
       "name" : "maxCharacters",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -3147,7 +3227,7 @@
     "params" : [ {
       "name" : "maxCharacters",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -3162,72 +3242,72 @@
     "params" : [ {
       "name" : "androidAbi",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "androidApiLevel",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "androidCores",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "androidDeviceProfile",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "androidImageTag",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "androidRamMb",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "app",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "appActivity",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "appPackage",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "bundleId",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "deviceName",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "includeSensitiveValues",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "openInspector",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "outputPath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "platformName",
@@ -3237,22 +3317,22 @@
     }, {
       "name" : "platformVersion",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "provisionAndroidEmulator",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "selectedAndroidAvdName",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "udid",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -3277,7 +3357,7 @@
     "params" : [ {
       "name" : "discard",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -3532,7 +3612,7 @@
     "params" : [ {
       "name" : "platformName",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -3737,7 +3817,7 @@
     "params" : [ {
       "name" : "outputDirectory",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "shardBlobPaths",
@@ -3866,6 +3946,141 @@
       "description" : null
     }, {
       "name" : "reportPath",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    } ]
+  }, {
+    "name" : "retro_query",
+    "service" : "TraceService",
+    "description" : "queries active or historical SHAFT retrospectives or renders a compact <=600B brief filtered by surface and files",
+    "params" : [ {
+      "name" : "files",
+      "type" : "array",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "includeEphemeral",
+      "type" : "boolean",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "limit",
+      "type" : "integer",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "mode",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "query",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "status",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "surface",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    } ]
+  }, {
+    "name" : "retro_record",
+    "service" : "TraceService",
+    "description" : "records a redacted failure signature under the Two-Strike retrospective lifecycle (Strike 1 ephemeral, Strike 2 persistent + pattern rule)",
+    "params" : [ {
+      "name" : "causeCategory",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "detail",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "forcePromote",
+      "type" : "boolean",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "impactedFiles",
+      "type" : "array",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "runId",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "severity",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "signature",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "surface",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "testId",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "title",
+      "type" : "string",
+      "required" : true,
+      "description" : null
+    } ]
+  }, {
+    "name" : "retro_update",
+    "service" : "TraceService",
+    "description" : "updates a retrospective item lifecycle status (promote, resolve, wontfix, open, in_progress) or observes a linked test pass/fail outcome",
+    "params" : [ {
+      "name" : "action",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "id",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "note",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "passed",
+      "type" : "boolean",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "runId",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "status",
+      "type" : "string",
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "testId",
       "type" : "string",
       "required" : false,
       "description" : null
@@ -4042,7 +4257,7 @@
     }, {
       "name" : "insertionAnchor",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "repositoryPath",
@@ -4062,27 +4277,27 @@
     "params" : [ {
       "name" : "artifactPaths",
       "type" : "array",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "backend",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "currentSourcePath",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "intent",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "maxResults",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "repositoryPath",
@@ -4092,7 +4307,7 @@
     }, {
       "name" : "selectedText",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -4117,7 +4332,7 @@
     }, {
       "name" : "query",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : "Search query"
     }, {
       "name" : "toolset",
@@ -4132,13 +4347,13 @@
     "params" : [ {
       "name" : "maxResults",
       "type" : "integer",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "Maximum matches to return (1..5, default 5)"
     }, {
       "name" : "query",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "Topic to search for in the SHAFT user guide"
     } ]
   }, {
     "name" : "shaft_list_toolsets",
@@ -4152,58 +4367,58 @@
     "params" : [ {
       "name" : "artifactId",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "Maven artifact ID"
     }, {
       "name" : "groupId",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "Maven group ID (default io.github.yourUsername)"
     }, {
       "name" : "includeDependabot",
       "type" : "boolean",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "include Dependabot configuration"
     }, {
       "name" : "includeGithubActions",
       "type" : "boolean",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "include generated GitHub Actions workflow for web/api"
     }, {
       "name" : "optionalModules",
       "type" : "array",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "optional SHAFT module artifact IDs"
     }, {
       "name" : "outputDirectory",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "workspace-relative output directory"
     }, {
       "name" : "overwrite",
       "type" : "boolean",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "replace existing project files"
     }, {
       "name" : "platform",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "web, mobile, or api (default web)"
     }, {
       "name" : "runner",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "TestNG, JUnit, or Cucumber (default TestNG)"
     }, {
       "name" : "shaftVersion",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "optional override for generated <shaft.version>"
     }, {
       "name" : "version",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "Maven project version (default 1.0.0)"
     } ]
   }, {
     "name" : "shaft_project_init_agents",
@@ -4212,18 +4427,18 @@
     "params" : [ {
       "name" : "loop",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "all, or one supported host id (default all)"
     }, {
       "name" : "overwrite",
       "type" : "boolean",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "replace existing SHAFT-owned skill files"
     }, {
       "name" : "targetDirectory",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "workspace-relative target directory (default .)"
     } ]
   }, {
     "name" : "shaft_project_init_ci",
@@ -4267,48 +4482,48 @@
     "params" : [ {
       "name" : "allowAiRepair",
       "type" : "boolean",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "allow upgrader AI repair path"
     }, {
       "name" : "approve",
       "type" : "boolean",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "explicit approval required when dryRun is false"
     }, {
       "name" : "compileCommand",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "optional compile command string passed to the upgrader"
     }, {
       "name" : "compileTimeout",
       "type" : "integer",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "compile timeout in seconds (default 900)"
     }, {
       "name" : "dryRun",
       "type" : "boolean",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "preview changes without writing files"
     }, {
       "name" : "projectRoot",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "workspace-relative Java/Maven project root (default .)"
     }, {
       "name" : "shaftVersion",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "optional target SHAFT version"
     }, {
       "name" : "skipBaselineCompile",
       "type" : "boolean",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "pass --skip-baseline-compile"
     }, {
       "name" : "upgradeType",
       "type" : "string",
-      "required" : true,
-      "description" : null
+      "required" : false,
+      "description" : "basic, session, or full (default basic)"
     } ]
   }, {
     "name" : "terminal_exec",
@@ -4347,17 +4562,17 @@
     "params" : [ {
       "name" : "area",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "intent",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "maxResults",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -4387,17 +4602,17 @@
     "params" : [ {
       "name" : "goal",
       "type" : "string",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "maxDepth",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "maxPages",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "targetUrl",
@@ -4428,11 +4643,11 @@
   }, {
     "name" : "trace_latest",
     "service" : "TraceService",
-    "description" : "returns recent persisted SHAFT trace indexes from target/shaft-traces",
+    "description" : "returns recent persisted SHAFT trace indexes from .shaft/state/traces and **/target/shaft-traces",
     "params" : [ {
       "name" : "maxResults",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
       "description" : null
     } ]
   }, {
@@ -4448,11 +4663,16 @@
   }, {
     "name" : "trace_read",
     "service" : "TraceService",
-    "description" : "returns redacted SHAFT trace JSON from a trace path with explicit output bounds",
+    "description" : "returns redacted valid-JSON SHAFT trace output with structured maxCharacters truncation and optional tailSteps pagination",
     "params" : [ {
       "name" : "maxCharacters",
       "type" : "integer",
-      "required" : true,
+      "required" : false,
+      "description" : null
+    }, {
+      "name" : "tailSteps",
+      "type" : "integer",
+      "required" : false,
       "description" : null
     }, {
       "name" : "tracePath",
@@ -4482,7 +4702,7 @@
     }, {
       "name" : "networkValidationApproved",
       "type" : "boolean",
-      "required" : true,
+      "required" : false,
       "description" : null
     }, {
       "name" : "repositoryRoot",

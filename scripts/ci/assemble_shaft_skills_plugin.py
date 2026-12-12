@@ -16,6 +16,9 @@ CANONICAL_SKILLS_DIRECTORY = "shaft-skills"
 CANONICAL_EVALS_DIRECTORY = "agent-plugins/shaft-skills/evals"
 PACKAGED_SKILLS_DIRECTORY = "skills"
 CONSUMER_SKILL_PREFIX = "shaft-developer/"
+CONSUMER_SKILL_INDEX = "skill-index.json"
+CONSUMER_CACHE_PREFIX = "cache/"
+CONSUMER_DIGEST_SUFFIX = ".digest.json"
 CONSUMER_SKILL_PACKAGE_PATH = "./skills/shaft-developer"
 CONSUMER_EXCLUDED_PREFIXES = ("ce-pack/", "ce-addons/")
 CONSUMER_EXCLUDED_NAMES = frozenset({
@@ -27,10 +30,25 @@ CONSUMER_EXCLUDED_NAMES = frozenset({
 })
 
 
+def _is_packaged_digest(posix: str) -> bool:
+    """True for L0/L1/L2 skill-index.json and top-level cache/*.digest.json artifacts."""
+    if posix == CONSUMER_SKILL_INDEX:
+        return True
+    return (
+        posix.startswith(CONSUMER_CACHE_PREFIX)
+        and posix.endswith(CONSUMER_DIGEST_SUFFIX)
+        and posix.count("/") == 1
+    )
+
+
 def include_in_consumer_package(relative: str) -> bool:
-    """True only for the shaft-developer consumer tree, never contributor packs or scorecards."""
+    """True only for the shaft-developer consumer tree and L0/L1/L2 digests."""
     posix = relative.replace("\\", "/")
-    if posix.startswith(CONSUMER_EXCLUDED_PREFIXES) or not posix.startswith(CONSUMER_SKILL_PREFIX):
+    if posix.startswith(CONSUMER_EXCLUDED_PREFIXES):
+        return False
+    if _is_packaged_digest(posix):
+        return True
+    if not posix.startswith(CONSUMER_SKILL_PREFIX):
         return False
     name = posix.rsplit("/", 1)[-1]
     return name not in CONSUMER_EXCLUDED_NAMES
@@ -143,17 +161,26 @@ def write_adapters(package_root: Path, version: str) -> None:
     )
     (package_root / "HOSTS.md").write_text(
         "# SHAFT skills host notes\n\n"
-        "The consumer package ships one entrypoint, `skills/shaft-developer/`.\n\n"
+        "The consumer package ships one entrypoint, `skills/shaft-developer/`, alongside "
+        "`skills/skill-index.json` and `skills/cache/*.digest.json`.\n\n"
         "| Host | Skill root | Instruction file |\n"
         "| --- | --- | --- |\n"
         "| Claude Code, Claude Desktop | `.claude/skills` | `CLAUDE.md` for Claude Code |\n"
-        "| Codex, Cursor, Grok, Antigravity, Gemini, GitHub Copilot CLI | `.agents/skills` | `AGENTS.md` |\n"
-        "| VS Code | `.agents/skills` | `.github/copilot-instructions.md` |\n"
-        "| GitHub Copilot for IntelliJ IDEA | `.agents/skills` | Skills only. Copilot IntelliJ reads `.agents/skills` and does not use `.github/copilot-instructions.md`. |\n"
-        "| OpenCode | `.opencode/skills` | `AGENTS.md` |\n\n"
-        "VS Code instructions live in `.github/copilot-instructions.md`. GitHub Copilot CLI reads `AGENTS.md`. "
-        "GitHub Copilot for IntelliJ IDEA uses the `.agents/skills` tree and does not read the VS Code instruction file. "
-        "Cursor, OpenCode, Grok, Antigravity, and Gemini use that same `shaft-developer` tree.\n"
+        "| Codex, Cursor, Antigravity | `.agents/skills` | `AGENTS.md` |\n"
+        "| Grok CLI | `.grok/skills` | `AGENTS.md` |\n"
+        "| Gemini CLI | `.agents/skills` | `GEMINI.md` (`@AGENTS.md`) |\n"
+        "| VS Code, GitHub Copilot CLI | `.agents/skills` | `.github/copilot-instructions.md` |\n"
+        "| GitHub Copilot for IntelliJ IDEA | `.agents/skills` | Skills only (`SKILL.md` in `.agents/skills`) |\n"
+        "| OpenCode | `.opencode/skills` | `AGENTS.md` |\n"
+        "| Windsurf | `.agents/skills` | `.windsurf/rules/shaft.md` |\n"
+        "| Cline | `.agents/skills` | `.clinerules/shaft.md` |\n"
+        "| Roo Code | `.agents/skills` | `.roo/rules/shaft.md` |\n"
+        "| JetBrains Junie | `.agents/skills` | `.junie/guidelines.md` |\n"
+        "| Kiro | `.agents/skills` | `.kiro/steering/shaft.md` |\n\n"
+        "VS Code and GitHub Copilot CLI instructions live in `.github/copilot-instructions.md` "
+        "(Copilot CLI also reads `AGENTS.md`). Gemini CLI reads `GEMINI.md` (`@AGENTS.md`). "
+        "Grok CLI scans `.grok/skills`. Windsurf, Cline, Roo Code, JetBrains Junie, and Kiro "
+        "use their native rule/steering adapters pointing at `.agents/skills/shaft-developer/SKILL.md`.\n"
         "Contributor packs (`ce-pack`, `ce-addons`) and CI scorecards are not part of this package.\n",
         encoding="utf-8",
     )

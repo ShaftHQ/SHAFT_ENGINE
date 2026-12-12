@@ -202,5 +202,20 @@ class GenerateToolIndexCheckModeTest(unittest.TestCase):
             self.assertEqual(1, check_exit_code, "stale shaft-cli cache must fail generated drift check")
 
 
+class OverlayShardMergeTest(unittest.TestCase):
+    def test_load_overlay_merges_overlay_d_shards(self) -> None:
+        import tempfile
+        from scripts.mcp.generate_tool_index import load_overlay
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "tool-index-overlay.json"
+            shard_dir = Path(tmp) / "overlay.d"
+            shard_dir.mkdir()
+            base.write_text(json.dumps({"tools": {"alpha": {"summary": "a"}}}), encoding="utf-8")
+            (shard_dir / "extra.json").write_text(
+                json.dumps({"tools": {"beta": {"summary": "b"}}}), encoding="utf-8"
+            )
+            merged = load_overlay(base, shard_dir)
+            self.assertEqual(set(merged["tools"]), {"alpha", "beta"})
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+import io.modelcontextprotocol.server.McpServerFeatures;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.DefaultToolDefinition;
@@ -19,29 +21,36 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class McpToolsetsTest {
 
     @Test
-    void unsetBlankAndAllKeepEverySuppliedService() {
+    void unsetAndBlankDefaultToGatewayWhileAllAndWildcardExposeDomainServices() {
         Map<String, List<String>> grouped = sample();
-        assertEquals(List.of("driver_initialize", "browser_navigate", "element_click", "capture_start"),
-                McpToolsets.filter(null, grouped));
-        assertEquals(groupedValues(grouped), McpToolsets.filter("", grouped));
-        assertEquals(groupedValues(grouped), McpToolsets.filter("all", grouped));
-        assertEquals(groupedValues(grouped), McpToolsets.filter("  ALL  ", grouped));
+        assertEquals(List.of("shaft_find_tools"), McpToolsets.filter(null, grouped));
+        assertEquals(List.of("shaft_find_tools"), McpToolsets.filter("", grouped));
+        assertEquals(List.of("shaft_find_tools"), McpToolsets.filter("   ", grouped));
+        assertEquals(List.of("shaft_find_tools"), McpToolsets.filter(" , ", grouped));
+
+        List<String> expectedDomain = List.of(
+                "driver_initialize", "browser_navigate", "element_click", "capture_start", "trace_latest");
+        assertEquals(expectedDomain, McpToolsets.filter("all", grouped));
+        assertEquals(expectedDomain, McpToolsets.filter("  ALL  ", grouped));
+        assertEquals(expectedDomain, McpToolsets.filter("*", grouped));
     }
 
     @Test
-    void namedGroupsAreCaseInsensitiveAndRejectUnknownNames() {
+    void namedGroupsIncludeRetroAliasAreCaseInsensitiveAndRejectUnknownNames() {
         Map<String, List<String>> grouped = sample();
         assertEquals(List.of("driver_initialize", "browser_navigate", "element_click"),
                 McpToolsets.filter(" Browser, element ,engine ", grouped));
         assertEquals(List.of("capture_start"), McpToolsets.filter("heal,capture", grouped));
+        assertEquals(List.of("trace_latest"), McpToolsets.filter("retro", grouped));
+        assertEquals(List.of("trace_latest"), McpToolsets.filter("TRACE", grouped));
 
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> McpToolsets.filter("browser,not-a-group", grouped));
         assertTrue(failure.getMessage().contains("not-a-group"), failure.getMessage());
         assertTrue(failure.getMessage().contains("Valid groups:"), failure.getMessage());
         for (String group : List.of(
-                "browser", "element", "engine", "capture", "mobile", "design", "trace", "doctor",
-                "infrastructure", "setup", "heal", "healer", "project", "autobot", "guide",
+                "*", "all", "browser", "element", "engine", "capture", "mobile", "design", "trace", "retro",
+                "doctor", "infrastructure", "setup", "heal", "healer", "project", "autobot", "guide",
                 "planner", "coding-partner", "test-automation", "report",
                 "properties", "visual", "gateway", "config")) {
             assertTrue(failure.getMessage().contains(group), failure.getMessage());
@@ -49,14 +58,15 @@ class McpToolsetsTest {
     }
 
     @Test
-    void blankPropertyFallsBackToTheEnvironmentValue() {
+    void blankPropertyFallsBackToEnvironmentOrGatewayDefault() {
         assertEquals("", McpToolsets.resolve(null, null));
         assertEquals("", McpToolsets.resolve("   ", null));
         assertEquals("browser", McpToolsets.resolve(null, "browser"));
         assertEquals("element", McpToolsets.resolve("element", "browser"));
         assertEquals(List.of("browser_navigate"),
                 McpToolsets.filter(McpToolsets.resolve(null, "browser"), sample()));
-        assertEquals(groupedValues(sample()), McpToolsets.filter(McpToolsets.resolve("   ", "   "), sample()));
+        assertEquals(List.of("shaft_find_tools"),
+                McpToolsets.filter(McpToolsets.resolve("   ", "   "), sample()));
     }
 
     @Test
@@ -107,16 +117,67 @@ class McpToolsetsTest {
         assertTrue(sourceCallback.getToolDefinition().inputSchema().contains("$schema"));
     }
 
+    @Test
+    void exposeToolSpecsFiltersStripsSchemaPreservesMetadataAndBuildsViews() {
+        List<Object> nonSync = List.of("not-a-spec");
+        assertSame(nonSync, McpToolsets.exposeToolSpecs("engine", nonSync));
+
+        Map<String, Object> schema = new LinkedHashMap<>();
+        schema.put("$schema", "https://json-schema.org/draft/2020-12/schema");
+        schema.put("type", "object");
+        McpSchema.Tool knownTool = McpSchema.Tool.builder("capture_generate_replay", schema)
+                .title("Generate Replay")
+                .description("replay generation")
+                .outputSchema(Map.of("type", "object"))
+                .annotations(new McpSchema.ToolAnnotations("Generate Replay", true, false, true, false, false))
+                .meta(Map.of("version", "1"))
+                .icons(List.of())
+                .build();
+        McpServerFeatures.SyncToolSpecification knownSpec = McpServerFeatures.SyncToolSpecification.builder()
+                .tool(knownTool)
+                .callHandler((ex, req) -> {
+                    throw new IllegalStateException("unused");
+                })
+                .build();
+        McpServerFeatures.SyncToolSpecification unknownSpec = McpServerFeatures.SyncToolSpecification.builder()
+                .tool(McpSchema.Tool.builder("custom_unknown_tool", Map.of("type", "object")).build())
+                .callHandler((ex, req) -> {
+                    throw new IllegalStateException("unused");
+                })
+                .build();
+
+        @SuppressWarnings("unchecked")
+        List<McpServerFeatures.SyncToolSpecification> captureOnly =
+                (List<McpServerFeatures.SyncToolSpecification>) McpToolsets.exposeToolSpecs(
+                        "capture", List.of(knownSpec, unknownSpec));
+        assertEquals(1, captureOnly.size());
+        assertEquals("Generate Replay", captureOnly.get(0).tool().title());
+        assertEquals("replay generation", captureOnly.get(0).tool().description());
+        assertFalse(captureOnly.get(0).tool().inputSchema().containsKey("$schema"));
+        assertTrue(captureOnly.get(0).tool().meta().containsKey("version"));
+
+        @SuppressWarnings("unchecked")
+        List<McpServerFeatures.SyncToolSpecification> allExposed =
+                (List<McpServerFeatures.SyncToolSpecification>) McpToolsets.exposeToolSpecs(
+                        "all", List.of(knownSpec, unknownSpec));
+        assertEquals(2, allExposed.size());
+
+        List<McpToolsets.ToolView> views = McpToolsets.views(List.of(), captureOnly);
+        assertEquals(1, views.size());
+        assertEquals("capture_generate_replay", views.get(0).name());
+        assertTrue(McpToolsets.validGroupNames().contains("capture"));
+        assertTrue(McpToolsets.registeredServiceTypes().containsKey("capture"));
+        assertFalse(McpToolsets.presetDefinitions().isEmpty());
+    }
+
     private static Map<String, List<String>> sample() {
         Map<String, List<String>> grouped = new LinkedHashMap<>();
         grouped.put("engine", List.of("driver_initialize"));
         grouped.put("browser", List.of("browser_navigate"));
         grouped.put("element", List.of("element_click"));
         grouped.put("capture", List.of("capture_start"));
+        grouped.put("trace", List.of("trace_latest"));
+        grouped.put("gateway", List.of("shaft_find_tools"));
         return grouped;
-    }
-
-    private static List<String> groupedValues(Map<String, List<String>> grouped) {
-        return McpToolsets.filter("all", grouped);
     }
 }

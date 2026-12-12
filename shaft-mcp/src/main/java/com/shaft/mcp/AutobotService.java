@@ -121,8 +121,7 @@ public class AutobotService {
      * @param allowSourceMutation explicit approval required for AGENT mode
      * @return safe local agent response
      */
-    @Tool(name = "autobot_local_agent_run",
-            description = "routes Ask, Plan, or approved Agent requests to Codex, Claude Code, or Copilot CLI")
+    // MCP tool "autobot_local_agent_run" lives on the nullable wrapper below.
     /**
      * Runs a prompt through a local coding-agent client in the given working directory.
      */
@@ -161,8 +160,7 @@ public class AutobotService {
      * @param allowSourceMutation ignored for cloud providers; source mutation is never allowed
      * @return safe provider response
      */
-    @Tool(name = "autobot_provider_chat",
-            description = "routes Ask or Plan requests to configured SHAFT cloud providers without source mutation")
+    // MCP tool "autobot_provider_chat" lives on the nullable wrapper below.
     /**
      * Sends a chat prompt to the given AI provider and model.
      */
@@ -232,7 +230,7 @@ public class AutobotService {
      * @return read-only provider status
      */
     @Tool(name = "autobot_provider_status", description = "reports the configured SHAFT cloud provider, model, API-key presence (never the value), and structured-output support for client readiness checks")
-    public AutobotProviderStatus providerStatus(String provider, String model) {
+    public AutobotProviderStatus providerStatus(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String provider, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String model) {
         String normalizedProvider = normalizeProvider(provider);
         String environmentVariable = keyEnvironmentVariable(normalizedProvider);
         boolean keyPresent = !environmentVariable.isBlank()
@@ -240,17 +238,18 @@ public class AutobotService {
         boolean structuredOutput = structuredOutputSupported(normalizedProvider);
         String effectiveModel = text(model);
         List<String> warnings = new ArrayList<>();
-        if (environmentVariable.isBlank()) {
+        boolean localProvider = "ollama".equals(normalizedProvider) || "lmstudio".equals(normalizedProvider);
+        if (!localProvider && environmentVariable.isBlank()) {
             warnings.add("Unknown provider '" + normalizedProvider
-                    + "'; expected openai, anthropic, gemini, or github.");
-        } else if (!keyPresent) {
+                    + "'; expected openai, anthropic, gemini, github, ollama, or lmstudio.");
+        } else if (!environmentVariable.isBlank() && !keyPresent) {
             warnings.add("No API key detected in " + environmentVariable + "; store the " + normalizedProvider
                     + " key in SHAFT settings and enable passing provider keys to MCP.");
         }
         if (effectiveModel.isBlank()) {
             warnings.add("No model configured; set a " + normalizedProvider + " model in SHAFT settings.");
         }
-        if (!structuredOutput && !environmentVariable.isBlank()) {
+        if (!structuredOutput && (localProvider || !environmentVariable.isBlank())) {
             warnings.add("Provider does not advertise JSON-schema structured output.");
         }
         return new AutobotProviderStatus(
@@ -276,7 +275,7 @@ public class AutobotService {
     /**
      * Lists the models available from the given AI provider.
      */
-    public AutobotProviderModels providerModels(String provider, String model) {
+    public AutobotProviderModels providerModels(@org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String provider, @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String model) {
         String normalizedProvider = normalizeProvider(provider);
         try {
             configureProvider(normalizedProvider, model);
@@ -410,6 +409,8 @@ public class AutobotService {
             case "anthropic" -> System.getProperty("pilot.ai.anthropic.apiKeyEnvironmentVariable", "");
             case "gemini" -> System.getProperty("pilot.ai.gemini.apiKeyEnvironmentVariable", "");
             case "github" -> System.getProperty("pilot.ai.github.apiKeyEnvironmentVariable", "");
+            case "ollama" -> System.getProperty("pilot.ai.ollama.apiKeyEnvironmentVariable", "");
+            case "lmstudio" -> System.getProperty("pilot.ai.lmstudio.apiKeyEnvironmentVariable", "");
             default -> "";
         };
         if (!configured.isBlank()) {
@@ -425,7 +426,7 @@ public class AutobotService {
     }
 
     private static boolean structuredOutputSupported(String provider) {
-        return Set.of("openai", "anthropic", "gemini", "github").contains(provider);
+        return Set.of("openai", "anthropic", "gemini", "github", "ollama", "lmstudio").contains(provider);
     }
 
     private static String text(String value) {
@@ -477,4 +478,61 @@ public class AutobotService {
     private static String normalizeProvider(String provider) {
         return provider == null || provider.isBlank() ? "gemini" : provider.trim().toLowerCase(Locale.ROOT);
     }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #runLocalAgent(String, String, String, String, List, Map, int, boolean)}.
+     *
+     * @param client local agent client
+     * @param mode Autobot mode
+     * @param prompt user prompt
+     * @param workingDirectory workspace-relative working directory
+     * @param command custom command tokens
+     * @param environment process environment variables
+     * @param timeoutSeconds timeout in seconds
+     * @param allowSourceMutation explicit agent mutation consent
+     * @return safe local agent response
+     */
+    @Tool(name = "autobot_local_agent_run", description = "routes Ask, Plan, or approved Agent requests to Codex, Claude Code, or Copilot CLI")
+    public LocalAgentResponse runLocalAgent(
+            String client,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String mode,
+            String prompt,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String workingDirectory,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable List<String> command,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable Map<String, String> environment,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable Integer timeoutSeconds,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable Boolean allowSourceMutation) {
+        return runLocalAgent(client, Objects.requireNonNullElse(mode, "ASK"), prompt, orEmpty(workingDirectory),
+                orList(command), orMap(environment), orInt(timeoutSeconds, 0), Boolean.TRUE.equals(allowSourceMutation));
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #runProviderChat(String, String, String, String, String, int, boolean)}.
+     *
+     * @param provider provider identifier
+     * @param model model identifier
+     * @param mode assistant mode
+     * @param prompt user prompt
+     * @param workingDirectory workspace-relative working directory
+     * @param timeoutSeconds timeout in seconds
+     * @param allowSourceMutation ignored for cloud providers
+     * @return safe provider response
+     */
+    @Tool(name = "autobot_provider_chat", description = "routes Ask or Plan requests to configured SHAFT cloud providers without source mutation")
+    public AutobotProviderChatResponse runProviderChat(
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String provider,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String model,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String mode,
+            String prompt,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable String workingDirectory,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable Integer timeoutSeconds,
+            @org.springframework.ai.tool.annotation.ToolParam(required = false) @org.jspecify.annotations.Nullable Boolean allowSourceMutation) {
+        return runProviderChat(orEmpty(provider), orEmpty(model), orEmpty(mode), prompt,
+                orEmpty(workingDirectory), orInt(timeoutSeconds, 0), Boolean.TRUE.equals(allowSourceMutation));
+    }
+
+    private static String orEmpty(@org.jspecify.annotations.Nullable String v) { return Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@org.jspecify.annotations.Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
+    private static <T> List<T> orList(@org.jspecify.annotations.Nullable List<T> v) { return v == null ? List.of() : v; }
+    private static <K, V> Map<K, V> orMap(@org.jspecify.annotations.Nullable Map<K, V> v) { return v == null ? Map.of() : v; }
 }

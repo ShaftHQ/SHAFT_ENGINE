@@ -3,6 +3,7 @@ package com.shaft.commandline.command;
 import com.shaft.commandline.mcp.McpClient;
 import com.shaft.commandline.mcp.Tool;
 import com.shaft.commandline.util.Json;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -32,14 +33,19 @@ final class ToolCatalog {
      * Short {@code --group} names. Exact service names such as {@code CaptureService} match on their own.
      */
     private static final Map<String, String> SERVICE_ALIASES = Map.ofEntries(
+            Map.entry("api", "ApiMcpService"),
             Map.entry("autobot", "AutobotService"),
             Map.entry("browser", "BrowserService"),
             Map.entry("capture", "CaptureService"),
+            Map.entry("cli", "TerminalFileMcpService"),
             Map.entry("coding-partner", "CodingPartnerService"),
+            Map.entry("db", "DatabaseMcpService"),
             Map.entry("design", "DesignService"),
+            Map.entry("desktop", "DesktopMcpService"),
             Map.entry("doctor", "DoctorService"),
             Map.entry("element", "ElementService"),
             Map.entry("engine", "EngineService"),
+            Map.entry("gateway", "GatewayMcpService"),
             Map.entry("guide", "GuideService"),
             Map.entry("heal", "HealerService"),
             Map.entry("healer", "HealerService"),
@@ -47,19 +53,28 @@ final class ToolCatalog {
             Map.entry("mobile", "MobileService"),
             Map.entry("planner", "PlannerService"),
             Map.entry("project", "ShaftProjectService"),
+            Map.entry("properties", "PropertiesMcpService"),
             Map.entry("report", "TestAutomationService"),
+            Map.entry("retro", "TraceService"),
             Map.entry("setup", "InfrastructureMcpService"),
             Map.entry("test-automation", "TestAutomationService"),
-            Map.entry("trace", "TraceService"));
+            Map.entry("trace", "TraceService"),
+            Map.entry("visual", "VisualMcpService"));
 
     private ToolCatalog() {
         throw new IllegalStateException("Utility class");
     }
 
+    private static @Nullable InputStream openCachedStream() {
+        InputStream primary = ToolsCommand.class.getResourceAsStream(ToolsCommand.PRIMARY_INDEX_RESOURCE);
+        return primary != null ? primary : ToolsCommand.class.getResourceAsStream(ToolsCommand.CACHED_INDEX_RESOURCE);
+    }
+
     static Optional<JsonNode> readCached(PrintWriter err) {
-        try (InputStream stream = ToolsCommand.class.getResourceAsStream(ToolsCommand.CACHED_INDEX_RESOURCE)) {
+        try (InputStream stream = openCachedStream()) {
             if (stream == null) {
-                err.println("Cached tool index not found on the classpath: " + ToolsCommand.CACHED_INDEX_RESOURCE);
+                err.println("Cached tool index not found on the classpath: "
+                        + ToolsCommand.PRIMARY_INDEX_RESOURCE + " or " + ToolsCommand.CACHED_INDEX_RESOURCE);
                 err.flush();
                 return Optional.empty();
             }
@@ -217,18 +232,25 @@ final class ToolCatalog {
         if (key.isEmpty()) {
             return true;
         }
-        if (key.indexOf('_') >= 0) {
-            return name.toLowerCase(Locale.ROOT).startsWith(key);
+        String lowerName = name.toLowerCase(Locale.ROOT);
+        if ("retro".equals(key)) {
+            return lowerName.startsWith("retro_") || "RetroService".equalsIgnoreCase(service);
         }
+        if (key.indexOf('_') >= 0) {
+            return lowerName.startsWith(key);
+        }
+        return matchesServiceOrAlias(lowerName, service, key);
+    }
+
+    private static boolean matchesServiceOrAlias(String lowerName, String service, String key) {
         if (service.equalsIgnoreCase(key)) {
             return true;
         }
         String aliased = SERVICE_ALIASES.getOrDefault(key, "");
-        if (!aliased.isEmpty() && service.equalsIgnoreCase(aliased)) {
-            return true;
+        if (aliased.isEmpty()) {
+            return false;
         }
-        return service.isBlank() && !aliased.isEmpty()
-                && name.toLowerCase(Locale.ROOT).startsWith(key + "_");
+        return service.equalsIgnoreCase(aliased) || (service.isBlank() && lowerName.startsWith(key + "_"));
     }
 
     private static String serviceOf(String name, String advertised, Map<String, String> services) {
@@ -500,7 +522,7 @@ final class ToolCatalog {
     }
 
     private static Optional<JsonNode> readCachedQuiet() {
-        try (InputStream stream = ToolsCommand.class.getResourceAsStream(ToolsCommand.CACHED_INDEX_RESOURCE)) {
+        try (InputStream stream = openCachedStream()) {
             if (stream == null) {
                 return Optional.empty();
             }

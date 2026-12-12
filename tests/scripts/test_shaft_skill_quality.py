@@ -46,7 +46,7 @@ class ShaftSkillQualityTest(unittest.TestCase):
             "package": "shaft-skills",
             "supported_clients": ["Claude Code", "Codex CLI"],
             "context_budget": {
-                "max_description_chars": 180,
+                "max_description_chars": 140,
                 "max_total_description_chars": 300,
                 "max_skill_md_lines": 50,
             },
@@ -116,7 +116,7 @@ class ShaftSkillQualityTest(unittest.TestCase):
         )
         inventory = render_inventory(self.root)
         self.assertIn("Supported clients: Claude Code; Codex CLI", inventory)
-        self.assertIn("| all 2 configured clients |", inventory)
+        self.assertIn("(all 2 configured clients)", inventory)
         self.assertIn("| shaft-web-actions |", inventory)
 
     def test_inventory_contains_every_required_field(self):
@@ -277,6 +277,11 @@ class ShaftSkillQualityTest(unittest.TestCase):
                 "tests.scripts.test_shaft_skill_quality",
                 "tests.scripts.test_shaft_skill_tool_caches_ci",
                 "tests.scripts.test_execution_class_skills",
+                "tests.scripts.test_shaft_skill_routing_eval",
+                "tests.scripts.test_shaft_skills_content",
+                "tests.scripts.test_shaft_skill_cli_examples",
+                "tests.scripts.test_shaft_skill_candidate_intake",
+                "tests.scripts.test_rerun_failures_skill_script",
             ),
             quality.modules,
         )

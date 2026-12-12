@@ -1,5 +1,11 @@
 package com.shaft.mcp;
 
+
+
+
+import java.util.Arrays;
+import com.shaft.ai.local.ManagedLocalAiService;
+import org.springframework.ai.support.ToolCallbacks;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.shaft.driver.SHAFT;
@@ -970,5 +976,24 @@ class DoctorServiceTest {
             return AiResponse.success(id(), "doctor-test-model", payload,
                     Duration.ofMillis(1), AiUsage.empty(), request.deterministicFallback());
         }
+    }
+
+    @Test
+    void envPreflightProbesBinariesAndExposesProposeFixWithoutPublishDraftPr(@TempDir Path temp) {
+        DoctorService miss = new DoctorService(McpWorkspacePolicy.of(temp), new McpDoctorRemediationService(),
+                () -> new ManagedLocalAiService().inspect(), k -> null, b -> false);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> web = (List<Map<String, Object>>) miss.envPreflight("web").get("checks");
+        assertEquals("WARN", web.get(1).get("status"));
+
+        DoctorService ok = new DoctorService(McpWorkspacePolicy.of(temp), new McpDoctorRemediationService(),
+                () -> new ManagedLocalAiService().inspect(),
+                k -> "ANDROID_SDK_ROOT".equals(k) ? "/sdk" : ("DISPLAY".equals(k) ? ":0" : null), b -> true);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> mob = (List<Map<String, Object>>) ok.envPreflight("mobile").get("checks");
+        assertEquals("PASS", mob.getFirst().get("status"));
+        List<String> tools = Arrays.stream(ToolCallbacks.from(ok)).map(c -> c.getToolDefinition().name()).toList();
+        assertTrue(tools.contains("doctor_propose_fix"));
+        assertFalse(tools.contains("doctor_publish_draft_pr"));
     }
 }

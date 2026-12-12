@@ -2,7 +2,9 @@ package com.shaft.commandline.runtime;
 
 import com.shaft.commandline.mcp.CallToolResult;
 import com.shaft.commandline.mcp.McpClient;
+import com.shaft.commandline.mcp.McpException;
 import com.shaft.commandline.util.Json;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -27,6 +29,7 @@ import java.util.Set;
 public final class ToolInvoker {
     private static final int COMPACT_MAX_INLINE_CHARS = 1600;
     private static final String CACHED_INDEX_RESOURCE = "/tool-index-cache.json";
+    private static final Map<String, Set<String>> TOOL_STRING_PARAMS = new HashMap<>();
     private static final Map<String, Set<String>> TOOL_DECLARED_PARAMS = loadDeclaredParams();
 
     private ToolInvoker() {
@@ -38,7 +41,13 @@ public final class ToolInvoker {
                              List<String> keyValues, boolean requiresSession, PrintWriter out, PrintWriter err) {
         ObjectNode arguments = buildArguments(toolName, options, keyValues);
         if (shouldRunInProcess(connector, toolName, options, requiresSession)) {
-            InProcessStatelessEngine.ExecutionResult res = InProcessStatelessEngine.execute(toolName, arguments);
+            InProcessStatelessEngine.ExecutionResult res;
+            try {
+                res = InProcessStatelessEngine.execute(toolName, arguments);
+            } catch (McpException | JacksonException ex) {
+                res = InProcessStatelessEngine.ExecutionResult.usageError(
+                        ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
+            }
             renderPayload(res.payload(), options, res.exitCode() == 0 ? out : err);
             return res.exitCode();
         }
@@ -47,7 +56,8 @@ public final class ToolInvoker {
 
     /** Builds tool invocation arguments, gating sessionId/stateless/headless on the tool's declared parameters. */
     public static ObjectNode buildArguments(String toolName, ToolOptions options, List<String> keyValues) {
-        ObjectNode arguments = ArgumentParser.parse(options.argsJson, keyValues);
+        ObjectNode arguments = ArgumentParser.parse(options.argsJson, keyValues,
+                TOOL_STRING_PARAMS.getOrDefault(toolName, Set.of()));
         if (options.sessionName != null && !options.sessionName.isBlank()
                 && !arguments.has("sessionId") && acceptsParam(toolName, "sessionId")) {
             arguments.put("sessionId", options.sessionName.trim());
@@ -82,14 +92,18 @@ public final class ToolInvoker {
                 if (name.isBlank()) {
                     continue;
                 }
-                Set<String> params = new HashSet<>();
+                Set<String> params = new HashSet<>(), strings = new HashSet<>();
                 for (JsonNode param : tool.path("params")) {
                     String paramName = param.path("name").asText("");
                     if (!paramName.isBlank()) {
                         params.add(paramName);
+                        if ("string".equalsIgnoreCase(param.path("type").asText(""))) {
+                            strings.add(paramName);
+                        }
                     }
                 }
                 byTool.put(name, Set.copyOf(params));
+                TOOL_STRING_PARAMS.put(name, Set.copyOf(strings));
             }
             return Map.copyOf(byTool);
         } catch (IOException | RuntimeException exception) {
@@ -104,13 +118,16 @@ public final class ToolInvoker {
                 JsonNode raw = client.callToolRaw(toolName, arguments);
                 out.println(Json.MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(raw));
                 out.flush();
-                return raw.path("isError").asBoolean(false) ? 1 : 0;
+                String rawTxt = raw.path("content").isArray() && !raw.path("content").isEmpty()
+                        ? raw.path("content").get(0).path("text").asText("") : "";
+                return (raw.path("isError").asBoolean(false) || isApiPayloadFail(toolName, rawTxt)) ? 1 : 0;
             }
             CallToolResult result = client.callTool(toolName, arguments);
-            PrintWriter target = result.isError() ? err : out;
+            boolean failed = result.isError() || isApiPayloadFail(toolName, result.text());
+            PrintWriter target = failed ? err : out;
             target.println(renderText(result.text(), options));
             target.flush();
-            return result.isError() ? 1 : 0;
+            return failed ? 1 : 0;
         }
     }
 
@@ -122,10 +139,24 @@ public final class ToolInvoker {
         if (options.stateless) {
             return true;
         }
-        if (options.stdioOk || requiresSession) {
+        if (options.stdioOk || requiresSession || (options.sessionName != null && !options.sessionName.isBlank())) {
             return false;
         }
         return connector instanceof ConnectionFactory cf && !cf.hasLiveSession(options.sessionName);
+    }
+
+    private static boolean isApiPayloadFail(String toolName, String text) {
+        if (!"api_request".equals(toolName) || text == null || !text.stripLeading().startsWith("{")) {
+            return false;
+        }
+        try {
+            JsonNode p = Json.MAPPER.readTree(text);
+            return "FAIL".equalsIgnoreCase(p.path("status").asText(""))
+                    || !p.path("assertionError").asText("").isBlank()
+                    || (p.has("assertionErrors") && !p.path("assertionErrors").isEmpty());
+        } catch (RuntimeException ignored) {
+            return false;
+        }
     }
 
     private static McpClient openClient(McpConnector connector, boolean requiresSession, ToolOptions options) {

@@ -344,8 +344,8 @@ class InstallShaftMcpTest(unittest.TestCase):
                     MODULE.configure_grok(Path("java"), Path("shaft-mcp.args"))
             self.assertEqual(original, config.read_text(encoding="utf-8"))
 
-    def test_grok_skills_use_agents_directory(self):
-        self.assertEqual((".agents/skills",), MODULE.SHAFT_SKILLS_NATIVE_DIRECTORIES["grok"])
+    def test_grok_skills_use_grok_skills_directory(self):
+        self.assertEqual((".grok/skills",), MODULE.SHAFT_SKILLS_NATIVE_DIRECTORIES["grok"])
 
     def test_project_candidates_grok_use_repo_config(self):
         directory = Path("repo")
@@ -810,6 +810,7 @@ class InstallShaftMcpTest(unittest.TestCase):
             self.assertEqual(_resolved([
                 root / ".agents" / "skills",
                 root / ".claude" / "skills",
+                root / ".grok" / "skills",
                 root / ".opencode" / "skills",
             ]), _resolved(installed))
             for target in installed:
@@ -882,7 +883,7 @@ class InstallShaftMcpTest(unittest.TestCase):
         self.assertEqual(previously_retired, retired - demoted)
         self.assertEqual(36, len(demoted))
         self.assertEqual(7, len(previously_retired))
-        self.assertEqual(5, len(MODULE.LEGACY_SKILL_CLEANUP_ROOTS))
+        self.assertEqual(6, len(MODULE.LEGACY_SKILL_CLEANUP_ROOTS))
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             for relative in MODULE.LEGACY_SKILL_CLEANUP_ROOTS:
@@ -911,6 +912,7 @@ class InstallShaftMcpTest(unittest.TestCase):
             self.assertEqual(_resolved([
                 root / ".agents" / "skills",
                 root / ".claude" / "skills",
+                root / ".grok" / "skills",
                 root / ".opencode" / "skills",
             ]), _resolved(first))
             self.assertEqual(first, second)
@@ -1156,7 +1158,7 @@ class InstallShaftMcpTest(unittest.TestCase):
             else:
                 self.assertIn(relative, manifest, f"shaft-developer file missing: {relative}")
         for relative in manifest:
-            self.assertTrue(relative.startswith("shaft-developer/"), relative)
+            self.assertTrue(relative.startswith("shaft-developer/") or relative == "skill-index.json" or (relative.startswith("cache/") and relative.endswith(".digest.json")), relative)
             self.assertFalse(relative.startswith("ce-pack/") or relative.startswith("ce-addons/"), relative)
             self.assertNotIn(relative.rsplit("/", 1)[-1], MODULE.CONSUMER_SKILL_EXCLUDED)
         self.assertEqual(1, sum(relative.endswith("/SKILL.md") for relative in manifest))
@@ -2264,6 +2266,7 @@ class ConsumerInstallerContractTest(unittest.TestCase):
             {
                 "codex", "claude", "claude-desktop", "grok", "copilot", "copilot-intellij",
                 "vscode", "opencode", "antigravity", "gemini", "cursor",
+                "windsurf", "cline", "roo", "junie", "kiro",
             },
             {host["id"] for host in on_disk["hosts"]},
         )
@@ -2791,6 +2794,121 @@ class ConsumerInstallerContractTest(unittest.TestCase):
 
         parsed = MODULE.parse_install_args(["--sync-skills"])
         self.assertTrue(parsed.install_shaft_skills)
+
+
+    def test_multi_client_all_and_comma_list_accumulate_receipts(self):
+        args_all = MODULE.parse_args(["--client", "all"])
+        self.assertEqual("all", args_all.client)
+        self.assertEqual(list(MODULE.TARGETS), args_all.clients)
+
+        args_multi = MODULE.parse_args(["--client", "claude,gemini,grok"])
+        self.assertEqual(["claude", "gemini", "grok"], args_multi.clients)
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            with isolated_client_home(root) as (fake_home, cwd):
+                java = root / "java"
+                java.write_text("", encoding="utf-8")
+                args_file = root / "shaft-mcp.args"
+                args_file.write_text("", encoding="utf-8")
+                mcp_jar = root / "shaft-mcp.jar"
+                mcp_jar.write_text("jar", encoding="utf-8")
+                r1 = MODULE.build_install_receipt(
+                    version="1.0.0",
+                    client="claude",
+                    java=java,
+                    mcp_jar=mcp_jar,
+                    cli_jar=None,
+                    cli_launcher=None,
+                    skills_paths=[cwd / ".claude" / "skills"],
+                    args_file=args_file,
+                    host_config=fake_home / ".claude.json",
+                )
+                MODULE.write_receipt(r1)
+                r2 = MODULE.merge_with_previous_receipt(
+                    MODULE.build_install_receipt(
+                        version="1.0.0",
+                        client="gemini,grok",
+                        java=java,
+                        mcp_jar=mcp_jar,
+                        cli_jar=None,
+                        cli_launcher=None,
+                        skills_paths=[cwd / ".agents" / "skills", cwd / ".grok" / "skills"],
+                        args_file=args_file,
+                        host_configs={
+                            "gemini": fake_home / ".gemini" / "settings.json",
+                            "grok": cwd / ".grok" / "config.toml",
+                        },
+                    )
+                )
+                self.assertEqual(["claude", "gemini", "grok"], r2["clients"])
+                hosts_map = r2["components"]["host-config"]["hosts"]
+                self.assertEqual(str(fake_home / ".claude.json"), hosts_map["claude"]["path"])
+                self.assertEqual(str(fake_home / ".gemini" / "settings.json"), hosts_map["gemini"]["path"])
+                self.assertEqual(str(cwd / ".grok" / "config.toml"), hosts_map["grok"]["path"])
+
+    def test_mcp_scope_project_and_new_five_hosts_and_copilot_fallback(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            java = root / "java"
+            args_file = root / "shaft-mcp.args"
+            with isolated_client_home(root) as (fake_home, cwd):
+                with mock.patch.object(MODULE, "command_path", return_value=None):
+                    MODULE.configure_copilot(java, args_file, mcp_scope="project")
+                proj_mcp = json.loads((cwd / ".mcp.json").read_text(encoding="utf-8"))
+                self.assertEqual(str(java), proj_mcp["mcpServers"]["shaft-mcp"]["command"])
+
+                for cid, rel, prop in (
+                    ("cursor", ".cursor/mcp.json", "mcpServers"),
+                    ("gemini", ".gemini/settings.json", "mcpServers"),
+                    ("vscode", ".vscode/mcp.json", "servers"),
+                    ("opencode", "opencode.json", "mcp"),
+                    ("roo", ".roo/mcp.json", "mcpServers"),
+                    ("junie", ".junie/mcp/mcp.json", "mcpServers"),
+                    ("kiro", ".kiro/settings/mcp.json", "mcpServers"),
+                ):
+                    MODULE.configure_client(cid, java, args_file, mcp_scope="project")
+                    written = json.loads((cwd / rel).read_text(encoding="utf-8"))
+                    self.assertIn("shaft-mcp", written[prop])
+
+                MODULE.configure_client("grok", java, args_file, mcp_scope="project")
+                grok_toml = tomllib.loads((cwd / ".grok" / "config.toml").read_text(encoding="utf-8"))
+                self.assertIs(True, grok_toml["tools"]["respect_gitignore"])
+                self.assertIs(False, grok_toml["features"]["worktree_inherits_main_approvals"])
+                self.assertIs(False, grok_toml["compat"]["claude"]["sessions"])
+                self.assertIs(False, grok_toml["compat"]["cursor"]["sessions"])
+
+                MODULE.configure_client("windsurf", java, args_file, mcp_scope="user")
+                ws_cfg = fake_home / ".codeium" / "windsurf" / "mcp_config.json"
+                self.assertIn("shaft-mcp", json.loads(ws_cfg.read_text(encoding="utf-8"))["mcpServers"])
+
+                with mock.patch.object(MODULE, "system_name", return_value="Linux"):
+                    MODULE.configure_client("cline", java, args_file, mcp_scope="user")
+                cline_cfg = (
+                    fake_home
+                    / ".config"
+                    / "Code"
+                    / "User"
+                    / "globalStorage"
+                    / "saoudrizwan.claude-dev"
+                    / "settings"
+                    / "cline_mcp_settings.json"
+                )
+                self.assertIn("shaft-mcp", json.loads(cline_cfg.read_text(encoding="utf-8"))["mcpServers"])
+
+    def test_copy_shaft_skills_ships_skill_index_and_cache_digests(self):
+        source = REPO_ROOT / "shaft-skills"
+        files = MODULE.shaft_skill_files(source)
+        self.assertIn("skill-index.json", files)
+        self.assertIn("cache/cli-commands.digest.json", files)
+        self.assertIn("cache/fluent-api.digest.json", files)
+        self.assertIn("cache/mcp-tool-schemas.digest.json", files)
+        self.assertIn("cache/properties.digest.json", files)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            target = Path(temp_dir) / "skills"
+            MODULE.copy_shaft_skills(source, target)
+            self.assertTrue((target / "skill-index.json").is_file())
+            self.assertTrue((target / "cache" / "mcp-tool-schemas.digest.json").is_file())
 
 
 if __name__ == "__main__":

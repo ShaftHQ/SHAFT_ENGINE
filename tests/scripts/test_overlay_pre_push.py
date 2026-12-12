@@ -303,8 +303,10 @@ class OverlayPrePushTest(unittest.TestCase):
                 with mock.patch.object(opp, "code_quality_failures", return_value=[]):
                     with mock.patch.object(opp, "changed_overlay_paths", return_value=[]):
                         with mock.patch.object(opp, "tip_preflight_failures", return_value=[]):
-                            live = opp.overlay_pre_push_failures(ROOT)
-            fixture = opp.overlay_pre_push_failures(ROOT, ["shaft-engine/src/Main.java"])
+                            with mock.patch.object(opp, "_operation_disk_failures", return_value=[]):
+                                live = opp.overlay_pre_push_failures(ROOT)
+            with mock.patch.object(opp, "_operation_disk_failures", return_value=[]):
+                fixture = opp.overlay_pre_push_failures(ROOT, ["shaft-engine/src/Main.java"])
         self.assertTrue(any("release-note label" in f for f in live))
         self.assertEqual([], fixture)
         mocked.assert_called_once()

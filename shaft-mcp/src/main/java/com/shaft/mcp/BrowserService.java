@@ -229,11 +229,11 @@ public class BrowserService {
      * @param mode   custom (default, uses width/height) | maximize | fullscreen, absorbing
      *               {@code browser_maximize_window}/{@code browser_fullscreen_window}
      */
-    @Tool(name = "browser_set_window_size", description = "sets the browser window size; mode is custom with width and height, maximize, or fullscreen")
+    // MCP tool "browser_set_window_size" lives on the nullable wrapper below.
     /**
      * Resizes the browser window, or maximizes it or switches it to full screen.
      */
-    public void setWindowSize(int width, int height, @ToolParam(required = false) WindowSizeMode mode) {
+    public void setWindowSize(int width, int height, @ToolParam(required = false) @Nullable WindowSizeMode mode) {
         WindowSizeMode resolvedMode = mode == null ? WindowSizeMode.CUSTOM : mode;
         try {
             BrowserActionsContract browser = activeBrowser();
@@ -382,9 +382,9 @@ public class BrowserService {
      * @param maxCharacters maximum DOM characters to return; uses a safe default when unset or non-positive
      * @return page DOM snapshot and browser context metadata
      */
-    @Tool(name = "browser_get_page_dom",
-            description = "returns bounded current-page DOM for locator inspection before element_*; "
-                    + "dispatches to the active engine")
+    // MCP tool "browser_get_page_dom" lives on the nullable
+    // wrapper below
+    // to preserve line alignment.
     /**
      * Returns a trimmed DOM snapshot of the current page.
      */
@@ -424,9 +424,9 @@ public class BrowserService {
      * @param maxElements maximum element candidates to return
      * @return JSON-shaped DOM orientation and locator candidates
      */
-    @Tool(name = "browser_open_intent",
-            description = "opens a URL and returns bounded DOM plus capture-ranked locator candidates for the "
-                    + "user intent; dispatches to the active engine")
+    // MCP tool "browser_open_intent" lives on the nullable
+    // wrapper below
+    // to preserve line alignment.
     /**
      * Opens the URL and returns the page elements most relevant to the user's intent.
      */
@@ -453,12 +453,12 @@ public class BrowserService {
      * @param includeBase64 whether to include the PNG bytes as base64 in the response
      * @return screenshot metadata and optional base64 payload
      */
-    @Tool(name = "browser_take_screenshot", description = "takes a PNG screenshot of the current browser "
-            + "viewport; dispatches to the active engine (web, mobile, or Playwright)")
+    // MCP tool "browser_take_screenshot" lives on the
+    // nullable wrapper below.
     /**
      * Saves a screenshot of the current page and optionally returns it as Base64.
      */
-    public McpScreenshotResult takeScreenshot(String outputPath, boolean includeBase64) {
+    public McpScreenshotResult takeScreenshot(@Nullable String outputPath, boolean includeBase64) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.takeScreenshot(outputPath, includeBase64);
         }
@@ -556,12 +556,12 @@ public class BrowserService {
      * @param limit     maximum transactions to return; non-positive selects the default of 50
      * @return matching transactions in observed order, newest last
      */
-    @Tool(name = "browser_network_requests",
-            description = "lists the active browser's network transactions without bodies; optional id returns one redacted detail; DevTools trace only, not Playwright")
+    // MCP tool "browser_network_requests" lives on the
+    // nullable wrapper below.
     /**
      * Lists recorded network requests, filtered by URL, or returns one request by id.
      */
-    public McpNetworkTransactionList networkRequests(String urlFilter, int limit, @ToolParam(required = false) Integer id) {
+    public McpNetworkTransactionList networkRequests(@Nullable String urlFilter, int limit, @ToolParam(required = false) @Nullable Integer id) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             throw new UnsupportedOperationException("browser_network_requests is not supported on the Playwright "
                     + "engine (activeEngine=PLAYWRIGHT); Playwright network traffic is not captured by "
@@ -622,15 +622,15 @@ public class BrowserService {
      * @param responseHeaders optional mocked response headers
      * @return a route id for reference in logs and reports
      */
-    @Tool(name = "browser_route",
-            description = "mocks one browser request by method and URL glob and returns the given status, body, and headers; browser_unroute clears every route")
+    // MCP tool "browser_route" lives on the
+    // nullable wrapper below.
     /**
      * Adds a network route that answers matching requests with the given response.
      *
      * @return the id of the new route
      */
-    public String route(String method, String urlGlob, String url, int responseStatus, String responseBody,
-                         Map<String, String> responseHeaders) {
+    public String route(@Nullable String method, @Nullable String urlGlob, @Nullable String url, int responseStatus, @Nullable String responseBody,
+                        @Nullable Map<String, String> responseHeaders) {
         try {
             BrowserActionsContract browser = activeBrowser();
             Predicate<HttpRequest> predicate = routePredicate(method, urlGlob, url);
@@ -660,7 +660,7 @@ public class BrowserService {
     /**
      * Removes the network route with the given id.
      */
-    public String unroute(String routeId) {
+    public String unroute(@ToolParam(required = false) @Nullable String routeId) {
         try {
             activeBrowser().clearNetworkInterceptors();
             logger.info("Browser mock routes cleared (requested id length: {}).",
@@ -690,7 +690,7 @@ public class BrowserService {
     /**
      * Returns the ARIA snapshot of the located element.
      */
-    public String ariaSnapshot(locatorStrategy locatorStrategy, String locatorValue) {
+    public String ariaSnapshot(@ToolParam(required = false) @Nullable locatorStrategy locatorStrategy, @ToolParam(required = false) @Nullable String locatorValue) {
         if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.ariaSnapshot(locatorStrategy, locatorValue);
         }
@@ -722,7 +722,7 @@ public class BrowserService {
     /**
      * Runs an accessibility audit on the current page for the given WCAG tags.
      */
-    public McpAccessibilityAuditResult accessibilityAudit(String... wcagTags) {
+    public McpAccessibilityAuditResult accessibilityAudit(@ToolParam(required = false) String... wcagTags) {
         try {
             BrowserActionsContract browser = activeBrowser();
             AccessibilityHelper.AccessibilityConfig config = new AccessibilityHelper.AccessibilityConfig();
@@ -758,7 +758,7 @@ public class BrowserService {
     /** Handles a JavaScript alert, confirm, or prompt dialog (accept, dismiss, getText, or type). */
     @Tool(name = "browser_handle_alert", description = "handles a JavaScript alert, confirm, or prompt dialog: accept, dismiss, getText, or type")
     public Map<String, Object> handleAlert(
-            String action,
+            @ToolParam(required = false) @Nullable String action,
             @ToolParam(required = false, description = "text to enter for prompt dialogs") String promptText) {
         BrowserActionsContract browser = activeBrowser();
         String op = action == null ? "accept" : action.trim().toLowerCase(Locale.ROOT);
@@ -1630,4 +1630,97 @@ public class BrowserService {
             int intentScore,
             LocatorRanker.LocatorSelection selection) {
     }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #setWindowSize(int, int, WindowSizeMode)}.
+     *
+     * @param width desired window width
+     * @param height desired window height
+     * @param mode window sizing mode
+     */
+    @Tool(name = "browser_set_window_size", description = "sets the browser window size; mode is custom with width and height, maximize, or fullscreen")
+    public void setWindowSize(@ToolParam(required = false) @Nullable Integer width, @ToolParam(required = false) @Nullable Integer height, @ToolParam(required = false) @Nullable WindowSizeMode mode) {
+        setWindowSize(orInt(width, 0), orInt(height, 0), mode);
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #getPageDom(int)}.
+     *
+     * @param maxCharacters maximum DOM characters
+     * @return page DOM snapshot
+     */
+    @Tool(name = "browser_get_page_dom", description = "returns bounded current-page DOM for locator inspection before element_*; dispatches to the active engine")
+    public McpPageDomSnapshot getPageDom(@ToolParam(required = false) @Nullable Integer maxCharacters) {
+        return getPageDom(orInt(maxCharacters, 0));
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #openForIntent(String, String, int, int)}.
+     *
+     * @param targetUrl URL to open
+     * @param userIntent natural-language action goal
+     * @param maxCharacters maximum DOM characters
+     * @param maxElements maximum element candidates
+     * @return DOM orientation and locator candidates
+     */
+    @Tool(name = "browser_open_intent", description = "opens a URL and returns bounded DOM plus capture-ranked locator candidates for the user intent; dispatches to the active engine")
+    public Map<String, Object> openForIntent(
+            String targetUrl,
+            @ToolParam(required = false) @Nullable String userIntent,
+            @ToolParam(required = false) @Nullable Integer maxCharacters,
+            @ToolParam(required = false) @Nullable Integer maxElements) {
+        return openForIntent(targetUrl, orEmpty(userIntent), orInt(maxCharacters, 0), orInt(maxElements, 0));
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #takeScreenshot(String, boolean)}.
+     *
+     * @param outputPath optional output path
+     * @param includeBase64 whether to include base64 PNG bytes
+     * @return screenshot result
+     */
+    @Tool(name = "browser_take_screenshot", description = "takes a PNG screenshot of the current browser viewport; dispatches to the active engine (web, mobile, or Playwright)")
+    public McpScreenshotResult takeScreenshot(@ToolParam(required = false) @Nullable String outputPath, @ToolParam(required = false) @Nullable Boolean includeBase64) {
+        return takeScreenshot(orEmpty(outputPath), Boolean.TRUE.equals(includeBase64));
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #networkRequests(String, int, Integer)}.
+     *
+     * @param urlFilter optional URL substring filter
+     * @param limit maximum transactions
+     * @param id optional transaction ID
+     * @return transaction list
+     */
+    @Tool(name = "browser_network_requests", description = "lists the active browser's network transactions without bodies; optional id returns one redacted detail; DevTools trace only, not Playwright")
+    public McpNetworkTransactionList networkRequests(@ToolParam(required = false) @Nullable String urlFilter, @ToolParam(required = false) @Nullable Integer limit, @ToolParam(required = false) @Nullable Integer id) {
+        return networkRequests(orEmpty(urlFilter), orInt(limit, 0), id);
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #route(String, String, String, int, String, Map)}.
+     *
+     * @param method HTTP method filter
+     * @param urlGlob URL glob filter
+     * @param url exact URL filter
+     * @param responseStatus HTTP status code
+     * @param responseBody response payload
+     * @param responseHeaders response headers
+     * @return route identifier
+     */
+    @Tool(name = "browser_route", description = "mocks one browser request by method and URL glob and returns the given status, body, and headers; browser_unroute clears every route")
+    public String route(
+            @ToolParam(required = false) @Nullable String method,
+            @ToolParam(required = false) @Nullable String urlGlob,
+            @ToolParam(required = false) @Nullable String url,
+            @ToolParam(required = false) @Nullable Integer responseStatus,
+            @ToolParam(required = false) @Nullable String responseBody,
+            @ToolParam(required = false) @Nullable Map<String, String> responseHeaders) {
+        return route(orEmpty(method), orEmpty(urlGlob), orEmpty(url), orInt(responseStatus, 200),
+                orEmpty(responseBody), orMap(responseHeaders));
+    }
+
+    private static String orEmpty(@Nullable String v) { return java.util.Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@Nullable Integer v, int d) { return java.util.Objects.requireNonNullElse(v, d); }
+    private static <K, V> Map<K, V> orMap(@Nullable Map<K, V> v) { return v == null ? Map.of() : v; }
 }

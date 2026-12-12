@@ -5,7 +5,10 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,15 +92,64 @@ public final class IncrementalResultStore {
     }
 
     /**
-     * Records the current run's results into the store.
+     * Resolves the durable {@code .shaft/state/passed-results/<journey>} folder outside {@code target/}.
      *
-     * @param resultsDir  Allure results folder of the run
-     * @param journeyDir  {@code <store>/<journey>} folder
-     * @param runStartMs  run start; results that started earlier are leftovers and are ignored
-     * @param keyForClass validity key for a test class (fully qualified name, may be empty)
+     * @param workspaceRoot workspace root directory
+     * @param journey       sanitized or raw journey name
+     * @return durable journey directory
+     */
+    public static Path durableJourneyDir(Path workspaceRoot, String journey) {
+        Path root = (workspaceRoot == null ? Path.of("") : workspaceRoot).toAbsolutePath().normalize();
+        String safe = (journey == null || journey.isBlank() ? "default" : journey).replaceAll("[^A-Za-z0-9._-]", "_");
+        return root.resolve(".shaft").resolve("state").resolve("passed-results").resolve(safe);
+    }
+
+    /**
+     * Records the current run's results into {@code journeyDir} and mirrors them to {@code durableJourneyDir}.
+     *
+     * @param resultsDir        Allure results folder of the run
+     * @param journeyDir        primary {@code target/passed-results/<journey>} folder
+     * @param durableJourneyDir durable {@code .shaft/state/passed-results/<journey>} mirror folder (may be null)
+     * @param runStartMs        run start timestamp in epoch millis
+     * @param keyForClass       validity key resolver per test class
      * @return number of passes stored
      * @throws IOException when the store cannot be written
      */
+    public static int record(
+            Path resultsDir,
+            Path journeyDir,
+            Path durableJourneyDir,
+            long runStartMs,
+            Function<String, ValidityKey> keyForClass) throws IOException {
+        int stored = record(resultsDir, journeyDir, runStartMs, keyForClass);
+        if (durableJourneyDir != null && !durableJourneyDir.toAbsolutePath().normalize()
+                .equals(journeyDir.toAbsolutePath().normalize())) {
+            record(resultsDir, durableJourneyDir, runStartMs, keyForClass);
+        }
+        return stored;
+    }
+
+    /**
+     * Merges the newest valid pass of every stored test into {@code outDir}, falling back to
+     * {@code durableJourneyDir} when {@code journeyDir} was wiped by {@code mvn clean}.
+     *
+     * @param journeyDir        primary {@code target/passed-results/<journey>} folder
+     * @param durableJourneyDir durable {@code .shaft/state/passed-results/<journey>} folder (may be null)
+     * @param outDir            Allure results folder to fill
+     * @param currentKey        current validity key for a test class
+     * @return merge outcome
+     * @throws IOException when the store or output cannot be accessed
+     */
+    public static MergeResult merge(
+            Path journeyDir,
+            Path durableJourneyDir,
+            Path outDir,
+            Function<String, ValidityKey> currentKey) throws IOException {
+        Path source = Files.isDirectory(journeyDir) ? journeyDir
+                : (durableJourneyDir != null && Files.isDirectory(durableJourneyDir) ? durableJourneyDir : journeyDir);
+        return merge(source, outDir, currentKey);
+    }
+
     public static int record(Path resultsDir, Path journeyDir, long runStartMs, Function<String, ValidityKey> keyForClass)
             throws IOException {
         int stored = 0;
@@ -200,7 +252,7 @@ public final class IncrementalResultStore {
         }
         try (Stream<Path> walk = Files.walk(root)) {
             walk.filter(Files::isRegularFile).map(root::relativize)
-                    .filter(rel -> !rel.startsWith("target") && !rel.startsWith(".git"))
+                    .filter(rel -> !rel.startsWith("target") && !rel.startsWith(".git") && !rel.startsWith(".shaft"))
                     .filter(rel -> matchers.stream().anyMatch(m -> m.matches(rel)))
                     .forEach(matches::add);
         }
@@ -284,8 +336,7 @@ public final class IncrementalResultStore {
         manifest.put("start", start);
         manifest.put("recordedAt", System.currentTimeMillis());
         key.asMap().forEach(manifest::put);
-        Files.writeString(testDir.resolve(MANIFEST), MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(manifest),
-                StandardCharsets.UTF_8);
+        atomicWriteManifest(testDir.resolve(MANIFEST), MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(manifest) + "\n");
     }
 
     private static void copyReferencingContainers(Path resultsDir, String uuid, Path testDir, Set<String> sources)
@@ -363,6 +414,36 @@ public final class IncrementalResultStore {
         }
         try (Stream<Path> files = Files.list(dir)) {
             return files.filter(p -> String.valueOf(p.getFileName()).endsWith(suffix)).sorted().toList();
+        }
+    }
+
+    private static void atomicWriteManifest(Path target, String payload) throws IOException {
+        Path absolute = target.toAbsolutePath().normalize();
+        Path parent = absolute.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Path temporary = Files.createTempFile(parent, ".shaft-irs-manifest-", ".tmp");
+        try {
+            byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
+            try (FileChannel channel = FileChannel.open(
+                    temporary, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                while (buffer.hasRemaining()) {
+                    channel.write(buffer);
+                }
+                channel.force(true);
+            }
+            try {
+                Files.move(temporary, absolute, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING);
+            }
+            temporary = null;
+        } finally {
+            if (temporary != null) {
+                Files.deleteIfExists(temporary);
+            }
         }
     }
 

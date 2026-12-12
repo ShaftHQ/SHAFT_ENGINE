@@ -36,6 +36,20 @@ class DesignLexiconTest {
     }
 
     @Test
+    void corruptJsonLexiconFailsClosedWithoutOverwriting(@TempDir Path temp) throws Exception {
+        Path catalog = temp.resolve(DesignLexiconStore.RELATIVE);
+        java.nio.file.Files.createDirectories(catalog.getParent());
+        java.nio.file.Files.writeString(catalog, "{corrupt-lexicon-json");
+
+        DesignService service = new DesignService(McpWorkspacePolicy.of(temp));
+        McpDesignLexicon res = service.lexicon("accept", "", "the order is submitted");
+
+        assertEquals("error", res.status());
+        assertFalse(res.wroteFiles());
+        assertEquals("{corrupt-lexicon-json", java.nio.file.Files.readString(catalog));
+    }
+
+    @Test
     void locatorPhrasesAreRejected(@TempDir Path temp) {
         DesignService service = new DesignService(McpWorkspacePolicy.of(temp));
         McpDesignLexicon lexicon = service.lexicon("accept", "", "click xpath=//button");

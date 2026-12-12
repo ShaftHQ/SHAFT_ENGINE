@@ -1,6 +1,6 @@
 # MCP cache
 
-Do not paste the full 202-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<groups>` for a focused session.
+Do not paste the full 206-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<groups>` for a focused session.
 
 | Service | Toolset | Tools |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Do not paste the full 202-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<gr
 | DatabaseMcpService | db, database | 6 |
 | DesignService | design | 10 |
 | DesktopMcpService | desktop | 9 |
-| DoctorService | doctor | 7 |
+| DoctorService | doctor | 8 |
 | ElementService | element | 25 |
 | EngineService | engine | 6 |
 | GatewayMcpService | gateway | 4 |
@@ -25,7 +25,7 @@ Do not paste the full 202-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<gr
 | ShaftProjectService | project | 4 |
 | TerminalFileMcpService | cli, terminal, file | 4 |
 | TestAutomationService | test-automation, report | 3 |
-| TraceService | trace | 14 |
+| TraceService | trace | 17 |
 | VisualMcpService | visual | 2 |
 
 Names and summaries: [shaft-mcp-tools.md](shaft-mcp-tools.md) (default `SHAFT_MCP_TOOLSETS=gateway`). One schema: `shaft-cli tools describe <tool> [--json]`.

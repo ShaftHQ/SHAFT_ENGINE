@@ -21,7 +21,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URL;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
@@ -1218,6 +1221,85 @@ public class AllureManager {
         }
     }
 
+    /**
+     * Resolves the durable Allure 3 history file ({@code .shaft/state/allure/history.jsonl})
+     * outside {@code target/} so accumulated history survives {@code mvn clean}.
+     *
+     * @param workspaceRoot project workspace root
+     * @return durable history.jsonl path
+     */
+    public static Path durableHistoryPath(Path workspaceRoot) {
+        Path root = (workspaceRoot == null ? Path.of("") : workspaceRoot).toAbsolutePath().normalize();
+        return root.resolve(".shaft").resolve("state").resolve("allure").resolve("history.jsonl");
+    }
+
+    /**
+     * Hydrates {@code target/history.jsonl} from {@code .shaft/state/allure/history.jsonl} prior
+     * to {@code allure generate} when {@code target/} was wiped by {@code mvn clean}.
+     *
+     * @param workspaceRoot project workspace root
+     */
+    public static void syncDurableHistoryBeforeGenerate(Path workspaceRoot) {
+        Path root = (workspaceRoot == null ? Path.of("") : workspaceRoot).toAbsolutePath().normalize();
+        Path targetHistory = root.resolve("target").resolve("history.jsonl");
+        Path durableHistory = durableHistoryPath(root);
+        if (!Files.isRegularFile(targetHistory) && Files.isRegularFile(durableHistory)) {
+            copyHistoryAtomically(durableHistory, targetHistory);
+        }
+    }
+
+    /**
+     * Mirrors {@code target/history.jsonl} into {@code .shaft/state/allure/history.jsonl}
+     * atomically after {@code allure generate} appends a new launch entry.
+     *
+     * @param workspaceRoot project workspace root
+     */
+    public static void mirrorDurableHistoryAfterGenerate(Path workspaceRoot) {
+        Path root = (workspaceRoot == null ? Path.of("") : workspaceRoot).toAbsolutePath().normalize();
+        Path targetHistory = root.resolve("target").resolve("history.jsonl");
+        if (Files.isRegularFile(targetHistory)) {
+            copyHistoryAtomically(targetHistory, durableHistoryPath(root));
+        }
+    }
+
+    private static void copyHistoryAtomically(Path source, Path destination) {
+        Path destAbs = destination.toAbsolutePath().normalize();
+        Path parent = destAbs.getParent();
+        if (parent == null) {
+            return;
+        }
+        Path temporary = null;
+        try {
+            byte[] bytes = Files.readAllBytes(source);
+            Files.createDirectories(parent);
+            temporary = Files.createTempFile(parent, ".shaft-allure-history-", ".tmp");
+            try (FileChannel channel = FileChannel.open(
+                    temporary, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                while (buffer.hasRemaining()) {
+                    channel.write(buffer);
+                }
+                channel.force(true);
+            }
+            try {
+                Files.move(temporary, destAbs, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, destAbs, StandardCopyOption.REPLACE_EXISTING);
+            }
+            temporary = null;
+        } catch (IOException ignored) {
+            // Best-effort durable Allure history synchronization.
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) {
+                    // Best-effort temp cleanup.
+                }
+            }
+        }
+    }
+
     private static void writeAllureReport() {
         allureOutPutDirectory = reportOutputDirectoryPath().toString();
         var customReportName = SHAFT.Properties.allure.customTitle();
@@ -1238,7 +1320,13 @@ public class AllureManager {
         // and the exit code are visible in terminal/log output when generation fails.
         String cmd = getCommandToCreateAllureReport();
         if (cmd != null && !cmd.isBlank()) {
+            if (SHAFT.Properties.allure.accumulateHistory()) {
+                syncDurableHistoryBeforeGenerate(Path.of(""));
+            }
             executeAllureGenerateCommand(cmd);
+            if (SHAFT.Properties.allure.accumulateHistory()) {
+                mirrorDurableHistoryAfterGenerate(Path.of(""));
+            }
             patchGeneratedAllureReportIndex(Path.of(allureOutPutDirectory));
         } else {
             ReportManager.logDiscrete("Allure report generation skipped because the managed Allure 3 CLI could not be resolved."

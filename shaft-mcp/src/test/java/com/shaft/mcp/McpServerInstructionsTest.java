@@ -9,6 +9,7 @@ import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -16,25 +17,14 @@ import java.util.Properties;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Issue #4239 P2.1 (finding F9): {@code shaft-skills/shaft-locator-design/SKILL.md} and
- * three sibling skill files state the correct locator policy, the record -> confirm-replay ->
- * generate -> verify ordering, per-surface tool routing, and how to read {@code successful}/
- * {@code status}, but nothing at runtime ever delivered any of it to an LLM client: no {@code
- * spring.ai.mcp.server.instructions} property existed in any {@code application*.properties}, and
- * no {@code McpServerCustomizer} bean populated it programmatically anywhere in {@code
- * shaft-mcp/src/main}. Spring AI's {@code McpServerAutoConfiguration} wires {@link
- * McpServerProperties#getInstructions()} straight into the served MCP {@code initialize} response,
- * so every MCP client (not just the IntelliJ plugin) receives this content for free.
- *
- * <p>Deliberately does NOT use {@code @SpringBootTest}: every other MCP bootstrap test in this
- * module (see {@link ShaftMcpApplicationTests}, {@code EngineServiceTest},
- * {@code ToolIndexMechanicalDumpTest}) passes {@code spring.ai.mcp.server.enabled=false} because a
- * fully-enabled context builds a real stdio transport that reads {@code System.in} -- exactly the
- * hang this test must avoid while still proving the property binds. {@link ApplicationContextRunner}
- * binds {@link McpServerProperties} from the real {@code application.properties} file's raw text
- * without ever constructing a transport or a {@code ShaftMcpApplication} context.
+ * Verifies {@code spring.ai.mcp.server.instructions} stays compact (&lt;= 350 UTF-8 bytes) across
+ * {@code application.properties}, {@code application-http.properties}, and
+ * {@code application-stateless.properties} while preserving locator policy, capture/replay/verify
+ * ordering, per-surface routing, gateway discovery hints, and status semantics.
  */
 class McpServerInstructionsTest {
+
+    private static final int MAX_INSTRUCTIONS_BYTES = 350;
 
     @Configuration
     @EnableConfigurationProperties(McpServerProperties.class)
@@ -52,6 +42,12 @@ class McpServerInstructionsTest {
         assertInstructionsFromPropertiesFile("application-http.properties");
     }
 
+    @Test
+    void applicationStatelessPropertiesInstructionsDistillLocatorPolicyOrderingRoutingAndStatusSemantics()
+            throws IOException {
+        assertInstructionsFromPropertiesFile("application-stateless.properties");
+    }
+
     private void assertInstructionsFromPropertiesFile(String classpathResource) throws IOException {
         new ApplicationContextRunner()
                 .withUserConfiguration(McpServerPropertiesTestConfig.class)
@@ -62,6 +58,13 @@ class McpServerInstructionsTest {
 
                     assertTrue(instructions != null && !instructions.isBlank(),
                             classpathResource + ": spring.ai.mcp.server.instructions must be populated: "
+                                    + instructions);
+                    int byteLength = instructions.getBytes(StandardCharsets.UTF_8).length;
+                    assertTrue(byteLength <= MAX_INSTRUCTIONS_BYTES,
+                            classpathResource + ": instructions must be <= " + MAX_INSTRUCTIONS_BYTES
+                                    + " UTF-8 bytes, got " + byteLength + ": " + instructions);
+                    assertTrue(instructions.contains("shaft_find_tools"),
+                            classpathResource + ": instructions must include gateway discovery hint: "
                                     + instructions);
                     assertTrue(instructions.contains("hasRole"),
                             classpathResource + ": instructions must state the locator policy "

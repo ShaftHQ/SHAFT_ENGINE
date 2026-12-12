@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -32,7 +33,19 @@ public final class PropertyCatalogService {
     private static final String CATALOG_RESOURCE = "/META-INF/shaft-engine/property-catalog.json";
     private static final Pattern SECRET_KEY = Pattern.compile(
             "(?i).*(password|passwd|secret|token|access[._-]?key|api[._-]?key|private[._-]?key).*");
+    private static final String REDACTED = "[REDACTED]";
     private static final Set<String> IGNORED_PROFILE_DIRS = Set.of("default", "custom");
+    private static final Set<String> SKIPPED_FILES = Set.of("log4j2.properties", "junit-platform.properties",
+            "reportportal.properties", "cucumber.properties", "customwebdrivercapabilities.properties");
+    private static final List<String> PASS_THROUGH_PREFIXES = List.of(
+            "mobile_", "appium:", "browserStack.", "lambdaTest.", "capabilities.");
+    private static final List<String> LEGACY_SECRETS = List.of(
+            "src/main/resources/secrets.properties", "src/test/resources/secrets.properties");
+
+    private static final class CatalogHolder {
+        static final List<PropertyEntry> ENTRIES = parseCatalog();
+        static final Map<String, PropertyEntry> BY_KEY = indexByKey(ENTRIES);
+    }
 
     /** One property entry loaded from {@code META-INF/shaft-engine/property-catalog.json}. */
     public record PropertyEntry(
@@ -62,6 +75,10 @@ public final class PropertyCatalogService {
 
     /** Loads all bundled SHAFT {@code @Key} definitions from classpath resources. */
     public static List<PropertyEntry> loadCatalog() {
+        return CatalogHolder.ENTRIES;
+    }
+
+    private static List<PropertyEntry> parseCatalog() {
         try (InputStream stream = PropertyCatalogService.class.getResourceAsStream(CATALOG_RESOURCE)) {
             if (stream == null) {
                 return List.of();
@@ -121,6 +138,13 @@ public final class PropertyCatalogService {
                     "secrets.properties exists without an entry in .gitignore.",
                     "Run `shaft-cli properties init-secrets` to update .gitignore."));
         }
+        for (String leg : LEGACY_SECRETS) {
+            if (Files.isRegularFile(root.resolve(leg))) {
+                findings.add(new ValidationFinding("WARN", "DEPRECATED_SECRETS_LOCATION", leg, "",
+                        "Legacy secrets location is deprecated.",
+                        "Move secrets to `src/main/resources/properties/secrets.properties`."));
+            }
+        }
 
         for (Path file : propFiles) {
             validatePropertyFile(root, file, byKey, findings);
@@ -144,24 +168,28 @@ public final class PropertyCatalogService {
             List<ValidationFinding> findings) {
         String rel = root.relativize(file).toString().replace('\\', '/');
         boolean isSecretsFile = isSecretsFileName(file);
+        Path fn = file.getFileName();
+        boolean skipUnknown = fn != null && SKIPPED_FILES.contains(fn.toString().toLowerCase(Locale.ROOT));
         Map<String, String> loaded = loadPropertiesFile(file);
         for (Map.Entry<String, String> entry : loaded.entrySet()) {
             String key = entry.getKey();
             String val = entry.getValue();
-            if (!isSecretsFile && looksLikeSecretKey(key) && isPlaintextSecret(val)) {
+            if (!isSecretsFile && isSecretKey(key, byKey) && isPlaintextSecret(val)) {
                 findings.add(new ValidationFinding("ERROR", "PLAINTEXT_SECRET", rel, key,
                         "Plaintext credential in committed properties file.",
-                        "Move `" + key + "` to gitignored `src/main/resources/secrets.properties`."));
+                        "Move `" + key + "` to gitignored `src/main/resources/properties/secrets.properties`."));
             }
-            if (key.startsWith("browserStack.sdk.") || key.startsWith("capabilities.")) {
+            if (PASS_THROUGH_PREFIXES.stream().anyMatch(key::startsWith)) {
                 continue;
             }
             PropertyEntry spec = byKey.get(key);
             if (spec == null) {
-                String closest = findClosestKey(key, byKey.keySet());
-                findings.add(new ValidationFinding("WARN", "UNKNOWN_PROPERTY_KEY", rel, key,
-                        "Unrecognized SHAFT property key `" + key + "`.",
-                        closest.isBlank() ? "" : "Did you mean `" + closest + "`?"));
+                if (!skipUnknown) {
+                    String closest = findClosestKey(key, byKey.keySet());
+                    findings.add(new ValidationFinding("WARN", "UNKNOWN_PROPERTY_KEY", rel, key,
+                            "Unrecognized SHAFT property key `" + key + "`.",
+                            closest.isBlank() ? "" : "Did you mean `" + closest + "`?"));
+                }
                 continue;
             }
             validateValueTypeAndEnum(spec, val, rel, findings);
@@ -180,19 +208,21 @@ public final class PropertyCatalogService {
             resolved.put(entry.key(), effectiveEntry(
                     entry.defaultValue(), "default", entry.secret()));
         }
+        for (String res : List.of("src/main/resources", "src/test/resources")) {
+            applySingleFile(root.resolve(res + "/custom.properties"), "custom.properties", false, resolved, byKey);
+            applySingleFile(root.resolve(res + "/secrets.properties"), "secrets.properties", true, resolved, byKey);
+        }
         applyFileLayer(root.resolve("src/main/resources/properties"), "properties", resolved, byKey);
         applyFileLayer(root.resolve("src/test/resources/properties"), "properties", resolved, byKey);
         if (profile != null && !profile.isBlank()) {
-            applyFileLayer(root.resolve("src/main/resources/properties/" + profile.trim()),
-                    "profile:" + profile.trim(), resolved, byKey);
-            applyFileLayer(root.resolve("src/test/resources/properties/" + profile.trim()),
-                    "profile:" + profile.trim(), resolved, byKey);
+            String p = profile.trim();
+            applyFileLayer(root.resolve("src/main/resources/properties/" + p), "profile:" + p, resolved, byKey);
+            applyFileLayer(root.resolve("src/test/resources/properties/" + p), "profile:" + p, resolved, byKey);
         }
-        applySingleFile(root.resolve("src/main/resources/custom.properties"), "custom.properties", resolved, byKey);
-        applySingleFile(root.resolve("src/test/resources/custom.properties"), "custom.properties", resolved, byKey);
         if (jvmOverrides != null) {
             for (Map.Entry<String, String> ov : jvmOverrides.entrySet()) {
-                boolean secret = isSecretKey(ov.getKey(), byKey);
+                Map<String, Object> prev = resolved.get(ov.getKey());
+                boolean secret = (prev != null && Boolean.TRUE.equals(prev.get("secret"))) || isSecretKey(ov.getKey(), byKey);
                 resolved.put(ov.getKey(), effectiveEntry(ov.getValue(), "jvm_arg", secret));
             }
         }
@@ -224,9 +254,11 @@ public final class PropertyCatalogService {
                         return;
                     }
                     Map<String, String> overrides = discovered.computeIfAbsent(name, ignored -> new TreeMap<>());
+                    Map<String, PropertyEntry> byKey = catalogByKey();
                     for (Path prop : discoverInDir(sub)) {
+                        boolean secFile = isSecretsFileName(prop);
                         loadPropertiesFile(prop).forEach((k, v) ->
-                                overrides.put(k, looksLikeSecretKey(k) ? "***REDACTED***" : v));
+                                overrides.put(k, (secFile || isSecretKey(k, byKey)) ? REDACTED : v));
                     }
                 });
             } catch (IOException ignored) {
@@ -244,13 +276,13 @@ public final class PropertyCatalogService {
     public static Map<String, Object> initSecrets(@Nullable Path projectRoot) {
         Path root = normalizeRoot(projectRoot);
         try {
-            Path resources = root.resolve("src/main/resources");
+            Path resources = root.resolve("src/main/resources/properties");
             Files.createDirectories(resources);
             Path example = resources.resolve("secrets.properties.example");
             boolean createdExample = false;
             if (!Files.isRegularFile(example)) {
                 Files.writeString(example,
-                        "# Copy values to gitignored src/main/resources/secrets.properties.\n"
+                        "# Copy values to gitignored src/main/resources/properties/secrets.properties.\n"
                                 + "# browserStack.accessKey=\n"
                                 + "# jiraAccessToken=\n",
                         StandardCharsets.UTF_8);
@@ -272,6 +304,12 @@ public final class PropertyCatalogService {
             out.put("createdExample", createdExample);
             out.put("createdSecrets", createdSecrets);
             out.put("updatedGitignore", updatedGitignore);
+            List<String> warnings = LEGACY_SECRETS.stream().filter(p -> Files.isRegularFile(root.resolve(p)))
+                    .map(p -> "Deprecated secrets file at `" + p + "`; migrate to `src/main/resources/properties/secrets.properties`.")
+                    .toList();
+            if (!warnings.isEmpty()) {
+                out.put("warnings", warnings);
+            }
             return out;
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to initialize SHAFT secrets configuration.", exception);
@@ -301,11 +339,15 @@ public final class PropertyCatalogService {
     }
 
     private static Map<String, PropertyEntry> catalogByKey() {
+        return CatalogHolder.BY_KEY;
+    }
+
+    private static Map<String, PropertyEntry> indexByKey(List<PropertyEntry> entries) {
         Map<String, PropertyEntry> map = new LinkedHashMap<>();
-        for (PropertyEntry entry : loadCatalog()) {
+        for (PropertyEntry entry : entries) {
             map.put(entry.key(), entry);
         }
-        return map;
+        return Collections.unmodifiableMap(map);
     }
 
     private static void validateValueTypeAndEnum(
@@ -396,6 +438,9 @@ public final class PropertyCatalogService {
             if (Files.isRegularFile(base.resolve("custom.properties"))) {
                 found.add(base.resolve("custom.properties"));
             }
+            if (Files.isRegularFile(base.resolve("secrets.properties"))) {
+                found.add(base.resolve("secrets.properties"));
+            }
             found.addAll(discoverTopLevelProperties(base.resolve("properties")));
             if (profile != null && !profile.isBlank()) {
                 found.addAll(discoverInDir(base.resolve("properties").resolve(profile.trim())));
@@ -452,25 +497,43 @@ public final class PropertyCatalogService {
 
     private static void applyFileLayer(
             Path dir, String source, Map<String, Map<String, Object>> target, Map<String, PropertyEntry> byKey) {
+        boolean baseLayer = "properties".equals(source);
         for (Path prop : discoverTopLevelProperties(dir)) {
-            applySingleFile(prop, source, target, byKey);
+            String fn = prop.getFileName() == null ? "" : prop.getFileName().toString();
+            if (!"custom.properties".equalsIgnoreCase(fn) && !isSecretsFileName(prop)) {
+                applySingleFile(prop, source, false, target, byKey);
+            }
+        }
+        applySingleFile(dir.resolve("custom.properties"),
+                baseLayer ? "properties/custom.properties" : source, false, target, byKey);
+        for (Path prop : discoverTopLevelProperties(dir)) {
+            if (isSecretsFileName(prop)) {
+                String fn = prop.getFileName() == null ? "secrets.properties" : prop.getFileName().toString();
+                applySingleFile(prop, baseLayer ? "properties/" + fn : source, true, target, byKey);
+            }
         }
     }
 
     private static void applySingleFile(
-            Path file, String source, Map<String, Map<String, Object>> target, Map<String, PropertyEntry> byKey) {
+            Path file, String source, boolean secretFile,
+            Map<String, Map<String, Object>> target, Map<String, PropertyEntry> byKey) {
         if (!Files.isRegularFile(file)) {
             return;
         }
         loadPropertiesFile(file).forEach((k, v) -> {
-            boolean secret = isSecretKey(k, byKey);
-            target.put(k, effectiveEntry(v, source, secret));
+            Map<String, Object> prev = target.get(k);
+            boolean secret = secretFile || (prev != null && Boolean.TRUE.equals(prev.get("secret"))) || isSecretKey(k, byKey);
+            Map<String, Object> entry = effectiveEntry(v, source, secret);
+            if (secretFile) {
+                entry.put("value", REDACTED);
+            }
+            target.put(k, entry);
         });
     }
 
     private static Map<String, Object> effectiveEntry(@Nullable String value, String source, boolean secret) {
         Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("value", secret && value != null && !value.isBlank() ? "***REDACTED***" : (value == null ? "" : value));
+        entry.put("value", secret && value != null && !value.isBlank() ? REDACTED : (value == null ? "" : value));
         entry.put("source", source);
         entry.put("secret", secret);
         return entry;
@@ -504,7 +567,10 @@ public final class PropertyCatalogService {
 
     private static boolean hasAnySecretsFile(Path root) {
         return Files.isRegularFile(root.resolve("secrets.properties"))
-                || Files.isRegularFile(root.resolve("src/main/resources/secrets.properties"));
+                || Files.isRegularFile(root.resolve("src/main/resources/secrets.properties"))
+                || Files.isRegularFile(root.resolve("src/test/resources/secrets.properties"))
+                || Files.isRegularFile(root.resolve("src/main/resources/properties/secrets.properties"))
+                || Files.isRegularFile(root.resolve("src/test/resources/properties/secrets.properties"));
     }
 
     private static boolean isGitignoreSecretsConfigured(Path root) {

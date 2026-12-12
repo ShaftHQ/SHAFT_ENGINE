@@ -6,10 +6,58 @@ from __future__ import annotations
 import re
 import shlex
 import sys
-import xml.etree.ElementTree as ET
+import functools
+import xml.etree.ElementTree as _et
 from pathlib import Path
 
-import yaml
+import yaml as _yaml
+
+_YAML_LOADER = getattr(_yaml, "CSafeLoader", _yaml.SafeLoader)
+
+
+@functools.lru_cache(maxsize=128)
+def _cached_action_doc(resolved: str, mtime_ns: int, size: int) -> object:
+    return _cached_yaml_text(Path(resolved).read_text(encoding="utf-8")) or {}
+
+
+@functools.lru_cache(maxsize=512)
+def _cached_yaml_text(raw: str) -> object:
+    return _yaml.load(raw, Loader=_YAML_LOADER)  # nosec B506 - CSafeLoader/SafeLoader only.
+
+
+@functools.lru_cache(maxsize=128)
+def _cached_pom_root(resolved: str, mtime_ns: int, size: int) -> _et.Element:
+    return _et.fromstring(Path(resolved).read_text(encoding="utf-8"))  # nosec B314 - trusted local pom.xml.
+
+
+class _CachedPomTree:
+    __slots__ = ("_root",)
+
+    def __init__(self, root: _et.Element) -> None:
+        self._root = root
+
+    def getroot(self) -> _et.Element:
+        return self._root
+
+
+class _CachedYaml:
+    YAMLError = _yaml.YAMLError
+    safe_load = staticmethod(_cached_yaml_text)
+
+
+class _CachedEt:
+    Element = _et.Element
+    ParseError = _et.ParseError
+
+    @staticmethod
+    def parse(source: Path | str) -> _CachedPomTree:
+        path = Path(source)
+        st = path.stat()
+        return _CachedPomTree(_cached_pom_root(str(path.resolve()), st.st_mtime_ns, st.st_size))
+
+
+yaml = _CachedYaml
+ET = _CachedEt
 
 ROOT = Path(__file__).resolve().parents[2]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
@@ -254,7 +302,8 @@ def _local_action_runs_jvm_tests(
         return False
     seen.add(resolved)
     try:
-        document = yaml.safe_load(metadata_path.read_text(encoding="utf-8")) or {}
+        st = metadata_path.stat()
+        document = _cached_action_doc(str(metadata_path.resolve()), st.st_mtime_ns, st.st_size)
     except yaml.YAMLError:
         return False
     if not isinstance(document, dict):

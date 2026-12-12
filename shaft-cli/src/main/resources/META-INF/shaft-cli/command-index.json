@@ -86,6 +86,10 @@
       "description": "Reporting shortcuts: generate, merge, clean, open, summary, history, flake, tags, clusters, heal, mute, unmute, mutes. generate rebuilds the single-file Allure report from an existing results directory inside this shaded jar, so Windows does not put the test classpath on the java command line."
     },
     {
+      "name": "retro",
+      "description": "Retrospective tracking shortcuts: brief, list, record, resolve, promote."
+    },
+    {
       "name": "session",
       "description": "Manage named shaft-mcp daemon sessions (start | list | use | status | stop | prune)."
     },

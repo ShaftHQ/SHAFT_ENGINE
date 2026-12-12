@@ -19,6 +19,14 @@ coverage:
         target: auto
         threshold: 0.5%
         informational: false
+        paths:
+          - "!shaft-mcp/"
+      shaft-mcp:
+        target: auto
+        threshold: 0.5%
+        informational: false
+        flags:
+          - shaft-mcp
     patch:
       default:
         target: 80%
@@ -62,9 +70,27 @@ flag_management:
       carryforward: true
     - name: templates
       carryforward: true
+    - name: shaft-capture-proxy
+      carryforward: true
+    - name: shaft-browserstack
+      carryforward: true
+    - name: shaft-video
+      carryforward: true
+    - name: shaft-visual
+      carryforward: true
+    - name: shaft-ui-match
+      carryforward: true
+    - name: shaft-sikulix
+      carryforward: true
+    - name: report-aggregate
+      carryforward: true
     # #7057: every non-PR upload without a module flag (e2e, release, nightly).
+    # Exclude shaft-mcp/: nightly smoke coverage under main-suites collides with
+    # PR Gate's full shaft-mcp upload when PRs shift lines in shaft-mcp services.
     - name: main-suites
       carryforward: true
+      paths:
+        - "!shaft-mcp/"
 
 comment:
   layout: "reach,diff,flags,tree"

@@ -6,6 +6,7 @@ import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -433,6 +434,12 @@ class Wave2SurfaceServicesTest {
             ex.sendResponseHeaders(200, body.length);
             try (var os = ex.getResponseBody()) { os.write(body); }
         });
+        server.createContext("/boom", ex -> {
+            byte[] body = "{\"error\":\"boom\"}".getBytes();
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(500, body.length);
+            try (var os = ex.getResponseBody()) { os.write(body); }
+        });
         server.start();
         String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
         McpWorkspacePolicy policy = McpWorkspacePolicy.of(tempDir);
@@ -453,8 +460,17 @@ class Wave2SurfaceServicesTest {
             Map<String, Object> jsonMismatch = api.request(baseUrl, "/items", "POST", "{}",
                     "{\"k\":1}", "application/json", false, "api-sess-1", false, 200, "$.method=WRONG", true);
             assertTrue(String.valueOf(jsonMismatch.get("assertionError")).contains("WRONG"));
-            assertThrows(AssertionError.class, () -> api.request(baseUrl, "/items", "POST", "{}",
-                    "{\"k\":1}", "application/json", false, "api-sess-1", false, 201, "", false));
+            Map<String, Object> statusMismatch = api.request(baseUrl, "/items", "POST", "{}",
+                    "{\"k\":1}", "application/json", false, "api-sess-1", false, 201, "", false);
+            assertEquals("FAIL", statusMismatch.get("status"));
+            assertEquals(false, statusMismatch.get("passed"));
+            assertTrue(String.valueOf(statusMismatch.get("assertionError")).contains("201"));
+            Map<String, Object> serverBoom = api.request(baseUrl, "/boom", "GET", "",
+                    "", "", false, "api-sess-500", false, null, "", false);
+            assertEquals(500, serverBoom.get("statusCode"));
+            assertEquals("FAIL", serverBoom.get("status"));
+            assertEquals(false, serverBoom.get("passed"));
+            McpSessionRegistry.closeSession("api-sess-500");
             Map<String, Object> badJsonRule = api.request(baseUrl, "/items", "GET", "",
                     "", "", false, "api-sess-1", true, 0, "noequals", true);
             assertTrue(String.valueOf(badJsonRule.get("javaSnippet")).contains("api.get(\"/items\")"));
@@ -1305,5 +1321,29 @@ class Wave2SurfaceServicesTest {
     @SuppressWarnings("PMD.CheckResultSet")
     private static void stubResultSetNext(java.sql.ResultSet rs, Boolean first, Boolean... rest) throws java.sql.SQLException {
         org.mockito.Mockito.when(rs.next()).thenReturn(first, rest);
+    }
+
+    @Test
+    void apiRequestCollectsAllAssertionErrorsAndStillEmitsJavaSnippet(@TempDir Path tempDir) throws Exception {
+        com.sun.net.httpserver.HttpServer srv = com.sun.net.httpserver.HttpServer.create(
+                new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        srv.createContext("/err", ex -> {
+            byte[] b = "{\"id\":99}".getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().add("Content-Type", "application/json");
+            ex.sendResponseHeaders(500, b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        srv.start();
+        try {
+            ApiMcpService api = new ApiMcpService(McpWorkspacePolicy.of(tempDir));
+            Map<String, Object> r = api.request("http://127.0.0.1:" + srv.getAddress().getPort(),
+                    "/err", "GET", null, null, null, false, null, true, 200, "$.id=1", true);
+            assertEquals("FAIL", r.get("status"));
+            assertEquals(2, ((List<?>) r.get("assertionErrors")).size());
+            assertTrue(String.valueOf(r.get("javaSnippet")).contains(".setTargetStatusCode(200)"));
+        } finally {
+            srv.stop(0);
+        }
     }
 }

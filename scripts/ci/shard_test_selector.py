@@ -22,7 +22,14 @@ def entries(selector: str) -> list[str]:
     body = selector.strip()
     if body.startswith(PREFIX):
         body = body[len(PREFIX):]
-    return [entry.strip() for entry in body.split(",") if entry.strip()]
+    seen: set[str] = set()
+    unique: list[str] = []
+    for raw in body.split(","):
+        item = raw.strip()
+        if item and item not in seen:
+            seen.add(item)
+            unique.append(item)
+    return unique
 
 
 def is_glob(entry: str) -> bool:

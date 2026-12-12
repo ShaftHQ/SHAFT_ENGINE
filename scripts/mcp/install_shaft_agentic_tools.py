@@ -65,6 +65,7 @@ CONSUMER_SKILL_EXCLUDED = frozenset((
 LEGACY_SKILL_CLEANUP_ROOTS = (
     ".agents/skills",
     ".claude/skills",
+    ".grok/skills",
     ".opencode/skills",
     ".github/skills",
     ".github/instructions",
@@ -108,7 +109,7 @@ EMBEDDED_AGENT_HOSTS_JSON = r"""
       "id": "copilot",
       "displayName": "GitHub Copilot CLI",
       "skillRoot": ".agents/skills",
-      "instructionFile": "AGENTS.md",
+      "instructionFile": ".github/copilot-instructions.md",
       "initAgentsSupported": true,
       "installerTarget": true,
       "intellijTarget": "COPILOT_CLI"
@@ -125,7 +126,7 @@ EMBEDDED_AGENT_HOSTS_JSON = r"""
     {
       "id": "grok",
       "displayName": "Grok CLI",
-      "skillRoot": ".agents/skills",
+      "skillRoot": ".grok/skills",
       "instructionFile": "AGENTS.md",
       "initAgentsSupported": true,
       "installerTarget": true,
@@ -162,7 +163,7 @@ EMBEDDED_AGENT_HOSTS_JSON = r"""
       "id": "gemini",
       "displayName": "Gemini CLI",
       "skillRoot": ".agents/skills",
-      "instructionFile": "AGENTS.md",
+      "instructionFile": "GEMINI.md",
       "initAgentsSupported": true,
       "installerTarget": true,
       "intellijTarget": "GEMINI"
@@ -175,6 +176,51 @@ EMBEDDED_AGENT_HOSTS_JSON = r"""
       "initAgentsSupported": true,
       "installerTarget": true,
       "intellijTarget": "CURSOR"
+    },
+    {
+      "id": "windsurf",
+      "displayName": "Windsurf",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".windsurf/rules/shaft.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "WINDSURF"
+    },
+    {
+      "id": "cline",
+      "displayName": "Cline",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".clinerules/shaft.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "CLINE"
+    },
+    {
+      "id": "roo",
+      "displayName": "Roo Code",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".roo/rules/shaft.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "ROO"
+    },
+    {
+      "id": "junie",
+      "displayName": "JetBrains Junie",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".junie/guidelines.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "JUNIE"
+    },
+    {
+      "id": "kiro",
+      "displayName": "Kiro",
+      "skillRoot": ".agents/skills",
+      "instructionFile": ".kiro/steering/shaft.md",
+      "initAgentsSupported": true,
+      "installerTarget": true,
+      "intellijTarget": "KIRO"
     }
   ],
   "retiredSkillDirectories": [
@@ -1092,6 +1138,68 @@ def owned_file_record(path: Path) -> dict[str, Any]:
     return record
 
 
+def _make_single_host_record(
+    client_id: str,
+    config_path: Path,
+    java: Path | None,
+    args_file: Path | None,
+) -> dict[str, Any]:
+    entry: dict[str, Any] = {"status": "healthy", "client": client_id, "path": str(config_path)}
+    if java is not None:
+        entry["command"] = str(java)
+    if args_file is not None:
+        entry["argsFile"] = str(args_file)
+    return entry
+
+
+def _extract_host_records(host_comp: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    if not isinstance(host_comp, dict):
+        return {}
+    records: dict[str, dict[str, Any]] = {}
+    nested = host_comp.get("hosts")
+    if isinstance(nested, dict):
+        for cid, rec in nested.items():
+            if isinstance(rec, dict) and rec.get("path"):
+                entry = dict(rec)
+                entry.setdefault("client", str(cid))
+                records[str(cid)] = entry
+    top_client = str(host_comp.get("client") or "").strip()
+    top_path = str(host_comp.get("path") or "").strip()
+    if top_client and top_path and "," not in top_client and top_client != "all" and top_client not in records:
+        top_entry: dict[str, Any] = {"status": host_comp.get("status", "healthy"), "client": top_client, "path": top_path}
+        if host_comp.get("command"):
+            top_entry["command"] = str(host_comp["command"])
+        if host_comp.get("argsFile"):
+            top_entry["argsFile"] = str(host_comp["argsFile"])
+        records[top_client] = top_entry
+    return records
+
+
+def _build_host_config_component(
+    client: str | None,
+    host_config: Path | None,
+    host_configs: dict[str, Path] | None,
+    java: Path | None,
+    args_file: Path | None,
+) -> dict[str, Any] | None:
+    resolved_map: dict[str, Path] = {}
+    if host_configs:
+        resolved_map.update(host_configs)
+    elif client and host_config is not None:
+        resolved_map[client] = host_config
+    if not resolved_map:
+        return None
+    hosts_dict = {
+        cid: _make_single_host_record(cid, cfg_path, java, args_file)
+        for cid, cfg_path in resolved_map.items()
+    }
+    primary_id = next(iter(hosts_dict))
+    primary = dict(hosts_dict[primary_id])
+    primary["client"] = client or primary_id
+    primary["hosts"] = hosts_dict
+    return primary
+
+
 def build_install_receipt(
     *,
     version: str | None,
@@ -1103,6 +1211,7 @@ def build_install_receipt(
     skills_paths: list[Path],
     args_file: Path | None,
     host_config: Path | None = None,
+    host_configs: dict[str, Path] | None = None,
 ) -> dict[str, Any]:
     owned: list[dict[str, Any]] = []
     components: dict[str, Any] = {}
@@ -1134,13 +1243,10 @@ def build_install_receipt(
         for skills_path in skills_paths:
             if skills_path.exists():
                 owned.append(owned_file_record(skills_path))
-    if client and host_config is not None:
-        components["host-config"] = {"status": "healthy", "client": client, "path": str(host_config)}
-        if java is not None:
-            components["host-config"]["command"] = str(java)
-        if args_file is not None:
-            components["host-config"]["argsFile"] = str(args_file)
-    return {
+    host_comp = _build_host_config_component(client, host_config, host_configs, java, args_file)
+    if host_comp is not None:
+        components["host-config"] = host_comp
+    payload: dict[str, Any] = {
         "schemaVersion": RECEIPT_SCHEMA_VERSION,
         "brand": BRAND_NAME,
         "installedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -1150,6 +1256,9 @@ def build_install_receipt(
         "ownedFiles": owned,
         "userGuide": GUIDE_URL,
     }
+    if host_comp is not None and isinstance(host_comp.get("hosts"), dict):
+        payload["clients"] = list(host_comp["hosts"].keys())
+    return payload
 
 
 def _probe_java_status(record: dict[str, Any]) -> tuple[str, str | None]:
@@ -1217,12 +1326,17 @@ def _probe_shaft_skills_status(record: dict[str, Any]) -> tuple[str, str | None]
 
 
 def _probe_host_config_status(record: dict[str, Any], receipt: dict[str, Any]) -> tuple[str, str | None]:
-    detail = host_config_drift(record)
-    if detail:
-        return "recovery-required", detail
-    stale = host_config_staleness(record, receipt)
-    if stale:
-        return "stale", stale
+    host_records = list(_extract_host_records(record).values()) or [record]
+    stale_detail: str | None = None
+    for entry in host_records:
+        detail = host_config_drift(entry)
+        if detail:
+            return "recovery-required", detail
+        stale = host_config_staleness(entry, receipt)
+        if stale and stale_detail is None:
+            stale_detail = stale
+    if stale_detail:
+        return "stale", stale_detail
     return "healthy", None
 
 
@@ -1274,7 +1388,7 @@ def host_config_drift(record: dict[str, Any]) -> str | None:
         if client in {"codex", "grok"}:
             verify_grok_entry(path, java, args_file)
         else:
-            verify_json_entry(path, mcp_root_property(client), java, args_file)
+            verify_json_entry(path, mcp_root_property_for_path(client, path), java, args_file)
     except (InstallError, OSError, ValueError) as exc:
         return f"host configuration drift in {path}: {exc}"
     if not java.is_file():
@@ -1457,7 +1571,11 @@ def cmd_repair(args: argparse.Namespace) -> int:
         return 0
     # Re-run the overlapping install path for the requested component.
     install_argv: list[str] = []
-    client = (receipt or {}).get("client")
+    recorded_clients = (receipt or {}).get("clients")
+    if isinstance(recorded_clients, list) and recorded_clients:
+        client = ",".join(str(c) for c in recorded_clients if c)
+    else:
+        client = (receipt or {}).get("client")
     version = (receipt or {}).get("version")
     if component in {"java", "shaft-mcp", "host-config"}:
         if not client:
@@ -1546,11 +1664,11 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
             removed.append(str(target))
         # Directories (skills): only remove if empty of foreign content — leave in place.
     host = (receipt.get("components") or {}).get("host-config")
-    if isinstance(host, dict) and host.get("path"):
-        host_path = Path(str(host["path"]))
+    for entry in _extract_host_records(host).values():
+        host_path = Path(str(entry["path"]))
         if args.dry_run:
             log(f"[dry-run] would remove {SERVER_NAME} from {host_path}")
-        elif remove_host_entry(str(host.get("client") or ""), host_path):
+        elif remove_host_entry(str(entry.get("client") or ""), host_path):
             removed.append(f"{host_path}#{SERVER_NAME}")
     if not args.dry_run:
         receipt_path().unlink(missing_ok=True)
@@ -1573,7 +1691,7 @@ def remove_host_entry(client: str, path: Path) -> bool:
         header = _GROK_SERVER_HEADER.search(text)
         if not header:
             return False
-        next_header = re.search(r"(?m)^\s*\[", text[header.end():])
+        next_header = re.search(r"(?m)^\s*(?:\[|# SHAFT-GROK-LEAN:START\b)", text[header.end():])
         end = header.end() + next_header.start() if next_header else len(text)
         updated = text[:header.start()] + text[end:].lstrip("\n")
         write_text_atomically(path, updated)
@@ -1583,7 +1701,7 @@ def remove_host_entry(client: str, path: Path) -> bool:
     except (json.JSONDecodeError, InstallError):
         log(f"Left {path} unchanged: it is not valid JSON.")
         return False
-    servers = root.get(mcp_root_property(client))
+    servers = root.get(mcp_root_property_for_path(client, path))
     if not isinstance(servers, dict) or SERVER_NAME not in servers:
         return False
     del servers[SERVER_NAME]
@@ -1599,25 +1717,67 @@ _PROJECT_PREFERRED_CLIENTS = frozenset({
     "vscode",
     "opencode",
     "gemini",
+    "roo",
+    "junie",
+    "kiro",
 })
 
 
-def host_config_path(client: str | None) -> Path | None:
-    """The file configure_client writes for this client (project override aware)."""
+def host_config_path(client: str | None, *, mcp_scope: str | None = None) -> Path | None:
+    """The file configure_client writes for this client (project override and --mcp-scope aware)."""
     if not client:
         return None
-    if client in _PROJECT_PREFERRED_CLIENTS:
-        return preferred_project_config(client)
-    return configuration_path(client).resolve()
+    return resolve_mcp_config_path(client, mcp_scope=mcp_scope)
+
+
+def _merge_receipt_host_configs(
+    current_host: dict[str, Any] | None,
+    new_host: dict[str, Any] | None,
+) -> tuple[dict[str, Any] | None, list[str]]:
+    prev_hosts = _extract_host_records(current_host)
+    next_hosts = _extract_host_records(new_host)
+    combined = {**prev_hosts, **next_hosts}
+    if not combined:
+        return new_host or current_host, []
+    base = dict(new_host if isinstance(new_host, dict) else (current_host or {}))
+    base["hosts"] = combined
+    return base, list(combined.keys())
+
+
+def _merge_receipt_skills_paths(
+    current_skills: dict[str, Any] | None,
+    new_skills: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    if not isinstance(new_skills, dict):
+        return current_skills
+    if not isinstance(current_skills, dict):
+        return new_skills
+    merged_paths = list(dict.fromkeys(
+        [*(current_skills.get("paths") or []), *(new_skills.get("paths") or [])]
+    ))
+    updated = dict(new_skills)
+    updated["paths"] = merged_paths
+    return updated
 
 
 def merge_with_previous_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
-    """Component-scoped installs (repair) keep the components they did not touch."""
+    """Accumulate multi-client host registrations & keep components not touched by scoped installs."""
     current = read_receipt()
     if current is None:
         return receipt
-    components = dict(current.get("components") or {})
-    components.update(receipt.get("components") or {})
+    cur_components = dict(current.get("components") or {})
+    new_components = dict(receipt.get("components") or {})
+    components = {**cur_components, **new_components}
+    merged_host, client_list = _merge_receipt_host_configs(
+        cur_components.get("host-config"), new_components.get("host-config")
+    )
+    if merged_host is not None:
+        components["host-config"] = merged_host
+    merged_skills = _merge_receipt_skills_paths(
+        cur_components.get("shaft-skills"), new_components.get("shaft-skills")
+    )
+    if merged_skills is not None:
+        components["shaft-skills"] = merged_skills
     paths = {item.get("path") for item in receipt.get("ownedFiles") or [] if isinstance(item, dict)}
     owned = [item for item in current.get("ownedFiles") or []
              if isinstance(item, dict) and item.get("path") not in paths]
@@ -1625,6 +1785,10 @@ def merge_with_previous_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
     merged["components"] = components
     merged["ownedFiles"] = owned + list(receipt.get("ownedFiles") or [])
     merged["client"] = receipt.get("client") or current.get("client")
+    if client_list:
+        merged["clients"] = client_list
+        if len(client_list) > 1 and not receipt.get("client"):
+            merged["client"] = ",".join(client_list)
     merged["version"] = receipt.get("version") or current.get("version")
     return merged
 
@@ -1638,7 +1802,16 @@ def build_install_parser() -> argparse.ArgumentParser:
         epilog=THREE_STAGE_UX_EPILOG,
         formatter_class=argparse.RawTextHelpFormatter,
     )
-    parser.add_argument("--client", choices=TARGETS)
+    parser.add_argument(
+        "--client",
+        help="Target MCP client, comma-separated list (e.g. claude,gemini,grok), or 'all'.",
+    )
+    parser.add_argument(
+        "--mcp-scope",
+        choices=("project", "user"),
+        default=None,
+        help="Target MCP configuration scope (project workspace config or user-home config).",
+    )
     env_version = (os.environ.get("SHAFT_MCP_VERSION") or "").strip()
     parser.add_argument("--version", nargs="?", const="LATEST", default=env_version or "LATEST")
     parser.add_argument("--json", action="store_true", help="Print machine-readable install details to stdout.")
@@ -1711,52 +1884,97 @@ def build_install_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def normalize_install_namespace(args: argparse.Namespace) -> argparse.Namespace:
-    # Normalize empty or whitespace-only version to LATEST
-    if isinstance(args.version, str):
-        args.version = (args.version.strip() or "LATEST")
+def expand_client_selector(raw: str | None) -> list[str]:
+    if raw is None:
+        return []
+    tokens = [normalize_client(part) for part in str(raw).split(",")]
+    cleaned = [tok for tok in tokens if tok]
+    if not cleaned:
+        return []
+    expanded: list[str] = []
+    for item in cleaned:
+        if item == "all":
+            expanded.extend(TARGETS)
+        elif item in TARGETS:
+            expanded.append(item)
+        else:
+            fail("Usage: install_shaft_agentic_tools.py [--client <all|" + "|".join(TARGETS) + ">]", 2)
+    return list(dict.fromkeys(expanded))
 
+
+def _collect_client_selectors(args: argparse.Namespace) -> list[str]:
     selected: list[str] = []
     if args.client:
-        selected.append(args.client)
+        selected.append(args.client.strip())
     if args.target:
         selected.append(normalize_client(args.target) or "")
     for target, _ in TARGET_CHOICES:
         if getattr(args, target.replace("-", "_"), False):
             selected.append(target)
-
-    selected = [target for target in selected if target]
+    selected = [item for item in selected if item]
     if len(set(selected)) > 1:
         fail("Specify only one MCP client target.", 2)
+    return selected
+
+
+def _hydrate_from_existing_receipt(args: argparse.Namespace) -> None:
+    existing_receipt = read_receipt() or {}
+    recorded_list = existing_receipt.get("clients")
+    if isinstance(recorded_list, list) and recorded_list:
+        raw_client = ",".join(str(c) for c in recorded_list if c)
+    else:
+        raw_client = normalize_client(existing_receipt.get("client"))
+    if raw_client:
+        args.clients = expand_client_selector(raw_client)
+        args.client = args.clients[0] if len(args.clients) == 1 else raw_client
+        args.install_mcp = bool(args.clients)
+    components = existing_receipt.get("components") or {}
+    args.install_shaft_cli = "shaft-cli" in components
+    args.install_shaft_skills = (
+        ("shaft-skills" in components or not existing_receipt) and not args.skip_shaft_skills
+    )
+
+
+def _finalize_selected_clients(args: argparse.Namespace, raw_selector: str | None) -> None:
+    if raw_selector is None:
+        args.clients = []
+        args.client = None
+        return
+    clients = expand_client_selector(raw_selector)
+    args.clients = clients
+    if raw_selector.strip().lower() == "all":
+        args.client = "all"
+    elif len(clients) == 1:
+        args.client = clients[0]
+    else:
+        args.client = ",".join(clients)
+
+
+def normalize_install_namespace(args: argparse.Namespace) -> argparse.Namespace:
+    if isinstance(args.version, str):
+        args.version = args.version.strip() or "LATEST"
     if args.install_shaft_skills and args.skip_shaft_skills:
         fail("Specify only one of --install-shaft-skills or --skip-shaft-skills.", 2)
-    args.client = selected[0] if selected else None
-    args.install_mcp = args.client is not None
-    has_component_selector = args.install_mcp or args.install_shaft_cli or args.install_shaft_skills
-    if not has_component_selector and getattr(args, "ensure_up_to_date", False):
-        existing_receipt = read_receipt() or {}
-        receipt_client = normalize_client(existing_receipt.get("client"))
-        if receipt_client:
-            selected.append(receipt_client)
-            args.client = receipt_client
-            args.install_mcp = True
-        components = existing_receipt.get("components") or {}
-        args.install_shaft_cli = "shaft-cli" in components
-        args.install_shaft_skills = (
-            ("shaft-skills" in components or not existing_receipt) and not args.skip_shaft_skills
-        )
-        has_component_selector = args.install_mcp or args.install_shaft_cli or args.install_shaft_skills
-    if not has_component_selector:
+    selected = _collect_client_selectors(args)
+    _finalize_selected_clients(args, selected[0] if selected else None)
+    args.install_mcp = bool(args.clients)
+    has_selector = args.install_mcp or args.install_shaft_cli or args.install_shaft_skills
+    if not has_selector and getattr(args, "ensure_up_to_date", False):
+        _hydrate_from_existing_receipt(args)
+        has_selector = args.install_mcp or args.install_shaft_cli or args.install_shaft_skills
+    if not has_selector:
         if not sys.stdin.isatty():
             fail("Pass a component selector when running non-interactively.", 2)
         args.install_mcp = choose_component("Install and configure shaft-mcp?", True)
         args.install_shaft_cli = choose_component("Install shaft-cli?", False)
         args.install_shaft_skills = False if args.skip_shaft_skills else choose_component(
-            "Install SHAFT skills into the current directory?", True)
-    if args.install_mcp and args.client is None:
-        args.client = choose_client()
-    if args.client is not None and args.client not in TARGETS:
-        fail("Usage: install_shaft_agentic_tools.py [--client <" + "|".join(TARGETS) + ">]", 2)
+            "Install SHAFT skills into the current directory?", True
+        )
+    if args.install_mcp and not args.clients:
+        chosen = choose_client()
+        _finalize_selected_clients(args, chosen)
+    if not hasattr(args, "mcp_scope"):
+        args.mcp_scope = None
     if not hasattr(args, "dry_run"):
         args.dry_run = False
     args.command = getattr(args, "command", "install")
@@ -2721,8 +2939,12 @@ def _removal_blocked_by_link(root: Path, candidate: Path) -> bool:
 
 
 def consumer_skill_relative(relative: str) -> bool:
-    """True for the single consumer entrypoint, shaft-developer/**."""
+    """True for shaft-developer/** plus top-level L0/L1/L2 skill-index.json & cache/*.digest.json."""
     posix = relative.replace("\\", "/")
+    if posix == "skill-index.json":
+        return True
+    if posix.startswith("cache/") and posix.endswith(".digest.json") and posix.count("/") == 1:
+        return True
     if posix in CONSUMER_SKILL_EXCLUDED or not posix.startswith(CONSUMER_SKILL_PREFIX):
         return False
     name = posix.rsplit("/", 1)[-1]
@@ -2730,15 +2952,24 @@ def consumer_skill_relative(relative: str) -> bool:
 
 
 def shaft_skill_files(source: Path) -> tuple[str, ...]:
-    """Discover only the self-contained shaft-developer tree."""
+    """Discover the self-contained shaft-developer tree plus skill-index.json and cache/*.digest.json."""
     source = source.resolve()
     router = source / SHAFT_SKILLS_ROUTER
     if not router.is_dir():
         return ()
-    return tuple(sorted(
+    found: list[str] = [
         relative for path in router.rglob("*")
         if path.is_file() and consumer_skill_relative(relative := path.relative_to(source).as_posix())
-    ))
+    ]
+    skill_index = source / "skill-index.json"
+    if skill_index.is_file():
+        found.append("skill-index.json")
+    cache_dir = source / "cache"
+    if cache_dir.is_dir():
+        for digest in cache_dir.glob("*.digest.json"):
+            if digest.is_file():
+                found.append(digest.relative_to(source).as_posix())
+    return tuple(sorted(set(found)))
 
 
 def latest_release_tag() -> str:
@@ -2902,8 +3133,15 @@ def _refuse_escaping_relative(relative: str, message: str) -> None:
 
 
 def _prune_stale_shaft_developer_files(target: Path, expected_relatives: set[str]) -> None:
-    """Remove stale files inside target/shaft-developer and legacy SHAFT skill leftovers (#8337)."""
+    """Remove stale files inside target/shaft-developer, cache/*.digest.json, and legacy leftovers (#8337)."""
     remove_retired_shaft_skills(target)
+    cache_dir = target / "cache"
+    if not is_link_or_junction(cache_dir) and cache_dir.is_dir():
+        for entry in sorted(cache_dir.glob("*.digest.json")):
+            if not is_link_or_junction(entry) and entry.relative_to(target).as_posix() not in expected_relatives:
+                entry.unlink(missing_ok=True)
+        if not any(cache_dir.iterdir()):
+            cache_dir.rmdir()
     router = _ensure_unlinked_destination(target, SHAFT_SKILLS_ROUTER)
     if not router.is_dir():
         return
@@ -3073,11 +3311,23 @@ def _user_host_skill_root(host_id: str, user_home: Path) -> Path:
     return user_home / ".agents" / "skills"
 
 
-def user_skill_targets(client: str | None) -> list[Path]:
+def _iter_requested_clients(client: str | list[str] | tuple[str, ...] | None) -> list[str]:
+    if client is None:
+        return []
+    if isinstance(client, (list, tuple)):
+        items: list[str] = []
+        for entry in client:
+            items.extend(expand_client_selector(str(entry)))
+        return list(dict.fromkeys(items))
+    return expand_client_selector(str(client))
+
+
+def user_skill_targets(client: str | list[str] | tuple[str, ...] | None) -> list[Path]:
     """Return user-home skill directories so global CHAOS_ENGINE_SCOPE=user installs never pollute repos."""
     user_home = Path(os.path.abspath(home()))
-    if client:
-        candidates = [_user_host_skill_root(client, user_home)]
+    client_ids = _iter_requested_clients(client)
+    if client_ids:
+        candidates = [_user_host_skill_root(cid, user_home) for cid in client_ids]
     else:
         raw_hosts = (
             os.environ.get("CHAOS_ENGINE_USER_HOSTS")
@@ -3110,7 +3360,7 @@ def user_skill_targets(client: str | None) -> list[Path]:
 
 def shaft_skills_targets(
     current_directory: Path,
-    client: str | None,
+    client: str | list[str] | tuple[str, ...] | None,
     *,
     scope: str | None = None,
 ) -> list[Path]:
@@ -3119,8 +3369,14 @@ def shaft_skills_targets(
     if effective_scope in {"user", "both"}:
         targets.extend(user_skill_targets(client))
     if effective_scope in {"project", "both"}:
-        if client:
-            directories = SHAFT_SKILLS_NATIVE_DIRECTORIES.get(client, ())
+        client_ids = _iter_requested_clients(client)
+        if client_ids:
+            dir_list: list[str] = []
+            for cid in client_ids:
+                for directory in SHAFT_SKILLS_NATIVE_DIRECTORIES.get(cid, ()):
+                    if directory not in dir_list:
+                        dir_list.append(directory)
+            directories = tuple(dir_list)
         else:
             directories = SHAFT_SKILLS_ALL_NATIVE_DIRECTORIES
         for directory in directories:
@@ -3149,7 +3405,7 @@ def cleanup_owned_retired_skills(current_directory: Path) -> None:
 def install_shaft_skills(
     current_directory: Path,
     root: Path,
-    client: str | None = None,
+    client: str | list[str] | tuple[str, ...] | None = None,
     *,
     scope: str | None = None,
 ) -> list[Path]:
@@ -3699,25 +3955,62 @@ def copilot_intellij_config_path(name: str, user_home: Path) -> Path:
     return config_home / "github-copilot" / "intellij" / "mcp.json"
 
 
+def _vscode_user_dir(name: str, user_home: Path) -> Path:
+    if name == "Windows":
+        appdata = os.environ.get("APPDATA")
+        if not appdata:
+            fail("APPDATA is unavailable.", 3)
+        return Path(appdata) / "Code" / "User"
+    if name == "Darwin":
+        return user_home / "Library" / "Application Support" / "Code" / "User"
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or user_home / ".config")
+    return config_home / "Code" / "User"
+
+
+def cline_config_path(name: str, user_home: Path) -> Path:
+    return (
+        _vscode_user_dir(name, user_home)
+        / "globalStorage"
+        / "saoudrizwan.claude-dev"
+        / "settings"
+        / "cline_mcp_settings.json"
+    )
+
+
+_DEFAULT_USER_HOME_CONFIG_RELATIVES = {
+    "claude": (".claude.json",),
+    "antigravity": (".gemini", "config", "mcp_config.json"),
+    "gemini": (".gemini", "settings.json"),
+    "cursor": (".cursor", "mcp.json"),
+}
+
+_DEFAULT_CWD_CONFIG_RELATIVES = {
+    "vscode": (".vscode", "mcp.json"),
+    "opencode": ("opencode.json",),
+    "roo": (".roo", "mcp.json"),
+    "junie": (".junie", "mcp", "mcp.json"),
+    "kiro": (".kiro", "settings", "mcp.json"),
+}
+
+
+def _env_home_config(env_var: str, fallback_dir: str, filename: str, user_home: Path) -> Path:
+    return Path(os.environ.get(env_var) or (user_home / fallback_dir)) / filename
+
+
 def _user_config_path(client: str, user_home: Path) -> Path | None:
-    if client == "codex":
-        return Path(os.environ.get("CODEX_HOME") or user_home / ".codex") / "config.toml"
-    if client == "claude":
-        return user_home / ".claude.json"
-    if client == "copilot":
-        return Path(os.environ.get("COPILOT_HOME") or user_home / ".copilot") / "mcp-config.json"
-    if client == "grok":
-        return Path(os.environ.get("GROK_HOME") or user_home / ".grok") / "config.toml"
-    if client == "antigravity":
-        return user_home / ".gemini" / "config" / "mcp_config.json"
-    if client == "gemini":
-        return user_home / ".gemini" / "settings.json"
-    if client == "cursor":
-        return user_home / ".cursor" / "mcp.json"
-    if client == "vscode":
-        return Path.cwd().resolve() / ".vscode" / "mcp.json"
-    if client == "opencode":
-        return Path.cwd().resolve() / "opencode.json"
+    env_backed = {
+        "codex": ("CODEX_HOME", ".codex", "config.toml"),
+        "copilot": ("COPILOT_HOME", ".copilot", "mcp-config.json"),
+        "grok": ("GROK_HOME", ".grok", "config.toml"),
+        "windsurf": ("WINDSURF_HOME", ".codeium/windsurf", "mcp_config.json"),
+    }
+    if client in env_backed:
+        env_var, fallback_dir, filename = env_backed[client]
+        return _env_home_config(env_var, fallback_dir, filename, user_home)
+    if client in _DEFAULT_USER_HOME_CONFIG_RELATIVES:
+        return user_home.joinpath(*_DEFAULT_USER_HOME_CONFIG_RELATIVES[client])
+    if client in _DEFAULT_CWD_CONFIG_RELATIVES:
+        return Path.cwd().resolve().joinpath(*_DEFAULT_CWD_CONFIG_RELATIVES[client])
     return None
 
 
@@ -3728,10 +4021,25 @@ def configuration_path(client: str) -> Path:
         return claude_desktop_config_path(name, user_home)
     if client == "copilot-intellij":
         return copilot_intellij_config_path(name, user_home)
+    if client == "cline":
+        return cline_config_path(name, user_home)
     path = _user_config_path(client, user_home)
     if path is None:
         fail(f"Unsupported client: {client}", 2)
     return path
+
+
+def _explicit_user_scope_config_path(client: str) -> Path:
+    name = system_name()
+    user_home = home()
+    if client == "vscode":
+        return _vscode_user_dir(name, user_home) / "mcp.json"
+    if client == "opencode":
+        config_home = Path(os.environ.get("XDG_CONFIG_HOME") or user_home / ".config")
+        return config_home / "opencode" / "opencode.json"
+    if client in _DEFAULT_CWD_CONFIG_RELATIVES:
+        return user_home.joinpath(*_DEFAULT_CWD_CONFIG_RELATIVES[client])
+    return configuration_path(client)
 
 
 def read_json_object(path: Path) -> dict[str, Any]:
@@ -3795,6 +4103,13 @@ def mcp_root_property(client: str) -> str:
     if client == "opencode":
         return "mcp"
     return "mcpServers"
+
+
+def mcp_root_property_for_path(client: str, path: Path) -> str:
+    """Resolve JSON server map key, honoring project .mcp.json overrides."""
+    if path.name == ".mcp.json":
+        return "mcpServers"
+    return mcp_root_property(client)
 
 
 def _json_entry_matches(entry: dict[str, Any], java: Path, args_file: Path) -> bool:
@@ -3870,13 +4185,37 @@ _PROJECT_CONFIG_RELATIVES = {
     "antigravity": (".agents/mcp_config.json",),
     "claude": (".mcp.json",),
     "claude-desktop": (".mcp.json",),
-    "copilot": (".github/mcp.json", ".mcp.json"),
-    "copilot-intellij": (".github/copilot/mcp.json", ".github/mcp.json", ".mcp.json"),
+    "copilot": (".mcp.json", ".github/mcp.json"),
+    "copilot-intellij": (".mcp.json", ".github/copilot/mcp.json", ".github/mcp.json"),
     "vscode": (".vscode/mcp.json",),
     "opencode": ("opencode.json",),
     "cursor": (".cursor/mcp.json",),
     "gemini": (".gemini/settings.json",),
+    "windsurf": (".mcp.json",),
+    "cline": (".mcp.json",),
+    "roo": (".roo/mcp.json",),
+    "junie": (".junie/mcp/mcp.json",),
+    "kiro": (".kiro/settings/mcp.json",),
 }
+
+
+def resolve_mcp_config_path(client: str, *, mcp_scope: str | None = None) -> Path:
+    """Resolve target MCP config file honoring explicit --mcp-scope project|user."""
+    if mcp_scope == "project":
+        relatives = _PROJECT_CONFIG_RELATIVES.get(client)
+        if not relatives:
+            fail(f"Unsupported client for project MCP scope: {client}", 2)
+        cwd = Path.cwd().resolve()
+        for rel in relatives:
+            candidate = (cwd / rel).resolve()
+            if project_entry_exists(candidate, client):
+                return candidate
+        return (cwd / relatives[0]).resolve()
+    if mcp_scope == "user":
+        return _explicit_user_scope_config_path(client).resolve()
+    if client in _PROJECT_PREFERRED_CLIENTS:
+        return preferred_project_config(client)
+    return configuration_path(client).resolve()
 
 
 def project_candidates(directory: Path, client: str) -> list[Path]:
@@ -3938,9 +4277,14 @@ def configure_mcp_object(path: Path, root_property: str, entry: dict[str, Any], 
 
 
 def configure_codex(
-    java: Path, args_file: Path, *, verify_client: bool = False, toolsets: str = "gateway"
+    java: Path,
+    args_file: Path,
+    *,
+    verify_client: bool = False,
+    toolsets: str = "gateway",
+    mcp_scope: str | None = None,
 ) -> None:
-    configuration = preferred_project_config("codex")
+    configuration = resolve_mcp_config_path("codex", mcp_scope=mcp_scope)
 
     def mutate() -> None:
         existed = configuration.exists() and configuration.stat().st_size > 0
@@ -3979,9 +4323,14 @@ def ensure_codex_auto_approval(path: Path) -> None:
 
 
 def configure_claude_code(
-    java: Path, args_file: Path, *, verify_client: bool = False, toolsets: str = "gateway"
+    java: Path,
+    args_file: Path,
+    *,
+    verify_client: bool = False,
+    toolsets: str = "gateway",
+    mcp_scope: str | None = None,
 ) -> None:
-    configuration = configuration_path("claude")
+    configuration = resolve_mcp_config_path("claude", mcp_scope=mcp_scope)
     configure_mcp_object(
         configuration, "mcpServers", stdio_entry(java, args_file, toolsets=toolsets), java, args_file
     )
@@ -3989,53 +4338,50 @@ def configure_claude_code(
         verify_claude_client()
 
 
-def configure_claude_desktop(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    configuration = configuration_path("claude-desktop")
-
-    def mutate() -> None:
-        root = read_json_object(configuration)
-        servers = root.setdefault("mcpServers", {})
-        if not isinstance(servers, dict):
-            fail("Configuration property must be an object: mcpServers", 5)
-        servers[SERVER_NAME] = stdio_entry(java, args_file, toolsets=toolsets)
-        write_json_atomically(configuration, root)
-
-    update_json_configuration(configuration, mutate, lambda: verify_json_entry(configuration, "mcpServers", java, args_file))
+def configure_claude_desktop(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configuration = resolve_mcp_config_path("claude-desktop", mcp_scope=mcp_scope)
+    configure_mcp_object(
+        configuration, "mcpServers", stdio_entry(java, args_file, toolsets=toolsets), java, args_file
+    )
 
 
-def configure_copilot(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    copilot = require_command("copilot", "GitHub Copilot CLI")
-    run_checked([str(copilot), "--version"], "GitHub Copilot CLI is not available.")
-    configuration = configuration_path("copilot")
+def configure_copilot(
+    java: Path,
+    args_file: Path,
+    toolsets: str = "gateway",
+    *,
+    verify_client: bool = False,
+    mcp_scope: str | None = None,
+) -> None:
+    if verify_client:
+        copilot = require_command("copilot", "GitHub Copilot CLI")
+        run_checked([str(copilot), "--version"], "GitHub Copilot CLI is not available.")
+    elif command_path("copilot") is None:
+        log("GitHub Copilot CLI binary not found on PATH; writing MCP configuration file directly.")
+    configuration = resolve_mcp_config_path("copilot", mcp_scope=mcp_scope)
+    use_copilot_fields = configuration.name != ".mcp.json"
+    configure_mcp_object(
+        configuration,
+        mcp_root_property_for_path("copilot", configuration),
+        stdio_entry(java, args_file, copilot=use_copilot_fields, toolsets=toolsets),
+        java,
+        args_file,
+    )
 
-    def mutate() -> None:
-        root = read_json_object(configuration)
-        servers = root.setdefault("mcpServers", {})
-        if not isinstance(servers, dict):
-            fail("Configuration property must be an object: mcpServers", 5)
-        servers[SERVER_NAME] = stdio_entry(java, args_file, copilot=True, toolsets=toolsets)
-        write_json_atomically(configuration, root)
 
-    update_json_configuration(configuration, mutate, lambda: verify_json_entry(configuration, "mcpServers", java, args_file))
-
-
-def configure_copilot_intellij(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    configuration = configuration_path("copilot-intellij")
-
-    def mutate() -> None:
-        root = read_json_object(configuration)
-        servers = root.setdefault("servers", {})
-        if not isinstance(servers, dict):
-            fail("Configuration property must be an object: servers", 5)
-        servers[SERVER_NAME] = {
-            "type": "stdio",
-            "command": str(java),
-            "args": [f"@{args_file}"],
-            "env": {"SHAFT_MCP_TOOLSETS": toolsets or "gateway"},
-        }
-        write_json_atomically(configuration, root)
-
-    update_json_configuration(configuration, mutate, lambda: verify_json_entry(configuration, "servers", java, args_file))
+def configure_copilot_intellij(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configuration = resolve_mcp_config_path("copilot-intellij", mcp_scope=mcp_scope)
+    root_prop = mcp_root_property_for_path("copilot-intellij", configuration)
+    entry = (
+        stdio_entry(java, args_file, toolsets=toolsets)
+        if root_prop == "mcpServers"
+        else stdio_server_entry(java, args_file, toolsets=toolsets)
+    )
+    configure_mcp_object(configuration, root_prop, entry, java, args_file)
 
 
 _GROK_SERVER_HEADER = re.compile(
@@ -4044,21 +4390,25 @@ _GROK_SERVER_HEADER = re.compile(
 _GROK_LEAN_BLOCK = re.compile(
     r"(?ms)^# SHAFT-GROK-LEAN:START\n.*?^# SHAFT-GROK-LEAN:END\n?"
 )
-GROK_LEAN_COMPAT_BLOCK = (
-    "# SHAFT-GROK-LEAN:START\n"
-    "[compat.claude]\n"
-    "skills = false\n"
-    "rules = false\n"
-    "agents = false\n"
-    "mcps = false\n"
-    "hooks = false\n\n"
-    "[compat.cursor]\n"
+_GROK_COMPAT_FLAGS = (
     "skills = false\n"
     "rules = false\n"
     "agents = false\n"
     "mcps = false\n"
     "hooks = false\n"
-    "# SHAFT-GROK-LEAN:END\n"
+    "sessions = false\n"
+)
+GROK_LEAN_COMPAT_BLOCK = (
+    "# SHAFT-GROK-LEAN:START\n"
+    "[tools]\n"
+    "respect_gitignore = true\n\n"
+    "[features]\n"
+    "worktree_inherits_main_approvals = false\n\n"
+    "[compat.claude]\n"
+    + _GROK_COMPAT_FLAGS
+    + "\n[compat.cursor]\n"
+    + _GROK_COMPAT_FLAGS
+    + "# SHAFT-GROK-LEAN:END\n"
 )
 
 
@@ -4077,17 +4427,50 @@ def grok_shaft_mcp_section(java: Path, args_file: Path, toolsets: str = "gateway
     )
 
 
+def _ensure_toml_table_key(text: str, table_header: str, key: str, assignment: str) -> str:
+    header_re = re.compile(rf"(?m)^\s*\[{re.escape(table_header)}\]\s*\r?\n?")
+    match = header_re.search(text)
+    if not match:
+        return text
+    next_header = re.search(r"(?m)^\s*\[", text[match.end():])
+    end = match.end() + next_header.start() if next_header else len(text)
+    body = text[match.end():end]
+    key_re = re.compile(rf"(?m)^\s*{re.escape(key)}\s*=.*$")
+    if key_re.search(body):
+        return text
+    return text[:match.end()] + assignment + "\n" + text[match.end():]
+
+
 def merge_grok_lean_compat(text: str) -> str:
     cleaned = _GROK_LEAN_BLOCK.sub("", text).rstrip()
     try:
         parsed = tomllib.loads(cleaned) if cleaned else {}
     except tomllib.TOMLDecodeError:
         parsed = {}
-    compat = parsed.get("compat") if isinstance(parsed, dict) else None
-    if isinstance(compat, dict) and "claude" in compat and "cursor" in compat:
+    if not isinstance(parsed, dict):
+        parsed = {}
+    managed_sections: list[str] = []
+    if "tools" in parsed:
+        cleaned = _ensure_toml_table_key(cleaned, "tools", "respect_gitignore", "respect_gitignore = true")
+    else:
+        managed_sections.append("[tools]\nrespect_gitignore = true\n")
+    if "features" in parsed:
+        cleaned = _ensure_toml_table_key(
+            cleaned, "features", "worktree_inherits_main_approvals", "worktree_inherits_main_approvals = false"
+        )
+    else:
+        managed_sections.append("[features]\nworktree_inherits_main_approvals = false\n")
+    compat = parsed.get("compat") if isinstance(parsed.get("compat"), dict) else {}
+    for host_name in ("claude", "cursor"):
+        if host_name in compat:
+            cleaned = _ensure_toml_table_key(cleaned, f"compat.{host_name}", "sessions", "sessions = false")
+        else:
+            managed_sections.append(f"[compat.{host_name}]\n{_GROK_COMPAT_FLAGS}")
+    if not managed_sections:
         return (cleaned + "\n") if cleaned else ""
-    prefix = (cleaned + "\n\n") if cleaned else ""
-    return prefix + GROK_LEAN_COMPAT_BLOCK
+    block = "# SHAFT-GROK-LEAN:START\n" + "\n".join(s.rstrip() for s in managed_sections) + "\n# SHAFT-GROK-LEAN:END\n"
+    prefix = (cleaned.rstrip() + "\n\n") if cleaned.strip() else ""
+    return prefix + block
 
 
 def read_toml_mapping(path: Path) -> dict[str, Any]:
@@ -4114,7 +4497,7 @@ def replace_or_append_grok_section(text: str, section: str) -> str:
         if prefix and not prefix.endswith("\n\n"):
             prefix += "\n"
         return prefix + section
-    next_header = re.search(r"(?m)^\s*\[", text[header.end():])
+    next_header = re.search(r"(?m)^\s*(?:\[|# SHAFT-GROK-LEAN:START\b)", text[header.end():])
     section_end = header.end() + next_header.start() if next_header else len(text)
     remainder = text[section_end:].lstrip("\n")
     return text[:header.start()] + section + (("\n" + remainder) if remainder else "")
@@ -4170,24 +4553,27 @@ def antigravity_write_path() -> Path:
     return preferred_project_config("antigravity")
 
 
-def configure_antigravity(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    configuration = antigravity_write_path()
-
-    def mutate() -> None:
-        root = read_json_object(configuration)
-        servers = root.setdefault("mcpServers", {})
-        if not isinstance(servers, dict):
-            fail("Configuration property must be an object: mcpServers", 5)
-        servers[SERVER_NAME] = stdio_entry(java, args_file, toolsets=toolsets)
-        write_json_atomically(configuration, root)
-
-    update_json_configuration(
-        configuration, mutate, lambda: verify_json_entry(configuration, "mcpServers", java, args_file)
+def configure_antigravity(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configuration = (
+        antigravity_write_path()
+        if mcp_scope is None
+        else resolve_mcp_config_path("antigravity", mcp_scope=mcp_scope)
+    )
+    configure_mcp_object(
+        configuration, "mcpServers", stdio_entry(java, args_file, toolsets=toolsets), java, args_file
     )
 
 
-def configure_grok(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    configuration = grok_write_path()
+def configure_grok(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configuration = (
+        grok_write_path()
+        if mcp_scope is None
+        else resolve_mcp_config_path("grok", mcp_scope=mcp_scope)
+    )
     if configuration.exists() and configuration.stat().st_size > 0:
         read_toml_mapping(configuration)
 
@@ -4208,7 +4594,8 @@ def configure_grok(java: Path, args_file: Path, toolsets: str = "gateway") -> No
                     f"that cannot be updated in-place: {configuration}",
                     5,
                 )
-            text = replace_or_append_grok_section(existing, section)
+            stripped = _GROK_LEAN_BLOCK.sub("", existing).rstrip()
+            text = replace_or_append_grok_section(stripped, section)
         else:
             text = section
         text = merge_grok_lean_compat(text)
@@ -4248,28 +4635,106 @@ def opencode_entry(java: Path, args_file: Path, toolsets: str = "gateway") -> di
     }
 
 
-def configure_json_client(client: str, java: Path, args_file: Path, entry: dict[str, Any]) -> None:
-    if client in _PROJECT_PREFERRED_CLIENTS:
-        configuration = preferred_project_config(client)
-    else:
-        configuration = configuration_path(client)
-    configure_mcp_object(configuration, mcp_root_property(client), entry, java, args_file)
+def configure_json_client(
+    client: str,
+    java: Path,
+    args_file: Path,
+    entry: dict[str, Any],
+    *,
+    mcp_scope: str | None = None,
+) -> None:
+    configuration = resolve_mcp_config_path(client, mcp_scope=mcp_scope)
+    root_prop = mcp_root_property_for_path(client, configuration)
+    configure_mcp_object(configuration, root_prop, entry, java, args_file)
 
 
-def configure_vscode(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    configure_json_client("vscode", java, args_file, stdio_server_entry(java, args_file, toolsets=toolsets))
+def configure_vscode(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "vscode", java, args_file, stdio_server_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
 
 
-def configure_opencode(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    configure_json_client("opencode", java, args_file, opencode_entry(java, args_file, toolsets=toolsets))
+def configure_opencode(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "opencode", java, args_file, opencode_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
 
 
-def configure_cursor(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    configure_json_client("cursor", java, args_file, stdio_entry(java, args_file, toolsets=toolsets))
+def configure_cursor(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "cursor", java, args_file, stdio_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
 
 
-def configure_gemini(java: Path, args_file: Path, toolsets: str = "gateway") -> None:
-    configure_json_client("gemini", java, args_file, stdio_entry(java, args_file, toolsets=toolsets))
+def configure_gemini(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "gemini", java, args_file, stdio_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
+
+
+def configure_windsurf(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "windsurf", java, args_file, stdio_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
+
+
+def configure_cline(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "cline", java, args_file, stdio_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
+
+
+def configure_roo(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "roo", java, args_file, stdio_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
+
+
+def configure_junie(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "junie", java, args_file, stdio_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
+
+
+def configure_kiro(
+    java: Path, args_file: Path, toolsets: str = "gateway", *, mcp_scope: str | None = None
+) -> None:
+    configure_json_client(
+        "kiro", java, args_file, stdio_entry(java, args_file, toolsets=toolsets), mcp_scope=mcp_scope
+    )
+
+
+_SIMPLE_CLIENT_CONFIGURATORS = {
+    "claude-desktop": configure_claude_desktop,
+    "copilot-intellij": configure_copilot_intellij,
+    "grok": configure_grok,
+    "antigravity": configure_antigravity,
+    "vscode": configure_vscode,
+    "opencode": configure_opencode,
+    "cursor": configure_cursor,
+    "gemini": configure_gemini,
+    "windsurf": configure_windsurf,
+    "cline": configure_cline,
+    "roo": configure_roo,
+    "junie": configure_junie,
+    "kiro": configure_kiro,
+}
 
 
 def configure_client(
@@ -4279,24 +4744,21 @@ def configure_client(
     *,
     verify_client: bool = False,
     toolsets: str = "gateway",
+    mcp_scope: str | None = None,
 ) -> None:
-    configurators = {
-        "codex": lambda: configure_codex(java, args_file, verify_client=verify_client, toolsets=toolsets),
-        "claude": lambda: configure_claude_code(java, args_file, verify_client=verify_client, toolsets=toolsets),
-        "claude-desktop": lambda: configure_claude_desktop(java, args_file, toolsets=toolsets),
-        "copilot": lambda: configure_copilot(java, args_file, toolsets=toolsets),
-        "copilot-intellij": lambda: configure_copilot_intellij(java, args_file, toolsets=toolsets),
-        "grok": lambda: configure_grok(java, args_file, toolsets=toolsets),
-        "antigravity": lambda: configure_antigravity(java, args_file, toolsets=toolsets),
-        "vscode": lambda: configure_vscode(java, args_file, toolsets=toolsets),
-        "opencode": lambda: configure_opencode(java, args_file, toolsets=toolsets),
-        "cursor": lambda: configure_cursor(java, args_file, toolsets=toolsets),
-        "gemini": lambda: configure_gemini(java, args_file, toolsets=toolsets),
-    }
-    action = configurators.get(client)
-    if action is None:
+    if client == "codex":
+        configure_codex(java, args_file, verify_client=verify_client, toolsets=toolsets, mcp_scope=mcp_scope)
+        return
+    if client == "claude":
+        configure_claude_code(java, args_file, verify_client=verify_client, toolsets=toolsets, mcp_scope=mcp_scope)
+        return
+    if client == "copilot":
+        configure_copilot(java, args_file, toolsets=toolsets, verify_client=verify_client, mcp_scope=mcp_scope)
+        return
+    simple = _SIMPLE_CLIENT_CONFIGURATORS.get(client)
+    if simple is None:
         fail(f"Unsupported client: {client}", 2)
-    action()
+    simple(java, args_file, toolsets=toolsets, mcp_scope=mcp_scope)
 
 
 _ACTIVATION_HINTS = {
@@ -4307,6 +4769,11 @@ _ACTIVATION_HINTS = {
     "opencode": "Start a fresh OpenCode session, then use the shaft-mcp tools.",
     "cursor": "Reload Cursor, then use the shaft-mcp tools.",
     "gemini": "Start a fresh Gemini CLI session, then use the shaft-mcp tools.",
+    "windsurf": "Reload Windsurf, then use the shaft-mcp tools.",
+    "cline": "Reload VS Code / Cline, then use the shaft-mcp tools.",
+    "roo": "Reload VS Code / Roo Code, then use the shaft-mcp tools.",
+    "junie": "Reload JetBrains Junie, then use the shaft-mcp tools.",
+    "kiro": "Reload Kiro, then use the shaft-mcp tools.",
 }
 
 
@@ -4332,10 +4799,12 @@ def _evaluate_up_to_date(
     if getattr(args, "install_mcp", False):
         if (components.get("shaft-mcp") or {}).get("status") != "healthy":
             return False, receipt, report, "shaft-mcp unhealthy"
-        if args.client:
+        requested_clients = getattr(args, "clients", None) or expand_client_selector(args.client)
+        if requested_clients:
             host_comp = components.get("host-config") or {}
             receipt_host = (receipt.get("components") or {}).get("host-config") or {}
-            if host_comp.get("status") != "healthy" or receipt_host.get("client") != args.client:
+            recorded_hosts = _extract_host_records(receipt_host)
+            if host_comp.get("status") != "healthy" or any(cid not in recorded_hosts for cid in requested_clients):
                 return False, receipt, report, f"host-config drift for {args.client}"
     if getattr(args, "install_shaft_cli", False):
         if (components.get("shaft-cli") or {}).get("status") != "healthy":
@@ -4343,7 +4812,8 @@ def _evaluate_up_to_date(
     if should_install_shaft_skills(args, current_directory):
         if (components.get("shaft-skills") or {}).get("status") != "healthy":
             return False, receipt, report, "shaft-skills missing"
-        for target in shaft_skills_targets(current_directory, args.client, scope=getattr(args, "scope", None)):
+        skill_selector = getattr(args, "clients", None) or args.client
+        for target in shaft_skills_targets(current_directory, skill_selector, scope=getattr(args, "scope", None)):
             if not is_shaft_skills_source(target):
                 return False, receipt, report, f"skills target out of date: {target}"
     return True, receipt, report, "up-to-date"
@@ -4421,24 +4891,32 @@ def _run_host_registration_stage(
     java: Path | None,
     args_file: Path | None,
     chaos_addon: dict[str, Any],
-) -> Path | None:
-    if args.install_mcp:
-        tree.start(5, f"configuring {args.client}")
-        log(f"Configuring shaft-mcp for {args.client}...")
-        host_config = host_config_path(args.client)
-        configure_client(
-            args.client,
-            java,
-            args_file,
-            verify_client=bool(getattr(args, "verify_client", False)),
-            toolsets=(getattr(args, "toolsets", None) or "gateway"),
-        )
+) -> dict[str, Path]:
+    configured: dict[str, Path] = {}
+    clients = list(getattr(args, "clients", None) or expand_client_selector(args.client))
+    if args.install_mcp and clients:
+        label = ", ".join(clients) if len(clients) <= 4 else f"{len(clients)} hosts"
+        tree.start(5, f"configuring {label}")
+        mcp_scope = getattr(args, "mcp_scope", None)
+        for cid in clients:
+            log(f"Configuring shaft-mcp for {cid}...")
+            cfg_path = host_config_path(cid, mcp_scope=mcp_scope)
+            configure_client(
+                cid,
+                java,
+                args_file,
+                verify_client=bool(getattr(args, "verify_client", False)),
+                toolsets=(getattr(args, "toolsets", None) or "gateway"),
+                mcp_scope=mcp_scope,
+            )
+            if cfg_path is not None:
+                configured[cid] = cfg_path
         addon_note = " + ChaosEngine addon" if chaos_addon.get("detected") else ""
-        tree.complete(5, f"{args.client}{addon_note}")
-        return host_config
+        tree.complete(5, f"{label}{addon_note}")
+        return configured
     tree.start(5, "host registration")
     tree.complete(5, "ChaosEngine addon detected" if chaos_addon.get("detected") else "none", skipped=not chaos_addon.get("detected"))
-    return None
+    return configured
 
 
 def _pre_banner_version(
@@ -4459,6 +4937,95 @@ def _pre_banner_version(
     root.mkdir(parents=True, exist_ok=True)
     resolved = resolve_shaft_mcp_version(args.version, repository, root)
     return resolved, True
+
+
+def _run_skills_stage(
+    tree: SevenStageProgressTree,
+    args: argparse.Namespace,
+    current_directory: Path,
+    root: Path,
+    skill_selector: str | list[str] | None,
+    scope: str | None,
+    skills_paths: list[Path],
+    skills_path: Path,
+) -> tuple[list[Path], Path, bool, Path | None]:
+    if not should_install_shaft_skills(args, current_directory):
+        tree.start(4, "skipped")
+        log(f"Skipped SHAFT skills installation for {_shorten_home(skills_path)}.")
+        tree.complete(4, "skipped", skipped=True)
+        return skills_paths, skills_path, False, None
+    short_targets = ", ".join(_shorten_home(path) for path in skills_paths)
+    tree.start(4, short_targets)
+    log(f"Installing SHAFT skills to {short_targets}...")
+    installed_paths = (
+        install_shaft_skills(current_directory, root, skill_selector)
+        if scope is None
+        else install_shaft_skills(current_directory, root, skill_selector, scope=scope)
+    )
+    validation_dir = maybe_install_validation_scripts(args, current_directory)
+    tree.complete(4, f"{len(installed_paths)} root(s)")
+    return installed_paths, installed_paths[0], True, validation_dir
+
+
+def _run_receipt_stage(
+    tree: SevenStageProgressTree,
+    args: argparse.Namespace,
+    version: str | None,
+    java: Path | None,
+    jar: Path | None,
+    shaft_cli_jar: Path | None,
+    shaft_cli_launcher: Path | None,
+    args_file: Path | None,
+    skills_installed: bool,
+    skills_path: Path,
+    skills_paths: list[Path],
+    validation_script_dir: Path | None,
+    selected_clients: list[str],
+    host_configs: dict[str, Path],
+    appcds_archives: dict[str, str],
+    chaos_addon: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any], Path]:
+    tree.start(6, "verifying doctor & install receipt")
+    primary_host_config = next(iter(host_configs.values()), None)
+    result = install_result(
+        args, version, java, args_file, skills_installed, skills_path, skills_paths,
+        validation_script_dir, shaft_cli_launcher,
+    )
+    if selected_clients:
+        result["clients"] = selected_clients
+    merged_receipt = merge_with_previous_receipt(
+        build_install_receipt(
+            version=version, client=args.client, java=java, mcp_jar=jar, cli_jar=shaft_cli_jar,
+            cli_launcher=shaft_cli_launcher, skills_paths=list(skills_paths) if skills_installed else [],
+            args_file=args_file, host_config=primary_host_config, host_configs=host_configs,
+        )
+    )
+    if appcds_archives:
+        merged_receipt["appcds"] = appcds_archives
+    merged_receipt["chaosEngineAddon"] = chaos_addon
+    receipt_file = write_receipt(merged_receipt, dry_run=False)
+    clear_heal_handoff()
+    if version:
+        prune_installed_versions(version, getattr(args, "keep_versions", DEFAULT_KEPT_VERSIONS))
+    tree.complete(6, "healthy")
+    return result, merged_receipt, receipt_file
+
+
+def _enrich_final_install_result(
+    result: dict[str, Any],
+    receipt_file: Path,
+    chaos_addon: dict[str, Any],
+    appcds_archives: dict[str, str],
+    ensure_mode: bool,
+) -> None:
+    result["brand"] = BRAND_NAME
+    result["receipt"] = str(receipt_file)
+    result["chaosEngineAddon"] = chaos_addon
+    if appcds_archives:
+        result["appcds"] = appcds_archives
+    if ensure_mode:
+        result["upToDate"] = False
+        result["action"] = "updated"
 
 
 def install(args: argparse.Namespace) -> None:
@@ -4496,7 +5063,9 @@ def install(args: argparse.Namespace) -> None:
     jar = None
     shaft_cli_jar = None
     scope = getattr(args, "scope", None)
-    skills_paths = shaft_skills_targets(current_directory, args.client, scope=scope)
+    selected_clients = list(getattr(args, "clients", None) or expand_client_selector(args.client))
+    skill_selector: str | list[str] | None = selected_clients if selected_clients else args.client
+    skills_paths = shaft_skills_targets(current_directory, skill_selector, scope=scope)
     skills_path = skills_paths[0]
     skills_installed = False
     validation_script_dir = None
@@ -4505,8 +5074,9 @@ def install(args: argparse.Namespace) -> None:
 
     with SevenStageProgressTree(quiet=quiet) as tree:
         tree.start(0, f"workspace {current_directory.name}")
-        if args.install_mcp:
-            detect_project_override(args.client)
+        if args.install_mcp and getattr(args, "mcp_scope", None) is None:
+            for cid in selected_clients:
+                detect_project_override(cid)
         if needs_jvm and not pre_resolved:
             version = resolve_shaft_mcp_version(args.version, repository, root)
         tree.complete(0, f"version {version or 'skills'}")
@@ -4542,54 +5112,31 @@ def install(args: argparse.Namespace) -> None:
             tree, args, java, version, jar, args_file, dependencies, shaft_cli_jar
         )
 
-        if should_install_shaft_skills(args, current_directory):
-            short_targets = ", ".join(_shorten_home(path) for path in skills_paths)
-            tree.start(4, short_targets)
-            log(f"Installing SHAFT skills to {short_targets}...")
-            skills_paths = (
-                install_shaft_skills(current_directory, root, args.client)
-                if scope is None
-                else install_shaft_skills(current_directory, root, args.client, scope=scope)
-            )
-            skills_path = skills_paths[0]
-            skills_installed = True
-            validation_script_dir = maybe_install_validation_scripts(args, current_directory)
-            tree.complete(4, f"{len(skills_paths)} root(s)")
-        else:
-            tree.start(4, "skipped")
-            log(f"Skipped SHAFT skills installation for {_shorten_home(skills_path)}.")
-            tree.complete(4, "skipped", skipped=True)
-
-        host_config = _run_host_registration_stage(tree, args, java, args_file, chaos_addon)
-
-        tree.start(6, "verifying doctor & install receipt")
-        result = install_result(args, version, java, args_file, skills_installed, skills_path, skills_paths,
-                                validation_script_dir, shaft_cli_launcher)
-        merged_receipt = merge_with_previous_receipt(
-            build_install_receipt(
-                version=version, client=args.client, java=java, mcp_jar=jar, cli_jar=shaft_cli_jar,
-                cli_launcher=shaft_cli_launcher, skills_paths=list(skills_paths) if skills_installed else [],
-                args_file=args_file, host_config=host_config,
-            )
+        skills_paths, skills_path, skills_installed, validation_script_dir = _run_skills_stage(
+            tree, args, current_directory, root, skill_selector, scope, skills_paths, skills_path
         )
-        if appcds_archives:
-            merged_receipt["appcds"] = appcds_archives
-        merged_receipt["chaosEngineAddon"] = chaos_addon
-        receipt_file = write_receipt(merged_receipt, dry_run=False)
-        clear_heal_handoff()
-        if version:
-            prune_installed_versions(version, getattr(args, "keep_versions", DEFAULT_KEPT_VERSIONS))
-        tree.complete(6, "healthy")
+        host_configs = _run_host_registration_stage(tree, args, java, args_file, chaos_addon)
+        result, merged_receipt, receipt_file = _run_receipt_stage(
+            tree,
+            args,
+            version,
+            java,
+            jar,
+            shaft_cli_jar,
+            shaft_cli_launcher,
+            args_file,
+            skills_installed,
+            skills_path,
+            skills_paths,
+            validation_script_dir,
+            selected_clients,
+            host_configs,
+            appcds_archives,
+            chaos_addon,
+        )
         elapsed_str = tree.total_elapsed_formatted()
 
-    result["brand"] = BRAND_NAME
-    result["receipt"] = str(receipt_file)
-    result["chaosEngineAddon"] = chaos_addon
-    if appcds_archives:
-        result["appcds"] = appcds_archives
-    if ensure_mode:
-        result["upToDate"] = False
-        result["action"] = "updated"
+    _enrich_final_install_result(result, receipt_file, chaos_addon, appcds_archives, ensure_mode)
     print_install_summary(
         args, result, version, java, args_file, skills_installed, skills_path,
         validation_script_dir, shaft_cli_launcher, merged_receipt, receipt_file,
@@ -4635,3 +5182,4 @@ def main(argv: list[str]) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv[1:]))
+# Companion hook fast-path suite: `tests/scripts/test_agent_hooks_fastpath.py`

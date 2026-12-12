@@ -2,6 +2,8 @@ package com.shaft.gui.internal.image;
 
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -9,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -45,14 +48,15 @@ public final class VisualBaselinesManager {
         Set<String> seenKeys = new LinkedHashSet<>();
 
         for (Path diff : diffFiles) {
-            String key = deriveKey(diff);
+            String key = deriveKey(root, diff);
             if (!seenKeys.add(key)) {
                 continue;
             }
             Path baseline = resolveCompanion(root, diff, key, true);
             Path actual = resolveCompanion(root, diff, key, false);
-            String dimensions = readDimensions(diff, baseline, actual);
-            double ratio = computeMismatchRatio(baseline, actual);
+            int[][] rasters = (baseline != null && actual != null) ? decodePair(baseline, actual) : null;
+            String dimensions = readDimensions(diff, baseline, actual, rasters);
+            double ratio = computeMismatchRatio(rasters);
             entries.add(new VisualDiffEntry(
                     key,
                     baseline != null ? rel(root, baseline) : "",
@@ -78,10 +82,15 @@ public final class VisualBaselinesManager {
         }
         Set<String> targets = normalizeTargets(keys);
         List<String> resolved = new ArrayList<>();
+        List<String> unresolved = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
         for (VisualDiffEntry entry : listDiffs(root)) {
             if (all || targets.contains(entry.key())) {
-                resolveSingleDiff(root, entry, mode);
-                resolved.add(entry.key());
+                if (resolveSingleDiff(root, entry, mode, errors)) {
+                    resolved.add(entry.key());
+                } else {
+                    unresolved.add(entry.key());
+                }
             }
         }
         Map<String, Object> out = new LinkedHashMap<>();
@@ -89,6 +98,9 @@ public final class VisualBaselinesManager {
         out.put("action", mode);
         out.put("resolvedCount", resolved.size());
         out.put("resolvedKeys", resolved);
+        out.put("unresolvedCount", unresolved.size());
+        out.put("unresolvedKeys", unresolved);
+        out.put("errors", errors);
         return out;
     }
 
@@ -100,12 +112,16 @@ public final class VisualBaselinesManager {
         return targets;
     }
 
-    private static void resolveSingleDiff(Path root, VisualDiffEntry entry, String mode) {
+    private static boolean resolveSingleDiff(Path root, VisualDiffEntry entry, String mode, List<String> errors) {
         try {
             Path diff = root.resolve(entry.diffPath()).normalize();
             Path actual = entry.actualPath().isBlank() ? null : root.resolve(entry.actualPath()).normalize();
             Path baseline = entry.baselinePath().isBlank() ? null : root.resolve(entry.baselinePath()).normalize();
-            if ("accept".equals(mode) && actual != null && Files.isRegularFile(actual)) {
+            if ("accept".equals(mode)) {
+                if (actual == null || !Files.isRegularFile(actual)) {
+                    errors.add("Cannot accept `" + entry.key() + "`: actual PNG is missing.");
+                    return false;
+                }
                 Path dest = baseline != null ? baseline : root.resolve("dynamicObjectRepository/" + entry.key() + ".png");
                 Path parent = dest.getParent();
                 if (parent != null) {
@@ -116,6 +132,7 @@ public final class VisualBaselinesManager {
                 Files.deleteIfExists(actual);
             }
             Files.deleteIfExists(diff);
+            return true;
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to resolve visual baseline `" + entry.key() + "`", exception);
         }
@@ -149,7 +166,20 @@ public final class VisualBaselinesManager {
         return name.endsWith("_diff.png") || name.endsWith("-diff.png");
     }
 
-    private static String deriveKey(Path diff) {
+    private static String deriveKey(Path root, Path diff) {
+        String stem = deriveStem(diff);
+        Path repoDir = root.resolve("dynamicObjectRepository").toAbsolutePath().normalize();
+        Path normDiff = diff.toAbsolutePath().normalize();
+        if (normDiff.startsWith(repoDir)) {
+            Path relParent = repoDir.relativize(normDiff).getParent();
+            if (relParent != null && !relParent.toString().isEmpty()) {
+                return relParent.toString().replace('\\', '/') + "/" + stem;
+            }
+        }
+        return stem;
+    }
+
+    private static String deriveStem(Path diff) {
         Path fileName = diff.getFileName();
         String name = fileName == null ? "" : fileName.toString();
         String lowered = name.toLowerCase(Locale.ROOT);
@@ -168,14 +198,15 @@ public final class VisualBaselinesManager {
         if (parent == null) {
             return null;
         }
+        String stem = deriveStem(diff);
         List<Path> candidates = baseline
                 ? List.of(
                         root.resolve("dynamicObjectRepository/" + key + ".png"),
-                        parent.resolve(key + "_baseline.png"),
-                        parent.resolve(key + ".png"))
+                        parent.resolve(stem + "_baseline.png"),
+                        parent.resolve(stem + ".png"))
                 : List.of(
-                        parent.resolve(key + "_actual.png"),
-                        parent.resolve(key + "-actual.png"),
+                        parent.resolve(stem + "_actual.png"),
+                        parent.resolve(stem + "-actual.png"),
                         root.resolve("dynamicObjectRepository/" + key + "_actual.png"));
         for (Path c : candidates) {
             if (Files.isRegularFile(c)) {
@@ -185,48 +216,92 @@ public final class VisualBaselinesManager {
         return null;
     }
 
-    private static String readDimensions(Path diff, @Nullable Path baseline, @Nullable Path actual) {
-        Path[] candidates = {diff, baseline, actual};
-        for (Path p : candidates) {
-            if (p != null && Files.isRegularFile(p)) {
-                try {
-                    BufferedImage img = ImageIO.read(p.toFile());
-                    if (img != null) {
-                        return img.getWidth() + "x" + img.getHeight();
-                    }
-                } catch (IOException ignored) {
-                    // Best-effort image dimension probe.
-                }
+    private static String readDimensions(
+            Path diff, @Nullable Path baseline, @Nullable Path actual, @Nullable int[][] rasters) {
+        String header = readHeaderDimensions(diff);
+        if (header != null) {
+            return header;
+        }
+        if (rasters != null) {
+            return rasters[0][0] + "x" + rasters[0][1];
+        }
+        for (Path p : new Path[]{baseline, actual}) {
+            String dims = readHeaderDimensions(p);
+            if (dims != null) {
+                return dims;
             }
         }
         return "unknown";
     }
 
-    private static double computeMismatchRatio(@Nullable Path baseline, @Nullable Path actual) {
-        if (baseline == null || actual == null || !Files.isRegularFile(baseline) || !Files.isRegularFile(actual)) {
-            return -1.0;
+    @Nullable
+    private static String readHeaderDimensions(@Nullable Path p) {
+        if (p == null || !Files.isRegularFile(p)) {
+            return null;
+        }
+        try (ImageInputStream in = ImageIO.createImageInputStream(p.toFile())) {
+            if (in == null) {
+                return null;
+            }
+            Iterator<ImageReader> it = ImageIO.getImageReaders(in);
+            while (it.hasNext()) {
+                ImageReader r = it.next();
+                try {
+                    r.setInput(in, true, true);
+                    int w = r.getWidth(0), h = r.getHeight(0);
+                    if (w > 0 && h > 0) {
+                        return w + "x" + h;
+                    }
+                } catch (IOException | RuntimeException ignored) {
+                    // Try next reader.
+                } finally {
+                    r.dispose();
+                }
+            }
+        } catch (IOException ignored) {
+            // Best-effort header dimension probe.
+        }
+        return null;
+    }
+
+    @Nullable
+    private static int[][] decodePair(Path baseline, Path actual) {
+        if (!Files.isRegularFile(baseline) || !Files.isRegularFile(actual)) {
+            return null;
         }
         try {
             BufferedImage b = ImageIO.read(baseline.toFile());
             BufferedImage a = ImageIO.read(actual.toFile());
             if (b == null || a == null) {
-                return -1.0;
+                return null;
             }
-            int w = Math.min(b.getWidth(), a.getWidth());
-            int h = Math.min(b.getHeight(), a.getHeight());
-            long diffPixels = Math.abs((long) b.getWidth() * b.getHeight() - (long) w * h);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    if (b.getRGB(x, y) != a.getRGB(x, y)) {
-                        diffPixels++;
-                    }
-                }
-            }
-            long total = Math.max(1L, Math.max((long) b.getWidth() * b.getHeight(), (long) a.getWidth() * a.getHeight()));
-            return Math.round(((double) diffPixels / total) * 10_000.0) / 10_000.0;
+            int bw = b.getWidth(), bh = b.getHeight(), aw = a.getWidth(), ah = a.getHeight();
+            return new int[][]{{bw, bh, aw, ah},
+                    b.getRGB(0, 0, bw, bh, null, 0, bw),
+                    a.getRGB(0, 0, aw, ah, null, 0, aw)};
         } catch (IOException ignored) {
+            return null;
+        }
+    }
+
+    private static double computeMismatchRatio(@Nullable int[][] rasters) {
+        if (rasters == null) {
             return -1.0;
         }
+        int bw = rasters[0][0], bh = rasters[0][1], aw = rasters[0][2], ah = rasters[0][3];
+        int w = Math.min(bw, aw), h = Math.min(bh, ah);
+        long diffPixels = Math.abs((long) bw * bh - (long) w * h);
+        int[] bp = rasters[1], ap = rasters[2];
+        for (int y = 0; y < h; y++) {
+            int bo = y * bw, ao = y * aw;
+            for (int x = 0; x < w; x++) {
+                if (bp[bo + x] != ap[ao + x]) {
+                    diffPixels++;
+                }
+            }
+        }
+        long total = Math.max(1L, Math.max((long) bw * bh, (long) aw * ah));
+        return Math.round(((double) diffPixels / total) * 10_000.0) / 10_000.0;
     }
 
     private static String rel(Path root, Path target) {

@@ -1,5 +1,7 @@
 package com.shaft.doctor.history;
 
+import com.shaft.doctor.retro.DurableStatePaths;
+import java.util.Optional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -66,6 +68,42 @@ public final class HealInsightsAggregator {
      * @return heal insights table
      */
     public static HealInsightModels.HealInsightsTable aggregate(
+            Path reportsDirectory, Path proposalsDirectory) {
+        Path effectiveReports = resolveReportsDirectory(reportsDirectory);
+        Path effectiveProposals = resolveProposalsDirectory(proposalsDirectory, reportsDirectory);
+        return aggregateResolved(effectiveReports, effectiveProposals);
+    }
+
+    private static Path resolveReportsDirectory(Path reportsDirectory) {
+        if (isReadableDirectory(reportsDirectory)) {
+            return reportsDirectory;
+        }
+        Optional<Path> workspace = DurableStatePaths.inferWorkspaceRoot(reportsDirectory);
+        if (workspace.isPresent()) {
+            Path durable = DurableStatePaths.healReportsDir(workspace.get());
+            if (isReadableDirectory(durable)) {
+                return durable;
+            }
+        }
+        return reportsDirectory;
+    }
+
+    private static Path resolveProposalsDirectory(Path proposalsDirectory, Path reportsAnchor) {
+        if (isReadableDirectory(proposalsDirectory)) {
+            return proposalsDirectory;
+        }
+        Path anchor = proposalsDirectory != null ? proposalsDirectory : reportsAnchor;
+        Optional<Path> workspace = DurableStatePaths.inferWorkspaceRoot(anchor);
+        if (workspace.isPresent()) {
+            Path durable = DurableStatePaths.doctorProposalsDir(workspace.get());
+            if (isReadableDirectory(durable)) {
+                return durable;
+            }
+        }
+        return proposalsDirectory;
+    }
+
+    private static HealInsightModels.HealInsightsTable aggregateResolved(
             Path reportsDirectory, Path proposalsDirectory) {
         List<String> warnings = new ArrayList<>();
         String reportsPath = pathString(reportsDirectory);

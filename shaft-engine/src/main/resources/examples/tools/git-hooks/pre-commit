@@ -1,7 +1,38 @@
 #!/bin/sh
 # SHAFT secret guard (#7177). Enable once per clone: git config core.hooksPath tools/git-hooks
-PY=$(command -v python3 || command -v python)
 # Generated SHAFT reports; .secret-guard-paths at the repository root adds more.
 SECRET_GUARD_PATHS="${SECRET_GUARD_PATHS:-allure[^/]*\.html$|(^|/)allure-(results|report)/}"
 export SECRET_GUARD_PATHS
-exec "$PY" "$(dirname "$0")/secret_guard.py" --staged
+
+HOOK_SCRIPT="$(dirname "$0")/secret_guard.py"
+
+# Probe `py -3` BEFORE `python3`/`python` so Windows Store 0-byte `WindowsApps`
+# app-execution-alias stubs (exit 9009) never break Git for Windows commits.
+if command -v py >/dev/null 2>&1 && py -3 -S -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
+    exec py -3 "$HOOK_SCRIPT" --staged
+fi
+
+OLD_IFS="$IFS"
+IFS=":"
+for dir in $PATH; do
+    [ -n "$dir" ] || continue
+    case "$dir" in
+        *WindowsApps*|*windowsapps*) continue ;;
+    esac
+    for name in python3 python python3.exe python.exe; do
+        cand="$dir/$name"
+        if [ -f "$cand" ] && [ -x "$cand" ]; then
+            if [ ! -L "$cand" ] && [ ! -s "$cand" ]; then
+                continue
+            fi
+            if "$cand" -S -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)" >/dev/null 2>&1; then
+                IFS="$OLD_IFS"
+                exec "$cand" "$HOOK_SCRIPT" --staged
+            fi
+        fi
+    done
+done
+IFS="$OLD_IFS"
+
+echo "secret_guard: Python 3.9+ not found (install Python 3 or the Windows py -3 launcher)." >&2
+exit 1

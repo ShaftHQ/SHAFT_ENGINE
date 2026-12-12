@@ -1,5 +1,19 @@
 package com.shaft.mcp;
 
+
+
+
+
+
+
+
+import java.util.regex.Pattern;
+import java.util.function.Predicate;
+import java.util.function.Function;
+import java.util.Map;
+import java.util.Locale;
+import java.util.ArrayList;
+import java.io.File;
 import com.shaft.doctor.DoctorAiAnalysisRequest;
 import com.shaft.doctor.DoctorAnalysisRequest;
 import com.shaft.doctor.DoctorAnalyzer;
@@ -50,24 +64,32 @@ public class DoctorService {
     private final McpWorkspacePolicy workspacePolicy;
     private final McpDoctorRemediationService remediationService;
     private final Supplier<ManagedLocalAiSnapshot> managedLocalAiStatus;
+    private final Function<String, @Nullable String> envReader;
+    private final Predicate<String> binProbe;
 
-    /**
-     * Creates the default local MCP Doctor service.
-     */
+    /** Creates the default local MCP Doctor service. */
     public DoctorService() {
         this(McpWorkspacePolicy.current(), new McpDoctorRemediationService(),
-                () -> new ManagedLocalAiService().inspect());
+                () -> new ManagedLocalAiService().inspect(), System::getenv, DoctorService::onPath);
     }
 
     DoctorService(McpWorkspacePolicy workspacePolicy, McpDoctorRemediationService remediationService) {
-        this(workspacePolicy, remediationService, () -> new ManagedLocalAiService().inspect());
+        this(workspacePolicy, remediationService, () -> new ManagedLocalAiService().inspect(), System::getenv, DoctorService::onPath);
     }
 
     DoctorService(McpWorkspacePolicy workspacePolicy, McpDoctorRemediationService remediationService,
                   Supplier<ManagedLocalAiSnapshot> managedLocalAiStatus) {
+        this(workspacePolicy, remediationService, managedLocalAiStatus, System::getenv, DoctorService::onPath);
+    }
+
+    DoctorService(McpWorkspacePolicy workspacePolicy, McpDoctorRemediationService remediationService,
+                  Supplier<ManagedLocalAiSnapshot> managedLocalAiStatus,
+                  Function<String, @Nullable String> envReader, Predicate<String> binProbe) {
         this.workspacePolicy = workspacePolicy;
         this.remediationService = remediationService;
         this.managedLocalAiStatus = Objects.requireNonNull(managedLocalAiStatus, "managedLocalAiStatus");
+        this.envReader = Objects.requireNonNull(envReader, "envReader");
+        this.binProbe = Objects.requireNonNull(binProbe, "binProbe");
     }
 
     /**
@@ -83,10 +105,10 @@ public class DoctorService {
 
     /** Runs 6-surface preflight diagnostics across JDK/AppCDS, Web/Playwright, Mobile, JDBC, Desktop, and AI. */
     @Tool(name = "doctor_env_preflight", description = "runs 6-surface preflight diagnostics across JDK/AppCDS, Web/Playwright, Android/iOS emulators, JDBC, Desktop A11y/Xvfb, and Allure CLI")
-    public java.util.Map<String, Object> envPreflight(
+    public Map<String, Object> envPreflight(
             @ToolParam(required = false, description = "surface filter: all (default), web, mobile, db, desktop, ai") @Nullable String surface) {
-        String filter = surface == null || surface.isBlank() ? "all" : surface.trim().toLowerCase(java.util.Locale.ROOT);
-        List<java.util.Map<String, Object>> checks = new java.util.ArrayList<>();
+        String filter = surface == null || surface.isBlank() ? "all" : surface.trim().toLowerCase(Locale.ROOT);
+        List<Map<String, Object>> checks = new ArrayList<>();
         if (matchesSurface(filter, "web", "jdk")) {
             appendWebAndJdkChecks(checks);
         }
@@ -102,7 +124,7 @@ public class DoctorService {
         if (matchesSurface(filter, "ai")) {
             appendAiCheck(checks);
         }
-        return java.util.Map.of("surface", filter, "checkCount", checks.size(), "checks", checks);
+        return Map.of("surface", filter, "checkCount", checks.size(), "checks", checks);
     }
 
     private static boolean matchesSurface(String filter, String... names) {
@@ -117,54 +139,109 @@ public class DoctorService {
         return false;
     }
 
-    private void appendWebAndJdkChecks(List<java.util.Map<String, Object>> checks) {
+    private void appendWebAndJdkChecks(List<Map<String, Object>> checks) {
         int javaMajor = Runtime.version().feature();
         Path appCdsDir = Path.of(System.getProperty("user.home"), ".shaft", "cache", "appcds");
-        checks.add(java.util.Map.of(
+        checks.add(Map.of(
                 "surface", "jdk-appcds",
                 "status", javaMajor >= 25 ? "PASS" : "WARN",
                 "detail", "Java " + javaMajor + ", appcdsDirExists=" + Files.isDirectory(appCdsDir),
                 "fixCommand", "python3 scripts/mcp/install_shaft_agentic_tools.py --regenerate-appcds"));
-        checks.add(java.util.Map.of(
+        boolean sel = classPresent("org.openqa.selenium.WebDriver");
+        boolean pw = classPresent("com.microsoft.playwright.Playwright");
+        boolean npx = binProbe.test("npx") || binProbe.test("playwright") || hasPwCache();
+        boolean browsers = anyBin("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "firefox", "msedge") || hasPwCache();
+        boolean allure = binProbe.test("allure");
+        String st = (!sel && !pw) ? "FAIL" : (sel && pw && npx && browsers && allure ? "PASS" : "WARN");
+        checks.add(Map.of(
                 "surface", "web-playwright",
-                "status", "PASS",
-                "detail", "Selenium/BiDi & Playwright 1.65.2 runtime classes present; Allure CLI 3.34.1",
-                "fixCommand", "shaft-cli setup verify --profile REPORTING"));
+                "status", st,
+                "detail", "selenium=" + sel + ", playwright=" + pw + ", npxOrPw=" + npx + ", browsers=" + browsers + ", allure=" + allure,
+                "fixCommand", "npx playwright install chromium && shaft-cli setup verify --profile REPORTING"));
     }
 
-    private static void appendMobileCheck(List<java.util.Map<String, Object>> checks) {
-        String androidHome = System.getenv("ANDROID_HOME");
-        checks.add(java.util.Map.of(
+    private void appendMobileCheck(List<Map<String, Object>> checks) {
+        String ah = envReader.apply("ANDROID_HOME");
+        String sr = envReader.apply("ANDROID_SDK_ROOT");
+        boolean ok = nonBlank(ah) || nonBlank(sr) || binProbe.test("adb");
+        checks.add(Map.of(
                 "surface", "mobile",
-                "status", (androidHome != null && !androidHome.isBlank()) ? "PASS" : "WARN",
-                "detail", "Appium Java Client 11.1.0 + bridge; ANDROID_HOME=" + (androidHome == null ? "unset" : "set")
-                        + "; memoryWarnings=" + McpEmulatorMemoryProbe.currentWarnings().size(),
+                "status", ok ? "PASS" : "WARN",
+                "detail", "ANDROID_HOME=" + (nonBlank(ah) ? "set" : "unset") + ", ANDROID_SDK_ROOT=" + (nonBlank(sr) ? "set" : "unset")
+                        + ", memoryWarnings=" + McpEmulatorMemoryProbe.currentWarnings().size(),
                 "fixCommand", "shaft-cli mobile emulator-list"));
     }
 
-    private static void appendDbCheck(List<java.util.Map<String, Object>> checks) {
+    private static void appendDbCheck(List<Map<String, Object>> checks) {
         boolean pgPresent = classPresent("org.postgresql.Driver");
         boolean mysqlPresent = classPresent("com.mysql.cj.jdbc.Driver");
         boolean sqlitePresent = classPresent("org.sqlite.JDBC");
-        checks.add(java.util.Map.of(
+        checks.add(Map.of(
                 "surface", "db",
                 "status", (pgPresent || mysqlPresent || sqlitePresent) ? "PASS" : "WARN",
                 "detail", "JDBC drivers postgres=" + pgPresent + ", mysql=" + mysqlPresent + ", sqlite=" + sqlitePresent,
                 "fixCommand", "Add required JDBC driver dependency or pass explicit jdbcUrl"));
     }
 
-    private static void appendDesktopCheck(List<java.util.Map<String, Object>> checks) {
+    private void appendDesktopCheck(List<Map<String, Object>> checks) {
         String os = System.getProperty("os.name", "");
-        checks.add(java.util.Map.of(
+        boolean linux = os.toLowerCase(Locale.ROOT).contains("linux");
+        boolean disp = nonBlank(envReader.apply("DISPLAY")) || nonBlank(envReader.apply("WAYLAND_DISPLAY"));
+        boolean xvfb = binProbe.test("xvfb-run") || binProbe.test("Xvfb");
+        boolean headless = java.awt.GraphicsEnvironment.isHeadless();
+        String st = linux ? (disp ? "PASS" : (xvfb ? "WARN" : "FAIL")) : (!headless ? "PASS" : "WARN");
+        checks.add(Map.of(
                 "surface", "desktop",
-                "status", "PASS",
-                "detail", "OS=" + os + ", headlessEnv=" + java.awt.GraphicsEnvironment.isHeadless(),
+                "status", st,
+                "detail", "OS=" + os + ", display=" + disp + ", xvfb=" + xvfb + ", headlessEnv=" + headless,
                 "fixCommand", "shaft-cli desktop start executionMode=HEADLESS"));
     }
 
-    private void appendAiCheck(List<java.util.Map<String, Object>> checks) {
+    private boolean anyBin(String... names) {
+        for (String n : names) {
+            if (binProbe.test(n)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasPwCache() {
+        String custom = envReader.apply("PLAYWRIGHT_BROWSERS_PATH");
+        if (nonBlank(custom) && Files.isDirectory(Path.of(custom.trim()))) {
+            return true;
+        }
+        String h = System.getProperty("user.home", "");
+        return !h.isBlank() && (Files.isDirectory(Path.of(h, ".cache", "ms-playwright"))
+                || Files.isDirectory(Path.of(h, "Library", "Caches", "ms-playwright"))
+                || Files.isDirectory(Path.of(h, "AppData", "Local", "ms-playwright")));
+    }
+
+    private static boolean nonBlank(@Nullable String v) { return v != null && !v.isBlank(); }
+
+    static boolean onPath(String bin) {
+        String pathEnv = System.getenv("PATH");
+        if (bin == null || bin.isBlank() || pathEnv == null || pathEnv.isBlank()) {
+            return false;
+        }
+        boolean win = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+        List<String> exts = win ? List.of("", ".exe", ".cmd", ".bat") : List.of("");
+        for (String dir : pathEnv.split(Pattern.quote(File.pathSeparator), -1)) {
+            if (!dir.isBlank()) {
+                for (String ext : exts) {
+                    Path c = Path.of(dir, bin + ext);
+                    if (Files.isRegularFile(c) && (win || Files.isExecutable(c))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private void appendAiCheck(List<Map<String, Object>> checks) {
         var ai = managedLocalAiStatus();
-        checks.add(java.util.Map.of(
+        checks.add(Map.of(
                 "surface", "ai",
                 "status", ai.enabled() ? "PASS" : "INFO",
                 "detail", "enabled=" + ai.enabled() + ", state=" + ai.state() + ", eligibleModels=" + ai.eligibleModels(),
@@ -198,21 +275,37 @@ public class DoctorService {
      * @param backend optional codegen target ("web" default | "playwright")
      * @return deterministic diagnosis, action records, code blocks, report paths, and provider metadata
      */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
     @Tool(name = "doctor_analyze_failed_allure", description = "analyzes failed Allure evidence into actions and copy-paste fixes; empty paths use the newest workspace evidence; backend web or playwright")
     public McpAnalysisReport analyzeFailedAllure(
-            List<String> allureResultPaths,
-            List<String> historicalBundlePaths,
-            String outputDirectory,
-            boolean includeScreenshots,
-            boolean includePageSnapshots,
-            int minimumAllureResults,
-            @Nullable String repositoryRoot,
-            List<String> allowedSourcePaths,
-            boolean useAi,
-            boolean allowLocalAi,
-            boolean allowRemoteAi,
-            String driverVariableName,
+            @ToolParam(required = false) @Nullable List<String> allureResultPaths,
+            @ToolParam(required = false) @Nullable List<String> historicalBundlePaths,
+            @ToolParam(required = false) @Nullable String outputDirectory,
+            @ToolParam(required = false) @Nullable Boolean includeScreenshots,
+            @ToolParam(required = false) @Nullable Boolean includePageSnapshots,
+            @ToolParam(required = false) @Nullable Integer minimumAllureResults,
+            @ToolParam(required = false) @Nullable String repositoryRoot,
+            @ToolParam(required = false) @Nullable List<String> allowedSourcePaths,
+            @ToolParam(required = false) @Nullable Boolean useAi,
+            @ToolParam(required = false) @Nullable Boolean allowLocalAi,
+            @ToolParam(required = false) @Nullable Boolean allowRemoteAi,
+            @ToolParam(required = false) @Nullable String driverVariableName,
             @ToolParam(required = false) @Nullable String backend) {
+        return analyzeFailedAllure(orList(allureResultPaths), orList(historicalBundlePaths), orEmpty(outputDirectory),
+                Boolean.TRUE.equals(includeScreenshots), Boolean.TRUE.equals(includePageSnapshots),
+                orInt(minimumAllureResults, 1), repositoryRoot, orList(allowedSourcePaths),
+                Boolean.TRUE.equals(useAi), Boolean.TRUE.equals(allowLocalAi), Boolean.TRUE.equals(allowRemoteAi),
+                orDriver(driverVariableName), backend);
+    }
+
+    /** Java-caller primitive overload for {@link #analyzeFailedAllure}. */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public McpAnalysisReport analyzeFailedAllure(
+            List<String> allureResultPaths, List<String> historicalBundlePaths, String outputDirectory,
+            boolean includeScreenshots, boolean includePageSnapshots, int minimumAllureResults,
+            @Nullable String repositoryRoot, List<String> allowedSourcePaths,
+            boolean useAi, boolean allowLocalAi, boolean allowRemoteAi,
+            String driverVariableName, @Nullable String backend) {
         Path repository = repositoryRoot == null || repositoryRoot.isBlank()
                 ? null
                 : workspacePolicy.existing(repositoryRoot, "Repository root");
@@ -257,7 +350,7 @@ public class DoctorService {
         if (first.isBlank()) {
             return report;
         }
-        List<String> warnings = new java.util.ArrayList<>(report.warnings());
+        List<String> warnings = new ArrayList<>(report.warnings());
         String marker = "FIRST_ERROR: " + first;
         if (!warnings.contains(marker)) {
             warnings.add(0, marker);
@@ -311,7 +404,7 @@ public class DoctorService {
      * @return bounded list of meaningful failure lines
      */
     public static List<String> collapseFailureNoise(@Nullable String log, int maxLines) {
-        List<String> kept = new java.util.ArrayList<>();
+        List<String> kept = new ArrayList<>();
         if (log == null || log.isBlank()) {
             return kept;
         }
@@ -333,7 +426,7 @@ public class DoctorService {
     }
 
     private static boolean isNoiseLine(String line) {
-        String lower = line.toLowerCase(java.util.Locale.ROOT);
+        String lower = line.toLowerCase(Locale.ROOT);
         return lower.contains("slf4j") || lower.contains("downloading from")
                 || lower.contains("progress (") || lower.startsWith("[info]") || lower.startsWith("[debug]");
     }
@@ -385,7 +478,7 @@ public class DoctorService {
             @ToolParam(required = false) @Nullable String causeCategory,
             @ToolParam(required = false) @Nullable String evidencePath) {
         Path workspace = workspacePolicy.root();
-        String normalizedAction = action == null ? "" : action.trim().toLowerCase(java.util.Locale.ROOT);
+        String normalizedAction = action == null ? "" : action.trim().toLowerCase(Locale.ROOT);
         if ("suggest".equals(normalizedAction)) {
             return McpCauseLabelResult.fromSuggest(
                     ConfirmedCauseLabelStore.suggest(workspace, signature));
@@ -428,13 +521,23 @@ public class DoctorService {
     @Tool(name = "doctor_suggest_fix", description = "returns copy-paste remediation blocks from an existing Doctor report; backend web or playwright selects the snippet engine")
     public McpAnalysisReport suggestFix(
             String jsonReportPath,
-            @Nullable String repositoryRoot,
-            List<String> allowedSourcePaths,
-            boolean useAi,
-            boolean allowLocalAi,
-            boolean allowRemoteAi,
-            String driverVariableName,
+            @ToolParam(required = false) @Nullable String repositoryRoot,
+            @ToolParam(required = false) @Nullable List<String> allowedSourcePaths,
+            @ToolParam(required = false) @Nullable Boolean useAi,
+            @ToolParam(required = false) @Nullable Boolean allowLocalAi,
+            @ToolParam(required = false) @Nullable Boolean allowRemoteAi,
+            @ToolParam(required = false) @Nullable String driverVariableName,
             @ToolParam(required = false) @Nullable String backend) {
+        return suggestFix(jsonReportPath, repositoryRoot, orList(allowedSourcePaths),
+                Boolean.TRUE.equals(useAi), Boolean.TRUE.equals(allowLocalAi), Boolean.TRUE.equals(allowRemoteAi),
+                orDriver(driverVariableName), backend);
+    }
+
+    /** Java-caller primitive overload for {@link #suggestFix}. */
+    public McpAnalysisReport suggestFix(
+            String jsonReportPath, @Nullable String repositoryRoot, List<String> allowedSourcePaths,
+            boolean useAi, boolean allowLocalAi, boolean allowRemoteAi,
+            String driverVariableName, @Nullable String backend) {
         Path report = workspacePolicy.existing(jsonReportPath, "Doctor JSON report");
         Path repository = repositoryRoot == null || repositoryRoot.isBlank()
                 ? null
@@ -528,18 +631,32 @@ public class DoctorService {
      * @param useAi whether to request an optional provider-generated patch instead
      * @return complete proposal and optional provider status
      */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    @Tool(name = "doctor_propose_fix", description = "creates and validates an isolated Git worktree repair proposal from a Doctor diagnosis without mutating the caller branch or publishing to GitHub")
     public DoctorRepairProposalResult proposeFix(
             String repositoryRoot,
             String baseSha,
             String diagnosisPath,
-            @Nullable String evidenceBundlePath,
-            @Nullable String issueReference,
+            @ToolParam(required = false) @Nullable String evidenceBundlePath,
+            @ToolParam(required = false) @Nullable String issueReference,
             List<String> allowedPaths,
-            @Nullable List<DoctorRepairRequest.FilePatch> patches,
-            @Nullable List<List<String>> validationCommands,
-            boolean networkValidationApproved,
-            @Nullable String outputDirectory,
-            boolean useAi) {
+            @ToolParam(required = false) @Nullable List<DoctorRepairRequest.FilePatch> patches,
+            @ToolParam(required = false) @Nullable List<List<String>> validationCommands,
+            @ToolParam(required = false) @Nullable Boolean networkValidationApproved,
+            @ToolParam(required = false) @Nullable String outputDirectory,
+            @ToolParam(required = false) @Nullable Boolean useAi) {
+        return proposeFix(repositoryRoot, baseSha, diagnosisPath, evidenceBundlePath, issueReference,
+                allowedPaths, patches, validationCommands,
+                Boolean.TRUE.equals(networkValidationApproved), outputDirectory, Boolean.TRUE.equals(useAi));
+    }
+
+    /** Java-caller primitive overload for {@link #proposeFix}. */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public DoctorRepairProposalResult proposeFix(
+            String repositoryRoot, String baseSha, String diagnosisPath,
+            @Nullable String evidenceBundlePath, @Nullable String issueReference, List<String> allowedPaths,
+            @Nullable List<DoctorRepairRequest.FilePatch> patches, @Nullable List<List<String>> validationCommands,
+            boolean networkValidationApproved, @Nullable String outputDirectory, boolean useAi) {
         @Nullable DoctorRepairPatchResult providerPatch = useAi
                 ? generateProviderPatch(repositoryRoot, diagnosisPath, allowedPaths)
                 : null;
@@ -615,11 +732,14 @@ public class DoctorService {
      */
     @Tool(name = "doctor_propose_healed_locator", description = "maps a verified SHAFT Heal report to one reviewable locator patch without editing source or publishing")
     public HealingLocatorProposal proposeHealedLocator(
-            String repositoryRoot,
-            String healingReportPath,
-            String sourcePath,
-            boolean sourcePatchConsent,
-            String outputDirectory) {
+            String repositoryRoot, String healingReportPath, String sourcePath,
+            @ToolParam(required = false) @Nullable Boolean sourcePatchConsent,
+            @ToolParam(required = false) @Nullable String outputDirectory) {
+        return proposeHealedLocator(repositoryRoot, healingReportPath, sourcePath, Boolean.TRUE.equals(sourcePatchConsent), orEmpty(outputDirectory));
+    }
+
+    /** Java-caller primitive overload for {@link #proposeHealedLocator}. */
+    public HealingLocatorProposal proposeHealedLocator(String repositoryRoot, String healingReportPath, String sourcePath, boolean sourcePatchConsent, String outputDirectory) {
         Path repository = workspacePolicy.existing(repositoryRoot, "Repository root");
         Path healingReport = workspacePolicy.existing(healingReportPath, "Healing report path");
         String approvedSourcePath = workspacePolicy.sourceAllowlist(repository, List.of(sourcePath)).getFirst();
@@ -652,11 +772,14 @@ public class DoctorService {
      */
     @Tool(name = "doctor_propose_advisory_locator", description = "maps a low-trust SHAFT Heal report to one reviewable advisory locator comment proposal without editing, replacing, or publishing")
     public HealingLocatorProposal proposeAdvisoryLocator(
-            String repositoryRoot,
-            String healingReportPath,
-            String sourcePath,
-            boolean sourcePatchConsent,
-            String outputDirectory) {
+            String repositoryRoot, String healingReportPath, String sourcePath,
+            @ToolParam(required = false) @Nullable Boolean sourcePatchConsent,
+            @ToolParam(required = false) @Nullable String outputDirectory) {
+        return proposeAdvisoryLocator(repositoryRoot, healingReportPath, sourcePath, Boolean.TRUE.equals(sourcePatchConsent), orEmpty(outputDirectory));
+    }
+
+    /** Java-caller primitive overload for {@link #proposeAdvisoryLocator}. */
+    public HealingLocatorProposal proposeAdvisoryLocator(String repositoryRoot, String healingReportPath, String sourcePath, boolean sourcePatchConsent, String outputDirectory) {
         Path repository = workspacePolicy.existing(repositoryRoot, "Repository root");
         Path healingReport = workspacePolicy.existing(healingReportPath, "Healing report path");
         String approvedSourcePath = workspacePolicy.sourceAllowlist(repository, List.of(sourcePath)).getFirst();
@@ -747,4 +870,9 @@ public class DoctorService {
             throw new IllegalArgumentException("Doctor report could not be read.", exception);
         }
     }
+
+    private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
+    private static <T> List<T> orList(@Nullable List<T> v) { return v == null ? List.of() : v; }
+    private static String orDriver(@Nullable String v) { return (v == null || v.isBlank()) ? "driver" : v; }
 }

@@ -412,7 +412,9 @@ def _specialist_coverage_defects(root: Path, review: dict) -> list[dict]:
     if not routing.is_file():
         defects.append(_defect("specialist-routing", "routing.md is missing"))
         return defects
-    linked = set(re.findall(r"specialists/([a-z0-9-]+\.md)", routing.read_text(encoding="utf-8")))
+    linked = set(re.findall(r"specialists/([a-z0-9-]+\.md)", routing.read_text(encoding="utf-8"))) - {
+        "journey-coverage-map.md"
+    }
     if linked != domains:
         defects.append(
             _defect(

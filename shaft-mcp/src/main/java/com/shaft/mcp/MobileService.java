@@ -365,7 +365,7 @@ public class MobileService {
     /**
      * Reports which mobile tools (Appium, drivers, SDKs) are installed for the platform.
      */
-    public McpMobileToolchainStatus toolchainStatus(String platformName) {
+    public McpMobileToolchainStatus toolchainStatus(@ToolParam(required = false) @org.jspecify.annotations.Nullable String platformName) {
         return inspectorRecorder.toolchainStatus(platformName);
     }
 
@@ -445,9 +445,9 @@ public class MobileService {
      * @param openInspector whether to open the wrapped Inspector URL in the user's browser
      * @return active recording status and Inspector URL
      */
-    @Tool(name = "mobile_inspector_record_start",
-            description = "prepares and starts a wrapped Appium Inspector recording session in one call, "
-                    + "absorbing mobile_inspector_record_prepare")
+    // MCP tool "mobile_inspector_record_start" lives on the
+    // nullable wrapper below
+    // to preserve line alignment.
     /**
      * Starts recording mobile Inspector actions into a session file.
      */
@@ -508,8 +508,8 @@ public class MobileService {
      * @param discard whether to delete the recording output
      * @return final recording status
      */
-    @Tool(name = "mobile_inspector_record_stop",
-            description = "stops a wrapped Appium Inspector recording and returns generated replay code")
+    // MCP tool "mobile_inspector_record_stop" lives on the
+    // nullable wrapper below.
     /**
      * Stops the Inspector recording, optionally discarding it.
      */
@@ -574,8 +574,8 @@ public class MobileService {
      * @param maxCharacters maximum source characters to return; non-positive uses a safe default
      * @return context snapshot
      */
-    @Tool(name = "mobile_get_contexts",
-            description = "gets Appium contexts plus current native XML or web DOM source")
+    // MCP tool "mobile_get_contexts" lives on the
+    // nullable wrapper below.
     /**
      * Lists the available mobile contexts with a trimmed page source.
      */
@@ -607,8 +607,8 @@ public class MobileService {
      * @param maxCharacters maximum source characters to return; non-positive uses a safe default
      * @return accessibility tree snapshot
      */
-    @Tool(name = "mobile_get_accessibility_tree",
-            description = "gets the current Appium native accessibility XML tree or mobile web source")
+    // MCP tool "mobile_get_accessibility_tree" lives on the
+    // nullable wrapper below.
     /**
      * Returns the accessibility tree of the current screen.
      */
@@ -1476,4 +1476,94 @@ public class MobileService {
     private interface LocatorOperation {
         void execute(By locator);
     }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #inspectorRecordStart}.
+     *
+     * @param platformName Android or iOS
+     * @param outputPath workspace-contained output path
+     * @param includeSensitiveValues whether typed values are stored
+     * @param app optional app path or URL
+     * @param appPackage optional Android package
+     * @param appActivity optional Android activity
+     * @param bundleId optional iOS bundle ID
+     * @param udid optional device UDID
+     * @param deviceName optional device name
+     * @param platformVersion optional OS version
+     * @param selectedAndroidAvdName cached Android AVD name
+     * @param androidApiLevel Android API level
+     * @param androidDeviceProfile Android device profile
+     * @param androidImageTag Android image tag
+     * @param androidAbi Android ABI
+     * @param androidRamMb Android RAM in MB
+     * @param androidCores Android CPU cores
+     * @param provisionAndroidEmulator whether to propose creating an emulator
+     * @param openInspector whether to open Inspector UI
+     * @return recording status
+     */
+    @Tool(name = "mobile_inspector_record_start", description = "prepares and starts a wrapped Appium Inspector recording session in one call, absorbing mobile_inspector_record_prepare")
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public McpMobileInspectorRecordingStatus inspectorRecordStart(
+            String platformName,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String outputPath,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable Boolean includeSensitiveValues,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String app,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String appPackage,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String appActivity,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String bundleId,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String udid,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String deviceName,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String platformVersion,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String selectedAndroidAvdName,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable Integer androidApiLevel,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String androidDeviceProfile,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String androidImageTag,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable String androidAbi,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable Integer androidRamMb,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable Integer androidCores,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable Boolean provisionAndroidEmulator,
+            @ToolParam(required = false) @org.jspecify.annotations.Nullable Boolean openInspector) {
+        return inspectorRecordStart(platformName, orEmpty(outputPath), Boolean.TRUE.equals(includeSensitiveValues),
+                orEmpty(app), orEmpty(appPackage), orEmpty(appActivity), orEmpty(bundleId), orEmpty(udid),
+                orEmpty(deviceName), orEmpty(platformVersion), orEmpty(selectedAndroidAvdName),
+                orInt(androidApiLevel, 0), orEmpty(androidDeviceProfile), orEmpty(androidImageTag),
+                orEmpty(androidAbi), orInt(androidRamMb, 0), orInt(androidCores, 0),
+                Boolean.TRUE.equals(provisionAndroidEmulator), Boolean.TRUE.equals(openInspector));
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #inspectorRecordStop(boolean)}.
+     *
+     * @param discard whether to delete the recording output
+     * @return final recording status
+     */
+    @Tool(name = "mobile_inspector_record_stop", description = "stops a wrapped Appium Inspector recording and returns generated replay code")
+    public McpMobileInspectorRecordingStatus inspectorRecordStop(@ToolParam(required = false) @org.jspecify.annotations.Nullable Boolean discard) {
+        return inspectorRecordStop(Boolean.TRUE.equals(discard));
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #getContexts(int)}.
+     *
+     * @param maxCharacters maximum source characters
+     * @return context snapshot
+     */
+    @Tool(name = "mobile_get_contexts", description = "gets Appium contexts plus current native XML or web DOM source")
+    public McpMobileContextSnapshot getContexts(@ToolParam(required = false) @org.jspecify.annotations.Nullable Integer maxCharacters) {
+        return getContexts(orInt(maxCharacters, 0));
+    }
+
+    /**
+     * Nullable-parameter MCP entry point for {@link #getAccessibilityTree(int)}.
+     *
+     * @param maxCharacters maximum source characters
+     * @return accessibility tree snapshot
+     */
+    @Tool(name = "mobile_get_accessibility_tree", description = "gets the current Appium native accessibility XML tree or mobile web source")
+    public McpMobileAccessibilityTree getAccessibilityTree(@ToolParam(required = false) @org.jspecify.annotations.Nullable Integer maxCharacters) {
+        return getAccessibilityTree(orInt(maxCharacters, 0));
+    }
+
+    private static String orEmpty(@org.jspecify.annotations.Nullable String v) { return java.util.Objects.requireNonNullElse(v, ""); }
+    private static int orInt(@org.jspecify.annotations.Nullable Integer v, int d) { return java.util.Objects.requireNonNullElse(v, d); }
 }

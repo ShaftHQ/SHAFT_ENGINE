@@ -6,10 +6,12 @@ import com.shaft.commandline.util.Json;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -45,14 +47,22 @@ public final class SessionStore {
         return baseDir.resolve(FILE_NAME);
     }
 
-    /** Returns a named session store while keeping "default" at cli-session.json. */
-    public SessionStore forName(@Nullable String sessionName) {
+    static String sanitizeSessionName(@Nullable String sessionName) {
         if (sessionName == null || sessionName.isBlank() || "default".equalsIgnoreCase(sessionName.trim())) {
-            return this;
+            return "default";
         }
         String sanitized = sessionName.trim().replaceAll("[^A-Za-z0-9._-]", "-");
         if (".".equals(sanitized) || "..".equals(sanitized) || sanitized.contains("..")) {
             throw new IllegalArgumentException("Invalid session name: " + sessionName);
+        }
+        return sanitized;
+    }
+
+    /** Returns a named session store while keeping "default" at cli-session.json. */
+    public SessionStore forName(@Nullable String sessionName) {
+        String sanitized = sanitizeSessionName(sessionName);
+        if ("default".equals(sanitized)) {
+            return this;
         }
         Path sessionsRoot = baseDir.resolve("sessions").normalize();
         Path target = sessionsRoot.resolve(sanitized).normalize();
@@ -69,7 +79,7 @@ public final class SessionStore {
 
     /** Lists all persisted session names under this store. */
     public List<String> listSessionNames() {
-        java.util.List<String> names = new java.util.ArrayList<>();
+        List<String> names = new ArrayList<>();
         if (Files.isRegularFile(path())) {
             names.add("default");
         }
@@ -97,22 +107,29 @@ public final class SessionStore {
             return "default";
         }
         try {
-            String value = Files.readString(marker, java.nio.charset.StandardCharsets.UTF_8).trim();
-            return value.isEmpty() ? "default" : value;
-        } catch (IOException ignored) {
+            return sanitizeSessionName(Files.readString(marker, StandardCharsets.UTF_8).trim());
+        } catch (IOException | IllegalArgumentException ignored) {
             return "default";
         }
     }
 
     /** Persists the active selected session name. */
     public void setCurrentSessionName(String sessionName) {
-        String target = (sessionName == null || sessionName.isBlank()) ? "default" : sessionName.trim();
+        String target = sanitizeSessionName(sessionName);
+        Path dest = baseDir.resolve("current-session");
+        Path tmp = baseDir.resolve(".current-session." + ProcessHandle.current().pid() + "." + System.nanoTime() + ".tmp");
         try {
             Files.createDirectories(baseDir);
-            Files.writeString(baseDir.resolve("current-session"), target + System.lineSeparator(),
-                    java.nio.charset.StandardCharsets.UTF_8);
+            Files.writeString(tmp, target + System.lineSeparator(), StandardCharsets.UTF_8);
+            moveReplacing(tmp, dest);
         } catch (IOException exception) {
             throw new McpException("Could not save active session selection: " + exception.getMessage(), exception);
+        } finally {
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException ignored) {
+                // Best-effort temp cleanup.
+            }
         }
     }
 

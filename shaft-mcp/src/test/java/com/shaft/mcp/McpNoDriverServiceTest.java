@@ -50,7 +50,7 @@ class McpNoDriverServiceTest {
         assertNoDriver(() -> service.saveStorageState("state.json"));
         assertNoDriver(() -> service.loadStorageState("state.json"));
         assertNoDriver(() -> service.networkRequests("", 50));
-        assertNoDriver(() -> service.networkRequests("", 50, 1));
+        assertNoDriver(() -> service.networkRequests("", Integer.valueOf(50), Integer.valueOf(1)));
         assertNoDriver(() -> service.route("GET", "**/api/**", null, 200, "{}", null));
         assertNoDriver(() -> service.unroute(null));
     }

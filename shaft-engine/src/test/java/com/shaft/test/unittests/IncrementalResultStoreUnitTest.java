@@ -131,6 +131,36 @@ public class IncrementalResultStoreUnitTest {
     }
 
     @Test
+    public void durableMirrorSurvivesTargetCleanAndExcludesDotShaftFromFilesMatching() throws IOException {
+        Path workspace = Files.createTempDirectory("irs-durable");
+        Files.createDirectories(workspace.resolve(".shaft/state/passed-results"));
+        Files.writeString(workspace.resolve(".shaft/state/note.txt"), "ignored", StandardCharsets.UTF_8);
+        Files.writeString(workspace.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        Assert.assertEquals(IncrementalResultStore.filesMatching(workspace, "**"), Set.of(Path.of("pom.xml")));
+
+        Path results = workspace.resolve("target/allure-results");
+        result(results, "u-pass", "hist-durable", "passed", 100);
+        Path targetJourney = workspace.resolve("target/passed-results/smoke");
+        Path durableJourney = IncrementalResultStore.durableJourneyDir(workspace, "smoke");
+
+        int stored = IncrementalResultStore.record(results, targetJourney, durableJourney, 0, c -> KEY);
+        Assert.assertEquals(stored, 1);
+        Assert.assertTrue(Files.isRegularFile(durableJourney.resolve("hist-durable/manifest.json")));
+
+        // Simulate mvn clean removing target/passed-results
+        try (var walk = Files.walk(workspace.resolve("target"))) {
+            for (Path p : walk.sorted((a, b) -> b.compareTo(a)).toList()) {
+                Files.deleteIfExists(p);
+            }
+        }
+        Path mergedOut = workspace.resolve("target/allure-results-post-clean");
+        IncrementalResultStore.MergeResult merged = IncrementalResultStore.merge(
+                targetJourney, durableJourney, mergedOut, c -> KEY);
+        Assert.assertEquals(merged.exitCode(), IncrementalResultStore.MERGE_OK);
+        Assert.assertEquals(merged.merged(), java.util.List.of("hist-durable"));
+    }
+
+    @Test
     public void edgeCasesAreHandled() throws IOException {
         Path tmp = Files.createTempDirectory("irs");
         Assert.assertEquals(IncrementalResultStore.merge(tmp.resolve("none"), tmp.resolve("out"), c -> KEY).exitCode(),

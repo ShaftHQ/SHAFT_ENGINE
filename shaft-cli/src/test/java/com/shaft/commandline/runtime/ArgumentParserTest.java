@@ -6,6 +6,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -24,6 +25,11 @@ class ArgumentParserTest {
         assertTrue(node.path("flag").asBoolean());
         assertTrue(node.path("name").isTextual());
         assertEquals("hello", node.path("name").asText());
+        ObjectNode strict = ArgumentParser.parse(null,
+                List.of("z=007421", "d=123d", "f=1e2f", "n=NaN", "i=Infinity", "pin=1234"), Set.of("pin"));
+        for (String k : List.of("z", "d", "f", "n", "i", "pin")) {
+            assertTrue(strict.path(k).isTextual(), k);
+        }
     }
 
     @Test

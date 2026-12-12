@@ -10,7 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import tools.jackson.databind.ObjectMapper;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -189,6 +192,128 @@ class TraceServiceCoverageGapsTest {
         assertTrue(unknownReport.codeBlocks().stream()
                 .anyMatch(block -> "Investigation checklist".equals(block.title())
                         && block.kind() == McpCodeBlock.Kind.INVESTIGATION));
+    }
+
+
+    @Test
+    void retroToolsAndMultiModuleTraceAndCatalogSearchWorkEndToEnd(@TempDir Path workspace) throws Exception {
+        TraceService service = service(workspace);
+        ObjectMapper mapper = new ObjectMapper();
+
+        Path subTraceDir = Files.createDirectories(workspace.resolve("module-a/target/shaft-traces/sub-fail"));
+        String multiStepJson = traceJson("""
+                "actions": [
+                  {"id":"a1","category":"browser","name":"OPEN","status":"passed","durationMs":5},
+                  {"id":"a2","category":"element","name":"CLICK","status":"failed","durationMs":9}
+                ], "timeline": ["%s"], "padding": "%s"
+                """.formatted("tok" + "en=secret-123", "p".repeat(1200)));
+        Files.writeString(subTraceDir.resolve("shaft-trace.json"), multiStepJson, StandardCharsets.UTF_8);
+        Files.writeString(subTraceDir.resolve("index.json"), """
+                {"testId":"sub-fail","generatedAt":"2026-12-10T10:00:00Z","entries":{"json":"shaft-trace.json"}}
+                """, StandardCharsets.UTF_8);
+
+        Path durableDir = Files.createDirectories(workspace.resolve(".shaft/state/traces/durable-fail"));
+        Files.writeString(durableDir.resolve("shaft-trace.json"), multiStepJson, StandardCharsets.UTF_8);
+        Files.writeString(durableDir.resolve("index.json"), """
+                {"testId":"durable-fail","generatedAt":"2026-12-11T10:00:00Z","entries":{"json":"shaft-trace.json"}}
+                """, StandardCharsets.UTF_8);
+
+        var latestBoxed = service.traceLatest(Integer.valueOf(10));
+        assertEquals(2, latestBoxed.traces().size());
+        assertEquals("durable-fail", latestBoxed.traces().getFirst().testId());
+
+        var sliced = service.traceRead(latestBoxed.traces().getFirst().tracePath(), Integer.valueOf(850), Integer.valueOf(1));
+        assertTrue(sliced.truncated());
+        assertTrue(sliced.content().length() <= 850);
+        var parsedSlice = mapper.readTree(sliced.content());
+        assertTrue(parsedSlice.path("truncated").asBoolean());
+        assertEquals(1, parsedSlice.path("actions").size());
+
+        var r1 = service.retroRecord("Checkout pay timeout", "TimeoutException #pay", "web", "TIMING",
+                "high", "run-1", "first shard", "CheckoutTest#pay", List.of("src/CheckoutTest.java"), false);
+        assertFalse(r1.item().persistent());
+        var r2 = service.retroRecord("Checkout pay timeout", "TimeoutException #pay", "web", "TIMING",
+                "high", "run-2", "second shard", "CheckoutTest#pay", List.of("src/CheckoutTest.java"), false);
+        assertTrue(r2.item().persistent());
+
+        var briefView = service.retroQuery("brief", "active", "web", List.of("CheckoutTest.java"), null, false, 3);
+        assertFalse(briefView.brief().isEmpty());
+        assertEquals(1, briefView.matchCount());
+        var textMatchView = service.retroQuery("query", "active", "web", List.of(), "TimeoutException", false, 10);
+        assertEquals(1, textMatchView.matchCount());
+
+        var resolved = service.retroUpdate("resolve", r2.item().id(), null, "Added wait", null, null, null);
+        assertEquals("resolved", resolved.item().status());
+        service.retroUpdate("observe", null, null, null, "CheckoutTest#pay", true, "p1");
+        service.retroUpdate("observe", null, null, null, "CheckoutTest#pay", true, "p2");
+        var obs3 = service.retroUpdate("observe", null, null, null, "CheckoutTest#pay", true, "p3");
+        assertEquals("verified", obs3.item().status());
+
+        Map<String, Object> visualDiff = McpToolCatalogSearch.search("visual diff", "", 10);
+        assertTrue(((Number) visualDiff.get("matchCount")).intValue() >= 1);
+        Map<String, Object> configSurface = McpToolCatalogSearch.search("", "config", 25);
+        assertTrue(((Number) configSurface.get("matchCount")).intValue() >= 2);
+        Map<String, Object> retroSurface = McpToolCatalogSearch.search("", "retro", 10);
+        assertEquals(3, ((Number) retroSurface.get("matchCount")).intValue());
+
+        assertEquals("error", service.retroUpdate("invalid-action", r2.item().id(), null, null, null, null, null).status());
+        assertTrue(service.retroUpdate("promote", r1.item().id(), null, "Promoted", null, null, null).item().persistent());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.retroUpdate("observe", null, null, null, "CheckoutTest#pay", null, null));
+        assertEquals(1, service.retroQuery("query", "verified", "web", List.of(), "CheckoutTest#pay", true, 10).matchCount());
+        assertEquals(0, service.retroQuery("query", "verified", "web", List.of(), "NoSuchQueryMatch", true, 10).matchCount());
+    }
+
+    @Test
+    void traceReadSlicesUnparsedArrayUnderBudgetAndMultiTierPrunedTraces(@TempDir Path root) throws Exception {
+        TraceService service = service(root);
+        Path tracesDir = Files.createDirectories(root.resolve("target/traces"));
+        Files.createDirectories(root.resolve("a/b/c/d/e"));
+
+        Path arrSmall = writeRaw(tracesDir, "array-small-trace.json", "[1,2,3]");
+        var arrSmallView = service.traceRead(relative(root, arrSmall), Integer.valueOf(180), null);
+        assertEquals("[1,2,3]", arrSmallView.content());
+        assertFalse(arrSmallView.truncated());
+
+        Path arrBig = writeRaw(tracesDir, "array-big-trace.json", "[\"" + "y".repeat(250) + "\"]");
+        var arrBigView = service.traceRead(relative(root, arrBig), Integer.valueOf(120), null);
+        assertEquals("{\"truncated\":true}", arrBigView.content());
+        assertTrue(arrBigView.truncated());
+
+        String richJson = """
+                {
+                  "schemaVersion": "1.0",
+                  "generatedAt": "2026-06-26T10:00:00Z",
+                  "source": {"file": "CheckoutTest.java", "fileContent": "%s"},
+                  "locatorHealth": [{"id": "btn", "score": 0.9}, {"id": "pay", "score": 0.8}],
+                  "timeline": ["step-1", "step-2", "step-3", "step-4", "step-5"],
+                  "session": {"events": [{"a":1},{"a":2},{"a":3},{"a":4}], "artifacts": ["a.png"]},
+                  "evidence": {
+                    "actions": [
+                      {"id": "1", "domSnapshotBefore": "dom", "domSnapshotAfter": "dom", "screenshot": "img"},
+                      {"id": "2"},
+                      {"id": "3"},
+                      {"id": "4"}
+                    ],
+                    "network": [{"url": "https://x.test"}],
+                    "console": [{"msg": "warn"}]
+                  },
+                  "attachments": []
+                }
+                """.formatted("code-".repeat(80));
+        Path richPath = writeRaw(tracesDir, "rich-trace.json", richJson);
+        String relRich = relative(root, richPath);
+
+        assertTrue(service.traceRead(relRich, Integer.valueOf(5000), Integer.valueOf(2)).truncated());
+        assertTrue(service.traceRead(relRich, Integer.valueOf(800), null).truncated());
+        assertTrue(service.traceRead(relRich, Integer.valueOf(350), null).truncated());
+        var passTwo = service.traceRead(relRich, Integer.valueOf(500), null);
+        assertTrue(passTwo.truncated());
+        var passMinimal = service.traceRead(relRich, Integer.valueOf(140), null);
+        assertTrue(passMinimal.truncated());
+        var passTiny = service.traceRead(relRich, Integer.valueOf(5), null);
+        assertTrue(passTiny.truncated());
+        assertTrue(service.traceLatest(Integer.valueOf(5)).traces().isEmpty());
     }
 
     private static TraceService service(Path root) {

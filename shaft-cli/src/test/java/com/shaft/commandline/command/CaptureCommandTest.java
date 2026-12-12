@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -352,6 +353,28 @@ class CaptureCommandTest {
         } finally {
             System.setIn(oldIn);
         }
+    }
+
+    @Test
+    void apiFilterLeavesExcludedArrayAndNamedSessionConnect(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        java.util.Map<String, ObjectNode> seen = new java.util.LinkedHashMap<>();
+        McpConnector conn = scriptedConnector((n, a) -> { seen.put(n, a.deepCopy()); return okResult("{}"); });
+        assertEquals(0, new CommandLine(new CaptureCommand(conn))
+                .execute("api-start", "--port", "8899", "--filter", ".*metrics.*"));
+        assertEquals(".*metrics.*", seen.get("capture_api_start").path("excludeUrlRegex").asText());
+        assertEquals("port:8899", seen.get("capture_api_start").path("mobileDeviceLabel").asText());
+        assertEquals(0, new CommandLine(new CaptureCommand(conn))
+                .execute("api-leaves", "rec.json", "--transaction-id", "tx-7"));
+        assertEquals("tx-7", seen.get("capture_api_response_leaves").path("transactionId").asText());
+        assertEquals(0, new CommandLine(new CaptureCommand(conn))
+                .execute("api-generate", "rec.json", "--transaction-id", "t1,t2"));
+        assertTrue(seen.get("capture_api_generate").path("excludedTransactionIds").isArray());
+        var store = new com.shaft.commandline.session.SessionStore(dir);
+        var cf = new com.shaft.commandline.runtime.ConnectionFactory(
+                new com.shaft.commandline.session.SessionManager(new com.shaft.commandline.session.McpLauncherLocator(), store),
+                new com.shaft.commandline.session.McpLauncherLocator());
+        assertNotEquals(0, new CommandLine(new CaptureCommand(cf))
+                .execute("pick-locator", "--wait-seconds", "1", "--session", "dead-s"));
     }
 
     private static McpConnector mapConnector(java.util.Map<String, CallToolResult> responses, CallToolResult fallback) {

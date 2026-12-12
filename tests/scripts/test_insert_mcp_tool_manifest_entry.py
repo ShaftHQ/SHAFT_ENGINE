@@ -184,5 +184,10 @@ class InsertMcpToolManifestEntryTest(unittest.TestCase):
         )
 
 
+class OverlayDefaultPathTest(unittest.TestCase):
+    def test_default_overlay_points_to_scripts_mcp_data(self) -> None:
+        from scripts.ci.insert_mcp_tool_manifest_entry import DEFAULT_OVERLAY
+        self.assertTrue(DEFAULT_OVERLAY.as_posix().endswith("scripts/mcp/data/tool-index-overlay.json"))
+
 if __name__ == "__main__":
     unittest.main()

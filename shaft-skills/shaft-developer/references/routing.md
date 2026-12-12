@@ -8,13 +8,7 @@ Use `shaft-execution-modes` below when deciding between MCP vs `shaft-cli --stat
 
 ## Product stages (Design, Automation, Reporting)
 
-SHAFT's IntelliJ, CLI, MCP, and agentic installer share three product stages
-(#5943). Design uses MCP `design_*` / CLI `shaft-cli design`. Automation live record
-is a client of MCP `capture_*` plus CLI `shaft-cli capture` / offline `shaft-cli codegen`
-— never invent a plugin-only recording protocol. Reporting uses MCP `report_*` /
-CLI `shaft-cli report` plus `shaft-cli doctor`. Healer and Doctor flake analytics stay
-in Reporting (Stage 3); do not fold heal into record or codegen. ChaosEngine's
-installer is a separate product; prefer `shaft-cli` (`0 B` MCP overhead) or opt-in `--client` gateway registration (`SHAFT_MCP_TOOLSETS=gateway`) rather than unscoped server configs.
+SHAFT's CLI, MCP, and agentic installer share three product stages (#5943): Design (`design_*` / `shaft-cli design`), Automation (`capture_*` / `shaft-cli capture` / `shaft-cli codegen` — never invent a client-only recording protocol), and Reporting (`report_*` / `shaft-cli report` + `shaft-cli doctor`, keeping Healer and Doctor flake analytics in Stage 3). Prefer `shaft-cli` (`0 B` MCP overhead) or `--client` gateway mode (`SHAFT_MCP_TOOLSETS=gateway`, including ChaosEngine sessions) over unscoped MCP configs.
 
 ## Lifecycle specialists
 
@@ -29,7 +23,7 @@ installer is a separate product; prefer `shaft-cli` (`0 B` MCP overhead) or opt-
 | Run approved tests and capture trustworthy execution evidence | [shaft-test-execution](specialists/test-execution.md) |
 | Monitor progress, gates, coverage, duration, retries, or execution health | [shaft-test-monitoring](specialists/test-monitoring.md) |
 | Close a cycle: exit criteria, residual risk, archive, testware retirement, handover, or lessons | [shaft-test-completion](specialists/test-completion.md) |
-| Allure failure analysis of one consistent failed or broken result and its root cause | [shaft-failure-analysis](specialists/failure-analysis.md) |
+| Allure failure analysis of one consistent failed or broken result and its root cause | [`shaft-failure-analysis`](specialists/failure-analysis.md) |
 | Diagnose inconsistent pass/fail outcomes under equivalent conditions | [shaft-flaky-test-analysis](specialists/flaky-test-analysis.md) |
 | File or improve a reproducible product defect report | [shaft-defect-reporting](specialists/defect-reporting.md) |
 | Produce an engineering-facing execution or failure report | [shaft-execution-reporting](specialists/execution-reporting.md) |
@@ -63,8 +57,8 @@ of duplicating their guidance.
 | Inspect, validate, or resolve SHAFT properties, profiles, or secret hygiene | [shaft-properties-and-profiles](specialists/properties-and-profiles.md) |
 | Implement element, browser, API, or other SHAFT assertions | [shaft-assertions](specialists/assertions.md) |
 | Search and ground syntax in the current official SHAFT guide | [shaft-guide-search](specialists/cli.md#guide-search) ([command forms](shaft-cli-commands.md)) |
-| Record and playback of a live web or mobile flow | [shaft-test-recording](specialists/test-recording.md) |
-| Code generation from a persisted recording | [shaft-recording-codegen](specialists/recording-codegen.md) |
+| Record and playback of a live web or mobile flow | [`shaft-test-recording`](specialists/test-recording.md) |
+| Code generation from a persisted recording | [`shaft-recording-codegen`](specialists/recording-codegen.md) |
 | Preview, guardrail-check, apply, or verify a generated change | [shaft-change-verification](specialists/change-verification.md) |
 
 ## Tool specialists
@@ -82,14 +76,16 @@ return here and load [shaft-recording-codegen](specialists/recording-codegen.md)
 `shaft-automated-test-authoring`.
 
 Do not infer exact MCP names, parameters, or CLI flags from this map. Resolve
-them from [shaft-mcp-tools.md](shaft-mcp-tools.md), [mcp-cache.md](mcp-cache.md),
-[cli-cache.md](cli-cache.md), and [shaft-cli-commands.md](shaft-cli-commands.md).
+them from [shaft-mcp-tools.md](shaft-mcp-tools.md) ([tools-web-desktop.md](tools/tools-web-desktop.md),
+[tools-mobile.md](tools/tools-mobile.md), [tools-api-db-cli.md](tools/tools-api-db-cli.md),
+[tools-design-capture-report.md](tools/tools-design-capture-report.md)), [mcp-cache.md](mcp-cache.md),
+[cli-cache.md](cli-cache.md), [shaft-cli-commands.md](shaft-cli-commands.md),
+[mobile-session-policy.md](mobile-session-policy.md), and [sources.md](sources.md).
 `shaft` is an accepted alias of the `shaft-cli` launcher.
-
 
 ## Design stage tools (#5943)
 
-Curated MCP `design_*` tools share CLI `shaft-cli design` aliases (same dispatcher as the plugin):
+Curated MCP `design_*` tools share CLI `shaft-cli design` aliases:
 
 - `design_ingest` / `shaft-cli design ingest` — story and AC ingest
 - `design_analyze` / `shaft-cli design analyze` — testability analysis
@@ -102,38 +98,31 @@ Curated MCP `design_*` tools share CLI `shaft-cli design` aliases (same dispatch
 - `design_readiness` / `shaft-cli design readiness` — Ready / Needs questions gate
 - `design_handoff` / `shaft-cli design handoff` — approved pack into Automation
 
-Missing MCP for live design analyze fails with the same recovery as other CLI commands. Gherkin is a review artifact; Java remains SoT.
+Missing MCP for live design analyze fails with standard CLI recovery. Gherkin is a review artifact; Java remains SoT.
 
 ## Reporting history (S3-01)
 
-Use MCP `report_history` / CLI `shaft-cli report history` for cross-run Allure history in the IDE Reporting canvas. Never confuse with HealingHistoryStore (#3315). Honor `allure.accumulateHistory`; never replace the allure-results root.
+Use MCP `report_history` / CLI `shaft-cli report history` for cross-run Allure history in Reporting (distinct from HealingHistoryStore, #3315). Honor `allure.accumulateHistory`; never replace the allure-results root.
 
-Use MCP `report_flake` / CLI `shaft-cli report flake` for dual flake definitions (retry-hidden vs transitions). Never collapse into one score; unknown history is explicit; CI commit metadata is optional (#5968).
+Use MCP `report_flake` / CLI `shaft-cli report flake` for dual flake definitions (retry-hidden vs transitions; never collapsed, #5968).
+Use MCP `report_clusters` / CLI `shaft-cli report clusters` for unique-error clustering by Doctor signature keys (no cloud ML, #5969).
+Use MCP `report_heal` / CLI `shaft-cli report heal` for HealingDecision counts with persist-on-pass review gate (reuse `healer_run_failed_test`, #5972).
+Use MCP `doctor_cause_label` / CLI `shaft-cli doctor cause-label` to manage local gitignored Doctor defect labels (PRODUCT/TEST/ENVIRONMENT/LOCATOR/TIMING, #5971).
 
-Use MCP `report_clusters` / CLI `shaft-cli report clusters` for unique-error clustering by Doctor historical-signature keys (error → impacted tests). No cloud ML; empty results are empty-state (#5969).
-Use MCP `report_heal` / CLI `shaft-cli report heal` for HealingDecision status counts with persist-on-pass review gate (RECOVERED+pass → reviewable diff; AMBIGUOUS no apply-to-source; NO_CANDIDATES shown; never auto-land). Reuse `healer_run_failed_test` (#5972).
-Use MCP `doctor_cause_label` / CLI `shaft-cli doctor cause-label` to confirm or suggest persisted Doctor defect labels (PRODUCT/TEST/ENVIRONMENT/LOCATOR/TIMING) keyed by signature. Local gitignored store; no cloud ML (#5971).
+## Reporting stage views (S3-10)
 
-
-## Reporting canvas (S3-10)
-
-- `report_open` / `report_summary` — unified Reporting stage open/summary parity with IDE Overview.
+- `report_open` / `report_summary` — unified Reporting stage open and summary views.
 - `report_smart_tags` / `shaft-cli report tags` — New / Always-failing / Flaky / Regressed / Fixed (#5975).
 - `report_mute` / `shaft-cli report mute|unmute|mutes` — local flake mute with recover lifecycle (#5974).
-- Exact tool names for CI shard merge stay on `shaft-cli call report_merge_shards` (no curated alias).
+- CI shard merge uses `shaft-cli call report_merge_shards`.
 
 ## Token use and completeness (#6909)
 
-These efficiency rules are embedded directly in this router and its linked specialist references. A consumer install does not open a separate efficiency-contract file.
-
-- Load one specialist SKILL.md and its playbook; do not open a second skill in the same turn.
-- Do not paste MCP JSON schemas into the prompt; call the tool by its exact name.
-- Return a bounded result summary, not raw page source, accessibility XML, or screenshot bytes.
-- Do not load ce-pack mastery chapters unless the selected playbook names that chapter.
-- Keep the skill description inside the context budget; do not duplicate a playbook inside SKILL.md.
-- Stop reading a playbook once the matching practice is found.
-- A completed mobile or web action names the SHAFT API, the evidence that proves it, and the failure to report.
-- Assertion text names the element and the expected state.
-- Do not load every shaft-skills playbook for completeness.
-- Never copy session auth tokens from a bug report into logs, commits, or skills.
-- When the first unique locator tier matches, stop; do not add a coordinate fallback.
+- Load one specialist reference; do not open a second skill in the same turn.
+- Do not paste MCP JSON schemas into the prompt; call tools by exact name.
+- Return bounded summaries, not raw page source, accessibility XML, or screenshot bytes.
+- Load `ce-pack` mastery chapters only when named by the selected playbook, and stop reading once the matching practice is found.
+- Keep descriptions inside the context budget; do not duplicate playbooks in `SKILL.md` or load every playbook for completeness.
+- Completed actions name the SHAFT API, proving evidence, and failure condition; assertions name element and expected state.
+- Never copy session auth tokens into logs, commits, or skills.
+- Stop at the first unique locator tier; never add a coordinate fallback.

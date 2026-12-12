@@ -88,25 +88,50 @@ function Install-ShaftMcp {
         throw $lastError
     }
 
+    function Test-WindowsAppsStub([string] $Path) {
+        if ([string]::IsNullOrWhiteSpace($Path)) {
+            return $true
+        }
+        if ($Path -match '(?i)[\\/]WindowsApps[\\/]') {
+            return $true
+        }
+        try {
+            $item = Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue
+            if ($null -ne $item -and (-not $item.PSIsContainer) -and $item.Length -eq 0) {
+                return $true
+            }
+        } catch {
+            return $false
+        }
+        return $false
+    }
+
     function Test-PythonCommand([string] $Executable, [string[]] $Prefix = @()) {
+        if (Test-WindowsAppsStub $Executable) {
+            return $false
+        }
         try {
             & $Executable @Prefix -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)" 2>$null | Out-Null
-            return $LASTEXITCODE -eq 0
+            return ($LASTEXITCODE -eq 0 -and $LASTEXITCODE -ne 9009)
         } catch {
             return $false
         }
     }
 
     function Find-Python {
-        foreach ($name in @("python", "python3")) {
-            $command = Get-Command $name -ErrorAction SilentlyContinue
-            if ($null -ne $command -and (Test-PythonCommand $command.Source)) {
-                return [pscustomobject] @{ Command = $command.Source; Prefix = @() }
+        # Probe `py -3` BEFORE `python3`/`python` so Microsoft Store 0-byte WindowsApps
+        # app-execution-alias stubs (exit 9009) never hijack or pop open the Store.
+        foreach ($launcher in @(Get-Command "py" -All -ErrorAction SilentlyContinue)) {
+            if ($null -ne $launcher -and -not [string]::IsNullOrWhiteSpace($launcher.Source) -and (Test-PythonCommand $launcher.Source @("-3"))) {
+                return [pscustomobject] @{ Command = $launcher.Source; Prefix = @("-3") }
             }
         }
-        $launcher = Get-Command "py" -ErrorAction SilentlyContinue
-        if ($null -ne $launcher -and (Test-PythonCommand $launcher.Source @("-3"))) {
-            return [pscustomobject] @{ Command = $launcher.Source; Prefix = @("-3") }
+        foreach ($name in @("python3", "python")) {
+            foreach ($command in @(Get-Command $name -All -ErrorAction SilentlyContinue)) {
+                if ($null -ne $command -and -not [string]::IsNullOrWhiteSpace($command.Source) -and (Test-PythonCommand $command.Source)) {
+                    return [pscustomobject] @{ Command = $command.Source; Prefix = @() }
+                }
+            }
         }
         return $null
     }
@@ -170,12 +195,6 @@ function Install-ShaftMcp {
     }
 
     function Test-ShaftEngineRepoCheckout([string] $ScriptDirectory) {
-        # Only a real SHAFT_ENGINE checkout has its own repo root pom.xml two directories up from
-        # scripts/mcp (matching where this very script lives in-tree). A remote "copy command" run
-        # always downloads install-shaft-agentic-tools.ps1 into a scratch/temp directory instead, so this
-        # check reliably tells a genuine in-repo invocation apart from that scratch directory --
-        # otherwise a stale install_shaft_agentic_tools.py left behind by an earlier remote run in the same
-        # temp directory would be reused forever instead of always fetching the latest installer.
         if ([string]::IsNullOrWhiteSpace($ScriptDirectory)) {
             return $false
         }

@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -49,12 +50,15 @@ class ShaftProjectGuardTest {
 
         McpShaftProjectGenerationResult mobile = service.createProject(
                 "mobile-app", "TestNG", "mobile", "com.example", "mobile-demo", "1.0.0", "9.9.9",
-                List.of("shaft-heal"), true, true, true);
+                List.of("shaft-heal"), Boolean.TRUE, Boolean.TRUE, Boolean.TRUE);
         assertFalse(Files.exists(mobile.projectDirectory().resolve(".github/workflows/web.yml")));
         assertFalse(Files.exists(mobile.projectDirectory().resolve(".github/workflows/api.yml")));
         assertTrue(Files.exists(mobile.projectDirectory().resolve(".github/dependabot.yml")));
         assertTrue(mobile.addedModules().contains("shaft-heal"));
         assertFalse(mobile.addedModules().contains("shaft-visual"));
+
+        Map<String, Object> ciResult = service.initCi("generated", List.of("chrome"), "25", "maven", "ubuntu-latest", Boolean.TRUE);
+        assertEquals(Boolean.TRUE, ciResult.get("written"));
     }
 
     private ShaftProjectService service() {
