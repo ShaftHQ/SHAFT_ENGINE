@@ -669,7 +669,7 @@
     },
     {
       "category": "internal",
-      "defaultValue": "10.8.0",
+      "defaultValue": "10.8.5",
       "description": "Appium UiAutomator2 driver npm package version used by SHAFT MCP for Android.",
       "enumValues": [],
       "key": "appiumUiAutomator2DriverVersion",
@@ -679,7 +679,7 @@
     },
     {
       "category": "internal",
-      "defaultValue": "13.9.3",
+      "defaultValue": "13.9.8",
       "description": "Appium XCUITest driver npm package version used by SHAFT MCP for iOS attach and recording flows on macOS.",
       "enumValues": [],
       "key": "appiumXcuitestDriverVersion",
@@ -5058,7 +5058,7 @@
     },
     {
       "category": "internal",
-      "defaultValue": "10.4.20261211",
+      "defaultValue": "10.4.20261213",
       "description": "Engine version used by update checks, telemetry metadata, and internal tooling. Default: 10.3.20260930. Possible values: version string.",
       "enumValues": [],
       "key": "shaftEngineVersion",
