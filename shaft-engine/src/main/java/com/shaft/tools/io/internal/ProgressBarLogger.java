@@ -1,6 +1,6 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import me.tongfei.progressbar.ProgressBar;
 import me.tongfei.progressbar.ProgressBarBuilder;
 import me.tongfei.progressbar.ProgressBarStyle;
@@ -32,7 +32,7 @@ public class ProgressBarLogger implements AutoCloseable {
      * @param taskName user-friendly task label shown beside the progress bar
      */
     public ProgressBarLogger(String taskName) {
-        this(taskName, (int) SHAFT.Properties.timeouts.defaultElementIdentificationTimeout());
+        this(taskName, (int) Properties.timeouts.defaultElementIdentificationTimeout());
     }
 
     /**
@@ -93,7 +93,7 @@ public class ProgressBarLogger implements AutoCloseable {
 
     static boolean shouldUseAnsiColors() {
         // Delegate to SHAFT's unified Cucumber properties API so we honor all config sources
-        boolean ansiDisabled = SHAFT.Properties.cucumber.cucumberAnsiColorsDisabled();
+        boolean ansiDisabled = Properties.cucumber.cucumberAnsiColorsDisabled();
         boolean hasConsole;
         try {
             hasConsole = System.console() != null;

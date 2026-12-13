@@ -2,7 +2,7 @@ package com.shaft.cli;
 
 import com.shaft.tools.io.internal.CheckpointStatus;
 import com.jcraft.jsch.*;
-import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.Poller;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
@@ -41,6 +41,10 @@ import java.util.regex.Pattern;
  */
 @SuppressWarnings("unused")
 public class TerminalActions implements AutoCloseable {
+    static {
+        InternalCliBridge.registerTerminalOperations(command -> getInstance(false, false, true).performTerminalCommand(command));
+    }
+
     @Getter
     private String sshHostName = "";
     @Getter
@@ -798,7 +802,7 @@ public class TerminalActions implements AutoCloseable {
     }
 
     private void configureRemoteSshKeepAlive(Session session) throws JSchException {
-        int intervalSeconds = SHAFT.Properties.timeouts.sshServerAliveInterval();
+        int intervalSeconds = com.shaft.properties.internal.Properties.timeouts.sshServerAliveInterval();
         if (intervalSeconds > 0) {
             session.setServerAliveInterval(intervalSeconds * 1000);
         }
@@ -816,7 +820,7 @@ public class TerminalActions implements AutoCloseable {
     }
 
     private synchronized void scheduleReusableSessionTimeout() {
-        long sessionTimeoutMinutes = SHAFT.Properties.timeouts.shellSessionTimeout();
+        long sessionTimeoutMinutes = com.shaft.properties.internal.Properties.timeouts.shellSessionTimeout();
         if (sessionTimeoutMinutes <= 0) {
             return;
         }
@@ -917,7 +921,7 @@ public class TerminalActions implements AutoCloseable {
     }
 
     private ChannelSftp openSftpChannel(Session session) throws JSchException {
-        int sessionTimeout = Math.toIntExact(TimeUnit.MINUTES.toMillis(SHAFT.Properties.timeouts.shellSessionTimeout()));
+        int sessionTimeout = Math.toIntExact(TimeUnit.MINUTES.toMillis(com.shaft.properties.internal.Properties.timeouts.shellSessionTimeout()));
         session.setTimeout(sessionTimeout);
         ChannelSftp sftpChannel = (ChannelSftp) session.openChannel("sftp");
         sftpChannel.connect();
@@ -946,7 +950,7 @@ public class TerminalActions implements AutoCloseable {
     }
 
     private int getRemoteSessionTimeoutMillis() {
-        return Math.toIntExact(TimeUnit.MINUTES.toMillis(SHAFT.Properties.timeouts.shellSessionTimeout()));
+        return Math.toIntExact(TimeUnit.MINUTES.toMillis(com.shaft.properties.internal.Properties.timeouts.shellSessionTimeout()));
     }
 
     void registerShellSession(SshShellSession shellSession) {
@@ -1034,7 +1038,7 @@ public class TerminalActions implements AutoCloseable {
         // refactor long command for dockerized execution
         if (hasDockerTarget()) {
             command.insert(0, "docker exec -u " + dockerUsername + " -i " + dockerName + " timeout "
-                    + SHAFT.Properties.timeouts.dockerCommandTimeoutSeconds() + " sh -c '");
+                    + com.shaft.properties.internal.Properties.timeouts.dockerCommandTimeoutSeconds() + " sh -c '");
             command.append("'");
         }
         return command.toString();
@@ -1104,12 +1108,12 @@ public class TerminalActions implements AutoCloseable {
         Process localProcess = pb.start();
         try {
             Future<String> output = streamReader.submit(() -> readProcessStream(localProcess.getInputStream()));
-            boolean completed = localProcess.waitFor(SHAFT.Properties.timeouts.shellSessionTimeout(), TimeUnit.MINUTES);
+            boolean completed = localProcess.waitFor(com.shaft.properties.internal.Properties.timeouts.shellSessionTimeout(), TimeUnit.MINUTES);
             if (!completed) {
                 localProcess.destroyForcibly();
                 logs.append(getCompletedOutput(output));
                 failAction(longCommand, new TimeoutException("Terminal command timed out after "
-                        + SHAFT.Properties.timeouts.shellSessionTimeout() + " minute(s): " + command));
+                        + com.shaft.properties.internal.Properties.timeouts.shellSessionTimeout() + " minute(s): " + command));
             }
             logs.append(getCompletedOutput(output));
             exitStatuses.append(localProcess.exitValue());
@@ -1193,7 +1197,7 @@ public class TerminalActions implements AutoCloseable {
     }
 
     private RemoteCommandCapture runRemoteExecChannel(String command, Map<String, String> environmentVariables) {
-        int sessionTimeout = Math.toIntExact(TimeUnit.MINUTES.toMillis(SHAFT.Properties.timeouts.shellSessionTimeout()));
+        int sessionTimeout = Math.toIntExact(TimeUnit.MINUTES.toMillis(com.shaft.properties.internal.Properties.timeouts.shellSessionTimeout()));
         ReportManager.logDiscrete("Executing remote command: \"" + redactTerminalLogForReporting(command) + "\".");
         Session remoteSession = getRemoteSession();
         if (remoteSession == null) {

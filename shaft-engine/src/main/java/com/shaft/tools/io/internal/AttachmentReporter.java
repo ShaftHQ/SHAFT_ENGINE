@@ -2,7 +2,6 @@ package com.shaft.tools.io.internal;
 
 import com.epam.reportportal.service.ReportPortal;
 import com.google.common.io.Files;
-import com.shaft.listeners.TestNGListener;
 import io.qameta.allure.Allure;
 
 import java.io.ByteArrayInputStream;
@@ -220,7 +219,7 @@ public class AttachmentReporter {
     private static void attachFileBased(String attachmentDescription, String contentType, ByteArrayOutputStream content, String fileExtension) {
         AllureAttachments.add(attachmentDescription, contentType, new ByteArrayInputStream(content.toByteArray()), fileExtension);
         ReportContext.recordAttachment(attachmentDescription, contentType, fileExtension, "", content.size());
-        if (TestNGListener.isReportPortalEnabled()) {
+        if (TestFrameworkBridge.isReportPortalEnabled()) {
             File file = null;
             try {
                 file = File.createTempFile("rp-test", fileExtension);
@@ -243,7 +242,7 @@ public class AttachmentReporter {
             AllureAttachments.add(attachmentDescription, attachmentFormat.contentType(), content, attachmentFormat.fileExtension());
             ReportContext.recordAttachment(attachmentDescription, attachmentFormat.contentType(),
                     attachmentFormat.fileExtension(), "", java.nio.file.Files.size(contentPath));
-            if (TestNGListener.isReportPortalEnabled()) {
+            if (TestFrameworkBridge.isReportPortalEnabled()) {
                 Path reportPortalCopy = null;
                 try {
                     reportPortalCopy = java.nio.file.Files.createTempFile("shaft-reportportal-",

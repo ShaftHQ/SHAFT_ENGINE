@@ -1,8 +1,8 @@
 package com.shaft.gui.internal.natural;
 
+import com.shaft.properties.internal.Properties;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.shaft.driver.SHAFT;
 import com.shaft.gui.driver.ShaftLocator;
 import com.shaft.gui.internal.locator.CompositeLocator;
 import com.shaft.gui.playwright.browser.BrowserActions;
@@ -40,7 +40,7 @@ public final class PlaywrightNaturalActionExecutor {
      * @param args    user-provided action arguments
      */
     public static void perform(PlaywrightSession session, String intent, Object... args) {
-        if (!SHAFT.Properties.naturalActions.enabled()) {
+        if (!Properties.naturalActions.enabled()) {
             FailureReporter.fail("Natural actions are disabled. Set `naturalActions.enabled=true` to use driver.act(...).");
         }
         NaturalActionRequest request = new NaturalActionRequest(
@@ -166,7 +166,7 @@ public final class PlaywrightNaturalActionExecutor {
     }
 
     private static Set<NaturalActionKind.Target> allowedTargets() {
-        return Arrays.stream(SHAFT.Properties.naturalActions.allowedActions().split(","))
+        return Arrays.stream(Properties.naturalActions.allowedActions().split(","))
                 .map(String::trim)
                 .filter(value -> !value.isEmpty())
                 .map(value -> value.toUpperCase(Locale.ROOT))
@@ -182,7 +182,7 @@ public final class PlaywrightNaturalActionExecutor {
     }
 
     private static double threshold() {
-        int configured = SHAFT.Properties.naturalActions.minimumTrustPercentage();
+        int configured = Properties.naturalActions.minimumTrustPercentage();
         return Math.max(0, Math.min(100, configured)) / 100.0;
     }
 

@@ -1,6 +1,6 @@
 package com.shaft.gui.mobile;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.gui.driver.MobileActionsContract;
 import com.shaft.gui.driver.MobileEvidenceActionsContract;
 import com.shaft.gui.driver.MobileEvidenceBundle;
@@ -50,9 +50,9 @@ final class EvidenceActions implements MobileEvidenceActionsContract {
     private static final int MAX_METADATA_VALUE_BYTES = 4096;
     private static final byte[] OMITTED = "Omitted by SHAFT mobile evidence policy."
             .getBytes(StandardCharsets.UTF_8);
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    EvidenceActions(MobileActions mobile) {
+    EvidenceActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -85,7 +85,7 @@ final class EvidenceActions implements MobileEvidenceActionsContract {
         AppiumDriver driver = mobile.driver();
         MobileEvidenceState.begin(driver);
         SessionId initialSessionId = driver.getSessionId();
-        long maxBytes = Math.max(1L, SHAFT.Properties.reporting.traceMaxArtifactMb()) * BYTES_PER_MEBIBYTE;
+        long maxBytes = Math.max(1L, Properties.reporting.traceMaxArtifactMb()) * BYTES_PER_MEBIBYTE;
         Instant capturedAt = Instant.now();
         MobileEvidenceCollector.Capture capture = MobileEvidenceCollector.collect(driver, maxBytes);
 
@@ -129,7 +129,7 @@ final class EvidenceActions implements MobileEvidenceActionsContract {
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     @SuppressWarnings("PMD.ExcessiveParameterList") // All fields participate in one bounded archive fit pass.

@@ -1,7 +1,5 @@
 package com.shaft.gui.internal.image;
-
-import com.shaft.driver.SHAFT;
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.enums.internal.Screenshots;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.PropertiesHelper;
@@ -22,6 +20,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class ScreenshotHelper {
     private static final String JS_RETRIEVE_DEVICE_PIXEL_RATIO = "var pr = window.devicePixelRatio; if (pr != undefined && pr != null)return pr; else return 1.0;";
@@ -39,7 +38,7 @@ public class ScreenshotHelper {
                 PropertiesHelper.initialize();
             AI_AIDED_ELEMENT_IDENTIFICATION_FOLDER_PATH = Properties.paths.dynamicObjectRepository()
                     + Properties.platform.targetPlatform() + "/";
-            if (DriverFactoryHelper.isMobileNativeExecution()) {
+            if (RuntimeGuiBridge.isMobileNativeExecution()) {
                 if (!Properties.mobile.platformVersion().isEmpty()) {
                     AI_AIDED_ELEMENT_IDENTIFICATION_FOLDER_PATH += Properties.mobile.platformVersion() + "/";
                 }
@@ -54,14 +53,14 @@ public class ScreenshotHelper {
     }
 
     public static BufferedImage overlayShaftEngineLogo(BufferedImage screenshot) {
-        if (Boolean.TRUE.equals(SHAFT.Properties.visuals.screenshotParamsWatermark())) {
+        if (Boolean.TRUE.equals(Properties.visuals.screenshotParamsWatermark())) {
             try {
                 // create graphics object
                 Graphics2D screenshotGraphics = screenshot.createGraphics();
                 screenshotGraphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                 screenshotGraphics.setComposite(
-                        AlphaComposite.getInstance(AlphaComposite.SRC_OVER, SHAFT.Properties.visuals.screenshotParamsWatermarkOpacity()));
+                        AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Properties.visuals.screenshotParamsWatermarkOpacity()));
 
                 // Double-checked locking for thread-safe lazy initialization
                 BufferedImage logo = shaftLogo;
@@ -113,7 +112,7 @@ public class ScreenshotHelper {
     }
 
     public static byte[] makeFullScreenshot(WebDriver driver, WebElement... skipElements) throws IOException {
-        if (DriverFactoryHelper.isMobileNativeExecution()) {
+        if (RuntimeGuiBridge.isMobileNativeExecution()) {
             ReportManagerHelper.logDiscrete("Full page screenshots are not supported for mobile native applications. Taking viewport screenshot.", Level.WARN);
             return takeViewportScreenshot(driver, 6);
         }
@@ -404,5 +403,38 @@ public class ScreenshotHelper {
             return 0;
         }
         return number.intValue();
+    }
+
+    /** Captures an MHTML CDP snapshot when supported or falls back to WebDriver page source. */
+    public static String capturePageSnapshot(WebDriver driver, Consumer<Exception> failureHandler) {
+        if (driver == null) {
+            return "";
+        }
+        if (driver instanceof HasCdp cdp) {
+            for (int attempt = 0; attempt < 2; attempt++) {
+                try {
+                    Map<String, Object> result = cdp.executeCdpCommand("Page.captureSnapshot", Map.of());
+                    Object data = result == null ? null : result.get("data");
+                    if (data instanceof String snapshot && !snapshot.isBlank()) {
+                        return snapshot;
+                    }
+                    break;
+                } catch (RuntimeException exception) {
+                    if (attempt == 0) {
+                        continue;
+                    }
+                    ReportManagerHelper.logDiscrete("Resource-complete page snapshot was unavailable; "
+                            + "using structural WebDriver page source instead.", Level.DEBUG);
+                }
+            }
+        }
+        try {
+            return driver.getPageSource();
+        } catch (Exception rootCauseException) {
+            if (failureHandler != null) {
+                failureHandler.accept(rootCauseException);
+            }
+            return "";
+        }
     }
 }

@@ -178,7 +178,7 @@ class GatewayMcpServiceTest {
         assertThrows(RuntimeException.class, () -> browser.takeScreenshot(null, null));
         assertThrows(RuntimeException.class, () -> browser.route(null, null, null, null, null, null));
 
-        MobileService mobile = new MobileService(new EngineService(), McpWorkspacePolicy.of(temp));
+        MobileService mobile = new MobileService(McpWorkspacePolicy.of(temp));
         assertThrows(RuntimeException.class, () -> mobile.inspectorRecordStart("android", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
         assertNotNull(mobile.inspectorRecordStop(null));
         assertThrows(RuntimeException.class, () -> mobile.getContexts(null));

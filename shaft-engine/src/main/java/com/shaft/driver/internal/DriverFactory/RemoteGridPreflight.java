@@ -2,7 +2,6 @@ package com.shaft.driver.internal.DriverFactory;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import com.shaft.driver.SHAFT;
 import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import org.apache.logging.log4j.Level;
@@ -34,20 +33,20 @@ final class RemoteGridPreflight {
     }
 
     static SessionPermit beforeSession(String targetHubUrl, Capabilities capabilities) {
-        if (!SHAFT.Properties.platform.remotePreflightEnabled()) {
+        if (!Properties.platform.remotePreflightEnabled()) {
             return SessionPermit.noop();
         }
 
         var report = inspect(targetHubUrl, capabilities);
         warnOrFail(report);
-        if (SHAFT.Properties.platform.remoteAdaptiveSessionThrottling() && report.matchingSlots() > 0) {
+        if (Properties.platform.remoteAdaptiveSessionThrottling() && report.matchingSlots() > 0) {
             return acquirePermit(report.limiterKey(), report.matchingSlots());
         }
         return SessionPermit.noop();
     }
 
     static void beforeSuite(String targetHubUrl, Capabilities capabilities) {
-        if (!SHAFT.Properties.platform.remotePreflightEnabled()) {
+        if (!Properties.platform.remotePreflightEnabled()) {
             return;
         }
         warnOrFail(inspect(targetHubUrl, capabilities));
@@ -128,7 +127,7 @@ final class RemoteGridPreflight {
                     + "/" + Properties.platform.targetPlatform()
                     + "` at `" + report.redactedEndpoint() + "`.";
             ReportManagerHelper.logDiscrete(message, Level.WARN);
-            if (SHAFT.Properties.platform.remotePreflightFailFast()) {
+            if (Properties.platform.remotePreflightFailFast()) {
                 throw new SessionNotCreatedException(message);
             }
         }
@@ -136,8 +135,8 @@ final class RemoteGridPreflight {
             var message = "Selenium Grid has no currently available `" + report.requestedBrowserName()
                     + "` slots at `" + report.redactedEndpoint() + "`.";
             ReportManagerHelper.logDiscrete(message, Level.WARN);
-            if (SHAFT.Properties.platform.remotePreflightFailFast()
-                    && !SHAFT.Properties.platform.remoteAdaptiveSessionThrottling()) {
+            if (Properties.platform.remotePreflightFailFast()
+                    && !Properties.platform.remoteAdaptiveSessionThrottling()) {
                 throw new SessionNotCreatedException(message);
             }
         }
@@ -239,7 +238,7 @@ final class RemoteGridPreflight {
     }
 
     private static Duration preflightTimeout() {
-        return Duration.ofSeconds(Math.max(1, SHAFT.Properties.platform.remotePreflightTimeoutSeconds()));
+        return Duration.ofSeconds(Math.max(1, Properties.platform.remotePreflightTimeoutSeconds()));
     }
 
     private static URI gridRoot(String targetHubUrl) throws URISyntaxException {
@@ -278,7 +277,7 @@ final class RemoteGridPreflight {
     private static String requestedBrowserName(Capabilities capabilities) {
         var browserName = capabilities == null ? "" : capabilities.getBrowserName();
         if (browserName == null || browserName.isBlank()) {
-            browserName = SHAFT.Properties.web.targetBrowserName();
+            browserName = Properties.web.targetBrowserName();
         }
         return browserName == null ? "" : browserName.trim().toLowerCase(Locale.ROOT);
     }

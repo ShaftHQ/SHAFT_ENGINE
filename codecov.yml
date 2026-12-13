@@ -21,6 +21,27 @@ coverage:
         informational: false
         paths:
           - "!shaft-mcp/"
+        flags:
+          - shaft-ai
+          - shaft-browserstack
+          - shaft-capture
+          - shaft-capture-proxy
+          - shaft-cli
+          - shaft-doctor
+          - shaft-engine-shard-1
+          - shaft-engine-shard-2
+          - shaft-engine-shard-3
+          - shaft-engine-shard-4
+          - shaft-engine-shard-5
+          - shaft-heal
+          - shaft-infrastructure
+          - shaft-ocr
+          - shaft-pilot-core
+          - shaft-sikulix
+          - shaft-ui-match
+          - shaft-video
+          - shaft-visual
+          - report-aggregate
       shaft-mcp:
         target: auto
         threshold: 0.5%

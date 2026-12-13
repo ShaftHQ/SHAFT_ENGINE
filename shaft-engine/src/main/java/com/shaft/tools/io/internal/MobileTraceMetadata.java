@@ -1,7 +1,6 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.driver.SHAFT;
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.properties.internal.Properties;
 import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.ios.IOSDriver;
@@ -12,7 +11,6 @@ import org.openqa.selenium.Dimension;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Platform;
 import org.openqa.selenium.WebDriver;
-import com.shaft.gui.capabilities.internal.LiveSessionSupport;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -41,21 +39,21 @@ public final class MobileTraceMetadata {
         Map<String, String> metadata = new LinkedHashMap<>();
         Capabilities capabilities = capabilities(driver);
         put(metadata, "platformName", normalizePlatform(firstNonBlank(capability(capabilities, "platformName"),
-                platformName(capabilities), SHAFT.Properties.platform.targetPlatform())));
+                platformName(capabilities), Properties.platform.targetPlatform())));
         put(metadata, "automationName", firstNonBlank(capability(capabilities, "appium:automationName"),
-                capability(capabilities, "automationName"), SHAFT.Properties.mobile.automationName()));
+                capability(capabilities, "automationName"), Properties.mobile.automationName()));
         put(metadata, "appPackage", firstNonBlank(capability(capabilities, "appium:appPackage"),
-                capability(capabilities, "appPackage"), SHAFT.Properties.mobile.appPackage(), "unavailable"));
+                capability(capabilities, "appPackage"), Properties.mobile.appPackage(), "unavailable"));
         put(metadata, "appActivity", firstNonBlank(capability(capabilities, "appium:appActivity"),
-                capability(capabilities, "appActivity"), SHAFT.Properties.mobile.appActivity(), "unavailable"));
+                capability(capabilities, "appActivity"), Properties.mobile.appActivity(), "unavailable"));
         put(metadata, "bundleId", firstNonBlank(capability(capabilities, "appium:bundleId"),
-                capability(capabilities, "bundleId"), SHAFT.Properties.mobile.bundleId(), "unavailable"));
+                capability(capabilities, "bundleId"), Properties.mobile.bundleId(), "unavailable"));
         put(metadata, "context", context(driver));
         put(metadata, "orientation", orientation(driver));
         put(metadata, "windowSize", windowSize(driver));
         if (includeNativeSource
-                && DriverFactoryHelper.isMobileNativeExecution()
-                && SHAFT.Properties.reporting.traceIncludeNativePageSource()) {
+                && RuntimeGuiBridge.isMobileNativeExecution()
+                && Properties.reporting.traceIncludeNativePageSource()) {
             put(metadata, "nativePageSourceExcerpt", nativeSourceExcerpt(driver));
         }
         return metadata;
@@ -68,7 +66,7 @@ public final class MobileTraceMetadata {
      * @return trace metadata using {@code deviceProfile.*} keys
      */
     public static Map<String, String> seleniumMobileEmulationProfile(String browserName) {
-        if (!SHAFT.Properties.web.isMobileEmulation() || !DriverFactoryHelper.isNotMobileExecution()) {
+        if (!Properties.web.isMobileEmulation() || !RuntimeGuiBridge.isNotMobileExecution()) {
             return Map.of();
         }
         Map<String, String> metadata = new LinkedHashMap<>();
@@ -77,21 +75,21 @@ public final class MobileTraceMetadata {
         put(metadata, "deviceProfile.mobile", "true");
         put(metadata, "deviceProfile.touch", "true");
         put(metadata, "deviceProfile.source", "selenium-mobile-emulation");
-        if (SHAFT.Properties.web.mobileEmulationIsCustomDevice()) {
+        if (Properties.web.mobileEmulationIsCustomDevice()) {
             put(metadata, "deviceProfile.mode", "custom");
             put(metadata, "deviceProfile.viewport", viewport(
-                    SHAFT.Properties.web.mobileEmulationWidth(),
-                    SHAFT.Properties.web.mobileEmulationHeight()));
+                    Properties.web.mobileEmulationWidth(),
+                    Properties.web.mobileEmulationHeight()));
             put(metadata, "deviceProfile.deviceScaleFactor",
-                    scale(SHAFT.Properties.web.mobileEmulationPixelRatio()));
+                    scale(Properties.web.mobileEmulationPixelRatio()));
             put(metadata, "deviceProfile.userAgent",
-                    firstNonBlank(SHAFT.Properties.web.mobileEmulationUserAgent(), "browser-default"));
+                    firstNonBlank(Properties.web.mobileEmulationUserAgent(), "browser-default"));
             return metadata;
         }
-        String deviceName = firstNonBlank(SHAFT.Properties.web.mobileEmulationDeviceName(), "Pixel 5");
+        String deviceName = firstNonBlank(Properties.web.mobileEmulationDeviceName(), "Pixel 5");
         put(metadata, "deviceProfile.mode", "devtools-device");
         put(metadata, "deviceProfile.deviceName", deviceName);
-        var pinnedProfile = com.shaft.driver.internal.DriverFactory.EmulatedDeviceProfiles.of(deviceName);
+        var pinnedProfile = RuntimeGuiBridge.emulatedDeviceProfile(deviceName);
         if (pinnedProfile.isPresent()) {
             put(metadata, "deviceProfile.viewport", pinnedProfile.get().viewport());
             put(metadata, "deviceProfile.deviceScaleFactor", String.valueOf(pinnedProfile.get().pixelRatio()));
@@ -164,12 +162,12 @@ public final class MobileTraceMetadata {
 
     private static boolean isMobileSession(WebDriver driver) {
         return driver instanceof AppiumDriver
-                || DriverFactoryHelper.isMobileNativeExecution()
-                || DriverFactoryHelper.isMobileWebExecution();
+                || RuntimeGuiBridge.isMobileNativeExecution()
+                || RuntimeGuiBridge.isMobileWebExecution();
     }
 
     private static Capabilities capabilities(WebDriver driver) {
-        Capabilities caps = LiveSessionSupport.capabilities(driver);
+        Capabilities caps = RuntimeGuiBridge.capabilities(driver);
         return caps != null ? caps : new MutableCapabilities();
     }
 

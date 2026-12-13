@@ -3,8 +3,8 @@ package com.shaft.mcp;
 import com.shaft.capture.runtime.NetworkTransaction;
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.element.TouchActions;
-import com.shaft.tools.io.internal.MobileTraceMetadata;
-import com.shaft.tools.io.internal.TraceEventRecorder;
+import com.shaft.properties.PropertyCatalog;
+import com.shaft.tools.io.EngineReportingFacade;
 import io.appium.java_client.remote.SupportsContextSwitching;
 import org.openqa.selenium.By;
 import org.openqa.selenium.OutputType;
@@ -35,8 +35,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import static com.shaft.mcp.EngineService.getDriver;
-import static com.shaft.mcp.EngineService.getLocator;
+import static com.shaft.mcp.McpEngineSessionState.elementActions;
+import static com.shaft.mcp.McpEngineSessionState.getDriver;
+import static com.shaft.mcp.McpEngineSessionState.getLocator;
 
 /**
  * MCP tools for mobile web emulation, Appium native sessions, and SHAFT touch actions.
@@ -48,85 +49,95 @@ public class MobileService {
     private static final String DEFAULT_APPIUM_SERVER = "http://127.0.0.1:4723";
     private static final int DEFAULT_SWIPE_COORDINATE_DURATION_MILLIS = 100;
 
-    private final EngineService engineService;
+    private final McpEngineSessionState sessionState;
     private final McpMobileRecordingService recorder;
     private final McpMobileInspectorRecordingService inspectorRecorder;
     private final McpWorkspacePolicy workspacePolicy;
     private final MobileApiCaptureController apiCaptureController;
+    private final McpMobileActionsHelper actionsHelper;
 
     /**
-     * Creates the mobile tool service on top of the engine service.
+     * Creates the mobile tool service on top of the shared MCP engine session state.
      */
-    @Autowired
-    public MobileService(EngineService engineService) {
-        this(engineService, McpWorkspacePolicy.current());
+    public MobileService() {
+        this(McpEngineSessionState.shared(), McpWorkspacePolicy.current());
     }
 
-    MobileService(EngineService engineService, McpWorkspacePolicy workspacePolicy) {
-        this(engineService, new McpMobileRecordingService(workspacePolicy), workspacePolicy);
+    @Autowired
+    MobileService(McpMobileActionsHelper actionsHelper) {
+        this(McpEngineSessionState.shared(),
+                new McpMobileRecordingService(McpWorkspacePolicy.current()),
+                McpWorkspacePolicy.current(),
+                new McpMobileInspectorRecordingService(McpWorkspacePolicy.current(),
+                        new McpMobileRecordingService(McpWorkspacePolicy.current())),
+                new MobileApiCaptureController(),
+                actionsHelper);
+    }
+
+    MobileService(McpWorkspacePolicy workspacePolicy) {
+        this(McpEngineSessionState.shared(), workspacePolicy);
+    }
+
+    MobileService(McpEngineSessionState sessionState, McpWorkspacePolicy workspacePolicy) {
+        this(sessionState, new McpMobileRecordingService(workspacePolicy), workspacePolicy);
     }
 
     MobileService(
-            EngineService engineService,
+            McpEngineSessionState sessionState,
             McpWorkspacePolicy workspacePolicy,
             MobileApiCaptureController apiCaptureController) {
-        this(engineService, new McpMobileRecordingService(workspacePolicy), workspacePolicy, apiCaptureController);
+        this(sessionState, new McpMobileRecordingService(workspacePolicy), workspacePolicy, apiCaptureController);
     }
 
-    MobileService(EngineService engineService, McpMobileRecordingService recorder) {
-        this(engineService, recorder, McpWorkspacePolicy.current());
+    MobileService(McpEngineSessionState sessionState, McpMobileRecordingService recorder) {
+        this(sessionState, recorder, McpWorkspacePolicy.current());
     }
 
-    MobileService(EngineService engineService, McpMobileRecordingService recorder, McpWorkspacePolicy workspacePolicy) {
-        this(engineService, recorder, workspacePolicy,
+    MobileService(McpEngineSessionState sessionState, McpMobileRecordingService recorder, McpWorkspacePolicy workspacePolicy) {
+        this(sessionState, recorder, workspacePolicy,
                 new McpMobileInspectorRecordingService(workspacePolicy, recorder));
     }
 
     MobileService(
-            EngineService engineService,
+            McpEngineSessionState sessionState,
             McpMobileRecordingService recorder,
             McpWorkspacePolicy workspacePolicy,
             MobileApiCaptureController apiCaptureController) {
-        this(engineService, recorder, workspacePolicy,
+        this(sessionState, recorder, workspacePolicy,
                 new McpMobileInspectorRecordingService(workspacePolicy, recorder), apiCaptureController);
     }
 
     MobileService(
-            EngineService engineService,
+            McpEngineSessionState sessionState,
             McpMobileRecordingService recorder,
             McpWorkspacePolicy workspacePolicy,
             McpMobileInspectorRecordingService inspectorRecorder) {
-        this(engineService, recorder, workspacePolicy, inspectorRecorder, new MobileApiCaptureController());
+        this(sessionState, recorder, workspacePolicy, inspectorRecorder, new MobileApiCaptureController());
     }
 
     MobileService(
-            EngineService engineService,
+            McpEngineSessionState sessionState,
             McpMobileRecordingService recorder,
             McpWorkspacePolicy workspacePolicy,
             McpMobileInspectorRecordingService inspectorRecorder,
             MobileApiCaptureController apiCaptureController) {
-        this.engineService = engineService;
+        this(sessionState, recorder, workspacePolicy, inspectorRecorder, apiCaptureController,
+                new McpMobileActionsHelper());
+    }
+
+    MobileService(
+            McpEngineSessionState sessionState,
+            McpMobileRecordingService recorder,
+            McpWorkspacePolicy workspacePolicy,
+            McpMobileInspectorRecordingService inspectorRecorder,
+            MobileApiCaptureController apiCaptureController,
+            McpMobileActionsHelper actionsHelper) {
+        this.sessionState = sessionState;
         this.recorder = recorder;
         this.workspacePolicy = workspacePolicy;
         this.inspectorRecorder = inspectorRecorder;
         this.apiCaptureController = apiCaptureController;
-        registerMobileInitBridge();
-    }
-
-    /**
-     * Registers this instance as {@link EngineService}'s mobile-init bridge so {@code driver_initialize}
-     * can dispatch {@code engine=MOBILE_NATIVE}/{@code MOBILE_WEB} requests here without EngineService
-     * holding a direct {@link MobileService} field (design doc amendment A9; mirrors
-     * {@link EngineService#registerCaptureDriverBridge}).
-     */
-    private void registerMobileInitBridge() {
-        EngineService.registerMobileInitBridge((engine, options) -> {
-            if (engine == ActiveEngine.MOBILE_NATIVE) {
-                options.initializeNative(this);
-            } else {
-                options.initializeWebEmulation(this);
-            }
-        });
+        this.actionsHelper = actionsHelper;
     }
 
     /**
@@ -157,20 +168,17 @@ public class MobileService {
         boolean customDevice = width > 0 && height > 0;
         String effectiveDevice = textOrDefault(deviceName, "Pixel 5");
 
-        engineService.quitDriver();
-        SHAFT.Properties.platform.set().targetPlatform("Linux");
-        SHAFT.Properties.mobile.set().browserName("");
-        SHAFT.Properties.web.set()
-                .targetBrowserName(browserType.name())
-                .headlessExecution(headless)
-                .isMobileEmulation(true)
-                .mobileEmulationIsCustomDevice(customDevice)
-                .mobileEmulationDeviceName(customDevice ? "" : effectiveDevice)
-                .mobileEmulationWidth(customDevice ? width : 0)
-                .mobileEmulationHeight(customDevice ? height : 0)
-                .mobileEmulationPixelRatio(pixelRatio > 0 ? pixelRatio : 1.0)
-                .mobileEmulationUserAgent(text(userAgent));
-        engineService.initializeConfiguredDriver("mobile web emulation", ActiveEngine.MOBILE_WEB);
+        sessionState.quitWebDriver();
+        PropertyCatalog.configureMobileWebEmulation(
+                browserType.name(),
+                headless,
+                customDevice,
+                effectiveDevice,
+                width,
+                height,
+                pixelRatio,
+                text(userAgent));
+        sessionState.initializeConfiguredDriver("mobile web emulation", ActiveEngine.MOBILE_WEB);
         if (!text(targetUrl).isBlank()) {
             getDriver().browser().navigateToURL(targetUrl);
         }
@@ -219,23 +227,19 @@ public class MobileService {
         String automation = textOrDefault(automationName, platform.equals("Android") ? "UiAutomator2" : "XCUITest");
         String server = textOrDefault(appiumServerUrl, DEFAULT_APPIUM_SERVER);
 
-        engineService.quitDriver();
-        SHAFT.Properties.platform.set()
-                .targetPlatform(platform)
-                .executionAddress(server);
-        SHAFT.Properties.web.set().isMobileEmulation(false);
-        SHAFT.Properties.mobile.set()
-                .platformName(platform)
-                .platformVersion(text(platformVersion))
-                .deviceName(text(deviceName))
-                .automationName(automation)
-                .udid(text(udid))
-                .browserName("")
-                .app(text(app))
-                .appPackage(text(appPackage))
-                .appActivity(text(appActivity))
-                .bundleId(text(bundleId));
-        engineService.initializeConfiguredDriver("mobile native " + platform, ActiveEngine.MOBILE_NATIVE);
+        sessionState.quitWebDriver();
+        PropertyCatalog.configureMobileNative(
+                platform,
+                server,
+                text(platformVersion),
+                text(deviceName),
+                automation,
+                text(udid),
+                text(app),
+                text(appPackage),
+                text(appActivity),
+                text(bundleId));
+        sessionState.initializeConfiguredDriver("mobile native " + platform, ActiveEngine.MOBILE_NATIVE);
         logger.info("Native mobile session initialized (platform: {}, device name length: {})",
                 platform, text(deviceName).length());
         return new McpMobileSessionResult(
@@ -771,9 +775,9 @@ public class MobileService {
         boolean sensitive = isSensitiveTypedValue(locatorValue, textValue);
         try {
             if (append) {
-                getDriver().element().typeAppend(getLocator(locatorStrategy, locatorValue), textValue);
+                elementActions().typeAppend(getLocator(locatorStrategy, locatorValue), textValue);
             } else {
-                getDriver().element().type(getLocator(locatorStrategy, locatorValue), textValue);
+                elementActions().type(getLocator(locatorStrategy, locatorValue), textValue);
             }
             return actionResult(method, locatorStrategy, locatorValue, Map.of("value", text(textValue)), code,
                     redactedCode, sensitive);
@@ -795,7 +799,7 @@ public class MobileService {
      */
     public McpMobileActionResult clear(locatorStrategy locatorStrategy, String locatorValue) {
         return locatorAction("clear", locatorStrategy, locatorValue,
-                locator -> getDriver().element().clear(locator),
+                locator -> elementActions().clear(locator),
                 "driver.element().clear(" + locatorCode(locatorStrategy, locatorValue) + ");",
                 false);
     }
@@ -1124,42 +1128,7 @@ public class MobileService {
     }
 
     private void replay(McpMobileRecordedAction action) {
-        locatorStrategy strategy = action.locatorStrategy().isBlank()
-                ? null
-                : locatorStrategy.valueOf(action.locatorStrategy());
-        Map<String, String> params = action.parameters();
-        switch (action.action()) {
-            case "tap" -> getDriver().touch().tap(getLocator(strategy, action.locatorValue()));
-            case "doubleTap" -> getDriver().touch().doubleTap(getLocator(strategy, action.locatorValue()));
-            case "longTap" -> getDriver().touch().longTap(getLocator(strategy, action.locatorValue()));
-            case "type" -> {
-                requireSensitive(action);
-                getDriver().element().type(getLocator(strategy, action.locatorValue()), params.get("value"));
-            }
-            case "clear" -> getDriver().element().clear(getLocator(strategy, action.locatorValue()));
-            case "swipeByOffset" -> getDriver().touch().swipeByOffset(getLocator(strategy, action.locatorValue()),
-                    integer(params, "xOffset"), integer(params, "yOffset"));
-            case "swipeElementIntoView" -> getDriver().touch().swipeElementIntoView(
-                    getLocator(strategy, action.locatorValue()),
-                    TouchActions.SwipeDirection.valueOf(params.get("direction")));
-            case "swipeTextIntoView" -> getDriver().touch().swipeElementIntoView(
-                    params.get("targetText"),
-                    TouchActions.SwipeMovement.valueOf(params.get("movement")));
-            case "tapCoordinates" -> performTapCoordinates(integer(params, "x"), integer(params, "y"));
-            case "swipeCoordinates" -> performSwipeCoordinates(
-                    integer(params, "startX"),
-                    integer(params, "startY"),
-                    integer(params, "endX"),
-                    integer(params, "endY"),
-                    integer(params, "durationMillis"));
-            case "rotate" -> getDriver().touch().rotate(ScreenOrientation.valueOf(params.get("orientation")));
-            case "hideKeyboard" -> getDriver().touch().hideNativeKeyboard();
-            case "keyboardKey" -> getDriver().touch().nativeKeyboardKeyPress(
-                    TouchActions.KeyboardKeys.valueOf(params.get("key")));
-            case "backgroundApp" -> getDriver().touch().sendAppToBackground(integer(params, "seconds"));
-            case "activateApp" -> getDriver().touch().activateAppFromBackground(params.get("appId"));
-            default -> throw new IllegalArgumentException("Unsupported mobile recording action: " + action.action());
-        }
+        actionsHelper.replay(action);
     }
 
     private McpMobileActionResult locatorAction(
@@ -1186,120 +1155,34 @@ public class MobileService {
             String javaCode,
             String redactedJavaCode,
             boolean sensitive) {
-        McpMobileRecordedAction recorded = recorder.record(
-                action,
-                locatorStrategy,
-                locatorValue,
-                parameters,
-                javaCode,
-                redactedJavaCode,
-                sensitive);
-        List<String> warnings = actionWarnings(action, locatorStrategy, recorded,
-                "Ignored: recording is not active — call capture_start (with a mobile engine active) to "
-                        + "capture this step.");
-        return new McpMobileActionResult(action, recorded != null, actionBlock(action, javaCode),
-                warnings);
-    }
-
-    private static List<String> actionWarnings(
-            String action,
-            locatorStrategy locatorStrategy,
-            McpMobileRecordedAction recorded,
-            String notRecordedWarning) {
-        LinkedHashSet<String> warnings = new LinkedHashSet<>();
-        if (McpAppiumLocatorSuggester.isCoordinateFallback(action, locatorStrategy)) {
-            warnings.add(McpAppiumLocatorSuggester.COORDINATE_FALLBACK_WARNING);
-        }
-        if (recorded == null) {
-            warnings.add(notRecordedWarning);
-        } else {
-            warnings.addAll(recorded.warnings());
-        }
-        return List.copyOf(warnings);
+        return actionsHelper.actionResult(
+                recorder, action, locatorStrategy, locatorValue, parameters, javaCode, redactedJavaCode, sensitive);
     }
 
     private static String safeContext(SupportsContextSwitching contextDriver) {
-        try {
-            return text(contextDriver.getContext());
-        } catch (RuntimeException ignored) {
-            return "unsupported by active provider";
-        }
+        return McpMobileActionsHelper.safeContext(contextDriver);
     }
 
     private static Map<String, String> mobileDeviceProfile(String browserName) {
-        try {
-            return MobileTraceMetadata.mcpDeviceProfile(getDriver().getDriver(), browserName);
-        } catch (RuntimeException exception) {
-            return MobileTraceMetadata.mcpDeviceProfile(browserName);
-        }
+        return McpMobileActionsHelper.mobileDeviceProfile(browserName);
     }
 
     private static void recordContextSwitch(WebDriver driver, String requestedContext, String contextBefore,
                                             String contextAfter, RuntimeException exception) {
-        Map<String, String> metadata = new java.util.LinkedHashMap<>(MobileTraceMetadata.mobileMetadata(
-                driver, exception != null));
-        metadata.put("contextBefore", contextBefore);
-        metadata.put("contextAfter", text(contextAfter).isBlank() ? "unavailable" : contextAfter);
-        metadata.put("requestedContext", text(requestedContext));
-        TraceEventRecorder.record("mobile-context", "MOBILE_SWITCH_CONTEXT", exception == null ? "passed" : "failed",
-                requestedContext, driver, "Switch MCP mobile context to \"" + requestedContext + "\"",
-                exception, metadata, List.of());
+        McpMobileActionsHelper.recordContextSwitch(driver, requestedContext, contextBefore, contextAfter, exception);
     }
 
-    private Path writeScreenshot(String outputPath, byte[] png) {
-        if (outputPath == null || outputPath.isBlank()) {
-            return null;
-        }
-        Path resolved = workspacePolicy.output(outputPath, "Mobile screenshot output path");
-        try {
-            Path parent = resolved.getParent();
-            if (parent != null) {
-                Files.createDirectories(parent);
-            }
-            return Files.write(resolved, png);
-        } catch (IOException exception) {
-            throw new IllegalArgumentException(
-                    "Mobile screenshot output path cannot be written inside the MCP workspace.", exception);
-        }
+    private @org.jspecify.annotations.Nullable Path writeScreenshot(
+            @org.jspecify.annotations.Nullable String outputPath, byte[] png) {
+        return McpMobileActionsHelper.writeScreenshot(workspacePolicy, outputPath, png);
     }
 
     private static void performTapCoordinates(int x, int y) {
-        PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
-        Sequence tap = new Sequence(finger, 0);
-        tap.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), x, y));
-        tap.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()));
-        tap.addAction(new Pause(finger, Duration.ofMillis(100)));
-        tap.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
-        ((Interactive) getDriver().getDriver()).perform(List.of(tap));
+        McpMobileActionsHelper.performTapCoordinates(x, y);
     }
 
     private static void performSwipeCoordinates(int startX, int startY, int endX, int endY, int durationMillis) {
-        PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
-        Sequence swipe = new Sequence(finger, 0);
-        swipe.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), startX, startY));
-        swipe.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()));
-        swipe.addAction(finger.createPointerMove(
-                Duration.ofMillis(Math.max(durationMillis, 100)),
-                PointerInput.Origin.viewport(),
-                endX,
-                endY));
-        swipe.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
-        ((Interactive) getDriver().getDriver()).perform(List.of(swipe));
-    }
-
-    private static McpCodeBlock actionBlock(String action, String javaCode) {
-        return new McpCodeBlock(
-                "mobile-action-" + action,
-                "Mobile action snippet",
-                McpCodeBlock.Kind.ACTION,
-                "java",
-                List.of(
-                        "com.shaft.driver.SHAFT"),
-                javaCode + System.lineSeparator(),
-                "Paste inside a method that already owns a SHAFT.GUI.WebDriver named driver.",
-                true,
-                List.of(),
-                List.of());
+        McpMobileActionsHelper.performSwipeCoordinates(startX, startY, endX, endY, durationMillis);
     }
 
     private static McpCodeBlock webEmulationSetupBlock(
@@ -1311,38 +1194,8 @@ public class MobileService {
             double pixelRatio,
             String userAgent,
             boolean headless) {
-        boolean custom = width > 0 && height > 0;
-        StringBuilder code = new StringBuilder();
-        code.append("SHAFT.Properties.platform.set().targetPlatform(\"Linux\");\n");
-        code.append("SHAFT.Properties.mobile.set().browserName(\"\");\n");
-        code.append("SHAFT.Properties.web.set()\n");
-        code.append("        .targetBrowserName(\"").append(browserType.name()).append("\")\n");
-        code.append("        .headlessExecution(").append(headless).append(")\n");
-        code.append("        .isMobileEmulation(true)\n");
-        code.append("        .mobileEmulationIsCustomDevice(").append(custom).append(")\n");
-        if (custom) {
-            code.append("        .mobileEmulationWidth(").append(width).append(")\n");
-            code.append("        .mobileEmulationHeight(").append(height).append(")\n");
-            code.append("        .mobileEmulationPixelRatio(").append(pixelRatio > 0 ? pixelRatio : 1.0).append(")\n");
-        } else {
-            code.append("        .mobileEmulationDeviceName(").append(java(deviceName)).append(")\n");
-        }
-        code.append("        .mobileEmulationUserAgent(").append(java(userAgent)).append(");\n");
-        code.append("SHAFT.GUI.WebDriver driver = new SHAFT.GUI.WebDriver();\n");
-        if (!text(targetUrl).isBlank()) {
-            code.append("driver.browser().navigateToURL(").append(java(targetUrl)).append(");\n");
-        }
-        return new McpCodeBlock(
-                "mobile-web-emulation-setup",
-                "Mobile web emulation setup",
-                McpCodeBlock.Kind.SETUP,
-                "java",
-                List.of("com.shaft.driver.SHAFT"),
-                code.toString(),
-                "Paste into setup before mobile web emulation actions.",
-                true,
-                List.of(),
-                List.of());
+        return McpMobileActionsHelper.webEmulationSetupBlock(
+                targetUrl, browserType, deviceName, width, height, pixelRatio, userAgent, headless);
     }
 
     private static McpCodeBlock nativeSetupBlock(
@@ -1356,34 +1209,9 @@ public class MobileService {
             String appPackage,
             String appActivity,
             String bundleId) {
-        StringBuilder code = new StringBuilder();
-        code.append("SHAFT.Properties.platform.set()\n");
-        code.append("        .targetPlatform(").append(java(platform)).append(")\n");
-        code.append("        .executionAddress(").append(java(server)).append(");\n");
-        code.append("SHAFT.Properties.web.set().isMobileEmulation(false);\n");
-        code.append("SHAFT.Properties.mobile.set()\n");
-        code.append("        .platformName(").append(java(platform)).append(")\n");
-        code.append("        .automationName(").append(java(automation)).append(")\n");
-        code.append("        .deviceName(").append(java(deviceName)).append(")\n");
-        code.append("        .platformVersion(").append(java(platformVersion)).append(")\n");
-        code.append("        .udid(").append(java(udid)).append(")\n");
-        code.append("        .browserName(\"\")\n");
-        code.append("        .app(").append(java(app)).append(")\n");
-        code.append("        .appPackage(").append(java(appPackage)).append(")\n");
-        code.append("        .appActivity(").append(java(appActivity)).append(")\n");
-        code.append("        .bundleId(").append(java(bundleId)).append(");\n");
-        code.append("SHAFT.GUI.WebDriver driver = new SHAFT.GUI.WebDriver();\n");
-        return new McpCodeBlock(
-                "mobile-native-setup",
-                "Native mobile Appium setup",
-                McpCodeBlock.Kind.SETUP,
-                "java",
-                List.of("com.shaft.driver.SHAFT"),
-                code.toString(),
-                "Paste into setup before native mobile actions.",
-                true,
-                List.of(),
-                nativeWarnings(platform, app, appPackage, appActivity, bundleId));
+        return McpMobileActionsHelper.nativeSetupBlock(
+                platform, deviceName, server, automation, platformVersion, udid, app,
+                appPackage, appActivity, bundleId);
     }
 
     private static String locatorCode(locatorStrategy strategy, String value) {
@@ -1404,72 +1232,31 @@ public class MobileService {
             String appPackage,
             String appActivity,
             String bundleId) {
-        List<String> warnings = new ArrayList<>();
-        if ("Android".equals(platform) && text(app).isBlank()
-                && (text(appPackage).isBlank() || text(appActivity).isBlank())) {
-            warnings.add("For installed Android apps, provide appPackage and appActivity when app is blank.");
-        }
-        if ("iOS".equals(platform) && text(app).isBlank() && text(bundleId).isBlank()) {
-            warnings.add("For installed iOS apps, provide bundleId when app is blank.");
-        }
-        return List.copyOf(warnings);
+        return McpMobileActionsHelper.nativeWarnings(platform, app, appPackage, appActivity, bundleId);
     }
 
     private static BrowserType browserType(String browser) {
-        if (browser == null || browser.isBlank()) {
-            return BrowserType.CHROME;
-        }
-        BrowserType browserType = BrowserType.valueOf(browser.trim().toUpperCase(Locale.ROOT));
-        if (browserType != BrowserType.CHROME && browserType != BrowserType.EDGE) {
-            throw new IllegalArgumentException("Mobile web emulation supports CHROME or EDGE.");
-        }
-        return browserType;
+        return McpMobileActionsHelper.browserType(browser);
     }
 
     private static String platform(String platformName) {
-        String platform = text(platformName).toLowerCase(Locale.ROOT);
-        return switch (platform) {
-            case "android" -> "Android";
-            case "ios" -> "iOS";
-            default -> throw new IllegalArgumentException("platformName must be Android or iOS.");
-        };
+        return McpMobileActionsHelper.platform(platformName);
     }
 
     private static <T extends Enum<T>> T enumValue(Class<T> type, String value, T fallback) {
-        if (value == null || value.isBlank()) {
-            return fallback;
-        }
-        return Enum.valueOf(type, value.trim().toUpperCase(Locale.ROOT));
-    }
-
-    private static int integer(Map<String, String> values, String key) {
-        return Integer.parseInt(values.get(key));
-    }
-
-    private static void requireSensitive(McpMobileRecordedAction action) {
-        if (!action.sensitiveValueStored()) {
-            throw new IllegalArgumentException("Recording action `" + action.action()
-                    + "` omitted sensitive values and cannot be replayed without manual replacement.");
-        }
+        return McpMobileActionsHelper.enumValue(type, value, fallback);
     }
 
     private static String textOrDefault(String value, String fallback) {
-        String text = text(value);
-        return text.isBlank() ? fallback : text;
+        return McpMobileActionsHelper.textOrDefault(value, fallback);
     }
 
     private static String text(String value) {
-        return value == null ? "" : value.trim();
+        return McpMobileActionsHelper.text(value);
     }
 
     private static String java(String value) {
-        String text = value == null ? "" : value;
-        return "\"" + text
-                .replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t") + "\"";
+        return McpMobileActionsHelper.java(value);
     }
 
     @FunctionalInterface

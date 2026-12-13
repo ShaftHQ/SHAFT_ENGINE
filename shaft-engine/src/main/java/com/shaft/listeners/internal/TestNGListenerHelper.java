@@ -1,6 +1,6 @@
 package com.shaft.listeners.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.enums.internal.Screenshots;
 import com.shaft.gui.internal.image.AnimatedGifManager;
@@ -13,6 +13,7 @@ import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.tools.io.internal.FlakeProfiler;
 import com.shaft.validation.internal.ValidationsExecutor;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.internal.TestFrameworkBridge;
 import io.qameta.allure.Issue;
 import io.qameta.allure.Issues;
 import org.openqa.selenium.Platform;
@@ -38,6 +39,16 @@ public class TestNGListenerHelper {
 
     private static XmlTest xmlTest;
 
+    static {
+        TestFrameworkBridge.registerTestNgProbes(
+                () -> getXmlTest() != null,
+                () -> {
+                    XmlTest active = getXmlTest();
+                    return active == null ? Map.of() : active.getAllParameters();
+                },
+                () -> getTestName());
+    }
+
     /**
      * Returns the active TestNG XML test definition when available.
      *
@@ -54,6 +65,7 @@ public class TestNGListenerHelper {
      */
     public static void setXmlTest(XmlTest activeXmlTest) {
         xmlTest = activeXmlTest;
+        TestFrameworkBridge.setTestNgXmlParameters(activeXmlTest == null ? null : activeXmlTest.getAllParameters());
     }
 
     private static final List<ITestResult> beforeMethods = Collections.synchronizedList(new ArrayList<>());
@@ -178,7 +190,9 @@ public class TestNGListenerHelper {
      * @param iTestContext current TestNG context
      */
     public static void setTestName(ITestContext iTestContext) {
-        testName.set(iTestContext.getCurrentXmlTest().getName());
+        String name = iTestContext.getCurrentXmlTest().getName();
+        testName.set(name);
+        TestFrameworkBridge.setTestNgTestName(name);
     }
 
     /**
@@ -187,6 +201,7 @@ public class TestNGListenerHelper {
      */
     public static void cleanup() {
         testName.remove();
+        TestFrameworkBridge.clearTestNgTestName();
         LocatorBuilder.cleanup();
     }
 
@@ -196,7 +211,7 @@ public class TestNGListenerHelper {
      * @param suites mutable list of TestNG suites
      */
     public static void configureCrossBrowserExecution(List<XmlSuite> suites) {
-        String crossBrowserMode = SHAFT.Properties.platform.crossBrowserMode();
+        String crossBrowserMode = Properties.platform.crossBrowserMode();
         List<Browser> supportedBrowsers = Arrays.asList(Browser.CHROME, Browser.SAFARI, Browser.FIREFOX, Browser.EDGE);
         if (!"off".equals(crossBrowserMode)) {
             suites.forEach(suite -> {
@@ -207,8 +222,8 @@ public class TestNGListenerHelper {
                 if (crossBrowserMode.equals("parallelized")) {
                     suite.setParallel(XmlSuite.ParallelMode.TESTS);
                     suite.setThreadCount(supportedBrowsers.size());
-                    SHAFT.Properties.visuals.set().videoParamsRecordVideo(true);
-                    SHAFT.Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
+                    Properties.visuals.set().videoParamsRecordVideo(true);
+                    Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
                 }
             });
         }
@@ -220,33 +235,33 @@ public class TestNGListenerHelper {
                 "targetOperatingSystem", Platform.LINUX.name(),
                 "targetBrowserName", browser.browserName()
         ));
-        double threadCount = SHAFT.Properties.testNG.threadCount();
-        if ("DYNAMIC".equals(SHAFT.Properties.testNG.parallelMode())) {
+        double threadCount = Properties.testNG.threadCount();
+        if ("DYNAMIC".equals(Properties.testNG.parallelMode())) {
             threadCount = threadCount * Runtime.getRuntime().availableProcessors();
             xmlTest.setThreadCount((int) Math.floor(threadCount));
         } else {
             xmlTest.setThreadCount((int) Math.floor(threadCount));
         }
-        xmlTest.setParallel(XmlSuite.ParallelMode.valueOf(SHAFT.Properties.testNG.parallel()));
+        xmlTest.setParallel(XmlSuite.ParallelMode.valueOf(Properties.testNG.parallel()));
         xmlTest.setName(xmlTest.getName() + " - " + browser);
     }
 
     public static void configureTestNGProperties(List<XmlSuite> suites) {
         suites.forEach(suite -> {
-            suite.setVerbose(SHAFT.Properties.testNG.verbose());
-            suite.setDataProviderThreadCount(SHAFT.Properties.testNG.dataProviderThreadCount());
+            suite.setVerbose(Properties.testNG.verbose());
+            suite.setDataProviderThreadCount(Properties.testNG.dataProviderThreadCount());
             suite.getTests().forEach(xmlTest -> {
-                xmlTest.setPreserveOrder(SHAFT.Properties.testNG.preserveOrder());
-                xmlTest.setGroupByInstances(SHAFT.Properties.testNG.groupByInstances());
-                xmlTest.setVerbose(SHAFT.Properties.testNG.verbose());
-                double threadCount = SHAFT.Properties.testNG.threadCount();
-                if ("DYNAMIC".equals(SHAFT.Properties.testNG.parallelMode())) {
+                xmlTest.setPreserveOrder(Properties.testNG.preserveOrder());
+                xmlTest.setGroupByInstances(Properties.testNG.groupByInstances());
+                xmlTest.setVerbose(Properties.testNG.verbose());
+                double threadCount = Properties.testNG.threadCount();
+                if ("DYNAMIC".equals(Properties.testNG.parallelMode())) {
                     threadCount = threadCount * Runtime.getRuntime().availableProcessors();
                     xmlTest.setThreadCount((int) Math.floor(threadCount));
                 } else {
                     xmlTest.setThreadCount((int) Math.floor(threadCount));
                 }
-                xmlTest.setParallel(XmlSuite.ParallelMode.valueOf(SHAFT.Properties.testNG.parallel()));
+                xmlTest.setParallel(XmlSuite.ParallelMode.valueOf(Properties.testNG.parallel()));
             });
         });
     }
@@ -266,8 +281,8 @@ public class TestNGListenerHelper {
      * Configures JVM-level proxy settings when enabled.
      */
     public static void configureJVMProxy() {
-        String PROXY_SERVER_SETTINGS = SHAFT.Properties.platform.proxy();
-        if (SHAFT.Properties.platform.jvmProxySettings() && !PROXY_SERVER_SETTINGS.isEmpty()) {
+        String PROXY_SERVER_SETTINGS = Properties.platform.proxy();
+        if (Properties.platform.jvmProxySettings() && !PROXY_SERVER_SETTINGS.isEmpty()) {
             String[] proxyHostPort = PROXY_SERVER_SETTINGS.split(":");
             ThreadLocalPropertiesManager.setGlobalProperty("http.proxyHost", proxyHostPort[0]);
             System.setProperty("http.proxyHost", proxyHostPort[0]);
@@ -295,7 +310,7 @@ public class TestNGListenerHelper {
         if (!Arrays.asList("suiteSetup", "suiteTeardown", "classTeardown").contains(iTestNGMethod.getMethodName())) {
             List<String> attachments = new ArrayList<>();
             String attachment;
-            if (SHAFT.Properties.visuals.videoParamsScope().equals("TestMethod")) {
+            if (Properties.visuals.videoParamsScope().equals("TestMethod")) {
                 RecordManager.attachVideoRecording();
                 attachment = RecordManager.getVideoRecordingFilePath();
                 if (!attachment.isEmpty())
@@ -400,7 +415,7 @@ public class TestNGListenerHelper {
      * @param iTestResult current TestNG result
      */
     public static void skipTestsWithLinkedIssues(ITestResult iTestResult) {
-        if (SHAFT.Properties.flags.skipTestsWithLinkedIssues()) {
+        if (Properties.flags.skipTestsWithLinkedIssues()) {
             var method = iTestResult.getMethod().getConstructorOrMethod().getMethod();
             Issue issue = method.getAnnotation(Issue.class);
             if (issue != null) {

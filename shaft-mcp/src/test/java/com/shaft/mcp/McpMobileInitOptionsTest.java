@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class McpMobileInitOptionsTest {
 
     @AfterEach
-    void unregisterBridge() {
-        EngineService.registerMobileInitBridge(null);
+    void resetSessionState() {
+        McpEngineSessionState.setActiveEngine(null);
     }
 
     @Test
@@ -137,7 +137,7 @@ class McpMobileInitOptionsTest {
         String bundleId;
 
         RecordingMobileService() {
-            super(new EngineService());
+            super(McpWorkspacePolicy.current());
         }
 
         @Override

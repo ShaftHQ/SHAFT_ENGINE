@@ -465,8 +465,6 @@ final class ManagedLocalAiCache {
     private static Map<String, Installation> readOwnerManifest(Path cache) throws IOException {
         Path manifest = cache.resolve(OWNER_MANIFEST);
         Map<String, Installation> result = new LinkedHashMap<>();
-        Set<String> globalPaths = new HashSet<>();
-        Set<String> globalRoots = new HashSet<>();
         if (!Files.exists(manifest, LinkOption.NOFOLLOW_LINKS)) {
             return result;
         }
@@ -478,48 +476,67 @@ final class ManagedLocalAiCache {
                 || !root.path("installations").isArray() || root.size() != 2) {
             throw new IllegalStateException("Owner manifest is invalid.");
         }
+        Set<String> globalPaths = new HashSet<>();
+        Set<String> globalRoots = new HashSet<>();
         for (JsonNode item : root.path("installations")) {
-            if (!item.isObject() || item.size() != 3 || !item.path("files").isArray()) {
-                throw new IllegalStateException("Owner manifest installation is invalid.");
-            }
-            String id = requiredText(item, "id");
-            validateId(id);
-            String rootPath = requiredText(item, "rootPath");
-            contained(cache, rootPath);
-            String portableRoot = rootPath.toLowerCase(java.util.Locale.ROOT);
-            if (!globalRoots.add(portableRoot) || globalRoots.stream().anyMatch(existing ->
-                    !existing.equals(portableRoot) && (existing.startsWith(portableRoot + "/")
-                            || portableRoot.startsWith(existing + "/")))) {
-                throw new IllegalStateException("Owner manifest contains overlapping installation roots.");
-            }
-            List<OwnedFile> files = new ArrayList<>();
-            Set<String> filePaths = new HashSet<>();
-            for (JsonNode file : item.path("files")) {
-                if (!file.isObject() || file.size() != 3 || !file.path("size").isIntegralNumber()) {
-                    throw new IllegalStateException("Owner manifest file entry is invalid.");
-                }
-                String path = requiredText(file, "path");
-                contained(cache, path);
-                if (!filePaths.add(path)) {
-                    throw new IllegalStateException("Owner manifest contains duplicate file paths.");
-                }
-                if (!path.startsWith(rootPath + "/")
-                        || !globalPaths.add(path.toLowerCase(java.util.Locale.ROOT))) {
-                    throw new IllegalStateException("Owner manifest contains overlapping owned file paths.");
-                }
-                long size = file.path("size").asLong(-1);
-                String digest = requiredText(file, "sha256");
-                if (size < 0 || !digest.matches("[0-9a-f]{64}")) {
-                    throw new IllegalStateException("Owner manifest file metadata is invalid.");
-                }
-                files.add(new OwnedFile(path, size, digest));
-            }
-            if (files.isEmpty() || result.putIfAbsent(id,
-                    new Installation(id, contained(cache, rootPath), List.copyOf(files))) != null) {
+            Installation installation = parseManifestInstallation(cache, item, globalRoots, globalPaths);
+            if (result.putIfAbsent(installation.id(), installation) != null) {
                 throw new IllegalStateException("Owner manifest contains an empty or duplicate installation.");
             }
         }
         return result;
+    }
+
+    private static Installation parseManifestInstallation(
+            Path cache, JsonNode item, Set<String> globalRoots, Set<String> globalPaths) {
+        if (!item.isObject() || item.size() != 3 || !item.path("files").isArray()) {
+            throw new IllegalStateException("Owner manifest installation is invalid.");
+        }
+        String id = requiredText(item, "id");
+        validateId(id);
+        String rootPath = requiredText(item, "rootPath");
+        Path validatedRoot = contained(cache, rootPath);
+        registerDistinctInstallationRoot(rootPath, globalRoots);
+        List<OwnedFile> files = new ArrayList<>();
+        Set<String> filePaths = new HashSet<>();
+        for (JsonNode file : item.path("files")) {
+            files.add(parseManifestFile(cache, rootPath, file, filePaths, globalPaths));
+        }
+        if (files.isEmpty()) {
+            throw new IllegalStateException("Owner manifest contains an empty or duplicate installation.");
+        }
+        return new Installation(id, validatedRoot, List.copyOf(files));
+    }
+
+    private static void registerDistinctInstallationRoot(String rootPath, Set<String> globalRoots) {
+        String portableRoot = rootPath.toLowerCase(java.util.Locale.ROOT);
+        if (!globalRoots.add(portableRoot) || globalRoots.stream().anyMatch(existing ->
+                !existing.equals(portableRoot) && (existing.startsWith(portableRoot + "/")
+                        || portableRoot.startsWith(existing + "/")))) {
+            throw new IllegalStateException("Owner manifest contains overlapping installation roots.");
+        }
+    }
+
+    private static OwnedFile parseManifestFile(
+            Path cache, String rootPath, JsonNode file, Set<String> filePaths, Set<String> globalPaths) {
+        if (!file.isObject() || file.size() != 3 || !file.path("size").isIntegralNumber()) {
+            throw new IllegalStateException("Owner manifest file entry is invalid.");
+        }
+        String path = requiredText(file, "path");
+        contained(cache, path);
+        if (!filePaths.add(path)) {
+            throw new IllegalStateException("Owner manifest contains duplicate file paths.");
+        }
+        if (!path.startsWith(rootPath + "/")
+                || !globalPaths.add(path.toLowerCase(java.util.Locale.ROOT))) {
+            throw new IllegalStateException("Owner manifest contains overlapping owned file paths.");
+        }
+        long size = file.path("size").asLong(-1);
+        String digest = requiredText(file, "sha256");
+        if (size < 0 || !digest.matches("[0-9a-f]{64}")) {
+            throw new IllegalStateException("Owner manifest file metadata is invalid.");
+        }
+        return new OwnedFile(path, size, digest);
     }
 
     private static void writeOwnerManifest(Path cache, Map<String, Installation> installations) throws IOException {

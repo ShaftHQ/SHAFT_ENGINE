@@ -1,7 +1,7 @@
 package com.shaft.listeners;
 
+import com.shaft.properties.internal.Properties;
 import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
 import com.shaft.gui.internal.image.AnimatedGifManager;
 import com.shaft.gui.internal.video.RecordManager;
 import com.shaft.listeners.internal.TestNGListenerHelper;
@@ -86,7 +86,7 @@ public class CucumberTestRunnerListener extends AllureCucumber8Jvm {
     private void caseFinishedHandler(TestCaseFinished event) {
         if (Reporter.getCurrentTestResult() == null) {
             // running in native Cucumber mode
-            if (SHAFT.Properties.visuals.videoParamsScope().equals("TestMethod")) {
+            if (Properties.visuals.videoParamsScope().equals("TestMethod")) {
                 RecordManager.attachVideoRecording();
             }
             AnimatedGifManager.attachAnimatedGif();

@@ -1,12 +1,7 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.cli.FileActions;
-import com.shaft.cli.TerminalActions;
-import com.shaft.driver.SHAFT;
-import com.shaft.listeners.CucumberFeatureListener;
-import com.shaft.listeners.JunitListener;
-import com.shaft.listeners.internal.JunitListenerHelper;
 import com.shaft.properties.internal.PropertyFileManager;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.ReportManager;
 import io.qameta.allure.Allure;
@@ -228,7 +223,7 @@ public class ReportManagerHelper {
     private static synchronized void configureLogger(boolean deletePreviousLog) {
         String logFilePath = getLogFilePath();
         if (deletePreviousLog) {
-            FileActions.getInstance(true).deleteFile(logFilePath);
+            InternalCliBridge.files().deleteFile(logFilePath);
         }
         System.setProperty(LOG4J_LOG_FILE_SYSTEM_PROPERTY, logFilePath);
         String log4jConfigPath = PropertyFileManager.getLog4jConfigPath();
@@ -340,7 +335,7 @@ public class ReportManagerHelper {
     }
 
     private static void logDebugFileSetupFailure(String message, Throwable throwable) {
-        if (SHAFT.Properties.reporting != null && SHAFT.Properties.reporting.disableLogging()) {
+        if (com.shaft.properties.internal.Properties.reporting != null && com.shaft.properties.internal.Properties.reporting.disableLogging()) {
             return;
         }
         if (logger != null) {
@@ -385,7 +380,7 @@ public class ReportManagerHelper {
         System.setOut(new PrintStream(new LogRedirector(logger, Level.INFO)));
         System.setErr(new PrintStream(new LogRedirector(logger, Level.WARN)));
         String engineVersion = "⚡ Powered by " + ANSI_BOLD_MAGENTA + "SHAFT" + ANSI_BOLD_MAGENTA_OFF
-                + " v." + ANSI_BOLD + SHAFT.Properties.internal.shaftEngineVersion() + ANSI_BOLD_OFF;
+                + " v." + ANSI_BOLD + com.shaft.properties.internal.Properties.internal.shaftEngineVersion() + ANSI_BOLD_OFF;
         createImportantReportEntry(engineVersion + "\n" + "Visit SHAFT's user guide "
                 + ANSI_UNDERLINE + "https://shafthq.github.io/" + ANSI_UNDERLINE_OFF + " to learn more");
     }
@@ -394,7 +389,7 @@ public class ReportManagerHelper {
         // https://stackoverflow.com/questions/4842424/list-of-ansi-color-escape-sequences
         String copyrights = "⚡ This test run was powered by "
                 + ANSI_BOLD_MAGENTA + "SHAFT" + ANSI_BOLD_MAGENTA_OFF
-                + " v." + ANSI_BOLD + SHAFT.Properties.internal.shaftEngineVersion() + ANSI_BOLD_OFF + "\n"
+                + " v." + ANSI_BOLD + com.shaft.properties.internal.Properties.internal.shaftEngineVersion() + ANSI_BOLD_OFF + "\n"
                 + "SHAFT " + ANSI_BOLD_UNDERLINE + "is and will always be 100% FREE" + ANSI_BOLD_UNDERLINE_OFF + " for commercial and private use\n"
                 + "in compliance with the " + ANSI_BOLD + "MIT license" + ANSI_BOLD_OFF + "\n"
                 + "Visit SHAFT's user guide " + ANSI_UNDERLINE + "https://shafthq.github.io/" + ANSI_UNDERLINE_OFF + " to learn more";
@@ -451,7 +446,7 @@ public class ReportManagerHelper {
 
     static String consoleVerbosityMode() {
         try {
-            String raw = SHAFT.Properties.reporting == null ? null : SHAFT.Properties.reporting.consoleVerbosity();
+            String raw = com.shaft.properties.internal.Properties.reporting == null ? null : com.shaft.properties.internal.Properties.reporting.consoleVerbosity();
             return raw == null || raw.isBlank() ? "standard" : raw.trim().toLowerCase(Locale.ROOT);
         } catch (RuntimeException ignored) {
             return "standard";
@@ -550,8 +545,8 @@ public class ReportManagerHelper {
         createImportantReportEntry(prepareExecutionSummaryMessage(total, passed, failed, skipped));
         String latestPath = "";
         try {
-            if (SHAFT.Properties.paths != null && SHAFT.Properties.paths.executionSummaryReport() != null) {
-                latestPath = Path.of(SHAFT.Properties.paths.executionSummaryReport(), "latest.html").toAbsolutePath().normalize().toUri().toString();
+            if (com.shaft.properties.internal.Properties.paths != null && com.shaft.properties.internal.Properties.paths.executionSummaryReport() != null) {
+                latestPath = Path.of(com.shaft.properties.internal.Properties.paths.executionSummaryReport(), "latest.html").toAbsolutePath().normalize().toUri().toString();
             }
         } catch (RuntimeException ignored) {
             latestPath = "";
@@ -666,7 +661,7 @@ public class ReportManagerHelper {
         String logFilePath = getLogFilePath();
         Path logFile = Path.of(logFilePath);
         boolean shouldAttachRetryDiagnostics = isRetryDiagnosticLoggingEnabledForCurrentThread();
-        boolean shouldAttachFullLog = SHAFT.Properties.reporting != null && SHAFT.Properties.reporting.attachFullLog();
+        boolean shouldAttachFullLog = com.shaft.properties.internal.Properties.reporting != null && com.shaft.properties.internal.Properties.reporting.attachFullLog();
         if (shouldAttachFullLog || shouldAttachRetryDiagnostics) {
             var initialLoggingState = ReportManagerHelper.getDiscreteLogging();
             ReportManagerHelper.setDiscreteLogging(true);
@@ -820,12 +815,12 @@ public class ReportManagerHelper {
         String methodName = ReportContext.getTestMethodName();
         if (!methodName.isBlank()) {
             return methodName;
-        } else if (CucumberFeatureListener.getLastStartedScenarioName() != null){
+        } else if (TestFrameworkBridge.getCucumberLastScenarioName() != null) {
             // this happens in case of native cucumber execution without TestNG Test Runner
-            return JavaHelper.removeSpecialCharacters(CucumberFeatureListener.getLastStartedScenarioName());
+            return JavaHelper.removeSpecialCharacters(TestFrameworkBridge.getCucumberLastScenarioName());
         } else {
             // this happens in case of JUnit Test Runner
-            return JunitListenerHelper.getTestName().get();
+            return TestFrameworkBridge.getJunitTestName();
         }
     }
 
@@ -848,12 +843,12 @@ public class ReportManagerHelper {
         Status currentStatus = ReportContext.getStatus();
         if (currentStatus != null) {
             return Status.PASSED.equals(currentStatus);
-        } else if (CucumberFeatureListener.getIsLastFinishedStepOK() != null){
+        } else if (TestFrameworkBridge.getCucumberLastStepOk() != null) {
             // this happens in case of native cucumber execution without TestNG Test Runner
-            return CucumberFeatureListener.getIsLastFinishedStepOK();
+            return TestFrameworkBridge.getCucumberLastStepOk();
         } else {
             // this happens in case of JUnit Test Runner
-            return JunitListener.getIsLastFinishedTestOK();
+            return TestFrameworkBridge.getJunitLastTestOk();
         }
     }
 
@@ -913,7 +908,7 @@ public class ReportManagerHelper {
     }
 
     public static void createLogEntry(String logText, Level loglevel) {
-        if (SHAFT.Properties.reporting != null && !SHAFT.Properties.reporting.disableLogging()) {
+        if (com.shaft.properties.internal.Properties.reporting != null && !com.shaft.properties.internal.Properties.reporting.disableLogging()) {
             String timestamp = TIMESTAMP_FORMATTER.format(ZonedDateTime.now());
             String normalizedLogText = normalizeLogText(logText);
             String log = REPORT_MANAGER_PREFIX + normalizedLogText + " @" + timestamp;
@@ -932,7 +927,7 @@ public class ReportManagerHelper {
     }
 
     private static void createLogEntry(String logText, boolean addToConsoleLog) {
-        if (!SHAFT.Properties.reporting.disableLogging()) {
+        if (!com.shaft.properties.internal.Properties.reporting.disableLogging()) {
             String timestamp = TIMESTAMP_FORMATTER.format(ZonedDateTime.now());
             String normalizedLogText = normalizeLogText(logText);
             String log = REPORT_MANAGER_PREFIX + normalizedLogText + " @" + timestamp;
@@ -980,7 +975,7 @@ public class ReportManagerHelper {
     }
 
     private static void createImportantReportEntry(String logText, Level loglevel) {
-        if (SHAFT.Properties.reporting != null && SHAFT.Properties.reporting.disableLogging()) {
+        if (com.shaft.properties.internal.Properties.reporting != null && com.shaft.properties.internal.Properties.reporting.disableLogging()) {
             return;
         }
         boolean noColor = isNoColor();
@@ -1123,7 +1118,7 @@ public class ReportManagerHelper {
     }
 
     private static boolean shouldSuppressStep(Status stepStatus) {
-        if (SHAFT.Properties.reporting == null || !SHAFT.Properties.reporting.disableLogging()) {
+        if (com.shaft.properties.internal.Properties.reporting == null || !com.shaft.properties.internal.Properties.reporting.disableLogging()) {
             return false;
         }
         return stepStatus != Status.FAILED && stepStatus != Status.BROKEN;
@@ -1247,13 +1242,13 @@ public class ReportManagerHelper {
     }
 
     public static void cleanExecutionSummaryReportDirectory() {
-        if (SHAFT.Properties.reporting.cleanSummaryReportsDirectoryBeforeExecution()) {
+        if (com.shaft.properties.internal.Properties.reporting.cleanSummaryReportsDirectoryBeforeExecution()) {
             ReportManager.logDiscrete("Preparing the execution summary report directory.");
-            String normalizedFolderPath = normalizeConfiguredFolderPath(SHAFT.Properties.paths.executionSummaryReport());
+            String normalizedFolderPath = normalizeConfiguredFolderPath(com.shaft.properties.internal.Properties.paths.executionSummaryReport());
             if (normalizedFolderPath.isBlank()) {
                 return;
             }
-            FileActions.getInstance(true).deleteFolder(normalizedFolderPath);
+            InternalCliBridge.files().deleteFolder(normalizedFolderPath);
         }
     }
 
@@ -1269,17 +1264,17 @@ public class ReportManagerHelper {
     }
 
     public static void openExecutionSummaryReportAfterExecution() {
-        if (SHAFT.Properties.reporting.openExecutionSummaryReportAfterExecution()) {
+        if (com.shaft.properties.internal.Properties.reporting.openExecutionSummaryReportAfterExecution()) {
             if (SystemUtils.IS_OS_WINDOWS) {
-                TerminalActions.getInstance(false, false, true).performTerminalCommand(".\\" + SHAFT.Properties.paths.executionSummaryReport() + "ExecutionSummaryReport_*.html");
+                InternalCliBridge.terminal().performTerminalCommand(".\\" + com.shaft.properties.internal.Properties.paths.executionSummaryReport() + "ExecutionSummaryReport_*.html");
             } else {
-                TerminalActions.getInstance(false, false, true).performTerminalCommand("open ./" + SHAFT.Properties.paths.executionSummaryReport() + "ExecutionSummaryReport_*.html");
+                InternalCliBridge.terminal().performTerminalCommand("open ./" + com.shaft.properties.internal.Properties.paths.executionSummaryReport() + "ExecutionSummaryReport_*.html");
             }
         }
     }
 
     public static void log(String logText, List<List<Object>> attachments, CheckpointStatus status) {
-        if (!SHAFT.Properties.reporting.disableLogging()) {
+        if (!com.shaft.properties.internal.Properties.reporting.disableLogging()) {
             boolean hasAttachments = attachments != null && !attachments.isEmpty()
                     && (attachments.size() > 1 || (attachments.getFirst() != null && !attachments.getFirst().isEmpty()));
             if (hasAttachments) {
@@ -1294,35 +1289,47 @@ public class ReportManagerHelper {
 
     public static void logNestedSteps(String logText, List<String> customLogMessages, List<List<Object>> attachments,
                                       CheckpointStatus status, CheckpointType type) {
-        if (type.equals(CheckpointType.VERIFICATION) && status.equals(CheckpointStatus.FAIL)
-                || !SHAFT.Properties.reporting.disableLogging()) {
-            if (customLogMessages != null && !customLogMessages.isEmpty() && !customLogMessages.getFirst().trim().isEmpty()) {
-                String customLogText = customLogMessages.getFirst();
-                if (status == CheckpointStatus.PASS) {
-                    customLogText = (type == CheckpointType.VERIFICATION) ? "Verification Passed: " + customLogText : "Assertion Passed: " + customLogText;
-                } else {
-                    customLogText = (type == CheckpointType.VERIFICATION) ? "Verification Failed: " + customLogText : "Assertion Failed: " + customLogText;
-                }
-                ReportManager.logDiscrete(logText);
-                if (attachments != null && !attachments.isEmpty()) {
-                    writeNestedStepsToReport(customLogText, attachments);
-                } else {
-                    writeNestedStepsToReport(customLogText);
-                }
-                CheckpointCounter.increment(type, customLogMessages.getFirst(), status);
-                ExecutionSummaryReport.validationsIncrement(status);
-            } else {
-                if (attachments != null && !attachments.isEmpty() && !attachments.getFirst().isEmpty()) {
-                    writeStepToReport(logText, attachments, status);
-                } else {
-                    writeStepToReport(logText,
-                            status == CheckpointStatus.FAIL ? Level.ERROR : Level.INFO,
-                            status == CheckpointStatus.FAIL ? Status.FAILED : Status.PASSED);
-                }
-                CheckpointCounter.increment(type, logText, status);
-                ExecutionSummaryReport.validationsIncrement(status);
-            }
+        boolean shouldLog = (type.equals(CheckpointType.VERIFICATION) && status.equals(CheckpointStatus.FAIL))
+                || !com.shaft.properties.internal.Properties.reporting.disableLogging();
+        if (!shouldLog) {
+            return;
         }
+        String customMessage = customLogMessages != null && !customLogMessages.isEmpty()
+                ? customLogMessages.getFirst().trim() : "";
+        if (!customMessage.isEmpty()) {
+            logCustomCheckpoint(logText, customLogMessages.getFirst(), attachments, status, type);
+        } else {
+            logDefaultCheckpoint(logText, attachments, status, type);
+        }
+    }
+
+    private static void logCustomCheckpoint(
+            String logText, String rawCustom, List<List<Object>> attachments,
+            CheckpointStatus status, CheckpointType type) {
+        String prefix = (type == CheckpointType.VERIFICATION ? "Verification " : "Assertion ")
+                + (status == CheckpointStatus.PASS ? "Passed: " : "Failed: ");
+        String customLogText = prefix + rawCustom;
+        ReportManager.logDiscrete(logText);
+        if (attachments != null && !attachments.isEmpty()) {
+            writeNestedStepsToReport(customLogText, attachments);
+        } else {
+            writeNestedStepsToReport(customLogText);
+        }
+        CheckpointCounter.increment(type, rawCustom, status);
+        ExecutionSummaryReport.validationsIncrement(status);
+    }
+
+    private static void logDefaultCheckpoint(
+            String logText, List<List<Object>> attachments, CheckpointStatus status, CheckpointType type) {
+        if (attachments != null && !attachments.isEmpty() && !attachments.getFirst().isEmpty()) {
+            writeStepToReport(logText, attachments, status);
+        } else {
+            writeStepToReport(logText,
+                    status == CheckpointStatus.FAIL ? Level.ERROR : Level.INFO,
+                    status == CheckpointStatus.FAIL ? Status.FAILED : Status.PASSED);
+        }
+        CheckpointCounter.increment(type, logText, status);
+        ExecutionSummaryReport.validationsIncrement(status);
     }
 
     public static void logNestedSteps(String logText, List<List<Object>> attachments) {

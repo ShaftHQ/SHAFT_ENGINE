@@ -6,8 +6,7 @@ import com.shaft.gui.image.ImageTarget;
 import com.shaft.tools.io.internal.CheckpointStatus;
 import io.qameta.allure.model.Status;
 import com.google.common.hash.Hashing;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
@@ -51,9 +50,9 @@ public class ImageProcessingActions {
             File testFolder = new File(testFolderPath);
 
             // cleaning legacy processing folders and previous failures
-            FileActions.getInstance(true).deleteFolder(referenceFolder.getAbsolutePath() + DIRECTORY_PROCESSING);
-            FileActions.getInstance(true).deleteFolder(testFolder.getAbsolutePath() + DIRECTORY_PROCESSING);
-            FileActions.getInstance(true).deleteFolder(testFolder.getAbsolutePath() + DIRECTORY_FAILED);
+            InternalCliBridge.files().deleteFolder(referenceFolder.getAbsolutePath() + DIRECTORY_PROCESSING);
+            InternalCliBridge.files().deleteFolder(testFolder.getAbsolutePath() + DIRECTORY_PROCESSING);
+            InternalCliBridge.files().deleteFolder(testFolder.getAbsolutePath() + DIRECTORY_FAILED);
 
             // preparing objects for files
             File[] referenceFiles = referenceFolder.listFiles();
@@ -149,7 +148,7 @@ public class ImageProcessingActions {
         double elementWidth = elementLocation.getWidth();
         double xPos = elementLocation.getX();
         double yPos = elementLocation.getY();
-        String platform = SHAFT.Properties.platform.targetPlatform();
+        String platform = com.shaft.properties.internal.Properties.platform.targetPlatform();
 
         if (logicalWindowSize != null && logicalWindowSize.getWidth() > 0 && logicalWindowSize.getHeight() > 0) {
             double scaleX = (double) image.getWidth() / logicalWindowSize.getWidth();
@@ -176,22 +175,22 @@ public class ImageProcessingActions {
         if (platform.equalsIgnoreCase(Platform.IOS.name())
                 || platform.equalsIgnoreCase(Platform.MAC.name())
                 || (platform.equalsIgnoreCase(Platform.LINUX.name())
-                && SHAFT.Properties.visuals.screenshotParamsScalingFactor() != 1)) {
+                && com.shaft.properties.internal.Properties.visuals.screenshotParamsScalingFactor() != 1)) {
             return 2.0;
         }
         if (platform.equalsIgnoreCase(Platform.WINDOWS.name())) {
-            return SHAFT.Properties.visuals.screenshotParamsScalingFactor();
+            return com.shaft.properties.internal.Properties.visuals.screenshotParamsScalingFactor();
         }
         return 1.0;
     }
 
     private static double resolveHighlightYOffset(String platform, double elementHeight) {
         if (platform.equalsIgnoreCase(Platform.IOS.name())
-                && SHAFT.Properties.mobile.browserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
+                && com.shaft.properties.internal.Properties.mobile.browserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
             return elementHeight + 2 * HIGHLIGHT_OUTLINE_THICKNESS;
         }
         if ((platform.equalsIgnoreCase(Platform.ANDROID.name())
-                && SHAFT.Properties.mobile.appPackage().equalsIgnoreCase("com.android.chrome"))
+                && com.shaft.properties.internal.Properties.mobile.appPackage().equalsIgnoreCase("com.android.chrome"))
                 || platform.equalsIgnoreCase(Platform.MAC.name())) {
             return 2 * HIGHLIGHT_OUTLINE_THICKNESS;
         }
@@ -279,7 +278,7 @@ public class ImageProcessingActions {
 
     private static boolean hasDiscriminatingUniqueTemplate(ImageTarget target, byte[] currentPageScreenshot) {
         double reportedThreshold = target.minimumConfidence().orElseGet(
-                () -> SHAFT.Properties.visuals.visualMatchingThreshold());
+                () -> com.shaft.properties.internal.Properties.visuals.visualMatchingThreshold());
         double uniqueFloor = Math.max(reportedThreshold, 0.98);
         List<ImageMatch> ranked = listImageMatches(
                 target.matchingMode(ImageMatchingMode.TEMPLATE).minimumConfidence(uniqueFloor),
@@ -363,8 +362,8 @@ public class ImageProcessingActions {
     @Nullable
     private static byte[] getReferenceImageByHashedLocatorName(String hashedLocatorName) {
         String referenceImagePath = resolveExistingBaselinePath(hashedLocatorName, false);
-        if (FileActions.getInstance(true).doesFileExist(referenceImagePath)) {
-            return FileActions.getInstance(true).readFileAsByteArray(referenceImagePath);
+        if (InternalCliBridge.files().doesFileExist(referenceImagePath)) {
+            return InternalCliBridge.files().readFileAsByteArray(referenceImagePath);
         } else {
             return null;
         }
@@ -388,8 +387,8 @@ public class ImageProcessingActions {
 
     private static byte[] getShutterbugDifferencesImageByHashedLocatorName(String hashedLocatorName) {
         String referenceImagePath = getAiFolderPath() + hashedLocatorName + "_shutterbug.png";
-        if (FileActions.getInstance(true).doesFileExist(referenceImagePath)) {
-            return FileActions.getInstance(true).readFileAsByteArray(referenceImagePath);
+        if (InternalCliBridge.files().doesFileExist(referenceImagePath)) {
+            return InternalCliBridge.files().readFileAsByteArray(referenceImagePath);
         } else {
             return new byte[0];
         }
@@ -458,29 +457,29 @@ public class ImageProcessingActions {
         String newBaselineImagePath = artifactPrefix + ".png";
         String actualImagePath = artifactPrefix + "_actual.png";
         String diffImagePath = artifactPrefix + "_diff.png";
-        boolean updateSnapshots = SHAFT.Properties.visuals.updateSnapshots();
+        boolean updateSnapshots = com.shaft.properties.internal.Properties.visuals.updateSnapshots();
         String baselineImagePath = resolveExistingBaselinePath(hashedName, true);
 
-        if (!FileActions.getInstance(true).doesFileExist(baselineImagePath) || updateSnapshots) {
+        if (!InternalCliBridge.files().doesFileExist(baselineImagePath) || updateSnapshots) {
             ReportManager.logDiscrete("Passing the test and saving a reference screenshot baseline.");
-            FileActions.getInstance(true).writeToFile(newBaselineImagePath, actualScreenshot);
+            InternalCliBridge.files().writeToFile(newBaselineImagePath, actualScreenshot);
             deleteBaselineArtifactIfPresent(actualImagePath);
             deleteBaselineArtifactIfPresent(diffImagePath);
             return new VisualProcessingProvider.ScreenshotComparisonResult(true, new byte[0], 0, 0.0);
         }
 
-        byte[] baselineImage = FileActions.getInstance(true).readFileAsByteArray(baselineImagePath);
+        byte[] baselineImage = InternalCliBridge.files().readFileAsByteArray(baselineImagePath);
         VisualProcessingProvider.ScreenshotComparisonResult result = VisualProcessingProviderRegistry.requireProvider()
                 .compareScreenshotAgainstBaseline(baselineImage, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio);
 
         if (!result.matched()) {
             if (actualScreenshot != null && actualScreenshot.length > 0) {
-                FileActions.getInstance(true).writeToFile(actualImagePath, actualScreenshot);
+                InternalCliBridge.files().writeToFile(actualImagePath, actualScreenshot);
             } else {
                 deleteBaselineArtifactIfPresent(actualImagePath);
             }
             if (result.diffImage() != null && result.diffImage().length > 0) {
-                FileActions.getInstance(true).writeToFile(diffImagePath, result.diffImage());
+                InternalCliBridge.files().writeToFile(diffImagePath, result.diffImage());
             } else {
                 deleteBaselineArtifactIfPresent(diffImagePath);
             }
@@ -492,7 +491,7 @@ public class ImageProcessingActions {
     }
 
     private static void deleteBaselineArtifactIfPresent(String path) {
-        FileActions fileActions = FileActions.getInstance(true);
+        var fileActions = InternalCliBridge.files();
         if (fileActions.doesFileExist(path)) {
             fileActions.deleteFile(path);
         }
@@ -509,11 +508,11 @@ public class ImageProcessingActions {
      */
     private static String resolveExistingBaselinePath(String hashedName, boolean logFallback) {
         String newBaselineImagePath = getAiFolderPath() + hashedName + browserPlatformSuffix() + ".png";
-        if (FileActions.getInstance(true).doesFileExist(newBaselineImagePath)) {
+        if (InternalCliBridge.files().doesFileExist(newBaselineImagePath)) {
             return newBaselineImagePath;
         }
         String legacyBaselineImagePath = getAiFolderPath() + hashedName + ".png";
-        if (FileActions.getInstance(true).doesFileExist(legacyBaselineImagePath)) {
+        if (InternalCliBridge.files().doesFileExist(legacyBaselineImagePath)) {
             if (logFallback) {
                 ReportManager.logDiscrete("No per-browser/OS baseline found at \"" + newBaselineImagePath
                         + "\"; falling back to legacy baseline \"" + legacyBaselineImagePath + "\".");
@@ -530,8 +529,8 @@ public class ImageProcessingActions {
      * @return the sanitized browser/platform suffix, e.g. {@code "_chrome_windows"}
      */
     private static String browserPlatformSuffix() {
-        String browser = sanitizeForBaselineFileName(SHAFT.Properties.web.targetBrowserName());
-        String platform = sanitizeForBaselineFileName(SHAFT.Properties.platform.targetPlatform());
+        String browser = sanitizeForBaselineFileName(com.shaft.properties.internal.Properties.web.targetBrowserName());
+        String platform = sanitizeForBaselineFileName(com.shaft.properties.internal.Properties.platform.targetPlatform());
         return "_" + browser + "_" + platform;
     }
 
@@ -606,9 +605,9 @@ public class ImageProcessingActions {
                 passedImagesCount++;
             } else {
                 // copying image to failed images directory
-                FileActions.getInstance(true).copyFile(testFile.getAbsolutePath(),
+                InternalCliBridge.files().copyFile(testFile.getAbsolutePath(),
                         testFolder.getAbsolutePath() + DIRECTORY_FAILED + relatedTestFileName + "_testImage");
-                FileActions.getInstance(true).copyFile(referenceFile.getAbsolutePath(),
+                InternalCliBridge.files().copyFile(referenceFile.getAbsolutePath(),
                         testFolder.getAbsolutePath() + DIRECTORY_FAILED + relatedTestFileName + "_referenceImage");
                 failedImagesCount++;
             }

@@ -21,10 +21,10 @@ import com.shaft.gui.mobile.MobileActions;
 import com.shaft.gui.element.internal.Actions;
 import com.shaft.gui.internal.natural.NaturalActionExecutor;
 import com.shaft.gui.internal.natural.PlaywrightNaturalActionExecutor;
-import com.shaft.listeners.internal.WebDriverListener;
 import com.shaft.tools.io.*;
 import com.shaft.tools.io.internal.HttpContractRecorder;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.internal.TestFrameworkBridge;
 import com.shaft.validation.internal.RestValidationsBuilder;
 import io.appium.java_client.AppiumDriver;
 import io.restassured.http.ContentType;
@@ -311,7 +311,8 @@ public class SHAFT {
                 } else {
                     // local execution
                     if (!SHAFT.Properties.flags.enableTrueNativeMode()) {
-                        return new EventFiringDecorator<>(org.openqa.selenium.WebDriver.class, new WebDriverListener()).decorate(helper.getDriver());
+                        return new EventFiringDecorator<>(org.openqa.selenium.WebDriver.class,
+                                TestFrameworkBridge.createWebDriverListener()).decorate(helper.getDriver());
                     } else {
                         return helper.getDriver();
                     }
@@ -2064,53 +2065,7 @@ public class SHAFT {
          * Builds setup options from the current {@code infrastructure.*} properties.
          */
         public static com.shaft.infrastructure.SetupOptions options() {
-            com.shaft.properties.internal.Infrastructure configured = Properties.infrastructure;
-            com.shaft.infrastructure.ShaftCachePaths paths = configured.cacheDirectory().isBlank()
-                    ? com.shaft.infrastructure.ShaftCachePaths.current()
-                    : cachePaths(java.nio.file.Path.of(configured.cacheDirectory()));
-            com.shaft.infrastructure.SetupOptions options = com.shaft.infrastructure.SetupOptions
-                    .defaults(configured.profile(), paths)
-                    .withMode(configured.mode()).withOffline(configured.offline())
-                    .withAutoStart(configured.autoStart())
-                    .withPreferSystemTools(configured.preferSystemTools())
-                    .withReuseOwnedProcesses(configured.reuseOwnedProcesses())
-                    .withTimeouts(duration("infrastructure.startupTimeout", configured.startupTimeout()),
-                            duration("infrastructure.shutdownTimeout", configured.shutdownTimeout()));
-            String executionAddress = Properties.platform.executionAddress();
-            if (usesExecutionEndpoint(configured.profile()) && executionAddress != null
-                    && !executionAddress.isBlank() && !executionAddress.equalsIgnoreCase("local")
-                    && !executionAddress.equalsIgnoreCase("dockerized")) {
-                String normalized = executionAddress.matches("(?i)^https?://.*")
-                        ? executionAddress : "http://" + executionAddress;
-                options = options.withRemoteEndpoint(java.net.URI.create(normalized));
-            }
-            return options;
-        }
-
-        private static boolean usesExecutionEndpoint(com.shaft.infrastructure.SetupProfile profile) {
-            return switch (profile) {
-                case WEB_LOCAL, SELENIUM_GRID, MOBILE_ANDROID, MOBILE_IOS, MOBILE_WINDOWS, HEALENIUM -> true;
-                default -> false;
-            };
-        }
-
-        private static java.time.Duration duration(String property, String value) {
-            try {
-                java.time.Duration duration = java.time.Duration.parse(value);
-                if (duration.isZero() || duration.isNegative()) throw new IllegalArgumentException();
-                return duration;
-            } catch (RuntimeException invalid) {
-                throw new IllegalArgumentException(property + " must be a positive ISO-8601 duration.", invalid);
-            }
-        }
-
-        private static com.shaft.infrastructure.ShaftCachePaths cachePaths(java.nio.file.Path configured) {
-            java.nio.file.Path cache = configured.normalize();
-            if (!cache.isAbsolute()) throw new IllegalArgumentException(
-                    "infrastructure.cacheDirectory must be absolute.");
-            java.nio.file.Path data = cache.resolve("data");
-            return new com.shaft.infrastructure.ShaftCachePaths(cache, data, cache.resolve("downloads"),
-                    data.resolve("tools"), data.resolve("state"), data.resolve("receipts"));
+            return com.shaft.tools.internal.support.InfrastructureOptions.current();
         }
 
         private static com.shaft.infrastructure.InfrastructureSetupService service() {

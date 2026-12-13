@@ -1,6 +1,6 @@
 package com.shaft.gui.element.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.ios.IOSDriver;
 import io.appium.java_client.remote.SupportsContextSwitching;
@@ -101,11 +101,11 @@ public final class MobileSessionStateManager {
         AppStateSnapshot state = new AppStateSnapshot();
         state.schemaVersion = "1.0";
         state.appPackage = firstNonBlank(capability(capabilities, "appium:appPackage"),
-                capability(capabilities, "appPackage"), SHAFT.Properties.mobile.appPackage());
+                capability(capabilities, "appPackage"), Properties.mobile.appPackage());
         state.appActivity = firstNonBlank(capability(capabilities, "appium:appActivity"),
-                capability(capabilities, "appActivity"), SHAFT.Properties.mobile.appActivity());
+                capability(capabilities, "appActivity"), Properties.mobile.appActivity());
         state.bundleId = firstNonBlank(capability(capabilities, "appium:bundleId"),
-                capability(capabilities, "bundleId"), SHAFT.Properties.mobile.bundleId());
+                capability(capabilities, "bundleId"), Properties.mobile.bundleId());
         state.context = context(driver);
         state.orientation = orientation(driver);
         state.windowSize = windowSize(driver);

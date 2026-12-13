@@ -1,12 +1,13 @@
 package com.shaft.gui.internal.locator;
 
+import com.shaft.properties.internal.Properties;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.tools.internal.support.ReportHtmlTheme;
 import org.apache.logging.log4j.Level;
 import org.openqa.selenium.By;
@@ -43,6 +44,12 @@ public final class LocatorHealthReporter {
     private static final Pattern GENERATED_ID = Pattern.compile(
             "(?i)(^|.*[#:\\s_-])(react-select-\\d+|ember\\d+|[a-f0-9]{8,}|[a-z]+[_-]?\\d{4,}).*");
 
+    static {
+        RuntimeGuiBridge.registerLocatorHealthAccess(
+                LocatorHealthReporter::isEnabled,
+                LocatorHealthReporter::currentSummaryJson);
+    }
+
     private LocatorHealthReporter() {
         throw new IllegalStateException("Utility class");
     }
@@ -53,8 +60,8 @@ public final class LocatorHealthReporter {
      * @return {@code true} when collection is enabled
      */
     public static boolean isEnabled() {
-        return SHAFT.Properties.reporting.locatorHealthReportEnabled()
-                || SHAFT.Properties.reporting.locatorHealthEnabled();
+        return Properties.reporting.locatorHealthReportEnabled()
+                || Properties.reporting.locatorHealthEnabled();
     }
 
     /**
@@ -136,7 +143,7 @@ public final class LocatorHealthReporter {
         writeReports(json, html);
         ReportManager.log(buildSummaryText());
         ReportManagerHelper.attach("json", "Locator Health Report", json);
-        if (SHAFT.Properties.reporting.locatorHealthAttachDashboard()) {
+        if (Properties.reporting.locatorHealthAttachDashboard()) {
             ReportManagerHelper.attach("html", "Locator Health Report", html);
         }
         AssertionError failure = warningFailure();
@@ -233,7 +240,7 @@ public final class LocatorHealthReporter {
     }
 
     private static AssertionError warningFailure() {
-        int failBelowScore = SHAFT.Properties.reporting.locatorHealthFailBelowScore();
+        int failBelowScore = Properties.reporting.locatorHealthFailBelowScore();
         if (failBelowScore >= 0) {
             boolean failingScore = LOCATORS.values().stream()
                     .anyMatch(stats -> stats.healthScore() < failBelowScore);
@@ -242,7 +249,7 @@ public final class LocatorHealthReporter {
             }
         }
         int warnings = warningCount();
-        if (warnings > 0 && SHAFT.Properties.reporting.failOnLocatorHealthWarnings()) {
+        if (warnings > 0 && Properties.reporting.failOnLocatorHealthWarnings()) {
             return new AssertionError("Locator health warnings were found: " + warnings + ".");
         }
         return null;
@@ -261,14 +268,14 @@ public final class LocatorHealthReporter {
     private static void writeReports(String json, String html) {
         String folder = reportFolder();
         String timestamp = FILENAME_FORMATTER.format(Instant.now());
-        FileActions fileActions = FileActions.getInstance(true);
+        var fileActions = InternalCliBridge.files();
         fileActions.createFolder(folder);
         fileActions.writeToFile(folder, "LocatorHealthReport_" + timestamp + ".json", json);
         fileActions.writeToFile(folder, "LocatorHealthReport_" + timestamp + ".html", html);
     }
 
     private static String reportFolder() {
-        String base = SHAFT.Properties.paths.executionSummaryReport();
+        String base = Properties.paths.executionSummaryReport();
         String separator = File.separator;
         if (base.endsWith("/") || base.endsWith("\\")) {
             return base + "locator-health" + separator;
@@ -340,7 +347,7 @@ public final class LocatorHealthReporter {
             if (staleRetries > 0) {
                 staleElementRetries.addAndGet(staleRetries);
             }
-            if (safeElapsedMillis >= SHAFT.Properties.reporting.slowLocatorThresholdMillis()) {
+            if (safeElapsedMillis >= Properties.reporting.slowLocatorThresholdMillis()) {
                 slowLookups.incrementAndGet();
                 ReportManager.logDiscrete("Slow locator lookup: \"" + locator + "\" took "
                         + safeElapsedMillis + "ms.", Level.WARN);
@@ -381,7 +388,7 @@ public final class LocatorHealthReporter {
                     + multipleElementMatches.get()
                     + slowLookups.get()
                     + rejectedHealings.get()
-                    + (healthScore() < SHAFT.Properties.reporting.locatorHealthWarnBelowScore() ? 1 : 0);
+                    + (healthScore() < Properties.reporting.locatorHealthWarnBelowScore() ? 1 : 0);
         }
 
         private int healthScore() {
@@ -503,7 +510,7 @@ public final class LocatorHealthReporter {
 
         private String toHtmlRow() {
             List<String> recommendations = recommendations();
-            String riskClass = healthScore() < SHAFT.Properties.reporting.locatorHealthWarnBelowScore()
+            String riskClass = healthScore() < Properties.reporting.locatorHealthWarnBelowScore()
                     ? " class=\"warn\""
                     : "";
             return "<tr" + riskClass + "><td>" + htmlEscape(locator) + "</td><td>" + healthScore()

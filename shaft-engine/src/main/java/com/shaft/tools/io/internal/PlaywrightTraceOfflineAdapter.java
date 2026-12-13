@@ -188,20 +188,7 @@ final class PlaywrightTraceOfflineAdapter {
         }
         JsonNode first = node.get(0);
         if (first.isArray() && first.size() == 2) {
-            int delta = first.get(0).asInt();
-            if (delta <= 0) {
-                throw new IllegalArgumentException("Playwright snapshot reference must point backward.");
-            }
-            int referenceIndex = structureContext.index() - delta;
-            if (referenceIndex < 0 || referenceIndex >= structureContext.history().size()) {
-                return;
-            }
-            SnapshotContext referenced = structureContext.history().get(referenceIndex);
-            int nodeIndex = first.get(1).asInt();
-            List<JsonNode> cachedNodes = referenced.nodes();
-            if (nodeIndex >= 0 && nodeIndex < cachedNodes.size()) {
-                renderNode(cachedNodes.get(nodeIndex), referenced, resourceContext, model, output, depth + 1);
-            }
+            renderBackReferenceNode(first, structureContext, resourceContext, model, output, depth);
             return;
         }
         if (!first.isString() || !SAFE_NAME.matcher(first.asText()).matches()) {
@@ -215,62 +202,108 @@ final class PlaywrightTraceOfflineAdapter {
         JsonNode attributes = node.size() > 1 ? node.get(1) : null;
         if ("LINK".equals(upper) && attributes != null
                 && "stylesheet".equalsIgnoreCase(attributes.path("rel").asText())) {
-            Resource resource = resource(model, resourceContext, attributes.path("href").asText());
-            if (resource != null && resource.mimeType().toLowerCase(Locale.ROOT).startsWith("text/css")) {
-                String stylesheetUrl = resolveUrl(resourceContext.snapshot().path("frameUrl").asText(),
-                        attributes.path("href").asText());
-                output.append("<style>");
-                rewriteCssResource(resource, stylesheetUrl, model, resourceContext, output, output.cssSources(),
-                        new HashSet<>(), 0);
-                output.append("</style>");
-            }
+            renderStylesheetLink(attributes, model, resourceContext, output);
             return;
         }
         output.append("<").append(name);
-        if (attributes != null && attributes.isObject()) {
-            for (Map.Entry<String, JsonNode> attribute : attributes.properties()) {
-                String key = attribute.getKey();
-                String lower = key.toLowerCase(Locale.ROOT);
-                if (lower.equals("__playwright_value_")) {
-                    key = "value";
-                    lower = "value";
-                }
-                if (!SAFE_NAME.matcher(key).matches() || lower.startsWith("on") || lower.equals("srcdoc")
-                        || lower.equals("sandbox") || lower.equals("srcset") || lower.equals("ping")) {
-                    continue;
-                }
-                String value = attribute.getValue().asText();
-                boolean passwordValue = "INPUT".equals(upper) && "value".equals(lower)
-                        && "password".equalsIgnoreCase(attributes.path("type").asText());
-                value = passwordValue ? "********" : FailureTraceReporter.redactSourceText(value);
-                if (URL_ATTRIBUTES.contains(lower)) {
-                    if (lower.equals("href") || lower.equals("xlink:href") || lower.equals("action")
-                            || lower.equals("formaction")) {
-                        value = "A".equals(upper) && lower.equals("href") ? "#" : "";
-                    } else {
-                        Resource resource = resource(model, resourceContext, value);
-                        value = resource == null ? "" : resource.dataUri(output.remainingBytes());
-                    }
-                } else if (lower.equals("style")) {
-                    value = rewriteCss(value, resourceContext.snapshot().path("frameUrl").asText(), model,
-                            resourceContext,
-                            output.remainingBytes(), output.cssSources(), new HashSet<>(), 0);
-                }
-                output.append(" ").append(key).append("=\"").append(escapeAttribute(value)).append("\"");
-            }
-        }
+        renderElementAttributes(attributes, upper, model, resourceContext, output);
         output.append(">");
+        renderElementChildren(node, upper, structureContext, resourceContext, model, output, depth);
+        if (!VOID_ELEMENTS.contains(upper)) {
+            output.append("</").append(name).append(">");
+        }
+    }
+
+    private static void renderBackReferenceNode(
+            JsonNode first, SnapshotContext structureContext, SnapshotContext resourceContext,
+            Model model, RenderBudget output, int depth) {
+        int delta = first.get(0).asInt();
+        if (delta <= 0) {
+            throw new IllegalArgumentException("Playwright snapshot reference must point backward.");
+        }
+        int referenceIndex = structureContext.index() - delta;
+        if (referenceIndex < 0 || referenceIndex >= structureContext.history().size()) {
+            return;
+        }
+        SnapshotContext referenced = structureContext.history().get(referenceIndex);
+        int nodeIndex = first.get(1).asInt();
+        List<JsonNode> cachedNodes = referenced.nodes();
+        if (nodeIndex >= 0 && nodeIndex < cachedNodes.size()) {
+            renderNode(cachedNodes.get(nodeIndex), referenced, resourceContext, model, output, depth + 1);
+        }
+    }
+
+    private static void renderStylesheetLink(
+            JsonNode attributes, Model model, SnapshotContext resourceContext, RenderBudget output) {
+        Resource resource = resource(model, resourceContext, attributes.path("href").asText());
+        if (resource != null && resource.mimeType().toLowerCase(Locale.ROOT).startsWith("text/css")) {
+            String stylesheetUrl = resolveUrl(resourceContext.snapshot().path("frameUrl").asText(),
+                    attributes.path("href").asText());
+            output.append("<style>");
+            rewriteCssResource(resource, stylesheetUrl, model, resourceContext, output, output.cssSources(),
+                    new HashSet<>(), 0);
+            output.append("</style>");
+        }
+    }
+
+    private static void renderElementAttributes(
+            JsonNode attributes, String upperTag, Model model, SnapshotContext resourceContext, RenderBudget output) {
+        if (attributes == null || !attributes.isObject()) {
+            return;
+        }
+        for (Map.Entry<String, JsonNode> attribute : attributes.properties()) {
+            String key = attribute.getKey();
+            String lower = key.toLowerCase(Locale.ROOT);
+            if ("__playwright_value_".equals(lower)) {
+                key = "value";
+                lower = "value";
+            }
+            if (isDisallowedAttribute(key, lower)) {
+                continue;
+            }
+            String value = resolveAttributeValue(attribute.getValue().asText(), attributes, upperTag, lower,
+                    model, resourceContext, output);
+            output.append(" ").append(key).append("=\"").append(escapeAttribute(value)).append("\"");
+        }
+    }
+
+    private static boolean isDisallowedAttribute(String key, String lower) {
+        return !SAFE_NAME.matcher(key).matches() || lower.startsWith("on") || lower.equals("srcdoc")
+                || lower.equals("sandbox") || lower.equals("srcset") || lower.equals("ping");
+    }
+
+    private static String resolveAttributeValue(
+            String rawValue, JsonNode attributes, String upperTag, String lowerAttr,
+            Model model, SnapshotContext resourceContext, RenderBudget output) {
+        boolean passwordValue = "INPUT".equals(upperTag) && "value".equals(lowerAttr)
+                && "password".equalsIgnoreCase(attributes.path("type").asText());
+        String value = passwordValue ? "********" : FailureTraceReporter.redactSourceText(rawValue);
+        if (URL_ATTRIBUTES.contains(lowerAttr)) {
+            if ("href".equals(lowerAttr) || "xlink:href".equals(lowerAttr)
+                    || "action".equals(lowerAttr) || "formaction".equals(lowerAttr)) {
+                return "A".equals(upperTag) && "href".equals(lowerAttr) ? "#" : "";
+            }
+            Resource resource = resource(model, resourceContext, value);
+            return resource == null ? "" : resource.dataUri(output.remainingBytes());
+        }
+        if ("style".equals(lowerAttr)) {
+            return rewriteCss(value, resourceContext.snapshot().path("frameUrl").asText(), model,
+                    resourceContext, output.remainingBytes(), output.cssSources(), new HashSet<>(), 0);
+        }
+        return value;
+    }
+
+    private static void renderElementChildren(
+            JsonNode node, String upperTag, SnapshotContext structureContext,
+            SnapshotContext resourceContext, Model model, RenderBudget output, int depth) {
         for (int index = 2; index < node.size(); index++) {
-            if ("STYLE".equals(upper) && node.get(index).isString()) {
+            if ("STYLE".equals(upperTag) && node.get(index).isString()) {
                 output.append(rewriteCss(node.get(index).asText(),
                         resourceContext.snapshot().path("frameUrl").asText(), model, resourceContext,
                         output.remainingBytes(), output.cssSources(), new HashSet<>(), 0));
             } else {
                 renderNode(node.get(index), structureContext, resourceContext, model, output, depth + 1);
             }
-        }
-        if (!VOID_ELEMENTS.contains(upper)) {
-            output.append("</").append(name).append(">");
         }
     }
 

@@ -1,6 +1,6 @@
 package com.shaft.mcp;
 
-import com.shaft.properties.internal.PropertyCatalogService;
+import com.shaft.properties.PropertyCatalog;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -38,7 +38,7 @@ public final class PropertiesMcpService {
     public Map<String, Object> listProperties(
             @ToolParam(required = false, description = "property interface category e.g. web, mobile, paths") @Nullable String category,
             @ToolParam(required = false, description = "substring filter matched against key or description") @Nullable String query) {
-        List<PropertyCatalogService.PropertyEntry> entries = PropertyCatalogService.list(category, query);
+        List<PropertyCatalog.Entry> entries = PropertyCatalog.list(category, query);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("schemaVersion", "1.0");
         out.put("count", entries.size());
@@ -56,7 +56,7 @@ public final class PropertiesMcpService {
             @ToolParam(required = false, description = "optional device or OS label") @Nullable String deviceOs,
             @ToolParam(required = false, description = "optional cloud mobile app alias or URL") @Nullable String appAlias) {
         Path root = resolveDir(projectDir);
-        return PropertyCatalogService.validate(root, profile, platform, execution, deviceOs, appAlias);
+        return PropertyCatalog.validate(root, profile, platform, execution, deviceOs, appAlias);
     }
 
     /** Computes resolved effective properties with precedence provenance and secret masking. */
@@ -67,21 +67,21 @@ public final class PropertiesMcpService {
             @ToolParam(required = false, description = "optional JSON object of JVM -D overrides") @Nullable String jvmOverridesJson) {
         Path root = resolveDir(projectDir);
         Map<String, String> overrides = parseOverrides(jvmOverridesJson);
-        return PropertyCatalogService.effective(root, profile, overrides);
+        return PropertyCatalog.effective(root, profile, overrides);
     }
 
     /** Discovers multi-environment profile directories and overridden keys. */
     @Tool(name = "properties_profiles", description = "discovers environment profile subdirectories under src/{main,test}/resources/properties/*")
     public Map<String, Object> listProfiles(
             @ToolParam(required = false, description = "workspace-relative project directory") @Nullable String projectDir) {
-        return PropertyCatalogService.profiles(resolveDir(projectDir));
+        return PropertyCatalog.profiles(resolveDir(projectDir));
     }
 
     /** Initializes gitignored secrets.properties, secrets.properties.example, and .gitignore guards. */
     @Tool(name = "properties_init_secrets", description = "creates secrets.properties.example and gitignored secrets.properties guardrails without committing credentials")
     public Map<String, Object> initSecrets(
             @ToolParam(required = false, description = "workspace-relative project directory") @Nullable String projectDir) {
-        return PropertyCatalogService.initSecrets(resolveDir(projectDir));
+        return PropertyCatalog.initSecrets(resolveDir(projectDir));
     }
 
     private Path resolveDir(@Nullable String projectDir) {

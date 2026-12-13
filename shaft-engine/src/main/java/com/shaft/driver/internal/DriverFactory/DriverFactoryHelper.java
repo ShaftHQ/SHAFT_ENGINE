@@ -3,8 +3,6 @@ package com.shaft.driver.internal.DriverFactory;
 import com.shaft.tools.io.internal.CheckpointStatus;
 import com.epam.healenium.SelfHealingDriver;
 import com.shaft.driver.DriverFactory.DriverType;
-import com.shaft.driver.SHAFT;
-import com.shaft.gui.browser.BrowserActions;
 import com.shaft.gui.browser.internal.BidiNetworkActivitySource;
 import com.shaft.gui.browser.internal.CdpWebSocketTraceSource;
 import com.shaft.gui.browser.internal.BidiConsoleLogSource;
@@ -30,6 +28,7 @@ import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.tools.io.internal.ProgressBarLogger;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.Setting;
 import io.appium.java_client.android.AndroidDriver;
@@ -110,6 +109,11 @@ public class DriverFactoryHelper {
         // racing a level-restore done in a try/finally around the synchronous quit() call (previous
         // approach) and letting the warning leak through non-deterministically.
         SELENIUM_WEBSOCKET_LOGGER.setLevel(java.util.logging.Level.SEVERE);
+        RuntimeGuiBridge.registerDriverAccess(
+                DriverFactoryHelper::getActiveDriver,
+                DriverFactoryHelper::isMobileNativeExecution,
+                DriverFactoryHelper::isMobileWebExecution,
+                DriverFactoryHelper::isNotMobileExecution);
     }
 
     private static final ThreadLocal<WebDriverManager> webDriverManager = new ThreadLocal<>();
@@ -212,7 +216,7 @@ public class DriverFactoryHelper {
         if (leaked.isEmpty()) {
             return 0;
         }
-        boolean quit = SHAFT.Properties.flags.autoCloseDriverInstance();
+        boolean quit = Properties.flags.autoCloseDriverInstance();
         StringBuilder details = new StringBuilder();
         for (WebDriver leakedDriver : leaked) {
             details.append(leakedDriver.getClass().getSimpleName()).append(System.lineSeparator());
@@ -344,9 +348,9 @@ public class DriverFactoryHelper {
         }
         try {
             if (driver != null
-                    && SHAFT.Properties.reporting != null
-                    && SHAFT.Properties.reporting.traceEnabled()
-                    && SHAFT.Properties.reporting.traceIncludeNetwork()) {
+                    && Properties.reporting != null
+                    && Properties.reporting.traceEnabled()
+                    && Properties.reporting.traceIncludeNetwork()) {
                 CdpWebSocketTraceSource.attach(driver);
                 getBrowserNetworkInterceptor().startObserving();
             }
@@ -361,8 +365,8 @@ public class DriverFactoryHelper {
      * @return true if it's a mobile mobile-native execution
      */
     public static boolean isMobileNativeExecution() {
-        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform());
-        var isNativeExecution = SHAFT.Properties.mobile.browserName().isBlank();
+        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
+        var isNativeExecution = Properties.mobile.browserName().isBlank();
         return isMobileExecution && isNativeExecution;
     }
 
@@ -372,8 +376,8 @@ public class DriverFactoryHelper {
      * @return true if it's a mobile mobile-web execution
      */
     public static boolean isMobileWebExecution() {
-        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform());
-        var isNativeExecution = SHAFT.Properties.mobile.browserName().isBlank();
+        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
+        var isNativeExecution = Properties.mobile.browserName().isBlank();
         return isMobileExecution && !isNativeExecution;
     }
 
@@ -383,7 +387,7 @@ public class DriverFactoryHelper {
      * @return true if it's a web-based execution
      */
     public static boolean isNotMobileExecution() {
-        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform());
+        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
         return !isMobileExecution;
     }
 
@@ -393,7 +397,7 @@ public class DriverFactoryHelper {
      * @return true if it's a Windows desktop Appium execution
      */
     public static boolean isWindowsAppiumExecution() {
-        return isWindowsPlatform() && DriverType.APPIUM_WINDOWS.getValue().equalsIgnoreCase(SHAFT.Properties.web.targetBrowserName());
+        return isWindowsPlatform() && DriverType.APPIUM_WINDOWS.getValue().equalsIgnoreCase(Properties.web.targetBrowserName());
     }
 
     protected static void failAction(String testData, Throwable... rootCauseException) {
@@ -410,82 +414,17 @@ public class DriverFactoryHelper {
     }
 
     private static RuntimeException createSessionInitializationTimeoutFailure(String sessionDescription, long timeoutInSeconds, long startTimeInMillis, Throwable primaryCause, List<Throwable> priorFailures, String targetEndpoint) {
-        var message = "BS-TIMEOUT. Timed out while " + sessionDescription + ".";
-        var failureCategory = RemoteGridPreflight.classifyRemoteSessionFailure(primaryCause);
-        if (isActionableRemoteFailureCategory(failureCategory)) {
-            message = message + " Category: " + failureCategory + ".";
-        }
-        if (timeoutInSeconds > 0) {
-            message = message + " Configured timeout: " + timeoutInSeconds + "s.";
-        }
-        message = message + " Elapsed time: " + (System.currentTimeMillis() - startTimeInMillis) + "ms.";
-        var redactedTarget = redactUriCredentials(targetEndpoint);
-        if (!redactedTarget.isBlank()) {
-            message = message + " Target: `" + redactedTarget + "`.";
-        }
-        var timeoutException = new java.util.concurrent.TimeoutException(message);
-        if (primaryCause != null) {
-            timeoutException.initCause(primaryCause);
-        }
-        addSuppressedFailures(timeoutException, priorFailures, primaryCause);
-        var initializationFailure = new RuntimeException("Failed to initialize session before timeout. " + message, timeoutException);
-        addSuppressedFailures(initializationFailure, priorFailures, primaryCause);
-        return initializationFailure;
+        return DriverFactoryHelperSupport.createSessionInitializationTimeoutFailure(
+                sessionDescription, timeoutInSeconds, startTimeInMillis, primaryCause, priorFailures, targetEndpoint);
     }
 
     private static RuntimeException createSessionInitializationFailure(String sessionDescription, long startTimeInMillis, Throwable primaryCause, List<Throwable> priorFailures, String targetEndpoint) {
-        var message = "Failed to initialize " + sessionDescription + " session. Elapsed time: " + (System.currentTimeMillis() - startTimeInMillis) + "ms.";
-        var failureCategory = RemoteGridPreflight.classifyRemoteSessionFailure(primaryCause);
-        if (isActionableRemoteFailureCategory(failureCategory)) {
-            message = message + " Category: " + failureCategory + ".";
-        }
-        var redactedTarget = redactUriCredentials(targetEndpoint);
-        if (!redactedTarget.isBlank()) {
-            message = message + " Target: `" + redactedTarget + "`.";
-        }
-        var initializationFailure = (primaryCause == null)
-                ? new RuntimeException(message)
-                : new RuntimeException(message, primaryCause);
-        addSuppressedFailures(initializationFailure, priorFailures, primaryCause);
-        return initializationFailure;
-    }
-
-    private static void addSuppressedFailures(Throwable failureTarget, List<Throwable> candidateFailures, Throwable rootCause) {
-        if (failureTarget == null || candidateFailures == null) {
-            return;
-        }
-        for (var candidateFailure : candidateFailures) {
-            if (candidateFailure == null || candidateFailure == failureTarget || candidateFailure == rootCause) {
-                continue;
-            }
-            var alreadySuppressed = false;
-            for (var suppressedFailure : failureTarget.getSuppressed()) {
-                if (suppressedFailure == candidateFailure) {
-                    alreadySuppressed = true;
-                    break;
-                }
-            }
-            if (!alreadySuppressed) {
-                failureTarget.addSuppressed(candidateFailure);
-            }
-        }
-    }
-
-    private static boolean isActionableRemoteFailureCategory(String failureCategory) {
-        return failureCategory != null
-                && !failureCategory.isBlank()
-                && !"unclassified remote failure".equals(failureCategory);
+        return DriverFactoryHelperSupport.createSessionInitializationFailure(
+                sessionDescription, startTimeInMillis, primaryCause, priorFailures, targetEndpoint);
     }
 
     private static boolean isCausedBy(Throwable throwable, Class<? extends Throwable> expectedCauseType) {
-        var currentThrowable = throwable;
-        while (currentThrowable != null) {
-            if (expectedCauseType.isInstance(currentThrowable)) {
-                return true;
-            }
-            currentThrowable = currentThrowable.getCause();
-        }
-        return false;
+        return DriverFactoryHelperSupport.isCausedBy(throwable, expectedCauseType);
     }
 
     private static DriverType getDriverTypeFromName(String driverName) {
@@ -506,15 +445,16 @@ public class DriverFactoryHelper {
     static int attemptRemoteServerPing() {
         // Read live (not cached in a static field, issue #3826) so
         // SHAFT.Properties.timeouts.set().timeoutForRemoteServerToBeUp(...) actually takes effect.
-        long appiumServerInitializationTimeout = TimeUnit.MINUTES.toSeconds(SHAFT.Properties.timeouts.timeoutForRemoteServerToBeUp());
+        long appiumServerInitializationTimeout = TimeUnit.MINUTES.toSeconds(Properties.timeouts.timeoutForRemoteServerToBeUp());
         boolean serverReady = false;
-        var session = new SHAFT.API(normalizeRemoteServerPingBaseUrl(getTargetHubUrl()));
+        var session = new com.shaft.api.RestActions(normalizeRemoteServerPingBaseUrl(getTargetHubUrl()));
         var statusCode = 500;
         var pingFailures = new ArrayList<Throwable>();
         var startTime = System.currentTimeMillis();
         do {
             try {
-                statusCode = session.get("status/").perform().getResponse().andReturn().statusCode();
+                statusCode = session.buildNewRequest("status/", com.shaft.api.RestActions.RequestType.GET)
+                        .perform().getResponse().andReturn().statusCode();
                 if (statusCode >= 200 && statusCode < 300) {
                     serverReady = true;
                 }
@@ -556,101 +496,26 @@ public class DriverFactoryHelper {
      * @return normalized base URL with explicit scheme and a trailing slash in path form
      */
     private static String normalizeRemoteServerPingBaseUrl(String remoteServerUrl) throws MalformedURLException {
-        if (remoteServerUrl == null || remoteServerUrl.isBlank()) {
-            throw new MalformedURLException("Remote server URL must not be null or blank.");
-        }
-        var normalizedUrl = remoteServerUrl.trim();
-        if (!normalizedUrl.toLowerCase(Locale.ROOT).startsWith("http")) {
-            normalizedUrl = "http://" + normalizedUrl;
-        }
-        URI uri;
-        try {
-            uri = URI.create(normalizedUrl);
-        } catch (IllegalArgumentException illegalArgumentException) {
-            var malformedURLException = new MalformedURLException("Invalid remote server URL `" + remoteServerUrl + "`.");
-            malformedURLException.addSuppressed(illegalArgumentException);
-            throw malformedURLException;
-        }
-        var path = uri.getPath();
-        String normalizedPath;
-        if (path == null || path.isBlank()) {
-            normalizedPath = "/";
-        } else if (path.endsWith("/")) {
-            normalizedPath = path;
-        } else {
-            normalizedPath = path + "/";
-        }
-        return uri.resolve(normalizedPath).toString();
+        return DriverFactoryHelperSupport.normalizeRemoteServerPingBaseUrl(remoteServerUrl);
     }
 
-    /**
-     * Redacts user-info (credentials) from a URI string to prevent secret leakage in logs.
-     * If parsing fails, returns the original string unchanged.
-     *
-     * @param url the URI string that may contain embedded credentials
-     * @return the URI with user-info replaced by {@code ***:***}, or the original string on parse failure
-     */
     static String redactUriCredentials(String url) {
-        if (url == null) {
-            return "";
-        }
-        try {
-            URI uri = URI.create(url);
-            String userInfo = uri.getUserInfo();
-            if (userInfo != null && !userInfo.isEmpty()) {
-                return url.replace(userInfo + "@", "***:***@");
-            }
-        } catch (IllegalArgumentException ignored) {
-            // fall through – return as-is
-        }
-        return url;
+        return DriverFactoryHelperSupport.redactUriCredentials(url);
     }
 
     private static ClientConfig createRemoteWebDriverClientConfig(URL targetExecutionUrl) {
-        // Read live (not cached in a static field, same as remoteServerInstanceCreationTimeout since issue
-        // #3826) so the SHAFT.Properties.timeouts.set().remoteServerConnectionAttemptTimeout(...) override
-        // -- and the decoupling from remoteServerInstanceCreationTimeout itself (issue #3811) -- actually
-        // take effect: that property bounds only the overall retry budget; this bounds a single HTTP
-        // connect/read attempt so a hung/unreachable grid fails one attempt fast instead of silently
-        // consuming the whole retry budget.
-        var timeout = Duration.ofSeconds(SHAFT.Properties.timeouts.remoteServerConnectionAttemptTimeout());
-        return ClientConfig.defaultConfig()
-                .baseUrl(targetExecutionUrl)
-                .connectionTimeout(timeout)
-                .readTimeout(timeout);
+        return DriverFactoryHelperSupport.createRemoteWebDriverClientConfig(targetExecutionUrl);
     }
 
-    /**
-     * Best-effort teardown for a remote WebDriver session that was created successfully but whose
-     * post-creation setup then failed. Grid nodes otherwise pin a slot for the leaked session until
-     * SE_NODE_SESSION_TIMEOUT elapses (issue #3811), so it must be quit even though the caller never
-     * received the driver. Any exception raised while quitting is attached to the original failure via
-     * {@code addSuppressed} and swallowed here -- it must never replace or mask the original failure
-     * that triggered this cleanup (same pattern as the failure-screenshot path fixed in #3795).
-     *
-     * @param driver          the driver instance to quit; a no-op if {@code null}
-     * @param originalFailure the failure that triggered this cleanup; the quit failure (if any) is
-     *                        recorded on it via {@code addSuppressed}
-     */
     private static void quitLeakedRemoteDriverBestEffort(WebDriver driver, Throwable originalFailure) {
-        if (driver == null) {
-            return;
-        }
-        try {
-            driver.quit();
-        } catch (Throwable quitFailure) {
-            if (originalFailure != null) {
-                originalFailure.addSuppressed(quitFailure);
-            }
-            ReportManagerHelper.logDiscrete(quitFailure, Level.DEBUG);
-        }
+        DriverFactoryHelperSupport.quitLeakedRemoteDriverBestEffort(driver, originalFailure);
     }
 
     @SneakyThrows({InterruptedException.class, MalformedURLException.class})
     static WebDriver attemptRemoteServerConnection(Capabilities capabilities) {
         // Read live (not cached in a static field, issue #3826) so
         // SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(...) actually takes effect.
-        long remoteServerInstanceCreationTimeout = TimeUnit.MINUTES.toSeconds(SHAFT.Properties.timeouts.remoteServerInstanceCreationTimeout());
+        long remoteServerInstanceCreationTimeout = TimeUnit.MINUTES.toSeconds(Properties.timeouts.remoteServerInstanceCreationTimeout());
         WebDriver driver = null;
         boolean isRemoteConnectionEstablished = false;
         var startTime = System.currentTimeMillis();
@@ -733,7 +598,7 @@ public class DriverFactoryHelper {
 
         var isAndroidExecution = targetPlatform.equalsIgnoreCase(Platform.ANDROID.toString());
         var isIosExecution = targetPlatform.equalsIgnoreCase(Platform.IOS.toString());
-        var isLambdaTestExecution = SHAFT.Properties.platform.executionAddress().contains("lambdatest");
+        var isLambdaTestExecution = Properties.platform.executionAddress().contains("lambdatest");
 
         var targetExecutionUrl = "";
 
@@ -763,7 +628,7 @@ public class DriverFactoryHelper {
                 var driver = new RemoteWebDriver(targetExecutionUrlObject, capabilities, createRemoteWebDriverClientConfig(targetExecutionUrlObject));
                 try {
                     driver.setFileDetector(new LocalFileDetector());
-                    return augmentRemoteWebDriver(driver, SHAFT.Properties.platform.enableBiDi());
+                    return augmentRemoteWebDriver(driver, Properties.platform.enableBiDi());
                 } catch (Throwable postCreationFailure) {
                     // the live RemoteWebDriver session was already created against the grid; quit it
                     // before rethrowing so a post-creation failure doesn't leak a pinned grid slot (#3811)
@@ -805,63 +670,19 @@ public class DriverFactoryHelper {
     // HasDevTools (when the session capabilities actually grant it). Leaving AddHasAuthentication
     // unregistered here lets that safety net do the (correctly-sequenced) job instead.
     static WebDriver augmentRemoteWebDriver(RemoteWebDriver driver, boolean enableBiDi) {
-        var augmenter = new Augmenter();
-        if (enableBiDi) {
-            augmenter = augmenter.addDriverAugmentation(new BiDiProvider());
-        }
-        var augmentedDriver = augmenter.augment(driver);
-        // Diagnostic evidence for issue #4037: log the real post-session capabilities plus the resulting
-        // HasAuthentication/HasDevTools augmentation outcome, so a remote-only failure can be diagnosed
-        // from evidence instead of guessed at.
-        ReportManagerHelper.logDiscrete("Remote session capabilities after augmentation: `" + driver.getCapabilities()
-                + "`. HasAuthentication=" + (augmentedDriver instanceof HasAuthentication)
-                + ", HasDevTools=" + (augmentedDriver instanceof HasDevTools) + ".", Level.DEBUG);
-        return augmentedDriver;
+        return DriverFactoryHelperSupport.augmentRemoteWebDriver(driver, enableBiDi);
     }
 
     private static boolean isWindowsPlatform() {
-        return Platform.WINDOWS.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform())
-                || "windows".equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform());
+        return DriverFactoryHelperSupport.isWindowsPlatform();
     }
 
     private static boolean isWindowsAppiumExecution(Capabilities capabilities) {
-        if (!isWindowsPlatform()) {
-            return false;
-        }
-        String automationName = firstCapabilityValue(
-                capabilities,
-                "appium:automationName",
-                "automationName",
-                SHAFT.Properties.mobile.automationName());
-        String app = firstCapabilityValue(
-                capabilities,
-                "appium:app",
-                "app",
-                SHAFT.Properties.mobile.app());
-        return "windows".equalsIgnoreCase(automationName)
-                || (DriverType.APPIUM_WINDOWS.getValue().equalsIgnoreCase(SHAFT.Properties.web.targetBrowserName())
-                && !app.isBlank());
+        return DriverFactoryHelperSupport.isWindowsAppiumExecution(capabilities);
     }
 
     private static boolean isFlutterAppiumExecution(Capabilities capabilities) {
-        String automationName = firstCapabilityValue(
-                capabilities,
-                "appium:automationName",
-                "automationName",
-                SHAFT.Properties.mobile.automationName());
-        return AutomationName.FLUTTER_INTEGRATION.equalsIgnoreCase(automationName);
-    }
-
-    private static String firstCapabilityValue(Capabilities capabilities, String firstName, String secondName, String fallback) {
-        Object first = capabilities == null ? null : capabilities.getCapability(firstName);
-        if (first != null && !String.valueOf(first).isBlank()) {
-            return String.valueOf(first);
-        }
-        Object second = capabilities == null ? null : capabilities.getCapability(secondName);
-        if (second != null && !String.valueOf(second).isBlank()) {
-            return String.valueOf(second);
-        }
-        return fallback == null ? "" : fallback;
+        return DriverFactoryHelperSupport.isFlutterAppiumExecution(capabilities);
     }
 
     /**
@@ -869,14 +690,14 @@ public class DriverFactoryHelper {
      */
     public static void initializeSystemProperties() {
         PropertiesHelper.postProcessing();
-        var executionAddress = SHAFT.Properties.platform.executionAddress();
+        var executionAddress = Properties.platform.executionAddress();
         if (executionAddress == null || executionAddress.isBlank()) {
             setTargetHubUrl(null);
             return;
         }
         executionAddress = executionAddress.trim();
         if (executionAddress.equalsIgnoreCase(TestcontainersGrid.EXECUTION_ADDRESS)) {
-            setTargetHubUrl(TestcontainersGrid.hubUrl(SHAFT.Properties.web.targetBrowserName()));
+            setTargetHubUrl(TestcontainersGrid.hubUrl(Properties.web.targetBrowserName()));
             return;
         }
         setTargetHubUrl(executionAddress.toLowerCase(Locale.ROOT).startsWith("http")
@@ -888,19 +709,19 @@ public class DriverFactoryHelper {
      * Performs configured Selenium Grid preflight during framework suite startup.
      */
     public static void preflightRemoteGridIfConfigured() {
-        var executionAddress = SHAFT.Properties.platform.executionAddress();
+        var executionAddress = Properties.platform.executionAddress();
         if (TestcontainersGrid.EXECUTION_ADDRESS.equalsIgnoreCase(executionAddress)) {
             return;
         }
         initializeSystemProperties();
-        executionAddress = SHAFT.Properties.platform.executionAddress();
+        executionAddress = Properties.platform.executionAddress();
         if (executionAddress == null
                 || executionAddress.equalsIgnoreCase("local")
                 || executionAddress.equalsIgnoreCase("dockerized")) {
             return;
         }
         var capabilities = new MutableCapabilities();
-        var browserName = SHAFT.Properties.web.targetBrowserName();
+        var browserName = Properties.web.targetBrowserName();
         if (browserName != null && !browserName.isBlank()) {
             capabilities.setCapability("browserName", browserName);
         }
@@ -947,7 +768,7 @@ public class DriverFactoryHelper {
         if (driver != null) {
             MobileEvidenceState.closeAndRemove(driver);
             com.shaft.gui.internal.image.SecretScreenMask.forget(driver);
-            if (SHAFT.Properties.visuals.videoParamsScope().equals("DriverSession")) {
+            if (Properties.visuals.videoParamsScope().equals("DriverSession")) {
                 RecordManager.attachVideoRecording();
             }
             try {
@@ -956,7 +777,7 @@ public class DriverFactoryHelper {
                     closeBrowserNetworkInterceptor();
                 }
                 //if dockerized wdm.quit the relevant one
-                if (SHAFT.Properties.platform.executionAddress().toLowerCase().contains("dockerized")) {
+                if (Properties.platform.executionAddress().toLowerCase().contains("dockerized")) {
                     var pathToRecording = webDriverManager.get().getDockerRecordingPath(driver);
                     webDriverManager.get().quit(driver);
                     RecordManager.attachVideoRecording(pathToRecording);
@@ -978,23 +799,11 @@ public class DriverFactoryHelper {
                 ReportManagerHelper.logDiscrete(e);
             } finally {
                 liveDrivers.remove(driver);
-                HealingManager.clear(driver);
                 if (browserNetworkInterceptor != null && browserNetworkInterceptor.owns(driver)) {
                     closeBrowserNetworkInterceptor();
                     browserNetworkInterceptor = null;
                 }
-                BrowserNetworkInterceptor.closeAndRemove(driver);
-                BidiNetworkActivitySource.closeAndRemove(driver);
-                CdpWebSocketTraceSource.closeAndRemove(driver);
-                BidiConsoleLogSource.closeAndRemove(driver);
-                LegacyConsoleLogSource.closeAndRemove(driver);
-                MobileLogSource.closeAndRemove(driver);
-                MobilePerformanceState.closeAndRemove(driver);
-                MobileRecordingState.closeAndRemove(driver);
-                RecordManager.clearVideoRecordingState(driver);
-                BidiPermissionState.clearAndRemove(driver);
-                BrowserEmulationManager.clearAndRemove(driver);
-                FailureTraceReporter.clearPersistentSensitiveBrowserState(driver);
+                DriverFactoryHelperSupport.releaseSessionTrackers(driver);
                 releaseRemoteGridPreflightPermit();
                 releaseManagedAndroidSession();
                 clearThreadLocalDriverState();
@@ -1024,7 +833,7 @@ public class DriverFactoryHelper {
 
     private void disableCacheEdgeAndChrome() {
         try {
-            if (SHAFT.Properties.flags.disableCache() && driver instanceof HasDevTools hasDevToolsDriver) {
+            if (Properties.flags.disableCache() && driver instanceof HasDevTools hasDevToolsDriver) {
                 DevTools devTools = hasDevToolsDriver.getDevTools();
                 devTools.createSessionIfThereIsNotOne();
                 LinkedHashMap<String, Object> params = new LinkedHashMap<>();
@@ -1071,17 +880,17 @@ public class DriverFactoryHelper {
         switch (driverType) {
             case DriverType.FIREFOX -> {
                 var ffOptions = optionsManager.getFfOptions();
-                ffOptions.setCapability("webSocketUrl", SHAFT.Properties.platform.enableBiDi());
+                ffOptions.setCapability("webSocketUrl", Properties.platform.enableBiDi());
                 optionsManager.setFfOptions(ffOptions);
             }
             case DriverType.CHROME -> {
                 var chOptions = optionsManager.getChOptions();
-                chOptions.setCapability("webSocketUrl", SHAFT.Properties.platform.enableBiDi());
+                chOptions.setCapability("webSocketUrl", Properties.platform.enableBiDi());
                 optionsManager.setChOptions(chOptions);
             }
             case DriverType.EDGE -> {
                 var edOptions = optionsManager.getEdOptions();
-                edOptions.setCapability("webSocketUrl", SHAFT.Properties.platform.enableBiDi());
+                edOptions.setCapability("webSocketUrl", Properties.platform.enableBiDi());
                 optionsManager.setEdOptions(edOptions);
             }
             default -> {
@@ -1125,13 +934,7 @@ public class DriverFactoryHelper {
     }
 
     private static String formatLocalDriverStartLog(DriverType driverType) {
-        String targetPlatform = Properties.platform.targetPlatform().toLowerCase();
-        String initialLog = "Starting local WebDriver session: \"" + targetPlatform + " | "
-                + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\"";
-        if (SHAFT.Properties.web.headlessExecution()) {
-            initialLog = initialLog + ", headless";
-        }
-        return initialLog.replace(targetPlatform, JavaHelper.convertToSentenceCase(targetPlatform));
+        return DriverFactoryHelperSupport.formatLocalDriverStartLog(driverType);
     }
 
     private void startLocalDriverByType(DriverType driverType) {
@@ -1167,9 +970,7 @@ public class DriverFactoryHelper {
     }
 
     private static boolean isSafariSessionRecoveryError(DriverType driverType, String message) {
-        return driverType == DriverType.SAFARI && message != null
-                && (message.contains("The Safari instance is already paired")
-                || message.contains("The session timed out while connecting to a Safari instance"));
+        return DriverFactoryHelperSupport.isSafariSessionRecoveryError(driverType, message);
     }
 
     boolean applyLocalDriverFailureRecovery(DriverType driverType, Exception exception, boolean shouldRetry) {
@@ -1180,7 +981,7 @@ public class DriverFactoryHelper {
         if (message != null && message.contains("DevToolsActivePort file doesn't exist")) {
             applyRemoteDebuggingPipeFallback(driverType);
         } else if (message != null && message.contains("Failed to initialize BiDi Mapper")) {
-            SHAFT.Properties.platform.set().enableBiDi(false);
+            Properties.platform.set().enableBiDi(false);
             applyBiDiDisabledFallback(driverType);
         } else if (isSafariSessionRecoveryError(driverType, message)) {
             killStaleSafariProcesses();
@@ -1192,14 +993,7 @@ public class DriverFactoryHelper {
     }
 
     private static void killStaleSafariProcesses() {
-        try {
-            SHAFT.CLI.terminal().performTerminalCommands(Arrays.asList(
-                    "osascript -e 'quit app \"Safari\"'", "osascript -e 'quit app \"safaridriver\"'",
-                    "pkill -x Safari", "pkill -x safaridriver",
-                    "killall Safari", "killall safaridriver"));
-        } catch (Throwable throwable) {
-            ReportManagerHelper.logDiscrete(throwable, Level.DEBUG);
-        }
+        DriverFactoryHelperSupport.killStaleSafariProcesses();
     }
 
     void quitAndClearLocalDriver() {
@@ -1215,17 +1009,12 @@ public class DriverFactoryHelper {
     }
 
     static void sleepQuietly(long millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            ReportManagerHelper.logDiscrete(e, Level.DEBUG);
-        }
+        DriverFactoryHelperSupport.sleepQuietly(millis);
     }
 
     private void createNewDockerizedDriverInstance(DriverType driverType) {
         String initialLog = "Starting Docker WebDriver session: \"" + Properties.platform.targetPlatform() + " | " + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\"";
-        if (SHAFT.Properties.web.headlessExecution()) {
+        if (Properties.web.headlessExecution()) {
             initialLog = initialLog + ", headless";
         }
         ReportManager.log(initialLog + ".");
@@ -1244,9 +1033,9 @@ public class DriverFactoryHelper {
                 default ->
                         failAction("Unsupported Driver Type \"" + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\". We only support Chrome, Edge, Firefox, and Safari in this dockerized mode.");
             }
-            RemoteWebDriver remoteWebDriver = (RemoteWebDriver) webDriverManager.get().proxy(SHAFT.Properties.platform.proxy()).browserInDocker().dockerShmSize("2g").enableVnc().viewOnly().avoidUseChromiumDriverSnap().dockerScreenResolution(TARGET_WINDOW_SIZE.getWidth() + "x" + TARGET_WINDOW_SIZE.getHeight() + "x24")
+            RemoteWebDriver remoteWebDriver = (RemoteWebDriver) webDriverManager.get().proxy(Properties.platform.proxy()).browserInDocker().dockerShmSize("2g").enableVnc().viewOnly().avoidUseChromiumDriverSnap().dockerScreenResolution(TARGET_WINDOW_SIZE.getWidth() + "x" + TARGET_WINDOW_SIZE.getHeight() + "x24")
 //                    .dockerVolumes("\\local\\path:\\container\\path")
-                    .enableRecording().dockerRecordingOutput(SHAFT.Properties.paths.video()).create();
+                    .enableRecording().dockerRecordingOutput(Properties.paths.video()).create();
             remoteWebDriver.setFileDetector(new LocalFileDetector());
 //            driver =ThreadGuard.protect(remoteWebDriver));
             setDriver(remoteWebDriver);
@@ -1287,22 +1076,12 @@ public class DriverFactoryHelper {
     }
 
     private String formatRemoteSessionStartLog(DriverType driverType) {
-        String targetPlatform = SHAFT.Properties.platform.targetPlatform();
-        boolean isMobile = Platform.ANDROID.toString().equalsIgnoreCase(targetPlatform)
-                || Platform.IOS.toString().equalsIgnoreCase(targetPlatform);
-        var initialLog = new StringBuilder("Starting remote WebDriver session: \"").append(Properties.platform.targetPlatform());
-        if (!isMobile) {
-            initialLog.append(" | ").append(JavaHelper.convertToSentenceCase(driverType.getValue()));
-        }
-        initialLog.append(" | ").append(redactUriCredentials(getTargetHubUrl())).append("\"");
-        if (SHAFT.Properties.web.headlessExecution() && !isMobile) {
-            initialLog.append(", headless");
-        }
-        return initialLog + ".";
+        return DriverFactoryHelperSupport.formatRemoteSessionStartLog(
+                driverType, redactUriCredentials(getTargetHubUrl()));
     }
 
     private void resolveLocalAppiumEndpointIfNeeded() {
-        String executionAddress = SHAFT.Properties.platform.executionAddress();
+        String executionAddress = Properties.platform.executionAddress();
         if (executionAddress != null
                 && "local".equalsIgnoreCase(executionAddress.trim())
                 && managedAndroidSession == null) {
@@ -1325,10 +1104,10 @@ public class DriverFactoryHelper {
     @Step("Setting up remote driver instance")
     private void setRemoteDriverInstance(Capabilities capabilities) {
         // stage 1: ensure that the server is up and running
-        if (SHAFT.Properties.timeouts.waitForRemoteServerToBeUp()) {
+        if (Properties.timeouts.waitForRemoteServerToBeUp()) {
             // Read live (not cached in a static field, issue #3826) so
             // SHAFT.Properties.timeouts.set().timeoutForRemoteServerToBeUp(...) actually takes effect.
-            long appiumServerInitializationTimeout = TimeUnit.MINUTES.toSeconds(SHAFT.Properties.timeouts.timeoutForRemoteServerToBeUp());
+            long appiumServerInitializationTimeout = TimeUnit.MINUTES.toSeconds(Properties.timeouts.timeoutForRemoteServerToBeUp());
             ReportManager.logDiscrete("Waiting up to " + TimeUnit.SECONDS.toMinutes(appiumServerInitializationTimeout) + " minute(s) for the remote server to become ready.");
             var remoteReadinessStart = System.currentTimeMillis();
             try {
@@ -1357,7 +1136,7 @@ public class DriverFactoryHelper {
         // stage 2: create remote driver instance (requires some time with dockerized appium)
         // Read live (not cached in a static field, issue #3826) so
         // SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(...) actually takes effect.
-        long remoteServerInstanceCreationTimeout = TimeUnit.MINUTES.toSeconds(SHAFT.Properties.timeouts.remoteServerInstanceCreationTimeout());
+        long remoteServerInstanceCreationTimeout = TimeUnit.MINUTES.toSeconds(Properties.timeouts.remoteServerInstanceCreationTimeout());
         ReportManager.logDiscrete("Creating the remote WebDriver session. Timeout: " + TimeUnit.SECONDS.toMinutes(remoteServerInstanceCreationTimeout) + " minute(s).");
         var remoteCreationStart = System.currentTimeMillis();
         runMobilePreflight();
@@ -1372,23 +1151,9 @@ public class DriverFactoryHelper {
             if (driver instanceof RemoteWebDriver remoteWebDriver)
                 remoteWebDriver.setFileDetector(new LocalFileDetector());
             if (!isNotMobileExecution()
-                    && SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase("Android")
+                    && Properties.platform.targetPlatform().equalsIgnoreCase("Android")
                     && (driver instanceof AppiumDriver appiumDriver)) {
-                // https://github.com/appium/appium-uiautomator2-driver#settings-api
-                appiumDriver.setSetting(Setting.WAIT_FOR_IDLE_TIMEOUT, 5000);
-                appiumDriver.setSetting(Setting.ALLOW_INVISIBLE_ELEMENTS, true);
-                appiumDriver.setSetting(Setting.IGNORE_UNIMPORTANT_VIEWS, false);
-                appiumDriver.setSetting("enableMultiWindows", true);
-//        elementResponseAttributes, shouldUseCompactResponses
-                appiumDriver.setSetting(Setting.MJPEG_SCALING_FACTOR, 25);
-                appiumDriver.setSetting(Setting.MJPEG_SERVER_SCREENSHOT_QUALITY, 100);
-                appiumDriver.setSetting("mjpegBilinearFiltering", true);
-                verifyRunningLocale(appiumDriver);
-                // appiumDriver.setSetting("limitXPathContextScope", false);
-//                appiumDriver.setSetting("disableIdLocatorAutocompletion", true);
-//        https://github.com/appium/appium-uiautomator2-driver#mobile-deeplink
-//        http://code2test.com/appium-tutorial/how-to-use-uiselector-in-appium/
-//        https://github.com/appium/appium-uiautomator2-driver
+                DriverFactoryHelperSupport.applyAndroidUiAutomatorSettings(appiumDriver);
             }
             ReportManager.logDiscrete("Remote WebDriver session was created.");
             ReportManager.logDiscrete("Remote WebDriver session creation completed in " + (System.currentTimeMillis() - remoteCreationStart) + "ms.");
@@ -1421,15 +1186,15 @@ public class DriverFactoryHelper {
     }
 
     private void runMobilePreflight() {
-        if (isMobileNativeExecution() && SHAFT.Properties.mobile.preflight()) {
-            MobilePreflight.beforeSession(getTargetHubUrl(), SHAFT.Properties.mobile.udid(),
-                    SHAFT.Properties.mobile.preflightResolveHosts());
+        if (isMobileNativeExecution() && Properties.mobile.preflight()) {
+            MobilePreflight.beforeSession(getTargetHubUrl(), Properties.mobile.udid(),
+                    Properties.mobile.preflightResolveHosts());
         }
     }
 
     private static void verifyRunningLocale(AppiumDriver appiumDriver) {
-        if (SHAFT.Properties.mobile.verifyRunningLocale()) {
-            RunningLocaleCheck.verify(appiumDriver, SHAFT.Properties.mobile.language(), SHAFT.Properties.mobile.locale());
+        if (Properties.mobile.verifyRunningLocale()) {
+            RunningLocaleCheck.verify(appiumDriver, Properties.mobile.language(), Properties.mobile.locale());
         }
     }
 
@@ -1440,14 +1205,14 @@ public class DriverFactoryHelper {
             case CHROME, CHROMIUM -> setRemoteDriverInstance(optionsManager.getChOptions());
             case EDGE -> setRemoteDriverInstance(optionsManager.getEdOptions());
             case SAFARI, WEBKIT -> {
-                if (!Platform.ANDROID.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform()) && !Platform.IOS.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform())) {
+                if (!Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform()) && !Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform())) {
                     setRemoteDriverInstance(optionsManager.getSfOptions());
                 } else {
                     setRemoteDriverInstance(appiumDesiredCapabilities);
                 }
             }
             case APPIUM_CHROME, APPIUM_CHROMIUM -> {
-                WebDriverManager.chromedriver().browserVersion(SHAFT.Properties.mobile.browserVersion()).setup();
+                WebDriverManager.chromedriver().browserVersion(Properties.mobile.browserVersion()).setup();
                 appiumDesiredCapabilities.setCapability("chromedriverExecutable", WebDriverManager.chromedriver().getDownloadedDriverPath());
                 setRemoteDriverInstance(appiumDesiredCapabilities);
             }
@@ -1470,11 +1235,7 @@ public class DriverFactoryHelper {
     }
 
     private static boolean isAppiumDriverType(DriverType driverType) {
-        return switch (driverType) {
-            case APPIUM_BROWSER, APPIUM_CHROME, APPIUM_CHROMIUM, APPIUM_FLUTTER,
-                 APPIUM_MOBILE_NATIVE, APPIUM_SAMSUNG_BROWSER, APPIUM_WINDOWS -> true;
-            default -> false;
-        };
+        return DriverFactoryHelperSupport.isAppiumDriverType(driverType);
     }
 
     /**
@@ -1518,30 +1279,15 @@ public class DriverFactoryHelper {
     }
 
     private void attachWebDriverLogs(WebDriver driverToCollectLogsFrom) {
-        if (SHAFT.Properties.reporting.captureWebDriverLogs()) {
-            if (driverToCollectLogsFrom == null) {
-                return;
-            }
-            try {
-                var driverLogs = driverToCollectLogsFrom.manage().logs();
-                driverLogs.getAvailableLogTypes().forEach(logType -> {
-                    var logBuilder = new StringBuilder();
-                    driverLogs.get(logType).getAll().forEach(logEntry -> logBuilder.append(logEntry).append(System.lineSeparator()));
-                    ReportManagerHelper.attach("Selenium WebDriver Logs", logType, logBuilder.toString());
-                });
-            } catch (Exception e) {
-                // exception when the defined logging is not supported or the driver mock/session cannot expose logs
-                ReportManagerHelper.logDiscrete(e, Level.DEBUG);
-            }
-        }
+        DriverFactoryHelperSupport.attachWebDriverLogs(driverToCollectLogsFrom);
     }
 
     /**
      * Initializes a driver using the currently configured target browser/mobile settings.
      */
     public void initializeDriver() {
-        var mobile_browserName = SHAFT.Properties.mobile.browserName();
-        String targetBrowserName = SHAFT.Properties.web.targetBrowserName();
+        var mobile_browserName = Properties.mobile.browserName();
+        String targetBrowserName = Properties.web.targetBrowserName();
         // it's null in case of native cucumber execution
         if (Reporter.getCurrentTestResult() != null) {
             var overridingBrowserName = Reporter.getCurrentTestResult().getTestContext().getCurrentXmlTest().getParameter("targetBrowserName");
@@ -1568,8 +1314,8 @@ public class DriverFactoryHelper {
      * @param customDriverOptions custom capabilities to merge into default options
      */
     public void initializeDriver(MutableCapabilities customDriverOptions) {
-        var mobile_browserName = SHAFT.Properties.mobile.browserName();
-        String targetBrowserName = SHAFT.Properties.web.targetBrowserName();
+        var mobile_browserName = Properties.mobile.browserName();
+        String targetBrowserName = Properties.web.targetBrowserName();
 
         if (Reporter.getCurrentTestResult() != null) {
             var overridingBrowserName = Reporter.getCurrentTestResult().getTestContext().getCurrentXmlTest().getParameter("targetBrowserName");
@@ -1590,57 +1336,18 @@ public class DriverFactoryHelper {
     public void initializeDriver(@NonNull DriverType driverType, MutableCapabilities customDriverOptions) {
         initializeSystemProperties();
         try {
-            var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(SHAFT.Properties.platform.targetPlatform());
+            boolean isMobileExecution = isMobilePlatformTarget();
             if (isMobileExecution) {
-                startManagedAndroidIfConfigured();
-                //mobile execution
-                if (isMobileWebExecution()) {
-                    // org.openqa.selenium.InvalidArgumentException: Parameters were incorrect. We wanted {"required":["x","y","width","height"]} and you sent ["width","height"]
-                    SHAFT.Properties.web.set().headlessExecution(false);
-                    if (SHAFT.Properties.mobile.browserName().equalsIgnoreCase(DriverType.APPIUM_SAMSUNG_BROWSER.getValue())) {
-                        driverType = DriverType.APPIUM_SAMSUNG_BROWSER;
-                    } else {
-                        driverType = DriverType.APPIUM_CHROME;
-                    }
-                } else if (AutomationName.FLUTTER_INTEGRATION.equalsIgnoreCase(SHAFT.Properties.mobile.automationName())) {
-                    // Flutter app execution - detected by automationName
-                    driverType = DriverType.APPIUM_FLUTTER;
-                } else {
-                    driverType = DriverType.APPIUM_MOBILE_NATIVE;
-                }
-                optionsManager.setDriverOptions(driverType, customDriverOptions);
-                applyManagedAndroidCapabilities();
-                createNewRemoteDriverInstance(driverType);
+                initializeMobileSession(customDriverOptions);
             } else {
-                //desktop execution
-                optionsManager.setDriverOptions(driverType, customDriverOptions);
-                switch (SHAFT.Properties.platform.executionAddress()) {
-                    case "local" -> createNewLocalDriverInstance(driverType, 6);
-                    case "dockerized" -> createNewDockerizedDriverInstance(driverType);
-                    default -> createNewRemoteDriverInstance(driverType);
-                }
+                initializeDesktopSession(driverType, customDriverOptions);
             }
-
-            if (!isMobileExecution && SHAFT.Properties.web.headlessExecution()) {
-                if (SHAFT.Properties.flags.autoMaximizeBrowserWindow()) {
-                    driver.manage().window().setSize(new Dimension(TARGET_WINDOW_SIZE.getWidth(), TARGET_WINDOW_SIZE.getHeight()));
-                } else {
-                    driver.manage().window().setSize(new Dimension(SHAFT.Properties.web.browserWindowWidth(), SHAFT.Properties.web.browserWindowHeight()));
-                }
-            }
-
-            if (!isMobileExecution) {
-                var targetBrowserName = SHAFT.Properties.web.targetBrowserName().toLowerCase();
-                if (SHAFT.Properties.flags.autoMaximizeBrowserWindow() && (targetBrowserName.contains(Browser.SAFARI.browserName().toLowerCase()) || targetBrowserName.contains(Browser.FIREFOX.browserName().toLowerCase()))) {
-                    new BrowserActions(this).maximizeWindow();
-                }
-                loadInitialStorageState();
-            }
-            // start session recording
+            configurePostCreationBrowserState(isMobileExecution);
             RecordManager.startVideoRecording(driver);
         } catch (NullPointerException e) {
             releaseManagedAndroidSession();
-            FailureReporter.fail(DriverFactoryHelper.class, "Unhandled exception with driver type \"" + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\".", e);
+            FailureReporter.fail(DriverFactoryHelper.class,
+                    "Unhandled exception with driver type \"" + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\".", e);
         } catch (RuntimeException e) {
             releaseManagedAndroidSession();
             throw e;
@@ -1649,20 +1356,72 @@ public class DriverFactoryHelper {
                 releaseManagedAndroidSession();
             }
         }
-
         startBrowserObservability();
         if (HealingStrategy.current().usesHealenium()) {
             ReportManager.logDiscrete("Wrapping the session with Healenium self-healing driver.");
-//            driver =ThreadGuard.protect(SelfHealingDriver.create(driver)));
             setDriver(SelfHealingDriver.create(driver));
         }
+    }
+
+    private static boolean isMobilePlatformTarget() {
+        return Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform())
+                || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
+    }
+
+    private void initializeMobileSession(MutableCapabilities customDriverOptions) {
+        startManagedAndroidIfConfigured();
+        DriverType effectiveType = resolveMobileDriverType();
+        optionsManager.setDriverOptions(effectiveType, customDriverOptions);
+        applyManagedAndroidCapabilities();
+        createNewRemoteDriverInstance(effectiveType);
+    }
+
+    private DriverType resolveMobileDriverType() {
+        if (isMobileWebExecution()) {
+            Properties.web.set().headlessExecution(false);
+            return Properties.mobile.browserName().equalsIgnoreCase(DriverType.APPIUM_SAMSUNG_BROWSER.getValue())
+                    ? DriverType.APPIUM_SAMSUNG_BROWSER
+                    : DriverType.APPIUM_CHROME;
+        }
+        if (AutomationName.FLUTTER_INTEGRATION.equalsIgnoreCase(Properties.mobile.automationName())) {
+            return DriverType.APPIUM_FLUTTER;
+        }
+        return DriverType.APPIUM_MOBILE_NATIVE;
+    }
+
+    private void initializeDesktopSession(DriverType driverType, MutableCapabilities customDriverOptions) {
+        optionsManager.setDriverOptions(driverType, customDriverOptions);
+        switch (Properties.platform.executionAddress()) {
+            case "local" -> createNewLocalDriverInstance(driverType, 6);
+            case "dockerized" -> createNewDockerizedDriverInstance(driverType);
+            default -> createNewRemoteDriverInstance(driverType);
+        }
+    }
+
+    private void configurePostCreationBrowserState(boolean isMobileExecution) {
+        if (isMobileExecution) {
+            return;
+        }
+        if (Properties.web.headlessExecution()) {
+            Dimension targetSize = Properties.flags.autoMaximizeBrowserWindow()
+                    ? new Dimension(TARGET_WINDOW_SIZE.getWidth(), TARGET_WINDOW_SIZE.getHeight())
+                    : new Dimension(Properties.web.browserWindowWidth(), Properties.web.browserWindowHeight());
+            driver.manage().window().setSize(targetSize);
+        }
+        var targetBrowserName = Properties.web.targetBrowserName().toLowerCase();
+        if (Properties.flags.autoMaximizeBrowserWindow()
+                && (targetBrowserName.contains(Browser.SAFARI.browserName().toLowerCase())
+                || targetBrowserName.contains(Browser.FIREFOX.browserName().toLowerCase()))) {
+            RuntimeGuiBridge.maximizeWindow(this);
+        }
+        loadInitialStorageState();
     }
 
     private void startManagedAndroidIfConfigured() {
         try {
             managedAndroidSession = ManagedAndroidBootstrap.startIfConfigured(
-                    SHAFT.Properties.platform.executionAddress(), SHAFT.Properties.platform.targetPlatform(),
-                    SHAFT.Infrastructure.options(), com.shaft.infrastructure.AndroidSetupRequest.defaults(),
+                    Properties.platform.executionAddress(), Properties.platform.targetPlatform(),
+                    com.shaft.tools.internal.support.InfrastructureOptions.current(), com.shaft.infrastructure.AndroidSetupRequest.defaults(),
                     ManagedAndroidBootstrap.builtInGateway()).orElse(null);
             if (managedAndroidSession != null) {
                 setTargetHubUrl(managedAndroidSession.endpoint().toString());
@@ -1712,14 +1471,14 @@ public class DriverFactoryHelper {
      * driver's current origin. Failures are logged as warnings and never fail driver initialization.
      */
     private void loadInitialStorageState() {
-        String storageStatePath = SHAFT.Properties.web.storageStatePath();
+        String storageStatePath = Properties.web.storageStatePath();
         if (storageStatePath.isBlank()) {
             return;
         }
         try {
             String origin = peekStorageStateOrigin(storageStatePath);
             if (origin.isBlank()) {
-                origin = SHAFT.Properties.web.baseURL();
+                origin = Properties.web.baseURL();
             }
             if (!origin.isBlank()) {
                 driver.navigate().to(origin);
@@ -1733,13 +1492,6 @@ public class DriverFactoryHelper {
     }
 
     private static String peekStorageStateOrigin(String filePath) {
-        try {
-            var mapper = JsonMapper.builder().build();
-            BrowserStorageStateManager.StorageState state = mapper.readValue(
-                    Path.of(filePath).toFile(), BrowserStorageStateManager.StorageState.class);
-            return state.origin == null ? "" : state.origin;
-        } catch (RuntimeException exception) {
-            return "";
-        }
+        return DriverFactoryHelperSupport.peekStorageStateOrigin(filePath);
     }
 }

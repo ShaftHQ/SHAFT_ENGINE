@@ -1,10 +1,9 @@
 package com.shaft.properties.internal;
 
-import com.shaft.cli.FileActions;
 import com.shaft.tools.internal.support.AndroidApkBadgingReader;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.internal.support.StaleApkSignatureCleaner;
-import com.shaft.tools.io.internal.ReportManagerHelper;
 import com.shaft.tools.io.internal.ReportSecrets;
 import lombok.Getter;
 import org.aeonbits.owner.ConfigFactory;
@@ -55,7 +54,7 @@ public final class PropertyFileManager {
         var app = appiumDesiredCapabilities.get("mobile_app");
         if (app != null && !app.isEmpty() && !isRemoteAppUrl(app)) {
             if (app.startsWith("src\\") || app.startsWith("src/")) {
-                appiumDesiredCapabilities.put("mobile_app", FileActions.getInstance(true).getAbsolutePath(app));
+                appiumDesiredCapabilities.put("mobile_app", InternalCliBridge.files().getAbsolutePath(app));
             } else if (!isAbsoluteAppPath(app)) {
                 appiumDesiredCapabilities.put("mobile_app",
                         new File(System.getProperty("user.dir"), app).getAbsolutePath());
@@ -228,7 +227,7 @@ public final class PropertyFileManager {
      * Converts a classpath resource URL into a filesystem or jar location string.
      *
      * @param resourceUrl classpath resource URL
-     * @return resolved location suitable for {@link FileActions} copy helpers
+     * @return resolved location suitable for {@code FileActions} copy helpers
      */
     public static String resolveClasspathResourceLocation(URL resourceUrl) {
         if (resourceUrl == null) {
@@ -319,12 +318,12 @@ public final class PropertyFileManager {
                 if (propertiesFolderPath.contains(".jar")) {
                     Optional<URL> jarUrl = resolveJarArchiveUrl(propertiesFolderPath);
                     if (jarUrl.isPresent()) {
-                        FileActions.getInstance(true).unpackArchive(jarUrl.get(), "target/");
+                        InternalCliBridge.files().unpackArchive(jarUrl.get(), "target/");
                         propertiesFolderPath = "target/resources/properties/default/";
                     }
                 }
                 boolean loadedLegacy = loadLegacyParentSecrets(new File(propertiesFolderPath), properties);
-                if (FileActions.getInstance(true).doesFileExist(propertiesFolderPath)) {
+                if (InternalCliBridge.files().doesFileExist(propertiesFolderPath)) {
                     Collection<File> propertyFiles = FileUtils.listFiles(new File(propertiesFolderPath),
                             new String[]{"properties"}, false);
                     List<File> sortedPropertyFiles = new ArrayList<>(propertyFiles);
@@ -351,7 +350,7 @@ public final class PropertyFileManager {
                                     + propertiesFolderPath + "]");
                 }
             } catch (Exception e) {
-                ReportManagerHelper.logDiscrete(e);
+                ReportManager.logDiscrete("Failed to reload properties from " + propertiesFolderPath + ": " + e.getMessage(), Level.DEBUG);
             }
         }
     }
@@ -406,7 +405,7 @@ public final class PropertyFileManager {
             target.load(inputStream);
             return true;
         } catch (IOException e) {
-            ReportManagerHelper.logDiscrete(e);
+            ReportManager.logDiscrete("Failed to read property file " + propertyFile + ": " + e.getMessage(), Level.DEBUG);
             return false;
         }
     }

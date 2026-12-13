@@ -1,6 +1,6 @@
 package com.shaft.gui.internal.image;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import org.imgscalr.Scalr;
 
@@ -122,7 +122,7 @@ public class AnimatedGifManager {
         if (session != null && !gifRelativePathWithFileName.get().isEmpty()) {
             try {
                 session.finish();
-                if (!SHAFT.Properties.visuals.createAnimatedGif() || !session.hasFrames()) {
+                if (!Properties.visuals.createAnimatedGif() || !session.hasFrames()) {
                     return "";
                 }
 
@@ -171,7 +171,7 @@ public class AnimatedGifManager {
      */
     public static void startOrAppendToAnimatedGif(byte[] screenshot, boolean alreadyWatermarked) {
         // ensure that animatedGif is started, else force start it
-        if (SHAFT.Properties.visuals.createAnimatedGif() && screenshot != null) {
+        if (Properties.visuals.createAnimatedGif() && screenshot != null) {
             if (gifRelativePathWithFileName.get().isEmpty()) {
                 startAnimatedGif(screenshot, alreadyWatermarked);
                 return;
@@ -192,11 +192,11 @@ public class AnimatedGifManager {
     }
 
     private static void startAnimatedGif(byte[] screenshot, boolean alreadyWatermarked) {
-        if (SHAFT.Properties.visuals.createAnimatedGif() && screenshot != null) {
-            String gifPath = Paths.get(SHAFT.Properties.paths.video(),
+        if (Properties.visuals.createAnimatedGif() && screenshot != null) {
+            String gifPath = Paths.get(Properties.paths.video(),
                     GIF_FILENAME_FORMATTER.format(ZonedDateTime.now()),
                     System.currentTimeMillis() + ".gif").toString();
-            GifSession session = new GifSession(gifPath, SHAFT.Properties.visuals.animatedGifFrameDelay());
+            GifSession session = new GifSession(gifPath, Properties.visuals.animatedGifFrameDelay());
             gifSession.set(session);
             gifRelativePathWithFileName.set(gifPath);
             session.enqueue(screenshot, shouldApplyWatermark(alreadyWatermarked));
@@ -204,7 +204,7 @@ public class AnimatedGifManager {
     }
 
     private static boolean shouldApplyWatermark(boolean alreadyWatermarked) {
-        return !alreadyWatermarked && SHAFT.Properties.visuals.screenshotParamsWatermark();
+        return !alreadyWatermarked && Properties.visuals.screenshotParamsWatermark();
     }
 
     /**

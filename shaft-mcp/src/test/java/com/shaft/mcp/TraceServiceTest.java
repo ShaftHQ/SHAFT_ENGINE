@@ -4,6 +4,7 @@ import com.shaft.driver.SHAFT;
 import com.shaft.doctor.model.CauseCategory;
 import com.shaft.listeners.internal.TestExecutionInfo;
 import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.internal.ExecutionMetadata;
 import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.tools.io.internal.TraceEventRecorder;
 import org.openqa.selenium.By;
@@ -46,7 +47,7 @@ class TraceServiceTest {
                     "CheckoutTest.payShouldFail", "checkout payment", null,
                     new IllegalStateException("Unable to locate By.id: pay"), false);
             Method renderer = FailureTraceReporter.class.getDeclaredMethod("renderTraceJson",
-                    TestExecutionInfo.class, String.class, List.class);
+                    ExecutionMetadata.class, String.class, List.class);
             renderer.setAccessible(true);
             String emitted = (String) renderer.invoke(null, info, "Click failed", List.of());
             Path index = writeTrace(temp, "checkout-pay", emitted);

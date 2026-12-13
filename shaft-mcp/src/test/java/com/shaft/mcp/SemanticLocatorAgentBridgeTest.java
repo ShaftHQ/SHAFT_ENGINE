@@ -2,8 +2,7 @@ package com.shaft.mcp;
 
 import com.shaft.capture.model.ElementSnapshot;
 import com.shaft.capture.model.LocatorCandidate;
-import com.shaft.gui.internal.aria.AriaNode;
-import com.shaft.gui.internal.locator.semantic.SemanticLocatorStrategy;
+import com.shaft.gui.driver.SemanticLocatorFacade;
 import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
@@ -27,11 +26,11 @@ class SemanticLocatorAgentBridgeTest {
                 List.of(candidate(LocatorCandidate.LocatorStrategy.ROLE, "button:Sign in", 1),
                         candidate(LocatorCandidate.LocatorStrategy.XPATH, "//button[1]", 1)));
 
-        SemanticLocatorAgentBridge.ResolveOutcome outcome = SemanticLocatorAgentBridge.resolve(snapshot);
+        SemanticLocatorFacade.Outcome outcome = SemanticLocatorAgentBridge.resolve(snapshot);
 
         assertTrue(outcome.resolution().isPresent());
         assertFalse(outcome.ambiguous());
-        assertEquals(SemanticLocatorStrategy.ROLE, outcome.resolution().orElseThrow().strategy());
+        assertEquals(SemanticLocatorFacade.Strategy.ROLE, outcome.resolution().orElseThrow().strategy());
         assertEquals(1.0, outcome.resolution().orElseThrow().confidence());
         Map<String, Object> payload = SemanticLocatorAgentBridge.toPayload(outcome);
         assertEquals(true, payload.get("resolved"));
@@ -47,7 +46,7 @@ class SemanticLocatorAgentBridgeTest {
                 List.of(candidate(LocatorCandidate.LocatorStrategy.ROLE, "button:OK", 3),
                         candidate(LocatorCandidate.LocatorStrategy.CSS, ".ok", 1)));
 
-        SemanticLocatorAgentBridge.ResolveOutcome outcome = SemanticLocatorAgentBridge.resolve(snapshot);
+        SemanticLocatorFacade.Outcome outcome = SemanticLocatorAgentBridge.resolve(snapshot);
 
         assertTrue(outcome.ambiguous());
         assertTrue(outcome.resolution().isEmpty());
@@ -60,15 +59,15 @@ class SemanticLocatorAgentBridgeTest {
 
     @Test
     void ariaForestCanSeedEvidenceForResolution() {
-        List<AriaNode> forest = List.of(
-                new AriaNode("button", "Continue", List.of()),
-                new AriaNode("link", "Help", List.of()));
+        List<SemanticLocatorFacade.AriaElementNode> forest = List.of(
+                new SemanticLocatorFacade.AriaElementNode("button", "Continue", List.of()),
+                new SemanticLocatorFacade.AriaElementNode("link", "Help", List.of()));
 
         var evidence = SemanticLocatorAgentBridge.evidenceFromAriaForest(forest, "button", "Continue");
-        SemanticLocatorAgentBridge.ResolveOutcome outcome = SemanticLocatorAgentBridge.resolve(evidence);
+        SemanticLocatorFacade.Outcome outcome = SemanticLocatorAgentBridge.resolve(evidence);
 
         assertTrue(outcome.resolution().isPresent());
-        assertEquals(SemanticLocatorStrategy.ROLE, outcome.resolution().orElseThrow().strategy());
+        assertEquals(SemanticLocatorFacade.Strategy.ROLE, outcome.resolution().orElseThrow().strategy());
         assertTrue(outcome.evidence().inspectionNotes().contains("aria-forest"));
     }
 
@@ -79,9 +78,9 @@ class SemanticLocatorAgentBridgeTest {
                 List.of(candidate(LocatorCandidate.LocatorStrategy.ID, "save", 1),
                         candidate(LocatorCandidate.LocatorStrategy.ROLE, "button:Save", 1)));
 
-        SemanticLocatorAgentBridge.ResolveOutcome outcome = SemanticLocatorAgentBridge.resolve(snapshot);
+        SemanticLocatorFacade.Outcome outcome = SemanticLocatorAgentBridge.resolve(snapshot);
 
-        assertEquals(SemanticLocatorStrategy.ROLE, outcome.resolution().orElseThrow().strategy());
+        assertEquals(SemanticLocatorFacade.Strategy.ROLE, outcome.resolution().orElseThrow().strategy());
     }
 
     private static ElementSnapshot snapshot(

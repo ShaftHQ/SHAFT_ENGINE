@@ -1,9 +1,6 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.driver.SHAFT;
-import com.shaft.gui.browser.internal.BidiConsoleLogSource;
-import com.shaft.gui.browser.internal.LegacyConsoleLogSource;
-import com.shaft.gui.playwright.internal.PlaywrightSessionManager;
+import com.shaft.properties.internal.Properties;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.logging.LogEntry;
 import org.openqa.selenium.remote.http.Contents;
@@ -181,12 +178,13 @@ public final class BrowserObservabilityRecorder {
      * @param driver active driver, or {@code null}
      */
     public static void collectConsole(WebDriver driver) {
-        if (driver == null && PlaywrightSessionManager.currentSession() != null) {
-            PlaywrightSessionManager.currentSession().drainConsoleToRecorder();
+        RuntimeGuiBridge.PlaywrightAccess playwright = RuntimeGuiBridge.playwright();
+        if (driver == null && playwright != null && playwright.hasActiveSession()) {
+            playwright.drainConsoleIfActive();
             return;
         }
-        if (BidiConsoleLogSource.isHealthy(driver)) {
-            BidiConsoleLogSource.drainToRecorder(driver);
+        if (RuntimeGuiBridge.isBidiConsoleHealthy(driver)) {
+            RuntimeGuiBridge.drainBidiConsole(driver);
             return;
         }
         if (!currentSession().consoleEnabled() || !isConsoleEnabled()) {
@@ -226,7 +224,7 @@ public final class BrowserObservabilityRecorder {
                 retained.add(consoleEntry("browser", entry.getLevel().getName(), entry.getMessage(),
                         entry.getTimestamp()));
             }
-            LegacyConsoleLogSource.retain(driver, retained);
+            RuntimeGuiBridge.retainLegacyConsole(driver, retained);
             return true;
         } catch (RuntimeException e) {
             return false;
@@ -618,13 +616,13 @@ public final class BrowserObservabilityRecorder {
     }
 
     private static boolean isConsoleEnabled() {
-        return isTraceEnabled() && SHAFT.Properties.reporting.traceIncludeConsole();
+        return isTraceEnabled() && Properties.reporting.traceIncludeConsole();
     }
 
     private static boolean isTraceEnabled() {
         try {
-            return SHAFT.Properties.reporting != null
-                    && SHAFT.Properties.reporting.traceEnabled();
+            return Properties.reporting != null
+                    && Properties.reporting.traceEnabled();
         } catch (RuntimeException e) {
             return false;
         }
@@ -879,8 +877,8 @@ public final class BrowserObservabilityRecorder {
         private boolean webSocketLimitWarned;
         private boolean warningLimitWarned;
         private final boolean traceEnabled = isTraceEnabled();
-        private final boolean networkEnabled = traceEnabled && SHAFT.Properties.reporting.traceIncludeNetwork();
-        private final boolean consoleEnabled = traceEnabled && SHAFT.Properties.reporting.traceIncludeConsole();
+        private final boolean networkEnabled = traceEnabled && Properties.reporting.traceIncludeNetwork();
+        private final boolean consoleEnabled = traceEnabled && Properties.reporting.traceIncludeConsole();
 
         private synchronized int nextNetworkId() { return ++nextNetworkId; }
         private synchronized boolean closed() { return closed; }

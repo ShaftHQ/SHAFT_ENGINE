@@ -7,6 +7,7 @@ import com.shaft.gui.capabilities.AutomationFeature;
 import com.shaft.gui.browser.internal.BidiConsoleLogSource;
 import com.shaft.gui.browser.internal.BrowserNetworkInterceptor;
 import com.shaft.gui.playwright.internal.PlaywrightSession;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.InteractsWithApps;
 import io.appium.java_client.LocksDevice;
@@ -39,6 +40,10 @@ import java.util.Locale;
  * Resolves effective capability snapshots without opening protocol channels or mutating sessions.
  */
 public final class AutomationCapabilityResolver {
+    static {
+        RuntimeGuiBridge.registerWebDriverBackendLookup(driver -> forWebDriver(driver).backend());
+    }
+
     private AutomationCapabilityResolver() {
         throw new IllegalStateException("Utility class");
     }

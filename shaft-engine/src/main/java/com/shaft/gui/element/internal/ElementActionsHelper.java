@@ -2,17 +2,16 @@ package com.shaft.gui.element.internal;
 
 import com.shaft.tools.io.internal.CheckpointStatus;
 import com.google.common.base.Throwables;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.enums.internal.ClipboardAction;
-import com.shaft.gui.browser.internal.BrowserActionsHelper;
 import com.shaft.gui.element.internal.interaction.ElementClassifier;
 import com.shaft.gui.internal.exceptions.MultipleElementsFoundException;
 import com.shaft.gui.internal.healing.HealingManager;
 import com.shaft.gui.internal.healing.HealingResolution;
 import com.shaft.gui.internal.image.ImageProcessingActions;
+import com.shaft.gui.internal.image.ScreenshotHelper;
 import com.shaft.gui.internal.image.ScreenshotManager;
 import com.shaft.gui.internal.locator.LocatorBuilder;
 import com.shaft.gui.internal.locator.LocatorHealthReporter;
@@ -21,9 +20,7 @@ import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.FlakeProfiler;
-import com.shaft.tools.io.internal.MobileTraceMetadata;
 import com.shaft.tools.io.internal.ReportManagerHelper;
-import com.shaft.tools.io.internal.TraceEventRecorder;
 import io.appium.java_client.AppiumBy;
 import io.appium.java_client.AppiumDriver;
 import lombok.Getter;
@@ -41,6 +38,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -53,7 +51,73 @@ public class ElementActionsHelper {
     private static final int ELEMENT_IDENTIFICATION_POLLING_DELAY = 100; // milliseconds
     private static final String PAGE_SNAPSHOT_ATTACHMENT_TYPE = "Page Snapshot";
     private static final String PAGE_HTML_ATTACHMENT_TYPE = "Page HTML";
+    private static volatile BiFunction<String, Throwable, RuntimeException> failureWrapperFactory;
     private final boolean isSilent;
+
+    static {
+        ScreenshotManager.registerElementLookupFactory(() -> {
+            ElementActionsHelper screenshotLookupHelper = new ElementActionsHelper(false);
+            return new ScreenshotManager.ElementLookupBridge() {
+                @Override
+                public List<Object> findMatchingElements(WebDriver driver, By locator) {
+                    return screenshotLookupHelper.getMatchingElementsInformation(driver, locator, false);
+                }
+
+                @Override
+                public List<Object> identifyUniqueElement(WebDriver driver, By locator) {
+                    return screenshotLookupHelper.identifyUniqueElementIgnoringVisibility(driver, locator);
+                }
+            };
+        });
+    }
+
+    /** Registers the failure exception wrapper factory from {@code Actions} without coupling helpers to it. */
+    public static void registerFailureWrapperFactory(BiFunction<String, Throwable, RuntimeException> factory) {
+        failureWrapperFactory = factory;
+    }
+
+    /** Creates the element-action failure wrapper exception with lazy provider initialization. */
+    static RuntimeException createFailureWrapper(String message, Throwable cause) {
+        BiFunction<String, Throwable, RuntimeException> factory = failureWrapperFactory;
+        if (factory == null) {
+            try {
+                Class.forName("com.shaft.gui.element.internal.Actions", true, ElementActionsHelper.class.getClassLoader());
+                factory = failureWrapperFactory;
+            } catch (ClassNotFoundException | LinkageError ignored) {
+                // Fall back to standard RuntimeException when running without Actions on classpath.
+            }
+        }
+        return factory != null ? factory.apply(message, cause) : new RuntimeException(message, cause);
+    }
+
+    static Optional<WebElement> uniqueDisplayedAndEnabledElement(List<WebElement> elements) {
+        if (elements == null || elements.isEmpty()) {
+            return Optional.empty();
+        }
+        WebElement match = null;
+        for (WebElement element : elements) {
+            try {
+                if (element.isDisplayed() && element.isEnabled()) {
+                    if (match != null) {
+                        return Optional.empty();
+                    }
+                    match = element;
+                }
+            } catch (WebDriverException ignored) {
+                // try next match
+            }
+        }
+        return Optional.ofNullable(match);
+    }
+
+    static boolean isCausedByAmbiguousLocator(Throwable exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof MultipleElementsFoundException) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * Creates a new element actions helper.
@@ -155,7 +219,7 @@ public class ElementActionsHelper {
         boolean isFound = false;
 
         List<Object> returnedValue;
-        if (FileActions.getInstance(true).doesFileExist(elementReferenceScreenshot)) {
+        if (InternalCliBridge.files().doesFileExist(elementReferenceScreenshot)) {
             do {
                 try {
                     //noinspection BusyWait
@@ -170,7 +234,7 @@ public class ElementActionsHelper {
                     isFound = true;
                 }
                 elapsedTime = System.currentTimeMillis() - startTime;
-            } while (!isFound && elapsedTime < SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000L);
+            } while (!isFound && elapsedTime < com.shaft.properties.internal.Properties.timeouts.defaultElementIdentificationTimeout() * 1000L);
         } else {
             returnedValue = findElementPresence(driver, elementReferenceScreenshot);
         }
@@ -201,7 +265,7 @@ public class ElementActionsHelper {
         List<Integer> coordinates = Collections.emptyList();
 
         List<Object> returnedValue;
-        if (FileActions.getInstance(true).doesFileExist(elementReferenceScreenshot)) {
+        if (InternalCliBridge.files().doesFileExist(elementReferenceScreenshot)) {
             do {
                 try {
                     //noinspection BusyWait
@@ -216,7 +280,7 @@ public class ElementActionsHelper {
                 coordinates = detectedCoordinates;
                 elapsedTime = System.currentTimeMillis() - startTime;
             } while (!Collections.emptyList().equals(coordinates)
-                    && elapsedTime < SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000L);
+                    && elapsedTime < com.shaft.properties.internal.Properties.timeouts.defaultElementIdentificationTimeout() * 1000L);
         } else {
             returnedValue = findElementByReferenceImage(driver, elementReferenceScreenshot, List.of(-1));
         }
@@ -227,9 +291,9 @@ public class ElementActionsHelper {
                                                      List<Integer> missingReferenceCoordinates) {
         List<Object> returnedValue = new LinkedList<>();
         byte[] currentScreenImage = new ScreenshotManager().takeViewportScreenshot(driver);
-        if (FileActions.getInstance(true).doesFileExist(elementReferenceScreenshot)) {
+        if (InternalCliBridge.files().doesFileExist(elementReferenceScreenshot)) {
             returnedValue.add(currentScreenImage);
-            returnedValue.add(FileActions.getInstance(true).readFileAsByteArray(elementReferenceScreenshot));
+            returnedValue.add(InternalCliBridge.files().readFileAsByteArray(elementReferenceScreenshot));
             returnedValue.add(ImageProcessingActions.findImageWithinCurrentPage(elementReferenceScreenshot, currentScreenImage));
         } else {
             ReportManager.log("Reference screenshot not found. Kindly confirm the image exists under this path: \"" + elementReferenceScreenshot + "\"");
@@ -277,7 +341,7 @@ public class ElementActionsHelper {
      */
     private List<Object> waitForElementPresence(WebDriver driver, By elementLocator, boolean checkForVisibility, boolean enforceElementUniqueness) {
         boolean isValidToCheckForVisibility = isValidToCheckForVisibility(elementLocator, checkForVisibility);
-        var isMobileExecution = DriverFactoryHelper.isMobileNativeExecution() || DriverFactoryHelper.isMobileWebExecution();
+        var isMobileExecution = RuntimeGuiBridge.isMobileNativeExecution() || RuntimeGuiBridge.isMobileWebExecution();
         LocateHealth locatorHealth = new LocateHealth(LocatorHealthReporter.isEnabled());
         // issue #4332: false on every poll of the primary fluentWait below -- disambiguation must stay
         // a strict LAST RESORT, applied only once the full identification-timeout retry window is
@@ -407,7 +471,7 @@ public class ElementActionsHelper {
                                                         boolean enforceElementUniqueness) {
         return enforceElementUniqueness
                 && targetElements.size() > 1
-                && SHAFT.Properties.flags.forceCheckElementLocatorIsUnique()
+                && com.shaft.properties.internal.Properties.flags.forceCheckElementLocatorIsUnique()
                 && !(elementLocator instanceof RelativeLocator.RelativeBy);
     }
 
@@ -422,7 +486,7 @@ public class ElementActionsHelper {
         }
         int matchCountBeforeNarrowing = targetElements.size();
         Optional<WebElement> uniqueActionable =
-                com.shaft.gui.element.internal.Actions.uniqueDisplayedAndEnabledElement(targetElements);
+                uniqueDisplayedAndEnabledElement(targetElements);
         if (uniqueActionable.isEmpty()) {
             return targetElements;
         }
@@ -480,7 +544,7 @@ public class ElementActionsHelper {
     }
 
     private void readElementName(ElementInformation elementInformation, WebElement targetElement, By elementLocator) {
-        if (!SHAFT.Properties.reporting.captureElementName()) {
+        if (!com.shaft.properties.internal.Properties.reporting.captureElementName()) {
             return;
         }
         elementInformation.setElementName(accessibleElementName(targetElement, elementLocator));
@@ -488,7 +552,7 @@ public class ElementActionsHelper {
 
     private static String accessibleElementName(WebElement targetElement, By elementLocator) {
         var elementName = JavaHelper.formatLocatorToString(elementLocator);
-        if (DriverFactoryHelper.isMobileNativeExecution()) {
+        if (RuntimeGuiBridge.isMobileNativeExecution()) {
             return elementName;
         }
         try {
@@ -511,7 +575,7 @@ public class ElementActionsHelper {
             Function<WebDriver, List<Object>> attemptLocate,
             LocateHealth locatorHealth,
             TimeoutException timeoutException) {
-        if (enforceElementUniqueness && com.shaft.gui.element.internal.Actions.isCausedByAmbiguousLocator(timeoutException)) {
+        if (enforceElementUniqueness && isCausedByAmbiguousLocator(timeoutException)) {
             lastResortNarrowingAllowed.set(true);
             try {
                 List<Object> locatedElement = attemptLocate.apply(driver);
@@ -597,7 +661,7 @@ public class ElementActionsHelper {
         String baseMessage = causeMessage != null && !causeMessage.isBlank() && causeMessage.contains("\n")
                 ? timeoutException.getMessage() + " || " + causeMessage.substring(0, causeMessage.indexOf("\n"))
                 : timeoutException.getMessage();
-        if (!DriverFactoryHelper.isMobileNativeExecution()) {
+        if (!RuntimeGuiBridge.isMobileNativeExecution()) {
             return baseMessage;
         }
         return baseMessage + MobileCrashDetector.formatTimeoutContext(MobileCrashDetector.collect(driver));
@@ -694,11 +758,11 @@ public class ElementActionsHelper {
         } catch (ClassCastException | WebDriverException ignored) {
             // Optional metadata must not invalidate an otherwise safe recovery.
         }
-        if (!DriverFactoryHelper.isMobileNativeExecution() && GET_ELEMENT_HTML) {
+        if (!RuntimeGuiBridge.isMobileNativeExecution() && GET_ELEMENT_HTML) {
             information.setOuterHTML(Objects.requireNonNullElse(element.getDomProperty("outerHTML"), ""));
             information.setInnerHTML(Objects.requireNonNullElse(element.getDomProperty("innerHTML"), ""));
         }
-        if (SHAFT.Properties.reporting.captureElementName()) {
+        if (com.shaft.properties.internal.Properties.reporting.captureElementName()) {
             try {
                 information.setElementName(Objects.requireNonNullElse(element.getAccessibleName(), ""));
             } catch (WebDriverException ignored) {
@@ -776,7 +840,7 @@ public class ElementActionsHelper {
                                 && ElementClassifier.isElementEnabled(targetElement);
                         if (clickable
                                 && "ClickAndHold".equalsIgnoreCase(actionToExecute)
-                                && !DriverFactoryHelper.isMobileNativeExecution()) {
+                                && !RuntimeGuiBridge.isMobileNativeExecution()) {
                             (new Actions(driver)).clickAndHold(targetElement).build().perform();
                         }
                         return clickable;
@@ -824,7 +888,7 @@ public class ElementActionsHelper {
      * @param elementLocator locator of the form element to submit
      */
     public void submitFormUsingJavascript(WebDriver driver, By elementLocator) {
-        if (DriverFactoryHelper.isNotMobileExecution()) {
+        if (RuntimeGuiBridge.isNotMobileExecution()) {
             ((JavascriptExecutor) driver).executeScript("arguments[0].submit();", this.identifyUniqueElement(driver, elementLocator).get(1));
         }
     }
@@ -837,7 +901,7 @@ public class ElementActionsHelper {
      * @param desiredIsVisibleState {@code true} to show element; {@code false} to hide it
      */
     public void changeWebElementVisibilityUsingJavascript(WebDriver driver, By elementLocator, boolean desiredIsVisibleState) {
-        if (DriverFactoryHelper.isNotMobileExecution()) {
+        if (RuntimeGuiBridge.isNotMobileExecution()) {
 
             if (Boolean.TRUE.equals(desiredIsVisibleState)) {
                 ((JavascriptExecutor) driver).executeScript("arguments[0].setAttribute('style', 'display:block !important;');", this.identifyUniqueElement(driver, elementLocator).get(1));
@@ -886,11 +950,11 @@ public class ElementActionsHelper {
      * @return accessible name when available; otherwise formatted locator text
      */
     public String getElementName(WebDriver driver, By elementLocator) {
-        if (SHAFT.Properties.reporting.captureElementName()) {
+        if (com.shaft.properties.internal.Properties.reporting.captureElementName()) {
             try {
                 // getAccessibleName() triggers GET .../computedlabel which is
                 // unsupported by Appium native sessions (returns 404)
-                if (!DriverFactoryHelper.isMobileNativeExecution()) {
+                if (!RuntimeGuiBridge.isMobileNativeExecution()) {
                     var accessibleName = ((WebElement) identifyUniqueElementIgnoringVisibility(driver, elementLocator).get(1)).getAccessibleName();
                     if (accessibleName != null && !accessibleName.isBlank()) {
                         return accessibleName;
@@ -920,7 +984,7 @@ public class ElementActionsHelper {
      */
     public boolean performClipboardActions(WebDriver driver, ClipboardAction action) {
         try {
-            Keys cmdCtrl = SHAFT.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.MAC.name()) ? Keys.COMMAND : Keys.CONTROL;
+            Keys cmdCtrl = com.shaft.properties.internal.Properties.platform.targetPlatform().equalsIgnoreCase(Platform.MAC.name()) ? Keys.COMMAND : Keys.CONTROL;
             switch (action) {
                 case COPY -> (new Actions(driver)).keyDown(cmdCtrl).sendKeys("c").keyUp(cmdCtrl).perform();
                 case PASTE -> (new Actions(driver)).keyDown(cmdCtrl).sendKeys("v").keyUp(cmdCtrl).perform();
@@ -1000,7 +1064,7 @@ public class ElementActionsHelper {
                     return matchingElementsInformation;
                 }
                 default -> {
-                    if (SHAFT.Properties.flags.forceCheckElementLocatorIsUnique() && !(elementLocator instanceof RelativeLocator.RelativeBy)) {
+                    if (com.shaft.properties.internal.Properties.flags.forceCheckElementLocatorIsUnique() && !(elementLocator instanceof RelativeLocator.RelativeBy)) {
                         reportActionResult(driver, null, null, null, null, null, false);
                         FailureReporter.fail(ElementActionsHelper.class, "Failed to identify unique element", new MultipleElementsFoundException("Multiple elements found matching this locator \"" + JavaHelper.formatLocatorToString(elementLocator) + "\""));
                     }
@@ -1139,56 +1203,63 @@ public class ElementActionsHelper {
      * @param rootCauseException optional root cause exceptions
      */
     @SuppressWarnings({"PMD.CompareObjectsWithEquals", "PMD.UnnecessaryFullyQualifiedName"})
-    // Provider failures use identity; equals may be user controlled. The local Actions conflicts with Selenium's type.
     public void failAction(WebDriver driver, String actionName, String testData, By elementLocator, List<List<Object>> screenshots, Throwable... rootCauseException) {
-        //TODO: merge all fail actions, make all methods call this one, get elementName where applicable instead of reporting null
-        //this condition works if this is the first level of failure, but the first level is usually caught by the calling method
+        String elementName = resolveFailureElementName(driver, elementLocator, rootCauseException);
+        String message = reportFailureMessage(driver, actionName, testData, elementLocator, screenshots, elementName, rootCauseException);
+        if (rootCauseException.length >= 1) {
+            throw createFailureWrapper(message, rootCauseException[0]);
+        }
+        throw new RuntimeException(message);
+    }
 
-        String elementName = elementLocator != null ? JavaHelper.formatLocatorToString(elementLocator) : "";
-        if (elementLocator != null && (rootCauseException.length >= 1 && Throwables.getRootCause(rootCauseException[0]).getClass() != MultipleElementsFoundException.class && Throwables.getRootCause(rootCauseException[0]).getClass() != NoSuchElementException.class && Throwables.getRootCause(rootCauseException[0]).getClass() != InvalidSelectorException.class)) {
-            try {
-                // getAccessibleName() triggers GET .../computedlabel which is
-                // unsupported by Appium native sessions (returns 404)
-                if (!DriverFactoryHelper.isMobileNativeExecution()) {
-                    var accessibleName = ((WebElement) this.identifyUniqueElement(driver, elementLocator).get(1)).getAccessibleName();
-                    if (accessibleName != null && !accessibleName.isBlank()) {
-                        elementName = accessibleName;
-                    }
+    @SuppressWarnings("PMD.CompareObjectsWithEquals")
+    private String resolveFailureElementName(WebDriver driver, By elementLocator, Throwable... rootCauseException) {
+        if (elementLocator == null) {
+            return "";
+        }
+        String elementName = JavaHelper.formatLocatorToString(elementLocator);
+        if (rootCauseException.length < 1 || !isAccessibleNameLookupAllowed(rootCauseException[0])) {
+            return elementName;
+        }
+        try {
+            if (!RuntimeGuiBridge.isMobileNativeExecution()) {
+                var accessibleName = ((WebElement) this.identifyUniqueElement(driver, elementLocator).get(1)).getAccessibleName();
+                if (accessibleName != null && !accessibleName.isBlank()) {
+                    return accessibleName;
                 }
-            } catch (RuntimeException evidenceFailure) {
-                //happens on some elements that show unhandled inspector error
-                //this exception is thrown on some older selenium grid instances, I saw it with firefox running over selenoid
-                // Evidence enrichment must never replace the action/provider failure being reported.
-                if (evidenceFailure != rootCauseException[0]) {
-                    rootCauseException[0].addSuppressed(evidenceFailure);
-                }
+            }
+        } catch (RuntimeException evidenceFailure) {
+            if (evidenceFailure != rootCauseException[0]) {
+                rootCauseException[0].addSuppressed(evidenceFailure);
             }
         }
+        return elementName;
+    }
 
-        String message;
+    @SuppressWarnings("PMD.CompareObjectsWithEquals")
+    private static boolean isAccessibleNameLookupAllowed(Throwable failure) {
+        Class<?> rootClass = Throwables.getRootCause(failure).getClass();
+        return rootClass != MultipleElementsFoundException.class
+                && rootClass != NoSuchElementException.class
+                && rootClass != InvalidSelectorException.class;
+    }
+
+    private String reportFailureMessage(
+            WebDriver driver, String actionName, String testData, By elementLocator,
+            List<List<Object>> screenshots, String elementName, Throwable... rootCauseException) {
         try {
             if (rootCauseException.length >= 1) {
-                message = reportActionResult(driver, actionName, testData, elementLocator, screenshots, elementName, false, rootCauseException[0]);
-            } else {
-                message = reportActionResult(driver, actionName, testData, null, screenshots, elementName, false);
+                return reportActionResult(driver, actionName, testData, elementLocator, screenshots, elementName, false, rootCauseException[0]);
             }
+            return reportActionResult(driver, actionName, testData, null, screenshots, elementName, false);
         } catch (RuntimeException reportingFailure) {
             if (rootCauseException.length < 1) {
                 throw reportingFailure;
             }
-            RuntimeException actionFailure = new com.shaft.gui.element.internal.Actions.ActionExecutionException(
+            RuntimeException actionFailure = createFailureWrapper(
                     "Action failed and failure evidence could not be captured.", rootCauseException[0]);
             actionFailure.addSuppressed(reportingFailure);
             throw actionFailure;
-        }
-        // issue #4341: AssertionError must be reserved for genuine assertion failures; a broken/failed
-        // action (this method's only role -- see TouchActions/ElementActions/AlertActions/BrowserActions
-        // call sites) throws RuntimeException instead, mirroring Actions.report's reportBroken pipeline,
-        // with the original exception preserved as the cause.
-        if (rootCauseException.length >= 1) {
-            throw new com.shaft.gui.element.internal.Actions.ActionExecutionException(message, rootCauseException[0]);
-        } else {
-            throw new RuntimeException(message);
         }
     }
 
@@ -1242,55 +1313,71 @@ public class ElementActionsHelper {
     }
 
     private List<List<Object>> createReportAttachments(WebDriver driver, String actionName, String testData, By elementLocator, List<List<Object>> screenshots, Boolean passFailStatus, Throwable... rootCauseException) {
-        actionName = JavaHelper.convertToSentenceCase(actionName);
+        String formattedAction = JavaHelper.convertToSentenceCase(actionName);
         List<List<Object>> attachments = new ArrayList<>();
         if (testData != null && testData.length() >= 500) {
-            List<Object> actualValueAttachment = Arrays.asList("Element Action Test Data - " + actionName, "Actual Value", testData);
-            attachments.add(actualValueAttachment);
+            attachments.add(Arrays.asList("Element Action Test Data - " + formattedAction, "Actual Value", testData));
         }
-        if (screenshots != null && !screenshots.isEmpty()) {
-            // screenshot taken before action (in case of click)
-            attachments.addAll(screenshots);
-        } else if (driver != null) {
-            List<Object> newScreenshot;
-            if (actionName.equals("Identify unique element")) {
-                newScreenshot = takeScreenshot(driver, null, actionName, testData, passFailStatus);
-            } else {
-                newScreenshot = takeScreenshot(driver, elementLocator, actionName, testData, passFailStatus);
-            }
-            if (newScreenshot != null && !newScreenshot.isEmpty()) {
-                attachments.add(newScreenshot);
-            }
-        }
-
-        if (driver != null && (Boolean.FALSE.equals(passFailStatus)
-                || SHAFT.Properties.visuals.whenToTakePageSourceSnapshot().equalsIgnoreCase("always"))) {
-            long profilerStart = FlakeProfiler.isEnabled() ? System.nanoTime() : 0L;
-            var pageSnapshot = new BrowserActionsHelper(false).capturePageSnapshot(driver);
-            if (profilerStart != 0L) {
-                FlakeProfiler.recordEvidenceCapture("page snapshot", actionName,
-                        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerStart));
-            }
-            var attachmentType = "";
-            if (pageSnapshot.startsWith("From: <Saved by Blink>")) {
-                attachmentType = PAGE_SNAPSHOT_ATTACHMENT_TYPE;
-            } else if (pageSnapshot.startsWith("<html")) {
-                attachmentType = PAGE_HTML_ATTACHMENT_TYPE;
-            }
-            List<Object> sourceAttachment = Arrays.asList(attachmentType, actionName, pageSnapshot);
-            attachments.add(sourceAttachment);
-        }
-
+        appendScreenshotAttachments(attachments, driver, formattedAction, testData, elementLocator, screenshots, passFailStatus);
+        appendPageSnapshotAttachment(attachments, driver, formattedAction, passFailStatus);
         if (rootCauseException != null && rootCauseException.length >= 1) {
-            List<Object> actualValueAttachment = Arrays.asList("Element Action Exception - " + actionName, "Stacktrace", ReportManagerHelper.formatStackTraceToLogEntry(rootCauseException[0]));
-            attachments.add(actualValueAttachment);
+            attachments.add(Arrays.asList("Element Action Exception - " + formattedAction, "Stacktrace",
+                    ReportManagerHelper.formatStackTraceToLogEntry(rootCauseException[0])));
         }
-
         if (attachments.isEmpty() || (attachments.size() == 1 && attachments.getFirst().isEmpty())) {
             return null;
-        } else {
-            return attachments;
         }
+        return attachments;
+    }
+
+    private void appendScreenshotAttachments(
+            List<List<Object>> attachments, WebDriver driver, String formattedAction, String testData,
+            By elementLocator, List<List<Object>> screenshots, Boolean passFailStatus) {
+        if (screenshots != null && !screenshots.isEmpty()) {
+            attachments.addAll(screenshots);
+            return;
+        }
+        if (driver == null) {
+            return;
+        }
+        By screenshotTarget = formattedAction.equals("Identify unique element") ? null : elementLocator;
+        List<Object> newScreenshot = takeScreenshot(driver, screenshotTarget, formattedAction, testData, passFailStatus);
+        if (newScreenshot != null && !newScreenshot.isEmpty()) {
+            attachments.add(newScreenshot);
+        }
+    }
+
+    private void appendPageSnapshotAttachment(
+            List<List<Object>> attachments, WebDriver driver, String formattedAction, Boolean passFailStatus) {
+        boolean capturePageSource = Boolean.FALSE.equals(passFailStatus)
+                || com.shaft.properties.internal.Properties.visuals.whenToTakePageSourceSnapshot().equalsIgnoreCase("always");
+        if (driver == null || !capturePageSource) {
+            return;
+        }
+        long profilerStart = FlakeProfiler.isEnabled() ? System.nanoTime() : 0L;
+        var pageSnapshot = ScreenshotHelper.capturePageSnapshot(driver, cause -> {
+            ReportManagerHelper.logDiscrete(cause);
+            FailureReporter.fail(ElementActionsHelper.class, "Failed to capture page snapshot.", cause);
+        });
+        if (profilerStart != 0L) {
+            FlakeProfiler.recordEvidenceCapture("page snapshot", formattedAction,
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerStart));
+        }
+        String attachmentType = resolveSnapshotAttachmentType(pageSnapshot);
+        attachments.add(Arrays.asList(attachmentType, formattedAction, pageSnapshot));
+    }
+
+    private static String resolveSnapshotAttachmentType(String pageSnapshot) {
+        if (pageSnapshot == null) {
+            return "";
+        }
+        if (pageSnapshot.startsWith("From: <Saved by Blink>")) {
+            return PAGE_SNAPSHOT_ATTACHMENT_TYPE;
+        }
+        if (pageSnapshot.startsWith("<html")) {
+            return PAGE_HTML_ATTACHMENT_TYPE;
+        }
+        return "";
     }
 
     /**
@@ -1332,79 +1419,11 @@ public class ElementActionsHelper {
                 ReportManagerHelper.log(message, null, status);
             }
         }
-        if (!isSilent && !calledFromElementActions()) {
-            String category = traceCategory();
-            TraceEventRecorder.record(category, actionName, Boolean.TRUE.equals(passFailStatus) ? "passed" : "failed",
-                    elementLocator == null ? "" : JavaHelper.formatLocatorToString(elementLocator), driver, message,
-                    firstThrowable(rootCauseException), traceMetadata(driver, testData, elementName, category,
-                            !Boolean.TRUE.equals(passFailStatus)), summarizeAttachments(attachments));
+        if (!isSilent) {
+            ElementTraceHelper.recordElementTrace(driver, actionName, testData, elementLocator,
+                    message, elementName, passFailStatus, attachments, rootCauseException);
         }
         return message;
-    }
-
-    private static boolean calledFromElementActions() {
-        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
-            if ("com.shaft.gui.element.internal.Actions".equals(frame.getClassName())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static String traceCategory() {
-        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
-            if ("com.shaft.gui.element.TouchActions".equals(frame.getClassName())) {
-                return "touch";
-            }
-        }
-        return "element";
-    }
-
-    private static Throwable firstThrowable(Throwable[] throwables) {
-        return throwables == null || throwables.length == 0 ? null : throwables[0];
-    }
-
-    private static Map<String, String> traceMetadata(WebDriver driver, String testData, String elementName,
-                                                     String category, boolean includeNativeSource) {
-        Map<String, String> metadata = new LinkedHashMap<>();
-        if (testData != null && !testData.isBlank()) {
-            metadata.put("testDataLength", String.valueOf(testData.length()));
-            if ("touch".equals(category)) {
-                metadata.put("gestureParameters", testData);
-            }
-        }
-        if (elementName != null && !elementName.isBlank()) {
-            metadata.put("elementName", elementName);
-        }
-        metadata.putAll(MobileTraceMetadata.mobileMetadata(driver, includeNativeSource));
-        return metadata;
-    }
-
-    private static List<String> summarizeAttachments(List<List<Object>> attachments) {
-        if (attachments == null || attachments.isEmpty()) {
-            return List.of();
-        }
-        List<String> summaries = new ArrayList<>();
-        for (List<Object> attachment : attachments) {
-            if (attachment == null || attachment.isEmpty()) {
-                continue;
-            }
-            String description = String.valueOf(attachment.getFirst());
-            String name = attachment.size() > 1 ? String.valueOf(attachment.get(1)) : "";
-            Object payload = attachment.size() > 2 ? attachment.get(2) : null;
-            summaries.add(description + (name.isBlank() ? "" : " - " + name) + payloadSize(payload));
-        }
-        return summaries;
-    }
-
-    private static String payloadSize(Object payload) {
-        if (payload instanceof byte[] bytes) {
-            return " (" + bytes.length + " bytes)";
-        }
-        if (payload instanceof CharSequence text) {
-            return " (" + text.length() + " chars)";
-        }
-        return "";
     }
 
     /**

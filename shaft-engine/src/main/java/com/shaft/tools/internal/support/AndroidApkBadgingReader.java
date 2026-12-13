@@ -1,7 +1,8 @@
 package com.shaft.tools.internal.support;
 
 import com.shaft.tools.io.ReportManager;
-import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.ReportManager;
+import org.apache.logging.log4j.Level;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -86,7 +87,7 @@ public final class AndroidApkBadgingReader {
                     }
                 }
             } catch (Exception e) {
-                ReportManagerHelper.logDiscrete(e);
+                ReportManager.logDiscrete("Failed to probe APK badging: " + e.getMessage(), Level.DEBUG);
             }
         }
         return Optional.empty();

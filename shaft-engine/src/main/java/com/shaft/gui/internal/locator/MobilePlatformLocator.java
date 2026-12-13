@@ -1,6 +1,6 @@
 package com.shaft.gui.internal.locator;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.ios.IOSDriver;
 import lombok.NonNull;
@@ -56,8 +56,8 @@ public final class MobilePlatformLocator extends By implements Serializable {
         if (unwrapped instanceof AndroidDriver) {
             return androidLocator;
         }
-        String configured = SHAFT.Properties.platform != null
-                ? SHAFT.Properties.platform.targetPlatform()
+        String configured = Properties.platform != null
+                ? Properties.platform.targetPlatform()
                 : "";
         if (configured != null && configured.toLowerCase(Locale.ROOT).contains("ios")) {
             return iosLocator;

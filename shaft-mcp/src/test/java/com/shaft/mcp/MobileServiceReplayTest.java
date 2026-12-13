@@ -45,7 +45,7 @@ class MobileServiceReplayTest {
                 "driver.element().type(SHAFT.GUI.Locator.accessibilityId(\"username\"), \"<redacted>\");",
                 true);
         fixture.stop(false);
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
 
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
                 () -> service.replayRecording(recording.toString(), "driver"));
@@ -103,16 +103,16 @@ class MobileServiceReplayTest {
         when(shaftDriver.element()).thenReturn(element);
         when(shaftDriver.getDriver()).thenReturn(remoteDriver);
 
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
         McpMobileReplayResult replay;
         // CALLS_REAL_METHODS is required here: mockStatic(EngineService.class) otherwise stubs
         // every static method on the class to a default answer (null for objects), which would
         // silently turn the real, pure EngineService.getLocator(...) helper that replay() calls
         // for each locator-based action into a null-returning stub too, and every By-typed
         // argument below would arrive as null instead of a real locator.
-        try (MockedStatic<EngineService> engineServiceMock =
-                     mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            engineServiceMock.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> engineServiceMock =
+                     mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            engineServiceMock.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
             replay = service.replayRecording(recording.toString(), "driver");
         }
 

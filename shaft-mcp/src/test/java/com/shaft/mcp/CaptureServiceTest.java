@@ -39,7 +39,7 @@ class CaptureServiceTest {
     // diverts these WEB-focused tests to the Playwright/mobile branch.
     @AfterEach
     void resetActiveEngine() {
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
     }
 
     @Test

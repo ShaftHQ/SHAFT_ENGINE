@@ -300,73 +300,75 @@ public final class UniqueErrorClusterer {
             return;
         }
         if (node.isObject()) {
-            JsonNode attributesNode = node.path("attributes");
-            String fingerprint = firstNonBlank(
-                    text(node, "clusterFingerprint"),
-                    text(attributesNode, "clusterFingerprint"),
-                    node.path("cluster").path("fingerprint").asText(""),
-                    text(attributesNode, "signature"),
-                    text(node, "signature"));
-            String status = firstNonBlank(
-                    text(attributesNode, "status"),
-                    text(node, "status")).toLowerCase(Locale.ROOT);
-            boolean looksLikeFailure = FAILURE_STATUSES.contains(status)
-                    || (!fingerprint.isBlank() && ("true".equalsIgnoreCase(text(attributesNode, "diagnostics"))
-                    || node.path("category").asText("").contains("ALLURE")
-                    || attributesNode.path("failureMessage").isTextual()));
-            if (!fingerprint.isBlank() && (looksLikeFailure || FAILURE_STATUSES.contains(status))) {
-                counter[0]++;
-                Map<String, String> attributes = new HashMap<>();
-                if (!status.isBlank()) {
-                    attributes.put("status", status);
-                } else {
-                    attributes.put("status", "failed");
-                }
-                attributes.put("historyId", firstNonBlank(
-                        text(attributesNode, "historyId"), text(node, "historyId")));
-                attributes.put("name", firstNonBlank(
-                        text(attributesNode, "name"), text(node, "name")));
-                attributes.put("fullName", firstNonBlank(
-                        text(attributesNode, "fullName"), text(node, "fullName"),
-                        attributes.getOrDefault("name", "")));
-                attributes.put("uuid", firstNonBlank(
-                        text(attributesNode, "uuid"), text(node, "uuid"), text(node, "id")));
-                attributes.put("failureMessage", firstNonBlank(
-                        text(attributesNode, "failureMessage"),
-                        text(node, "failureMessage"),
-                        text(node, "summary"),
-                        text(node.path("statusDetails"), "message")));
-                attributes.put("clusterFingerprint", fingerprint);
-                attributes.put("signature", fingerprint);
-                String id = firstNonBlank(text(node, "id"), "doctor-" + counter[0]);
-                String digest = DoctorHashing.sha256((id + fingerprint).getBytes(StandardCharsets.UTF_8));
-                EvidenceCategory category = "true".equalsIgnoreCase(text(attributesNode, "diagnostics"))
-                        ? EvidenceCategory.SHAFT_LOG
-                        : EvidenceCategory.ALLURE_RESULT;
-                if (category == EvidenceCategory.SHAFT_LOG) {
-                    attributes.put("diagnostics", "true");
-                }
-                sink.add(new EvidenceItem(
-                        id,
-                        category,
-                        "application/json",
-                        "",
-                        digest,
-                        Math.max(1, fingerprint.length()),
-                        fingerprint,
-                        false,
-                        false,
-                        Map.copyOf(attributes),
-                        new EvidenceProvenance("doctor-json", id, digest)));
-            }
-            for (JsonNode child : node) {
-                collectDoctorEvidence(child, sink, counter);
-            }
-        } else if (node.isArray()) {
+            maybeAddDoctorEvidence(node, sink, counter);
+        }
+        if (node.isObject() || node.isArray()) {
             for (JsonNode child : node) {
                 collectDoctorEvidence(child, sink, counter);
             }
         }
+    }
+
+    private static void maybeAddDoctorEvidence(JsonNode node, List<EvidenceItem> sink, int[] counter) {
+        JsonNode attributesNode = node.path("attributes");
+        String fingerprint = firstNonBlank(
+                text(node, "clusterFingerprint"),
+                text(attributesNode, "clusterFingerprint"),
+                node.path("cluster").path("fingerprint").asText(""),
+                text(attributesNode, "signature"),
+                text(node, "signature"));
+        if (fingerprint.isBlank()) {
+            return;
+        }
+        String status = firstNonBlank(text(attributesNode, "status"), text(node, "status")).toLowerCase(Locale.ROOT);
+        boolean looksLikeFailure = FAILURE_STATUSES.contains(status)
+                || "true".equalsIgnoreCase(text(attributesNode, "diagnostics"))
+                || node.path("category").asText("").contains("ALLURE")
+                || attributesNode.path("failureMessage").isTextual();
+        if (!looksLikeFailure) {
+            return;
+        }
+        counter[0]++;
+        Map<String, String> attributes = buildEvidenceAttributes(node, attributesNode, status, fingerprint);
+        String id = firstNonBlank(text(node, "id"), "doctor-" + counter[0]);
+        String digest = DoctorHashing.sha256((id + fingerprint).getBytes(StandardCharsets.UTF_8));
+        EvidenceCategory category = "true".equalsIgnoreCase(text(attributesNode, "diagnostics"))
+                ? EvidenceCategory.SHAFT_LOG
+                : EvidenceCategory.ALLURE_RESULT;
+        sink.add(new EvidenceItem(
+                id,
+                category,
+                "application/json",
+                "",
+                digest,
+                Math.max(1, fingerprint.length()),
+                fingerprint,
+                false,
+                false,
+                Map.copyOf(attributes),
+                new EvidenceProvenance("doctor-json", id, digest)));
+    }
+
+    private static Map<String, String> buildEvidenceAttributes(
+            JsonNode node, JsonNode attributesNode, String status, String fingerprint) {
+        Map<String, String> attributes = new HashMap<>();
+        attributes.put("status", status.isBlank() ? "failed" : status);
+        attributes.put("historyId", firstNonBlank(text(attributesNode, "historyId"), text(node, "historyId")));
+        String name = firstNonBlank(text(attributesNode, "name"), text(node, "name"));
+        attributes.put("name", name);
+        attributes.put("fullName", firstNonBlank(text(attributesNode, "fullName"), text(node, "fullName"), name));
+        attributes.put("uuid", firstNonBlank(text(attributesNode, "uuid"), text(node, "uuid"), text(node, "id")));
+        attributes.put("failureMessage", firstNonBlank(
+                text(attributesNode, "failureMessage"),
+                text(node, "failureMessage"),
+                text(node, "summary"),
+                text(node.path("statusDetails"), "message")));
+        attributes.put("clusterFingerprint", fingerprint);
+        attributes.put("signature", fingerprint);
+        if ("true".equalsIgnoreCase(text(attributesNode, "diagnostics"))) {
+            attributes.put("diagnostics", "true");
+        }
+        return attributes;
     }
 
     /**

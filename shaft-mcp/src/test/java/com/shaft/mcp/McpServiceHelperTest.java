@@ -34,7 +34,7 @@ class McpServiceHelperTest {
 
     @Test
     void mobileActionResultHelperRecordsSnippetWhenRecorderIsActive() throws Exception {
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(McpWorkspacePolicy.of(temp));
         service.recordStart(temp.resolve("mobile-actions.json").toString(), "native", true);
 
         McpMobileActionResult result = (McpMobileActionResult) invoke(
@@ -65,7 +65,7 @@ class McpServiceHelperTest {
 
     @Test
     void mobileHelperWritesScreenshotsAndBuildsCoordinateSnippets() throws Exception {
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(McpWorkspacePolicy.of(temp));
         byte[] png = {1, 2, 3};
 
         Path written = (Path) invoke(
@@ -90,7 +90,7 @@ class McpServiceHelperTest {
                 4,
                 1);
         int parsed = (int) invokeStatic(
-                MobileService.class,
+                McpMobileActionsHelper.class,
                 "integer",
                 new Class<?>[] {Map.class, String.class},
                 Map.of("durationMillis", "125"),
@@ -121,7 +121,7 @@ class McpServiceHelperTest {
 
         InvocationTargetException failure = assertThrows(InvocationTargetException.class,
                 () -> invokeStatic(
-                        MobileService.class,
+                        McpMobileActionsHelper.class,
                         "requireSensitive",
                         new Class<?>[] {McpMobileRecordedAction.class},
                         action));

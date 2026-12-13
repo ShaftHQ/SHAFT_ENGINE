@@ -34,7 +34,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
 
-import static com.shaft.mcp.EngineService.getDriver;
+import static com.shaft.mcp.McpEngineSessionState.getDriver;
 
 /**
  * MCP planner: crawls the active SHAFT browser session breadth-first and writes deterministic,

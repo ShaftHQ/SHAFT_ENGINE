@@ -1,7 +1,6 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.driver.SHAFT;
-
+import com.shaft.properties.internal.Properties;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -21,7 +20,7 @@ final class TraceSessionBudget {
     }
 
     static long configuredMaxBytes() {
-        int configuredMiB = SHAFT.Properties.reporting.traceMaxSessionMb();
+        int configuredMiB = Properties.reporting.traceMaxSessionMb();
         return Math.multiplyExact((long) Math.max(1, configuredMiB), BYTES_PER_MEBIBYTE);
     }
 
@@ -57,6 +56,6 @@ final class TraceSessionBudget {
 
     static String omissionReason() {
         return "Omitted because the JVM session exceeded shaft.trace.maxSessionMb="
-                + Math.max(1, SHAFT.Properties.reporting.traceMaxSessionMb());
+                + Math.max(1, Properties.reporting.traceMaxSessionMb());
     }
 }

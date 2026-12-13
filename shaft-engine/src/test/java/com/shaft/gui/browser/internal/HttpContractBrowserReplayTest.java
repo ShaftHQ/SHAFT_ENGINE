@@ -44,7 +44,7 @@ public class HttpContractBrowserReplayTest {
                 "");
         SHAFT.Contracts.stopRecording();
 
-        List<BrowserNetworkInterceptionRule> rules = HttpContractRecorder.browserReplayRules(contractFile.toString());
+        List<BrowserNetworkInterceptionRule> rules = BrowserContractReplay.browserReplayRules(contractFile.toString());
         BrowserNetworkInterceptionRule rule = rules.getFirst();
         HttpRequest matchingRequest = request(HttpMethod.POST, "https://offline.test/api/items?id=123",
                 "{\"requestId\":\"second\",\"sku\":\"A-1\"}");
@@ -101,7 +101,7 @@ public class HttpContractBrowserReplayTest {
         Assert.assertTrue(contract.contains(":8443"), contract);
         Assert.assertFalse(contract.contains("request-secret"), contract);
 
-        BrowserNetworkInterceptionRule rule = HttpContractRecorder.browserReplayRules(contractFile.toString()).getFirst();
+        BrowserNetworkInterceptionRule rule = BrowserContractReplay.browserReplayRules(contractFile.toString()).getFirst();
         HttpRequest healthWithBody = request(HttpMethod.GET, "https://offline.test/health", "ignored");
         HttpRequest post = request(HttpMethod.POST, "https://offline.test:8443/api/items?verbose&id=123",
                 "{\"sku\":\"A-1\"}");

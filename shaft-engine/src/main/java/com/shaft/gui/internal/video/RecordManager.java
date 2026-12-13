@@ -1,7 +1,7 @@
 package com.shaft.gui.internal.video;
 
-import com.shaft.driver.SHAFT;
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.gui.driver.MobileRecordingOptions;
 import com.shaft.gui.mobile.internal.MobileRecordingState;
 import com.shaft.tools.io.ReportManager;
@@ -48,11 +48,11 @@ public class RecordManager {
      */
     @SuppressWarnings("SpellCheckingInspection")
     public static void startVideoRecording(WebDriver driver) {
-        if (SHAFT.Properties.visuals.videoParamsRecordVideo()
+        if (Properties.visuals.videoParamsRecordVideo()
                 && !isRecordingStarted.get()
                 && driver != null
-                && DriverFactoryHelper.isMobileNativeExecution()) {
-            if (recordsOnProviderSide(SHAFT.Properties.platform.executionAddress())) {
+                && RuntimeGuiBridge.isMobileNativeExecution()) {
+            if (recordsOnProviderSide(Properties.platform.executionAddress())) {
                 if (!providerVideoNoticeLogged.getAndSet(true)) {
                     ReportManager.logDiscrete("Skipping Appium screen recording: the cloud provider records the session "
                             + "video itself; use the provider session video (videoParams_recordVideo is local-Appium only).");
@@ -100,8 +100,8 @@ public class RecordManager {
 
     private static boolean shouldFallbackToDesktopRecorder(WebDriver driver) {
         return driver != null
-                && SHAFT.Properties.platform.executionAddress().equals("local")
-                && !SHAFT.Properties.web.headlessExecution()
+                && Properties.platform.executionAddress().equals("local")
+                && !Properties.web.headlessExecution()
                 && !LiveSessionSupport.isRemoteOrAppiumSession(driver);
     }
 
@@ -121,9 +121,9 @@ public class RecordManager {
     }
 
     private static boolean shouldRecordDesktop() {
-        return SHAFT.Properties.visuals.videoParamsRecordVideo()
-                && SHAFT.Properties.platform.executionAddress().equals("local")
-                && !SHAFT.Properties.web.headlessExecution();
+        return Properties.visuals.videoParamsRecordVideo()
+                && Properties.platform.executionAddress().equals("local")
+                && !Properties.web.headlessExecution();
     }
 
     /**
@@ -218,7 +218,7 @@ public class RecordManager {
     }
 
     private static InputStream getDesktopVideoRecording() {
-        if (!SHAFT.Properties.visuals.videoParamsRecordVideo()) {
+        if (!Properties.visuals.videoParamsRecordVideo()) {
             return null;
         }
 

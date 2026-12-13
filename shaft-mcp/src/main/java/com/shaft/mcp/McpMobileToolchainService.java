@@ -11,7 +11,7 @@ import com.shaft.infrastructure.SetupOptions;
 import com.shaft.infrastructure.SetupPlan;
 import com.shaft.infrastructure.SetupProfile;
 import com.shaft.infrastructure.ShaftCachePaths;
-import com.shaft.properties.internal.PropertiesHelper;
+import com.shaft.properties.PropertyCatalog;
 
 import java.io.IOException;
 import java.net.URI;
@@ -819,21 +819,19 @@ final class McpMobileToolchainService {
             synchronized (McpMobileToolchainService.class) {
                 if (!propertiesInitialized) {
                     try {
-                        if (SHAFT.Properties.internal == null) {
-                            PropertiesHelper.initialize();
-                        }
+                        var defaults = PropertyCatalog.mobileToolchainDefaults();
                         // Cache all property values to avoid repeated null checks
-                        cachedNodeLtsVersion = SHAFT.Properties.internal.nodeLtsVersion();
-                        cachedAppiumServerVersion = SHAFT.Properties.internal.appiumServerVersion();
-                        cachedAppiumInspectorPluginVersion = SHAFT.Properties.internal.appiumInspectorPluginVersion();
-                        cachedAppiumUiAutomator2DriverVersion = SHAFT.Properties.internal.appiumUiAutomator2DriverVersion();
-                        cachedAppiumXcuitestDriverVersion = SHAFT.Properties.internal.appiumXcuitestDriverVersion();
-                        cachedAndroidCommandLineToolsVersion = SHAFT.Properties.internal.androidCommandLineToolsVersion();
-                        cachedAndroidEmulatorApiLevel = SHAFT.Properties.internal.androidEmulatorApiLevel();
-                        cachedAndroidEmulatorDeviceProfile = SHAFT.Properties.internal.androidEmulatorDeviceProfile();
-                        cachedAndroidEmulatorImageTag = SHAFT.Properties.internal.androidEmulatorImageTag();
-                        cachedAndroidEmulatorRamMb = SHAFT.Properties.internal.androidEmulatorRamMb();
-                        cachedAndroidEmulatorCores = SHAFT.Properties.internal.androidEmulatorCores();
+                        cachedNodeLtsVersion = defaults.nodeLtsVersion();
+                        cachedAppiumServerVersion = defaults.appiumServerVersion();
+                        cachedAppiumInspectorPluginVersion = defaults.appiumInspectorPluginVersion();
+                        cachedAppiumUiAutomator2DriverVersion = defaults.appiumUiAutomator2DriverVersion();
+                        cachedAppiumXcuitestDriverVersion = defaults.appiumXcuitestDriverVersion();
+                        cachedAndroidCommandLineToolsVersion = defaults.androidCommandLineToolsVersion();
+                        cachedAndroidEmulatorApiLevel = defaults.androidEmulatorApiLevel();
+                        cachedAndroidEmulatorDeviceProfile = defaults.androidEmulatorDeviceProfile();
+                        cachedAndroidEmulatorImageTag = defaults.androidEmulatorImageTag();
+                        cachedAndroidEmulatorRamMb = defaults.androidEmulatorRamMb();
+                        cachedAndroidEmulatorCores = defaults.androidEmulatorCores();
                         propertiesInitialized = true;
                     } catch (RuntimeException exception) {
                         throw new IllegalStateException(

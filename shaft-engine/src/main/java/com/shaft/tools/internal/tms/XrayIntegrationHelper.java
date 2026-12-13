@@ -1,11 +1,11 @@
 package com.shaft.tools.internal.tms;
 
+import com.shaft.properties.internal.Properties;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import io.restassured.config.RestAssuredConfig;
@@ -30,13 +30,13 @@ import static io.restassured.config.EncoderConfig.encoderConfig;
 
 public class XrayIntegrationHelper {
 
-    private static final String authType = SHAFT.Properties.jira.authType() + " ";
-    private static final String _ProjectKey = SHAFT.Properties.jira.projectKey();
-    private static String _JiraAuthorization = SHAFT.Properties.jira.authorization();
+    private static final String authType = Properties.jira.authType() + " ";
+    private static final String _ProjectKey = Properties.jira.projectKey();
+    private static String _JiraAuthorization = Properties.jira.authorization();
     private static @Nullable String _TestExecutionID = null;
 
     private static String authorizationHeader() {
-        String configuredType = SHAFT.Properties.jira.authType();
+        String configuredType = Properties.jira.authType();
         String prefix = (configuredType != null && !configuredType.isBlank())
                 ? configuredType.trim() + " "
                 : authType;
@@ -61,7 +61,7 @@ public class XrayIntegrationHelper {
 
     private static RequestSpecification jiraSpec(RestAssuredConfig requestConfig) {
         return given()
-                .baseUri(SHAFT.Properties.jira.url())
+                .baseUri(Properties.jira.url())
                 .config(requestConfig)
                 .relaxedHTTPSValidation()
                 .header("Authorization", authorizationHeader());
@@ -74,7 +74,7 @@ public class XrayIntegrationHelper {
      */
     public static void importCucumberResults(String filepath) throws Exception {
 
-        String reportPath = FileActions.getInstance(true).getAbsolutePath(filepath);
+        String reportPath = InternalCliBridge.files().getAbsolutePath(filepath);
         ReportManager.logDiscrete("uploading file: " + reportPath);
         ReportManager.logDiscrete("Length: " + new File(reportPath).length());
 
@@ -132,7 +132,7 @@ public class XrayIntegrationHelper {
      * @param filepath > the report relative path
      */
     public static void importTestNGResults(String filepath) {
-        String reportPath = FileActions.getInstance(true).getAbsolutePath(filepath);
+        String reportPath = InternalCliBridge.files().getAbsolutePath(filepath);
         ReportManager.logDiscrete("uploading file: " + reportPath);
         ReportManager.logDiscrete("Length: " + new File(reportPath).length());
         try {
@@ -157,7 +157,7 @@ public class XrayIntegrationHelper {
      * @param filepath the report relative path
      */
     public static void importJunitResults(String filepath) {
-        String reportPath = FileActions.getInstance(true).getAbsolutePath(filepath);
+        String reportPath = InternalCliBridge.files().getAbsolutePath(filepath);
         ReportManager.logDiscrete("uploading file: " + reportPath);
         ReportManager.logDiscrete("Length: " + new File(reportPath).length());
         try {
@@ -213,7 +213,7 @@ public class XrayIntegrationHelper {
                                     .replaceAll("[^a-zA-Z0-9.?=*$%@#&!<>|\\{\\}\\[\\]\"' /]", "")
                                     .replaceAll("\"", "'")
                             )
-                            .replace("${ASSIGNEE_NAME}", SHAFT.Properties.jira.assignee())
+                            .replace("${ASSIGNEE_NAME}", Properties.jira.assignee())
                     )
                     .post("/rest/api/2/issue")
                     .then().log().all().extract().response();

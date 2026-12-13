@@ -1,7 +1,7 @@
 package com.shaft.listeners.internal;
 
+import com.shaft.properties.internal.Properties;
 import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import io.restassured.RestAssured;
@@ -31,7 +31,7 @@ public class UpdateChecker {
 
         try {
             String todayDate = DATE_FORMATTER.format(LocalDate.now());
-            String currentVersion = SHAFT.Properties.internal.shaftEngineVersion();
+            String currentVersion = Properties.internal.shaftEngineVersion();
             String latestVersion = latestVersionSupplier.get();
 
             Thread.ofVirtual().start(() -> FileActions.getInstance(true).writeToFile("target/", "engine_check", todayDate + "_" + latestVersion));

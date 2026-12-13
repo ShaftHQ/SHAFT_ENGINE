@@ -1,6 +1,6 @@
 package com.shaft.tools.io;
 
-import com.shaft.cli.FileActions;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.PdfBatchProcessor;
@@ -39,8 +39,8 @@ public class PdfFileManager {
      * being written.
      */
     public PdfFileManager(String folderName, String fileName, int numberOfRetries) {
-        boolean exists = FileActions.getInstance(true).doesFileExist(folderName, fileName, numberOfRetries);
-        file = new File(FileActions.getInstance(true).getAbsolutePath(folderName, fileName));
+        boolean exists = InternalCliBridge.files().doesFileExist(folderName, fileName, numberOfRetries);
+        file = new File(InternalCliBridge.files().getAbsolutePath(folderName, fileName));
         if (!exists) {
             FailureReporter.fail("Couldn't find the provided file [" + file
                     + "]. It might need to wait more to download or the path isn't correct");
@@ -52,8 +52,8 @@ public class PdfFileManager {
      */
     public PdfFileManager(String pdfFilePath) {
         String resolved = JavaHelper.appendTestDataToRelativePath(pdfFilePath);
-        boolean exists = FileActions.getInstance(true).doesFileExist(resolved);
-        file = new File(FileActions.getInstance(true).getAbsolutePath(resolved));
+        boolean exists = InternalCliBridge.files().doesFileExist(resolved);
+        file = new File(InternalCliBridge.files().getAbsolutePath(resolved));
         if (!exists) {
             FailureReporter.fail("Couldn't find the provided file [" + file
                     + "]. It might need to wait more to download or the path isn't correct");
@@ -62,11 +62,11 @@ public class PdfFileManager {
 
     /** Reads all native PDF text and optionally deletes the source afterward. */
     public static String readFileContent(String relativeFilePath, boolean... deleteFileAfterReading) {
-        if (!FileActions.getInstance(true).doesFileExist(relativeFilePath)) {
+        if (!InternalCliBridge.files().doesFileExist(relativeFilePath)) {
             FailureReporter.fail("This PDF file [" + relativeFilePath + "] doesn't exist.");
             return "";
         }
-        File source = new File(FileActions.getInstance(true).getAbsolutePath(relativeFilePath));
+        File source = new File(InternalCliBridge.files().getAbsolutePath(relativeFilePath));
         String content;
         try (PDDocument document = Loader.loadPDF(source, IOUtils.createTempFileOnlyStreamCache())) {
             PDFTextStripper stripper = new PDFTextStripper();
@@ -77,7 +77,7 @@ public class PdfFileManager {
             return "";
         }
         if (deleteFileAfterReading != null && deleteFileAfterReading.length > 0 && deleteFileAfterReading[0]) {
-            FileActions.getInstance(true).deleteFile(relativeFilePath);
+            InternalCliBridge.files().deleteFile(relativeFilePath);
         }
         return content;
     }
@@ -144,7 +144,7 @@ public class PdfFileManager {
             return "";
         }
         if (deleteStatus == DeleteFileAfterValidationStatus.TRUE) {
-            FileActions.getInstance(true).deleteFile(file.getPath());
+            InternalCliBridge.files().deleteFile(file.getPath());
         }
         return content;
     }

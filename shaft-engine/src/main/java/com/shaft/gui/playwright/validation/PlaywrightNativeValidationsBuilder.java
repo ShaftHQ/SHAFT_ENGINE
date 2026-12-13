@@ -74,7 +74,7 @@ final class PlaywrightNativeValidationsBuilder extends NativeValidationsBuilder 
 
     @Override
     protected ValidationsExecutor createExecutor() {
-        return new PlaywrightValidationsExecutor(this);
+        return buildExecutor();
     }
 
     PlaywrightValidationsExecutor createVisualExecutor(ValidationEnums.ValidationType validationType,
@@ -83,7 +83,7 @@ final class PlaywrightNativeValidationsBuilder extends NativeValidationsBuilder 
         this.validationComparisonType = ValidationEnums.ValidationComparisonType.EQUALS;
         this.expectedValue = validationType.getValue();
         this.visualValidationEngine = visualValidationEngine;
-        return new PlaywrightValidationsExecutor(this);
+        return buildExecutor();
     }
 
     PlaywrightValidationsExecutor createAriaSnapshotExecutor(String snapshotFileName) {
@@ -91,7 +91,7 @@ final class PlaywrightNativeValidationsBuilder extends NativeValidationsBuilder 
         this.validationComparisonType = ValidationEnums.ValidationComparisonType.EQUALS;
         this.expectedValue = true;
         this.ariaSnapshotFileName = snapshotFileName;
-        return new PlaywrightValidationsExecutor(this);
+        return buildExecutor();
     }
 
     PlaywrightValidationsExecutor createExecutor(ValidationEnums.ValidationType validationType,
@@ -100,7 +100,27 @@ final class PlaywrightNativeValidationsBuilder extends NativeValidationsBuilder 
         this.validationType = validationType;
         this.validationComparisonType = validationComparisonType;
         this.expectedValue = expectedValue;
-        return new PlaywrightValidationsExecutor(this);
+        return buildExecutor();
+    }
+
+    private PlaywrightValidationsExecutor buildExecutor() {
+        return new PlaywrightValidationsExecutor(new PlaywrightValidationsExecutor.NativeValidationSpec(
+                validationCategory,
+                session,
+                playwrightLocator(),
+                playwrightLocatorDescription,
+                validationMethod,
+                validationType,
+                visualValidationEngine,
+                validationComparisonType,
+                expectedValue,
+                playwrightElementAttribute,
+                playwrightElementCssProperty,
+                playwrightBrowserAttribute,
+                browserValueReader,
+                browserValueName,
+                reportMessageBuilder,
+                ariaSnapshotFileName));
     }
 
     PlaywrightSession session() {

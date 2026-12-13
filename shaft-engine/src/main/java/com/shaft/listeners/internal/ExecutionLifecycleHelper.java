@@ -1,9 +1,9 @@
 package com.shaft.listeners.internal;
 
+import com.shaft.properties.internal.Properties;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.api.RequestBuilder;
 import com.shaft.api.internal.OpenApiCoverageReporter;
-import com.shaft.driver.SHAFT;
 import com.shaft.gui.internal.locator.LocatorHealthReporter;
 import com.shaft.gui.internal.image.AnimatedGifManager;
 import com.shaft.gui.internal.video.RecordManager;
@@ -110,7 +110,7 @@ public final class ExecutionLifecycleHelper {
 
         List<String> attachments = new ArrayList<>();
         String attachment;
-        if (SHAFT.Properties.visuals.videoParamsScope().equals("TestMethod")) {
+        if (Properties.visuals.videoParamsScope().equals("TestMethod")) {
             RecordManager.attachVideoRecording();
             attachment = RecordManager.getVideoRecordingFilePath();
             if (attachment != null && !attachment.isEmpty()) {
@@ -263,7 +263,7 @@ public final class ExecutionLifecycleHelper {
      * @return skip message, or empty string
      */
     public static String getLinkedIssueSkipMessage(Method method) {
-        if (method == null || !SHAFT.Properties.flags.skipTestsWithLinkedIssues()) {
+        if (method == null || !Properties.flags.skipTestsWithLinkedIssues()) {
             return "";
         }
         Issue issue = method.getAnnotation(Issue.class);

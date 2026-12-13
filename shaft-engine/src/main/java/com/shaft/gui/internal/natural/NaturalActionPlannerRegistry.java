@@ -1,6 +1,6 @@
 package com.shaft.gui.internal.natural;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 
@@ -28,7 +28,7 @@ final class NaturalActionPlannerRegistry {
     }
 
     static NaturalActionPlan plan(NaturalActionRequest request) {
-        String configuredPlanner = normalize(SHAFT.Properties.naturalActions.planner());
+        String configuredPlanner = normalize(Properties.naturalActions.planner());
         if (configuredPlanner.isBlank() || "deterministic".equals(configuredPlanner)) {
             NaturalActionPlan result = DETERMINISTIC.plan(request);
             return tagResolutionPath(result, "deterministic");
@@ -42,9 +42,9 @@ final class NaturalActionPlannerRegistry {
                     : (deterministic.steps().isEmpty() ? 0.0 : deterministic.trust());
             deterministic = tagResolutionPath(deterministic, "deterministic", matchConfidence);
 
-            double threshold = SHAFT.Properties.naturalActions.aiFallbackThreshold();
+            double threshold = Properties.naturalActions.aiFallbackThreshold();
             boolean shouldTryAiFallback = (deterministic.steps().isEmpty() || matchConfidence < threshold)
-                    && SHAFT.Properties.naturalActions.aiFallbackEnabled();
+                    && Properties.naturalActions.aiFallbackEnabled();
 
             if (!shouldTryAiFallback) {
                 return deterministic;

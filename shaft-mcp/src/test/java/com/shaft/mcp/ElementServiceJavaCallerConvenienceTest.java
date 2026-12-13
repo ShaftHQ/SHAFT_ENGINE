@@ -23,14 +23,14 @@ import static org.mockito.Mockito.when;
  * that {@link ElementServiceDispatchTest} doesn't reach: the 2-arg {@code click} overload, the
  * semantic-locator aliases, the WEB branch of {@code clear}, the 4-arg {@code dragAndDrop} overload,
  * the DOM/CSS value getters, and the Playwright branch of {@code isEnabled}. Reuses the same
- * {@code mockStatic(EngineService.class, CALLS_REAL_METHODS)} fake-driver pattern as
+ * {@code mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)} fake-driver pattern as
  * {@link ElementServiceDispatchTest} -- no real browser is launched.
  */
 class ElementServiceJavaCallerConvenienceTest {
 
     @AfterEach
     void resetActiveEngine() {
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
     }
 
     @Test
@@ -38,10 +38,10 @@ class ElementServiceJavaCallerConvenienceTest {
         Actions element = mock(Actions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element);
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult result = service.click(locatorStrategy.ID, "submit");
 
@@ -56,8 +56,8 @@ class ElementServiceJavaCallerConvenienceTest {
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element);
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             service.clickSemantic("Submit button");
             service.clickUsingAI("Submit button");
@@ -72,8 +72,8 @@ class ElementServiceJavaCallerConvenienceTest {
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element);
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             service.typeSemantic("Email field", "alice@example.com");
             service.typeUsingAI("Email field", "alice@example.com");
@@ -88,8 +88,8 @@ class ElementServiceJavaCallerConvenienceTest {
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element);
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             service.typeSemantic("Email field", (CharSequence[]) null);
 
@@ -102,10 +102,10 @@ class ElementServiceJavaCallerConvenienceTest {
         Actions element = mock(Actions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element);
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult result = service.clear(locatorStrategy.ID, "email");
 
@@ -119,10 +119,10 @@ class ElementServiceJavaCallerConvenienceTest {
         Actions element = mock(Actions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element);
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             service.dragAndDrop(locatorStrategy.ID, "source", locatorStrategy.ID, "target");
 
@@ -142,8 +142,8 @@ class ElementServiceJavaCallerConvenienceTest {
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element);
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             assertEquals("Hello", service.getText(locatorStrategy.ID, "greeting"));
             assertEquals("attr-value", service.getDomAttribute(locatorStrategy.ID, "el", "data-x"));
@@ -157,7 +157,7 @@ class ElementServiceJavaCallerConvenienceTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.isEnabled(locatorStrategy.ID, "banner")).thenReturn(false);
         ElementService service = new ElementService(playwrightService, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         ElementQueryResult result = service.isEnabled(locatorStrategy.ID, "banner");
 

@@ -1,6 +1,7 @@
 package com.shaft.gui.browser.internal;
 
 import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.bidi.log.BaseLogEntry;
 import org.openqa.selenium.bidi.module.LogInspector;
@@ -23,6 +24,12 @@ public final class BidiConsoleLogSource implements AutoCloseable {
             BrowserObservabilityRecorder.captureBinding();
     private LogInspector inspector;
     private volatile boolean healthy;
+
+    static {
+        RuntimeGuiBridge.registerBidiConsoleAccess(
+                BidiConsoleLogSource::isHealthy,
+                BidiConsoleLogSource::drainToRecorder);
+    }
 
     BidiConsoleLogSource() {
         healthy = true;

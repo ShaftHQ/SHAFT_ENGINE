@@ -22,9 +22,9 @@ import java.util.function.Supplier;
 
 /** Appium implementation of explicit, bounded mobile screen recording. */
 final class RecordingActions implements MobileRecordingActionsContract {
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    RecordingActions(MobileActions mobile) {
+    RecordingActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -85,7 +85,7 @@ final class RecordingActions implements MobileRecordingActionsContract {
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     private CanRecordScreen provider() {

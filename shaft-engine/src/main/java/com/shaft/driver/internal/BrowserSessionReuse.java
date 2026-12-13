@@ -1,6 +1,6 @@
 package com.shaft.driver.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
@@ -29,7 +29,7 @@ public final class BrowserSessionReuse {
      * @return the reusable helper, or {@code null} when reuse is off or nothing is cached
      */
     public static DriverFactoryHelper reusable() {
-        if (!SHAFT.Properties.flags.reuseBrowserSession()) {
+        if (!Properties.flags.reuseBrowserSession()) {
             return null;
         }
         Session session = SESSIONS.get(Thread.currentThread().threadId());
@@ -50,7 +50,7 @@ public final class BrowserSessionReuse {
      * @param helper the new driver helper
      */
     public static void register(DriverFactoryHelper helper) {
-        if (helper != null && SHAFT.Properties.flags.reuseBrowserSession()) {
+        if (helper != null && Properties.flags.reuseBrowserSession()) {
             SESSIONS.put(Thread.currentThread().threadId(), new Session(currentTestClass(), helper));
         }
     }

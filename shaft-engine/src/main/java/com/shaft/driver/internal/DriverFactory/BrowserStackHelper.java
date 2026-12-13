@@ -5,7 +5,6 @@ import com.shaft.api.RequestBuilder;
 import com.shaft.api.RestActions;
 import com.shaft.cli.FileActions;
 import com.shaft.driver.DriverFactory;
-import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.BrowserStackAppPlatform;
 import com.shaft.driver.internal.CloudAppBinary;
 import com.shaft.properties.internal.PropertyFileManager;
@@ -46,9 +45,10 @@ public class BrowserStackHelper {
     public static DriverFactoryHelper getBrowserStackDriver(MutableCapabilities browserStackOptions) {
         String appUrl = resolveBrowserStackAppUrl();
         var helper = new DriverFactoryHelper();
-        if ("".equals(appUrl)) {
+        if (appUrl != null && appUrl.isEmpty()) {
             // new native app OR web execution
-            if ("".equals(SHAFT.Properties.browserStack.appRelativeFilePath())) {
+            String appRelativeFilePath = com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath();
+            if (appRelativeFilePath != null && appRelativeFilePath.isEmpty()) {
                 // this means it's a web execution (desktop or mobile)
                 if (DriverFactoryHelper.isMobileWebExecution()) {
                     browserStackOptions = mergeCapabilities(setupMobileWebExecution(), browserStackOptions);
@@ -61,11 +61,11 @@ public class BrowserStackHelper {
                 helper.initializeDriver(browserStackOptions);
             } else {
                 // this is the new native app scenario
-                requireNativeAppMatchesTargetOs(SHAFT.Properties.browserStack.appRelativeFilePath());
+                requireNativeAppMatchesTargetOs(com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath());
                 browserStackOptions = withNativeLocal(mergeCapabilities(
-                        setupNativeAppExecution(SHAFT.Properties.browserStack.userName(), SHAFT.Properties.browserStack.accessKey(),
-                                SHAFT.Properties.browserStack.deviceName(), SHAFT.Properties.browserStack.platformVersion(),
-                                SHAFT.Properties.browserStack.appRelativeFilePath(), SHAFT.Properties.browserStack.appName()),
+                        setupNativeAppExecution(com.shaft.properties.internal.Properties.browserStack.userName(), com.shaft.properties.internal.Properties.browserStack.accessKey(),
+                                com.shaft.properties.internal.Properties.browserStack.deviceName(), com.shaft.properties.internal.Properties.browserStack.platformVersion(),
+                                com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath(), com.shaft.properties.internal.Properties.browserStack.appName()),
                         browserStackOptions));
                 // Generate browserstack.yml after app upload updates app capability property
                 BrowserStackSdkHelper.generateBrowserStackYml();
@@ -75,8 +75,8 @@ public class BrowserStackHelper {
             // this is the existing version from a native app scenario
             requireNativeAppMatchesTargetOs(appUrl);
             browserStackOptions = withNativeLocal(mergeCapabilities(
-                    setupNativeAppExecution(SHAFT.Properties.browserStack.userName(), SHAFT.Properties.browserStack.accessKey(),
-                            SHAFT.Properties.browserStack.deviceName(), SHAFT.Properties.browserStack.platformVersion(), appUrl),
+                    setupNativeAppExecution(com.shaft.properties.internal.Properties.browserStack.userName(), com.shaft.properties.internal.Properties.browserStack.accessKey(),
+                            com.shaft.properties.internal.Properties.browserStack.deviceName(), com.shaft.properties.internal.Properties.browserStack.platformVersion(), appUrl),
                     browserStackOptions));
             // Generate browserstack.yml from the final resolved SHAFT properties for SDK integration
             BrowserStackSdkHelper.generateBrowserStackYml();
@@ -92,24 +92,24 @@ public class BrowserStackHelper {
      * @param appReference local path or remote app URL
      */
     private static void requireNativeAppMatchesTargetOs(String appReference) {
-        String target = SHAFT.Properties.platform.targetPlatform();
+        String target = com.shaft.properties.internal.Properties.platform.targetPlatform();
         if (!BrowserStackAppPlatform.isMobileTarget(target)) {
             return;
         }
         String resolvedName = "";
         if (appReference != null && appReference.startsWith("bs://")) {
             resolvedName = BrowserStackAppPlatform.lookupAppName(appReference,
-                    SHAFT.Properties.browserStack.userName(), SHAFT.Properties.browserStack.accessKey());
+                    com.shaft.properties.internal.Properties.browserStack.userName(), com.shaft.properties.internal.Properties.browserStack.accessKey());
         }
         BrowserStackAppPlatform.requireMatch(appReference, target, resolvedName);
     }
 
     private static String resolveBrowserStackAppUrl() {
-        String browserStackAppUrl = SHAFT.Properties.browserStack.appUrl();
+        String browserStackAppUrl = com.shaft.properties.internal.Properties.browserStack.appUrl();
         if (browserStackAppUrl != null && !browserStackAppUrl.isBlank()) {
             return browserStackAppUrl;
         }
-        String mobileApp = SHAFT.Properties.mobile.app();
+        String mobileApp = com.shaft.properties.internal.Properties.mobile.app();
         if (mobileApp != null && !mobileApp.isBlank() && isRemoteAppUrl(mobileApp)) {
             return mobileApp;
         }
@@ -133,7 +133,7 @@ public class BrowserStackHelper {
      * @return appURL for the newly uploaded app file on BrowserStack to be used for future tests
      */
     private static MutableCapabilities setupNativeAppExecution(String username, String password, String deviceName, String osVersion, String relativePathToAppFile, String appName) {
-        SHAFT.Properties.timeouts.set().apiSocketTimeout(600); //increasing socket timeout to 10 minutes to upload a new app file
+        com.shaft.properties.internal.Properties.timeouts.set().apiSocketTimeout(600); //increasing socket timeout to 10 minutes to upload a new app file
         ReportManager.logDiscrete("Configuring BrowserStack native-app execution with a new app upload.");
         String testData = "Username: " + username + ", Access Key: " + maskSecret(password) + ", Device Name: " + deviceName + ", OS Version: " + osVersion + ", Relative Path to App File: " + relativePathToAppFile + ", App Name: " + appName;
 
@@ -142,7 +142,7 @@ public class BrowserStackHelper {
         ReportManager.logDiscrete("BrowserStack app upload path: " + appPath);
         CloudAppBinary.rejectSimulatorBinaryForRealDevice(Path.of(appPath));
 
-        String userProvidedCustomID = SHAFT.Properties.browserStack.customID();
+        String userProvidedCustomID = com.shaft.properties.internal.Properties.browserStack.customID();
         String custom_id = "".equals(userProvidedCustomID) ? "shaft-engine_" + appName.replaceAll(" ", "_") : userProvidedCustomID;
         ReportManager.logDiscrete("BrowserStack app custom ID: " + custom_id);
 
@@ -152,11 +152,11 @@ public class BrowserStackHelper {
         var appUrl = "";
 
         try (ProgressBarLogger ignored = new ProgressBarLogger("Uploading app to BrowserStack...")) {
-            var api = new SHAFT.API(serviceUri);
-            api.post(appUploadServiceName)
+            var api = new RestActions(serviceUri);
+            api.buildNewRequest(appUploadServiceName, RestActions.RequestType.POST)
                     .setParameters(parameters, RestActions.ParametersType.FORM)
                     .setAuthentication(username, password, RequestBuilder.AuthenticationType.BASIC)
-                    .perform();
+                    .performRequest();
             var response = api.getResponse();
             var tempAppUrl = RestActions.getResponseJSONValue(response, "app_url");
             appUrl = CloudAppBinary.sessionBuildId(Objects.requireNonNull(tempAppUrl), custom_id);
@@ -164,7 +164,7 @@ public class BrowserStackHelper {
         } catch (NullPointerException exception) {
             failAction(testData, exception);
         }
-        SHAFT.Properties.browserStack.set().appUrl(appUrl);
+        com.shaft.properties.internal.Properties.browserStack.set().appUrl(appUrl);
         // set properties
         MutableCapabilities browserStackCapabilities = setBrowserStackProperties(username, password, deviceName, osVersion, appUrl);
         testData = testData + ", App URL: " + appUrl;
@@ -185,7 +185,7 @@ public class BrowserStackHelper {
      */
     private static MutableCapabilities setupNativeAppExecution(String username, String password, String deviceName, String osVersion, String appUrl) {
         ReportManager.logDiscrete("Configuring BrowserStack native-app execution with an existing app URL.");
-        String pinnedAppUrl = CloudAppBinary.sessionBuildId(appUrl, SHAFT.Properties.browserStack.customID());
+        String pinnedAppUrl = CloudAppBinary.sessionBuildId(appUrl, com.shaft.properties.internal.Properties.browserStack.customID());
         String testData = "Username: " + username + ", Access Key: " + maskSecret(password) + ", Device Name: " + deviceName + ", OS Version: " + osVersion + ", App URL: " + pinnedAppUrl;
         // set properties
         MutableCapabilities browserStackCapabilities = setBrowserStackProperties(username, password, deviceName, osVersion, pinnedAppUrl);
@@ -195,29 +195,29 @@ public class BrowserStackHelper {
 
     private static MutableCapabilities setupMobileWebExecution() {
         ReportManager.logDiscrete("Configuring BrowserStack mobile-web execution.");
-        String username = SHAFT.Properties.browserStack.userName();
-        String password = SHAFT.Properties.browserStack.accessKey();
-        String os = SHAFT.Properties.platform.targetPlatform();
-        String osVersion = SHAFT.Properties.browserStack.osVersion();
+        String username = com.shaft.properties.internal.Properties.browserStack.userName();
+        String password = com.shaft.properties.internal.Properties.browserStack.accessKey();
+        String os = com.shaft.properties.internal.Properties.platform.targetPlatform();
+        String osVersion = com.shaft.properties.internal.Properties.browserStack.osVersion();
 
         String testData = "Username: " + username + ", Access Key: " + maskSecret(password) + ", Operating System: " + os + ", Operating System Version: " + osVersion;
         // set properties
-        SHAFT.Properties.platform.set().executionAddress(constructExecutionAddress(username, password));
+        com.shaft.properties.internal.Properties.platform.set().executionAddress(constructExecutionAddress(username, password));
 
         MutableCapabilities browserStackCapabilities = new MutableCapabilities();
         HashMap<String, Object> browserstackOptions = new HashMap<>();
         browserstackOptions.put("osVersion", osVersion);
-        browserstackOptions.put("local", SHAFT.Properties.browserStack.local());
-        browserstackOptions.put("appiumVersion", SHAFT.Properties.browserStack.appiumVersion());
-        browserstackOptions.put("seleniumVersion", SHAFT.Properties.browserStack.seleniumVersion());
-        browserstackOptions.put("deviceName", SHAFT.Properties.browserStack.deviceName());
+        browserstackOptions.put("local", com.shaft.properties.internal.Properties.browserStack.local());
+        browserstackOptions.put("appiumVersion", com.shaft.properties.internal.Properties.browserStack.appiumVersion());
+        browserstackOptions.put("seleniumVersion", com.shaft.properties.internal.Properties.browserStack.seleniumVersion());
+        browserstackOptions.put("deviceName", com.shaft.properties.internal.Properties.browserStack.deviceName());
 
         browserstackOptions.put("projectName", BrowserStackSdkHelper.resolveProjectName());
         browserstackOptions.put("buildName", BrowserStackSdkHelper.resolveBuildName());
 
         browserStackCapabilities.setCapability("bstack:options", browserstackOptions);
 
-        browserStackCapabilities.setCapability("webSocketUrl", SHAFT.Properties.platform.enableBiDi());
+        browserStackCapabilities.setCapability("webSocketUrl", com.shaft.properties.internal.Properties.platform.enableBiDi());
 
 
         passAction(testData);
@@ -226,20 +226,20 @@ public class BrowserStackHelper {
 
     private static MutableCapabilities setupDesktopWebExecution() {
         ReportManager.logDiscrete("Configuring BrowserStack desktop-web execution.");
-        String username = SHAFT.Properties.browserStack.userName();
-        String password = SHAFT.Properties.browserStack.accessKey();
-        String os = SHAFT.Properties.platform.targetPlatform();
-        String osVersion = SHAFT.Properties.browserStack.osVersion();
+        String username = com.shaft.properties.internal.Properties.browserStack.userName();
+        String password = com.shaft.properties.internal.Properties.browserStack.accessKey();
+        String os = com.shaft.properties.internal.Properties.platform.targetPlatform();
+        String osVersion = com.shaft.properties.internal.Properties.browserStack.osVersion();
 
         String testData = "Username: " + username + ", Access Key: " + maskSecret(password) + ", Operating System: " + os + ", Operating System Version: " + osVersion;
         // set properties
-        SHAFT.Properties.platform.set().executionAddress(constructExecutionAddress(username, password));
-        SHAFT.Properties.mobile.set().browserName(SHAFT.Properties.web.targetBrowserName());
+        com.shaft.properties.internal.Properties.platform.set().executionAddress(constructExecutionAddress(username, password));
+        com.shaft.properties.internal.Properties.mobile.set().browserName(com.shaft.properties.internal.Properties.web.targetBrowserName());
 
         MutableCapabilities browserStackCapabilities = new MutableCapabilities();
-        var browserVersion = SHAFT.Properties.browserStack.browserVersion();
+        var browserVersion = com.shaft.properties.internal.Properties.browserStack.browserVersion();
         if (browserVersion != null && !browserVersion.trim().isEmpty()) {
-            browserStackCapabilities.setCapability("browserVersion", SHAFT.Properties.browserStack.browserVersion());
+            browserStackCapabilities.setCapability("browserVersion", com.shaft.properties.internal.Properties.browserStack.browserVersion());
         }
         HashMap<String, Object> browserstackOptions = new HashMap<>();
         if (os.toLowerCase().contains("mac")) {
@@ -248,11 +248,11 @@ public class BrowserStackHelper {
             browserstackOptions.put("os", "Windows");
         }
         browserstackOptions.put("osVersion", osVersion);
-        browserstackOptions.put("local", SHAFT.Properties.browserStack.local());
-        browserstackOptions.put("seleniumVersion", SHAFT.Properties.browserStack.seleniumVersion());
-        String geoLocation = SHAFT.Properties.browserStack.geoLocation();
+        browserstackOptions.put("local", com.shaft.properties.internal.Properties.browserStack.local());
+        browserstackOptions.put("seleniumVersion", com.shaft.properties.internal.Properties.browserStack.seleniumVersion());
+        String geoLocation = com.shaft.properties.internal.Properties.browserStack.geoLocation();
         if (geoLocation != null && !geoLocation.isEmpty()) {
-            browserstackOptions.put("geoLocation", SHAFT.Properties.browserStack.geoLocation());
+            browserstackOptions.put("geoLocation", com.shaft.properties.internal.Properties.browserStack.geoLocation());
         }
 
         browserstackOptions.put("projectName", BrowserStackSdkHelper.resolveProjectName());
@@ -265,22 +265,22 @@ public class BrowserStackHelper {
     }
 
     private static MutableCapabilities setBrowserStackProperties(String username, String password, String deviceName, String osVersion, String appUrl) {
-        SHAFT.Properties.platform.set().executionAddress(constructExecutionAddress(username, password));
-        SHAFT.Properties.mobile.set().deviceName(deviceName);
-        SHAFT.Properties.mobile.set().platformVersion(osVersion);
-        SHAFT.Properties.mobile.set().app(appUrl);
+        com.shaft.properties.internal.Properties.platform.set().executionAddress(constructExecutionAddress(username, password));
+        com.shaft.properties.internal.Properties.mobile.set().deviceName(deviceName);
+        com.shaft.properties.internal.Properties.mobile.set().platformVersion(osVersion);
+        com.shaft.properties.internal.Properties.mobile.set().app(appUrl);
         MutableCapabilities browserStackCapabilities = new MutableCapabilities();
         HashMap<String, Object> browserstackOptions = PropertyFileManager.getCustomBrowserstackCapabilities();
-        browserstackOptions.put("appiumVersion", SHAFT.Properties.browserStack.appiumVersion());
-        browserstackOptions.put("acceptInsecureCerts", SHAFT.Properties.browserStack.acceptInsecureCerts());
-        browserstackOptions.put("debug", SHAFT.Properties.browserStack.debug());
-        browserstackOptions.put("interactiveDebugging", SHAFT.Properties.browserStack.debug());
-        browserstackOptions.put("networkLogs", SHAFT.Properties.browserStack.networkLogs());
+        browserstackOptions.put("appiumVersion", com.shaft.properties.internal.Properties.browserStack.appiumVersion());
+        browserstackOptions.put("acceptInsecureCerts", com.shaft.properties.internal.Properties.browserStack.acceptInsecureCerts());
+        browserstackOptions.put("debug", com.shaft.properties.internal.Properties.browserStack.debug());
+        browserstackOptions.put("interactiveDebugging", com.shaft.properties.internal.Properties.browserStack.debug());
+        browserstackOptions.put("networkLogs", com.shaft.properties.internal.Properties.browserStack.networkLogs());
 
         browserstackOptions.put("projectName", BrowserStackSdkHelper.resolveProjectName());
         browserstackOptions.put("buildName", BrowserStackSdkHelper.resolveBuildName());
         // A custom browserStack.* map can omit local. The tunnel flag still has to be attached.
-        browserstackOptions.put("local", SHAFT.Properties.browserStack.local());
+        browserstackOptions.put("local", com.shaft.properties.internal.Properties.browserStack.local());
 
         browserStackCapabilities.setCapability("bstack:options", browserstackOptions);
         return browserStackCapabilities;
@@ -326,7 +326,7 @@ public class BrowserStackHelper {
         }
         Map<String, Object> options = new LinkedHashMap<>();
         existing.forEach((key, value) -> options.put(String.valueOf(key), value));
-        options.put("local", SHAFT.Properties.browserStack.local());
+        options.put("local", com.shaft.properties.internal.Properties.browserStack.local());
         capabilities.setCapability("bstack:options", options);
         return capabilities;
     }

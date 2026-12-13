@@ -19,14 +19,14 @@ import java.util.Objects;
 
 /** Categorized mobile gesture facade. */
 final class GestureActions implements MobileGestureActionsContract {
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
     private final TouchActions touch;
 
-    GestureActions(MobileActions mobile) {
+    GestureActions(MobileSessionHost mobile) {
         this(mobile, mobile.touchActions());
     }
 
-    GestureActions(MobileActions mobile, TouchActions touch) {
+    GestureActions(MobileSessionHost mobile, TouchActions touch) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
         this.touch = Objects.requireNonNull(touch, "touch");
     }
@@ -35,7 +35,7 @@ final class GestureActions implements MobileGestureActionsContract {
     @Override public MobileSwipeActionsContract swipe() { return new Swipe(this); }
     @Override public MobileDragActionsContract drag() { return new Drag(this); }
     @Override public MobileZoomActionsContract zoom() { return new Zoom(this); }
-    @Override public MobileActionsContract and() { return mobile; }
+    @Override public MobileActionsContract and() { return mobile.contract(); }
 
     private void perform(String operation, String locator, Runnable action) {
         var event = TraceEventRecorder.start("mobile/gesture", operation, locator, mobile.traceDriver());

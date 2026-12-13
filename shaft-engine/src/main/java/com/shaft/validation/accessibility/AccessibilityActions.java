@@ -1,7 +1,6 @@
 package com.shaft.validation.accessibility;
 
 import com.microsoft.playwright.Page;
-import com.shaft.driver.SHAFT;
 import com.shaft.gui.browser.BrowserActions;
 import com.shaft.gui.driver.BrowserActionsContract;
 import com.shaft.validation.Validations;
@@ -49,7 +48,7 @@ import static com.shaft.validation.accessibility.AccessibilityHelper.attachRepor
  * @see AccessibilityHelper
  */
 public class AccessibilityActions {
-    private final SHAFT.GUI.WebDriver driver;
+    private final WebDriver rawDriver;
     private final BrowserActions browserActions;
     private final BrowserActionsContract browserActionsContract;
     private final Page playwrightPage;
@@ -72,7 +71,7 @@ public class AccessibilityActions {
      *                       {@link #backToBrowser()} is called
      */
     public AccessibilityActions(WebDriver rawDriver, BrowserActions browserActions) {
-        this.driver = new SHAFT.GUI.WebDriver(rawDriver);
+        this.rawDriver = rawDriver;
         this.browserActions = browserActions;
         this.browserActionsContract = browserActions;
         this.playwrightPage = null;
@@ -86,7 +85,7 @@ public class AccessibilityActions {
      * @param browserActions browser action facade that created this instance
      */
     public AccessibilityActions(Page page, BrowserActionsContract browserActions) {
-        this.driver = null;
+        this.rawDriver = null;
         this.browserActions = null;
         this.browserActionsContract = browserActions;
         this.playwrightPage = java.util.Objects.requireNonNull(page, "page");
@@ -647,14 +646,14 @@ public class AccessibilityActions {
         if (playwrightPage != null) {
             return AccessibilityHelper.analyzePlaywrightPageAccessibilityAndSave(playwrightPage, pageName, config, saveReport);
         }
-        return AccessibilityHelper.analyzePageAccessibilityAndSave(driver.getDriver(), pageName, config, saveReport);
+        return AccessibilityHelper.analyzePageAccessibilityAndSave(rawDriver, pageName, config, saveReport);
     }
 
     private boolean isAccessible() {
         if (playwrightPage != null) {
             return !analyzeAndReturn("CurrentPage", false).hasViolations();
         }
-        return AccessibilityHelper.isAccessible(driver.getDriver());
+        return AccessibilityHelper.isAccessible(rawDriver);
     }
 
     private boolean isAccessibleForTags(String... wcagTags) {
@@ -664,18 +663,10 @@ public class AccessibilityActions {
     }
 
     private WebDriver rawDriver() {
-        return driver == null ? null : driver.getDriver();
+        return rawDriver;
     }
 
     private void assertCondition(boolean condition, String message) {
-        if (driver != null) {
-            driver.assertThat()
-                    .object(condition)
-                    .isTrue()
-                    .withCustomReportMessage(message)
-                    .perform();
-            return;
-        }
         Validations.assertThat()
                 .object(condition)
                 .isTrue()
@@ -684,14 +675,6 @@ public class AccessibilityActions {
     }
 
     private void verifyCondition(boolean condition, String message) {
-        if (driver != null) {
-            driver.verifyThat()
-                    .object(condition)
-                    .isTrue()
-                    .withCustomReportMessage(message)
-                    .perform();
-            return;
-        }
         Validations.verifyThat()
                 .object(condition)
                 .isTrue()

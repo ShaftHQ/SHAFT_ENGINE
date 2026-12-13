@@ -145,9 +145,9 @@ class AutobotServiceTest {
         Path source = Path.of("src/main/java/com/shaft/mcp/AutobotService.java");
         String text = Files.readString(source, StandardCharsets.UTF_8);
         assertFalse(Pattern.compile("private\\s+static\\s+final\\s+Pattern\\s+SECRET_LIKE\\b").matcher(text).find(),
-                "AutobotService must not keep a private SECRET_LIKE copy; use DoctorProviderDiagnosis");
-        assertTrue(text.contains("DoctorProviderDiagnosis"),
-                "AutobotService must call the shared DoctorProviderDiagnosis helper");
+                "AutobotService must not keep a private SECRET_LIKE copy; use DoctorFacade");
+        assertTrue(text.contains("DoctorFacade"),
+                "AutobotService must call the shared DoctorFacade helper");
     }
 
     @Test

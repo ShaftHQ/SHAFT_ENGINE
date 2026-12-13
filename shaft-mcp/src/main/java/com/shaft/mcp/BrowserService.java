@@ -2,20 +2,14 @@ package com.shaft.mcp;
 
 import com.deque.html.axecore.results.CheckedNode;
 import com.deque.html.axecore.results.Rule;
-import com.shaft.capture.generate.LocatorPolicy;
-import com.shaft.capture.generate.LocatorRanker;
 import com.shaft.capture.model.ElementSnapshot;
-import com.shaft.capture.model.EventContext;
 import com.shaft.capture.model.LocatorCandidate;
-import com.shaft.capture.model.PageContext;
 import com.shaft.capture.network.CaptureNetworkRecorder;
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.driver.BrowserActionsContract;
-import com.shaft.gui.internal.locator.Role;
-import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
+import com.shaft.tools.io.EngineReportingFacade;
 import com.shaft.validation.accessibility.AccessibilityHelper;
 import org.jspecify.annotations.Nullable;
-import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.openqa.selenium.By;
@@ -37,29 +31,23 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
-import static com.shaft.mcp.EngineService.getDriver;
-import static com.shaft.mcp.EngineService.getLocator;
+import static com.shaft.mcp.McpEngineSessionState.elementActions;
+import static com.shaft.mcp.McpEngineSessionState.getDriver;
+import static com.shaft.mcp.McpEngineSessionState.getLocator;
 
 @Service
 public class BrowserService {
     private static final int DEFAULT_DOM_CHARACTER_LIMIT = 200_000;
-    private static final int DEFAULT_ELEMENT_LIMIT = 10;
-    private static final int MAX_ELEMENT_LIMIT = 25;
     private static final int MAX_VIOLATION_NODES = 5;
     private static final int MAX_VIOLATION_NODE_HTML_LENGTH = 200;
     private static final int DEFAULT_NETWORK_TRANSACTION_LIMIT = 50;
@@ -69,6 +57,7 @@ public class BrowserService {
 
     private final McpWorkspacePolicy workspacePolicy;
     private final PlaywrightService playwrightService;
+    private final McpBrowserDomHelper domHelper;
 
     /**
      * Creates the browser tool service.
@@ -83,19 +72,32 @@ public class BrowserService {
 
     /**
      * Spring-visible constructor: {@link McpWorkspacePolicy} is not itself a Spring bean (it is a
-     * package-private static-factory value type), so only {@link PlaywrightService} is autowired
+     * package-private static-factory value type), so only Spring beans are autowired
      * here; {@code workspacePolicy} defaults the same way the public no-arg constructor does.
      *
      * @param playwrightService the shared Playwright MCP service bean
+     * @param domHelper the shared DOM orientation helper bean
      */
     @Autowired
+    BrowserService(PlaywrightService playwrightService, McpBrowserDomHelper domHelper) {
+        this(McpWorkspacePolicy.current(), playwrightService, domHelper);
+    }
+
     BrowserService(PlaywrightService playwrightService) {
-        this(McpWorkspacePolicy.current(), playwrightService);
+        this(McpWorkspacePolicy.current(), playwrightService, new McpBrowserDomHelper());
     }
 
     BrowserService(McpWorkspacePolicy workspacePolicy, PlaywrightService playwrightService) {
+        this(workspacePolicy, playwrightService, new McpBrowserDomHelper());
+    }
+
+    BrowserService(
+            McpWorkspacePolicy workspacePolicy,
+            PlaywrightService playwrightService,
+            McpBrowserDomHelper domHelper) {
         this.workspacePolicy = workspacePolicy;
         this.playwrightService = playwrightService;
+        this.domHelper = domHelper;
     }
 
     /**
@@ -107,7 +109,7 @@ public class BrowserService {
      * @return the active engine's browser actions
      */
     private BrowserActionsContract activeBrowser() {
-        return EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT
+        return McpEngineSessionState.activeEngine() == ActiveEngine.PLAYWRIGHT
                 ? playwrightService.browserActions()
                 : getDriver().browser();
     }
@@ -389,7 +391,7 @@ public class BrowserService {
      * Returns a trimmed DOM snapshot of the current page.
      */
     public McpPageDomSnapshot getPageDom(int maxCharacters) {
-        if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
+        if (McpEngineSessionState.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.getPageDom(maxCharacters);
         }
         try {
@@ -437,7 +439,7 @@ public class BrowserService {
             int maxElements) {
         BrowserActionsContract browser = activeBrowser();
         browser.navigateToURL(targetUrl);
-        return orientPage(
+        return domHelper.orient(
                 browser.getCurrentURL(),
                 browser.getCurrentWindowTitle(),
                 browser.getPageSource(),
@@ -459,7 +461,7 @@ public class BrowserService {
      * Saves a screenshot of the current page and optionally returns it as Base64.
      */
     public McpScreenshotResult takeScreenshot(@Nullable String outputPath, boolean includeBase64) {
-        if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
+        if (McpEngineSessionState.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.takeScreenshot(outputPath, includeBase64);
         }
         try {
@@ -498,7 +500,7 @@ public class BrowserService {
      * Saves the browser storage state (cookies and local storage) to a file.
      */
     public String saveStorageState(String filePath) {
-        if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
+        if (McpEngineSessionState.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.saveStorageState(filePath);
         }
         try {
@@ -529,7 +531,7 @@ public class BrowserService {
      * Loads browser storage state from a file.
      */
     public String loadStorageState(String filePath) {
-        if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
+        if (McpEngineSessionState.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.loadStorageState(filePath);
         }
         try {
@@ -562,16 +564,16 @@ public class BrowserService {
      * Lists recorded network requests, filtered by URL, or returns one request by id.
      */
     public McpNetworkTransactionList networkRequests(@Nullable String urlFilter, int limit, @ToolParam(required = false) @Nullable Integer id) {
-        if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
+        if (McpEngineSessionState.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             throw new UnsupportedOperationException("browser_network_requests is not supported on the Playwright "
                     + "engine (activeEngine=PLAYWRIGHT); Playwright network traffic is not captured by "
-                    + "BrowserObservabilityRecorder.");
+                    + "EngineReportingFacade.");
         }
         try {
             getDriver();
             String filter = text(urlFilter);
-            List<BrowserObservabilityRecorder.NetworkSnapshotEntry> snapshot = BrowserObservabilityRecorder.snapshot();
-            List<BrowserObservabilityRecorder.NetworkSnapshotEntry> matchedEntries = snapshot.stream()
+            List<EngineReportingFacade.NetworkSnapshot> snapshot = EngineReportingFacade.networkSnapshot();
+            List<EngineReportingFacade.NetworkSnapshot> matchedEntries = snapshot.stream()
                     .filter(entry -> filter.isBlank() || entry.url().contains(filter))
                     .filter(entry -> id == null || entry.id() == id)
                     .toList();
@@ -691,14 +693,14 @@ public class BrowserService {
      * Returns the ARIA snapshot of the located element.
      */
     public String ariaSnapshot(@ToolParam(required = false) @Nullable locatorStrategy locatorStrategy, @ToolParam(required = false) @Nullable String locatorValue) {
-        if (EngineService.activeEngine() == ActiveEngine.PLAYWRIGHT) {
+        if (McpEngineSessionState.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.ariaSnapshot(locatorStrategy, locatorValue);
         }
         try {
-            SHAFT.GUI.WebDriver driver = getDriver();
+            getDriver();
             boolean wholePage = locatorStrategy == null || locatorValue == null || locatorValue.isBlank();
             By locator = wholePage ? By.tagName("html") : getLocator(locatorStrategy, locatorValue);
-            String snapshot = driver.element().ariaSnapshot(locator);
+            String snapshot = elementActions().ariaSnapshot(locator);
             logger.info("Aria snapshot captured (wholePage: {}, characters: {}).",
                     wholePage, snapshot == null ? 0 : snapshot.length());
             return snapshot;
@@ -763,7 +765,7 @@ public class BrowserService {
         BrowserActionsContract browser = activeBrowser();
         String op = action == null ? "accept" : action.trim().toLowerCase(Locale.ROOT);
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("activeEngine", EngineService.activeEngine().name());
+        result.put("activeEngine", McpEngineSessionState.activeEngine().name());
         result.put("action", op);
         switch (op) {
             case "dismiss" -> browser.dialog().current().dismiss();
@@ -785,7 +787,7 @@ public class BrowserService {
         BrowserActionsContract browser = activeBrowser();
         String op = action == null || action.isBlank() ? "list" : action.trim().toLowerCase(Locale.ROOT);
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("activeEngine", EngineService.activeEngine().name());
+        out.put("activeEngine", McpEngineSessionState.activeEngine().name());
         out.put("action", op);
         switch (op) {
             case "new", "open" -> {
@@ -847,7 +849,7 @@ public class BrowserService {
             console.clear();
         }
         return Map.of(
-                "activeEngine", EngineService.activeEngine().name(),
+                "activeEngine", McpEngineSessionState.activeEngine().name(),
                 "totalCount", messages.size(),
                 "hasErrors", console.hasErrors(),
                 "messages", entries);
@@ -869,7 +871,7 @@ public class BrowserService {
         List<String> applied = new ArrayList<>();
         applyViewportAndGeo(emulation, width, height, latitude, longitude, applied);
         applyLocaleAndMedia(emulation, timezoneId, locale, colorScheme, userAgent, applied);
-        return Map.of("activeEngine", EngineService.activeEngine().name(), "applied", applied);
+        return Map.of("activeEngine", McpEngineSessionState.activeEngine().name(), "applied", applied);
     }
 
     private static void applyViewportAndGeo(
@@ -917,7 +919,7 @@ public class BrowserService {
         BrowserActionsContract browser = activeBrowser();
         String op = action == null || action.isBlank() ? "list" : action.trim().toLowerCase(Locale.ROOT);
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("activeEngine", EngineService.activeEngine().name());
+        out.put("activeEngine", McpEngineSessionState.activeEngine().name());
         out.put("action", op);
         switch (op) {
             case "set", "add" -> {
@@ -973,7 +975,7 @@ public class BrowserService {
         String url = browser.getCurrentURL();
         browser.generateLightHouseReport();
         return Map.of(
-                "activeEngine", EngineService.activeEngine().name(),
+                "activeEngine", McpEngineSessionState.activeEngine().name(),
                 "url", text(url),
                 "performanceReportFolder", System.getProperty("PerformanceReportFolderPath", "performanceReport/"),
                 "generated", true);
@@ -1006,7 +1008,7 @@ public class BrowserService {
                 nodeSummaries);
     }
 
-    private static McpNetworkTransaction toTransaction(BrowserObservabilityRecorder.NetworkSnapshotEntry entry) {
+    private static McpNetworkTransaction toTransaction(EngineReportingFacade.NetworkSnapshot entry) {
         return new McpNetworkTransaction(
                 entry.id(),
                 entry.method(),
@@ -1020,7 +1022,7 @@ public class BrowserService {
                 entry.failureReason());
     }
 
-    private static McpNetworkTransactionDetail toTransactionDetail(BrowserObservabilityRecorder.NetworkSnapshotEntry entry) {
+    private static McpNetworkTransactionDetail toTransactionDetail(EngineReportingFacade.NetworkSnapshot entry) {
         return new McpNetworkTransactionDetail(
                 entry.id(),
                 entry.method(),
@@ -1105,530 +1107,31 @@ public class BrowserService {
             String userIntent,
             int maxCharacters,
             int maxElements) {
-        String safeDom = dom == null ? "" : dom;
-        int characterLimit = maxCharacters <= 0 ? DEFAULT_DOM_CHARACTER_LIMIT : maxCharacters;
-        int elementLimit = maxElements <= 0 ? DEFAULT_ELEMENT_LIMIT : Math.min(maxElements, MAX_ELEMENT_LIMIT);
-        boolean truncated = safeDom.length() > characterLimit;
-        List<Map<String, Object>> elements = elements(currentUrl, title, safeDom, userIntent, elementLimit);
-        List<String> warnings = new ArrayList<>();
-        if (truncated) {
-            warnings.add("DOM was truncated; increase maxCharacters for more context.");
-        }
-        if (elements.isEmpty()) {
-            warnings.add("No actionable element candidates matched the DOM and intent.");
-        }
-        return Map.of(
-                "schemaVersion", "1.0",
-                "currentUrl", text(currentUrl),
-                "title", text(title),
-                "userIntent", text(userIntent),
-                "dom", truncated ? safeDom.substring(0, characterLimit) : safeDom,
-                "characterCount", safeDom.length(),
-                "truncated", truncated,
-                "elements", elements,
-                "nextTools", nextTools(userIntent),
-                "warnings", warnings);
+        return McpBrowserDomHelper.orientPage(currentUrl, title, dom, userIntent, maxCharacters, maxElements);
     }
 
-    private static List<Map<String, Object>> elements(
-            String currentUrl,
-            String title,
-            String dom,
-            String userIntent,
-            int maxElements) {
-        Document document = Jsoup.parse(dom, currentUrl == null ? "" : currentUrl);
-        Set<String> tokens = tokens(userIntent);
-        LocatorRanker ranker = new LocatorRanker();
-        EventContext context = new EventContext(
-                1,
-                Instant.EPOCH,
-                new PageContext(currentUrl, title, "window-1", List.of(), 0, 0),
-                EventContext.ReplayStatus.NOT_REPLAYED,
-                List.of(),
-                Map.of());
-        List<ScoredElement> scored = new ArrayList<>();
-        for (Element element : document.select("button, a[href], input, textarea, select, [role], [aria-label],"
-                + " [data-testid], [data-test], [data-qa]")) {
-            ElementSnapshot snapshot = snapshot(document, element);
-            if (snapshot.locatorCandidates().isEmpty()) {
-                continue;
-            }
-            int intentScore = intentScore(tokens, snapshot, element);
-            if (!tokens.isEmpty() && intentScore == 0) {
-                continue;
-            }
-            scored.add(new ScoredElement(
-                    snapshot,
-                    trimTo(element.text(), 120),
-                    intentScore,
-                    ranker.select(snapshot, context, true)));
-        }
-        return scored.stream()
-                // Issue #4271: intent match stays the primary key, but the tiebreak orders by the
-                // ranker's lexicographic (tier, score) comparator rather than raw score. Comparing
-                // raw scores across elements whose selections come from different policy tiers is
-                // the same defect as the cross-event merge this issue already fixed: an element
-                // whose best locator is not emittable at all could outrank one with a unique stable
-                // id purely on additive score.
-                .sorted(Comparator.comparingInt(ScoredElement::intentScore).reversed()
-                        .thenComparing(item -> item.selection().selected(), LocatorRanker.BEST_FIRST))
-                .limit(maxElements)
-                .map(BrowserService::elementCandidate)
-                .toList();
-    }
-
-    // Package-private so PlannerService (test_plan_explore) can reuse the same DOM-to-locator-evidence
-    // construction instead of duplicating element inspection logic.
     static ElementSnapshot snapshot(Document document, Element element) {
-        String tag = element.tagName().toLowerCase(Locale.ROOT);
-        String role = role(element);
-        String label = label(document, element);
-        String accessibleName = firstText(
-                element.attr("aria-label"), element.attr("title"), element.attr("alt"),
-                label, element.attr("placeholder"), element.text());
-        Map<String, String> attributes = attributes(element);
-        List<LocatorCandidate> locators = locators(document, element, tag, role, accessibleName, label);
-        return new ElementSnapshot(
-                logicalId(tag, accessibleName, attributes),
-                tag,
-                role,
-                accessibleName,
-                label,
-                attributes,
-                locators,
-                true,
-                !element.hasAttr("disabled"),
-                element.hasAttr("selected") || element.hasAttr("checked"));
+        return McpBrowserDomHelper.snapshot(document, element);
     }
 
-    private static List<LocatorCandidate> locators(
-            Document document,
-            Element element,
-            String tag,
-            String role,
-            String accessibleName,
-            String label) {
-        List<LocatorCandidate> candidates = new ArrayList<>();
-        if (!role.isBlank() && !accessibleName.isBlank()) {
-            candidates.add(locator(LocatorCandidate.LocatorStrategy.ROLE, role + ":" + accessibleName,
-                    countName(document, role, accessibleName), true, LocatorCandidate.LocatorSignal.ACCESSIBLE));
-        }
-        if (!accessibleName.isBlank()) {
-            candidates.add(locator(LocatorCandidate.LocatorStrategy.ACCESSIBLE_NAME, accessibleName,
-                    countAccessibleName(document, accessibleName), true, LocatorCandidate.LocatorSignal.ACCESSIBLE));
-        }
-        if (!label.isBlank()) {
-            candidates.add(locator(LocatorCandidate.LocatorStrategy.LABEL, label,
-                    countLabel(document, label), true, LocatorCandidate.LocatorSignal.LABEL_ASSOCIATED));
-        }
-        for (String attribute : List.of("data-testid", "data-test", "data-qa")) {
-            String value = element.attr(attribute);
-            if (!value.isBlank()) {
-                candidates.add(locator(LocatorCandidate.LocatorStrategy.TEST_ID, cssAttribute(attribute, value),
-                        count(document, cssAttribute(attribute, value)), true,
-                        LocatorCandidate.LocatorSignal.TEST_ATTRIBUTE));
-                break;
-            }
-        }
-        if (!element.id().isBlank()) {
-            candidates.add(locator(LocatorCandidate.LocatorStrategy.ID, element.id(),
-                    count(document, cssAttribute("id", element.id())), !dynamic(element.id()),
-                    LocatorCandidate.LocatorSignal.STABLE_ATTRIBUTE));
-        }
-        if (!element.attr("name").isBlank()) {
-            candidates.add(locator(LocatorCandidate.LocatorStrategy.NAME, element.attr("name"),
-                    count(document, cssAttribute("name", element.attr("name"))), !dynamic(element.attr("name")),
-                    LocatorCandidate.LocatorSignal.STABLE_ATTRIBUTE));
-        }
-        if (!accessibleName.isBlank()) {
-            // Issue #4279: uniquenessCount=1 here is not observed, just assumed -- same fabrication
-            // smell already fixed for the Playwright capture adapter. Currently harmless: this uses
-            // the 6-arg LocatorCandidate constructor, so replayXpath stays "" and LocatorPolicy.plan's
-            // tier-3 check (candidate.replayXpath(), not expression()) can never see this XPath, so it
-            // can never reach tier 3 either way. Would need fixing if something starts populating
-            // replayXpath from this expression.
-            candidates.add(locator(LocatorCandidate.LocatorStrategy.XPATH,
-                    "//" + tag + "[normalize-space(.)=" + xpathLiteral(accessibleName)
-                            + " or @aria-label=" + xpathLiteral(accessibleName) + "]",
-                    1, false, LocatorCandidate.LocatorSignal.GENERATED));
-        }
-        return candidates;
-    }
-
-    private static LocatorCandidate locator(
-            LocatorCandidate.LocatorStrategy strategy,
-            String expression,
-            int uniquenessCount,
-            boolean stable,
-            LocatorCandidate.LocatorSignal signal) {
-        EnumSet<LocatorCandidate.LocatorSignal> signals = EnumSet.of(signal);
-        if (!stable) {
-            signals.add(LocatorCandidate.LocatorSignal.DYNAMIC_VALUE);
-        }
-        return new LocatorCandidate(strategy, expression, uniquenessCount, true, stable, signals);
-    }
-
-    private static Map<String, Object> elementCandidate(ScoredElement item) {
-        ElementSnapshot snapshot = item.snapshot();
-        // Issue #5818: agent best locator follows engine SemanticLocatorResolver (FR-1),
-        // not capture UNIQUE_ID emission preference. Ambiguity never silently picks (SC-2).
-        SemanticLocatorAgentBridge.ResolveOutcome semantic = SemanticLocatorAgentBridge.resolve(snapshot);
-        Map<String, Object> semanticPayload = SemanticLocatorAgentBridge.toPayload(semantic);
-        LocatorRanker.ScoredLocator rankedBest = item.selection().selected();
-        Map<String, Object> best = locatorCandidate(rankedBest, snapshot);
-        String shaftCode = (String) best.get("shaftLocatorCode");
-        if (semantic.resolution().isPresent()) {
-            LocatorCandidate preferred = preferredCandidate(snapshot, semantic.resolution().get().strategy().name());
-            if (preferred != null) {
-                best = locatorCandidateFrom(preferred, snapshot, rankedBest.score(), rankedBest.breakdown());
-                shaftCode = (String) best.get("shaftLocatorCode");
-            }
-        } else if (semantic.ambiguous()) {
-            // Do not promote a silent ranked pick as the semantic recommendation.
-            best = new LinkedHashMap<>(best);
-            best.put("semanticSuppressed", true);
-            best.put("reason", "Ambiguous semantic target; explicit review/scope required.");
-        }
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("tagName", snapshot.tagName());
-        payload.put("role", snapshot.role());
-        payload.put("accessibleName", snapshot.accessibleName());
-        payload.put("label", snapshot.label());
-        payload.put("text", item.text());
-        payload.put("intentScore", item.intentScore());
-        payload.put("bestLocator", best);
-        payload.put("alternativeLocators", item.selection().alternatives().stream()
-                .map(alternative -> locatorCandidate(alternative, snapshot))
-                .toList());
-        payload.put("shaftLocatorCode", shaftCode);
-        payload.put("semanticResolution", semanticPayload);
-        return Map.copyOf(payload);
-    }
-
-    private static LocatorCandidate preferredCandidate(ElementSnapshot snapshot, String engineStrategy) {
-        for (LocatorCandidate candidate : snapshot.locatorCandidates()) {
-            if (candidate.strategy().name().equalsIgnoreCase(engineStrategy)
-                    || ("ACCESSIBLE_NAME".equalsIgnoreCase(engineStrategy)
-                    && candidate.strategy() == LocatorCandidate.LocatorStrategy.ACCESSIBLE_NAME)
-                    || ("TEST_ID".equalsIgnoreCase(engineStrategy)
-                    && candidate.strategy() == LocatorCandidate.LocatorStrategy.TEST_ID)) {
-                return candidate;
-            }
-        }
-        // TEXT has no capture enum — fall through to ACCESSIBLE_NAME / LABEL candidates.
-        if ("TEXT".equalsIgnoreCase(engineStrategy)) {
-            for (LocatorCandidate candidate : snapshot.locatorCandidates()) {
-                if (candidate.strategy() == LocatorCandidate.LocatorStrategy.ACCESSIBLE_NAME
-                        || candidate.strategy() == LocatorCandidate.LocatorStrategy.LABEL) {
-                    return candidate;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static Map<String, Object> locatorCandidate(LocatorRanker.ScoredLocator scored, ElementSnapshot target) {
-        return locatorCandidateFrom(scored.candidate(), target, scored.score(), scored.breakdown());
-    }
-
-    private static Map<String, Object> locatorCandidateFrom(
-            LocatorCandidate locator, ElementSnapshot target, int score, List<String> breakdown) {
-        Map<String, Object> values = new LinkedHashMap<>();
-        values.put("strategy", locator.strategy().name());
-        values.put("expression", locator.expression());
-        values.put("score", score);
-        values.put("scoreBreakdown", breakdown);
-        values.put("shaftLocatorCode", locatorCode(locator, target));
-        return Map.copyOf(values);
-    }
-
-    // Package-private so PlannerService (test_plan_explore) can render the same SHAFT.GUI.Locator
-    // code snippets for candidate locators discovered while crawling.
-    //
-    // Issue #4279: priority order per the unified 3-tier generation policy (LocatorPolicy, #4271/
-    // #4277) -- a unique/stable/human-authored id first, then a self-verified ARIA role, then a
-    // self-verified relative XPath; a plain Selenium By.xpath is a last resort. Intent-based smart
-    // locators (SHAFT.GUI.Locator.clickableField/inputField) are never generated here.
-    //
-    // ID routes through the real LocatorPolicy.plan(...) tier-1 gate (unique, stable, non-
-    // autogenerated, no stray quote) instead of unconditionally emitting hasId(...): true reuse, no
-    // re-derived copy of that gate. TEST_ID/CSS/NAME never had a tier of their own in the policy, and
-    // plan() requires a non-blank candidate.replayXpath() for tier 3, which locators() (below) never
-    // sets -- so plan() always returns empty for them and they fall to the same non-banned generic
-    // XPath builder used for ACCESSIBLE_NAME/LABEL/unmapped ROLE.
-    //
-    // ROLE deliberately still renders via this file's own ariaRole()+hasRole() below rather than
-    // LocatorPolicy.plan: that requires candidate.roleXpathVerified() (self-verified against a
-    // *live* DOM via Selenium), which this class can never truthfully set -- it only inspects a
-    // static Jsoup parse (locators(), below), never a live browser session. Routing ROLE through
-    // LocatorPolicy would make tier 2 permanently unreachable here, silently downgrading every
-    // role-only element (no id) to the generic builder fallback for no safety gain, since hasRole(...)
-    // was never a banned raw factory to begin with. This keeps a second copy of the ariaRole mapping
-    // (tracked in #4279) rather than fabricate a verification signal BrowserService doesn't have.
     static String locatorCode(LocatorCandidate candidate, ElementSnapshot target) {
-        String expression = candidate.expression();
-        return switch (candidate.strategy()) {
-            case ROLE -> {
-                Role ariaRole = ariaRole(target.role());
-                yield ariaRole != null
-                        ? "SHAFT.GUI.Locator.hasRole(Role." + ariaRole.name() + ").build()"
-                        : xpathLocatorCode(candidate.strategy(), target, expression);
-            }
-            case ACCESSIBLE_NAME, LABEL -> xpathLocatorCode(candidate.strategy(), target, expression);
-            case TEST_ID, CSS, ID, NAME -> LocatorPolicy.plan(target, candidate)
-                    .map(LocatorPolicy.LocatorPlan::source)
-                    .orElseGet(() -> xpathLocatorCode(candidate.strategy(), target, expression));
-            case XPATH -> "By.xpath(\"" + javaString(expression) + "\")";
-        };
+        return McpBrowserDomHelper.locatorCode(candidate, target);
     }
 
-    /**
-     * Maps a raw ARIA role string (as captured on {@link ElementSnapshot#role()}) to one of the
-     * 14 {@link Role} enum constants, case-insensitively, including the known ARIA-role-name vs.
-     * enum-constant-name mismatches ("img" -&gt; IMAGE, "row" -&gt; TABLE_ROW, "cell"/"gridcell"
-     * -&gt; TABLE_CELL, "columnheader" -&gt; TABLE_COLUMNHEADER, "grid" -&gt; TABLE). Returns
-     * {@code null} when the role has no equivalent (e.g. "searchbox", "" or an unmapped custom
-     * role) so callers can fall back to the SHAFT XPath locator builder instead of failing.
-     */
-    private static Role ariaRole(String rawRole) {
-        String normalized = rawRole == null ? "" : rawRole.trim().toLowerCase(Locale.ROOT);
-        return switch (normalized) {
-            case "button" -> Role.BUTTON;
-            case "link" -> Role.LINK;
-            case "textbox" -> Role.TEXTBOX;
-            case "checkbox" -> Role.CHECKBOX;
-            case "radio" -> Role.RADIO;
-            case "combobox" -> Role.COMBOBOX;
-            case "heading" -> Role.HEADING;
-            case "img", "image" -> Role.IMAGE;
-            case "list" -> Role.LIST;
-            case "listitem" -> Role.LISTITEM;
-            case "table", "grid" -> Role.TABLE;
-            case "row" -> Role.TABLE_ROW;
-            case "cell", "gridcell" -> Role.TABLE_CELL;
-            case "columnheader" -> Role.TABLE_COLUMNHEADER;
-            default -> null;
-        };
-    }
-
-    /**
-     * Builds a SHAFT XPath {@code LocatorBuilder} chain (second priority after role-based
-     * locators) for the {@code ACCESSIBLE_NAME}/{@code LABEL} strategies, and for {@code ROLE}
-     * candidates whose raw ARIA role has no {@link Role} enum equivalent. Accessible names are
-     * matched via the {@code aria-label} attribute (the same DOM attribute this generator already
-     * treats as an accessible-name signal in the {@code XPATH}-strategy fallback candidate built
-     * by {@link #locators}); associated {@code <label>} text is matched via {@code containsText}
-     * since it is not an attribute of the target element itself.
-     */
-    private static String xpathLocatorCode(
-            LocatorCandidate.LocatorStrategy strategy, ElementSnapshot target, String expression) {
-        String tagName = target.tagName().isBlank() ? "*" : target.tagName();
-        String name = !target.accessibleName().isBlank() ? target.accessibleName()
-                : !target.label().isBlank() ? target.label()
-                : expression;
-        String predicate = strategy == LocatorCandidate.LocatorStrategy.LABEL
-                ? ".containsText(\"" + javaString(name) + "\")"
-                : ".hasAttribute(\"aria-label\", \"" + javaString(name) + "\")";
-        return "SHAFT.GUI.Locator.hasTagName(\"" + javaString(tagName) + "\")" + predicate + ".build()";
-    }
-
-    private static int intentScore(Set<String> tokens, ElementSnapshot snapshot, Element element) {
-        if (tokens.isEmpty()) {
-            return 1;
-        }
-        String searchable = String.join(" ", snapshot.tagName(), snapshot.role(), snapshot.accessibleName(),
-                snapshot.label(), element.text(), String.join(" ", snapshot.normalizedAttributes().values()))
-                .toLowerCase(Locale.ROOT);
-        int score = 0;
-        for (String token : tokens) {
-            if (searchable.contains(token)) {
-                score++;
-            }
-        }
-        return score;
-    }
-
-    private static List<String> nextTools(String userIntent) {
-        LinkedHashSet<String> tools = new LinkedHashSet<>();
-        String intent = text(userIntent).toLowerCase(Locale.ROOT);
-        tools.add("browser_get_page_dom");
-        tools.add("browser_take_screenshot");
-        tools.add("shaft_guide_search");
-        if (intent.contains("type") || intent.contains("enter") || intent.contains("fill")) {
-            tools.add("element_type");
-        }
-        if (intent.isBlank() || intent.contains("click") || intent.contains("tap") || intent.contains("press")
-                || intent.contains("open") || intent.contains("select")) {
-            tools.add("element_click");
-        }
-        tools.add("capture_start");
-        tools.add("capture_code_blocks");
-        tools.add("test_code_guardrails_check");
-        return List.copyOf(tools);
-    }
-
-    private static Set<String> tokens(String value) {
-        LinkedHashSet<String> tokens = new LinkedHashSet<>();
-        for (String word : text(value).toLowerCase(Locale.ROOT).split("[^a-z0-9]+", -1)) {
-            if (word.length() > 2) {
-                tokens.add(word);
-            }
-        }
-        return tokens;
-    }
-
-    private static Map<String, String> attributes(Element element) {
-        Map<String, String> values = new LinkedHashMap<>();
-        for (String name : List.of("id", "name", "type", "role", "aria-label", "title",
-                "placeholder", "data-testid", "data-test", "data-qa")) {
-            String value = element.attr(name);
-            if (!value.isBlank()) {
-                values.put(name, value.trim());
-            }
-        }
-        return values;
-    }
-
-    private static String role(Element element) {
-        String explicit = element.attr("role").trim();
-        if (!explicit.isBlank()) {
-            return explicit.toLowerCase(Locale.ROOT);
-        }
-        return switch (element.tagName().toLowerCase(Locale.ROOT)) {
-            case "button" -> "button";
-            case "a" -> element.hasAttr("href") ? "link" : "";
-            case "textarea" -> "textbox";
-            case "select" -> "combobox";
-            case "input" -> inputRole(element.attr("type"));
-            default -> "";
-        };
-    }
-
-    private static String inputRole(String type) {
-        return switch (type == null ? "" : type.toLowerCase(Locale.ROOT)) {
-            case "button", "submit", "reset", "image" -> "button";
-            case "checkbox" -> "checkbox";
-            case "radio" -> "radio";
-            case "search" -> "searchbox";
-            default -> "textbox";
-        };
-    }
-
-    // Package-private so PlannerService (test_plan_explore) can reuse the same label association
-    // lookup when describing form fields.
     static String label(Document document, Element element) {
-        String id = element.id();
-        if (!id.isBlank()) {
-            for (Element label : document.select("label[for]")) {
-                if (id.equals(label.attr("for"))) {
-                    return label.text().trim();
-                }
-            }
-        }
-        Element parentLabel = element.closest("label");
-        return parentLabel == null ? "" : parentLabel.text().trim();
-    }
-
-    private static int count(Document document, String cssSelector) {
-        try {
-            return document.select(cssSelector).size();
-        } catch (RuntimeException exception) {
-            return 0;
-        }
-    }
-
-    private static int countName(Document document, String role, String accessibleName) {
-        int count = 0;
-        for (Element element : document.select("button, a[href], input, textarea, select, [role], [aria-label]")) {
-            if (role(element).equals(role) && firstText(element.attr("aria-label"), element.attr("title"),
-                    element.attr("alt"), label(document, element), element.attr("placeholder"), element.text())
-                    .equals(accessibleName)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private static int countAccessibleName(Document document, String accessibleName) {
-        int count = 0;
-        for (Element element : document.select("button, a[href], input, textarea, select, [role], [aria-label]")) {
-            if (firstText(element.attr("aria-label"), element.attr("title"), element.attr("alt"),
-                    label(document, element), element.attr("placeholder"), element.text()).equals(accessibleName)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private static int countLabel(Document document, String label) {
-        int count = 0;
-        for (Element element : document.select("input, textarea, select")) {
-            if (label(document, element).equals(label)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private static boolean dynamic(String value) {
-        String text = text(value).toLowerCase(Locale.ROOT);
-        return text.matches(".*[0-9a-f]{8,}.*") || text.matches(".*\\d{5,}.*");
-    }
-
-    private static String logicalId(String tag, String accessibleName, Map<String, String> attributes) {
-        String seed = firstText(attributes.get("id"), attributes.get("name"), accessibleName, tag);
-        return seed.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
-    }
-
-    private static String firstText(String... values) {
-        for (String value : values) {
-            String text = text(value);
-            if (!text.isBlank()) {
-                return text;
-            }
-        }
-        return "";
+        return McpBrowserDomHelper.label(document, element);
     }
 
     private static String trimTo(@Nullable String value, int maxLength) {
-        String text = text(value);
-        return text.length() <= maxLength ? text : text.substring(0, maxLength);
+        return McpBrowserDomHelper.trimTo(value, maxLength);
     }
 
     private static String text(@Nullable String value) {
-        return value == null ? "" : value.trim();
+        return McpBrowserDomHelper.text(value);
     }
 
-    private static String cssAttribute(String name, String value) {
-        return "[" + name + "=\"" + text(value).replace("\\", "\\\\").replace("\"", "\\\"") + "\"]";
-    }
-
-    // Package-private so PlannerService (test_plan_explore) can escape fallback locator expressions
-    // using the same Java string escaping as the rest of the generated locator code.
     static String javaString(String value) {
-        return text(value).replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\r", "\\r")
-                .replace("\n", "\\n")
-                .replace("\t", "\\t");
-    }
-
-    private static String xpathLiteral(String value) {
-        String text = text(value);
-        if (!text.contains("'")) {
-            return "'" + text + "'";
-        }
-        if (!text.contains("\"")) {
-            return "\"" + text + "\"";
-        }
-        return "concat('" + text.replace("'", "',\"'\",'") + "')";
-    }
-
-    private record ScoredElement(
-            ElementSnapshot snapshot,
-            String text,
-            int intentScore,
-            LocatorRanker.LocatorSelection selection) {
+        return McpBrowserDomHelper.javaString(value);
     }
 
     /**

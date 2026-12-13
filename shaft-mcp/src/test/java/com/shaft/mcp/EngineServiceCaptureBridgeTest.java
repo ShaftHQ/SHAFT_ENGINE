@@ -18,22 +18,22 @@ import static org.mockito.Mockito.mock;
 class EngineServiceCaptureBridgeTest {
     @AfterEach
     void unregisterBridge() {
-        EngineService.registerCaptureDriverBridge(null);
+        McpEngineSessionState.registerCaptureDriverSupplier(null);
     }
 
     @Test
     void elementToolsFallBackToTheActiveCaptureSessionDriver() {
         SHAFT.GUI.WebDriver captureDriver = mock(SHAFT.GUI.WebDriver.class);
-        EngineService.registerCaptureDriverBridge(() -> captureDriver);
+        McpEngineSessionState.registerCaptureDriverSupplier(() -> captureDriver);
 
-        assertSame(captureDriver, EngineService.getDriver());
+        assertSame(captureDriver, McpEngineSessionState.getDriver());
     }
 
     @Test
     void missingDriverAndCaptureSessionExplainsBothStartPaths() {
-        EngineService.registerCaptureDriverBridge(() -> null);
+        McpEngineSessionState.registerCaptureDriverSupplier(() -> null);
 
-        IllegalStateException failure = assertThrows(IllegalStateException.class, EngineService::getDriver);
+        IllegalStateException failure = assertThrows(IllegalStateException.class, McpEngineSessionState::getDriver);
 
         assertTrue(failure.getMessage().contains("driver_initialize"), failure.getMessage());
         assertTrue(failure.getMessage().contains("capture_start"), failure.getMessage());
@@ -41,10 +41,10 @@ class EngineServiceCaptureBridgeTest {
 
     @Test
     void throwingBridgeIsTreatedAsNoCaptureSession() {
-        EngineService.registerCaptureDriverBridge(() -> {
+        McpEngineSessionState.registerCaptureDriverSupplier(() -> {
             throw new IllegalStateException("capture manager unavailable");
         });
 
-        assertThrows(IllegalStateException.class, EngineService::getDriver);
+        assertThrows(IllegalStateException.class, McpEngineSessionState::getDriver);
     }
 }

@@ -1,9 +1,12 @@
 package com.shaft.performance.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.infrastructure.LighthouseRuntime;
 import com.shaft.infrastructure.SetupOptions;
+import com.shaft.tools.internal.support.InfrastructureOptions;
+import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.remote.RemoteWebDriver;
 
@@ -32,6 +35,10 @@ import java.util.Map;
  */
 public class LightHouseGenerateReport {
     private static final DateTimeFormatter FILENAME_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy_HH-mm-ss-SSS");
+
+    static {
+        RuntimeGuiBridge.registerLighthouseGenerator(driver -> new LightHouseGenerateReport(driver).generateLightHouseReport());
+    }
     final WebDriver driver;
     int PortNum;
     String PageName;
@@ -65,13 +72,13 @@ public class LightHouseGenerateReport {
     }
 
     public void generateLightHouseReport() {
-        if (!SHAFT.Properties.performance.isEnabled()) {
+        if (!Properties.performance.isEnabled()) {
             return;
         }
-        PortNum = SHAFT.Properties.performance.port();
+        PortNum = Properties.performance.port();
         PageName = getPageName();
         try {
-            SetupOptions options = SHAFT.Infrastructure.options().withProfile(com.shaft.infrastructure.SetupProfile.LIGHTHOUSE);
+            SetupOptions options = InfrastructureOptions.current().withProfile(com.shaft.infrastructure.SetupProfile.LIGHTHOUSE);
             LighthouseRuntime runtime = runtimeResolver.resolve(options);
             Files.createDirectories(reportDirectory);
             Path report = reportDirectory.resolve(PageName + ".html");
@@ -95,8 +102,8 @@ public class LightHouseGenerateReport {
                 }
                 completed = true;
                 openReportWhenRequested(report);
-                SHAFT.Report.report("Lighthouse Report Generated successfully");
-                SHAFT.Report.attach("LightHouse HTML", "Report", html);
+                ReportManager.log("Lighthouse Report Generated successfully");
+                ReportManagerHelper.attach("LightHouse HTML", "Report", html);
             } finally {
                 if (!completed) Files.deleteIfExists(report);
             }
@@ -126,14 +133,14 @@ public class LightHouseGenerateReport {
     }
 
     private static void openReportWhenRequested(Path report) throws IOException {
-        if (!SHAFT.Properties.reporting.openLighthouseReportWhileExecution()) {
+        if (!Properties.reporting.openLighthouseReportWhileExecution()) {
             return;
         }
         if (GraphicsEnvironment.isHeadless() || !Desktop.isDesktopSupported()) {
             throw new IOException("Opening the Lighthouse report was requested, but this environment has no desktop handler.");
         }
         Desktop.getDesktop().browse(report.toUri());
-        SHAFT.Report.report("Lighthouse Report Opened in the default browser successfully");
+        ReportManager.log("Lighthouse Report Opened in the default browser successfully");
     }
 
     private static CommandResult runCommand(List<String> command, Path workingDirectory, Duration timeout)
@@ -167,7 +174,7 @@ public class LightHouseGenerateReport {
     /** @deprecated Reports are opened directly from the verified output path. */
     @Deprecated(forRemoval = true)
     public void openLighthouseReportWhileExecution() {
-        if (!SHAFT.Properties.reporting.openLighthouseReportWhileExecution()) return;
+        if (!Properties.reporting.openLighthouseReportWhileExecution()) return;
         String name = PageName == null ? getPageName() : PageName;
         try {
             openReportWhenRequested(reportDirectory.resolve(name + ".html"));

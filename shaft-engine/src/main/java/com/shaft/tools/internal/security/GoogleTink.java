@@ -1,5 +1,6 @@
 package com.shaft.tools.internal.security;
 
+import com.shaft.properties.internal.Properties;
 import com.google.crypto.tink.Aead;
 import com.google.crypto.tink.CleartextKeysetHandle;
 import com.google.crypto.tink.JsonKeysetReader;
@@ -11,8 +12,7 @@ import com.google.crypto.tink.integration.gcpkms.GcpKmsClient;
 import com.google.crypto.tink.prf.PrfConfig;
 import com.google.crypto.tink.signature.SignatureConfig;
 import com.google.crypto.tink.streamingaead.StreamingAeadConfig;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -34,10 +34,10 @@ public class GoogleTink {
 
 
     public static void initialize() {
-        keysetFilename = SHAFT.Properties.tinkey.keysetFilename();
-        masterKeyUri = SHAFT.Properties.tinkey.kmsMasterKeyUri();
-        kms = SHAFT.Properties.tinkey.kmsServerType();
-        credentialPath = SHAFT.Properties.tinkey.kmsCredentialPath();
+        keysetFilename = Properties.tinkey.keysetFilename();
+        masterKeyUri = Properties.tinkey.kmsMasterKeyUri();
+        kms = Properties.tinkey.kmsServerType();
+        credentialPath = Properties.tinkey.kmsCredentialPath();
         if (!"".equals(keysetFilename)) {
             try {
                 DeterministicAeadConfig.register();
@@ -60,11 +60,11 @@ public class GoogleTink {
 
     public static void encrypt() {
         if (!"".equals(keysetFilename)) {
-            String relativeFolderPath = SHAFT.Properties.paths.testData();
+            String relativeFolderPath = Properties.paths.testData();
             ReportManager.logDiscrete("Preparing test data files in \"" + relativeFolderPath + "\" for encryption.");
-            SHAFT.Properties.reporting.set().disableLogging(true);
-            var filesList = FileActions.getInstance(true).getFileList(relativeFolderPath);
-            SHAFT.Properties.reporting.set().disableLogging(false);
+            Properties.reporting.set().disableLogging(true);
+            var filesList = InternalCliBridge.files().getFileList(relativeFolderPath);
+            Properties.reporting.set().disableLogging(false);
             filesList.forEach(file -> encrypt(file.getParent() + File.separator, file.getName()));
             ReportManager.log("Encrypted the test data directory \"" + relativeFolderPath + "\".");
         }
@@ -72,11 +72,11 @@ public class GoogleTink {
 
     public static void decrypt() {
         if (!"".equals(keysetFilename)) {
-            String relativeFolderPath = SHAFT.Properties.paths.testData();
+            String relativeFolderPath = Properties.paths.testData();
             ReportManager.logDiscrete("Preparing test data files in \"" + relativeFolderPath + "\" for decryption.");
-            SHAFT.Properties.reporting.set().disableLogging(true);
-            var filesList = FileActions.getInstance(true).getFileList(relativeFolderPath);
-            SHAFT.Properties.reporting.set().disableLogging(false);
+            Properties.reporting.set().disableLogging(true);
+            var filesList = InternalCliBridge.files().getFileList(relativeFolderPath);
+            Properties.reporting.set().disableLogging(false);
             filesList.forEach(file -> decrypt(file.getParent() + File.separator, file.getName()));
             ReportManager.log("Decrypted the test data directory \"" + relativeFolderPath + "\".");
         }
@@ -85,8 +85,8 @@ public class GoogleTink {
     public static void encrypt(String relativeFolderPath, String targetFileName) {
         byte[] ciphertext;
         try {
-            ciphertext = internal_encrypt(FileActions.getInstance(true).readFileAsByteArray(relativeFolderPath + targetFileName));
-            FileActions.getInstance(true).writeToFile(relativeFolderPath, targetFileName, ciphertext);
+            ciphertext = internal_encrypt(InternalCliBridge.files().readFileAsByteArray(relativeFolderPath + targetFileName));
+            InternalCliBridge.files().writeToFile(relativeFolderPath, targetFileName, ciphertext);
             ReportManager.log("Encrypted \"" + targetFileName + "\".");
         } catch (GeneralSecurityException e) {
             FailureReporter.fail(GoogleTink.class, "Could not encrypt \"" + targetFileName + "\".", e);
@@ -96,8 +96,8 @@ public class GoogleTink {
     public static void decrypt(String relativeFolderPath, String targetFileName) {
         byte[] decryptedText;
         try {
-            decryptedText = internal_decrypt(FileActions.getInstance(true).readFileAsByteArray(relativeFolderPath + targetFileName));
-            FileActions.getInstance(true).writeToFile(relativeFolderPath, targetFileName, decryptedText);
+            decryptedText = internal_decrypt(InternalCliBridge.files().readFileAsByteArray(relativeFolderPath + targetFileName));
+            InternalCliBridge.files().writeToFile(relativeFolderPath, targetFileName, decryptedText);
             ReportManager.log("Decrypted \"" + targetFileName + "\".");
         } catch (GeneralSecurityException e) {
             ReportManagerHelper.logDiscrete(e);

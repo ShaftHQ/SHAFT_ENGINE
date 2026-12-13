@@ -1,6 +1,6 @@
 package com.shaft.gui.element.internal.interaction;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.ReportManager;
 
 import io.appium.java_client.AppiumDriver;
@@ -150,7 +150,7 @@ public final class IosNonHittableTap {
 
     private static boolean blankHittableGuardEnabled() {
         try {
-            return SHAFT.Properties.flags.iosObserveBlankHittableTapEffect();
+            return Properties.flags.iosObserveBlankHittableTapEffect();
         } catch (RuntimeException ignored) {
             return false;
         }

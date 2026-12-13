@@ -1,5 +1,6 @@
 package com.shaft.gui.internal.locator;
 
+import com.shaft.tools.internal.support.JavaHelper;
 import lombok.NonNull;
 import org.openqa.selenium.By;
 import org.openqa.selenium.support.locators.RelativeLocator;
@@ -7,8 +8,12 @@ import org.openqa.selenium.support.pagefactory.ByAll;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 public class SmartLocators {
+    static {
+        JavaHelper.registerLocatorFormatter(SmartLocators::format);
+    }
 
     public static By inputField(@NonNull String elementName) {
         return new SmartLocator(elementName,
@@ -67,216 +72,69 @@ public class SmartLocators {
         return locator instanceof SmartLocator smartLocator ? "Smart Locator: \"" + smartLocator.elementName + "\"" : null;
     }
 
-    private static By xpathBuilder(@NonNull PathStrategy strategy, @NonNull String elementName) {
-        StringBuilder xpath = new StringBuilder();
+    private record XpathTemplate(String prefix, String suffix) {
+    }
 
+    private static final Map<PathStrategy, XpathTemplate> XPATH_TEMPLATES = Map.ofEntries(
+            Map.entry(PathStrategy.INPUT_CONTAINS_PLACEHOLDER, new XpathTemplate("//input[contains(@placeholder,", ")]")),
+            Map.entry(PathStrategy.INPUT_CONTAINS_ID, new XpathTemplate("//input[contains(@id,", ")]")),
+            Map.entry(PathStrategy.INPUT_CONTAINS_ARIA_LABEL, new XpathTemplate("//input[contains(@aria-label,", ")]")),
+            Map.entry(PathStrategy.INPUT_CHILD_OF_CONTAINS_TEXT, new XpathTemplate("(//*[contains(text(),", ")]/input)[1]")),
+            Map.entry(PathStrategy.TEXTAREA_CONTAINS_PLACEHOLDER, new XpathTemplate("//textarea[contains(@placeholder,", ")]")),
+            Map.entry(PathStrategy.TEXTAREA_CONTAINS_ID, new XpathTemplate("//textarea[contains(@id,", ")]")),
+            Map.entry(PathStrategy.TEXTAREA_CONTAINS_ARIA_LABEL, new XpathTemplate("//textarea[contains(@aria-label,", ")]")),
+            Map.entry(PathStrategy.TEXTAREA_CHILD_OF_CONTAINS_TEXT, new XpathTemplate("(//*[contains(text(),", ")]/textarea)[1]")),
+            Map.entry(PathStrategy.INPUT_FOLLOWING_CONTAINS_TEXT, new XpathTemplate("(//*[contains(text(),", ")]/following::input)[1]")),
+            Map.entry(PathStrategy.INPUT_PRECEDING_CONTAINS_TEXT, new XpathTemplate("(//*[contains(text(),", ")]/preceding::input)[1]")),
+            Map.entry(PathStrategy.INPUT_TYPE_SUBMIT_CONTAINS_VALUE, new XpathTemplate("//input[@type='submit' and contains(@value,", ")]")),
+            Map.entry(PathStrategy.BUTTON_CONTAINS_TEXT, new XpathTemplate("//button[contains(text(),", ")]")),
+            Map.entry(PathStrategy.BUTTON_CONTAINS_ID, new XpathTemplate("//button[contains(@id,", ")]")),
+            Map.entry(PathStrategy.BUTTON_CONTAINS_NAME, new XpathTemplate("//button[contains(@name,", ")]")),
+            Map.entry(PathStrategy.BUTTON_CONTAINS_ARIA_LABEL, new XpathTemplate("//button[contains(@aria-label,", ")]")),
+            Map.entry(PathStrategy.BUTTON_CONTAINS_TITLE, new XpathTemplate("//button[contains(@title,", ")]")),
+            Map.entry(PathStrategy.BUTTON_CONTAINS_VALUE, new XpathTemplate("//button[contains(@value,", ")]")),
+            Map.entry(PathStrategy.LINK_CONTAINS_ID, new XpathTemplate("//a[contains(@id,", ")]")),
+            Map.entry(PathStrategy.LINK_CONTAINS_TEXT, new XpathTemplate("//a[contains(text(),", ")]")),
+            Map.entry(PathStrategy.LINK_CONTAINS_TITLE, new XpathTemplate("//a[contains(@title,", ")]")),
+            Map.entry(PathStrategy.LINK_CONTAINS_VALUE, new XpathTemplate("//a[contains(@value,", ")]")),
+            Map.entry(PathStrategy.LINK_CONTAINS_NAME, new XpathTemplate("//a[contains(@name,", ")]")),
+            Map.entry(PathStrategy.LINK_CONTAINS_ARIA_LABEL, new XpathTemplate("//a[contains(@aria-label,", ")]")),
+            Map.entry(PathStrategy.ANY_EXACT_TEXT_CLICKABLE, new XpathTemplate("//*[text()=", " and (@role='button' or @type='submit')]")),
+            Map.entry(PathStrategy.INPUT_IMAGE_CONTAINS_ALT, new XpathTemplate("//input[@type='image' and contains(@alt,", ")]")),
+            Map.entry(PathStrategy.INPUT_TYPE_BUTTON_CONTAINS_VALUE, new XpathTemplate("//input[@type='button' and contains(@value,", ")]")),
+            Map.entry(PathStrategy.ROLE_BUTTON_CONTAINS_TEXT, new XpathTemplate("//*[contains(@role,'button') and contains(text(),", ")]")),
+            Map.entry(PathStrategy.ROLE_LINK_CONTAINS_TEXT, new XpathTemplate("//*[contains(@role,'link') and contains(text(),", ")]")),
+            Map.entry(PathStrategy.ROLE_TAB_CONTAINS_TEXT, new XpathTemplate("//*[contains(@role,'tab') and contains(text(),", ")]")),
+            Map.entry(PathStrategy.ROLE_MENUITEM_CONTAINS_TEXT, new XpathTemplate("//*[contains(@role,'menuitem') and contains(text(),", ")]")),
+            Map.entry(PathStrategy.ANY_CONTAINS_TEXT_FOLLOWING_BUTTON, new XpathTemplate("(//*[contains(text(),", ")]/following::button)[1]")),
+            Map.entry(PathStrategy.ANY_CONTAINS_TEXT_FOLLOWING_LINK, new XpathTemplate("(//*[contains(text(),", ")]/following::a)[1]"))
+    );
+
+    private static By xpathBuilder(@NonNull PathStrategy strategy, @NonNull String elementName) {
         var potentialFieldNames = new String[]{
                 elementName,
                 elementName.toLowerCase(),
                 elementName.toUpperCase(),
                 elementName.toLowerCase().replace(elementName.charAt(0), Character.toUpperCase(elementName.charAt(0)))
         };
+        if (strategy == PathStrategy.INPUT_RELATIVE_STRAIGHT_RIGHT_OF_CONTAINS_TEXT) {
+            String xpath = joinXpathClauses(potentialFieldNames, "//*[contains(text(),", ")]");
+            return RelativeLocator.with(By.tagName("input")).straightRightOf(By.xpath(xpath));
+        }
+        XpathTemplate template = XPATH_TEMPLATES.get(strategy);
+        if (template == null) {
+            throw new IllegalArgumentException("Unsupported smart locator strategy: " + strategy);
+        }
+        return By.xpath(joinXpathClauses(potentialFieldNames, template.prefix(), template.suffix()));
+    }
 
-        return switch (strategy) {
-            case INPUT_CONTAINS_PLACEHOLDER -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//input[contains(@placeholder,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case INPUT_CONTAINS_ID -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//input[contains(@id,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case INPUT_CONTAINS_ARIA_LABEL -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//input[contains(@aria-label,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case INPUT_CHILD_OF_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("(//*[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]/input)[1]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case TEXTAREA_CONTAINS_PLACEHOLDER -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//textarea[contains(@placeholder,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case TEXTAREA_CONTAINS_ID -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//textarea[contains(@id,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case TEXTAREA_CONTAINS_ARIA_LABEL -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//textarea[contains(@aria-label,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case TEXTAREA_CHILD_OF_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("(//*[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]/textarea)[1]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case INPUT_RELATIVE_STRAIGHT_RIGHT_OF_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//*[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield RelativeLocator.with(By.tagName("input")).straightRightOf(By.xpath(xpath.toString()));
-            }
-            case INPUT_FOLLOWING_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("(//*[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]/following::input)[1]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case INPUT_PRECEDING_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("(//*[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]/preceding::input)[1]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case INPUT_TYPE_SUBMIT_CONTAINS_VALUE -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//input[@type='submit' and contains(@value,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case BUTTON_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//button[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case BUTTON_CONTAINS_ID -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//button[contains(@id,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case BUTTON_CONTAINS_NAME -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//button[contains(@name,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case BUTTON_CONTAINS_ARIA_LABEL -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//button[contains(@aria-label,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case BUTTON_CONTAINS_TITLE -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//button[contains(@title,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case BUTTON_CONTAINS_VALUE -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//button[contains(@value,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case LINK_CONTAINS_ID -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//a[contains(@id,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case LINK_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//a[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case LINK_CONTAINS_TITLE -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//a[contains(@title,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case LINK_CONTAINS_VALUE -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//a[contains(@value,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case LINK_CONTAINS_NAME -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//a[contains(@name,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case LINK_CONTAINS_ARIA_LABEL -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//a[contains(@aria-label,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case ANY_EXACT_TEXT_CLICKABLE -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//*[text()=").append(xpathLiteral(potentialFieldName)).append(" and (@role='button' or @type='submit')]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case INPUT_IMAGE_CONTAINS_ALT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//input[@type='image' and contains(@alt,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case INPUT_TYPE_BUTTON_CONTAINS_VALUE -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//input[@type='button' and contains(@value,").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case ROLE_BUTTON_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//*[contains(@role,'button') and contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case ROLE_LINK_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//*[contains(@role,'link') and contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case ROLE_TAB_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//*[contains(@role,'tab') and contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case ROLE_MENUITEM_CONTAINS_TEXT -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("//*[contains(@role,'menuitem') and contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case ANY_CONTAINS_TEXT_FOLLOWING_BUTTON -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("(//*[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]/following::button)[1]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-            case ANY_CONTAINS_TEXT_FOLLOWING_LINK -> {
-                Arrays.stream(potentialFieldNames).iterator()
-                        .forEachRemaining(potentialFieldName -> xpath.append("(//*[contains(text(),").append(xpathLiteral(potentialFieldName)).append(")]/following::a)[1]|"));
-                xpath.deleteCharAt(xpath.length() - 1);
-                yield By.xpath(xpath.toString());
-            }
-        };
+    private static String joinXpathClauses(String[] names, String prefix, String suffix) {
+        StringBuilder xpath = new StringBuilder();
+        for (String name : names) {
+            xpath.append(prefix).append(xpathLiteral(name)).append(suffix).append('|');
+        }
+        xpath.deleteCharAt(xpath.length() - 1);
+        return xpath.toString();
     }
 
     private static String xpathLiteral(String value) {

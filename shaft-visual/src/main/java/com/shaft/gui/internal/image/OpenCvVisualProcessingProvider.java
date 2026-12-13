@@ -41,7 +41,6 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Locale;
@@ -177,7 +176,7 @@ public class OpenCvVisualProcessingProvider implements VisualProcessingProvider 
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
                     ImageIO.write((BufferedImage) HighGui.toBufferedImage(img_original), "png", baos);
                     var screenshot = new ScreenshotManager().prepareImageForReport(baos.toByteArray(), "AI identified element");
-                    List<List<Object>> attachments = new LinkedList<>();
+                    List<List<Object>> attachments = new ArrayList<>();
                     attachments.add(screenshot);
                     ReportManagerHelper.log("Successfully identified the element using AI; OpenCV. " + accuracyMessage, attachments, CheckpointStatus.PASS);
                 } catch (Exception e) {
@@ -611,7 +610,6 @@ public class OpenCvVisualProcessingProvider implements VisualProcessingProvider 
         Mat graySearch = new Mat();
         Mat grayReference = new Mat();
         Mat referenceMask = new Mat();
-        Mat opaqueReference = null;
         Mat emptyMask = new Mat();
         Mat referenceDescriptors = new Mat();
         Mat searchDescriptors = new Mat();
@@ -627,26 +625,8 @@ public class OpenCvVisualProcessingProvider implements VisualProcessingProvider 
         DescriptorMatcher matcher = null;
         List<MatOfDMatch> nearestMatches = new ArrayList<>();
         try {
-            if (searchImage.channels() == 1) searchImage.copyTo(graySearch);
-            else Imgproc.cvtColor(searchImage, graySearch, Imgproc.COLOR_BGR2GRAY);
-            if (reference.channels() == 4) {
-                Core.extractChannel(reference, referenceMask, 3);
-                Imgproc.threshold(referenceMask, referenceMask, 0, 255, Imgproc.THRESH_BINARY);
-                opaqueReference = new Mat(reference.rows(), reference.cols(), CvType.CV_8UC3,
-                        new Scalar(255, 255, 255));
-                for (int row = 0; row < reference.rows(); row++) {
-                    for (int column = 0; column < reference.cols(); column++) {
-                        double[] bgra = reference.get(row, column);
-                        double alpha = bgra[3] / 255.0;
-                        opaqueReference.put(row, column,
-                                bgra[0] * alpha + 255 * (1 - alpha),
-                                bgra[1] * alpha + 255 * (1 - alpha),
-                                bgra[2] * alpha + 255 * (1 - alpha));
-                    }
-                }
-                Imgproc.cvtColor(opaqueReference, grayReference, Imgproc.COLOR_BGR2GRAY);
-            } else if (reference.channels() == 1) reference.copyTo(grayReference);
-            else Imgproc.cvtColor(reference, grayReference, Imgproc.COLOR_BGR2GRAY);
+            copyToGray(searchImage, graySearch);
+            prepareReferenceGrayAndMask(reference, grayReference, referenceMask);
             sift = SIFT.create();
             matcher = DescriptorMatcher.create(DescriptorMatcher.FLANNBASED);
             sift.detectAndCompute(grayReference, referenceMask.empty() ? emptyMask : referenceMask,
@@ -654,55 +634,19 @@ public class OpenCvVisualProcessingProvider implements VisualProcessingProvider 
             sift.detectAndCompute(graySearch, emptyMask, searchKeyPoints, searchDescriptors);
             if (referenceDescriptors.empty() || searchDescriptors.empty()) return List.of();
             matcher.knnMatch(referenceDescriptors, searchDescriptors, nearestMatches, 2);
-            KeyPoint[] referenceKeys = referenceKeyPoints.toArray();
-            KeyPoint[] searchKeys = searchKeyPoints.toArray();
             List<Point> source = new ArrayList<>();
             List<Point> destination = new ArrayList<>();
-            for (MatOfDMatch nearest : nearestMatches) {
-                DMatch[] pair = nearest.toArray();
-                if (pair.length >= 2 && pair[0].distance < 0.75f * pair[1].distance) {
-                    source.add(referenceKeys[pair[0].queryIdx].pt);
-                    destination.add(searchKeys[pair[0].trainIdx].pt);
-                }
-            }
+            collectRatioMatches(nearestMatches, referenceKeyPoints.toArray(), searchKeyPoints.toArray(), source, destination);
             if (source.size() < 8) return List.of();
             referencePoints.fromList(source);
             searchPoints.fromList(destination);
             homography = Calib3d.findHomography(referencePoints, searchPoints, Calib3d.RANSAC, 3.0, inlierMask);
             if (homography.empty()) return List.of();
-            int inliers = Core.countNonZero(inlierMask);
-            double inlierRatio = (double) inliers / source.size();
-            double confidence = 0.75 + 0.25 * inlierRatio;
-            if (inliers < 6 || inlierRatio < 0.60 || confidence < threshold
-                    || !hasDistributedInliers(source, inlierMask, reference.cols(), reference.rows())) return List.of();
-
-            referenceCorners.fromArray(new Point(0, 0), new Point(reference.cols(), 0),
-                    new Point(reference.cols(), reference.rows()), new Point(0, reference.rows()));
-            Core.perspectiveTransform(referenceCorners, projectedCorners, homography);
-            Point[] corners = projectedCorners.toArray();
-            if (corners.length != 4 || Arrays.stream(corners).anyMatch(point -> !Double.isFinite(point.x)
-                    || !Double.isFinite(point.y) || point.x < 0 || point.y < 0
-                    || point.x > searchImage.cols() || point.y > searchImage.rows())) return List.of();
-            MatOfPoint polygon = new MatOfPoint(corners);
-            try {
-                double projectedArea = Math.abs(Imgproc.contourArea(polygon));
-                double areaRatio = projectedArea / ((double) reference.cols() * reference.rows());
-                if (!Imgproc.isContourConvex(polygon) || projectedArea < 16 || areaRatio < 0.10 || areaRatio > 10
-                        || !hasPlausibleEdges(corners, (double) reference.cols() / reference.rows())) return List.of();
-            } finally {
-                polygon.release();
-            }
-            double minX = Arrays.stream(corners).mapToDouble(point -> point.x).min().orElseThrow();
-            double minY = Arrays.stream(corners).mapToDouble(point -> point.y).min().orElseThrow();
-            double maxX = Arrays.stream(corners).mapToDouble(point -> point.x).max().orElseThrow();
-            double maxY = Arrays.stream(corners).mapToDouble(point -> point.y).max().orElseThrow();
-            int x = Math.max(0, (int) Math.floor(minX));
-            int y = Math.max(0, (int) Math.floor(minY));
-            int width = Math.min(searchImage.cols() - x, Math.max(1, (int) Math.ceil(maxX) - x));
-            int height = Math.min(searchImage.rows() - y, Math.max(1, (int) Math.ceil(maxY) - y));
-            double scale = Math.sqrt((double) width * height / ((double) reference.cols() * reference.rows()));
-            return List.of(new RichTemplateMatch(new ImageRectangle(x, y, width, height), confidence, scale,
-                    ImageMatchingAlgorithm.FEATURE_HOMOGRAPHY));
+            double confidence = verifiedHomographyConfidence(source, reference, inlierMask, threshold);
+            if (confidence < 0) return List.of();
+            Point[] corners = projectCorners(reference, homography, referenceCorners, projectedCorners);
+            if (!hasValidProjectedPolygon(corners, searchImage, reference)) return List.of();
+            return List.of(buildFeatureMatch(corners, searchImage, reference, confidence));
         } finally {
             nearestMatches.forEach(Mat::release);
             safelyClear(matcher);
@@ -718,11 +662,109 @@ public class OpenCvVisualProcessingProvider implements VisualProcessingProvider 
             searchDescriptors.release();
             referenceDescriptors.release();
             emptyMask.release();
-            if (opaqueReference != null) opaqueReference.release();
             grayReference.release();
             referenceMask.release();
             graySearch.release();
         }
+    }
+
+    private static void copyToGray(Mat source, Mat destination) {
+        if (source.channels() == 1) source.copyTo(destination);
+        else Imgproc.cvtColor(source, destination, Imgproc.COLOR_BGR2GRAY);
+    }
+
+    private static void prepareReferenceGrayAndMask(Mat reference, Mat grayReference, Mat referenceMask) {
+        if (reference.channels() != 4) {
+            copyToGray(reference, grayReference);
+            return;
+        }
+        Core.extractChannel(reference, referenceMask, 3);
+        Imgproc.threshold(referenceMask, referenceMask, 0, 255, Imgproc.THRESH_BINARY);
+        Mat opaqueReference = new Mat(reference.rows(), reference.cols(), CvType.CV_8UC3, new Scalar(255, 255, 255));
+        try {
+            blendAlphaOnWhite(reference, opaqueReference);
+            Imgproc.cvtColor(opaqueReference, grayReference, Imgproc.COLOR_BGR2GRAY);
+        } finally {
+            opaqueReference.release();
+        }
+    }
+
+    private static void blendAlphaOnWhite(Mat bgraReference, Mat opaqueDestination) {
+        for (int row = 0; row < bgraReference.rows(); row++) {
+            for (int column = 0; column < bgraReference.cols(); column++) {
+                double[] bgra = bgraReference.get(row, column);
+                double alpha = bgra[3] / 255.0;
+                opaqueDestination.put(row, column,
+                        bgra[0] * alpha + 255 * (1 - alpha),
+                        bgra[1] * alpha + 255 * (1 - alpha),
+                        bgra[2] * alpha + 255 * (1 - alpha));
+            }
+        }
+    }
+
+    private static void collectRatioMatches(
+            List<MatOfDMatch> nearestMatches, KeyPoint[] referenceKeys, KeyPoint[] searchKeys,
+            List<Point> source, List<Point> destination) {
+        for (MatOfDMatch nearest : nearestMatches) {
+            DMatch[] pair = nearest.toArray();
+            if (pair.length >= 2 && pair[0].distance < 0.75f * pair[1].distance) {
+                source.add(referenceKeys[pair[0].queryIdx].pt);
+                destination.add(searchKeys[pair[0].trainIdx].pt);
+            }
+        }
+    }
+
+    private static double verifiedHomographyConfidence(
+            List<Point> source, Mat reference, Mat inlierMask, double threshold) {
+        int inliers = Core.countNonZero(inlierMask);
+        double inlierRatio = (double) inliers / source.size();
+        double confidence = 0.75 + 0.25 * inlierRatio;
+        if (inliers < 6 || inlierRatio < 0.60 || confidence < threshold
+                || !hasDistributedInliers(source, inlierMask, reference.cols(), reference.rows())) {
+            return -1.0;
+        }
+        return confidence;
+    }
+
+    private static Point[] projectCorners(
+            Mat reference, Mat homography, MatOfPoint2f referenceCorners, MatOfPoint2f projectedCorners) {
+        referenceCorners.fromArray(new Point(0, 0), new Point(reference.cols(), 0),
+                new Point(reference.cols(), reference.rows()), new Point(0, reference.rows()));
+        Core.perspectiveTransform(referenceCorners, projectedCorners, homography);
+        return projectedCorners.toArray();
+    }
+
+    private static boolean hasValidProjectedPolygon(Point[] corners, Mat searchImage, Mat reference) {
+        if (corners.length != 4 || Arrays.stream(corners).anyMatch(point -> !Double.isFinite(point.x)
+                || !Double.isFinite(point.y) || point.x < 0 || point.y < 0
+                || point.x > searchImage.cols() || point.y > searchImage.rows())) {
+            return false;
+        }
+        MatOfPoint polygon = new MatOfPoint(corners);
+        try {
+            double projectedArea = Math.abs(Imgproc.contourArea(polygon));
+            double areaRatio = projectedArea / ((double) reference.cols() * reference.rows());
+            return Imgproc.isContourConvex(polygon) && projectedArea >= 16
+                    && areaRatio >= 0.10 && areaRatio <= 10
+                    && hasPlausibleEdges(corners, (double) reference.cols() / reference.rows());
+        } finally {
+            polygon.release();
+        }
+    }
+
+    private static RichTemplateMatch buildFeatureMatch(
+            Point[] corners, Mat searchImage, Mat reference, double confidence) {
+        double minX = Arrays.stream(corners).mapToDouble(point -> point.x).min().orElseThrow();
+        double minY = Arrays.stream(corners).mapToDouble(point -> point.y).min().orElseThrow();
+        double maxX = Arrays.stream(corners).mapToDouble(point -> point.x).max().orElseThrow();
+        double maxY = Arrays.stream(corners).mapToDouble(point -> point.y).max().orElseThrow();
+        int x = Math.max(0, (int) Math.floor(minX));
+        int y = Math.max(0, (int) Math.floor(minY));
+        int width = Math.min(searchImage.cols() - x, Math.max(1, (int) Math.ceil(maxX) - x));
+        int height = Math.min(searchImage.rows() - y, Math.max(1, (int) Math.ceil(maxY) - y));
+        double scale = Math.sqrt((double) width * height / ((double) reference.cols() * reference.rows()));
+        return new RichTemplateMatch(new ImageRectangle(x, y, width, height), confidence, scale,
+                ImageMatchingAlgorithm.FEATURE_HOMOGRAPHY);
     }
 
     private static void safelyClear(org.opencv.core.Algorithm algorithm) {

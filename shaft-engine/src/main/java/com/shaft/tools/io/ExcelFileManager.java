@@ -1,8 +1,8 @@
 package com.shaft.tools.io;
 
+import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.internal.CheckpointStatus;
-import com.shaft.driver.DriverFactory;
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.PropertiesHelper;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -58,7 +58,7 @@ public class ExcelFileManager {
      * @param excelFilePath target test data Excel file path
      */
     public ExcelFileManager(String excelFilePath) {
-        DriverFactory.reloadProperties();
+        PropertiesHelper.ensurePropertiesInitialized();
         excelFilePath = JavaHelper.appendTestDataToRelativePath(excelFilePath);
         initializeVariables();
         this.excelFilePath = excelFilePath;
@@ -221,7 +221,7 @@ public class ExcelFileManager {
         row = null;
         cell = null;
         excelFilePath = "";
-        testDataColumnNamePrefix = SHAFT.Properties.pattern.testDataColumnNamePrefix();
+        testDataColumnNamePrefix = Properties.pattern.testDataColumnNamePrefix();
     }
 
     private int getRowNumberFromRowName(String sheetName, String rowName) {

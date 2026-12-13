@@ -17,9 +17,9 @@ import java.util.function.Supplier;
 /** Native and hybrid Appium context actions. */
 final class ContextActions implements MobileContextActionsContract {
     private static final String NATIVE_APP = "NATIVE_APP";
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    ContextActions(MobileActions mobile) {
+    ContextActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -67,7 +67,7 @@ final class ContextActions implements MobileContextActionsContract {
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     private SupportsContextSwitching contexts() {

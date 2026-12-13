@@ -48,7 +48,7 @@ class BrowserServiceDispatchTest {
 
     @AfterEach
     void resetActiveEngine() {
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
         BrowserObservabilityRecorder.clear();
     }
 
@@ -58,9 +58,9 @@ class BrowserServiceDispatchTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService webService = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             webService.navigate("https://example.test");
             webService.navigate("https://example.test/new", true);
@@ -73,7 +73,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.browserActions()).thenReturn(pwBrowser);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         pwService.navigate("https://example.test");
         pwService.navigate("https://example.test/new", true);
@@ -88,9 +88,9 @@ class BrowserServiceDispatchTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService webService = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             webService.refreshPage();
             webService.navigateBack();
@@ -105,7 +105,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.browserActions()).thenReturn(pwBrowser);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         pwService.refreshPage();
         pwService.navigateBack();
@@ -122,9 +122,9 @@ class BrowserServiceDispatchTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService webService = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             webService.setWindowSize(800, 600);
             webService.setWindowSize(0, 0, WindowSizeMode.MAXIMIZE);
@@ -139,7 +139,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.browserActions()).thenReturn(pwBrowser);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         pwService.setWindowSize(0, 0, WindowSizeMode.MAXIMIZE);
 
@@ -152,9 +152,9 @@ class BrowserServiceDispatchTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService webService = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             webService.deleteCookies("sid");
             webService.deleteCookies(null);
@@ -167,7 +167,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.browserActions()).thenReturn(pwBrowser);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         pwService.deleteCookies("sid");
         pwService.deleteCookies(null);
@@ -184,9 +184,9 @@ class BrowserServiceDispatchTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService webService = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             assertEquals("https://example.test/web", webService.getCurrentUrl());
             assertEquals("Web Title", webService.getTitle());
@@ -198,7 +198,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.browserActions()).thenReturn(pwBrowser);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         assertEquals("https://example.test/pw", pwService.getCurrentUrl());
         assertEquals("PW Title", pwService.getTitle());
@@ -213,7 +213,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.browserActions()).thenReturn(pwBrowser);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         Map<String, Object> result = pwService.openForIntent("https://example.test/pw", "click go", 0, 0);
 
@@ -227,7 +227,7 @@ class BrowserServiceDispatchTest {
         McpPageDomSnapshot snapshot = new McpPageDomSnapshot("https://x", "t", "<html/>", 6, false, java.util.List.of());
         when(playwrightService.getPageDom(anyInt())).thenReturn(snapshot);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         McpPageDomSnapshot result = pwService.getPageDom(1000);
 
@@ -241,7 +241,7 @@ class BrowserServiceDispatchTest {
         McpScreenshotResult screenshot = new McpScreenshotResult("image/png", 1, null, null, java.util.List.of());
         when(playwrightService.takeScreenshot(anyString(), anyBoolean())).thenReturn(screenshot);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         McpScreenshotResult result = pwService.takeScreenshot("shot.png", true);
 
@@ -255,7 +255,7 @@ class BrowserServiceDispatchTest {
         when(playwrightService.saveStorageState(anyString())).thenReturn("/state.json");
         when(playwrightService.loadStorageState(anyString())).thenReturn("Loaded");
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         assertEquals("/state.json", pwService.saveStorageState("state.json"));
         assertEquals("Loaded", pwService.loadStorageState("state.json"));
@@ -269,7 +269,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.ariaSnapshot(locatorStrategy.ID, "content")).thenReturn("- generic");
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         assertEquals("- generic", pwService.ariaSnapshot(locatorStrategy.ID, "content"));
 
@@ -282,9 +282,9 @@ class BrowserServiceDispatchTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService webService = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             webService.route("GET", "**/api/**", null, 200, "{}", null);
             webService.unroute(null);
@@ -297,7 +297,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.browserActions()).thenReturn(pwBrowser);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         pwService.route("GET", "**/api/**", null, 200, "{}", null);
         pwService.unroute(null);
@@ -317,9 +317,9 @@ class BrowserServiceDispatchTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService webService = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             McpAccessibilityAuditResult result = webService.accessibilityAudit();
 
@@ -336,7 +336,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.browserActions()).thenReturn(pwBrowser);
         BrowserService pwService = new BrowserService(McpWorkspacePolicy.of(temp), playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         McpAccessibilityAuditResult pwAuditResult = pwService.accessibilityAudit();
 
@@ -354,9 +354,9 @@ class BrowserServiceDispatchTest {
         BrowserObservabilityRecorder.finishNetwork(exchangeB, response, "");
 
         BrowserService webService = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(mock(SHAFT.GUI.WebDriver.class));
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(mock(SHAFT.GUI.WebDriver.class));
 
             McpNetworkTransactionList all = webService.networkRequests("", 50);
             assertTrue(all.transactions().size() >= 2);
@@ -371,7 +371,7 @@ class BrowserServiceDispatchTest {
             assertNull(all.detail(), "listing without an id must not populate detail");
         }
 
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         assertThrows(UnsupportedOperationException.class, () -> webService.networkRequests("", 50));
     }
 
@@ -414,7 +414,7 @@ class BrowserServiceDispatchTest {
         PlaywrightService pwService = mock(PlaywrightService.class);
         when(pwService.browserActions()).thenReturn(pwBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), pwService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         assertEquals("confirm deletion?", service.handleAlert("gettext", null).get("text"));
         service.handleAlert("dismiss", null);

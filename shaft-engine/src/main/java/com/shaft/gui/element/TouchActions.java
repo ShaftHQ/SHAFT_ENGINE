@@ -1,36 +1,26 @@
 package com.shaft.gui.element;
 
+import com.shaft.properties.internal.Properties;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.driver.internal.FluentWebDriverAction;
 import com.shaft.driver.internal.WizardHelpers;
 import com.shaft.gui.element.internal.ElementActionsHelper;
 import com.shaft.gui.element.internal.MobileSessionStateManager;
-import com.shaft.gui.element.internal.AndroidNestedScroll;
 import com.shaft.gui.element.internal.IosScrollView;
 import com.shaft.gui.element.internal.ScrollMotion;
 import com.shaft.gui.element.internal.WebScroll;
-import com.shaft.gui.internal.healing.HealingManager;
-import com.shaft.gui.internal.healing.HealingResolution;
 import com.shaft.gui.internal.image.ScreenshotManager;
-import com.shaft.gui.internal.image.ImageProcessingActions;
-import com.shaft.gui.internal.image.ImageCoordinateMapper;
-import com.shaft.gui.internal.ocr.OcrProcessingActions;
 import com.shaft.gui.internal.ocr.OcrWebDriverPointerActions;
 import com.shaft.gui.image.ImageMatch;
 import com.shaft.gui.image.ImageTarget;
 import com.shaft.gui.ocr.OcrTarget;
-import com.shaft.gui.ocr.OcrRectangle;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.validation.internal.WebDriverElementValidationsBuilder;
 import io.appium.java_client.AppiumBy;
 import io.appium.java_client.AppiumDriver;
-import io.appium.java_client.Setting;
-import io.appium.java_client.android.AndroidDriver;
-import io.appium.java_client.flutter.FlutterIntegrationTestDriver;
 import io.appium.java_client.flutter.SupportsFlutterCameraMocking;
 import io.appium.java_client.flutter.SupportsGestureOnFlutterElements;
 import io.appium.java_client.flutter.SupportsWaitingForFlutterElements;
@@ -39,21 +29,15 @@ import io.appium.java_client.flutter.commands.DragAndDropParameter;
 import io.appium.java_client.flutter.commands.LongPressParameter;
 import io.appium.java_client.flutter.commands.ScrollParameter;
 import io.appium.java_client.flutter.commands.WaitParameter;
+import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.ios.IOSDriver;
-import io.appium.java_client.remote.AppiumWebElement;
-import org.apache.logging.log4j.Level;
 import org.openqa.selenium.*;
 import org.openqa.selenium.interactions.*;
-import org.openqa.selenium.remote.RemoteWebElement;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.ByteArrayInputStream;
-import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
 import java.nio.file.Files;
 import java.time.Duration;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -61,11 +45,9 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Base64;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.Collections;
 import java.util.Arrays;
 
-import static java.util.Arrays.asList;
 import javax.annotation.Nullable;
 
 /**
@@ -804,187 +786,33 @@ public class TouchActions extends FluentWebDriverAction {
         return swipeImageOrTextIntoView(scrollableElementLocator, null, target, swipeDirection);
     }
 
+    private static final TouchActionsScrollHelper.SwipeBridge SWIPE_BRIDGE = new TouchActionsScrollHelper.SwipeBridge(
+            (direction, width, height) -> {
+                ScrollMotion.Box box = ScrollMotion.nullContainerBox(SwipeDirection.valueOf(direction), width, height);
+                return new int[]{box.left(), box.top(), box.width(), box.height()};
+            },
+            direction -> ScrollMotion.opposite(SwipeDirection.valueOf(direction)).name(),
+            (direction, rect) -> IosScrollView.dragParameters(SwipeDirection.valueOf(direction), rect),
+            IosScrollView.SCROLL_VIEW,
+            IosScrollView.DRAG_DURATION_SECONDS,
+            IosScrollView::pickTallest,
+            (moved, movedEarlier, oppositeTried) -> ScrollMotion.classify(moved, movedEarlier, oppositeTried).name(),
+            (moved, movedEarlier, oppositeTried) -> ScrollMotion.step(moved, movedEarlier, oppositeTried).name());
+
     private TouchActions swipeImageOrTextIntoView(By scrollableElementLocator, ImageTarget imageTarget, OcrTarget ocrTarget,
                                                    SwipeDirection swipeDirection) {
         try {
-            ImageSearchCursor cursor = new ImageSearchCursor(swipeDirection, ocrTarget != null);
-            for (int attempt = 0; attempt < cursor.maxAttempts; attempt++) {
-                if (imageSearchFound(scrollableElementLocator, imageTarget, ocrTarget, swipeDirection, cursor)) {
-                    elementActionsHelper.passAction(driverFactoryHelper.getDriver(), null,
-                            Thread.currentThread().getStackTrace()[1].getMethodName(), "direction=" + swipeDirection, null, null);
-                    return this;
-                }
-                if (advanceImageSearch(scrollableElementLocator, imageTarget, ocrTarget, cursor)) {
-                    break;
-                }
+            if (TouchActionsVisualHelper.swipeImageOrTextIntoView(driverFactoryHelper, elementActionsHelper, SWIPE_BRIDGE,
+                    () -> appiumImagesAvailable, val -> appiumImagesAvailable = val,
+                    scrollableElementLocator, imageTarget, ocrTarget, swipeDirection.name())) {
+                elementActionsHelper.passAction(driverFactoryHelper.getDriver(), null,
+                        Thread.currentThread().getStackTrace()[1].getMethodName(), "direction=" + swipeDirection, null, null);
+                return this;
             }
-            throw new IllegalStateException(imageSearchMiss(cursor.lastOcrMiss));
         } catch (Throwable throwable) {
             elementActionsHelper.failAction(driverFactoryHelper.getDriver(), "direction=" + swipeDirection, null, throwable);
-            return this;
         }
-    }
-
-    private boolean imageSearchFound(By scrollableElementLocator, ImageTarget imageTarget, OcrTarget ocrTarget,
-                                     SwipeDirection swipeDirection, ImageSearchCursor cursor) {
-        ContainerSearchFrame frame = captureSwipeSearchFrame(scrollableElementLocator);
-        cursor.remember(frame, scrollableElementLocator);
-        if (imageTarget != null) {
-            return imageTargetInFrame(frame, scrollableElementLocator, imageTarget);
-        }
-        return ocrTargetInFrame(frame, scrollableElementLocator, ocrTarget, swipeDirection, cursor);
-    }
-
-    private boolean imageTargetInFrame(ContainerSearchFrame frame, By scrollableElementLocator, ImageTarget imageTarget) {
-        byte[] screenshot = frame.screenshot();
-        ImageTarget effective = frame.containerLocal()
-                ? imageTarget
-                : constrainToContainer(imageTarget, scrollableElementLocator, screenshot);
-        if (ImageProcessingActions.isUniqueImageTargetInView(effective, screenshot)) {
-            return true;
-        }
-        return !frame.containerLocal() && findUsingAppiumImages(effective).isPresent();
-    }
-
-    private boolean ocrTargetInFrame(ContainerSearchFrame frame, By scrollableElementLocator, OcrTarget ocrTarget,
-                                     SwipeDirection swipeDirection, ImageSearchCursor cursor) {
-        byte[] screenshot = frame.screenshot();
-        OcrTarget effective = frame.containerLocal()
-                ? ocrTarget
-                : constrainToContainer(ocrTarget, scrollableElementLocator, screenshot);
-        cursor.lastOcrMiss = ocrFindMiss(effective, screenshot, swipeDirection);
-        if (cursor.lastOcrMiss != null) {
-            return false;
-        }
-        if (displayedExactText(ocrTarget.expectedText())) {
-            return true;
-        }
-        // A container screenshot can OCR a clipped or misread label while the
-        // real text node is still off-screen (Android horizontal TAB 1).
-        cursor.lastOcrMiss = "OCR matched \"" + ocrTarget.expectedText()
-                + "\" but no displayed element has that exact text.";
-        return false;
-    }
-
-    /**
-     * @return true when this attempt is the scroll boundary and the search must stop
-     */
-    private boolean advanceImageSearch(By scrollableElementLocator, ImageTarget imageTarget, OcrTarget ocrTarget,
-                                       ImageSearchCursor cursor) {
-        if (cursor.noteStableFrame()) {
-            return true;
-        }
-        boolean moved = performImageScrollStep(scrollableElementLocator, cursor.activeDirection, cursor.firstAttempt);
-        if (cursor.recordMotion(moved, imageTarget, ocrTarget)) {
-            return true;
-        }
-        cursor.firstAttempt = false;
-        return !ImageSearchCursor.pauseForViewport();
-    }
-
-    private static String imageSearchMiss(String lastOcrMiss) {
-        String miss = "Target was not found before the view reached its scroll boundary.";
-        if (lastOcrMiss != null && !lastOcrMiss.isBlank()) {
-            miss += " " + lastOcrMiss;
-        }
-        return miss;
-    }
-
-    private final class ImageSearchCursor {
-        private int[] previousPixels;
-        private int[] currentPixels;
-        private int stableFrames;
-        private String lastOcrMiss;
-        private SwipeDirection activeDirection;
-        private boolean movedEarlier;
-        private boolean oppositeTried;
-        private boolean firstAttempt = true;
-        private final int maxAttempts;
-        private final int maxStableFrames;
-
-        private ImageSearchCursor(SwipeDirection direction, boolean ocr) {
-            activeDirection = direction;
-            maxAttempts = ocr ? 50 : 30;
-            maxStableFrames = ocr ? 8 : 2;
-        }
-
-        private void remember(ContainerSearchFrame frame, By scrollableElementLocator) {
-            byte[] screenshot = frame.screenshot();
-            currentPixels = frame.containerLocal()
-                    ? screenshotPixels(screenshot)
-                    : stablePixels(screenshot, scrollableElementLocator);
-        }
-
-        private boolean noteStableFrame() {
-            stableFrames = previousPixels != null && Arrays.equals(previousPixels, currentPixels)
-                    ? stableFrames + 1 : 0;
-            if (stableFrames >= maxStableFrames) {
-                return true;
-            }
-            previousPixels = currentPixels;
-            return false;
-        }
-
-        /**
-         * @return true when a no-move with no visual target is the boundary.
-         *         A no-op while a target still exists switches to the opposite direction instead.
-         */
-        private boolean recordMotion(boolean moved, ImageTarget imageTarget, OcrTarget ocrTarget) {
-            ScrollMotion.Stop stop = ScrollMotion.classify(moved, movedEarlier, oppositeTried);
-            if (moved) {
-                movedEarlier = true;
-            }
-            if (stop == ScrollMotion.Stop.TRY_OPPOSITE) {
-                activeDirection = ScrollMotion.opposite(activeDirection);
-                oppositeTried = true;
-                return false;
-            }
-            return !moved && imageTarget == null && (ocrTarget == null || lastOcrMiss == null);
-        }
-
-        private static boolean pauseForViewport() {
-            try {
-                Thread.sleep(1000);
-                return true;
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
-        }
-    }
-
-    private ContainerSearchFrame captureSwipeSearchFrame(By scrollableElementLocator) {
-        if (scrollableElementLocator != null) {
-            try {
-                Object identified = elementActionsHelper.identifyUniqueElement(
-                        driverFactoryHelper.getDriver(), scrollableElementLocator).get(1);
-                if (identified instanceof WebElement element) {
-                    byte[] elementScreenshot = element.getScreenshotAs(OutputType.BYTES);
-                    if (elementScreenshot != null && elementScreenshot.length > 0) {
-                        return new ContainerSearchFrame(elementScreenshot, true);
-                    }
-                }
-            } catch (RuntimeException ignored) {
-                ReportManager.logDiscrete("Container element screenshot unavailable; using viewport for visual/OCR swipe search.");
-            }
-        }
-        return new ContainerSearchFrame(
-                new ScreenshotManager().takeViewportScreenshot(driverFactoryHelper.getDriver()), false);
-    }
-
-    private int[] screenshotPixels(byte[] screenshotBytes) {
-        try {
-            BufferedImage screenshot = ImageIO.read(new ByteArrayInputStream(screenshotBytes));
-            if (screenshot == null) {
-                throw new IllegalArgumentException("WebDriver returned an unreadable screenshot.");
-            }
-            return screenshot.getRGB(0, 0, screenshot.getWidth(), screenshot.getHeight(), null, 0, screenshot.getWidth());
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("WebDriver returned an unreadable screenshot.", exception);
-        }
-    }
-
-    private record ContainerSearchFrame(byte[] screenshot, boolean containerLocal) {
+        return this;
     }
 
     /**
@@ -1490,224 +1318,26 @@ public class TouchActions extends FluentWebDriverAction {
         }
     }
 
-    @SuppressWarnings("unchecked")
     private List<Object> attemptToSwipeElementIntoViewByImage(By scrollableElementLocator, String targetElementImage, SwipeDirection swipeDirection) {
-        AtomicReference<List<Object>> visualIdentificationObjects = new AtomicReference<>(
-                elementActionsHelper.findElementPresence(driverFactoryHelper.getDriver(), targetElementImage));
-        AtomicBoolean isFirstAttempt = new AtomicBoolean(true);
-        SwipeDirection[] activeDirection = {swipeDirection};
-        boolean[] movedEarlier = {false};
-        boolean[] oppositeTried = {false};
-        try {
-            new SynchronizationManager(driverFactoryHelper.getDriver()).fluentWait().until(f -> {
-                List<Object> currentAttempt = elementActionsHelper.findElementPresence(driverFactoryHelper.getDriver(), targetElementImage);
-                visualIdentificationObjects.set(currentAttempt);
-                List<Integer> coordinates = (List<Integer>) currentAttempt.get(2);
-                if (!Collections.emptyList().equals(coordinates)) {
-                    ReportManager.logDiscrete("Element found on screen.");
-                    return true;
-                }
-                boolean moved = performImageScrollStep(scrollableElementLocator, activeDirection[0], isFirstAttempt.getAndSet(false));
-                ScrollMotion.Stop stop = ScrollMotion.classify(moved, movedEarlier[0], oppositeTried[0]);
-                if (moved) {
-                    movedEarlier[0] = true;
-                }
-                if (stop == ScrollMotion.Stop.TRY_OPPOSITE) {
-                    activeDirection[0] = ScrollMotion.opposite(activeDirection[0]);
-                    oppositeTried[0] = true;
-                    return false;
-                }
-                // Keep searching while the scrollable is moving. Stop after the opposite direction
-                // also fails to move, or after a later false that follows real movement.
-                return stop != ScrollMotion.Stop.CONTINUE;
-            });
-        } catch (TimeoutException timeoutException) {
-            ReportManager.logDiscrete(timeoutException.getMessage());
-        }
-        return visualIdentificationObjects.get();
+        return TouchActionsVisualHelper.attemptToSwipeElementIntoViewByImage(
+                driverFactoryHelper, elementActionsHelper, SWIPE_BRIDGE, scrollableElementLocator, targetElementImage, swipeDirection.name());
     }
 
     private void performCoordinateTap(List<Integer> coordinates) {
-        PointerInput.Kind pointerKind = driverFactoryHelper.getDriver() instanceof AppiumDriver
-                ? PointerInput.Kind.TOUCH
-                : PointerInput.Kind.MOUSE;
-        PointerInput input = new PointerInput(pointerKind, pointerKind == PointerInput.Kind.TOUCH ? "finger1" : "mouse1");
-        Sequence tap = new Sequence(input, 0);
-        tap.addAction(input.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), coordinates.get(0), coordinates.get(1)));
-        tap.addAction(input.createPointerDown(PointerInput.MouseButton.LEFT.asArg()));
-        tap.addAction(new Pause(input, Duration.ofMillis(200)));
-        tap.addAction(input.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
-        ((Interactive) driverFactoryHelper.getDriver()).perform(ImmutableList.of(tap));
+        TouchActionsVisualHelper.performCoordinateTap(driverFactoryHelper, coordinates);
     }
 
     private Optional<ImageMatch> findLocalImage(ImageTarget target, byte[] screenshot) {
-        try {
-            return ImageProcessingActions.findImageWithinCurrentPage(target, screenshot);
-        } catch (IllegalStateException missingProvider) {
-            if (!(driverFactoryHelper.getDriver() instanceof AppiumDriver)
-                    || missingProvider.getMessage() == null
-                    || !missingProvider.getMessage().startsWith("Optional visual processing requires")) {
-                throw missingProvider;
-            }
-            ReportManager.logDiscrete("Local visual provider unavailable; attempting Appium Images.");
-            return Optional.empty();
-        }
+        return TouchActionsVisualHelper.findLocalImage(driverFactoryHelper, target, screenshot);
     }
 
     private List<Integer> mapImageCoordinates(ImageMatch match, byte[] screenshot) {
-        try {
-            BufferedImage image = ImageIO.read(new ByteArrayInputStream(screenshot));
-            if (image == null) {
-                throw new IllegalArgumentException("WebDriver returned an unreadable screenshot.");
-            }
-            Dimension viewport = imageViewportSize(image);
-            int[] point = ImageCoordinateMapper.toPointerCenter(match, image.getWidth(), image.getHeight(),
-                    viewport.getWidth(), viewport.getHeight());
-            return List.of(point[0], point[1]);
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("WebDriver returned an unreadable screenshot.", exception);
-        }
+        return TouchActionsVisualHelper.mapImageCoordinates(driverFactoryHelper, match, screenshot);
     }
 
     private Optional<WebElement> findUsingAppiumImages(ImageTarget target) {
-        if (!(driverFactoryHelper.getDriver() instanceof AppiumDriver appiumDriver)) {
-            return Optional.empty();
-        }
-        if (Boolean.FALSE.equals(appiumImagesAvailable)) {
-            return Optional.empty();
-        }
-        if (target.searchRegion().isPresent()
-                || target.matchingMode() != com.shaft.gui.image.ImageMatchingMode.AUTO) {
-            return Optional.empty();
-        }
-        try {
-            String encodedTarget = Base64.getEncoder().encodeToString(target.imageBytes());
-            double threshold = target.minimumConfidence()
-                    .orElse(SHAFT.Properties.visuals.visualMatchingThreshold());
-            List<WebElement> matches;
-            synchronized (appiumDriver) {
-                Object previousThreshold = appiumDriver.getSettings()
-                        .getOrDefault(Setting.IMAGE_MATCH_THRESHOLD.toString(), 0.4);
-                try {
-                    appiumDriver.setSetting(Setting.IMAGE_MATCH_THRESHOLD, threshold);
-                    matches = appiumDriver.findElements(AppiumBy.image(encodedTarget));
-                } finally {
-                    appiumDriver.setSetting(Setting.IMAGE_MATCH_THRESHOLD, previousThreshold);
-                }
-            }
-            appiumImagesAvailable = true;
-            if (target.occurrence().isPresent()) {
-                int occurrence = target.occurrence().getAsInt();
-                return occurrence < matches.size() ? Optional.of(matches.get(occurrence)) : Optional.empty();
-            }
-            if (matches.size() > 1) {
-                throw new IllegalStateException("Appium Images target is ambiguous: " + matches.size()
-                        + " elements matched. Select an occurrence.");
-            }
-            return matches.stream().findFirst();
-        } catch (UnsupportedCommandException unsupportedImagesCapability) {
-            appiumImagesAvailable = false;
-            ReportManager.logDiscrete("Appium Images fallback is not available for this session.");
-            return Optional.empty();
-        }
-    }
-
-    private Dimension imageViewportSize(BufferedImage screenshot) {
-        if (driverFactoryHelper.getDriver() instanceof AppiumDriver) {
-            try {
-                Dimension window = driverFactoryHelper.getDriver().manage().window().getSize();
-                if (window != null && window.getWidth() > 0 && window.getHeight() > 0) {
-                    return window;
-                }
-            } catch (RuntimeException ignored) {
-                return new Dimension(screenshot.getWidth(), screenshot.getHeight());
-            }
-            return new Dimension(screenshot.getWidth(), screenshot.getHeight());
-        }
-        if (driverFactoryHelper.getDriver() instanceof JavascriptExecutor javascriptExecutor) {
-            Object dimensions = javascriptExecutor.executeScript("return [window.innerWidth, window.innerHeight];");
-            if (dimensions instanceof List<?> values && values.size() == 2
-                    && values.get(0) instanceof Number width && values.get(1) instanceof Number height
-                    && width.intValue() > 0 && height.intValue() > 0) {
-                return new Dimension(width.intValue(), height.intValue());
-            }
-        }
-        return driverFactoryHelper.getDriver().manage().window().getSize();
-    }
-
-    private ImageTarget constrainToContainer(ImageTarget target, By container, byte[] screenshot) {
-        if (container == null) return target;
-        ImageRectanglePixels pixels = containerPixels(container, screenshot);
-        com.shaft.gui.image.ImageRectangle containerRegion = new com.shaft.gui.image.ImageRectangle(
-                pixels.x(), pixels.y(), pixels.width(), pixels.height());
-        com.shaft.gui.image.ImageRectangle intersection = target.searchRegion()
-                .map(region -> intersect(region, containerRegion)).orElse(containerRegion);
-        return target.within(intersection);
-    }
-
-    private OcrTarget constrainToContainer(OcrTarget target, By container, byte[] screenshot) {
-        if (container == null) return target;
-        ImageRectanglePixels pixels = containerPixels(container, screenshot);
-        OcrRectangle containerRegion = new OcrRectangle(pixels.x(), pixels.y(), pixels.width(), pixels.height());
-        OcrRectangle configured = target.options().region();
-        return target.within(configured == null ? containerRegion : intersect(configured, containerRegion));
-    }
-
-    private com.shaft.gui.image.ImageRectangle intersect(com.shaft.gui.image.ImageRectangle first,
-                                                          com.shaft.gui.image.ImageRectangle second) {
-        int x = Math.max(first.x(), second.x());
-        int y = Math.max(first.y(), second.y());
-        int right = Math.min(first.x() + first.width(), second.x() + second.width());
-        int bottom = Math.min(first.y() + first.height(), second.y() + second.height());
-        if (right <= x || bottom <= y) throw new IllegalArgumentException("Image target region does not intersect the scroll container.");
-        return new com.shaft.gui.image.ImageRectangle(x, y, right - x, bottom - y);
-    }
-
-    private OcrRectangle intersect(OcrRectangle first, OcrRectangle second) {
-        int x = Math.max(first.x(), second.x());
-        int y = Math.max(first.y(), second.y());
-        int right = Math.min(first.right(), second.right());
-        int bottom = Math.min(first.bottom(), second.bottom());
-        if (right <= x || bottom <= y) throw new IllegalArgumentException("OCR target region does not intersect the scroll container.");
-        return new OcrRectangle(x, y, right - x, bottom - y);
-    }
-
-    private int[] stablePixels(byte[] screenshotBytes, By container) {
-        try {
-            BufferedImage screenshot = ImageIO.read(new ByteArrayInputStream(screenshotBytes));
-            if (screenshot == null) throw new IllegalArgumentException("WebDriver returned an unreadable screenshot.");
-            if (container == null) {
-                return screenshot.getRGB(0, 0, screenshot.getWidth(), screenshot.getHeight(), null, 0, screenshot.getWidth());
-            }
-            ImageRectanglePixels pixels = containerPixels(container, screenshotBytes);
-            int x = Math.max(0, Math.min(screenshot.getWidth() - 1, pixels.x()));
-            int y = Math.max(0, Math.min(screenshot.getHeight() - 1, pixels.y()));
-            int width = Math.min(pixels.width(), screenshot.getWidth() - x);
-            int height = Math.min(pixels.height(), screenshot.getHeight() - y);
-            return screenshot.getRGB(x, y, width, height, null, 0, width);
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("WebDriver returned an unreadable screenshot.", exception);
-        }
-    }
-
-    private ImageRectanglePixels containerPixels(By container, byte[] screenshotBytes) {
-        try {
-            BufferedImage screenshot = ImageIO.read(new ByteArrayInputStream(screenshotBytes));
-            Rectangle rectangle = ((WebElement) elementActionsHelper.identifyUniqueElement(
-                    driverFactoryHelper.getDriver(), container).get(1)).getRect();
-            Dimension viewport = imageViewportSize(screenshot);
-            double xScale = (double) screenshot.getWidth() / viewport.getWidth();
-            double yScale = (double) screenshot.getHeight() / viewport.getHeight();
-            return new ImageRectanglePixels((int) Math.round(rectangle.getX() * xScale),
-                    (int) Math.round(rectangle.getY() * yScale),
-                    Math.max(1, (int) Math.round(rectangle.getWidth() * xScale)),
-                    Math.max(1, (int) Math.round(rectangle.getHeight() * yScale)));
-        } catch (IOException exception) {
-            throw new IllegalArgumentException("WebDriver returned an unreadable screenshot.", exception);
-        }
-    }
-
-    private record ImageRectanglePixels(int x, int y, int width, int height) {
+        return TouchActionsVisualHelper.findUsingAppiumImages(
+                driverFactoryHelper, () -> appiumImagesAvailable, val -> appiumImagesAvailable = val, target);
     }
 
     private boolean tapUsingAppiumImages(ImageTarget target) {
@@ -1716,886 +1346,55 @@ public class TouchActions extends FluentWebDriverAction {
         return element.isPresent();
     }
 
-    private boolean findOcr(OcrTarget target, byte[] screenshot) {
-        return ocrFindMiss(target, screenshot, null) == null;
-    }
-
     boolean displayedExactText(String text) {
-        if (text == null || text.isBlank()) {
-            return false;
-        }
-        String escaped = text.replace("\\", "\\\\").replace("'", "\\'");
-        try {
-            for (WebElement element : driverFactoryHelper.getDriver().findElements(
-                    By.xpath("//*[@text='" + escaped + "' or @content-desc='" + escaped + "']"))) {
-                try {
-                    if (element.isDisplayed()) {
-                        return true;
-                    }
-                } catch (RuntimeException ignored) {
-                    // Stale node; keep looking.
-                }
-            }
-        } catch (RuntimeException ignored) {
-            return false;
-        }
-        return false;
-    }
-
-    /** Null when OCR matched; otherwise the last miss including recognized fullText. */
-    private String ocrFindMiss(OcrTarget target, byte[] screenshot, SwipeDirection swipeDirection) {
-        try {
-            var match = OcrProcessingActions.find(screenshot, target);
-            if (ocrMatchClippedAtIncomingEdge(match, screenshot, swipeDirection)) {
-                return "OCR match clipped at incoming edge: " + match;
-            }
-            return null;
-        } catch (IllegalStateException noMatch) {
-            if (noMatch.getMessage() != null && (noMatch.getMessage().startsWith("No OCR match")
-                    || noMatch.getMessage().contains("OCR occurrence"))) {
-                return noMatch.getMessage();
-            }
-            throw noMatch;
-        }
-    }
-
-
-    private boolean ocrMatchClippedAtIncomingEdge(com.shaft.gui.ocr.OcrMatch match, byte[] screenshot,
-                                                  SwipeDirection swipeDirection) {
-        if (match == null || swipeDirection == null || screenshot == null || screenshot.length == 0) {
-            return false;
-        }
-        try {
-            java.awt.image.BufferedImage image = ImageIO.read(new ByteArrayInputStream(screenshot));
-            if (image == null) {
-                return false;
-            }
-            var bounds = match.bounds();
-            return switch (swipeDirection) {
-                case LEFT -> bounds.right() >= image.getWidth();
-                case RIGHT -> bounds.x() <= 0;
-                case UP -> bounds.bottom() >= image.getHeight();
-                case DOWN -> bounds.y() <= 0;
-            };
-        } catch (IOException ignored) {
-            return false;
-        }
-    }
-
-    private boolean performImageScrollStep(By scrollableElementLocator, SwipeDirection swipeDirection, boolean isFirstAttempt) {
-        if (driverFactoryHelper.getDriver() instanceof AppiumDriver) {
-            return performW3cCompliantScroll(prepareParameters(swipeDirection, scrollableElementLocator, null), isFirstAttempt);
-        }
-        int deltaX = 0;
-        int deltaY = 0;
-        Dimension screenSize = driverFactoryHelper.getDriver().manage().window().getSize();
-        switch (swipeDirection) {
-            case DOWN -> deltaY = screenSize.getHeight();
-            case UP -> deltaY = -screenSize.getHeight();
-            case RIGHT -> deltaX = screenSize.getWidth();
-            case LEFT -> deltaX = -screenSize.getWidth();
-        }
-        if (driverFactoryHelper.getDriver() instanceof JavascriptExecutor javascriptExecutor) {
-            Object scrollableElement = scrollableElementLocator == null
-                    ? null
-                    : elementActionsHelper.identifyUniqueElement(driverFactoryHelper.getDriver(), scrollableElementLocator).get(1);
-            try {
-                Object moved = javascriptExecutor.executeScript("""
-                        const target = arguments[0] || document.scrollingElement || document.documentElement;
-                        const beforeLeft = target.scrollLeft;
-                        const beforeTop = target.scrollTop;
-                        target.scrollBy(arguments[1], arguments[2]);
-                        return target.scrollLeft !== beforeLeft || target.scrollTop !== beforeTop;
-                        """, scrollableElement, deltaX, deltaY);
-                return Boolean.TRUE.equals(moved);
-            } catch (WebDriverException webDriverException) {
-                ReportManager.logDiscrete(webDriverException.getMessage());
-            }
-        }
-        try {
-            WheelInput.ScrollOrigin origin = scrollableElementLocator == null
-                    ? WheelInput.ScrollOrigin.fromViewport()
-                    : WheelInput.ScrollOrigin.fromElement((WebElement) elementActionsHelper.identifyUniqueElement(driverFactoryHelper.getDriver(), scrollableElementLocator).get(1));
-            new Actions(driverFactoryHelper.getDriver()).scrollFromOrigin(origin, deltaX, deltaY).perform();
-        } catch (WebDriverException webDriverException) {
-            return false;
-        }
-        return true;
-    }
-
-    private HashMap<Object, Object> prepareParameters(SwipeDirection swipeDirection, @Nullable By scrollableElementLocator, @Nullable By targetElementLocator) {
-        var logMessage = "Swiping to find Element using W3C Compliant Actions. SwipeDirection \"" + swipeDirection + "\"";
-        if (targetElementLocator != null) {
-            logMessage += ", TargetElementLocator \"" + targetElementLocator + "\"";
-        }
-        if (scrollableElementLocator != null) {
-            logMessage += ", inside ScrollableElement \"" + scrollableElementLocator + "\"";
-        }
-        logMessage += ".";
-        ReportManager.logDiscrete(logMessage);
-
-        Dimension screenSize = driverFactoryHelper.getDriver().manage().window().getSize();
-
-        var scrollParameters = new HashMap<>();
-
-        if (driverFactoryHelper.getDriver() instanceof IOSDriver) {
-            scrollParameters.put("direction", swipeDirection.name().toLowerCase(Locale.ROOT));
-            if (scrollableElementLocator != null) {
-                WebElement scrollableElement = (WebElement) elementActionsHelper.identifyUniqueElement(
-                        driverFactoryHelper.getDriver(), scrollableElementLocator).get(1);
-                String scrollableElementId = appiumElementId(scrollableElement);
-                if (scrollableElementId == null) {
-                    throw new IllegalStateException("iOS container scrolling requires an Appium remote element.");
-                }
-                scrollParameters.put("elementId", scrollableElementId);
-            }
-            return scrollParameters;
-        }
-
-        if (scrollableElementLocator != null) {
-            //scrolling inside an element
-            WebElement scrollableElement = (WebElement) elementActionsHelper.identifyUniqueElement(
-                    driverFactoryHelper.getDriver(), scrollableElementLocator).get(1);
-            return prepareAndroidElementScrollParameters(swipeDirection, scrollableElement);
-        } else {
-            //scrolling inside the screen. Margins stay, then the box is clamped onto the screen.
-            ScrollMotion.Box box = ScrollMotion.nullContainerBox(swipeDirection, screenSize.getWidth(), screenSize.getHeight());
-            scrollParameters.putAll(ImmutableMap.of(
-                    "width", box.width(), "height", box.height(),
-                    "left", box.left(), "top", box.top(),
-                    "percent", 0.8
-            ));
-        }
-        scrollParameters.putAll(ImmutableMap.of(
-                "direction", swipeDirection.name().toLowerCase(Locale.ROOT)
-        ));
-        return scrollParameters;
-    }
-
-    private boolean performW3cCompliantScroll(HashMap<Object, Object> scrollParameters, boolean isFirstAttempt) {
-        boolean canScrollMore = true;
-        var driver = driverFactoryHelper.getDriver();
-        if (driver instanceof AndroidDriver androidDriver) {
-            var ret = androidDriver.executeScript("mobile: scrollGesture", scrollParameters);
-            canScrollMore = ret == null || Boolean.parseBoolean(String.valueOf(ret));
-        } else if (driver instanceof IOSDriver iosDriver) {
-            //http://appium.github.io/appium-xcuitest-driver/4.16/execute-methods/#mobile-scroll
-            var ret = iosDriver.executeScript("mobile: scroll", scrollParameters);
-            canScrollMore = ret == null || (Boolean) ret;
-        }
-        // Issue #4004: "mobile: scrollGesture"/"mobile: scroll" only ever reaches a native overlay, never the
-        // FlutterView itself (java-client has no native-scroll primitive against Flutter widgets). Reporting
-        // zero effective scrolls on the very first attempt is ambiguous: it is either a native overlay that is
-        // already at its scroll end (legitimately succeeding today) or a silent no-op against the bare
-        // FlutterView (the bug). We cannot tell them apart, so warn loudly instead of either throwing a false
-        // failure or staying silent.
-        if (isFirstAttempt && !canScrollMore && driver instanceof FlutterIntegrationTestDriver) {
-            ReportManager.log("WARNING: scrolling reported no movement on the first attempt against a Flutter " +
-                    "integration session. \"mobile: scrollGesture\"/\"mobile: scroll\" only reach native overlays, " +
-                    "never the FlutterView itself; if you intended to scroll a Flutter widget, use " +
-                    "swipeElementIntoView(scrollableElementLocator, flutterTargetElementLocator, swipeDirection) " +
-                    "with an AppiumBy.FlutterBy target instead.", Level.WARN);
-        }
-        return canScrollMore;
+        return TouchActionsVisualHelper.displayedExactText(driverFactoryHelper, text);
     }
 
     private void swipeToEndOfViewInternal(By scrollableElementLocator, SwipeDirection swipeDirection) {
-        if (!(driverFactoryHelper.getDriver() instanceof AppiumDriver)) {
-            throw new UnsupportedCommandException("swipeToEndOfView is supported only for Appium drivers.");
-        }
-        if (scrollableElementLocator instanceof AppiumBy.FlutterBy) {
-            // Issue #4004: java-client's Flutter ScrollParameter mandates a scrollTo target
-            // (ScrollParameter.java:50), so there is no scroll-to-end primitive to synthesize here.
-            throw new UnsupportedCommandException("swipeToEndOfView has no scroll-to-end primitive for Flutter " +
-                    "locators; use swipeElementIntoView(scrollableElementLocator, flutterTargetElementLocator, " +
-                    "swipeDirection) with an AppiumBy.FlutterBy target instead.");
-        }
-        var scrollParameters = prepareParameters(swipeDirection, scrollableElementLocator, null);
-        AtomicBoolean canScrollMore = new AtomicBoolean(true);
-        AtomicBoolean isFirstAttempt = new AtomicBoolean(true);
-        new SynchronizationManager(driverFactoryHelper.getDriver()).fluentWait().until(f -> {
-            elementActionsHelper.takeScreenshot(driverFactoryHelper.getDriver(), null, "swipeToEndOfView", null, true);
-            canScrollMore.set(performW3cCompliantScroll(scrollParameters, isFirstAttempt.getAndSet(false)));
-            return !canScrollMore.get();
-        });
+        TouchActionsScrollHelper.swipeToEndOfViewInternal(
+                driverFactoryHelper::getDriver, elementActionsHelper, SWIPE_BRIDGE, scrollableElementLocator, swipeDirection.name());
     }
 
     private boolean attemptW3cCompliantActionsScroll(SwipeDirection swipeDirection, By scrollableElementLocator, By targetElementLocator) {
-        AtomicBoolean isFirstAttempt = new AtomicBoolean(true);
-        SwipeDirection[] activeDirection = {swipeDirection};
-        boolean[] movedEarlier = {false};
-        boolean[] oppositeTried = {false};
-        // #8127: one window drag after a scroll-view drag that left the target y unchanged.
-        boolean[] windowDragPending = {false};
-        // #7623: null-container screen gestures can no-op on Compose nestedScrollView while the
-        // clipped target is already in the tree; recover once by binding elementId to a scrollable.
-        WebElement[] recoveredScrollable = {null};
-        try {
-            new SynchronizationManager(driverFactoryHelper.getDriver()).fluentWait().until(f -> {
-                // for the animated GIF:
-                elementActionsHelper.takeScreenshot(driverFactoryHelper.getDriver(), null, "swipeElementIntoView", null, true);
-
-                if (isTargetVisibleInViewport(targetElementLocator))
-                    return true;
-                boolean moved = performSwipeIntoViewGesture(scrollableElementLocator, targetElementLocator,
-                        isFirstAttempt, activeDirection, windowDragPending, recoveredScrollable);
-                if (isTargetVisibleInViewport(targetElementLocator))
-                    return true;
-                ScrollMotion.Step step = ScrollMotion.step(moved, movedEarlier[0], oppositeTried[0]);
-                movedEarlier[0] = moved || movedEarlier[0];
-                return switch (step) {
-                    case CONTINUE -> false;
-                    case FLIP -> {
-                        activeDirection[0] = ScrollMotion.opposite(activeDirection[0]);
-                        oppositeTried[0] = true;
-                        yield false;
-                    }
-                    case FAIL_END ->
-                            throw new IllegalStateException("Element not found after scrolling to the end of the page.");
-                    case FAIL_NO_MOVEMENT -> {
-                        if (tryRecoverAndroidNestedScrollable(scrollableElementLocator, recoveredScrollable,
-                                activeDirection, movedEarlier, oppositeTried, isFirstAttempt, swipeDirection)) {
-                            yield false;
-                        }
-                        throw new IllegalStateException(noMovementFailureMessage(targetElementLocator));
-                    }
-                };
-            });
-        } catch (RuntimeException exception) {
-            HealingResolution resolution = targetElementLocator == null
-                    ? null
-                    : HealingManager.resolve(
-                    driverFactoryHelper.getDriver(),
-                    targetElementLocator,
-                    "SWIPE_ELEMENT_INTO_VIEW",
-                    true,
-                    null,
-                    null,
-                    null).orElse(null);
-            if (resolution == null) {
-                throw exception;
-            }
-            HealingManager.recordOutcome(
-                    driverFactoryHelper.getDriver(),
-                    resolution,
-                    targetElementLocator,
-                    "SWIPE_ELEMENT_INTO_VIEW",
-                    true,
-                    "");
-        }
-        ReportManager.logDiscrete("Element found on screen.");
-        return true;
+        return TouchActionsScrollHelper.attemptW3cCompliantActionsScroll(
+                driverFactoryHelper::getDriver, elementActionsHelper, SWIPE_BRIDGE, swipeDirection.name(), scrollableElementLocator, targetElementLocator);
     }
 
-    /**
-     * One swipe-into-view gesture. iOS drags the scroll view, then one window-clamped drag when the
-     * target y does not move (#8127). Android keeps {@code mobile: scrollGesture}.
-     */
-    private boolean performSwipeIntoViewGesture(By scrollableElementLocator,
-                                                By targetElementLocator, AtomicBoolean isFirstAttempt,
-                                                SwipeDirection[] activeDirection, boolean[] windowDragPending,
-                                                WebElement[] recoveredScrollable) {
-        if (driverFactoryHelper.getDriver() instanceof IOSDriver iosDriver) {
-            return performIosSwipeIntoViewGesture(iosDriver, scrollableElementLocator, targetElementLocator,
-                    isFirstAttempt, activeDirection, windowDragPending, recoveredScrollable);
-        }
-        if (driverFactoryHelper.getDriver() instanceof AndroidDriver androidDriver) {
-            return performAndroidSwipeIntoViewGesture(androidDriver, scrollableElementLocator,
-                    targetElementLocator, isFirstAttempt, activeDirection, recoveredScrollable);
-        }
-        var scrollParameters = recoveredScrollable[0] != null
-                ? prepareAndroidElementScrollParameters(activeDirection[0], recoveredScrollable[0])
-                : prepareParameters(activeDirection[0], scrollableElementLocator, targetElementLocator);
-        return performW3cCompliantScroll(scrollParameters, isFirstAttempt.getAndSet(false));
+    // Invoked reflectively by AndroidTouchActionsCoverageUnitTest.
+    @SuppressWarnings({"UnusedMethod", "NonApiType"})
+    private HashMap<Object, Object> prepareParameters(SwipeDirection direction,
+                                                      @Nullable By scrollableElementLocator,
+                                                      @Nullable By targetElementLocator) {
+        return new HashMap<>(TouchActionsScrollHelper.prepareParameters(
+                driverFactoryHelper::getDriver, elementActionsHelper, SWIPE_BRIDGE,
+                direction.name(), scrollableElementLocator, targetElementLocator));
     }
 
-    private boolean performAndroidSwipeIntoViewGesture(AndroidDriver androidDriver,
-                                                       By scrollableElementLocator,
-                                                       By targetElementLocator,
-                                                       AtomicBoolean isFirstAttempt,
-                                                       SwipeDirection[] activeDirection,
-                                                       WebElement[] recoveredScrollable) {
-        if (!isFirstAttempt.get()) {
-            SwipeDirection towardTarget = androidOffscreenDirection(androidDriver, targetElementLocator);
-            if (towardTarget != null) {
-                activeDirection[0] = towardTarget;
-            }
-        }
-        String beforeSource = androidPageFingerprint(androidDriver);
-        var scrollParameters = recoveredScrollable[0] != null
-                ? prepareAndroidElementScrollParameters(activeDirection[0], recoveredScrollable[0])
-                : prepareParameters(activeDirection[0], scrollableElementLocator, targetElementLocator);
-        boolean gestureMoved = performW3cCompliantScroll(scrollParameters, isFirstAttempt.getAndSet(false));
-        String afterSource = androidPageFingerprint(androidDriver);
-        if (beforeSource == null || afterSource == null) {
-            return gestureMoved;
-        }
-        if (AndroidNestedScroll.hasViewportMoved(beforeSource, afterSource, 80)) {
-            return true;
-        }
-        boolean pointerMoved = performAndroidPointerDrag(
-                androidDriver, activeDirection[0], scrollableElementLocator, recoveredScrollable, beforeSource);
-        return pointerMoved || (gestureMoved
-                && activeDirection[0] != SwipeDirection.UP
-                && activeDirection[0] != SwipeDirection.DOWN);
+    // Invoked reflectively by AndroidTouchActionsCoverageUnitTest.
+    @SuppressWarnings({"UnusedMethod", "NonApiType"})
+    private boolean performW3cCompliantScroll(HashMap<Object, Object> scrollParameters, boolean isFirstAttempt) {
+        return TouchActionsScrollHelper.performW3cCompliantScroll(
+                driverFactoryHelper::getDriver, scrollParameters, isFirstAttempt);
     }
 
-    private boolean performAndroidPointerDrag(AndroidDriver androidDriver,
-                                              SwipeDirection direction,
-                                              By scrollableElementLocator,
-                                              WebElement[] recoveredScrollable,
-                                              @Nullable String beforeSource) {
-        Rectangle bounds = resolveAndroidDragBounds(androidDriver, scrollableElementLocator, recoveredScrollable);
-        if (bounds == null || bounds.getWidth() <= 0 || bounds.getHeight() <= 0) {
-            return false;
-        }
-        int[] coords = computeAndroidDragCoordinates(bounds, direction);
-        try {
-            PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "shaft-android-scroll-finger");
-            Sequence swipe = new Sequence(finger, 1);
-            swipe.addAction(finger.createPointerMove(Duration.ZERO, PointerInput.Origin.viewport(), coords[0], coords[1]));
-            swipe.addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()));
-            swipe.addAction(finger.createPointerMove(Duration.ofMillis(380), PointerInput.Origin.viewport(), coords[2], coords[3]));
-            swipe.addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
-            androidDriver.perform(List.of(swipe));
-        } catch (RuntimeException ignored) {
-            return false;
-        }
-        String afterDrag = androidPageFingerprint(androidDriver);
-        return afterDrag != null && beforeSource != null
-                && AndroidNestedScroll.hasViewportMoved(beforeSource, afterDrag, 80);
+    // Invoked reflectively by AndroidTouchActionsCoverageUnitTest.
+    @SuppressWarnings("UnusedMethod")
+    private static ScrollParameter.ScrollDirection mapToFlutterScrollDirection(SwipeDirection direction) {
+        return TouchActionsScrollHelper.mapToFlutterScrollDirection(direction.name());
     }
 
-    private static int[] computeAndroidDragCoordinates(Rectangle bounds, SwipeDirection direction) {
-        if (direction == SwipeDirection.LEFT || direction == SwipeDirection.RIGHT) {
-            int insetLeft = bounds.getX() + bounds.getWidth() * 15 / 100;
-            int insetWidth = Math.max(bounds.getWidth() * 70 / 100, 1);
-            int midY = bounds.getY() + Math.max(bounds.getHeight() / 2, 1);
-            int startPct = direction == SwipeDirection.RIGHT ? 80 : 20;
-            int endPct = direction == SwipeDirection.RIGHT ? 20 : 80;
-            return new int[]{insetLeft + insetWidth * startPct / 100, midY, insetLeft + insetWidth * endPct / 100, midY};
-        }
-        int insetTop = bounds.getY() + bounds.getHeight() * 15 / 100;
-        int insetHeight = Math.max(bounds.getHeight() * 70 / 100, 1);
-        int midX = bounds.getX() + Math.max(bounds.getWidth() / 2, 1);
-        int startPct = direction == SwipeDirection.DOWN ? 80 : 20;
-        int endPct = direction == SwipeDirection.DOWN ? 20 : 80;
-        return new int[]{midX, insetTop + insetHeight * startPct / 100, midX, insetTop + insetHeight * endPct / 100};
-    }
-
-    @Nullable
-    private Rectangle resolveAndroidDragBounds(AndroidDriver androidDriver,
-                                               By scrollableElementLocator,
-                                               WebElement[] recoveredScrollable) {
-        Dimension window = safeWindowSize(androidDriver);
-        WebElement container = selectAndroidDragContainer(androidDriver, scrollableElementLocator, recoveredScrollable, window);
-        Rectangle containerRect = positiveElementRect(container);
-        if (containerRect != null) {
-            return containerRect;
-        }
-        return window == null ? null : new Rectangle(0, 0, window.getHeight(), window.getWidth());
-    }
-
-    @Nullable
-    private WebElement selectAndroidDragContainer(AndroidDriver androidDriver,
-                                                  By scrollableElementLocator,
-                                                  WebElement[] recoveredScrollable,
-                                                  @Nullable Dimension window) {
-        if (recoveredScrollable[0] != null) {
-            return recoveredScrollable[0];
-        }
-        if (scrollableElementLocator != null) {
-            List<WebElement> matches = ElementActionsHelper.safeFindElements(androidDriver, scrollableElementLocator);
-            return (matches == null || matches.isEmpty()) ? null : matches.getFirst();
-        }
-        if (window != null) {
-            List<WebElement> scrollables = ElementActionsHelper.safeFindElements(androidDriver, AndroidNestedScroll.SCROLLABLE);
-            WebElement picked = AndroidNestedScroll.pickScrollable(scrollables, window.getWidth(), window.getHeight());
-            if (picked != null) {
-                recoveredScrollable[0] = picked;
-                return picked;
-            }
-        }
-        return null;
-    }
-
-    @Nullable
-    private Rectangle positiveElementRect(@Nullable WebElement element) {
-        if (element == null) {
-            return null;
-        }
-        try {
-            Rectangle rect = element.getRect();
-            return (rect != null && rect.getWidth() > 0 && rect.getHeight() > 0) ? rect : null;
-        } catch (RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    @Nullable
-    private SwipeDirection androidOffscreenDirection(AndroidDriver androidDriver, By targetElementLocator) {
-        if (targetElementLocator == null) {
-            return null;
-        }
-        Dimension window = safeWindowSize(androidDriver);
-        if (window == null) {
-            return null;
-        }
-        Rectangle rect = firstAndroidTargetRect(androidDriver, targetElementLocator);
-        if (rect == null) {
-            return null;
-        }
-        if (rect.getY() < 0) {
-            return SwipeDirection.UP;
-        }
-        return (long) rect.getY() + rect.getHeight() > window.getHeight() ? SwipeDirection.DOWN : null;
-    }
-
-    @Nullable
-    private Rectangle firstAndroidTargetRect(AndroidDriver androidDriver, By targetElementLocator) {
-        List<WebElement> matches = ElementActionsHelper.safeFindElements(androidDriver, targetElementLocator);
-        return (matches == null || matches.isEmpty()) ? null : positiveElementRect(matches.getFirst());
-    }
-
-    @Nullable
-    private Dimension safeWindowSize(WebDriver driver) {
-        try {
-            WebDriver.Options manage = driver.manage();
-            if (manage == null || manage.window() == null) {
-                return null;
-            }
-            return manage.window().getSize();
-        } catch (RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    @Nullable
-    private String androidPageFingerprint(AndroidDriver androidDriver) {
-        try {
-            return androidDriver.getPageSource();
-        } catch (RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    private boolean performIosSwipeIntoViewGesture(IOSDriver iosDriver, By scrollableElementLocator,
-                                                   By targetElementLocator, AtomicBoolean isFirstAttempt,
-                                                   SwipeDirection[] activeDirection, boolean[] windowDragPending,
-                                                   WebElement[] recoveredScrollable) {
-        // #7680: SwiftUI lists need dragFromToForDuration on the tallest ScrollView.
-        // #8127: later steps aim at the rectangle even when the page source changed.
-        if (!isFirstAttempt.get()) {
-            SwipeDirection towardTarget = iosOffscreenDirection(targetElementLocator);
-            if (towardTarget != null) {
-                activeDirection[0] = towardTarget;
-            }
-        }
-        Integer yBefore = iosTargetTop(targetElementLocator);
-        boolean windowDrag = windowDragPending[0];
-        boolean moved;
-        if (windowDrag) {
-            performIosWindowClampedDrag(iosDriver, activeDirection[0], targetElementLocator);
-            windowDragPending[0] = false;
-            moved = false;
-        } else {
-            moved = performIosSwipeIntoViewStep(activeDirection[0], scrollableElementLocator, recoveredScrollable);
-        }
-        isFirstAttempt.set(false);
-        Integer yAfter = iosTargetTop(targetElementLocator);
-        if (yBefore != null && yAfter != null && !yBefore.equals(yAfter)) {
-            moved = true;
-        } else if ((activeDirection[0] == SwipeDirection.UP || activeDirection[0] == SwipeDirection.DOWN)
-                && yBefore != null && yBefore.equals(yAfter)
-                && (windowDrag || recoveredScrollable[0] != null)) {
-            // Unchanged y overrides page-source progress for vertical drags only.
-            moved = false;
-            if (!windowDrag) {
-                windowDragPending[0] = true;
-            }
-        }
-        return moved;
-    }
-
-    /**
-     * One iOS swipe-into-view step (#7680): drag inside the tallest on-screen
-     * {@code XCUIElementTypeScrollView} (or the caller's scrollable), and fall back to
-     * {@code mobile: scroll} only when no scroll view is available.
-     */
-    private boolean performIosSwipeIntoViewStep(SwipeDirection swipeDirection, By scrollableElementLocator,
-                                                WebElement[] recoveredScrollable) {
-        IOSDriver iosDriver = (IOSDriver) driverFactoryHelper.getDriver();
-        WebElement container = recoveredScrollable[0];
-        if (container == null && scrollableElementLocator != null) {
-            try {
-                Object resolved = elementActionsHelper.identifyUniqueElement(iosDriver, scrollableElementLocator).get(1);
-                if (resolved instanceof WebElement webElement) {
-                    container = webElement;
-                    recoveredScrollable[0] = webElement;
-                }
-            } catch (RuntimeException ignored) {
-                container = null;
-            }
-        }
-        if (container == null) {
-            Dimension screen = iosDriver.manage().window().getSize();
-            List<WebElement> candidates = ElementActionsHelper.safeFindElements(iosDriver, IosScrollView.SCROLL_VIEW);
-            container = IosScrollView.pickTallest(candidates, screen.getWidth(), screen.getHeight());
-            if (container != null) {
-                recoveredScrollable[0] = container;
-                ReportManager.logDiscrete(
-                        "iOS swipe-into-view using tallest XCUIElementTypeScrollView (#7680).");
-            }
-        }
-        if (container == null) {
-            return performW3cCompliantScroll(prepareParameters(swipeDirection, scrollableElementLocator, null), false);
-        }
-        return performIosDragFromTo(iosDriver, swipeDirection, container);
-    }
-
-    private boolean performIosDragFromTo(IOSDriver iosDriver, SwipeDirection swipeDirection, WebElement container) {
-        Rectangle rect;
-        try {
-            rect = container.getRect();
-        } catch (RuntimeException ignored) {
-            return false;
-        }
-        Map<String, Object> drag = IosScrollView.dragParameters(swipeDirection, rect);
-        String before = iosPageFingerprint(iosDriver);
-        iosDriver.executeScript("mobile: dragFromToForDuration", drag);
-        String after = iosPageFingerprint(iosDriver);
-        if (before == null || after == null) {
-            // Fingerprint unavailable: assume the drag may have moved so ScrollMotion can continue
-            // until the target is visible or the fluent wait ends.
-            return true;
-        }
-        return !before.equals(after);
-    }
-
-    /**
-     * One window-clamped {@code mobile: dragFromToForDuration} when the scroll view did not move
-     * the target (#8127). Vertical travel covers the off-screen gap and both Y values stay inside
-     * the window.
-     */
-    private void performIosWindowClampedDrag(IOSDriver iosDriver, SwipeDirection direction, By targetElementLocator) {
-        Dimension window = iosDriver.manage().window().getSize();
-        int windowWidth = Math.max(window.getWidth(), 1);
-        int windowHeight = Math.max(window.getHeight(), 1);
-        Rectangle rect = iosTargetRect(targetElementLocator);
-        Map<String, Object> drag;
-        if (rect == null || direction == SwipeDirection.LEFT || direction == SwipeDirection.RIGHT) {
-            drag = IosScrollView.dragParameters(direction, new Rectangle(0, 0, windowHeight, windowWidth));
-        } else {
-            drag = iosVerticalWindowDrag(direction, rect, windowWidth, windowHeight);
-        }
-        iosDriver.executeScript("mobile: dragFromToForDuration", drag);
-    }
-
-    private static Map<String, Object> iosVerticalWindowDrag(SwipeDirection direction, Rectangle rect,
-                                                             int windowWidth, int windowHeight) {
-        int bottom = rect.getY() + Math.max(rect.getHeight(), 0);
-        int gap = rect.getY() < 0 ? -rect.getY() : Math.max(0, bottom - windowHeight);
-        int limit = Math.max(windowHeight - 1, 0);
-        int travel = Math.min(Math.max(gap, 1), Math.max(limit, 1));
-        int fromY = windowHeight / 2;
-        int toY = direction == SwipeDirection.UP ? fromY + travel : fromY - travel;
-        if (fromY < 0 || fromY > limit || toY < 0 || toY > limit) {
-            if (direction == SwipeDirection.UP) {
-                fromY = 0;
-                toY = Math.min(travel, limit);
-            } else {
-                fromY = Math.min(travel, limit);
-                toY = 0;
-            }
-        }
-        int x = Math.min(Math.max(windowWidth / 2, 0), Math.max(windowWidth - 1, 0));
-        Map<String, Object> drag = new HashMap<>();
-        drag.put("duration", IosScrollView.DRAG_DURATION_SECONDS);
-        drag.put("fromX", x);
-        drag.put("fromY", fromY);
-        drag.put("toX", x);
-        drag.put("toY", toY);
-        return drag;
-    }
-
-    @Nullable
-    private SwipeDirection iosOffscreenDirection(By targetElementLocator) {
-        Rectangle rect = iosTargetRect(targetElementLocator);
-        if (rect == null) {
-            return null;
-        }
-        Dimension window = driverFactoryHelper.getDriver().manage().window().getSize();
-        if (rect.getY() < 0) {
-            return SwipeDirection.UP;
-        }
-        if ((long) rect.getY() + rect.getHeight() > window.getHeight()) {
-            return SwipeDirection.DOWN;
-        }
-        return null;
-    }
-
-    @Nullable
-    private Integer iosTargetTop(By targetElementLocator) {
-        Rectangle rect = iosTargetRect(targetElementLocator);
-        return rect == null ? null : rect.getY();
-    }
-
-    @Nullable
-    private Rectangle iosTargetRect(By targetElementLocator) {
-        if (targetElementLocator == null) {
-            return null;
-        }
-        var matches = ElementActionsHelper.safeFindElements(driverFactoryHelper.getDriver(), targetElementLocator);
-        if (matches == null || matches.isEmpty()) {
-            return null;
-        }
-        try {
-            return matches.get(0).getRect();
-        } catch (RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    @Nullable
-    private String iosPageFingerprint(IOSDriver iosDriver) {
-        try {
-            return iosDriver.getPageSource();
-        } catch (RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    /**
-     * When a null-container Android gesture never moves, bind once to a discovered
-     * {@code scrollable=true} container (Compose {@code nestedScrollView}) and retry (#7623).
-     */
-    private boolean tryRecoverAndroidNestedScrollable(By scrollableElementLocator, WebElement[] recoveredScrollable,
-                                                      SwipeDirection[] activeDirection, boolean[] movedEarlier,
-                                                      boolean[] oppositeTried, AtomicBoolean isFirstAttempt,
-                                                      SwipeDirection originalDirection) {
-        if (recoveredScrollable[0] != null || scrollableElementLocator != null) {
-            return false;
-        }
-        if (!(driverFactoryHelper.getDriver() instanceof AndroidDriver androidDriver)) {
-            return false;
-        }
-        Dimension screen = androidDriver.manage().window().getSize();
-        List<WebElement> candidates = ElementActionsHelper.safeFindElements(androidDriver, AndroidNestedScroll.SCROLLABLE);
-        WebElement picked = AndroidNestedScroll.pickScrollable(candidates, screen.getWidth(), screen.getHeight());
-        if (picked == null || appiumElementId(picked) == null) {
-            return false;
-        }
-        ReportManager.logDiscrete("Null-container scroll did not move; recovering via Android scrollable "
-                + AndroidNestedScroll.resourceId(picked) + " (#7623).");
-        recoveredScrollable[0] = picked;
-        activeDirection[0] = originalDirection;
-        movedEarlier[0] = false;
-        oppositeTried[0] = false;
-        isFirstAttempt.set(true);
-        return true;
-    }
-
-    private String noMovementFailureMessage(By targetElementLocator) {
-        String diagnosis = describeClippedSwipeTarget(targetElementLocator);
-        if (diagnosis != null) {
-            return "Element not found; " + diagnosis + "; scrolling did not move the scrollable.";
-        }
-        if (driverFactoryHelper.getDriver() instanceof AndroidDriver) {
-            return "Element not found; scrolling did not move the scrollable (verify Jetpack Compose layout-only Column wrappers were not flattened out of the accessibility hierarchy).";
-        }
-        return "Element not found; scrolling did not move the scrollable.";
-    }
-
-    @Nullable
-    private String describeClippedSwipeTarget(@Nullable By targetElementLocator) {
-        if (targetElementLocator == null) {
-            return null;
-        }
-        var matches = ElementActionsHelper.safeFindElements(driverFactoryHelper.getDriver(), targetElementLocator);
-        if (matches == null || matches.isEmpty()) {
-            return null;
-        }
-        return AndroidNestedScroll.inspect(matches.get(0)).diagnosis();
-    }
-
-    /**
-     * {@code mobile: scrollGesture} parameters bound to an already-resolved Android scrollable.
-     */
-    private HashMap<Object, Object> prepareAndroidElementScrollParameters(SwipeDirection swipeDirection,
-                                                                          WebElement scrollableElement) {
-        Rectangle elementRectangle = scrollableElement.getRect();
-        var scrollParameters = new HashMap<>();
-        String scrollableElementId = appiumElementId(scrollableElement);
-        if (scrollableElementId != null) {
-            scrollParameters.put("elementId", scrollableElementId);
-        }
-        switch (swipeDirection) {
-            case UP, DOWN ->
-                    scrollParameters.putAll(ImmutableMap.of("percent", 0.8,
-                            "height", elementRectangle.getHeight() * 90 / 100,
-                            "width", elementRectangle.getWidth(),
-                            "left", elementRectangle.getX(),
-                            "top", elementRectangle.getY()));
-            case RIGHT ->
-                    scrollParameters.putAll(ImmutableMap.of("percent", 1,
-                            "height", elementRectangle.getHeight(),
-                            "width", elementRectangle.getWidth() * 70 / 100,
-                            "left", elementRectangle.getX(),
-                            "top", elementRectangle.getY()));
-            case LEFT ->
-                    scrollParameters.putAll(ImmutableMap.of("percent", 1,
-                            "height", elementRectangle.getHeight(),
-                            "width", elementRectangle.getWidth() * 70 / 100,
-                            "left", elementRectangle.getX() + (elementRectangle.getWidth() * 30 / 100),
-                            "top", elementRectangle.getY()));
-        }
-        scrollParameters.put("direction", swipeDirection.name().toLowerCase(Locale.ROOT));
-        return scrollParameters;
-    }
-
-    /**
-     * Native lists often keep off-screen rows in the tree. Presence is not
-     * viewport membership; element screenshots then crop outside the bitmap (#5721).
-     */
-    private boolean isTargetVisibleInViewport(By targetElementLocator) {
-        var matches = ElementActionsHelper.safeFindElements(driverFactoryHelper.getDriver(), targetElementLocator);
-        if (matches == null || matches.isEmpty()) {
-            return false;
-        }
-        try {
-            return elementIntersectsViewport(matches.get(0));
-        } catch (RuntimeException ignored) {
-            return false;
-        }
-    }
-
-    /**
-     * iOS accepts a rectangle fully inside the window even when {@code isDisplayed()} is false (#8127).
-     * Every other case keeps the displayed-and-intersecting test.
-     */
-    private boolean elementIntersectsViewport(WebElement element) {
-        boolean displayed = element.isDisplayed();
-        boolean ios = driverFactoryHelper.getDriver() instanceof IOSDriver;
-        if (!displayed && !ios) {
-            return false;
-        }
-        Rectangle rect = element.getRect();
-        if (rect.getWidth() <= 0 || rect.getHeight() <= 0) {
-            return false;
-        }
-        Dimension window = driverFactoryHelper.getDriver().manage().window().getSize();
-        if (ios && rectFullyInsideWindow(rect, window)) {
-            return true;
-        }
-        if (!displayed) {
-            return false;
-        }
-        int left = Math.max(rect.getX(), 0);
-        int top = Math.max(rect.getY(), 0);
-        int right = Math.min(rect.getX() + rect.getWidth(), window.getWidth());
-        int bottom = Math.min(rect.getY() + rect.getHeight(), window.getHeight());
-        return right > left && bottom > top;
-    }
-
-    private static boolean rectFullyInsideWindow(Rectangle rect, Dimension window) {
-        long right = (long) rect.getX() + rect.getWidth();
-        long bottom = (long) rect.getY() + rect.getHeight();
-        return rect.getX() >= 0
-                && rect.getY() >= 0
-                && right <= window.getWidth()
-                && bottom <= window.getHeight();
-    }
-
-    /**
-     * Scrolls a Flutter widget into view via the Flutter integration driver's "flutter: scrollTillVisible"
-     * command. Unlike the native "mobile: scrollGesture", this drives Flutter's own widget tree instead of
-     * the (nonexistent) native scrollable, so it works against a bare FlutterView.
-     * <p>
-     * Always returns {@code true}: the underlying command throws when the target widget is never found, and
-     * that exception propagates to the caller's existing catch block, which reports it via failAction.
-     */
     private boolean attemptFlutterScrollTillVisible(AppiumDriver appiumDriver, AppiumBy.FlutterBy targetElementLocator,
                                                       By scrollableElementLocator, SwipeDirection swipeDirection) {
-        var scrollParameter = new ScrollParameter(targetElementLocator, mapToFlutterScrollDirection(swipeDirection));
-        if (scrollableElementLocator instanceof AppiumBy.FlutterBy flutterScrollView) {
-            scrollParameter.setScrollView(flutterScrollView);
-        } else if (scrollableElementLocator != null) {
-            ReportManager.logDiscrete("Ignoring non-Flutter scrollable element locator \"" + scrollableElementLocator
-                    + "\" for the Flutter integration driver; a native container cannot scroll inside a FlutterView.");
-        }
-        ReportManager.logDiscrete("Swiping to find Element using the Flutter integration driver. SwipeDirection \""
-                + swipeDirection + "\", TargetElementLocator \"" + targetElementLocator + "\".");
-        appiumDriver.executeScript("flutter: scrollTillVisible", scrollParameter.toJson());
-        return true;
-    }
-
-    private ScrollParameter.ScrollDirection mapToFlutterScrollDirection(SwipeDirection swipeDirection) {
-        return switch (swipeDirection) {
-            case UP -> ScrollParameter.ScrollDirection.UP;
-            case DOWN -> ScrollParameter.ScrollDirection.DOWN;
-            case LEFT -> ScrollParameter.ScrollDirection.LEFT;
-            case RIGHT -> ScrollParameter.ScrollDirection.RIGHT;
-        };
+        return TouchActionsScrollHelper.attemptFlutterScrollTillVisible(
+                appiumDriver, targetElementLocator, scrollableElementLocator, swipeDirection.name());
     }
 
     private void attemptPinchToZoomIn() {
-
-        PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
-        PointerInput finger2 = new PointerInput(PointerInput.Kind.TOUCH, "finger2");
-
-        Dimension size = driverFactoryHelper.getDriver().manage().window().getSize();
-        Point source = new Point(size.getWidth(), size.getHeight());
-
-        Sequence pinchAndZoom1 = new Sequence(finger, 0);
-        pinchAndZoom1.addAction(finger.createPointerMove(Duration.ofMillis(0),
-                        PointerInput.Origin.viewport(), source.x / 2, source.y / 2))
-                .addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
-                .addAction(new Pause(finger, Duration.ofMillis(110)))
-                .addAction(finger.createPointerMove(Duration.ofMillis(600),
-                        PointerInput.Origin.viewport(), source.x / 3, source.y / 3))
-                .addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
-
-
-        Sequence pinchAndZoom2 = new Sequence(finger2, 0);
-        pinchAndZoom2.addAction(finger2.createPointerMove(Duration.ofMillis(0),
-                        PointerInput.Origin.viewport(), source.x / 2, source.y / 2))
-                .addAction(finger2.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
-                .addAction(finger2.createPointerMove(Duration.ofMillis(600),
-                        PointerInput.Origin.viewport(), source.x * 3 / 4, source.y * 3 / 4))
-                .addAction(finger2.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
-
-        ((Interactive) driverFactoryHelper.getDriver()).perform(asList(pinchAndZoom1, pinchAndZoom2));
+        TouchActionsScrollHelper.attemptPinchToZoomIn(driverFactoryHelper::getDriver);
     }
 
     private void attemptPinchToZoomOut() {
-
-        PointerInput finger = new PointerInput(PointerInput.Kind.TOUCH, "finger");
-        PointerInput finger2 = new PointerInput(PointerInput.Kind.TOUCH, "finger2");
-
-        Dimension size = driverFactoryHelper.getDriver().manage().window().getSize();
-        Point source = new Point(size.getWidth(), size.getHeight());
-
-        Sequence pinchAndZoom1 = new Sequence(finger, 0);
-        pinchAndZoom1
-                .addAction(finger.createPointerMove(Duration.ofMillis(0),
-                        PointerInput.Origin.viewport(), source.x / 3, source.y / 3))
-                .addAction(finger.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
-                .addAction(new Pause(finger, Duration.ofMillis(110)))
-                .addAction(finger.createPointerMove(Duration.ofMillis(600),
-                        PointerInput.Origin.viewport(), source.x / 2, source.y / 2))
-                .addAction(finger.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
-
-
-        Sequence pinchAndZoom2 = new Sequence(finger2, 0);
-        pinchAndZoom2.addAction(finger2.createPointerMove(Duration.ofMillis(0),
-                        PointerInput.Origin.viewport(), source.x * 3 / 4, source.y * 3 / 4))
-                .addAction(finger2.createPointerDown(PointerInput.MouseButton.LEFT.asArg()))
-                .addAction(new Pause(finger, Duration.ofMillis(100)))
-                .addAction(finger2.createPointerMove(Duration.ofMillis(600),
-                        PointerInput.Origin.viewport(), source.x / 2, source.y / 2))
-                .addAction(finger2.createPointerUp(PointerInput.MouseButton.LEFT.asArg()));
-
-        ((Interactive) driverFactoryHelper.getDriver()).perform(asList(pinchAndZoom1, pinchAndZoom2));
+        TouchActionsScrollHelper.attemptPinchToZoomOut(driverFactoryHelper::getDriver);
     }
 
     /**
@@ -2646,21 +1445,5 @@ public class TouchActions extends FluentWebDriverAction {
         private ImmutableMap<?, ?> getValue() {
             return value;
         }
-    }
-
-
-    /**
-     * Element id for Appium mobile: commands. Appium java-client 11 returns
-     * {@link AppiumWebElement} instead of Selenium {@code RemoteWebElement}.
-     */
-    @Nullable
-    private static String appiumElementId(WebElement element) {
-        if (element instanceof AppiumWebElement appiumElement) {
-            return appiumElement.getId();
-        }
-        if (element instanceof RemoteWebElement remoteElement) {
-            return remoteElement.getId();
-        }
-        return null;
     }
 }

@@ -1,6 +1,6 @@
 package com.shaft.gui.browser.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.driver.BrowserConsoleMessage;
 import com.shaft.gui.playwright.internal.PlaywrightSession;
@@ -32,7 +32,7 @@ public final class BrowserConsoleErrorGate {
      * @return the failure to apply to the test, or {@code null} when the gate is off or the console is clean
      */
     public static AssertionError checkCurrentTest() {
-        if (!SHAFT.Properties.web.failOnBrowserConsoleErrors()) {
+        if (!Properties.web.failOnBrowserConsoleErrors()) {
             return null;
         }
         List<BrowserObservabilityRecorder.ConsoleSnapshotEntry> entries;
@@ -48,7 +48,7 @@ public final class BrowserConsoleErrorGate {
             entries = BrowserObservabilityRecorder.snapshotConsole();
             BrowserObservabilityRecorder.clearConsole();
         }
-        AssertionError failure = failureFor(entries, SHAFT.Properties.web.browserConsoleErrorAllowlist());
+        AssertionError failure = failureFor(entries, Properties.web.browserConsoleErrorAllowlist());
         if (failure != null) {
             ByteArrayOutputStream content = new ByteArrayOutputStream();
             content.writeBytes(failure.getMessage().getBytes(StandardCharsets.UTF_8));

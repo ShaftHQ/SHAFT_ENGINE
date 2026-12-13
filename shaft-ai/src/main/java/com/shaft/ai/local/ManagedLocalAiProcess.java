@@ -21,14 +21,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.FileAttribute;
-import java.nio.file.attribute.PosixFilePermissions;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -48,12 +43,10 @@ final class ManagedLocalAiProcess {
     private static final int MAXIMUM_STARTUP_LINE_BYTES = 4 * 1024;
     static final long MAX_PROCESS_TREE_RSS_BYTES = 4L * 1024 * 1024 * 1024;
     private static final Duration PROCESS_TREE_RSS_SAMPLE_INTERVAL = Duration.ofMillis(50);
-    private static final SecureRandom RANDOM = new SecureRandom();
     private static final int MAX_LAUNCH_ATTEMPTS = 3;
     private static final Pattern LISTENING_ENDPOINT = Pattern.compile(
             "^srv\\s+llama_server:\\s+listening on http://127\\.0\\.0\\.1:(\\d{1,5})$");
     private static final ReentrantLock LAUNCH_LOCK = new ReentrantLock();
-    private static final Object LOG_WRITE_LOCK = new Object();
     private static final java.util.concurrent.atomic.AtomicReference<Session> FAILED_LAUNCH =
             new java.util.concurrent.atomic.AtomicReference<>();
     private static final java.util.concurrent.atomic.AtomicReference<Session> ACTIVE_LAUNCH =
@@ -159,10 +152,10 @@ final class ManagedLocalAiProcess {
         RuntimeFiles files = request.files();
         Path verifiedExecutable = ManagedLocalAiCache.verifyOwnedFile(files.cache(), files.executable());
         Path verifiedModel = ManagedLocalAiCache.verifyOwnedFile(files.cache(), files.model());
-        requireContainedLog(files.cache(), files.log());
+        ManagedLocalAiLogHelper.requireContainedLog(files.cache(), files.log());
         Files.createDirectories(files.log().toAbsolutePath().normalize().getParent());
-        requireContainedLog(files.cache(), files.log());
-        reserveLog(files.log());
+        ManagedLocalAiLogHelper.requireContainedLog(files.cache(), files.log());
+        ManagedLocalAiLogHelper.reserveLog(files.log());
         return new LaunchPlan(request, verifiedExecutable, verifiedModel);
     }
 
@@ -197,7 +190,7 @@ final class ManagedLocalAiProcess {
             publishPendingLaunch(plan.request(), state, deadline);
             startCandidate(plan, hooks, state);
             awaitCandidate(plan, hooks, state, deadline);
-            deleteKeyFile(state.keyFile, null);
+            ManagedLocalAiLogHelper.deleteKeyFile(state.keyFile, null);
             return state.candidate;
         } catch (InterruptedException cancelled) {
             cleanupInterruptedAttempt(state, deadline, cancelled);
@@ -244,7 +237,7 @@ final class ManagedLocalAiProcess {
         state.reservation.resolve();
         PENDING_LAUNCH.compareAndSet(state.reservation, null);
         StartupObservation startup = awaitStartup(state.process, remaining(deadline));
-        state.candidate.bindLogCapture(captureLog(request.files().cache(), state.process.getInputStream(),
+        state.candidate.bindLogCapture(ManagedLocalAiLogHelper.captureLog(request.files().cache(), state.process.getInputStream(),
                 request.files().log(), startup.captured(), state.key));
         int port = requireStartupPort(startup);
         state.candidate.bindPort(port);
@@ -271,14 +264,14 @@ final class ManagedLocalAiProcess {
     private static void cleanupInterruptedAttempt(AttemptState state, long deadline,
                                                   InterruptedException cancelled) throws IOException {
         cleanupAttemptProcess(state, deadline, cancelled, true);
-        deleteKeyFile(state.keyFile, cancelled);
+        ManagedLocalAiLogHelper.deleteKeyFile(state.keyFile, cancelled);
         Thread.currentThread().interrupt();
     }
 
     private static AttemptFailure cleanupFailedAttempt(AttemptState state, long deadline, Exception failure)
             throws IOException {
         cleanupAttemptProcess(state, deadline, failure, false);
-        deleteKeyFile(state.keyFile, failure);
+        ManagedLocalAiLogHelper.deleteKeyFile(state.keyFile, failure);
         IllegalStateException resourceFailure = state.candidate == null ? null : state.candidate.resourceFailure();
         boolean survivors = state.candidate != null && state.candidate.hasSurvivors();
         if (survivors) {
@@ -527,101 +520,6 @@ final class ManagedLocalAiProcess {
         }
     }
 
-    private static void requireContainedLog(Path cache, Path log) throws IOException {
-        Path cacheRoot = cache.toAbsolutePath().normalize();
-        Path value = log.toAbsolutePath().normalize();
-        Path parent = value.getParent();
-        Path logs = cacheRoot.resolve("staging/logs");
-        if (parent == null || !parent.equals(logs) || !value.startsWith(cacheRoot)) {
-            throw new IllegalArgumentException("Managed local AI log must be inside cache staging/logs.");
-        }
-        Path current = cacheRoot;
-        for (Path part : cacheRoot.relativize(parent)) {
-            current = current.resolve(part);
-            if (Files.exists(current, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-                var attributes = Files.readAttributes(current, java.nio.file.attribute.BasicFileAttributes.class,
-                        java.nio.file.LinkOption.NOFOLLOW_LINKS);
-                if (attributes.isSymbolicLink() || attributes.isOther()) {
-                    throw new IllegalArgumentException("Managed local AI log path contains a link or reparse point.");
-                }
-            }
-        }
-        if (Files.exists(value, LinkOption.NOFOLLOW_LINKS)) {
-            var attributes = Files.readAttributes(value, java.nio.file.attribute.BasicFileAttributes.class,
-                    LinkOption.NOFOLLOW_LINKS);
-            if (!attributes.isRegularFile() || attributes.isSymbolicLink() || attributes.isOther()) {
-                throw new IllegalArgumentException("Managed local AI log leaf is not a regular file.");
-            }
-        }
-    }
-
-    private static void reserveLog(Path log) throws IOException {
-        try (var ignored = Files.newByteChannel(log, Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE,
-                LinkOption.NOFOLLOW_LINKS))) {
-            // The unique leaf is reserved before process launch.
-        }
-    }
-
-    private static Path createKeyFile(Path cache, String key) throws IOException {
-        Path directory = cache.toAbsolutePath().normalize().resolve("staging/secrets");
-        Files.createDirectories(directory);
-        requireOrdinaryDirectoryChain(cache.toAbsolutePath().normalize(), directory);
-        if (System.getProperty("os.name").startsWith("Windows")) {
-            restrictWindowsOwner(directory);
-        }
-        Path file = directory.resolve("key-" + secret());
-        FileAttribute<?>[] attributes = Files.getFileStore(directory).supportsFileAttributeView("posix")
-                ? new FileAttribute<?>[]{PosixFilePermissions.asFileAttribute(
-                PosixFilePermissions.fromString("rw-------"))} : new FileAttribute<?>[0];
-        try (var channel = Files.newByteChannel(file,
-                Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS), attributes)) {
-            channel.write(StandardCharsets.UTF_8.encode(key));
-        }
-        if (System.getProperty("os.name").startsWith("Windows")) {
-            restrictWindowsOwner(file);
-        }
-        return file;
-    }
-
-    private static void restrictWindowsOwner(Path path) throws IOException {
-        var view = Files.getFileAttributeView(path, java.nio.file.attribute.AclFileAttributeView.class,
-                LinkOption.NOFOLLOW_LINKS);
-        var owner = Files.getOwner(path, LinkOption.NOFOLLOW_LINKS);
-        view.setAcl(List.of(java.nio.file.attribute.AclEntry.newBuilder()
-                .setType(java.nio.file.attribute.AclEntryType.ALLOW).setPrincipal(owner)
-                .setPermissions(java.nio.file.attribute.AclEntryPermission.values()).build()));
-    }
-
-    private static void requireOrdinaryDirectoryChain(Path cache, Path directory) throws IOException {
-        Path current = cache;
-        for (Path part : cache.relativize(directory)) {
-            current = current.resolve(part);
-            var attributes = Files.readAttributes(current, java.nio.file.attribute.BasicFileAttributes.class,
-                    LinkOption.NOFOLLOW_LINKS);
-            if (!attributes.isDirectory() || attributes.isSymbolicLink() || attributes.isOther()) {
-                throw new IllegalArgumentException("Managed local AI secret path contains a link or reparse point.");
-            }
-        }
-    }
-
-    private static void deleteKeyFile(Path keyFile, Throwable primary) throws IOException {
-        try {
-            Files.deleteIfExists(keyFile);
-        } catch (IOException cleanup) {
-            if (primary != null) {
-                primary.addSuppressed(cleanup);
-                return;
-            }
-            throw cleanup;
-        }
-    }
-
-    private static String secret() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
     static Process start(List<String> command, Map<String, String> environment, Path log) throws IOException {
         Path java = Path.of(System.getProperty("java.home"), "bin",
                 System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win") ? "java.exe" : "java");
@@ -728,106 +626,9 @@ final class ManagedLocalAiProcess {
         throw new IOException("Managed local AI startup output exceeded the size limit.");
     }
 
-    private static Thread captureLog(Path cache, InputStream input, Path log, byte[] prefix, String secret)
-            throws IOException {
-        long maximumBytes = 1024 * 1024;
-        appendSanitizedLog(cache, new ByteArrayInputStream(prefix), log, Set.of(secret), maximumBytes);
-        Thread capture = Thread.ofVirtual().name("shaft-local-ai-log").unstarted(() -> {
-            try (input) {
-                appendSanitizedLog(cache, input, log, Set.of(secret), Math.max(1, maximumBytes - prefix.length));
-            } catch (IOException ignored) {
-                // Lifecycle status owns launch failure; logging must never mask it.
-            }
-        });
-        capture.start();
-        return capture;
-    }
-
-    private static void appendSanitizedLog(Path cache, InputStream input, Path log, Set<String> secrets,
-                                           long maximumBytes) throws IOException {
-        requireContainedLog(cache, log);
-        ByteArrayOutputStream line = new ByteArrayOutputStream();
-        long written = 0;
-        boolean discardingOverlongLine = false;
-        try (var output = Files.newByteChannel(log, Set.of(StandardOpenOption.WRITE,
-                StandardOpenOption.APPEND, LinkOption.NOFOLLOW_LINKS))) {
-            int next;
-            while ((next = input.read()) >= 0) {
-                if (discardingOverlongLine) {
-                    if (next == '\n') {
-                        discardingOverlongLine = false;
-                    }
-                    continue;
-                }
-                if (line.size() >= MAXIMUM_STARTUP_LINE_BYTES) {
-                    line.reset();
-                    discardingOverlongLine = true;
-                    continue;
-                }
-                line.write(next);
-                if (next == '\n') {
-                    written += appendSanitizedLine(output, line.toByteArray(), secrets, maximumBytes - written);
-                    line.reset();
-                    if (written >= maximumBytes) {
-                        input.transferTo(java.io.OutputStream.nullOutputStream());
-                        return;
-                    }
-                }
-            }
-            if (!discardingOverlongLine && line.size() > 0 && written < maximumBytes) {
-                appendSanitizedLine(output, line.toByteArray(), secrets, maximumBytes - written);
-            }
-        }
-    }
-
-    private static int appendSanitizedLine(java.nio.channels.SeekableByteChannel output, byte[] raw,
-                                           Set<String> secrets, long remaining) throws IOException {
-        String text = new String(raw, StandardCharsets.UTF_8)
-                .replaceAll("(?i)authorization\\s*:\\s*bearer\\s+\\S+", "Authorization: [REDACTED]")
-                .replaceAll("(?i)--api-key\\s+\\S+", "--api-key [REDACTED]");
-        for (String secret : secrets) {
-            if (secret != null && !secret.isEmpty()) {
-                text = text.replace(secret, "[REDACTED]");
-            }
-        }
-        byte[] sanitized = text.getBytes(StandardCharsets.UTF_8);
-        int length = (int) Math.min(Math.max(0, remaining), sanitized.length);
-        synchronized (LOG_WRITE_LOCK) {
-            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(sanitized, 0, length);
-            while (buffer.hasRemaining()) {
-                output.write(buffer);
-            }
-        }
-        return length;
-    }
-
     static void writeSanitizedLog(Path cache, InputStream input, Path log, Set<String> secrets, long maximumBytes)
             throws IOException {
-        if (maximumBytes < 1) {
-            throw new IllegalArgumentException("Log byte ceiling must be positive.");
-        }
-        requireContainedLog(cache, log);
-        Files.createDirectories(log.toAbsolutePath().normalize().getParent());
-        requireContainedLog(cache, log);
-        if (!Files.exists(log, LinkOption.NOFOLLOW_LINKS)) {
-            reserveLog(log);
-        }
-        byte[] raw = input.readNBytes((int) Math.min(Integer.MAX_VALUE, maximumBytes * 4 + 1));
-        String text = new String(raw, StandardCharsets.UTF_8)
-                .replaceAll("(?i)authorization\\s*:\\s*bearer\\s+\\S+", "Authorization: [REDACTED]")
-                .replaceAll("(?i)--api-key\\s+\\S+", "--api-key [REDACTED]");
-        for (String secret : secrets) {
-            if (secret != null && !secret.isEmpty()) {
-                text = text.replace(secret, "[REDACTED]");
-            }
-        }
-        byte[] sanitized = text.getBytes(StandardCharsets.UTF_8);
-        int length = (int) Math.min(maximumBytes, sanitized.length);
-        try (var output = Files.newByteChannel(log, Set.of(StandardOpenOption.WRITE,
-                StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS))) {
-            output.write(java.nio.ByteBuffer.wrap(sanitized, 0, length));
-        }
-        input.transferTo(java.io.OutputStream.nullOutputStream());
+        ManagedLocalAiLogHelper.writeSanitizedLog(cache, input, log, secrets, maximumBytes);
     }
 
     static Map<String, Object> requestIdentity(URI uri, String bearer, Duration timeout) throws Exception {
@@ -1373,14 +1174,14 @@ final class ManagedLocalAiProcess {
     }
 
     private static final class AttemptState {
-        private final String key = secret();
+        private final String key = ManagedLocalAiLogHelper.secret();
         private final Path keyFile;
         private final LaunchReservation reservation = new LaunchReservation(Thread.currentThread());
         private Process process;
         private Session candidate;
 
         private AttemptState(Path cache) throws IOException {
-            keyFile = createKeyFile(cache, key);
+            keyFile = ManagedLocalAiLogHelper.createKeyFile(cache, key);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.shaft.gui.capabilities.internal;
 
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import io.appium.java_client.AppiumDriver;
 import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.HasCapabilities;
@@ -14,6 +15,9 @@ import javax.annotation.Nullable;
  * {@link AppiumDriver} (via {@link HasCapabilities} / Appium session id).
  */
 public final class LiveSessionSupport {
+    static {
+        RuntimeGuiBridge.registerCapabilityLookup(LiveSessionSupport::capabilities);
+    }
     private LiveSessionSupport() {
         throw new IllegalStateException("Utility class");
     }

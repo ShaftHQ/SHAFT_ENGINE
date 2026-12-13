@@ -1,6 +1,4 @@
 package com.shaft.driver.internal.DriverFactory;
-
-import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.BrowserStackAppPlatform;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -57,7 +55,7 @@ public class BrowserStackSdkHelper {
      * @throws IllegalStateException if the file cannot be written or the custom file is not found
      */
     public static String generateBrowserStackYml() {
-        var customYmlPath = SHAFT.Properties.browserStack.customBrowserStackYmlPath();
+        var customYmlPath = com.shaft.properties.internal.Properties.browserStack.customBrowserStackYmlPath();
         if (customYmlPath != null && !customYmlPath.isEmpty()) {
             return useCustomBrowserStackYml(customYmlPath);
         }
@@ -137,30 +135,30 @@ public class BrowserStackSdkHelper {
         config.put("buildIdentifier", "${BUILD_NUMBER}");
 
         // BrowserStack Automation flag
-        config.put("browserstackAutomation", SHAFT.Properties.browserStack.browserstackAutomation());
+        config.put("browserstackAutomation", com.shaft.properties.internal.Properties.browserStack.browserstackAutomation());
 
         // Parallelization
-        var parallels = SHAFT.Properties.browserStack.parallelsPerPlatform();
+        var parallels = com.shaft.properties.internal.Properties.browserStack.parallelsPerPlatform();
         if (parallels > 0) {
             config.put("parallelsPerPlatform", parallels);
         }
 
         // Local testing
-        config.put("browserstackLocal", SHAFT.Properties.browserStack.local());
+        config.put("browserstackLocal", com.shaft.properties.internal.Properties.browserStack.local());
 
         // Debugging and logging
-        config.put("debug", SHAFT.Properties.browserStack.debug());
-        config.put("networkLogs", SHAFT.Properties.browserStack.networkLogs());
+        config.put("debug", com.shaft.properties.internal.Properties.browserStack.debug());
+        config.put("networkLogs", com.shaft.properties.internal.Properties.browserStack.networkLogs());
 
         // Session capabilities
-        config.put("acceptInsecureCerts", SHAFT.Properties.browserStack.acceptInsecureCerts());
+        config.put("acceptInsecureCerts", com.shaft.properties.internal.Properties.browserStack.acceptInsecureCerts());
 
         // Selenium/Appium versions
-        addIfNotEmpty(config, "seleniumVersion", SHAFT.Properties.browserStack.seleniumVersion());
-        addIfNotEmpty(config, "appiumVersion", SHAFT.Properties.browserStack.appiumVersion());
+        addIfNotEmpty(config, "seleniumVersion", com.shaft.properties.internal.Properties.browserStack.seleniumVersion());
+        addIfNotEmpty(config, "appiumVersion", com.shaft.properties.internal.Properties.browserStack.appiumVersion());
 
         // Geo-location
-        addIfNotEmpty(config, "geoLocation", SHAFT.Properties.browserStack.geoLocation());
+        addIfNotEmpty(config, "geoLocation", com.shaft.properties.internal.Properties.browserStack.geoLocation());
 
         // App configuration for native mobile testing
         addAppConfiguration(config);
@@ -256,7 +254,7 @@ public class BrowserStackSdkHelper {
      *         or the JSON is invalid
      */
     private static List<Map<String, Object>> parsePlatformsList() {
-        var platformsJson = SHAFT.Properties.browserStack.platformsList();
+        var platformsJson = com.shaft.properties.internal.Properties.browserStack.platformsList();
         if (platformsJson == null || platformsJson.trim().isEmpty()) {
             return null;
         }
@@ -296,16 +294,16 @@ public class BrowserStackSdkHelper {
 
         if (isNativeAppExecution()) {
             // Native mobile app execution
-            addIfNotEmpty(platform, "deviceName", SHAFT.Properties.browserStack.deviceName());
-            addIfNotEmpty(platform, "osVersion", SHAFT.Properties.browserStack.platformVersion());
+            addIfNotEmpty(platform, "deviceName", com.shaft.properties.internal.Properties.browserStack.deviceName());
+            addIfNotEmpty(platform, "osVersion", com.shaft.properties.internal.Properties.browserStack.platformVersion());
         } else if (DriverFactoryHelper.isMobileWebExecution()) {
             // Mobile web execution
-            addIfNotEmpty(platform, "deviceName", SHAFT.Properties.browserStack.deviceName());
-            addIfNotEmpty(platform, "osVersion", SHAFT.Properties.browserStack.osVersion());
-            addIfNotEmpty(platform, "browserName", SHAFT.Properties.web.targetBrowserName());
+            addIfNotEmpty(platform, "deviceName", com.shaft.properties.internal.Properties.browserStack.deviceName());
+            addIfNotEmpty(platform, "osVersion", com.shaft.properties.internal.Properties.browserStack.osVersion());
+            addIfNotEmpty(platform, "browserName", com.shaft.properties.internal.Properties.web.targetBrowserName());
         } else {
             // Desktop web execution
-            var os = SHAFT.Properties.platform.targetPlatform();
+            var os = com.shaft.properties.internal.Properties.platform.targetPlatform();
             if (os != null && !os.isEmpty()) {
                 if (os.toLowerCase().contains("mac")) {
                     platform.put("os", "OS X");
@@ -315,9 +313,9 @@ public class BrowserStackSdkHelper {
                     platform.put("os", os);
                 }
             }
-            addIfNotEmpty(platform, "osVersion", SHAFT.Properties.browserStack.osVersion());
-            addIfNotEmpty(platform, "browserName", SHAFT.Properties.web.targetBrowserName());
-            addIfNotEmpty(platform, "browserVersion", SHAFT.Properties.browserStack.browserVersion());
+            addIfNotEmpty(platform, "osVersion", com.shaft.properties.internal.Properties.browserStack.osVersion());
+            addIfNotEmpty(platform, "browserName", com.shaft.properties.internal.Properties.web.targetBrowserName());
+            addIfNotEmpty(platform, "browserVersion", com.shaft.properties.internal.Properties.browserStack.browserVersion());
         }
 
         return platform;
@@ -330,16 +328,16 @@ public class BrowserStackSdkHelper {
      * @param config the configuration map to add app settings to
      */
     private static void addAppConfiguration(Map<String, Object> config) {
-        var appUrl = SHAFT.Properties.browserStack.appUrl();
-        var appRelativePath = SHAFT.Properties.browserStack.appRelativeFilePath();
-        var customId = SHAFT.Properties.browserStack.customID();
+        var appUrl = com.shaft.properties.internal.Properties.browserStack.appUrl();
+        var appRelativePath = com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath();
+        var customId = com.shaft.properties.internal.Properties.browserStack.customID();
 
         if (!appUrl.isEmpty()) {
             config.put("app", appUrl);
         } else if (!appRelativePath.isEmpty()) {
             // Local .apk/.aab/.ipa only. A bs:// id is classified in BrowserStackHelper before the
             // session starts, so writing this file does not call BrowserStack.
-            BrowserStackAppPlatform.requireMatch(appRelativePath, SHAFT.Properties.platform.targetPlatform(), null);
+            BrowserStackAppPlatform.requireMatch(appRelativePath, com.shaft.properties.internal.Properties.platform.targetPlatform(), null);
             config.put("app", appRelativePath);
             if (!customId.isEmpty()) {
                 config.put("appStoreConfiguration", Map.of("customId", customId));
@@ -354,7 +352,7 @@ public class BrowserStackSdkHelper {
      * @return the resolved build name
      */
     static String resolveBuildName() {
-        var customBuildName = SHAFT.Properties.browserStack.buildName();
+        var customBuildName = com.shaft.properties.internal.Properties.browserStack.buildName();
         if (!customBuildName.isEmpty()) {
             return customBuildName;
         }
@@ -369,7 +367,7 @@ public class BrowserStackSdkHelper {
      * @return the resolved project name
      */
     static String resolveProjectName() {
-        var customProjectName = SHAFT.Properties.browserStack.projectName();
+        var customProjectName = com.shaft.properties.internal.Properties.browserStack.projectName();
         if (!customProjectName.isEmpty()) {
             return customProjectName;
         }
@@ -382,8 +380,8 @@ public class BrowserStackSdkHelper {
      * @return {@code true} if an app URL or app file path is configured
      */
     private static boolean isNativeAppExecution() {
-        return !SHAFT.Properties.browserStack.appUrl().isEmpty()
-                || !SHAFT.Properties.browserStack.appRelativeFilePath().isEmpty();
+        return !com.shaft.properties.internal.Properties.browserStack.appUrl().isEmpty()
+                || !com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath().isEmpty();
     }
 
     /**

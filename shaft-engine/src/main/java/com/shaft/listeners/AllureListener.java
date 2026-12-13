@@ -1,5 +1,6 @@
 package com.shaft.listeners;
 
+import com.shaft.properties.internal.Properties;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.listeners.internal.AllureSuiteIdentity;
 import com.shaft.listeners.internal.AutomaticRunLabels;
@@ -448,13 +449,13 @@ public class AllureListener implements StepLifecycleListener, FixtureLifecycleLi
         String platform = "";
         String language = "";
         try {
-            platform = com.shaft.driver.SHAFT.Properties.platform.targetPlatform();
+            platform = Properties.platform.targetPlatform();
         } catch (RuntimeException ignored) {
             platform = "";
         }
         try {
-            String configuredLanguage = com.shaft.driver.SHAFT.Properties.mobile.language();
-            String configuredLocale = com.shaft.driver.SHAFT.Properties.mobile.locale();
+            String configuredLanguage = Properties.mobile.language();
+            String configuredLocale = Properties.mobile.locale();
             language = configuredLanguage == null ? "" : configuredLanguage.trim();
             if (configuredLocale != null && !configuredLocale.isBlank()
                     && !language.contains(configuredLocale.trim())) {

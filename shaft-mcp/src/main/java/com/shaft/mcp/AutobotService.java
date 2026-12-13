@@ -2,8 +2,8 @@ package com.shaft.mcp;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import com.shaft.doctor.internal.DoctorProviderDiagnosis;
-import com.shaft.driver.SHAFT;
+import com.shaft.doctor.api.DoctorFacade;
+import com.shaft.properties.PropertyCatalog;
 import com.shaft.pilot.ai.AiBudget;
 import com.shaft.pilot.ai.AiExecutionService;
 import com.shaft.pilot.ai.AiModelDiscovery;
@@ -216,7 +216,7 @@ public class AutobotService {
                     response.duration(),
                     response.fallbackReason());
         } finally {
-            SHAFT.Properties.clearForCurrentThread();
+            PropertyCatalog.clearForCurrentThread();
         }
     }
 
@@ -286,7 +286,7 @@ public class AutobotService {
             return new AutobotProviderModels("1.0", normalizedProvider, AiModelDiscovery.Status.FAILED.name(), List.of(),
                     List.of("Provider model discovery failed."));
         } finally {
-            SHAFT.Properties.clearForCurrentThread();
+            PropertyCatalog.clearForCurrentThread();
         }
     }
 
@@ -434,31 +434,12 @@ public class AutobotService {
     }
 
     private static String boundedPrompt(String prompt) {
-        String sanitized = DoctorProviderDiagnosis.sanitize(text(prompt));
+        String sanitized = DoctorFacade.sanitize(text(prompt));
         return sanitized.length() > MAX_PROMPT_CHARS ? sanitized.substring(0, MAX_PROMPT_CHARS) : sanitized;
     }
 
     private static void configureProvider(String provider, String model) {
-        boolean localProvider = "ollama".equals(provider) || "lmstudio".equals(provider);
-        var properties = SHAFT.Properties.pilot.set()
-                .enabled(true)
-                .provider(provider)
-                .localConsent(localProvider)
-                .remoteConsent(!localProvider)
-                .allowedEvidenceCategories("TEXT");
-        if (model == null || model.isBlank()) {
-            return;
-        }
-        switch (provider) {
-            case "openai" -> properties.openAiModel(model);
-            case "anthropic" -> properties.anthropicModel(model);
-            case "gemini" -> properties.geminiModel(model);
-            case "github" -> properties.githubModel(model);
-            case "ollama" -> properties.ollamaModel(model);
-            case "lmstudio" -> properties.lmStudioModel(model);
-            default -> {
-            }
-        }
+        PropertyCatalog.configureAiProvider(provider, model);
     }
 
     private static List<String> modelDiscoveryWarnings(AiModelDiscovery.Status status) {

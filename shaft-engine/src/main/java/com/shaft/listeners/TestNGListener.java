@@ -5,7 +5,6 @@ import com.epam.reportportal.service.ReportPortal;
 import com.epam.reportportal.testng.ITestNGService;
 import com.epam.reportportal.testng.TestNGService;
 import com.epam.reportportal.utils.MemoizingSupplier;
-import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.browser.internal.BrowserConsoleErrorGate;
 import com.shaft.listeners.internal.*;
@@ -67,6 +66,11 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         IExecutionListener, ISuiteListener, IInvokedMethodListener, ITestListener, IResultListener2, IMethodInterceptor, IClassListener {
 
     private static final Logger logger = LogManager.getLogger(TestNGListener.class);
+
+    static {
+        com.shaft.tools.io.internal.TestFrameworkBridge.registerReportPortalProbe(
+                () -> isReportPortalEnabled());
+    }
 
     public static final Supplier<ITestNGService> REPORT_PORTAL_SERVICE = new MemoizingSupplier<>(() -> new TestNGService(ReportPortal.builder().build()));
     private static final List<ITestNGMethod> passedTests = Collections.synchronizedList(new ArrayList<>());
@@ -156,6 +160,11 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         ExecutionLifecycleHelper.engineSetup(runType);
     }
 
+    /** Public facade entrypoint for AI-agent / MCP engine initialization without exposing {@code ProjectStructureManager}. */
+    public static void engineSetupAiAgent() {
+        ExecutionLifecycleHelper.engineSetup(ProjectStructureManager.RunType.AI_AGENT);
+    }
+
     /**
      * gets invoked before TestNG proceeds with invoking any other listener.
      */
@@ -194,6 +203,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
 
     private static void setReportPortalEnabled(boolean enabled) {
         isReportPortalEnabled = enabled;
+        com.shaft.tools.io.internal.TestFrameworkBridge.setReportPortalEnabled(enabled);
     }
 
     private void initializeReportPortalIfEnabled() {
@@ -483,11 +493,11 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         ReportContext.setLogSink(log -> Reporter.log(log, false));
         ReportContext.setStatus(io.qameta.allure.model.Status.PASSED);
         var elapsedTime = System.currentTimeMillis() - executionStartTime;
-        if (SHAFT.Properties.reporting.debugMode()) {
+        if (Properties.reporting.debugMode()) {
             ReportManager.logDiscrete("elapsedTime: " + elapsedTime + "ms");
         }
-        if (elapsedTime >= SHAFT.Properties.testNG.testSuiteTimeout() * 60000) {
-            throw new SkipException("Skipping method as the test suite has exceeded the defined timeout of " + SHAFT.Properties.testNG.testSuiteTimeout() + " minutes.");
+        if (elapsedTime >= Properties.testNG.testSuiteTimeout() * 60000) {
+            throw new SkipException("Skipping method as the test suite has exceeded the defined timeout of " + Properties.testNG.testSuiteTimeout() + " minutes.");
         }
         if (method.isTestMethod()) {
             var infraStopReason = InfraFailureGuard.stopReason();
@@ -543,7 +553,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         TestNGListenerHelper.updateTestMethods(iTestResult);
 //            TestNGListenerHelper.updateConfigurationMethodLogs(iTestResult);
         TestNGListenerHelper.logFinishedTestInformation(iTestResult);
-        ReportManagerHelper.setDiscreteLogging(SHAFT.Properties.reporting.alwaysLogDiscreetly());
+        ReportManagerHelper.setDiscreteLogging(Properties.reporting.alwaysLogDiscreetly());
         if (iInvokedMethod.isTestMethod()) {
             RetryAnalyzer.restoreSupportingEvidenceCaptureForRetryAttempt();
         }

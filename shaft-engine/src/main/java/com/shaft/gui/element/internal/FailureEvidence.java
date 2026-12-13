@@ -1,9 +1,9 @@
 package com.shaft.gui.element.internal;
 
+import com.shaft.properties.internal.Properties;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.shaft.driver.SHAFT;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.internal.AttachmentReporter;
 import com.shaft.tools.io.internal.FailureTraceReporter;
@@ -56,7 +56,7 @@ final class FailureEvidence {
 
     static void attach(By locator, WebDriver driver, List<WebElement> matched, Throwable failure,
                        Map<String, Object> actionability, boolean screenshotAttached) {
-        if (!SHAFT.Properties.reporting.attachFailureEvidence()) {
+        if (!Properties.reporting.attachFailureEvidence()) {
             return;
         }
         try {

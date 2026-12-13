@@ -1,7 +1,5 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.validation.internal.ValidationsHelper;
-import com.shaft.listeners.internal.TestExecutionInfo;
 import io.qameta.allure.model.Link;
 import io.qameta.allure.util.AnnotationUtils;
 import org.testng.ITestNGMethod;
@@ -26,12 +24,13 @@ public class IssueReporter {
     private static final AtomicInteger newIssuesForFailedTestsCounter = new AtomicInteger(0);
 
     public static void updateTestStatusInCaseOfVerificationFailure(ITestResult testResult) {
-        if (testResult != null && ValidationsHelper.getVerificationErrorToForceFail() != null) {
+        TestFrameworkBridge.VerificationFailureHook hook = TestFrameworkBridge.verificationHook();
+        if (testResult != null && hook != null && hook.pendingFailure() != null) {
             testResult.setStatus(ITestResult.FAILURE);
-            testResult.setThrowable(ValidationsHelper.getVerificationErrorToForceFail());
+            testResult.setThrowable(hook.pendingFailure());
             // list every soft failure in one end-of-test step before clearing the accumulated state
-            ValidationsHelper.attachVerificationSummary();
-            ValidationsHelper.resetVerificationStateAfterFailing();
+            hook.attachSummary();
+            hook.resetAfterFail();
         }
     }
 
@@ -48,7 +47,7 @@ public class IssueReporter {
         }
     }
 
-    public static void updateIssuesLog(TestExecutionInfo info, boolean executionStatus) {
+    public static void updateIssuesLog(ExecutionMetadata info, boolean executionStatus) {
         if (info != null && !info.retried()) {
             reportOpenIssueStatus(info.method(), info.className(), info.methodName(), executionStatus);
         }

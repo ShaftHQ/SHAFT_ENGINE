@@ -1,8 +1,10 @@
 package com.shaft.api.internal;
 
-import com.shaft.driver.SHAFT;
-
+import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
+import com.shaft.properties.internal.Properties;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 import java.util.regex.Matcher;
@@ -28,6 +30,7 @@ public final class ApiSettings {
     public static final String COVERAGE_THRESHOLD_KEY = "openapi.coverage.threshold";
     private static final String COVERAGE_THRESHOLD_SETTER = "SHAFT.Properties.api.set().openApiCoverageThreshold(...)";
     private static final Pattern OWNER_CONVERSION = Pattern.compile("Cannot convert '(.*)' to \\w+", Pattern.DOTALL);
+    private static final ConcurrentMap<String, OpenApiValidationFilter> VALIDATION_FILTERS = new ConcurrentHashMap<>();
 
     private ApiSettings() {
         throw new IllegalStateException("Utility class");
@@ -40,40 +43,40 @@ public final class ApiSettings {
      * @return the validated {@code automaticallyAssertResponseStatusCode} value
      */
     public static boolean automaticallyAssertResponseStatusCode() {
-        return readBoolean(AUTO_ASSERT_KEY, SHAFT.Properties.flags::automaticallyAssertResponseStatusCode,
+        return readBoolean(AUTO_ASSERT_KEY, Properties.flags::automaticallyAssertResponseStatusCode,
                 "SHAFT.Properties.flags.set().automaticallyAssertResponseStatusCode(...)");
     }
 
     /** @return the validated {@code swagger.validation.enabled} value */
     public static boolean swaggerValidationEnabled() {
-        return readBoolean(SWAGGER_ENABLED_KEY, SHAFT.Properties.api::swaggerValidationEnabled,
+        return readBoolean(SWAGGER_ENABLED_KEY, Properties.api::swaggerValidationEnabled,
                 "SHAFT.Properties.api.set().swaggerValidationEnabled(...)");
     }
 
     /** @return the validated {@code openapi.coverage.report.enabled} value */
     public static boolean openApiCoverageReportEnabled() {
-        return readBoolean(COVERAGE_ENABLED_KEY, SHAFT.Properties.api::openApiCoverageReportEnabled,
+        return readBoolean(COVERAGE_ENABLED_KEY, Properties.api::openApiCoverageReportEnabled,
                 "SHAFT.Properties.api.set().openApiCoverageReportEnabled(...)");
     }
 
     /** @return the validated {@code apiSocketTimeout} in seconds ({@code 0} = no timeout) */
     public static int apiSocketTimeoutSeconds() {
-        return readTimeout("apiSocketTimeout", SHAFT.Properties.timeouts::apiSocketTimeout);
+        return readTimeout("apiSocketTimeout", Properties.timeouts::apiSocketTimeout);
     }
 
     /** @return the validated {@code apiConnectionTimeout} in seconds ({@code 0} = no timeout) */
     public static int apiConnectionTimeoutSeconds() {
-        return readTimeout("apiConnectionTimeout", SHAFT.Properties.timeouts::apiConnectionTimeout);
+        return readTimeout("apiConnectionTimeout", Properties.timeouts::apiConnectionTimeout);
     }
 
     /** @return the validated {@code apiConnectionManagerTimeout} in seconds ({@code 0} = no timeout) */
     public static int apiConnectionManagerTimeoutSeconds() {
-        return readTimeout("apiConnectionManagerTimeout", SHAFT.Properties.timeouts::apiConnectionManagerTimeout);
+        return readTimeout("apiConnectionManagerTimeout", Properties.timeouts::apiConnectionManagerTimeout);
     }
 
     /** @return the validated {@code openapi.coverage.threshold} percentage */
     public static int openApiCoverageThreshold() {
-        int threshold = readInt(COVERAGE_THRESHOLD_KEY, SHAFT.Properties.api::openApiCoverageThreshold,
+        int threshold = readInt(COVERAGE_THRESHOLD_KEY, Properties.api::openApiCoverageThreshold,
                 "a whole percentage from 0 to 100 (0 disables enforcement)", "80", COVERAGE_THRESHOLD_SETTER);
         return validateCoverageThreshold(threshold);
     }
@@ -88,11 +91,11 @@ public final class ApiSettings {
         apiSocketTimeoutSeconds();
         apiConnectionTimeoutSeconds();
         apiConnectionManagerTimeoutSeconds();
-        if (swaggerValidationEnabled() && isBlank(SHAFT.Properties.api.swaggerValidationUrl())) {
+        if (swaggerValidationEnabled() && isBlank(Properties.api.swaggerValidationUrl())) {
             throw new IllegalArgumentException(missingSpecUrlMessage(SWAGGER_ENABLED_KEY));
         }
         if (openApiCoverageReportEnabled()) {
-            if (isBlank(SHAFT.Properties.api.swaggerValidationUrl())) {
+            if (isBlank(Properties.api.swaggerValidationUrl())) {
                 throw new IllegalArgumentException(missingSpecUrlMessage(COVERAGE_ENABLED_KEY));
             }
             openApiCoverageThreshold();
@@ -203,6 +206,17 @@ public final class ApiSettings {
         }
         Matcher matcher = OWNER_CONVERSION.matcher(message);
         return matcher.find() ? matcher.group(1) : null;
+    }
+
+    /**
+     * Returns a cached OpenAPI validation filter for the supplied spec.
+     *
+     * @param specUrlOrDefinition OpenAPI URL, path, or inline definition
+     * @return cached REST Assured validation filter
+     */
+    public static OpenApiValidationFilter validationFilter(String specUrlOrDefinition) {
+        String normalized = specUrlOrDefinition == null ? "" : specUrlOrDefinition.replace("\\", "/");
+        return VALIDATION_FILTERS.computeIfAbsent(normalized, OpenApiValidationFilter::new);
     }
 
     private static boolean isBlank(String value) {

@@ -1,8 +1,6 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.driver.SHAFT;
-import com.shaft.gui.playwright.internal.PlaywrightTraceManager;
-import com.shaft.listeners.internal.TestExecutionInfo;
+import com.shaft.properties.internal.Properties;
 import io.qameta.allure.model.Status;
 import org.apache.logging.log4j.Level;
 
@@ -56,7 +54,7 @@ public final class FailureDiagnosticsReporter {
      * @param logText     current test log
      * @param attachments generated artifact file paths already known to SHAFT
      */
-    public static void attachOnFailure(TestExecutionInfo info, String logText, List<String> attachments) {
+    public static void attachOnFailure(ExecutionMetadata info, String logText, List<String> attachments) {
         try {
             if (!shouldAttachDiagnostics(info)) {
                 return;
@@ -70,11 +68,14 @@ public final class FailureDiagnosticsReporter {
             ReportManagerHelper.logDiscrete("Could not attach SHAFT diagnostics bundle: " + e.getMessage(), Level.WARN);
         } finally {
             // This is the final native-trace consumer in both supported listener pipelines.
-            PlaywrightTraceManager.clearLastTracePath();
+            RuntimeGuiBridge.PlaywrightAccess playwright = RuntimeGuiBridge.playwright();
+            if (playwright != null) {
+                playwright.clearLastTracePath();
+            }
         }
     }
 
-    private static void persistDurableDiagnostics(TestExecutionInfo info, String diagnosticsJson) {
+    private static void persistDurableDiagnostics(ExecutionMetadata info, String diagnosticsJson) {
         if (diagnosticsJson == null || diagnosticsJson.isBlank()) {
             return;
         }
@@ -83,7 +84,7 @@ public final class FailureDiagnosticsReporter {
         writeDurableDiagnosticsFile(dir, dir.resolve(resolveDiagnosticsSafeId(info) + "-diagnostics.json"), diagnosticsJson);
     }
 
-    private static String resolveDiagnosticsSafeId(TestExecutionInfo info) {
+    private static String resolveDiagnosticsSafeId(ExecutionMetadata info) {
         if (info == null) {
             return "latest";
         }
@@ -137,7 +138,7 @@ public final class FailureDiagnosticsReporter {
         }
     }
 
-    static String renderDiagnosticsJson(TestExecutionInfo info, String logText, List<String> attachments) {
+    static String renderDiagnosticsJson(ExecutionMetadata info, String logText, List<String> attachments) {
         Redactor redactor = new Redactor();
         Throwable throwable = info == null ? null : info.throwable();
         SourceContext source = FailureTraceReporter.containsSensitiveThrowable(throwable)
@@ -196,17 +197,17 @@ public final class FailureDiagnosticsReporter {
         stringField(json, 2, "snippet", FailureTraceReporter.redactSourceText(source.snippet()), false, redactor);
         objectEnd(json, 1, true);
         objectStart(json, 1, "configuration");
-        booleanField(json, 2, "diagnosticsBundleEnabled", SHAFT.Properties.reporting.diagnosticsBundleEnabled(), true);
-        numberField(json, 2, "diagnosticsMaxArtifactMb", SHAFT.Properties.reporting.diagnosticsMaxArtifactMb(), true);
-        booleanField(json, 2, "traceEnabled", SHAFT.Properties.reporting.traceEnabled(), true);
-        stringField(json, 2, "traceMode", SHAFT.Properties.reporting.traceMode(), false, redactor);
+        booleanField(json, 2, "diagnosticsBundleEnabled", Properties.reporting.diagnosticsBundleEnabled(), true);
+        numberField(json, 2, "diagnosticsMaxArtifactMb", Properties.reporting.diagnosticsMaxArtifactMb(), true);
+        booleanField(json, 2, "traceEnabled", Properties.reporting.traceEnabled(), true);
+        stringField(json, 2, "traceMode", Properties.reporting.traceMode(), false, redactor);
         objectEnd(json, 1, true);
         objectStart(json, 1, "environment");
         stringField(json, 2, "javaRuntime", Runtime.version().toString(), true, redactor);
         numberField(json, 2, "availableProcessors", Runtime.getRuntime().availableProcessors(), false);
         objectEnd(json, 1, true);
         objectStart(json, 1, "limits");
-        numberField(json, 2, "maxArtifactMb", SHAFT.Properties.reporting.diagnosticsMaxArtifactMb(), true);
+        numberField(json, 2, "maxArtifactMb", Properties.reporting.diagnosticsMaxArtifactMb(), true);
         numberField(json, 2, "logLinesIncluded", logLines.size(), true);
         numberField(json, 2, "logLinesOmitted", omittedLogLines(logText, logLines.size()), false);
         objectEnd(json, 1, true);
@@ -228,7 +229,7 @@ public final class FailureDiagnosticsReporter {
     }
 
     static byte[] renderDiagnosticsZip(String diagnosticsJson) {
-        int maxBytes = Math.max(1, SHAFT.Properties.reporting.diagnosticsMaxArtifactMb()) * 1024 * 1024;
+        int maxBytes = Math.max(1, Properties.reporting.diagnosticsMaxArtifactMb()) * 1024 * 1024;
         try (ByteArrayOutputStream output = new ByteArrayOutputStream();
              ZipOutputStream zip = new ZipOutputStream(output)) {
             addZipEntry(zip, "diagnostics.json", diagnosticsJson.getBytes(StandardCharsets.UTF_8), maxBytes);
@@ -239,9 +240,9 @@ public final class FailureDiagnosticsReporter {
         }
     }
 
-    static boolean shouldAttachDiagnostics(TestExecutionInfo info) {
-        if (SHAFT.Properties.reporting == null
-                || !SHAFT.Properties.reporting.diagnosticsBundleEnabled()
+    static boolean shouldAttachDiagnostics(ExecutionMetadata info) {
+        if (Properties.reporting == null
+                || !Properties.reporting.diagnosticsBundleEnabled()
                 || info == null
                 || info.throwable() == null) {
             return false;
@@ -256,7 +257,7 @@ public final class FailureDiagnosticsReporter {
             zip.write(bytes);
         } else {
             zip.write(("Omitted because artifact exceeded shaft.diagnostics.maxArtifactMb="
-                    + SHAFT.Properties.reporting.diagnosticsMaxArtifactMb()).getBytes(StandardCharsets.UTF_8));
+                    + Properties.reporting.diagnosticsMaxArtifactMb()).getBytes(StandardCharsets.UTF_8));
         }
         zip.closeEntry();
     }
@@ -309,7 +310,7 @@ public final class FailureDiagnosticsReporter {
     private static List<ArtifactReference> artifactReferences(
             List<String> attachments,
             Redactor redactor,
-            TestExecutionInfo info) {
+            ExecutionMetadata info) {
         List<ArtifactReference> references = new ArrayList<>();
         if (attachments != null) {
             for (String attachment : attachments) {
@@ -322,8 +323,9 @@ public final class FailureDiagnosticsReporter {
         if (FailureTraceReporter.shouldAttachTrace(info)) {
             references.add(new ArtifactReference("trace-zip", "application/zip", "shaft-trace.zip"));
         }
-        Path playwrightTrace = FailureTraceReporter.shouldOmitSensitiveBrowserEvidence()
-                ? null : PlaywrightTraceManager.getLastTracePath();
+        RuntimeGuiBridge.PlaywrightAccess playwright = RuntimeGuiBridge.playwright();
+        Path playwrightTrace = FailureTraceReporter.shouldOmitSensitiveBrowserEvidence() || playwright == null
+                ? null : playwright.lastTracePath();
         if (playwrightTrace != null) {
             references.add(new ArtifactReference("playwright-trace", "application/zip",
                     redactor.redact(playwrightTrace.toString())));

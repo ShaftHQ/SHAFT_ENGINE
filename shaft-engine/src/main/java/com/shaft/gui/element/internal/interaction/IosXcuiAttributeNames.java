@@ -1,6 +1,6 @@
 package com.shaft.gui.element.internal.interaction;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import org.openqa.selenium.WebElement;
 
 import java.util.Locale;
@@ -144,15 +144,15 @@ public final class IosXcuiAttributeNames {
      * Mobile web keeps DOM attribute names. Android is not this session.
      */
     static boolean isIosXcuiNative() {
-        String platform = SHAFT.Properties.platform.targetPlatform();
+        String platform = Properties.platform.targetPlatform();
         if (platform == null || !"ios".equalsIgnoreCase(platform)) {
             return false;
         }
-        String browserName = SHAFT.Properties.mobile.browserName();
+        String browserName = Properties.mobile.browserName();
         if (browserName != null && !browserName.isBlank()) {
             return false;
         }
-        String automation = SHAFT.Properties.mobile.automationName();
+        String automation = Properties.mobile.automationName();
         return automation == null || !automation.toLowerCase(Locale.ROOT).contains("flutter");
     }
 }
