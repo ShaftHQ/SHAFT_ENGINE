@@ -127,37 +127,29 @@ final class CaptureGeneratorModels {
     }
 
     static Optional<ElementSnapshot> target(CaptureEvent event) {
-        if (event instanceof CaptureEvent.ClickEvent value) {
-            return Optional.of(value.target());
-        }
-        if (event instanceof CaptureEvent.TypeEvent value) {
-            return Optional.of(value.target());
-        }
-        if (event instanceof CaptureEvent.ClearEvent value) {
-            return Optional.of(value.target());
-        }
-        if (event instanceof CaptureEvent.SelectEvent value) {
-            return Optional.of(value.target());
-        }
-        if (event instanceof CaptureEvent.ToggleEvent value) {
-            return Optional.of(value.target());
-        }
-        if (event instanceof CaptureEvent.UploadEvent value) {
-            return Optional.of(value.target());
-        }
-        if (event instanceof CaptureEvent.KeyboardEvent value) {
-            return Optional.ofNullable(value.target());
-        }
-        if (event instanceof CaptureEvent.FrameEvent value) {
-            return Optional.ofNullable(value.target());
-        }
-        if (event instanceof CaptureEvent.WaitEvent value) {
-            return Optional.ofNullable(value.target());
-        }
-        if (event instanceof CaptureEvent.VerificationEvent value) {
-            return Optional.ofNullable(value.target());
-        }
-        return Optional.empty();
+        return requiredTarget(event).or(() -> optionalTarget(event));
+    }
+
+    private static Optional<ElementSnapshot> requiredTarget(CaptureEvent event) {
+        return switch (event) {
+            case CaptureEvent.ClickEvent value -> Optional.of(value.target());
+            case CaptureEvent.TypeEvent value -> Optional.of(value.target());
+            case CaptureEvent.ClearEvent value -> Optional.of(value.target());
+            case CaptureEvent.SelectEvent value -> Optional.of(value.target());
+            case CaptureEvent.ToggleEvent value -> Optional.of(value.target());
+            case CaptureEvent.UploadEvent value -> Optional.of(value.target());
+            default -> Optional.empty();
+        };
+    }
+
+    private static Optional<ElementSnapshot> optionalTarget(CaptureEvent event) {
+        return switch (event) {
+            case CaptureEvent.KeyboardEvent value -> Optional.ofNullable(value.target());
+            case CaptureEvent.FrameEvent value -> Optional.ofNullable(value.target());
+            case CaptureEvent.WaitEvent value -> Optional.ofNullable(value.target());
+            case CaptureEvent.VerificationEvent value -> Optional.ofNullable(value.target());
+            default -> Optional.empty();
+        };
     }
 
     static List<ExternalTestDataReference> eventReferences(CaptureEvent event) {

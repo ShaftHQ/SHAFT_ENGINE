@@ -324,24 +324,46 @@ final class CaptureGeneratorAnalysis {
             boolean negated,
             EventContext context,
             List<String> unsupported) {
-        boolean targetRequired = switch (verification) {
+        if (verificationNeedsTarget(verification) && target == null) {
+            unsupported.add(eventId + ": " + verification + " requires target evidence.");
+        }
+        validateExpectedOperand(eventId, verification, expected, unsupported);
+        validateVerificationAttributesAndNegation(eventId, verification, negated, context, unsupported);
+    }
+
+    private static boolean verificationNeedsTarget(CaptureEvent.VerificationKind verification) {
+        return switch (verification) {
             case URL_EQUALS, URL_CONTAINS, TITLE_EQUALS, TITLE_CONTAINS, PAGE_TEXT_CONTAINS -> false;
             default -> true;
         };
+    }
+
+    private static void validateExpectedOperand(
+            String eventId,
+            CaptureEvent.VerificationKind verification,
+            ExternalTestDataReference expected,
+            List<String> unsupported) {
         boolean expectedRequired = switch (verification) {
             case TEXT_EQUALS, TEXT_CONTAINS, ATTRIBUTE_EQUALS, URL_EQUALS, URL_CONTAINS,
                  TITLE_EQUALS, TITLE_CONTAINS, PAGE_TEXT_CONTAINS, ARIA_SNAPSHOT_MATCHES -> true;
             default -> false;
         };
-        if (targetRequired && target == null) {
-            unsupported.add(eventId + ": " + verification + " requires target evidence.");
+        if (!expectedRequired) {
+            return;
         }
-        if (expectedRequired && expected == null) {
+        if (expected == null) {
             unsupported.add(eventId + ": " + verification + " requires an expected data reference.");
-        }
-        if (expectedRequired && isSecret(expected)) {
+        } else if (isSecret(expected)) {
             unsupported.add(eventId + ": secret values cannot be rendered as assertion expectations.");
         }
+    }
+
+    private static void validateVerificationAttributesAndNegation(
+            String eventId,
+            CaptureEvent.VerificationKind verification,
+            boolean negated,
+            EventContext context,
+            List<String> unsupported) {
         if (verification == CaptureEvent.VerificationKind.ATTRIBUTE_EQUALS
                 && extensionText(context, "attributeName").isBlank()) {
             unsupported.add(eventId + ": ATTRIBUTE_EQUALS requires context.extensions.attributeName.");
@@ -546,37 +568,26 @@ final class CaptureGeneratorAnalysis {
 
     private static String eventSignature(CaptureEvent event) {
         String target = target(event).map(ElementSnapshot::logicalElementId).orElse("");
-        if (event instanceof CaptureEvent.ClickEvent value) {
-            return "click:" + target + ":" + value.button() + ":" + value.clickCount();
-        }
-        if (event instanceof CaptureEvent.TypeEvent value) {
-            return "type:" + target + ":" + value.value().id();
-        }
-        if (event instanceof CaptureEvent.ClearEvent) {
-            return "clear:" + target;
-        }
-        if (event instanceof CaptureEvent.SelectEvent value) {
-            return "select:" + target + ":" + value.mode() + ":" + value.value().id();
-        }
-        if (event instanceof CaptureEvent.ToggleEvent value) {
-            return "toggle:" + target + ":" + value.checked();
-        }
-        if (event instanceof CaptureEvent.UploadEvent value) {
-            return "upload:" + target + ":" + value.file().id();
-        }
-        if (event instanceof CaptureEvent.KeyboardEvent value) {
-            return "keyboard:" + target + ":" + String.join("+", value.keys());
-        }
-        if (event instanceof CaptureEvent.NavigationEvent value) {
-            return "navigation:" + value.action() + ":" + value.targetUrl();
-        }
-        if (event instanceof CaptureEvent.WaitEvent value) {
-            return "wait:" + target + ":" + value.condition();
-        }
-        if (event instanceof CaptureEvent.VerificationEvent value) {
-            return "verification:" + target + ":" + value.verification() + ":" + value.negated();
-        }
-        return event.getClass().getSimpleName() + ":" + target;
+        return switch (event) {
+            case CaptureEvent.ClickEvent value -> "click:" + target + ":" + value.button() + ":" + value.clickCount();
+            case CaptureEvent.TypeEvent value -> "type:" + target + ":" + value.value().id();
+            case CaptureEvent.ClearEvent ignored -> "clear:" + target;
+            case CaptureEvent.SelectEvent value -> "select:" + target + ":" + value.mode() + ":" + value.value().id();
+            case CaptureEvent.ToggleEvent value -> "toggle:" + target + ":" + value.checked();
+            case CaptureEvent.UploadEvent value -> "upload:" + target + ":" + value.file().id();
+            default -> nonElementEventSignature(event, target);
+        };
+    }
+
+    private static String nonElementEventSignature(CaptureEvent event, String target) {
+        return switch (event) {
+            case CaptureEvent.KeyboardEvent value -> "keyboard:" + target + ":" + String.join("+", value.keys());
+            case CaptureEvent.NavigationEvent value -> "navigation:" + value.action() + ":" + value.targetUrl();
+            case CaptureEvent.WaitEvent value -> "wait:" + target + ":" + value.condition();
+            case CaptureEvent.VerificationEvent value ->
+                    "verification:" + target + ":" + value.verification() + ":" + value.negated();
+            default -> event.getClass().getSimpleName() + ":" + target;
+        };
     }
 
     private static boolean optionalCloseClick(CaptureEvent event) {

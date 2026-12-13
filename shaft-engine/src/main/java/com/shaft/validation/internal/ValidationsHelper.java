@@ -962,7 +962,7 @@ public class ValidationsHelper {
         if (maskLocators == null || maskLocators.isEmpty()) {
             return List.of();
         }
-        double scalingFactor = com.shaft.properties.internal.Properties.visuals.screenshotParamsScalingFactor();
+        double scalingFactor = Properties.visuals.screenshotParamsScalingFactor();
         List<int[]> rects = new ArrayList<>();
         for (By mask : maskLocators) {
             try {
@@ -997,7 +997,7 @@ public class ValidationsHelper {
                 String actualYaml = DriverFactoryHelper.isMobileNativeExecution()
                         ? MobileAccessibilityTreeConverter.captureAriaSnapshot(driver, locator)
                         : AriaSnapshotHelper.captureAriaSnapshot(driver, locator);
-                boolean updateSnapshots = com.shaft.properties.internal.Properties.visuals.updateSnapshots();
+                boolean updateSnapshots = Properties.visuals.updateSnapshots();
                 boolean baselineExists = InternalCliBridge.files().doesFileExist(baselinePath);
                 boolean matched;
                 String baselineYaml;
@@ -1051,7 +1051,7 @@ public class ValidationsHelper {
     private static String resolveAriaSnapshotPath(String snapshotFileName) {
         String fileName = snapshotFileName.endsWith(".yaml") || snapshotFileName.endsWith(".yml")
                 ? snapshotFileName : snapshotFileName + ".yaml";
-        return com.shaft.properties.internal.Properties.paths.ariaSnapshot() + fileName;
+        return Properties.paths.ariaSnapshot() + fileName;
     }
 
     private static boolean attachVisualComparison(byte[] expectedImage, byte[] actualImage, byte[] differenceImage) {
@@ -1331,7 +1331,7 @@ public class ValidationsHelper {
     // (!validationState) bypassed the property entirely, attaching page source on every
     // failure regardless of the configured value.
     private static boolean shouldCapturePageSourceSnapshot(boolean validationState) {
-        var whenToTakePageSourceSnapshot = com.shaft.properties.internal.Properties.visuals.whenToTakePageSourceSnapshot().toLowerCase();
+        var whenToTakePageSourceSnapshot = Properties.visuals.whenToTakePageSourceSnapshot().toLowerCase();
         return switch (whenToTakePageSourceSnapshot) {
             case "never" -> false;
             case "always", "validationpointsonly" -> true;

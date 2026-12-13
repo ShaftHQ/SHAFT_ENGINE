@@ -318,41 +318,49 @@ final class CaptureGeneratorRenderer {
 
     private static boolean renderElementEvent(
             StringBuilder source, CaptureEvent event, String locator, DataPlan data) {
-        if (event instanceof CaptureEvent.ClickEvent value) {
-            line(source, "        driver.element()."
-                    + (value.clickCount() == 2 ? "doubleClick" : "click")
-                    + "(" + locator + ");");
-            return true;
-        }
-        if (event instanceof CaptureEvent.TypeEvent value) {
-            line(source, "        driver.element()."
-                    + (isSecret(value.value()) ? "typeSecure" : "type")
-                    + "(" + locator + ", " + dataExpression(value.value(), data) + ");");
-            return true;
-        }
-        if (event instanceof CaptureEvent.ClearEvent) {
-            line(source, "        driver.element().clear(" + locator + ");");
-            return true;
-        }
-        if (event instanceof CaptureEvent.SelectEvent value) {
-            line(source, "        driver.element().select(" + locator + ", "
-                    + dataExpression(value.value(), data) + ");");
-            return true;
-        }
-        if (event instanceof CaptureEvent.ToggleEvent) {
-            line(source, "        driver.element().click(" + locator + ");");
-            return true;
-        }
-        if (event instanceof CaptureEvent.UploadEvent value) {
-            line(source, "        driver.element().typeFileLocationForUpload(" + locator + ", "
-                    + dataExpression(value.file(), data) + ");");
-            return true;
-        }
-        if (event instanceof CaptureEvent.KeyboardEvent value) {
-            renderKeyboardEvent(source, value, locator);
-            return true;
-        }
-        return false;
+        return switch (event) {
+            case CaptureEvent.ClickEvent value -> {
+                line(source, "        driver.element()."
+                        + (value.clickCount() == 2 ? "doubleClick" : "click") + "(" + locator + ");");
+                yield true;
+            }
+            case CaptureEvent.TypeEvent value -> {
+                line(source, "        driver.element()."
+                        + (isSecret(value.value()) ? "typeSecure" : "type")
+                        + "(" + locator + ", " + dataExpression(value.value(), data) + ");");
+                yield true;
+            }
+            case CaptureEvent.ClearEvent ignored -> {
+                line(source, "        driver.element().clear(" + locator + ");");
+                yield true;
+            }
+            default -> renderSecondaryElementEvent(source, event, locator, data);
+        };
+    }
+
+    private static boolean renderSecondaryElementEvent(
+            StringBuilder source, CaptureEvent event, String locator, DataPlan data) {
+        return switch (event) {
+            case CaptureEvent.SelectEvent value -> {
+                line(source, "        driver.element().select(" + locator + ", "
+                        + dataExpression(value.value(), data) + ");");
+                yield true;
+            }
+            case CaptureEvent.ToggleEvent ignored -> {
+                line(source, "        driver.element().click(" + locator + ");");
+                yield true;
+            }
+            case CaptureEvent.UploadEvent value -> {
+                line(source, "        driver.element().typeFileLocationForUpload(" + locator + ", "
+                        + dataExpression(value.file(), data) + ");");
+                yield true;
+            }
+            case CaptureEvent.KeyboardEvent value -> {
+                renderKeyboardEvent(source, value, locator);
+                yield true;
+            }
+            default -> false;
+        };
     }
 
     private static void renderKeyboardEvent(

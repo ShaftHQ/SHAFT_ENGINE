@@ -51,69 +51,89 @@ public final class SemanticLocatorFacade {
             this.delegate = Objects.requireNonNull(delegate, "delegate");
         }
 
+        /** Creates a new semantic evidence builder. */
         public static Builder builder() {
             return new Builder();
         }
 
+        /** Returns the captured ARIA role. */
         public String role() { return delegate.role(); }
+        /** Returns the captured accessible name. */
         public String accessibleName() { return delegate.accessibleName(); }
+        /** Returns the associated form label text. */
         public String label() { return delegate.label(); }
+        /** Returns the captured visible text. */
         public String visibleText() { return delegate.visibleText(); }
+        /** Returns the captured test-id attribute value. */
         public String testId() { return delegate.testId(); }
+        /** Returns the captured HTML id attribute value. */
         public String id() { return delegate.id(); }
+        /** Returns the captured HTML name attribute value. */
         public String name() { return delegate.name(); }
+        /** Returns diagnostic notes collected during element inspection. */
         public String inspectionNotes() { return delegate.inspectionNotes(); }
+        /** Returns {@code true} when any semantic locator signal is present. */
         public boolean hasSemanticSignal() { return delegate.hasSemanticSignal(); }
 
         /** Fluent builder for semantic locator evidence. */
         public static final class Builder {
             private final SemanticElementEvidence.Builder inner = SemanticElementEvidence.builder();
 
+            /** Records a role + accessible-name signal and its match count. */
             public Builder role(String role, String accessibleName, int count) {
                 inner.role(role, accessibleName, count);
                 return this;
             }
 
+            /** Records an accessible-name signal and its match count. */
             public Builder accessibleName(String accessibleName, int count) {
                 inner.accessibleName(accessibleName, count);
                 return this;
             }
 
+            /** Records a label signal and its match count. */
             public Builder label(String label, int count) {
                 inner.label(label, count);
                 return this;
             }
 
+            /** Records a test-id attribute signal and its match count. */
             public Builder testId(String testId, int count) {
                 inner.testId(testId, count);
                 return this;
             }
 
+            /** Records an HTML id signal and its match count. */
             public Builder id(String id, int count) {
                 inner.id(id, count);
                 return this;
             }
 
+            /** Records an HTML name signal and its match count. */
             public Builder name(String name, int count) {
                 inner.name(name, count);
                 return this;
             }
 
+            /** Records a CSS selector signal and its match count. */
             public Builder css(String css, int count) {
                 inner.css(css, count);
                 return this;
             }
 
+            /** Records an XPath expression signal and its match count. */
             public Builder xpath(String xpath, int count) {
                 inner.xpath(xpath, count);
                 return this;
             }
 
+            /** Attaches human-readable inspection notes to the evidence. */
             public Builder inspectionNotes(String notes) {
                 inner.inspectionNotes(notes);
                 return this;
             }
 
+            /** Builds an immutable {@link EvidenceHandle} from recorded signals. */
             public EvidenceHandle build() {
                 return new EvidenceHandle(inner.build());
             }
@@ -155,10 +175,12 @@ public final class SemanticLocatorFacade {
             }
         }
 
+        /** Returns {@code true} when resolution found multiple competing candidates. */
         public boolean ambiguous() {
             return ambiguity.isPresent();
         }
 
+        /** Returns the uppercase strategy name preferred for generated Capture tests. */
         public Optional<String> preferredCaptureStrategy() {
             return resolution.map(r -> r.strategy().name().toUpperCase(Locale.ROOT));
         }

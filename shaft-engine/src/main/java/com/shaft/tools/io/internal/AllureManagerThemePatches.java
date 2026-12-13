@@ -589,15 +589,18 @@ final class AllureManagerThemePatches {
         if (!Files.isRegularFile(indexPath)) {
             return;
         }
+        applyThemePatches(indexPath);
+        guardPublishedReport(indexPath);
+    }
+
+    private static void applyThemePatches(Path indexPath) {
         try {
             RawScanResult scan;
             try (InputStream in = new BufferedInputStream(Files.newInputStream(indexPath), INDEX_PATCH_BUFFER_SIZE)) {
                 scan = scanIndexMarkers(in);
             }
-            String headPatch = (scan.previewFixPresent() ? "" : ALLURE_ATTACHMENT_PREVIEW_FIX_STYLE)
-                    + (scan.previewScriptPresent() ? "" : ALLURE_ATTACHMENT_PREVIEW_FIX_SCRIPT);
-            String bodyPatch = (scan.themeColorsPresent() ? "" : ALLURE_THEME_COLORS_STYLE)
-                    + (scan.overviewPanelPresent() ? "" : allureOverviewPanelPatch());
+            String headPatch = missingHeadPatch(scan);
+            String bodyPatch = missingBodyPatch(scan);
             String appRootPatch = scan.headerButtonsPresent() ? "" : allureHeaderButtonsPatch();
             if (!headPatch.isEmpty() || !bodyPatch.isEmpty() || !appRootPatch.isEmpty()) {
                 writePatchedIndex(indexPath, scan, headPatch, bodyPatch, appRootPatch);
@@ -605,7 +608,18 @@ final class AllureManagerThemePatches {
         } catch (IOException e) {
             ReportManager.logDiscrete("Could not patch Allure report styling: " + e.getMessage());
         }
-        guardPublishedReport(indexPath);
+    }
+
+    private static String missingHeadPatch(RawScanResult scan) {
+        String fix = scan.previewFixPresent() ? "" : ALLURE_ATTACHMENT_PREVIEW_FIX_STYLE;
+        String script = scan.previewScriptPresent() ? "" : ALLURE_ATTACHMENT_PREVIEW_FIX_SCRIPT;
+        return fix + script;
+    }
+
+    private static String missingBodyPatch(RawScanResult scan) {
+        String theme = scan.themeColorsPresent() ? "" : ALLURE_THEME_COLORS_STYLE;
+        String panel = scan.overviewPanelPresent() ? "" : allureOverviewPanelPatch();
+        return theme + panel;
     }
 
     private static void guardPublishedReport(Path indexPath) {

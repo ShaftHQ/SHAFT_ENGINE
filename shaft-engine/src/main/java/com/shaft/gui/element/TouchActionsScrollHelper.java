@@ -951,19 +951,25 @@ final class TouchActionsScrollHelper {
         PointerInput finger2 = new PointerInput(PointerInput.Kind.TOUCH, "finger2");
         Dimension size = driverSupplier.get().manage().window().getSize();
         Point source = new Point(size.getWidth(), size.getHeight());
-        int startA = zoomIn ? source.x / 2 : source.x / 3;
-        int startAY = zoomIn ? source.y / 2 : source.y / 3;
-        int endA = zoomIn ? source.x / 3 : source.x / 2;
-        int endAY = zoomIn ? source.y / 3 : source.y / 2;
-        int startB = zoomIn ? source.x / 2 : source.x * 3 / 4;
-        int startBY = zoomIn ? source.y / 2 : source.y * 3 / 4;
-        int endB = zoomIn ? source.x * 3 / 4 : source.x / 2;
-        int endBY = zoomIn ? source.y * 3 / 4 : source.y / 2;
-        Sequence pinchAndZoom1 = pinchSequence(finger, startA, startAY, endA, endAY, 110);
-        Sequence pinchAndZoom2 = zoomIn
-                ? pinchSequence(finger2, startB, startBY, endB, endBY, -1)
-                : pinchSequence(finger2, startB, startBY, endB, endBY, 100);
+        PinchGeometry g = pinchGeometry(source, zoomIn);
+        Sequence pinchAndZoom1 = pinchSequence(finger, g.startA(), g.startAY(), g.endA(), g.endAY(), 110);
+        Sequence pinchAndZoom2 = pinchSequence(finger2, g.startB(), g.startBY(), g.endB(), g.endBY(), zoomIn ? -1 : 100);
         ((Interactive) driverSupplier.get()).perform(asList(pinchAndZoom1, pinchAndZoom2));
+    }
+
+    private record PinchGeometry(int startA, int startAY, int endA, int endAY,
+                                 int startB, int startBY, int endB, int endBY) {
+    }
+
+    private static PinchGeometry pinchGeometry(Point source, boolean zoomIn) {
+        if (zoomIn) {
+            return new PinchGeometry(
+                    source.x / 2, source.y / 2, source.x / 3, source.y / 3,
+                    source.x / 2, source.y / 2, source.x * 3 / 4, source.y * 3 / 4);
+        }
+        return new PinchGeometry(
+                source.x / 3, source.y / 3, source.x / 2, source.y / 2,
+                source.x * 3 / 4, source.y * 3 / 4, source.x / 2, source.y / 2);
     }
 
     private static Sequence pinchSequence(PointerInput finger, int startX, int startY, int endX, int endY, long pauseMs) {

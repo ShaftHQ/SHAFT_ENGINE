@@ -347,7 +347,7 @@ public class TraceService {
      * Merges N per-shard blobs (raw Allure results + optional traces + optional doctor
      * {@code ExecutionIntelligence}, produced by independent {@code -Dshaft.shard=N/M} runs) into
      * one Allure result set plus a timeline "speedboard" HTML and a cross-shard flaky-clustering
-     * summary. See {@link ShardMerger} for the merge semantics.
+     * summary. See {@link com.shaft.doctor.shard.ShardMerger} for the merge semantics.
      *
      * @param shardBlobPaths shard blob root directories inside the MCP workspace, in merge order
      * @param outputDirectory merged output directory inside the MCP workspace; blank selects

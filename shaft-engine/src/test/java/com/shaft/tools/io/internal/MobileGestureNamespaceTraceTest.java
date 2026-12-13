@@ -4,6 +4,7 @@ import com.shaft.driver.SHAFT;
 import com.shaft.gui.driver.MobileGestureActionsContract;
 import com.shaft.gui.element.TouchActions;
 import com.shaft.gui.mobile.MobileActions;
+import com.shaft.gui.mobile.MobileGestureActionsTest;
 import io.appium.java_client.android.AndroidDriver;
 import org.mockito.Mockito;
 import org.openqa.selenium.By;
@@ -12,12 +13,10 @@ import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
-import java.lang.reflect.Constructor;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
-@SuppressWarnings("PMD.AvoidAccessibilityAlteration") // Internal delegate injection crosses the real legacy boundary.
 public class MobileGestureNamespaceTraceTest {
     @AfterMethod
     public void clearTrace() {
@@ -80,16 +79,9 @@ public class MobileGestureNamespaceTraceTest {
         return driver;
     }
 
-    private static MobileGestureActionsContract gestures(AndroidDriver driver, TouchActions touch) throws Exception {
+    private static MobileGestureActionsContract gestures(AndroidDriver driver, TouchActions touch) {
         MobileActions mobile = new SHAFT.GUI.WebDriver(driver).mobile();
-        var hostMethod = MobileActions.class.getDeclaredMethod("sessionHost");
-        hostMethod.setAccessible(true);
-        Object host = hostMethod.invoke(mobile);
-        Class<?> type = Class.forName("com.shaft.gui.mobile.GestureActions");
-        Constructor<?> constructor = type.getDeclaredConstructor(
-                Class.forName("com.shaft.gui.mobile.MobileSessionHost"), TouchActions.class);
-        constructor.setAccessible(true);
-        return (MobileGestureActionsContract) constructor.newInstance(host, touch);
+        return MobileGestureActionsTest.newGestureActions(mobile, touch);
     }
 
     private static void assertSingle(String operation, String status) {

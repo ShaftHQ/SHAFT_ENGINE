@@ -227,7 +227,7 @@ public final class PropertyFileManager {
      * Converts a classpath resource URL into a filesystem or jar location string.
      *
      * @param resourceUrl classpath resource URL
-     * @return resolved location suitable for {@link FileActions} copy helpers
+     * @return resolved location suitable for {@code FileActions} copy helpers
      */
     public static String resolveClasspathResourceLocation(URL resourceUrl) {
         if (resourceUrl == null) {

@@ -1,6 +1,7 @@
 package com.shaft.gui.mobile;
 
 import com.shaft.driver.SHAFT;
+import com.shaft.gui.driver.MobileGestureActionsContract;
 import com.shaft.gui.driver.MobileSwipeDirection;
 import com.shaft.gui.element.TouchActions;
 import io.appium.java_client.AppiumBy;
@@ -140,6 +141,11 @@ public class MobileGestureActionsTest {
             Assert.assertEquals(constructed.constructed().size(), 1);
             Mockito.verify(constructed.constructed().getFirst()).dragAndDrop(source, destination);
         }
+    }
+
+    /** Test helper for cross-package trace tests without reflection. */
+    public static MobileGestureActionsContract newGestureActions(MobileActions mobile, TouchActions touch) {
+        return new GestureActions(mobile.sessionHost(), touch);
     }
 
 }

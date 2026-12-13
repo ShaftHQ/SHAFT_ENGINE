@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Spring-injected helper executing reporting, shard-merge, flake, cluster, heal, and mute
@@ -219,20 +220,27 @@ class McpReportHelper {
             @Nullable Boolean passed,
             @Nullable Boolean writeSurefireExcludes,
             @Nullable String originalAction) {
-        String safeTestId = testId == null ? "" : testId;
-        String safeReason = reason == null ? "" : reason;
-        Integer safeRecover = recoverAfterPasses == null
-                ? LocalMuteModels.DEFAULT_RECOVER_AFTER_PASSES
-                : recoverAfterPasses;
-        Boolean safeExcludes = Boolean.TRUE.equals(writeSurefireExcludes);
         return switch (act) {
-            case "mute", "add", "quarantine" -> store.mute(safeTestId, safeReason, safeRecover, safeExcludes);
-            case "unmute", "remove", "clear" -> store.unmute(safeTestId);
-            case "observe", "record", "outcome" -> observeMute(store, safeTestId, passed);
+            case "mute", "add", "quarantine" -> performMute(store, testId, reason, recoverAfterPasses, writeSurefireExcludes);
+            case "unmute", "remove", "clear" -> store.unmute(Objects.requireNonNullElse(testId, ""));
+            case "observe", "record", "outcome" -> observeMute(store, Objects.requireNonNullElse(testId, ""), passed);
             case "list", "mutes", "status" -> store.list();
             default -> throw new IllegalArgumentException(
                     "Unknown report_mute action '" + originalAction + "'. Use mute, unmute, list, or observe.");
         };
+    }
+
+    private static LocalMuteModels.MuteTable performMute(
+            LocalMuteStore store,
+            @Nullable String testId,
+            @Nullable String reason,
+            @Nullable Integer recoverAfterPasses,
+            @Nullable Boolean writeSurefireExcludes) {
+        return store.mute(
+                Objects.requireNonNullElse(testId, ""),
+                Objects.requireNonNullElse(reason, ""),
+                Objects.requireNonNullElse(recoverAfterPasses, LocalMuteModels.DEFAULT_RECOVER_AFTER_PASSES),
+                Boolean.TRUE.equals(writeSurefireExcludes));
     }
 
     private static LocalMuteModels.MuteTable observeMute(LocalMuteStore store, String testId, @Nullable Boolean passed) {

@@ -133,30 +133,69 @@ public final class FailureTraceReporter {
         return renderTraceJson(info, logText, attachments, 1);
     }
 
+    private record TraceEvidenceBundle(
+            Throwable throwable,
+            SourceContext source,
+            Snapshot snapshot,
+            List<TraceEventRecorder.ActionEvent> actions,
+            String observabilityJson,
+            String networkJson,
+            String consoleJson,
+            PlaywrightEvidence playwrightEvidence,
+            List<TraceEventRecorder.VisualComparison> visualComparisons) {
+    }
+
     static String renderTraceJson(ExecutionMetadata info, String logText, List<String> attachments, int attempt) {
         Throwable throwable = info == null ? null : info.throwable();
-        SourceContext source = sourceContext(info);
         boolean suppressBrowserArtifacts = shouldOmitSensitiveBrowserEvidence()
                 || containsSensitiveThrowable(throwable);
+        TraceEvidenceBundle evidence = collectTraceEvidence(info, throwable, suppressBrowserArtifacts);
+        TraceSession traceSession = TraceSchemaSerializer.create(safeTestId(info), attempt, evidence.actions(),
+                CURRENT_ARTIFACT_MANIFEST.get().references());
+        StringBuilder json = new StringBuilder();
+        json.append("{\n");
+        appendTraceHeaderAndEnv(json, info, throwable, attempt, traceSession, evidence.source());
+        appendSnapshotAndEvidence(json, evidence, logText, attachments);
+        json.append("}\n");
+        return json.toString();
+    }
+
+    private static TraceEvidenceBundle collectTraceEvidence(
+            ExecutionMetadata info, Throwable throwable, boolean suppressBrowserArtifacts) {
+        SourceContext source = sourceContext(info);
         Snapshot snapshot = suppressBrowserArtifacts
                 ? new Snapshot("none", "omitted", "omitted-sensitive",
                 "Browser snapshot was omitted at the sensitive-data boundary.", "omitted-sensitive", "", 0, false)
                 : snapshot();
-        List<TraceEventRecorder.ActionEvent> actions = TraceEventRecorder.drain();
-        Map<String, TraceEventRecorder.ActionSnapshots> actionSnapshots = TraceEventRecorder.drainActionSnapshots();
-        actions = actions.stream().map(FailureTraceReporter::resanitizeActionDom).toList();
-        actionSnapshots = resanitizeActionSnapshots(actionSnapshots);
+        List<TraceEventRecorder.ActionEvent> actions = TraceEventRecorder.drain().stream()
+                .map(FailureTraceReporter::resanitizeActionDom)
+                .toList();
+        Map<String, TraceEventRecorder.ActionSnapshots> actionSnapshots = resanitizeActionSnapshots(
+                TraceEventRecorder.drainActionSnapshots());
         RuntimeGuiBridge.PlaywrightAccess playwright = RuntimeGuiBridge.playwright();
         Path nativeTrace = suppressBrowserArtifacts || playwright == null ? null : playwright.lastTracePath();
         if (suppressBrowserArtifacts) {
             actions = actions.stream().map(FailureTraceReporter::withoutBrowserEvidence).toList();
             actionSnapshots = Map.of();
         }
+        return finalizeTraceEvidence(
+                throwable, source, snapshot, actions, actionSnapshots, nativeTrace, suppressBrowserArtifacts);
+    }
+
+    private static TraceEvidenceBundle finalizeTraceEvidence(
+            Throwable throwable,
+            SourceContext source,
+            Snapshot snapshot,
+            List<TraceEventRecorder.ActionEvent> actions,
+            Map<String, TraceEventRecorder.ActionSnapshots> actionSnapshots,
+            Path nativeTrace,
+            boolean suppressBrowserArtifacts) {
         Map<String, Long> downscaledScreenshots = new LinkedHashMap<>(TraceEventRecorder.drainDownscaledScreenshots());
         List<TraceEventRecorder.VisualComparison> visualComparisons = suppressBrowserArtifacts
                 ? List.of() : TraceEventRecorder.drainVisualComparisons();
-        actions = downscaleOversizedScreenshots(actions, configuredMaxArtifactBytes(), downscaledScreenshots);
-        CURRENT_SCREENSHOTS.set(decodeScreenshots(actions));
+        List<TraceEventRecorder.ActionEvent> sizedActions = downscaleOversizedScreenshots(
+                actions, configuredMaxArtifactBytes(), downscaledScreenshots);
+        CURRENT_SCREENSHOTS.set(decodeScreenshots(sizedActions));
         if (suppressBrowserArtifacts) {
             BrowserObservabilityRecorder.clear();
         } else {
@@ -168,29 +207,37 @@ public final class FailureTraceReporter {
         CURRENT_NETWORK_JSON.set(networkJson);
         String consoleJson = suppressBrowserArtifacts ? "[]" : BrowserObservabilityRecorder.drainConsoleJson();
         closeArtifactManifest();
-        long maxBytes = configuredMaxArtifactBytes();
         String omissionMarker = "Omitted because artifact exceeded shaft.trace.maxArtifactMb="
                 + Properties.reporting.traceMaxArtifactMb();
         TraceArtifactManifest manifest = TraceArtifactManifest.create(networkJson, CURRENT_SCREENSHOTS.get(),
-                snapshotResources(actions, actionSnapshots), nativeTrace, maxBytes, omissionMarker,
-                downscaledScreenshots);
+                snapshotResources(sizedActions, actionSnapshots), nativeTrace, configuredMaxArtifactBytes(),
+                omissionMarker, downscaledScreenshots);
         CURRENT_ARTIFACT_MANIFEST.set(manifest);
-        PlaywrightEvidence playwrightEvidence = importPlaywrightEvidence(actions, manifest.stagedNativeTrace(),
+        PlaywrightEvidence playwrightEvidence = importPlaywrightEvidence(sizedActions, manifest.stagedNativeTrace(),
                 nativeTrace != null, suppressBrowserArtifacts);
-        actions = playwrightEvidence.actions();
+        List<TraceEventRecorder.ActionEvent> finalActions = stripOmittedScreenshots(
+                playwrightEvidence.actions(), manifest);
+        return new TraceEvidenceBundle(throwable, source, snapshot, finalActions, observabilityJson,
+                networkJson, consoleJson, playwrightEvidence, visualComparisons);
+    }
+
+    private static List<TraceEventRecorder.ActionEvent> stripOmittedScreenshots(
+            List<TraceEventRecorder.ActionEvent> actions, TraceArtifactManifest manifest) {
         Set<String> omittedScreenshotIds = manifest.references().stream()
                 .filter(TraceArtifactReference::omitted)
                 .filter(reference -> "screenshot".equals(reference.kind()))
                 .map(reference -> reference.id().replaceFirst("^screenshot-", ""))
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
-        if (!omittedScreenshotIds.isEmpty()) {
-            actions = actions.stream().map(action -> omittedScreenshotIds.contains(action.id())
-                    ? withoutScreenshot(action) : action).toList();
+        if (omittedScreenshotIds.isEmpty()) {
+            return actions;
         }
-        TraceSession traceSession = TraceSchemaSerializer.create(safeTestId(info), attempt, actions,
-                manifest.references());
-        StringBuilder json = new StringBuilder();
-        json.append("{\n");
+        return actions.stream().map(action -> omittedScreenshotIds.contains(action.id())
+                ? withoutScreenshot(action) : action).toList();
+    }
+
+    private static void appendTraceHeaderAndEnv(
+            StringBuilder json, ExecutionMetadata info, Throwable throwable, int attempt,
+            TraceSession traceSession, SourceContext source) {
         field(json, 1, "schemaVersion", "3.0", true);
         field(json, 1, "generatedAt", traceSession.generatedAt().toString(), true);
         rawObject(json, 1, "session", TraceSchemaSerializer.toJson(traceSession), true);
@@ -214,6 +261,11 @@ public final class FailureTraceReporter {
         field(json, 2, "snippet", source.snippet(), true);
         field(json, 2, "fileContent", source.fileContent(), false);
         objectEnd(json, 1, true);
+    }
+
+    private static void appendSnapshotAndEvidence(
+            StringBuilder json, TraceEvidenceBundle evidence, String logText, List<String> attachments) {
+        Snapshot snapshot = evidence.snapshot();
         objectStart(json, 1, "snapshot");
         field(json, 2, "provider", snapshot.provider(), true);
         field(json, 2, "fidelity", snapshot.fidelity(), true);
@@ -226,17 +278,15 @@ public final class FailureTraceReporter {
         objectEnd(json, 1, true);
         rawObject(json, 1, "locatorHealth", locatorHealthJson(), true);
         objectStart(json, 1, "evidence");
-        rawObject(json, 2, "browserObservability", observabilityJson, true);
-        rawArray(json, 2, "network", networkJson, true);
-        rawArray(json, 2, "console", consoleJson, true);
-        rawObject(json, 2, "playwright", playwrightEvidence.json(), true);
-        rawArray(json, 2, "visualComparisons", JSON.writeValueAsString(visualComparisons), true);
-        rawArray(json, 2, "actions", TraceEventRecorder.toJson(actions), false);
+        rawObject(json, 2, "browserObservability", evidence.observabilityJson(), true);
+        rawArray(json, 2, "network", evidence.networkJson(), true);
+        rawArray(json, 2, "console", evidence.consoleJson(), true);
+        rawObject(json, 2, "playwright", evidence.playwrightEvidence().json(), true);
+        rawArray(json, 2, "visualComparisons", JSON.writeValueAsString(evidence.visualComparisons()), true);
+        rawArray(json, 2, "actions", TraceEventRecorder.toJson(evidence.actions()), false);
         objectEnd(json, 1, true);
-        array(json, 1, "timeline", timeline(throwable, logText), true);
+        array(json, 1, "timeline", timeline(evidence.throwable(), logText), true);
         array(json, 1, "attachments", attachmentEntries(attachments), false);
-        json.append("}\n");
-        return json.toString();
     }
 
     private static PlaywrightEvidence importPlaywrightEvidence(List<TraceEventRecorder.ActionEvent> actions,

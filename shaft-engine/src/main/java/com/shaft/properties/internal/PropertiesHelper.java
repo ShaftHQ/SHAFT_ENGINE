@@ -51,6 +51,11 @@ public class PropertiesHelper {
     private static final Duration DOWNLOAD_BASE_DELAY = Duration.ofMillis(500);
     private static final Duration DOWNLOAD_MAX_DELAY = Duration.ofSeconds(2);
 
+    /**
+     * Ensures SHAFT properties are bootstrapped when invoked outside a listener lifecycle.
+     *
+     * @return {@code true} once properties are ready for use
+     */
     public static boolean ensurePropertiesInitialized() {
         if (!Properties.isInitialized()) {
             logger.warn("SHAFT listeners are not initialized. Starting a minimal test runtime.");
