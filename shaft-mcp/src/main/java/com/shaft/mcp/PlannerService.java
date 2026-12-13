@@ -131,9 +131,7 @@ public class PlannerService {
         bundle.put("warnings", planResult.warnings());
         bundle.put("capturedAt", java.time.Instant.now().toString());
         try {
-            if (dest.getParent() != null) {
-                Files.createDirectories(dest.getParent());
-            }
+            Files.createDirectories(Objects.requireNonNull(dest.getParent()));
             Files.writeString(dest, new tools.jackson.databind.ObjectMapper()
                     .writerWithDefaultPrettyPrinter().writeValueAsString(bundle), java.nio.charset.StandardCharsets.UTF_8);
         } catch (IOException ex) {
@@ -161,9 +159,7 @@ public class PlannerService {
             entry.put("target", target == null ? "" : target);
             entry.put("assertion", assertion == null ? "" : assertion);
             try {
-                if (logFile.getParent() != null) {
-                    Files.createDirectories(logFile.getParent());
-                }
+                Files.createDirectories(Objects.requireNonNull(logFile.getParent()));
                 String line = new tools.jackson.databind.ObjectMapper().writeValueAsString(entry) + "\n";
                 Files.writeString(logFile, line, java.nio.charset.StandardCharsets.UTF_8,
                         java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);

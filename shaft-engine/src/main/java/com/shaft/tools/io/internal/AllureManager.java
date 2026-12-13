@@ -2787,9 +2787,7 @@ public class AllureManager {
             java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
             try (java.io.InputStream is = new java.io.FileInputStream(archivePath);
                  java.security.DigestInputStream dis = new java.security.DigestInputStream(is, md)) {
-                byte[] buf = new byte[65536];
-                //noinspection StatementWithEmptyBody - consume entire stream to compute SHA-256 digest
-                while (dis.read(buf) != -1) { }
+                dis.transferTo(OutputStream.nullOutputStream());
             }
             byte[] digest = md.digest();
             StringBuilder sb = new StringBuilder(64);

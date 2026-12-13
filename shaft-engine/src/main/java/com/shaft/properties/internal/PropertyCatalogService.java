@@ -499,7 +499,7 @@ public final class PropertyCatalogService {
             Path dir, String source, Map<String, Map<String, Object>> target, Map<String, PropertyEntry> byKey) {
         boolean baseLayer = "properties".equals(source);
         for (Path prop : discoverTopLevelProperties(dir)) {
-            String fn = prop.getFileName() == null ? "" : prop.getFileName().toString();
+            String fn = String.valueOf(prop.getFileName());
             if (!"custom.properties".equalsIgnoreCase(fn) && !isSecretsFileName(prop)) {
                 applySingleFile(prop, source, false, target, byKey);
             }
@@ -508,7 +508,7 @@ public final class PropertyCatalogService {
                 baseLayer ? "properties/custom.properties" : source, false, target, byKey);
         for (Path prop : discoverTopLevelProperties(dir)) {
             if (isSecretsFileName(prop)) {
-                String fn = prop.getFileName() == null ? "secrets.properties" : prop.getFileName().toString();
+                String fn = String.valueOf(prop.getFileName());
                 applySingleFile(prop, baseLayer ? "properties/" + fn : source, true, target, byKey);
             }
         }

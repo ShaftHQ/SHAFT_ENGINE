@@ -152,7 +152,7 @@ public class ProjectStructureManager {
     public static void initialize(RunType runType) {
         ReportManager.logDiscrete("Preparing SHAFT project structure.");
         if (Properties.platform.executionAddress().equals("local")
-                && !Paths.get(System.getProperty("user.dir")).getFileName().toString().equals("shaft-engine")) {
+                && !"shaft-engine".equals(String.valueOf(Paths.get(System.getProperty("user.dir", "")).getFileName()))) {
             FileActions.getInstance(true).createFolder(Properties.paths.properties());
             FileActions.getInstance(true).createFolder(Properties.paths.dynamicObjectRepository());
             FileActions.getInstance(true).createFolder(Properties.paths.testData());
@@ -221,7 +221,7 @@ public class ProjectStructureManager {
     private static void createOrUpdateJunitPlatformProperties(String servicesDir) {
         Path propertiesPath = getJunitPlatformPropertiesPath(servicesDir);
         try {
-            Files.createDirectories(propertiesPath.getParent());
+            Files.createDirectories(java.util.Objects.requireNonNull(propertiesPath.getParent()));
             if (Files.isRegularFile(propertiesPath)) {
                 String content = Files.readString(propertiesPath, StandardCharsets.UTF_8);
                 if (!content.contains(JUNIT_EXTENSION_AUTODETECTION)) {
@@ -243,11 +243,11 @@ public class ProjectStructureManager {
     private static Path getJunitPlatformPropertiesPath(String servicesDir) {
         Path resourceRoot = Paths.get(servicesDir).normalize();
         Path parent = resourceRoot.getParent();
-        if (parent != null && "services".equals(resourceRoot.getFileName().toString())) {
+        if (parent != null && "services".equals(String.valueOf(resourceRoot.getFileName()))) {
             resourceRoot = parent;
         }
         parent = resourceRoot.getParent();
-        if (parent != null && "META-INF".equals(resourceRoot.getFileName().toString())) {
+        if (parent != null && "META-INF".equals(String.valueOf(resourceRoot.getFileName()))) {
             resourceRoot = parent;
         }
         return resourceRoot.resolve("junit-platform.properties");

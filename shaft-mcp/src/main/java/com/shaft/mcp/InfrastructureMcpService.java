@@ -455,7 +455,10 @@ public final class InfrastructureMcpService {
     }
 
     private static McpSetupRequest requireRequest(@Nullable McpSetupRequest request) {
-        return Objects.requireNonNull(request, "request");
+        if (request == null) {
+            throw new NullPointerException("request");
+        }
+        return request;
     }
 
     private static void requireMatchingOptionalProfile(@Nullable String profile, @Nullable McpSetupRequest request) {

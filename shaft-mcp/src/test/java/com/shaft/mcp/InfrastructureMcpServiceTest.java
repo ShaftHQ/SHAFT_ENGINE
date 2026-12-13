@@ -319,6 +319,7 @@ class InfrastructureMcpServiceTest {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, request::options);
 
         assertTrue(failure.getMessage().contains("startupTimeout"));
+        assertThrows(NullPointerException.class, () -> new InfrastructureMcpService().setupStatus(null));
     }
 
     private McpSetupRequest request(String profile, String mode, List<String> components) {

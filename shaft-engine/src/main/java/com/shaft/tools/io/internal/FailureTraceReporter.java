@@ -1252,7 +1252,7 @@ public final class FailureTraceReporter {
         if (Files.isDirectory(source)) {
             Files.createDirectories(dest);
         } else if (Files.isRegularFile(source)) {
-            Files.createDirectories(dest.getParent());
+            Files.createDirectories(java.util.Objects.requireNonNull(dest.getParent()));
             Files.copy(source, dest, StandardCopyOption.REPLACE_EXISTING);
         }
     }
