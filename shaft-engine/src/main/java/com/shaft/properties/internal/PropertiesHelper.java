@@ -1,12 +1,7 @@
 package com.shaft.properties.internal;
 
-import com.shaft.cli.FileActions;
-import com.shaft.driver.DriverFactory;
-import com.shaft.driver.SHAFT;
-import com.shaft.enums.internal.Screenshots;
-import com.shaft.gui.internal.image.ImageProcessingActions;
-import com.shaft.listeners.internal.UpdateChecker;
 import com.shaft.tools.internal.security.GoogleTink;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.AllureManager;
 import com.shaft.tools.io.internal.ProjectStructureManager;
@@ -15,6 +10,8 @@ import org.aeonbits.owner.ConfigFactory;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.SystemUtils;
 import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.remote.Browser;
 
 import java.awt.*;
@@ -48,9 +45,24 @@ public class PropertiesHelper {
     static final String BOOTSTRAP_DIRECTORY_PROPERTY = "shaft.properties.bootstrapDirectory";
     private static final String CONVENTIONAL_TARGET_PROPERTIES_FOLDER_PATH = "src/main/resources/properties";
     private static final AtomicBoolean postProcessingDone = new AtomicBoolean(false);
+    private static final Logger logger = LogManager.getLogger(PropertiesHelper.class);
+    private static final String VIEWPORT_SCREENSHOT_TYPE = "VIEWPORT";
     private static final int DOWNLOAD_MAX_ATTEMPTS = 3;
     private static final Duration DOWNLOAD_BASE_DELAY = Duration.ofMillis(500);
     private static final Duration DOWNLOAD_MAX_DELAY = Duration.ofSeconds(2);
+
+    public static boolean ensurePropertiesInitialized() {
+        if (!Properties.isInitialized()) {
+            logger.warn("SHAFT listeners are not initialized. Starting a minimal test runtime.");
+            var runType = ProjectStructureManager.identifyRunType();
+            if (runType.equals(ProjectStructureManager.RunType.CUCUMBER)) {
+                logger.warn("Configure SHAFT's Cucumber plugin to enable the full listener lifecycle:");
+                logger.warn("https://github.com/ShaftHQ/SHAFT_ENGINE?tab=readme-ov-file#23-cucumber");
+            }
+            bootstrapEngine(runType);
+        }
+        return true;
+    }
 
     /**
      * Initializes framework properties for standard execution.
@@ -128,7 +140,7 @@ public class PropertiesHelper {
         //load paths as the default properties path is needed for the next step
         Properties.basePaths = ConfigFactory.create(Paths.class);
         // Selenium, Log4j, and ReportPortal read these from System; keep global copy for SHAFT too
-        String propertiesPath = SHAFT.Properties.paths.properties();
+        String propertiesPath = Properties.paths.properties();
         ThreadLocalPropertiesManager.setGlobalProperty("rp.properties.path", propertiesPath);
         System.setProperty("rp.properties.path", propertiesPath);
         ThreadLocalPropertiesManager.setGlobalProperty("webdriver.http.factory", "jdk-http-client");
@@ -158,7 +170,7 @@ public class PropertiesHelper {
         }
         ReportManager.logDiscrete("Initializing Engine Setup...");
         if (!ProjectStructureManager.RunType.AI_AGENT.equals(runType))
-            SHAFT.Properties.reporting.set().disableLogging(true);
+            Properties.reporting.set().disableLogging(true);
         switch (runType) {
             case TESTNG ->
                     Thread.ofVirtual().start(() -> ProjectStructureManager.initialize(ProjectStructureManager.RunType.TESTNG));
@@ -168,7 +180,7 @@ public class PropertiesHelper {
                     Thread.ofVirtual().start(() -> ProjectStructureManager.initialize(ProjectStructureManager.RunType.JUNIT));
             case AI_AGENT -> {
                 ProjectStructureManager.initialize(ProjectStructureManager.RunType.AI_AGENT);
-                SHAFT.Properties.web.set().forceBrowserDownload(true);
+                Properties.web.set().forceBrowserDownload(true);
             }
             default -> throw new IllegalStateException("Unsupported run type: " + runType);
         }
@@ -178,19 +190,28 @@ public class PropertiesHelper {
             GoogleTink.initialize();
             GoogleTink.decrypt();
         });
-        SHAFT.Properties.reporting.set().disableLogging(false);
+        Properties.reporting.set().disableLogging(false);
         ReportManagerHelper.logEngineVersion();
-        Thread.ofVirtual().start(UpdateChecker::check);
-        com.shaft.tools.internal.support.PlatformThreads.startDaemon("shaft-opencv-load", ImageProcessingActions::loadOpenCVIfAvailable);
+        Thread.ofVirtual().start(() -> invokeOptionalStatic("com.shaft.listeners.internal.UpdateChecker", "check"));
+        com.shaft.tools.internal.support.PlatformThreads.startDaemon("shaft-opencv-load",
+                () -> invokeOptionalStatic("com.shaft.gui.internal.image.ImageProcessingActions", "loadOpenCVIfAvailable"));
         AllureManager.initializeAllureReportingEnvironment();
         Thread.ofVirtual().start(ReportManagerHelper::cleanExecutionSummaryReportDirectory);
-        ReportManagerHelper.setDiscreteLogging(SHAFT.Properties.reporting.alwaysLogDiscreetly());
-        ReportManagerHelper.setDebugMode(SHAFT.Properties.reporting.debugMode());
+        ReportManagerHelper.setDiscreteLogging(Properties.reporting.alwaysLogDiscreetly());
+        ReportManagerHelper.setDebugMode(Properties.reporting.debugMode());
+    }
+
+    private static void invokeOptionalStatic(String className, String methodName) {
+        try {
+            Class.forName(className).getMethod(methodName).invoke(null);
+        } catch (Throwable ignored) {
+            // Optional subsystem initialization when running decoupled modules or minimal classpaths.
+        }
     }
 
     private static void configureJVMProxy() {
-        String proxyServerSettings = SHAFT.Properties.platform.proxy();
-        if (SHAFT.Properties.platform.jvmProxySettings() && !proxyServerSettings.isEmpty()) {
+        String proxyServerSettings = Properties.platform.proxy();
+        if (Properties.platform.jvmProxySettings() && !proxyServerSettings.isEmpty()) {
             String[] proxyHostPort = proxyServerSettings.split(":");
             ThreadLocalPropertiesManager.setGlobalProperty("http.proxyHost", proxyHostPort[0]);
             System.setProperty("http.proxyHost", proxyHostPort[0]);
@@ -230,7 +251,7 @@ public class PropertiesHelper {
 
     private static void overrideScreenshotTypeForParallelExecution() {
         if (!Properties.testNG.parallel().equals("NONE"))
-            SHAFT.Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
+            Properties.visuals.set().screenshotParamsScreenshotType(VIEWPORT_SCREENSHOT_TYPE);
     }
 
     private static void overrideScreenScalingFactorForWindows() {
@@ -248,33 +269,33 @@ public class PropertiesHelper {
     private static void overrideForcedFlagsForMobilePlatforms() {
         if (Arrays.asList(org.openqa.selenium.Platform.ANDROID.toString().toLowerCase(),
                 org.openqa.selenium.Platform.IOS.toString().toLowerCase()).contains(Properties.platform.targetPlatform().toLowerCase())) {
-            SHAFT.Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
-            SHAFT.Properties.flags.set().clearBeforeTypingMode("off");
-            SHAFT.Properties.flags.set().clickUsingJavascriptWhenWebDriverClickFails(false);
-            SHAFT.Properties.flags.set().enableTrueNativeMode(true);
-            SHAFT.Properties.flags.set().forceCheckTextWasTypedCorrectly(false);
-            SHAFT.Properties.flags.set().respectBuiltInWaitsInNativeMode(false);
-            SHAFT.Properties.flags.set().handleNonSelectDropDown(false);
-            SHAFT.Properties.flags.set().validateSwipeToElement(false);
-            SHAFT.Properties.flags.set().scrollingMode("w3c");
+            Properties.visuals.set().screenshotParamsScreenshotType(VIEWPORT_SCREENSHOT_TYPE);
+            Properties.flags.set().clearBeforeTypingMode("off");
+            Properties.flags.set().clickUsingJavascriptWhenWebDriverClickFails(false);
+            Properties.flags.set().enableTrueNativeMode(true);
+            Properties.flags.set().forceCheckTextWasTypedCorrectly(false);
+            Properties.flags.set().respectBuiltInWaitsInNativeMode(false);
+            Properties.flags.set().handleNonSelectDropDown(false);
+            Properties.flags.set().validateSwipeToElement(false);
+            Properties.flags.set().scrollingMode("w3c");
         }
     }
 
     private static void overrideScreenShotTypeForMacPlatform() {
         if (Properties.platform.targetPlatform().equalsIgnoreCase(org.openqa.selenium.Platform.MAC.toString())) {
-            SHAFT.Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
+            Properties.visuals.set().screenshotParamsScreenshotType(VIEWPORT_SCREENSHOT_TYPE);
         }
     }
 
     private static void overrideScreenMaximizationForRemoteExecution() {
-        if (!SHAFT.Properties.platform.executionAddress().equalsIgnoreCase("local")) {
-            SHAFT.Properties.flags.set().autoMaximizeBrowserWindow(false);
+        if (!Properties.platform.executionAddress().equalsIgnoreCase("local")) {
+            Properties.flags.set().autoMaximizeBrowserWindow(false);
         }
     }
 
     private static void overrideScreenShotTypeForAnimatedGIF() {
-        if (SHAFT.Properties.visuals.createAnimatedGif()) {
-            SHAFT.Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
+        if (Properties.visuals.createAnimatedGif()) {
+            Properties.visuals.set().screenshotParamsScreenshotType(VIEWPORT_SCREENSHOT_TYPE);
         }
     }
 
@@ -292,8 +313,8 @@ public class PropertiesHelper {
     }
 
     private static void overrideScreenshotTypeForSafariBrowser() {
-        if (SHAFT.Properties.web.targetBrowserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
-            SHAFT.Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
+        if (Properties.web.targetBrowserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
+            Properties.visuals.set().screenshotParamsScreenshotType(VIEWPORT_SCREENSHOT_TYPE);
         }
     }
 
@@ -346,7 +367,7 @@ public class PropertiesHelper {
 
             boolean isExternalRun = propertiesFolderPath.contains("file:") && propertiesFolderPath.contains(".jar!");
 
-            var fileActions = FileActions.getInstance(true);
+            var fileActions = InternalCliBridge.files();
 
             // always override default properties
             if (isExternalRun) {
@@ -367,7 +388,7 @@ public class PropertiesHelper {
     }
 
     private static void overrideTargetProperties(boolean aiAgentMode) {
-        var fileActions = FileActions.getInstance(true);
+        var fileActions = InternalCliBridge.files();
         var propertiesFolderPath = PropertyFileManager.resolveBundledDefaultPropertiesFolderPath();
         boolean isExternalRun = propertiesFolderPath.contains("file:") && propertiesFolderPath.contains(".jar!");
         var targetPropertiesFolderPath = aiAgentMode
@@ -407,7 +428,7 @@ public class PropertiesHelper {
 
     private static void downloadPropertiesFile(String targetFolderPath, String fileName) {
         var baseURI = "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/refs/heads/main/shaft-engine/src/main/resources/properties/default/";
-        downloadWithRetry(() -> FileActions.getInstance(true).downloadFile(baseURI + fileName,
+        downloadWithRetry(() -> InternalCliBridge.files().downloadFile(baseURI + fileName,
                         targetFolderPath + File.separator + fileName),
                 DOWNLOAD_MAX_ATTEMPTS, DOWNLOAD_BASE_DELAY, DOWNLOAD_MAX_DELAY);
     }
@@ -456,7 +477,7 @@ public class PropertiesHelper {
     }
 
     private static String resolveAiAgentPath(String path) {
-        String workspaceRoot = SHAFT.Properties.paths.aiAgentWorkspaceRoot();
+        String workspaceRoot = Properties.paths.aiAgentWorkspaceRoot();
         if (workspaceRoot == null || workspaceRoot.isBlank()) {
             return path;
         }
@@ -468,28 +489,28 @@ public class PropertiesHelper {
     }
 
     private static void overridePropertiesForMaximumPerformanceMode() {
-        int maximumPerformanceMode = SHAFT.Properties.flags.maximumPerformanceMode();
+        int maximumPerformanceMode = Properties.flags.maximumPerformanceMode();
         switch (maximumPerformanceMode) {
             case 1, 2 -> {
-                SHAFT.Properties.healenium.set().healEnabled(false);
-                SHAFT.Properties.healing.set().strategy("disabled");
-                SHAFT.Properties.flags.set().autoMaximizeBrowserWindow(false);
-                SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("ValidationPointsOnly");
-                SHAFT.Properties.visuals.set().screenshotParamsHighlightElements(false);
-                SHAFT.Properties.visuals.set().screenshotParamsHighlightMethod("AI");
-                SHAFT.Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
-                SHAFT.Properties.visuals.set().screenshotParamsWatermark(true);
-                SHAFT.Properties.visuals.set().createAnimatedGif(false);
-                SHAFT.Properties.visuals.set().videoParamsRecordVideo(false);
-                SHAFT.Properties.reporting.set().debugMode(false);
-                SHAFT.Properties.reporting.set().captureElementName(false);
-                SHAFT.Properties.reporting.set().captureWebDriverLogs(false);
-                SHAFT.Properties.reporting.set().attachFullLog(false);
-                SHAFT.Properties.performance.set().generatePerformanceReport(false);
-                SHAFT.Properties.flags.set().telemetryEnabled(false);
-                SHAFT.Properties.web.set().headlessExecution(false);
-                if (maximumPerformanceMode == 2 && !DriverFactory.DriverType.SAFARI.getValue().equals(SHAFT.Properties.web.targetBrowserName())) {
-                    SHAFT.Properties.web.set().headlessExecution(true);
+                Properties.healenium.set().healEnabled(false);
+                Properties.healing.set().strategy("disabled");
+                Properties.flags.set().autoMaximizeBrowserWindow(false);
+                Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("ValidationPointsOnly");
+                Properties.visuals.set().screenshotParamsHighlightElements(false);
+                Properties.visuals.set().screenshotParamsHighlightMethod("AI");
+                Properties.visuals.set().screenshotParamsScreenshotType(VIEWPORT_SCREENSHOT_TYPE);
+                Properties.visuals.set().screenshotParamsWatermark(true);
+                Properties.visuals.set().createAnimatedGif(false);
+                Properties.visuals.set().videoParamsRecordVideo(false);
+                Properties.reporting.set().debugMode(false);
+                Properties.reporting.set().captureElementName(false);
+                Properties.reporting.set().captureWebDriverLogs(false);
+                Properties.reporting.set().attachFullLog(false);
+                Properties.performance.set().generatePerformanceReport(false);
+                Properties.flags.set().telemetryEnabled(false);
+                Properties.web.set().headlessExecution(false);
+                if (maximumPerformanceMode == 2 && !Browser.SAFARI.browserName().equals(Properties.web.targetBrowserName())) {
+                    Properties.web.set().headlessExecution(true);
                 }
             }
             case 0 -> {
@@ -499,7 +520,7 @@ public class PropertiesHelper {
     }
 
     static void overridePropertiesForEvidenceLevel() {
-        switch (normalizeEvidenceLevel(SHAFT.Properties.reporting.evidenceLevel())) {
+        switch (normalizeEvidenceLevel(Properties.reporting.evidenceLevel())) {
             case "CUSTOM" -> {
                 // respect granular evidence properties
             }
@@ -517,7 +538,7 @@ public class PropertiesHelper {
             case "FULL" -> applyEvidenceLevel("Always", "Always", true, true,
                     true, true, true, true, "always");
             default -> throw new IllegalArgumentException("Unsupported evidenceLevel \""
-                    + SHAFT.Properties.reporting.evidenceLevel()
+                    + Properties.reporting.evidenceLevel()
                     + "\". Supported values: CUSTOM, FAILURE_ONLY, BALANCED, FAST, FULL.");
         }
     }
@@ -532,12 +553,12 @@ public class PropertiesHelper {
     private static void applyEvidenceLevel(String screenshots, String pageSource, boolean gif, boolean video,
                                            boolean webDriverLogs, boolean fullLog, boolean diagnostics,
                                            boolean trace, String traceMode) {
-        SHAFT.Properties.visuals.set()
+        Properties.visuals.set()
                 .screenshotParamsWhenToTakeAScreenshot(screenshots)
                 .whenToTakePageSourceSnapshot(pageSource)
                 .createAnimatedGif(gif)
                 .videoParamsRecordVideo(video);
-        SHAFT.Properties.reporting.set()
+        Properties.reporting.set()
                 .captureWebDriverLogs(webDriverLogs)
                 .attachFullLog(fullLog)
                 .diagnosticsBundleEnabled(diagnostics)

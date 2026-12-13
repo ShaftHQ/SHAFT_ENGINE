@@ -1,7 +1,6 @@
 package com.shaft.gui.internal.healing;
 
-import com.shaft.driver.SHAFT;
-
+import com.shaft.properties.internal.Properties;
 import java.util.Locale;
 
 /**
@@ -28,8 +27,8 @@ public enum HealingStrategy {
      * @return effective strategy
      */
     public static HealingStrategy current() {
-        HealingStrategy configured = parse(SHAFT.Properties.healing.strategy());
-        if (configured == DISABLED && SHAFT.Properties.healenium.healEnabled()) {
+        HealingStrategy configured = parse(Properties.healing.strategy());
+        if (configured == DISABLED && Properties.healenium.healEnabled()) {
             return HEALENIUM;
         }
         return configured;

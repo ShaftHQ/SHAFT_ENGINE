@@ -1,6 +1,6 @@
 package com.shaft.gui.internal.natural;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.browser.BrowserActions;
 import com.shaft.gui.element.TouchActions;
@@ -57,7 +57,7 @@ public final class NaturalActionExecutor {
      * @param args user-provided action arguments
      */
     public static void perform(DriverFactoryHelper helper, String intent, Object... args) {
-        if (!SHAFT.Properties.naturalActions.enabled()) {
+        if (!Properties.naturalActions.enabled()) {
             FailureReporter.fail("Natural actions are disabled. Set `naturalActions.enabled=true` to use driver.act(...).");
         }
         WebDriver driver = helper.getDriver();
@@ -165,7 +165,7 @@ public final class NaturalActionExecutor {
     }
 
     private static Set<NaturalActionKind.Target> allowedTargets() {
-        return Arrays.stream(SHAFT.Properties.naturalActions.allowedActions().split(","))
+        return Arrays.stream(Properties.naturalActions.allowedActions().split(","))
                 .map(String::trim)
                 .filter(value -> !value.isEmpty())
                 .map(value -> value.toUpperCase(Locale.ROOT))
@@ -181,7 +181,7 @@ public final class NaturalActionExecutor {
     }
 
     private static double threshold() {
-        int configured = SHAFT.Properties.naturalActions.minimumTrustPercentage();
+        int configured = Properties.naturalActions.minimumTrustPercentage();
         return Math.max(0, Math.min(100, configured)) / 100.0;
     }
 

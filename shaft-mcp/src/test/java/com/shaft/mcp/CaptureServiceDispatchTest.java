@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
  * {@link ActiveEngine#WEB}/{@link ActiveEngine#NONE} (SHAFT's own CDP-managed-browser Capture
  * session), {@link ActiveEngine#PLAYWRIGHT}, and {@link ActiveEngine#MOBILE_NATIVE}/
  * {@link ActiveEngine#MOBILE_WEB}, following the same {@code mockStatic}-free
- * {@code EngineService.setActiveEngine(...)} pattern as {@link BrowserServiceDispatchTest}
+ * {@code McpEngineSessionState.setActiveEngine(...)} pattern as {@link BrowserServiceDispatchTest}
  * (capture dispatch never needs {@code EngineService.getDriver()}).
  */
 class CaptureServiceDispatchTest {
@@ -33,7 +33,7 @@ class CaptureServiceDispatchTest {
 
     @AfterEach
     void resetActiveEngine() {
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
     }
 
     private CaptureService service(PlaywrightService playwrightService, MobileService mobileService) {
@@ -51,7 +51,7 @@ class CaptureServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         MobileService mobileService = mock(MobileService.class);
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
         // The CDP-managed-browser path validates the output path is inside the workspace before
         // ever launching a browser (McpWorkspacePolicy#output), so this proves capture_start
@@ -69,7 +69,7 @@ class CaptureServiceDispatchTest {
         McpMobileRecordingStatus recorderStatus = new McpMobileRecordingStatus(true, null, "codegen", 0, false, List.of());
         when(playwrightService.recordStart("recording.json", "codegen", false)).thenReturn(recorderStatus);
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         McpCaptureUnionStatus result = service.start(null, null, "recording.json", null, "codegen");
 
@@ -87,7 +87,7 @@ class CaptureServiceDispatchTest {
         McpMobileRecordingStatus recorderStatus = new McpMobileRecordingStatus(true, null, "journey", 0, false, List.of());
         when(mobileService.recordStart("recording.json", "journey", false)).thenReturn(recorderStatus);
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
 
         McpCaptureUnionStatus result = service.start(null, null, "recording.json", null, "journey");
 
@@ -108,20 +108,20 @@ class CaptureServiceDispatchTest {
         when(mobileService.recordStatus()).thenReturn(mobileStatus);
         CaptureService service = service(playwrightService, mobileService);
 
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
         McpCaptureUnionStatus webResult = service.status();
         assertEquals(ActiveEngine.WEB, webResult.engine());
         assertTrue(webResult.webStatus() != null);
         assertNull(webResult.playwrightStatus());
         assertNull(webResult.mobileStatus());
 
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         McpCaptureUnionStatus pwResult = service.status();
         assertEquals(ActiveEngine.PLAYWRIGHT, pwResult.engine());
         assertEquals(pwStatus, pwResult.playwrightStatus());
         assertNull(pwResult.webStatus());
 
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_WEB);
         McpCaptureUnionStatus mobileResult = service.status();
         assertEquals(ActiveEngine.MOBILE_WEB, mobileResult.engine());
         assertEquals(mobileStatus, mobileResult.mobileStatus());
@@ -138,19 +138,19 @@ class CaptureServiceDispatchTest {
         when(mobileService.recordStop(true)).thenReturn(mobileStatus);
         CaptureService service = service(playwrightService, mobileService);
 
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         McpCaptureUnionStatus pwResult = service.stop(true);
         verify(playwrightService).recordStop(true);
         assertEquals(ActiveEngine.PLAYWRIGHT, pwResult.engine());
         assertEquals(pwStatus, pwResult.playwrightStatus());
 
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
         McpCaptureUnionStatus mobileResult = service.stop(true);
         verify(mobileService).recordStop(true);
         assertEquals(ActiveEngine.MOBILE_NATIVE, mobileResult.engine());
         assertEquals(mobileStatus, mobileResult.mobileStatus());
 
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
         McpCaptureUnionStatus webResult = service.stop(false);
         assertEquals(ActiveEngine.WEB, webResult.engine());
         assertTrue(webResult.webStatus() != null);
@@ -166,15 +166,15 @@ class CaptureServiceDispatchTest {
         when(mobileService.stepDelete("m1")).thenReturn(mobileStatus);
         CaptureService service = service(playwrightService, mobileService);
 
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         assertEquals(pwStatus, service.stepDelete("m1"));
         verify(playwrightService).stepDelete("m1");
 
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
         assertEquals(mobileStatus, service.stepDelete("m1"));
         verify(mobileService).stepDelete("m1");
 
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> service.stepDelete("m1"));
         assertTrue(failure.getMessage().contains("WEB"), failure.getMessage());
@@ -192,15 +192,15 @@ class CaptureServiceDispatchTest {
         when(mobileService.stepReorder("m1", "up")).thenReturn(mobileStatus);
         CaptureService service = service(playwrightService, mobileService);
 
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         assertEquals(pwStatus, service.stepReorder("m1", "up"));
         verify(playwrightService).stepReorder("m1", "up");
 
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_WEB);
         assertEquals(mobileStatus, service.stepReorder("m1", "up"));
         verify(mobileService).stepReorder("m1", "up");
 
-        EngineService.setActiveEngine(ActiveEngine.NONE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.NONE);
         UnsupportedOperationException failure = assertThrows(UnsupportedOperationException.class,
                 () -> service.stepReorder("m1", "up"));
         assertTrue(failure.getMessage().contains("NONE"), failure.getMessage());
@@ -215,7 +215,7 @@ class CaptureServiceDispatchTest {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         MobileService mobileService = mock(MobileService.class);
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
         CaptureService.CaptureCodegenStartRequest options = new CaptureService.CaptureCodegenStartRequest();
         options.targetUrl = "https://example.test";
         options.outputPath = outside.toString();
@@ -239,12 +239,12 @@ class CaptureServiceDispatchTest {
         when(mobileService.recordingCodeBlocks("recording.json", "driver")).thenReturn(mobileBlocks);
         CaptureService service = service(playwrightService, mobileService);
 
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
         McpCaptureReplayResult inferred = service.codeBlocks("recording.json", null, null, null, null, "driver", null);
         verify(mobileService).recordingCodeBlocks("recording.json", "driver");
         assertTrue(inferred.successful());
 
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
         service.codeBlocks("recording.json", null, null, null, null, "driver", "mobile");
         verify(mobileService, org.mockito.Mockito.times(2)).recordingCodeBlocks("recording.json", "driver");
     }
@@ -258,7 +258,7 @@ class CaptureServiceDispatchTest {
         when(mobileService.recordAtTargetCodeBlocks("recording.json", "driver", "target.java", "anchor"))
                 .thenReturn(mobileBlocks);
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_WEB);
 
         McpCaptureReplayResult result = service.recordAtTargetCodeBlocks(
                 "recording.json", null, null, null, null, "target.java", "anchor", "driver", null);
@@ -305,7 +305,7 @@ class CaptureServiceDispatchTest {
         when(mobileService.mobileApiRecordStatus()).thenReturn(mobileStatus);
         when(mobileService.mobileApiRecordStop(false)).thenReturn(mobileStopStatus);
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
 
         McpCaptureApiUnionStatus started = service.apiStart(
                 null, null, null, null, "recordings/api.json", "Android", "pixel");
@@ -337,7 +337,7 @@ class CaptureServiceDispatchTest {
         when(mobileService.mobileApiRecordStart("Android", "", "recordings/api.json"))
                 .thenReturn(mobileStartStatus);
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
 
         McpCaptureApiUnionStatus started = service.apiStart(
                 null, null, null, null, "recordings/api.json", "Android", "");
@@ -366,7 +366,7 @@ class CaptureServiceDispatchTest {
         when(mobileService.mobileApiRecordStop(false)).thenReturn(stoppedMobileStatus);
         when(mobileService.mobileApiRecordTransactions()).thenReturn(List.of());
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
 
         McpCaptureApiUnionStatus status = service.apiStatus();
         List<com.shaft.capture.runtime.NetworkTransaction> transactions = service.apiTransactions(false, "");
@@ -388,7 +388,7 @@ class CaptureServiceDispatchTest {
                 Path.of("recording.json"), true, 3, List.of(), List.of());
         when(mobileService.replayRecording("recording.json", "driver")).thenReturn(mobileReplay);
         CaptureService service = service(playwrightService, mobileService);
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
 
         McpCaptureReplayResult result = service.generateReplay(
                 "recording.json", null, null, null, false, true, false, false, false, "driver", null, null, null);
@@ -432,7 +432,7 @@ class CaptureServiceDispatchTest {
                 new McpCaptureCodeBlockService(),
                 mock(PlaywrightService.class),
                 mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
         McpMobileRecordingStatus deleted = service.stepDelete("act-1");
         assertEquals(1, deleted.actionCount());

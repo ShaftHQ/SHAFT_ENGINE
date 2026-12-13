@@ -1,6 +1,4 @@
 package com.shaft.listeners;
-
-import com.shaft.driver.SHAFT;
 import com.shaft.listeners.internal.ExecutionCountsTracker;
 import com.shaft.listeners.internal.ExecutionLifecycleHelper;
 import com.shaft.listeners.internal.JunitListenerHelper;
@@ -289,7 +287,7 @@ public class JunitListener implements LauncherSessionListener {
     }
 
     private void afterInvocation(TestExecutionInfo info) {
-        ReportManagerHelper.setDiscreteLogging(SHAFT.Properties.reporting.alwaysLogDiscreetly());
+        ReportManagerHelper.setDiscreteLogging(com.shaft.properties.internal.Properties.reporting.alwaysLogDiscreetly());
         ExecutionLifecycleHelper.attachTestArtifacts(info);
     }
 
@@ -297,6 +295,7 @@ public class JunitListener implements LauncherSessionListener {
         passedTests.add(testIdentifier);
         countsTracker.recordPassed(info);
         isLastFinishedTestOK = true;
+        com.shaft.tools.io.internal.TestFrameworkBridge.setJunitLastTestOk(true);
         ExecutionLifecycleHelper.logFinishedTestInformation(info, "Passed");
         appendToExecutionSummaryReport(info, "", ExecutionSummaryReport.StatusIcon.PASSED, ExecutionSummaryReport.Status.PASSED);
         IssueReporter.updateIssuesLog(info, true);
@@ -306,6 +305,7 @@ public class JunitListener implements LauncherSessionListener {
         failedTests.add(testIdentifier);
         countsTracker.recordFailed(info);
         isLastFinishedTestOK = false;
+        com.shaft.tools.io.internal.TestFrameworkBridge.setJunitLastTestOk(false);
         ExecutionLifecycleHelper.logFinishedTestInformation(info, "Failed", throwable);
         appendToExecutionSummaryReport(info, throwable == null ? "" : throwable.getMessage(), ExecutionSummaryReport.StatusIcon.FAILED, ExecutionSummaryReport.Status.FAILED);
         IssueReporter.updateIssuesLog(info, false);
@@ -315,6 +315,7 @@ public class JunitListener implements LauncherSessionListener {
         skippedTests.add(testIdentifier);
         countsTracker.recordSkipped(info);
         isLastFinishedTestOK = false;
+        com.shaft.tools.io.internal.TestFrameworkBridge.setJunitLastTestOk(false);
         ExecutionLifecycleHelper.logFinishedTestInformation(info, "Skipped");
         appendToExecutionSummaryReport(info, reason, ExecutionSummaryReport.StatusIcon.SKIPPED, ExecutionSummaryReport.Status.SKIPPED);
     }

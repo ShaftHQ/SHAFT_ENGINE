@@ -1,6 +1,6 @@
 package com.shaft.mcp;
 
-import com.shaft.gui.internal.image.VisualBaselinesManager;
+import com.shaft.gui.driver.VisualBaselinesFacade;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -33,7 +33,7 @@ public final class VisualMcpService {
     public Map<String, Object> listDiffs(
             @ToolParam(required = false, description = "workspace-relative project directory") @Nullable String projectDir) {
         Path root = resolveDir(projectDir);
-        List<VisualBaselinesManager.VisualDiffEntry> entries = VisualBaselinesManager.listDiffs(root);
+        List<VisualBaselinesFacade.VisualDiff> entries = VisualBaselinesFacade.listDiffs(root);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("schemaVersion", "1.0");
         out.put("diffCount", entries.size());
@@ -48,7 +48,7 @@ public final class VisualMcpService {
             @ToolParam(required = false, description = "list of visual diff keys to resolve") @Nullable List<String> keys,
             @ToolParam(required = false, description = "apply action across all pending diffs") @Nullable Boolean all,
             @ToolParam(required = false, description = "workspace-relative project directory") @Nullable String projectDir) {
-        return VisualBaselinesManager.resolve(
+        return VisualBaselinesFacade.resolve(
                 resolveDir(projectDir), action, keys, Boolean.TRUE.equals(all));
     }
 

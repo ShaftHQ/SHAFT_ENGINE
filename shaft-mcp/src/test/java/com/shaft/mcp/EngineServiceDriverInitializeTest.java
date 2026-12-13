@@ -21,7 +21,7 @@ class EngineServiceDriverInitializeTest {
 
     @AfterEach
     void resetActiveEngine() {
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
         SHAFT.Properties.clearForCurrentThread();
     }
 
@@ -78,7 +78,7 @@ class EngineServiceDriverInitializeTest {
     void quitDriverDispatchesToPlaywrightServiceWhenActiveEngineIsPlaywright() {
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         EngineService engineService = new EngineService(playwrightService);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         engineService.quitDriver();
 
@@ -88,13 +88,13 @@ class EngineServiceDriverInitializeTest {
     @Test
     void quitDriverResetsActiveEngineToNoneWhenNoDriverIsActive() {
         EngineService engineService = new EngineService();
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
         // No `driver` was ever initialized in this unit test JVM, so this exercises the
         // `driver == null` branch instead of attempting to quit a real WebDriver.
         engineService.quitDriver();
 
-        assertThrows(IllegalStateException.class, EngineService::getDriver);
+        assertThrows(IllegalStateException.class, McpEngineSessionState::getDriver);
     }
 
     @Test

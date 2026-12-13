@@ -7,7 +7,6 @@ import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
-import com.shaft.api.RestActions;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -31,7 +30,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class OpenApiCoverageReporter {
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final ConcurrentMap<String, OpenApiValidationFilter> VALIDATION_FILTERS = new ConcurrentHashMap<>();
     private static final ConcurrentMap<String, SpecCoverage> COVERAGE_BY_SPEC = new ConcurrentHashMap<>();
 
     private OpenApiCoverageReporter() {
@@ -45,7 +43,7 @@ public final class OpenApiCoverageReporter {
      * @return cached REST Assured validation filter
      */
     public static OpenApiValidationFilter validationFilter(String specUrlOrDefinition) {
-        return VALIDATION_FILTERS.computeIfAbsent(normalizeSpec(specUrlOrDefinition), OpenApiValidationFilter::new);
+        return ApiSettings.validationFilter(specUrlOrDefinition);
     }
 
     /**
@@ -70,12 +68,13 @@ public final class OpenApiCoverageReporter {
      * @param requestPath request path
      * @param failure validation failure, when one occurred
      */
-    public static void recordInteraction(String specUrlOrDefinition, RestActions.RequestType requestType,
+    public static void recordInteraction(String specUrlOrDefinition, Object requestType,
                                          String requestPath, Throwable failure) {
         if (isBlank(specUrlOrDefinition) || requestType == null) {
             return;
         }
-        coverageFor(specUrlOrDefinition).record(requestType.name(), requestPath, failure);
+        String methodName = requestType instanceof Enum<?> enumType ? enumType.name() : String.valueOf(requestType);
+        coverageFor(specUrlOrDefinition).record(methodName, requestPath, failure);
     }
 
     /**

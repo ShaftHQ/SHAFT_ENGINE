@@ -1,11 +1,12 @@
 package com.shaft.listeners.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.internal.TestFrameworkBridge;
 import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
@@ -24,6 +25,9 @@ import java.net.URL;
 import java.util.Arrays;
 
 public class WebDriverListener implements org.openqa.selenium.support.events.WebDriverListener, io.appium.java_client.proxy.MethodCallListener {
+    static {
+        TestFrameworkBridge.registerWebDriverListenerSupplier(WebDriverListener::new);
+    }
 
     private static WebDriver currentWebDriver;
     // Global
@@ -58,7 +62,7 @@ public class WebDriverListener implements org.openqa.selenium.support.events.Web
 
     public void beforeFindElement(WebDriver driver, By locator) {
         currentWebDriver = driver;
-        if (SHAFT.Properties.flags.respectBuiltInWaitsInNativeMode()) {
+        if (Properties.flags.respectBuiltInWaitsInNativeMode()) {
             try {
                 new SynchronizationManager(driver).fluentWait(false)
                         .until(f -> driver.findElement(locator));
@@ -83,7 +87,7 @@ public class WebDriverListener implements org.openqa.selenium.support.events.Web
     // WebElement
 
     public void beforeClick(WebElement element) {
-        if (SHAFT.Properties.flags.respectBuiltInWaitsInNativeMode()) {
+        if (Properties.flags.respectBuiltInWaitsInNativeMode()) {
             try {
                 new SynchronizationManager(currentWebDriver).fluentWait(false)
                         .until(f -> ExpectedConditions.elementToBeClickable(element));
@@ -231,7 +235,7 @@ public class WebDriverListener implements org.openqa.selenium.support.events.Web
     }
 
     private static boolean isSafariBrowser() {
-        String browserName = SHAFT.Properties.web.targetBrowserName();
+        String browserName = Properties.web.targetBrowserName();
         return browserName != null && ("safari".equalsIgnoreCase(browserName) || "webkit".equalsIgnoreCase(browserName));
     }
 

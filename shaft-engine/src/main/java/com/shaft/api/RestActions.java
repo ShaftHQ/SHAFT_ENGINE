@@ -2,7 +2,6 @@ package com.shaft.api;
 
 import com.shaft.api.internal.ApiSettings;
 import com.shaft.tools.io.internal.CheckpointStatus;
-import com.shaft.api.internal.OpenApiCoverageReporter;
 import tools.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import tools.jackson.databind.JavaType;
@@ -23,7 +22,6 @@ import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ReportManagerHelper;
-import io.restassured.builder.MultiPartSpecBuilder;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.config.EncoderConfig;
 import io.restassured.config.HttpClientConfig;
@@ -35,30 +33,19 @@ import io.restassured.mapper.ObjectMapperType;
 import io.restassured.path.json.exception.JsonPathException;
 import io.restassured.path.xml.element.Node;
 import io.restassured.path.xml.element.NodeChildren;
-import io.restassured.response.Response;
 import io.restassured.response.ResponseBody;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import lombok.Setter;
 import org.apache.logging.log4j.Level;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.skyscreamer.jsonassert.JSONAssert;
-import org.skyscreamer.jsonassert.JSONCompare;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 
-import javax.xml.XMLConstants;
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Source;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.stream.StreamResult;
-import javax.xml.transform.stream.StreamSource;
 import java.io.*;
 import java.net.URI;
-import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
@@ -748,6 +735,32 @@ public class RestActions {
     public static boolean compareJSON(Response response, String referenceJsonFilePath, ComparisonType comparisonType,
                                       String jsonPathToTargetArray) {
         referenceJsonFilePath = JavaHelper.appendTestDataToRelativePath(referenceJsonFilePath);
+        logJsonComparisonStart(referenceJsonFilePath, comparisonType, jsonPathToTargetArray);
+        boolean comparisonResult = false;
+        List<Object> expectedJSONAttachment = null;
+        try {
+            JsonNode actualRoot = JACKSON_MAPPER.readTree(response.asString());
+            JsonNode expectedRoot;
+            try (FileReader expectedReader = new FileReader(referenceJsonFilePath)) {
+                expectedRoot = JACKSON_MAPPER.readTree(expectedReader);
+            }
+            expectedJSONAttachment = Arrays.asList("File Content", "Expected JSON",
+                    PRETTY_GSON.toJson(JsonParser.parseString(expectedRoot.toString())));
+            comparisonResult = RestActionsSupport.compareJsonRoots(
+                    actualRoot, expectedRoot, comparisonType.name(), jsonPathToTargetArray,
+                    () -> getActualJsonArrayFromJsonPath(response, jsonPathToTargetArray),
+                    () -> getResponseJSONValueAsList(response, jsonPathToTargetArray));
+        } catch (IOException rootCauseException) {
+            failAction("Couldn't find or parse the desired file. \"" + referenceJsonFilePath + "\".", rootCauseException);
+        } catch (JSONException rootCauseException) {
+            failAction("Couldn't compare JSON content. \"" + referenceJsonFilePath + "\".", rootCauseException);
+        }
+        passAction(referenceJsonFilePath, expectedJSONAttachment);
+        return comparisonResult;
+    }
+
+    private static void logJsonComparisonStart(String referenceJsonFilePath, ComparisonType comparisonType,
+                                               String jsonPathToTargetArray) {
         if (jsonPathToTargetArray.isEmpty()) {
             ReportManager.logDiscrete("Comparing the provided API response with the file at this path \""
                     + referenceJsonFilePath + "\", comparison type \"" + comparisonType + "\"");
@@ -756,64 +769,6 @@ public class RestActions {
                     + referenceJsonFilePath + "\", comparison type \"" + comparisonType
                     + "\", jsonPath to target array \"" + jsonPathToTargetArray + "\".");
         }
-        boolean comparisonResult;
-        List<Object> expectedJSONAttachment = null;
-
-        try {
-            // parse actual JSON into Object or Array
-            ObjectNode actualJsonObject = null;
-            ArrayNode actualJsonArray = null;
-
-            var actualRoot = JACKSON_MAPPER.readTree(response.asString());
-            if (actualRoot instanceof ObjectNode) {
-                actualJsonObject = (ObjectNode) actualRoot;
-            } else if (actualRoot instanceof ArrayNode) {
-                actualJsonArray = (ArrayNode) actualRoot;
-            }
-
-            // parse expected JSON into Object or Array
-            ObjectNode expectedJsonObject = null;
-            ArrayNode expectedJsonArray = null;
-
-            JsonNode expectedRoot;
-            try (FileReader expectedReader = new FileReader(referenceJsonFilePath)) {
-                expectedRoot = JACKSON_MAPPER.readTree(expectedReader);
-            }
-            if (expectedRoot instanceof ObjectNode) {
-                expectedJsonObject = (ObjectNode) expectedRoot;
-            } else if (expectedRoot instanceof ArrayNode) {
-                expectedJsonArray = (ArrayNode) expectedRoot;
-            }
-            expectedJSONAttachment = Arrays.asList("File Content", "Expected JSON",
-                    PRETTY_GSON.toJson(JsonParser.parseString(expectedRoot.toString())));
-
-            if (!jsonPathToTargetArray.isEmpty() && expectedJsonArray != null
-                    && comparisonType != ComparisonType.CONTAINS) {
-                actualJsonObject = null;
-                actualJsonArray = getActualJsonArrayFromJsonPath(response, jsonPathToTargetArray);
-            }
-
-            boolean scalarRoots = expectedJsonObject == null && expectedJsonArray == null
-                    && actualJsonObject == null && actualJsonArray == null;
-            // handle different combinations of expected and actual (object vs array)
-            comparisonResult = switch (comparisonType) {
-                case EQUALS -> scalarRoots ? Objects.equals(expectedRoot, actualRoot)
-                        : compareJSONEquals(expectedJsonObject, expectedJsonArray, actualJsonObject, actualJsonArray);
-                case CONTAINS -> compareJSONContains(response, expectedJsonObject, expectedJsonArray,
-                        actualJsonObject, actualJsonArray, jsonPathToTargetArray);
-                case EQUALS_IGNORING_ORDER -> scalarRoots ? Objects.equals(expectedRoot, actualRoot)
-                        : compareJSONEqualsIgnoringOrder(expectedJsonObject, expectedJsonArray, actualJsonObject,
-                        actualJsonArray);
-            };
-        } catch (IOException rootCauseException) {
-            failAction("Couldn't find or parse the desired file. \"" + referenceJsonFilePath + "\".", rootCauseException);
-            comparisonResult = false;
-        } catch (JSONException rootCauseException) {
-            failAction("Couldn't compare JSON content. \"" + referenceJsonFilePath + "\".", rootCauseException);
-            comparisonResult = false;
-        }
-        passAction(referenceJsonFilePath, expectedJSONAttachment);
-        return comparisonResult;
     }
 
     /**
@@ -823,7 +778,7 @@ public class RestActions {
      * @return a neatly indented XML string, or the original input if formatting fails
      */
     public static String formatXML(String input) {
-        return prettyFormatXML(input);
+        return com.shaft.tools.internal.support.XmlFormatHelper.formatXml(input);
     }
 
     protected static void failAction(String testData, Object requestBody, RequestSpecification specs, Response response,
@@ -877,58 +832,7 @@ public class RestActions {
     }
 
     private static InputStream parseJsonBody(Object body) throws IOException {
-        ObjectNode actualJsonObject = null;
-        ArrayNode actualJsonArray = null;
-        if (body.getClass().getName().toLowerCase().contains("restassured")) {
-            String bodyString = ((ResponseBody<?>) body).asString();
-            if (!bodyString.isEmpty()) {
-                var root = JACKSON_MAPPER.readTree(bodyString);
-                if (root instanceof ObjectNode) {
-                    actualJsonObject = (ObjectNode) root;
-                } else {
-                    actualJsonArray = (ArrayNode) root;
-                }
-            }
-        } else if (body instanceof InputStream bodyStream) {
-            var root = JACKSON_MAPPER.readTree(bodyStream);
-            if (root instanceof ObjectNode) {
-                actualJsonObject = (ObjectNode) root;
-            } else {
-                actualJsonArray = (ArrayNode) root;
-            }
-        } else if (body instanceof ObjectNode) {
-            actualJsonObject = (ObjectNode) body;
-        } else if (body instanceof ArrayNode) {
-            actualJsonArray = (ArrayNode) body;
-        } else if (body.getClass().getName().toLowerCase().contains("jsonobject")) {
-            var root = JACKSON_MAPPER.readTree(body.toString());
-            if (root instanceof ObjectNode) {
-                actualJsonObject = (ObjectNode) root;
-            } else if (root instanceof ArrayNode) {
-                actualJsonArray = (ArrayNode) root;
-            } else {
-                actualJsonObject = JACKSON_MAPPER.createObjectNode().set("value", root);
-            }
-        } else if (body instanceof Map<?, ?> bodyMap) {
-            actualJsonObject = JACKSON_MAPPER.valueToTree(bodyMap);
-        } else {
-            var root = JACKSON_MAPPER.readTree(body.toString());
-            if (root instanceof ObjectNode) {
-                actualJsonObject = (ObjectNode) root;
-            } else {
-                actualJsonArray = (ArrayNode) root;
-            }
-        }
-        if (actualJsonObject != null) {
-            return new ByteArrayInputStream((PRETTY_GSON
-                    .toJson(JsonParser.parseString(actualJsonObject.toString()))).getBytes());
-        } else if (actualJsonArray != null) {
-            return new ByteArrayInputStream((PRETTY_GSON
-                    .toJson(JsonParser.parseString(actualJsonArray.toString()))).getBytes());
-        } else {
-            // in case of an empty body
-            return new ByteArrayInputStream(("").getBytes());
-        }
+        return RestActionsSupport.parseJsonBody(body);
     }
 
     private static String getJsonResponseBody(Response response, String targetType) {
@@ -958,111 +862,9 @@ public class RestActions {
         return lowerContentType.contains("/json") || lowerContentType.contains("+json");
     }
 
-    private static boolean compareJSONEquals(ObjectNode expectedJsonObject,
-                                             ArrayNode expectedJsonArray, ObjectNode actualJsonObject,
-                                             ArrayNode actualJsonArray) {
-        if (expectedJsonObject != null && actualJsonObject != null) {
-            // if expected is an object and actual is also an object
-            return actualJsonObject.toString().equals(expectedJsonObject.toString());
-        } else if (expectedJsonArray != null && actualJsonArray != null) {
-            return actualJsonArray.toString().equals(expectedJsonArray.toString());
-        }
-        return false;
-    }
-
-    private static boolean compareJSONEqualsIgnoringOrder(ObjectNode expectedJsonObject,
-                                                          ArrayNode expectedJsonArray, ObjectNode actualJsonObject,
-                                                          ArrayNode actualJsonArray) {
-        if (expectedJsonObject != null && actualJsonObject != null) {
-            // if expected is an object and actual is also an object
-            try {
-                JSONAssert.assertEquals(expectedJsonObject.toString(), actualJsonObject.toString(), JSONCompareMode.NON_EXTENSIBLE);
-                return true;
-            } catch (JSONException | AssertionError e) {
-                return false;
-            }
-        } else if (expectedJsonArray != null && actualJsonArray != null) {
-            try {
-                JSONAssert.assertEquals(expectedJsonArray.toString(), actualJsonArray.toString(), JSONCompareMode.NON_EXTENSIBLE);
-                return true;
-            } catch (JSONException | AssertionError e) {
-                return false;
-            }
-        }
-        return false;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static boolean compareJSONContains(Response response, ObjectNode expectedJsonObject,
-                                               ArrayNode expectedJsonArray, ObjectNode actualJsonObject, ArrayNode actualJsonArray,
-                                               String jsonPathToTargetArray)
-            throws JSONException, IOException {
-        if ((expectedJsonArray != null && actualJsonArray == null && jsonPathToTargetArray.isEmpty())
-                || (expectedJsonObject != null && actualJsonObject == null)) {
-            return false;
-        }
-        if (!jsonPathToTargetArray.isEmpty() && (expectedJsonArray != null)) {
-            // if expected is an array and the user provided the path to extract it from the
-            // response
-            ArrayNode actualJsonArrayFromJsonPath = getActualJsonArrayFromJsonPath(response, jsonPathToTargetArray);
-            // check that all expected elements are present in the actual array.
-            // O(n*m) scan matches the previous json-simple containsAll() semantics because
-            // Jackson JsonNode equality requires structural comparison rather than hash-based lookup.
-            for (JsonNode expectedElement : expectedJsonArray) {
-                boolean found = false;
-                for (JsonNode actualElement : actualJsonArrayFromJsonPath) {
-                    if (expectedElement.equals(actualElement)) {
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found) return false;
-            }
-            return true;
-        } else if (jsonPathToTargetArray.isEmpty() && (expectedJsonArray != null)) {
-            // if expected is an array and the user did not provide the path to extract it
-            // from the response
-            String actual = actualJsonArray == null ? GSON.toJson(actualJsonObject) : actualJsonArray.toString();
-            String expected = GSON.toJson(JACKSON_MAPPER.readTree(expectedJsonArray.toString()));
-            return actual.contains(expected.substring(1));
-        } else if (expectedJsonObject != null) {
-            // if expected is an object and actual is also an object
-            boolean initialComparison = JSONCompare.compareJSON(expectedJsonObject.toString(),
-                    actualJsonObject.toString(), JSONCompareMode.LENIENT).passed();
-            if (Boolean.FALSE.equals(initialComparison)) {
-                // secondary comparison using java contains
-                // not tested
-                return actualJsonObject.toString().contains(expectedJsonObject.toString());
-            } else {
-                return initialComparison;
-            }
-        } else {
-            return false;
-        }
-    }
-
     private static ArrayNode getActualJsonArrayFromJsonPath(Response response, String jsonPathToTargetArray)
             throws IOException {
-        return (ArrayNode) JACKSON_MAPPER
-                .readTree(GSON.toJsonTree(getResponseJSONValueAsList(response, jsonPathToTargetArray))
-                        .getAsJsonArray().toString());
-    }
-
-    private static String prettyFormatXML(String input) {
-        Source xmlInput = new StreamSource(new StringReader(input));
-        StringWriter stringWriter = new StringWriter();
-        try {
-            TransformerFactory transformerFactory = TransformerFactory.newInstance();
-            transformerFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            Transformer transformer = transformerFactory.newTransformer();
-            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
-            transformer.setOutputProperty(OutputKeys.DOCTYPE_PUBLIC, "yes");
-            transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2");
-            transformer.transform(xmlInput, new StreamResult(stringWriter));
-            return stringWriter.toString().trim();
-        } catch (Exception e) {
-            return input;
-        }
+        return RestActionsSupport.actualJsonArrayFromList(getResponseJSONValueAsList(response, jsonPathToTargetArray));
     }
 
     private static void initializeSystemProperties() {
@@ -1263,8 +1065,8 @@ public class RestActions {
     public RestActions importCookiesFrom(Set<org.openqa.selenium.Cookie> cookies, String domainFilter, String pathFilter) {
         Objects.requireNonNull(cookies, "cookies");
         cookies.stream()
-                .filter(cookie -> matchesBrowserCookieFilter(cookie, domainFilter, pathFilter))
-                .map(RestActions::toRestAssuredCookie)
+                .filter(cookie -> RestActionsSupport.matchesBrowserCookieFilter(cookie, domainFilter, pathFilter))
+                .map(RestActionsSupport::toRestAssuredCookie)
                 .forEach(this::putSessionCookie);
         return this;
     }
@@ -1281,11 +1083,13 @@ public class RestActions {
         Objects.requireNonNull(storageStatePath, "storageStatePath");
         File file = new File(storageStatePath);
         try {
-            StorageStateCookies storageState = JACKSON_MAPPER.readValue(file, StorageStateCookies.class);
-            List<StorageStateCookieEntry> cookies = storageState.cookies == null ? List.of() : storageState.cookies;
-            for (StorageStateCookieEntry cookie : cookies) {
+            RestActionsSupport.StorageStateCookies storageState = JACKSON_MAPPER.readValue(
+                    file, RestActionsSupport.StorageStateCookies.class);
+            List<RestActionsSupport.StorageStateCookieEntry> cookies =
+                    storageState.cookies == null ? List.of() : storageState.cookies;
+            for (RestActionsSupport.StorageStateCookieEntry cookie : cookies) {
                 if (cookie.name != null && !cookie.name.isBlank()) {
-                    putSessionCookie(toRestAssuredCookie(cookie));
+                    putSessionCookie(RestActionsSupport.toRestAssuredCookie(cookie));
                 }
             }
         } catch (RuntimeException e) {
@@ -1384,36 +1188,42 @@ public class RestActions {
             RestAssuredConfig config,
             boolean appendDefaultContentCharsetToContentTypeIfUndefined,
             boolean urlEncodingEnabled) {
+        List<List<Object>> paramsList = toParametersList(parametersMap);
+        RequestSpecBuilder builder = initializeBuilder(
+                cookies, headers, config, appendDefaultContentCharsetToContentTypeIfUndefined);
+        applySwaggerValidationFilter(builder);
+        applyRequestContentType(builder, contentType, headers);
+        builder.setUrlEncodingEnabled(urlEncodingEnabled);
+        applyRequestParametersAndBody(builder, paramsList, parametersType, body, contentType);
+        return builder.build();
+    }
 
-        // Normalize Map -> List
-        List<List<Object>> paramsList = null;
-        if (parametersMap != null && !parametersMap.isEmpty()) {
-            paramsList = new ArrayList<>();
-            for (Map.Entry<String, Object> e : parametersMap.entrySet()) {
-                paramsList.add(Arrays.asList(e.getKey(), e.getValue()));
-            }
+    private static List<List<Object>> toParametersList(Map<String, Object> parametersMap) {
+        if (parametersMap == null || parametersMap.isEmpty()) {
+            return null;
         }
-
-        RequestSpecBuilder builder = initializeBuilder(cookies, headers, config, appendDefaultContentCharsetToContentTypeIfUndefined);
-
-        boolean isSwaggerValidationEnabled = ApiSettings.swaggerValidationEnabled();
-
-        if (isSwaggerValidationEnabled) {
-            String swaggerUrl = SHAFT.Properties.api.swaggerValidationUrl();
-
-            if (swaggerUrl == null || swaggerUrl.isBlank()) {
-                throw new IllegalArgumentException(ApiSettings.missingSpecUrlMessage(ApiSettings.SWAGGER_ENABLED_KEY));
-            }
-            swaggerUrl = swaggerUrl.trim();
-
-            // Ensure URL format is correct (replace Windows-style `\` with `/`)
-            swaggerUrl = swaggerUrl.replace("\\", "/");
-
-            builder.addFilter(OpenApiCoverageReporter.validationFilter(swaggerUrl));
-            ReportManager.log("Swagger Validation enabled using OpenAPI URL: " + swaggerUrl);
+        List<List<Object>> paramsList = new ArrayList<>();
+        for (Map.Entry<String, Object> entry : parametersMap.entrySet()) {
+            paramsList.add(Arrays.asList(entry.getKey(), entry.getValue()));
         }
+        return paramsList;
+    }
 
-        // Check if contentType is still ANY and use the Content-Type header value directly
+    private static void applySwaggerValidationFilter(RequestSpecBuilder builder) {
+        if (!ApiSettings.swaggerValidationEnabled()) {
+            return;
+        }
+        String swaggerUrl = com.shaft.properties.internal.Properties.api.swaggerValidationUrl();
+        if (swaggerUrl == null || swaggerUrl.isBlank()) {
+            throw new IllegalArgumentException(ApiSettings.missingSpecUrlMessage(ApiSettings.SWAGGER_ENABLED_KEY));
+        }
+        swaggerUrl = swaggerUrl.trim().replace("\\", "/");
+        builder.addFilter(ApiSettings.validationFilter(swaggerUrl));
+        ReportManager.log("Swagger Validation enabled using OpenAPI URL: " + swaggerUrl);
+    }
+
+    private static void applyRequestContentType(
+            RequestSpecBuilder builder, ContentType contentType, Map<String, String> headers) {
         if (contentType == ContentType.ANY) {
             String contentTypeHeader = headers.get("Content-Type");
             if (contentTypeHeader != null) {
@@ -1422,72 +1232,28 @@ public class RestActions {
         } else {
             builder.setContentType(contentType);
         }
+    }
 
-        builder.setUrlEncodingEnabled(urlEncodingEnabled);
-
-        boolean hasParameters = paramsList != null && !paramsList.isEmpty() && !String.valueOf(paramsList.getFirst().getFirst()).isEmpty();
+    private void applyRequestParametersAndBody(
+            RequestSpecBuilder builder,
+            List<List<Object>> paramsList,
+            ParametersType parametersType,
+            Object body,
+            ContentType contentType) {
+        boolean hasParameters = paramsList != null && !paramsList.isEmpty()
+                && !String.valueOf(paramsList.getFirst().getFirst()).isEmpty();
         if (hasParameters && parametersType == ParametersType.QUERY) {
             prepareRequestBody(builder, paramsList, parametersType);
         }
-
         if (body != null && contentType != null && !body.toString().isEmpty()) {
             prepareRequestBody(builder, body, contentType);
         } else if (hasParameters && parametersType != ParametersType.QUERY) {
             boolean containsFile = paramsList.stream().anyMatch(p -> p.get(1) instanceof File);
-            boolean useMultipart = (parametersType == ParametersType.MULTIPART) || containsFile;
-
-            if (useMultipart) {
-                prepareMultipartBody(builder, paramsList);   // builds UTF-8 text parts + files
+            if (parametersType == ParametersType.MULTIPART || containsFile) {
+                RestActionsSupport.prepareMultipartBody(builder, paramsList);
             } else {
-                prepareRequestBody(builder, paramsList, parametersType); // existing form/query path
+                prepareRequestBody(builder, paramsList, parametersType);
             }
-        }
-        return builder.build();
-    }
-
-    private void prepareMultipartBody(RequestSpecBuilder builder, List<List<Object>> parameters) {
-        boolean hasAnyPart = false;
-
-        for (List<Object> param : parameters) {
-            String name  = String.valueOf(param.get(0));
-            Object value = param.get(1);
-
-            if (value instanceof File f) {
-                MultiPartSpecBuilder mp = new MultiPartSpecBuilder(f)
-                        .controlName(name)
-                        .fileName(f.getName());
-
-                String mimeType = URLConnection.guessContentTypeFromName(f.getName());
-                if (mimeType == null) {
-                    // Files.probeContentType() is platform-dependent and may return null on
-                    // systems without adequate MIME-type mappings. The "application/octet-stream"
-                    // fallback ensures a valid content-type is always sent.
-                    try {
-                        mimeType = Files.probeContentType(f.toPath());
-                    } catch (IOException ignored) {
-                        // fall through to default
-                    }
-                }
-                if (mimeType == null) {
-                    mimeType = "application/octet-stream";
-                }
-                mp.mimeType(mimeType);
-                builder.addMultiPart(mp.build());
-                hasAnyPart = true;
-            } else {
-                // send ALL non-file values as text parts with UTF-8
-                MultiPartSpecBuilder mp = new MultiPartSpecBuilder(String.valueOf(value))
-                        .controlName(name)
-                        .mimeType("text/plain")
-                        .charset(StandardCharsets.UTF_8);
-                builder.addMultiPart(mp.build());
-                hasAnyPart = true;
-            }
-        }
-
-        if (hasAnyPart) {
-            // Let RA set the boundary
-            builder.setContentType("multipart/form-data");
         }
     }
 
@@ -1661,23 +1427,7 @@ public class RestActions {
     }
 
     private static Cookie withOriginHost(Cookie cookie, String originHost) {
-        if (cookie.hasDomain() || originHost == null || originHost.isBlank()) {
-            return cookie;
-        }
-        Cookie.Builder builder = new Cookie.Builder(cookie.getName(), cookie.hasValue() ? cookie.getValue() : "");
-        builder.setDomain(originHost);
-        if (cookie.hasPath()) {
-            builder.setPath(cookie.getPath());
-        }
-        if (cookie.hasExpiryDate()) {
-            builder.setExpiryDate(cookie.getExpiryDate());
-        }
-        builder.setSecured(cookie.isSecured());
-        builder.setHttpOnly(cookie.isHttpOnly());
-        if (cookie.hasSameSite()) {
-            builder.setSameSite(cookie.getSameSite());
-        }
-        return builder.build();
+        return RestActionsSupport.withOriginHost(cookie, originHost);
     }
 
     private String resolveRequestHost(String serviceName) {
@@ -1688,69 +1438,6 @@ public class RestActions {
         } catch (IllegalArgumentException ignored) {
             return null;
         }
-    }
-
-    private static Cookie toRestAssuredCookie(org.openqa.selenium.Cookie cookie) {
-        Cookie.Builder builder = new Cookie.Builder(cookie.getName(), cookie.getValue());
-        if (cookie.getDomain() != null) {
-            builder.setDomain(cookie.getDomain());
-        }
-        if (cookie.getPath() != null) {
-            builder.setPath(cookie.getPath());
-        }
-        if (cookie.getExpiry() != null) {
-            builder.setExpiryDate(cookie.getExpiry());
-        }
-        builder.setSecured(cookie.isSecure());
-        builder.setHttpOnly(cookie.isHttpOnly());
-        if (cookie.getSameSite() != null) {
-            builder.setSameSite(cookie.getSameSite());
-        }
-        return builder.build();
-    }
-
-    private static Cookie toRestAssuredCookie(StorageStateCookieEntry cookie) {
-        Cookie.Builder builder = new Cookie.Builder(cookie.name, cookie.value == null ? "" : cookie.value);
-        if (cookie.domain != null && !cookie.domain.isBlank()) {
-            builder.setDomain(cookie.domain);
-        }
-        if (cookie.path != null && !cookie.path.isBlank()) {
-            builder.setPath(cookie.path);
-        }
-        if (cookie.expiry != null) {
-            builder.setExpiryDate(new Date(cookie.expiry));
-        }
-        builder.setSecured(cookie.secure);
-        builder.setHttpOnly(cookie.httpOnly);
-        if (cookie.sameSite != null && !cookie.sameSite.isBlank()) {
-            builder.setSameSite(cookie.sameSite);
-        }
-        return builder.build();
-    }
-
-    private static boolean matchesBrowserCookieFilter(org.openqa.selenium.Cookie cookie, String domainFilter, String pathFilter) {
-        return matchesFilter(cookie.getDomain(), domainFilter, true)
-                && matchesFilter(cookie.getPath(), pathFilter, false);
-    }
-
-    private static boolean matchesFilter(String actual, String filter, boolean domain) {
-        if (filter == null || filter.isBlank()) {
-            return true;
-        }
-        if (actual == null || actual.isBlank()) {
-            return false;
-        }
-        String normalizedActual = domain ? normalizeDomain(actual) : actual;
-        String normalizedFilter = domain ? normalizeDomain(filter) : filter;
-        return normalizedActual.equals(normalizedFilter);
-    }
-
-    private static String normalizeDomain(String domain) {
-        String normalized = domain.toLowerCase(Locale.ROOT);
-        while (normalized.startsWith(".")) {
-            normalized = normalized.substring(1);
-        }
-        return normalized;
     }
 
 
@@ -1767,31 +1454,5 @@ public class RestActions {
     /** HTTP methods supported for building API requests. */
     public enum RequestType {
         POST, GET, PATCH, DELETE, PUT, HEAD, OPTIONS
-    }
-
-    /**
-     * Mirrors the top-level shape of a SHAFT browser storage-state JSON file
-     * (see {@code com.shaft.gui.browser.internal.BrowserStorageStateManager}).
-     * Only the {@code cookies} entries are consumed here.
-     */
-    @SuppressWarnings("java:S1104")
-    private static class StorageStateCookies {
-        public String schemaVersion;
-        public String origin;
-        public List<StorageStateCookieEntry> cookies = List.of();
-        public List<Object> origins = List.of();
-    }
-
-    /** A single cookie entry within a storage-state JSON file. */
-    @SuppressWarnings("java:S1104")
-    private static class StorageStateCookieEntry {
-        public String name;
-        public String value;
-        public String domain;
-        public String path;
-        public Long expiry;
-        public boolean secure;
-        public boolean httpOnly;
-        public String sameSite;
     }
 }

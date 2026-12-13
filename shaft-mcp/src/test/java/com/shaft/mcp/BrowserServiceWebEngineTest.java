@@ -43,7 +43,7 @@ class BrowserServiceWebEngineTest {
 
     @AfterEach
     void resetActiveEngine() {
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
     }
 
     @Test
@@ -52,10 +52,10 @@ class BrowserServiceWebEngineTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             service.navigateWithBasicAuth("https://example.test", "user", "pass", "https://example.test/after");
 
@@ -70,10 +70,10 @@ class BrowserServiceWebEngineTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             service.addCookie("sid", "session123");
 
@@ -90,10 +90,10 @@ class BrowserServiceWebEngineTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             String cookieValue = service.getCookie("sid");
 
@@ -109,10 +109,10 @@ class BrowserServiceWebEngineTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             String allCookies = service.getAllCookies();
 
@@ -132,10 +132,10 @@ class BrowserServiceWebEngineTest {
         when(shaftDriver.getDriver()).thenReturn(seleniumDriver);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             McpPageDomSnapshot snapshot = service.getPageDom(1000);
 
@@ -158,10 +158,10 @@ class BrowserServiceWebEngineTest {
         when(shaftDriver.getDriver()).thenReturn(seleniumDriver);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             McpPageDomSnapshot snapshot = service.getPageDom(100);
 
@@ -184,10 +184,10 @@ class BrowserServiceWebEngineTest {
         when(shaftDriver.getDriver()).thenReturn(seleniumDriver);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             McpPageDomSnapshot snapshot = service.getPageDom(1000);
 
@@ -208,10 +208,10 @@ class BrowserServiceWebEngineTest {
         when(shaftDriver.getDriver()).thenReturn(seleniumDriver);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             McpScreenshotResult result = service.takeScreenshot("screenshot.png", true);
 
@@ -233,10 +233,10 @@ class BrowserServiceWebEngineTest {
         when(shaftDriver.getDriver()).thenReturn(seleniumDriver);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             McpScreenshotResult result = service.takeScreenshot("screenshot.png", false);
 
@@ -254,10 +254,10 @@ class BrowserServiceWebEngineTest {
         when(shaftDriver.getDriver()).thenReturn(seleniumDriver);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             assertThrows(IllegalStateException.class, () -> service.takeScreenshot("screenshot.png", true));
         }
@@ -269,10 +269,10 @@ class BrowserServiceWebEngineTest {
         SHAFT.GUI.WebDriver shaftDriver = mock(SHAFT.GUI.WebDriver.class);
         when(shaftDriver.browser()).thenReturn(webBrowser);
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             String path = service.saveStorageState("storage.json");
 
@@ -299,10 +299,10 @@ class BrowserServiceWebEngineTest {
         }
 
         BrowserService service = new BrowserService(McpWorkspacePolicy.of(temp), mock(PlaywrightService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             String result = service.loadStorageState("storage.json");
 

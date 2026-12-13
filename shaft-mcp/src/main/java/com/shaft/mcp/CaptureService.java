@@ -3,18 +3,10 @@ package com.shaft.mcp;
 
 
 import java.util.Objects;
-import com.shaft.capture.generate.CapturePageObjectEmitter;
-import com.shaft.capture.generate.CaptureGenerationReport;
-import com.shaft.capture.generate.CaptureGenerationRequest;
 import com.shaft.capture.generate.CaptureGenerationResult;
-import com.shaft.capture.generate.CaptureGenerator;
 import com.shaft.capture.generate.CaptureGenerator.CodegenBackend;
 import com.shaft.capture.generate.CodegenFeatureCatalog;
-import com.shaft.capture.generate.api.ApiCaptureGenerationRequest;
-import com.shaft.capture.generate.api.ApiCaptureGenerationResult;
 import com.shaft.capture.generate.api.ApiCaptureGenerator;
-import com.shaft.capture.generate.api.ApiCodegenStyle;
-import com.shaft.capture.generate.api.ApiValidationDepth;
 import com.shaft.capture.model.Checkpoint;
 import com.shaft.capture.runtime.CaptureBrowser;
 import com.shaft.capture.runtime.CaptureManager;
@@ -23,8 +15,6 @@ import com.shaft.capture.runtime.CaptureStartOptions;
 import com.shaft.capture.runtime.CaptureStatus;
 import com.shaft.capture.runtime.NetworkCaptureOptions;
 import com.shaft.capture.runtime.NetworkTransaction;
-import com.shaft.pilot.ai.ApprovalPolicy;
-import com.shaft.pilot.ai.EvidenceCategory;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.PreDestroy;
@@ -37,23 +27,16 @@ import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
-import java.util.stream.Stream;
 
 /**
  * MCP adapter for deterministic managed-browser SHAFT Capture recording.
@@ -70,6 +53,7 @@ public class CaptureService {
     private final McpCaptureCodeBlockService codeBlocks;
     private final PlaywrightService playwrightService;
     private final MobileService mobileService;
+    private final McpCaptureCodegenHelper codegenHelper;
 
     /**
      * Creates the default MCP Capture service, wiring default Playwright/mobile services for direct
@@ -77,7 +61,7 @@ public class CaptureService {
      */
     public CaptureService() {
         this(new CaptureManager(), McpWorkspacePolicy.current(), new McpCaptureCodeBlockService(),
-                new PlaywrightService(), new MobileService(new EngineService()));
+                new PlaywrightService(), new MobileService(), new McpCaptureCodegenHelper());
         // Only a fully-default-wired instance registers: element_* tools fall back to driving the
         // active capture session's browser when no driver_initialize session exists.
         // Package-private test constructors below intentionally skip this so throwaway per-test
@@ -91,9 +75,12 @@ public class CaptureService {
      * existing recorder tools when a Playwright or mobile session is active (design doc amendment A3).
      */
     @Autowired
-    CaptureService(PlaywrightService playwrightService, MobileService mobileService) {
+    CaptureService(
+            PlaywrightService playwrightService,
+            MobileService mobileService,
+            McpCaptureCodegenHelper codegenHelper) {
         this(new CaptureManager(), McpWorkspacePolicy.current(), new McpCaptureCodeBlockService(),
-                playwrightService, mobileService);
+                playwrightService, mobileService, codegenHelper);
         registerCaptureDriverBridge();
     }
 
@@ -101,7 +88,8 @@ public class CaptureService {
             CaptureManager manager,
             McpWorkspacePolicy workspacePolicy,
             McpCaptureCodeBlockService codeBlocks) {
-        this(manager, workspacePolicy, codeBlocks, new PlaywrightService(), new MobileService(new EngineService()));
+        this(manager, workspacePolicy, codeBlocks, new PlaywrightService(), new MobileService(),
+                new McpCaptureCodegenHelper());
     }
 
     CaptureService(
@@ -110,15 +98,26 @@ public class CaptureService {
             McpCaptureCodeBlockService codeBlocks,
             PlaywrightService playwrightService,
             MobileService mobileService) {
+        this(manager, workspacePolicy, codeBlocks, playwrightService, mobileService, new McpCaptureCodegenHelper());
+    }
+
+    CaptureService(
+            CaptureManager manager,
+            McpWorkspacePolicy workspacePolicy,
+            McpCaptureCodeBlockService codeBlocks,
+            PlaywrightService playwrightService,
+            MobileService mobileService,
+            McpCaptureCodegenHelper codegenHelper) {
         this.manager = manager;
         this.workspacePolicy = workspacePolicy;
         this.codeBlocks = codeBlocks;
         this.playwrightService = playwrightService;
         this.mobileService = mobileService;
+        this.codegenHelper = codegenHelper;
     }
 
     private void registerCaptureDriverBridge() {
-        EngineService.registerCaptureDriverBridge(() -> manager.activeShaftDriver().orElse(null));
+        McpEngineSessionState.registerCaptureDriverSupplier(() -> manager.activeShaftDriver().orElse(null));
     }
 
     /**
@@ -156,7 +155,7 @@ public class CaptureService {
                     + "targetUrl/browser/outputPath/headless/sessionGoal entirely; WEB/NONE only, absorbs "
                     + "capture_start_codegen")
             CaptureCodegenStartRequest codegenOptions) {
-        ActiveEngine engine = EngineService.activeEngine();
+        ActiveEngine engine = McpEngineSessionState.activeEngine();
         return switch (engine) {
             case PLAYWRIGHT -> new McpCaptureUnionStatus(engine, null,
                     playwrightService.recordStart(outputPath, sessionGoal, false), null);
@@ -338,7 +337,7 @@ public class CaptureService {
      */
     @Tool(name = "capture_status", description = "returns recorder status for the active web, Playwright, or mobile engine; the union's engine field names which status is set")
     public McpCaptureUnionStatus status() {
-        ActiveEngine engine = EngineService.activeEngine();
+        ActiveEngine engine = McpEngineSessionState.activeEngine();
         return switch (engine) {
             case PLAYWRIGHT -> new McpCaptureUnionStatus(engine, null, playwrightService.recordStatus(), null);
             case MOBILE_NATIVE, MOBILE_WEB ->
@@ -378,78 +377,11 @@ public class CaptureService {
      * scenario the user described in plain language.
      */
     private String noSessionGuidance() {
-        List<String> recent = recentRecordings();
-        StringBuilder guidance = new StringBuilder("No active capture session, and none is needed to generate code: "
-                + "pass a persisted recording JSON path to capture_generate_replay (replay-proven locators) "
-                + "or capture_code_blocks (faster, generate-only draft).");
-        if (recent.isEmpty()) {
-            guidance.append(" No recordings were found under ")
-                    .append(workspacePolicy.root().resolve("target/shaft-capture/recordings"))
-                    .append(". If the user described a scenario instead of providing a recording, start a fresh "
-                            + "session with capture_start, perform the described actions, call capture_stop, "
-                            + "then generate code from the persisted outputPath.");
-        } else {
-            guidance.append(" Recent recordings in this workspace: ").append(String.join(", ", recent));
-        }
-        return guidance.toString();
+        return codegenHelper.noSessionGuidance(workspacePolicy);
     }
 
-    private List<String> recentRecordings() {
-        com.shaft.capture.runtime.CaptureTeamPolicy teamPolicy =
-                com.shaft.capture.runtime.CaptureTeamPolicy.load(workspacePolicy.root());
-        if (!teamPolicy.outputDirectory().isBlank()) {
-            List<String> policyRecordings = listRecordingsIn(workspacePolicy.root().resolve(teamPolicy.outputDirectory()));
-            if (!policyRecordings.isEmpty()) {
-                return policyRecordings;
-            }
-        }
-        List<String> defaultRecordings = listRecordingsIn(workspacePolicy.root().resolve("target/shaft-capture/recordings"));
-        if (!defaultRecordings.isEmpty()) {
-            return defaultRecordings;
-        }
-        return listRecordingsIn(workspacePolicy.root().resolve("recordings"));
-    }
-
-    private static List<String> listRecordingsIn(Path recordings) {
-        if (!Files.isDirectory(recordings)) {
-            return List.of();
-        }
-        try (Stream<Path> files = Files.list(recordings)) {
-            return files.filter(file -> file.getFileName().toString().endsWith(".json"))
-                    .filter(Files::isRegularFile)
-                    .sorted(Comparator.comparing(CaptureService::lastModified).reversed())
-                    .limit(5)
-                    .map(Path::toString)
-                    .toList();
-        } catch (IOException exception) {
-            return List.of();
-        }
-    }
-
-    private static FileTime lastModified(Path file) {
-        try {
-            return Files.getLastModifiedTime(file);
-        } catch (IOException exception) {
-            return FileTime.fromMillis(0);
-        }
-    }
-
-    /**
-     * Resolves the effective codegen session path: a blank value falls back to the most recently
-     * modified recording under this workspace's {@code recordings/} directory, so the "record, then
-     * generate" onboarding flow needs no explicit path (issue #3692 item 2). {@link #recentRecordings()}
-     * already computes this same most-recent-first list for {@link #status()}'s idle guidance.
-     *
-     * @param sessionPath caller-supplied path, or blank/null to use the latest recording
-     * @return effective session path; unchanged (blank) when no recordings exist, so
-     *         {@link McpWorkspacePolicy#existing} still raises its normal "is required" error
-     */
     private String resolveSessionPath(String sessionPath) {
-        if (sessionPath != null && !sessionPath.isBlank()) {
-            return sessionPath;
-        }
-        List<String> recent = recentRecordings();
-        return recent.isEmpty() ? sessionPath : recent.getFirst();
+        return codegenHelper.resolveSessionPath(workspacePolicy, sessionPath);
     }
 
     /**
@@ -463,7 +395,7 @@ public class CaptureService {
     public McpCaptureUnionStatus stop(@ToolParam(required = false) @Nullable Boolean discard) { return stop(Boolean.TRUE.equals(discard)); }
     /** Java overload. */
     public McpCaptureUnionStatus stop(boolean discard) {
-        ActiveEngine engine = EngineService.activeEngine();
+        ActiveEngine engine = McpEngineSessionState.activeEngine();
         return switch (engine) {
             case PLAYWRIGHT -> new McpCaptureUnionStatus(engine, null, playwrightService.recordStop(discard), null);
             case MOBILE_NATIVE, MOBILE_WEB ->
@@ -484,7 +416,7 @@ public class CaptureService {
      */
     @Tool(name = "capture_step_delete", description = "deletes a recorded step by stepId across Playwright, mobile, or an active WEB recording")
     public McpMobileRecordingStatus stepDelete(String stepId) {
-        ActiveEngine engine = EngineService.activeEngine();
+        ActiveEngine engine = McpEngineSessionState.activeEngine();
         return switch (engine) {
             case PLAYWRIGHT -> playwrightService.stepDelete(stepId);
             case MOBILE_NATIVE, MOBILE_WEB -> mobileService.stepDelete(stepId);
@@ -507,7 +439,7 @@ public class CaptureService {
      */
     @Tool(name = "capture_step_reorder", description = "moves a recorded step up or down by stepId across Playwright, mobile, or an active WEB recording")
     public McpMobileRecordingStatus stepReorder(String stepId, String direction) {
-        ActiveEngine engine = EngineService.activeEngine();
+        ActiveEngine engine = McpEngineSessionState.activeEngine();
         return switch (engine) {
             case PLAYWRIGHT -> playwrightService.stepReorder(stepId, direction);
             case MOBILE_NATIVE, MOBILE_WEB -> mobileService.stepReorder(stepId, direction);
@@ -580,7 +512,7 @@ public class CaptureService {
             @ToolParam(required = false) String outputPath,
             @ToolParam(required = false) String mobilePlatform,
             @ToolParam(required = false) String mobileDeviceLabel) {
-        ActiveEngine engine = EngineService.activeEngine();
+        ActiveEngine engine = McpEngineSessionState.activeEngine();
         // The mobile loopback MITM proxy is deliberately standalone (platform/deviceLabel are
         // stored for reference only, per mobileApiRecordStart's contract) -- an explicit
         // mobilePlatform is as strong a signal as an already-active mobile engine, so a caller
@@ -626,7 +558,7 @@ public class CaptureService {
     @Tool(name = "capture_api_status", description = "returns API capture status, transaction count, and recent endpoints for the active WEB or mobile MITM session")
     public McpCaptureApiUnionStatus apiStatus() {
         if (mobileApiSessionActiveOrEngineIsMobile()) {
-            return new McpCaptureApiUnionStatus(EngineService.activeEngine(), null, mobileService.mobileApiRecordStatus());
+            return new McpCaptureApiUnionStatus(McpEngineSessionState.activeEngine(), null, mobileService.mobileApiRecordStatus());
         }
         return new McpCaptureApiUnionStatus(ActiveEngine.WEB, manager.status(), null);
     }
@@ -642,7 +574,7 @@ public class CaptureService {
     /** Java overload. */
     public McpCaptureApiUnionStatus apiStop(boolean discard) {
         if (mobileApiSessionActiveOrEngineIsMobile()) {
-            return new McpCaptureApiUnionStatus(EngineService.activeEngine(), null, mobileService.mobileApiRecordStop(discard));
+            return new McpCaptureApiUnionStatus(McpEngineSessionState.activeEngine(), null, mobileService.mobileApiRecordStop(discard));
         }
         return new McpCaptureApiUnionStatus(ActiveEngine.WEB, manager.stop(discard), null);
     }
@@ -674,7 +606,7 @@ public class CaptureService {
      * is already running with no engine active at all.
      */
     private boolean mobileApiSessionActiveOrEngineIsMobile() {
-        ActiveEngine engine = EngineService.activeEngine();
+        ActiveEngine engine = McpEngineSessionState.activeEngine();
         if (engine == ActiveEngine.MOBILE_NATIVE || engine == ActiveEngine.MOBILE_WEB) {
             return true;
         }
@@ -766,42 +698,9 @@ public class CaptureService {
             String openApiSpecPath,
             List<String> excludedTransactionIds,
             List<String> pinnedJsonPaths) {
-        Path output = outputDirectory == null || outputDirectory.isBlank()
-                ? workspacePolicy.output("generated-tests", "Capture generation output directory")
-                : workspacePolicy.output(outputDirectory, "Capture generation output directory");
-        Path openApiSpec = openApiSpecPath == null || openApiSpecPath.isBlank()
-                ? null
-                : workspacePolicy.existing(openApiSpecPath, "OpenAPI spec path");
-        ApiCaptureGenerationResult result = new ApiCaptureGenerator().generate(new ApiCaptureGenerationRequest(
-                workspacePolicy.existing(sessionPath, "Capture session path"),
-                output,
-                packageName,
-                className,
-                parseStyle(style),
-                parseValidationDepth(validationDepth),
-                true,
-                replay,
-                overwrite,
-                openApiSpec,
-                CaptureGenerationRequest.EnrichmentMode.NONE,
-                null,
-                false,
-                null,
-                excludedTransactionIds,
-                pinnedJsonPaths == null ? List.of() : pinnedJsonPaths));
-        boolean successful = result.report().status() == CaptureGenerationReport.Status.SUCCESS;
-        List<McpCodeBlock> blocks = sourceUsable(result.sourcePath(), result.report())
-                ? codeBlocks.fromGeneratedSource(result.sourcePath(), "api", result.report())
-                : List.of();
-        return new McpCaptureReplayResult(
-                result.sourcePath(),
-                result.testDataDirectory(),
-                result.reportPath(),
-                null,
-                successful,
-                blocks,
-                result.report(),
-                result.report() == null ? List.of() : result.report().warnings());
+        return codegenHelper.generateApi(
+                workspacePolicy, codeBlocks, sessionPath, outputDirectory, packageName, className,
+                style, validationDepth, overwrite, replay, openApiSpecPath, excludedTransactionIds, pinnedJsonPaths);
     }
 
     /**
@@ -820,28 +719,6 @@ public class CaptureService {
         return new ApiCaptureGenerator().listResponseLeaves(
                 workspacePolicy.existing(sessionPath, "Capture session path"),
                 excludedTransactionIds == null ? List.of() : excludedTransactionIds);
-    }
-
-    private static ApiCodegenStyle parseStyle(String value) {
-        if (value == null || value.isBlank()) {
-            return ApiCodegenStyle.SCENARIO;
-        }
-        try {
-            return ApiCodegenStyle.valueOf(value.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException invalid) {
-            return ApiCodegenStyle.SCENARIO;
-        }
-    }
-
-    private static ApiValidationDepth parseValidationDepth(String value) {
-        if (value == null || value.isBlank()) {
-            return ApiValidationDepth.SCHEMA;
-        }
-        try {
-            return ApiValidationDepth.valueOf(value.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException invalid) {
-            return ApiValidationDepth.SCHEMA;
-        }
     }
 
     /**
@@ -907,60 +784,16 @@ public class CaptureService {
      */
     @Tool(name = "capture_pick_locator", description = "ranks caller-supplied locator candidates for a picked element and returns a copy-paste SHAFT.GUI.Locator snippet")
     public McpPickLocatorResult pickLocator(@ToolParam(required = false) @Nullable List<McpLocatorCandidate> candidates) {
-        List<com.shaft.capture.model.LocatorCandidate> parsed = parseCandidates(candidates);
-        if (parsed.isEmpty()) {
-            return persistedPick();
-        }
-        List<com.shaft.capture.model.LocatorCandidate> ranked =
-                parsed.stream().sorted(com.shaft.capture.model.LocatorCandidate.BEST_FIRST).toList();
-        List<McpRankedLocatorCandidate> rankedResult = ranked.stream()
-                .map(candidate -> new McpRankedLocatorCandidate(
-                        candidate.strategy().name(), candidate.expression(),
-                        candidate.uniquenessCount(), candidate.score(),
-                        com.shaft.capture.control.PickedLocatorSnippetBuilder.snippet(candidate)))
+        List<McpCaptureCodegenHelper.CandidateInput> inputs = candidates == null ? null : candidates.stream()
+                .map(c -> new McpCaptureCodegenHelper.CandidateInput(
+                        c.strategy(), c.expression(), c.uniquenessCount(), c.visible(), c.stable()))
                 .toList();
-        return new McpPickLocatorResult(rankedResult.getFirst().snippet(), rankedResult);
-    }
-
-    /**
-     * Reads the last locator pick persisted under {@link #RUNTIME_DIRECTORY} -- the same session
-     * runtime directory this service always uses to start managed capture sessions -- so a caller
-     * with no candidates of its own can still recover the user's most recent recorder pick.
-     *
-     * @return the persisted pick, or a blank result when none has been persisted yet
-     */
-    private McpPickLocatorResult persistedPick() {
-        com.shaft.capture.control.CaptureControlFiles.LastPick lastPick =
-                new com.shaft.capture.control.CaptureControlFiles(RUNTIME_DIRECTORY).readLastPick();
-        if (lastPick == null) {
-            return new McpPickLocatorResult("", List.of());
-        }
-        List<McpRankedLocatorCandidate> ranked = lastPick.candidates().stream()
-                .map(candidate -> new McpRankedLocatorCandidate(
-                        candidate.strategy(), candidate.expression(),
-                        candidate.uniquenessCount(), candidate.score(), candidate.snippet()))
+        McpCaptureCodegenHelper.PickLocatorPayload picked = codegenHelper.pickLocator(RUNTIME_DIRECTORY, inputs);
+        List<McpRankedLocatorCandidate> ranked = picked.ranked().stream()
+                .map(c -> new McpRankedLocatorCandidate(
+                        c.strategy(), c.expression(), c.uniquenessCount(), c.score(), c.snippet()))
                 .toList();
-        return new McpPickLocatorResult(lastPick.snippet(), ranked);
-    }
-
-    private static List<com.shaft.capture.model.LocatorCandidate> parseCandidates(List<McpLocatorCandidate> candidates) {
-        if (candidates == null) {
-            return List.of();
-        }
-        List<com.shaft.capture.model.LocatorCandidate> parsed = new ArrayList<>();
-        for (McpLocatorCandidate candidate : candidates) {
-            com.shaft.capture.model.LocatorCandidate.LocatorStrategy strategy;
-            try {
-                strategy = com.shaft.capture.model.LocatorCandidate.LocatorStrategy.valueOf(
-                        (candidate.strategy() == null ? "" : candidate.strategy()).trim().toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException invalidStrategy) {
-                continue;
-            }
-            parsed.add(new com.shaft.capture.model.LocatorCandidate(
-                    strategy, candidate.expression(), candidate.uniquenessCount(),
-                    candidate.visible(), candidate.stable(), java.util.Set.of()));
-        }
-        return parsed;
+        return new McpPickLocatorResult(picked.snippet(), ranked);
     }
 
     /**
@@ -1099,18 +932,24 @@ public class CaptureService {
             @McpProgressToken @Nullable String progressToken,
             @Nullable McpSyncServerExchange exchange) {
         String resolvedDriverVariableName = defaultIfBlank(driverVariableName, "driver");
-        CodegenTarget target = resolveCodegenTarget(backend, resolveSessionPath(sessionPath));
+        McpCaptureCodegenHelper.CodegenTarget target =
+                codegenHelper.resolveCodegenTarget(workspacePolicy, backend, resolveSessionPath(sessionPath));
         boolean doReplay = Boolean.TRUE.equals(replay);
-        if (target == CodegenTarget.MOBILE || target == CodegenTarget.PLAYWRIGHT_STEP_RECORDING) {
-            return dispatchStepReplay(target, sessionPath, resolvedDriverVariableName, doReplay, targetSource, insertAfter);
+        if (target == McpCaptureCodegenHelper.CodegenTarget.MOBILE
+                || target == McpCaptureCodegenHelper.CodegenTarget.PLAYWRIGHT_STEP_RECORDING) {
+            return codegenHelper.dispatchStepReplay(
+                    mobileService, playwrightService, target, sessionPath,
+                    resolvedDriverVariableName, doReplay, targetSource, insertAfter);
         }
-        CaptureGenerationResult result = generateInternal(
-                sessionPath, outputDirectory, packageName, className,
+        CaptureGenerationResult result = codegenHelper.generateInternal(
+                workspacePolicy, sessionPath, outputDirectory, packageName, className,
                 Boolean.TRUE.equals(overwrite), doReplay, Boolean.TRUE.equals(useAi), false, false,
                 Boolean.TRUE.equals(allowLocalAi), Boolean.TRUE.equals(allowRemoteAi),
-                target == CodegenTarget.PLAYWRIGHT ? CodegenBackend.PLAYWRIGHT : CodegenBackend.WEBDRIVER,
+                target == McpCaptureCodegenHelper.CodegenTarget.PLAYWRIGHT
+                        ? CodegenBackend.PLAYWRIGHT
+                        : CodegenBackend.WEBDRIVER,
                 progressReporter(progressToken, exchange));
-        maybeEmitPo(result, outputDirectory, emitPageObject, pagesPackage);
+        codegenHelper.maybeEmitPo(workspacePolicy, result, outputDirectory, emitPageObject, pagesPackage);
         Path tp = (targetSource == null || targetSource.isBlank()) ? null : workspacePolicy.existing(targetSource, "Capture target source path");
         return replayResult(result, resolvedDriverVariableName, tp, orEmpty(insertAfter));
     }
@@ -1171,12 +1010,15 @@ public class CaptureService {
                     + "blank infers from the active engine")
             String backend) {
         String resolvedDriverVariableName = defaultIfBlank(driverVariableName, "driver");
-        CodegenTarget target = resolveCodegenTarget(backend, resolveSessionPath(sessionPath));
-        if (target == CodegenTarget.MOBILE) {
-            return fromMobileResult(mobileService.recordingCodeBlocks(sessionPath, resolvedDriverVariableName));
+        McpCaptureCodegenHelper.CodegenTarget target =
+                codegenHelper.resolveCodegenTarget(workspacePolicy, backend, resolveSessionPath(sessionPath));
+        if (target == McpCaptureCodegenHelper.CodegenTarget.MOBILE) {
+            return McpCaptureCodegenHelper.fromMobileResult(
+                    mobileService.recordingCodeBlocks(sessionPath, resolvedDriverVariableName));
         }
-        if (target == CodegenTarget.PLAYWRIGHT_STEP_RECORDING) {
-            return fromMobileResult(playwrightService.recordingCodeBlocks(sessionPath, resolvedDriverVariableName));
+        if (target == McpCaptureCodegenHelper.CodegenTarget.PLAYWRIGHT_STEP_RECORDING) {
+            return McpCaptureCodegenHelper.fromMobileResult(
+                    playwrightService.recordingCodeBlocks(sessionPath, resolvedDriverVariableName));
         }
         String resolvedPackageName = defaultIfBlank(packageName, "tests.generated");
         String resolvedClassName = defaultIfBlank(className, "RecordedFlowTest");
@@ -1194,7 +1036,9 @@ public class CaptureService {
                 false,
                 false,
                 false,
-                target == CodegenTarget.PLAYWRIGHT ? CodegenBackend.PLAYWRIGHT : CodegenBackend.WEBDRIVER);
+                target == McpCaptureCodegenHelper.CodegenTarget.PLAYWRIGHT
+                        ? CodegenBackend.PLAYWRIGHT
+                        : CodegenBackend.WEBDRIVER);
         return replayResult(result, resolvedDriverVariableName);
     }
 
@@ -1237,13 +1081,14 @@ public class CaptureService {
                     + "blank infers from the active engine")
             String backend) {
         String resolvedDriverVariableName = defaultIfBlank(driverVariableName, "driver");
-        CodegenTarget target = resolveCodegenTarget(backend, resolveSessionPath(sessionPath));
-        if (target == CodegenTarget.MOBILE) {
-            return fromMobileResult(mobileService.recordAtTargetCodeBlocks(
+        McpCaptureCodegenHelper.CodegenTarget target =
+                codegenHelper.resolveCodegenTarget(workspacePolicy, backend, resolveSessionPath(sessionPath));
+        if (target == McpCaptureCodegenHelper.CodegenTarget.MOBILE) {
+            return McpCaptureCodegenHelper.fromMobileResult(mobileService.recordAtTargetCodeBlocks(
                     sessionPath, resolvedDriverVariableName, targetSourcePath, insertAfter));
         }
-        if (target == CodegenTarget.PLAYWRIGHT_STEP_RECORDING) {
-            return fromMobileResult(playwrightService.recordAtTargetCodeBlocks(
+        if (target == McpCaptureCodegenHelper.CodegenTarget.PLAYWRIGHT_STEP_RECORDING) {
+            return McpCaptureCodegenHelper.fromMobileResult(playwrightService.recordAtTargetCodeBlocks(
                     sessionPath, resolvedDriverVariableName, targetSourcePath, insertAfter));
         }
         String resolvedPackageName = defaultIfBlank(packageName, "tests.generated");
@@ -1262,7 +1107,9 @@ public class CaptureService {
                 false,
                 false,
                 false,
-                target == CodegenTarget.PLAYWRIGHT ? CodegenBackend.PLAYWRIGHT : CodegenBackend.WEBDRIVER);
+                target == McpCaptureCodegenHelper.CodegenTarget.PLAYWRIGHT
+                        ? CodegenBackend.PLAYWRIGHT
+                        : CodegenBackend.WEBDRIVER);
         return replayResult(
                 result,
                 resolvedDriverVariableName,
@@ -1303,42 +1150,13 @@ public class CaptureService {
     }
     /** Java overload. */
     public CaptureBackendComparisonResult compareCodeBlocks(String sessionPath, String outputDirectory, String packageName, String className, boolean overwrite, String driverVariableName) {
-        Path baseOutput = outputDirectory == null || outputDirectory.isBlank()
-                ? workspacePolicy.output("generated-comparison", "Capture backend comparison output directory")
-                : workspacePolicy.output(outputDirectory, "Capture backend comparison output directory");
-        String baseClass = className == null || className.isBlank() ? "ComparedCaptureTest" : className;
-        CaptureGenerationResult webdriver = generateInternal(
-                sessionPath,
-                baseOutput.resolve("webdriver").toString(),
-                packageName,
-                baseClass,
-                overwrite,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                CodegenBackend.WEBDRIVER);
-        CaptureGenerationResult playwright = generateInternal(
-                sessionPath,
-                baseOutput.resolve("playwright").toString(),
-                packageName,
-                "Playwright" + baseClass,
-                overwrite,
-                false,
-                false,
-                false,
-                false,
-                false,
-                false,
-                CodegenBackend.PLAYWRIGHT);
-        return new CaptureBackendComparisonResult(
-                "1.0",
-                List.of(
-                        backendBlocks("WEBDRIVER", webdriver, driverVariableName),
-                        backendBlocks("PLAYWRIGHT", playwright, driverVariableName)),
-                comparisonWarnings(webdriver, playwright));
+        McpCaptureCodegenHelper.ComparisonPayload comparison = codegenHelper.compareCodeBlocks(
+                workspacePolicy, codeBlocks, sessionPath, outputDirectory,
+                packageName, className, overwrite, driverVariableName);
+        List<CaptureBackendBlocks> blocks = comparison.backends().stream()
+                .map(b -> new CaptureBackendBlocks(b.backend(), b.sourcePath(), b.successful(), b.blockIds(), b.warnings()))
+                .toList();
+        return new CaptureBackendComparisonResult(comparison.schemaVersion(), blocks, comparison.warnings());
     }
 
     /**
@@ -1420,93 +1238,6 @@ public class CaptureService {
     }
 
     /**
-     * Codegen target for the unified {@code capture_generate_replay}/{@code capture_code_blocks}/
-     * {@code capture_record_at_target_code_blocks} tools (design doc Decision 2 absorption of the
-     * former {@code playwright_*}/{@code mobile_*} codegen twins). {@code PLAYWRIGHT_STEP_RECORDING}
-     * is a distinct target from {@code PLAYWRIGHT}: a live {@code capture_start} call on the
-     * Playwright engine writes through {@link PlaywrightService}'s own step recorder (the same
-     * {@code actions}-array JSON shape {@link MobileService} uses), never a Capture-JSON
-     * ({@code events}-array) session -- so a bare backend="playwright" request must still route to
-     * the correct one for whichever file it is actually pointed at.
-     */
-    private enum CodegenTarget { WEB, PLAYWRIGHT, PLAYWRIGHT_STEP_RECORDING, MOBILE }
-
-    /**
-     * Resolves which engine's codegen path a capture codegen tool should use: an explicit
-     * {@code backend} override always wins, otherwise it is inferred from {@link EngineService}'s
-     * active engine so a bare call reaches whichever session actually produced the recording. When
-     * the resolved target is Playwright, the session file itself is sniffed to tell apart a
-     * live-recorded step JSON from a Capture-JSON session rendered as Playwright code.
-     *
-     * @param backend explicit override ("web"/"playwright"/"mobile"), or blank to infer
-     * @param sessionPath the (already-resolved, may be blank) session file path to sniff for PLAYWRIGHT
-     * @return the resolved codegen target
-     */
-    private CodegenTarget resolveCodegenTarget(String backend, String sessionPath) {
-        CodegenTarget requested;
-        if (backend != null && !backend.isBlank()) {
-            requested = switch (backend.trim().toUpperCase(Locale.ROOT)) {
-                case "PLAYWRIGHT" -> CodegenTarget.PLAYWRIGHT;
-                case "MOBILE" -> CodegenTarget.MOBILE;
-                default -> CodegenTarget.WEB;
-            };
-        } else {
-            requested = switch (EngineService.activeEngine()) {
-                case PLAYWRIGHT -> CodegenTarget.PLAYWRIGHT;
-                case MOBILE_NATIVE, MOBILE_WEB -> CodegenTarget.MOBILE;
-                case WEB, NONE, DESKTOP -> CodegenTarget.WEB;
-            };
-        }
-        return requested == CodegenTarget.PLAYWRIGHT && looksLikeStepRecording(sessionPath)
-                ? CodegenTarget.PLAYWRIGHT_STEP_RECORDING
-                : requested;
-    }
-
-    /**
-     * Sniffs whether a session file is a live step recording ({@link PlaywrightService}'s or
-     * {@link MobileService}'s own JSON, top-level {@code actions} array) rather than a Capture-JSON
-     * session (top-level {@code events} array). Cheap substring check, not a full parse: both shapes
-     * are always written pretty-printed by their respective Jackson writers, so the discriminating
-     * key reliably appears near the top of the file either way.
-     *
-     * @param sessionPath session file path; blank/unreadable safely resolves to false (Capture-JSON)
-     * @return true when the file looks like a step recording
-     */
-    private boolean looksLikeStepRecording(String sessionPath) {
-        if (sessionPath == null || sessionPath.isBlank()) {
-            return false;
-        }
-        try {
-            Path resolved = workspacePolicy.existing(sessionPath, "Capture session path");
-            String content = Files.readString(resolved);
-            return content.contains("\"actions\"") && !content.contains("\"events\"");
-        } catch (RuntimeException | IOException ignored) {
-            return false;
-        }
-    }
-
-    /**
-     * Adapts a mobile recorder's replay/codegen result into the shared {@link McpCaptureReplayResult}
-     * shape so {@code capture_generate_replay}/{@code capture_code_blocks}/
-     * {@code capture_record_at_target_code_blocks} can return a single result type regardless of
-     * which engine produced the recording.
-     *
-     * @param mobile mobile recorder result
-     * @return the equivalent capture replay result
-     */
-    private static McpCaptureReplayResult fromMobileResult(McpMobileReplayResult mobile) {
-        return new McpCaptureReplayResult(
-                mobile.sourcePath(),
-                mobile.testDataPath(),
-                mobile.reportPath(),
-                mobile.reviewPath(),
-                mobile.successful(),
-                mobile.codeBlocks(),
-                mobile.report(),
-                mobile.warnings());
-    }
-
-    /**
      * Preserves an incomplete session when the MCP server shuts down unexpectedly.
      */
     @PreDestroy
@@ -1527,7 +1258,8 @@ public class CaptureService {
             boolean allowLocalAi,
             boolean allowRemoteAi,
             CodegenBackend backend) {
-        return generateInternal(
+        return codegenHelper.generateInternal(
+                workspacePolicy,
                 sessionPath,
                 outputDirectory,
                 packageName,
@@ -1541,49 +1273,6 @@ public class CaptureService {
                 allowRemoteAi,
                 backend,
                 (fraction, message) -> { });
-    }
-
-    private CaptureGenerationResult generateInternal(
-            String sessionPath,
-            String outputDirectory,
-            String packageName,
-            String className,
-            boolean overwrite,
-            boolean replay,
-            boolean aiPreview,
-            boolean applyEnrichment,
-            boolean approveEnrichment,
-            boolean allowLocalAi,
-            boolean allowRemoteAi,
-            CodegenBackend backend,
-            BiConsumer<Double, String> progress) {
-        Path output = outputDirectory == null || outputDirectory.isBlank()
-                ? workspacePolicy.output("generated-tests", "Capture generation output directory")
-                : workspacePolicy.output(outputDirectory, "Capture generation output directory");
-        Path preview = output.resolve("target/shaft-capture/enrichment-preview.json");
-        CaptureGenerationRequest.EnrichmentMode mode = applyEnrichment
-                ? CaptureGenerationRequest.EnrichmentMode.APPLY
-                : aiPreview
-                ? CaptureGenerationRequest.EnrichmentMode.PREVIEW
-                : CaptureGenerationRequest.EnrichmentMode.NONE;
-        return new CaptureGenerator().generate(new CaptureGenerationRequest(
-                workspacePolicy.existing(resolveSessionPath(sessionPath), "Capture session path"),
-                output,
-                packageName,
-                className,
-                overwrite,
-                true,
-                replay,
-                Duration.ofMinutes(5),
-                mode,
-                preview,
-                approveEnrichment,
-                new ApprovalPolicy(
-                        allowLocalAi || aiPreview || applyEnrichment,
-                        allowRemoteAi || aiPreview || applyEnrichment,
-                        EnumSet.of(EvidenceCategory.TEXT))),
-                backend,
-                progress);
     }
 
     private String workspacePath(String value, String label) {
@@ -1601,78 +1290,7 @@ public class CaptureService {
             String driverVariableName,
             Path targetSource,
             String insertAfter) {
-        var blocks = generatedCodeUsable(result)
-                ? codeBlocks.fromGeneratedSource(
-                        result.sourcePath(), driverVariableName, result.report(), targetSource, insertAfter)
-                : java.util.List.<McpCodeBlock>of();
-        return new McpCaptureReplayResult(
-                result.sourcePath(),
-                result.testDataPath(),
-                result.reportPath(),
-                result.reviewPath(),
-                result.successful(),
-                blocks,
-                result.report(),
-                result.report() == null ? java.util.List.of() : result.report().warnings());
-    }
-
-    /**
-     * Whether the generated code itself is worth returning to the caller: generation produced a
-     * promoted source file and it compiled. A replay failure marks the overall result unsuccessful;
-     * when a prior source survives rollback it remains usable, while a first-generation failure has
-     * no final source to read and returns the structured failure without code blocks (issue #4719).
-     * Generation-level failures (for example the privacy gate) keep suppressing code blocks because
-     * compilation never passed for them.
-     */
-    private static boolean generatedCodeUsable(CaptureGenerationResult result) {
-        return sourceUsable(result.sourcePath(), result.report());
-    }
-
-    /**
-     * Whether a generated source is worth returning to the caller as copy-paste code blocks:
-     * generation produced a regular source file and either the report is a confirmed {@code SUCCESS}
-     * or compilation itself passed. A replay failure/skip marks the overall result unsuccessful but
-     * must not swallow generated, compiling code when the final source exists -- the API codegen path
-     * ({@link #generateApi}) hit exactly this gap (issue #4311): it gated {@code codeBlocks} on
-     * {@code status() == SUCCESS} alone, so a deliberately replay-skipped {@code UNCONFIRMED}
-     * report (#4220) always returned an empty {@code codeBlocks} list even though the generated
-     * SHAFT.API source had compiled cleanly. This mirrors the fix already applied to the
-     * WebDriver/Playwright path above for the same reason (issue #3409).
-     */
-    private static boolean sourceUsable(Path sourcePath, CaptureGenerationReport report) {
-        return sourcePath != null
-                && Files.isRegularFile(sourcePath)
-                && report != null
-                && (report.status() == CaptureGenerationReport.Status.SUCCESS
-                || report.compilation().status() == CaptureGenerationReport.Validation.ValidationStatus.PASSED);
-    }
-
-    private CaptureBackendBlocks backendBlocks(
-            String backend,
-            CaptureGenerationResult result,
-            String driverVariableName) {
-        List<McpCodeBlock> blocks = generatedCodeUsable(result)
-                ? codeBlocks.fromGeneratedSource(result.sourcePath(), driverVariableName, result.report())
-                : List.of();
-        return new CaptureBackendBlocks(
-                backend,
-                result.sourcePath(),
-                result.successful(),
-                blocks.stream().map(McpCodeBlock::id).toList(),
-                result.report() == null ? List.of() : result.report().warnings());
-    }
-
-    private static List<String> comparisonWarnings(
-            CaptureGenerationResult webdriver,
-            CaptureGenerationResult playwright) {
-        List<String> warnings = new ArrayList<>();
-        if (!webdriver.successful()) {
-            warnings.add("WebDriver Capture generation did not complete successfully.");
-        }
-        if (!playwright.successful()) {
-            warnings.add("Playwright Capture generation did not complete successfully.");
-        }
-        return List.copyOf(warnings);
+        return codegenHelper.replayResult(codeBlocks, result, driverVariableName, targetSource, insertAfter);
     }
 
     /** Builds a monotonic UI+API+DB+CLI capture timeline bundle with optional replay-proven status. */
@@ -1683,54 +1301,8 @@ public class CaptureService {
             @ToolParam(required = false, description = "optional DB/CLI steps JSON array") String backendStepsJson,
             @ToolParam(required = false, description = "workspace output path (default target/shaft-capture/capture-bundle.json)") String outputPath,
             @ToolParam(required = false, description = "true only when replayed end-to-end with 0 failures") Boolean replayProven) {
-        Path dest = workspacePolicy.output(
-                (outputPath == null || outputPath.isBlank()) ? "target/shaft-capture/capture-bundle.json" : outputPath,
-                "hybrid capture bundle output");
-        List<Object> timeline = new ArrayList<>();
-        var mapper = new tools.jackson.databind.ObjectMapper();
-        if (uiRecordingPath != null && !uiRecordingPath.isBlank()) {
-            Path uiPath = workspacePolicy.existing(uiRecordingPath, "UI capture recording");
-            try {
-                var uiTree = mapper.readTree(Files.readString(uiPath, java.nio.charset.StandardCharsets.UTF_8));
-                var events = uiTree.has("events") ? uiTree.get("events") : uiTree.path("actions");
-                if (events.isArray()) {
-                    events.forEach(timeline::add);
-                }
-            } catch (IOException ex) {
-                throw new IllegalArgumentException("Unable to read UI recording file.", ex);
-            }
-        }
-        appendJsonArray(mapper, apiTransactionsJson, timeline);
-        appendJsonArray(mapper, backendStepsJson, timeline);
-
-        boolean verified = Boolean.TRUE.equals(replayProven);
-        Map<String, Object> bundle = new LinkedHashMap<>();
-        bundle.put("schemaVersion", "2.0");
-        bundle.put("status", verified ? "REPLAY_PROVEN" : "UNCONFIRMED");
-        bundle.put("successful", verified);
-        bundle.put("eventCount", timeline.size());
-        bundle.put("timeline", timeline);
-        try {
-            if (dest.getParent() != null) {
-                Files.createDirectories(dest.getParent());
-            }
-            Files.writeString(dest, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(bundle),
-                    java.nio.charset.StandardCharsets.UTF_8);
-        } catch (IOException ex) {
-            throw new IllegalStateException("Could not write capture-bundle.json", ex);
-        }
-        bundle.put("bundlePath", dest.toString());
-        return bundle;
-    }
-
-    private static void appendJsonArray(tools.jackson.databind.ObjectMapper mapper, String rawJson, List<Object> out) {
-        if (rawJson == null || rawJson.isBlank()) {
-            return;
-        }
-        var node = mapper.readTree(rawJson);
-        if (node.isArray()) {
-            node.forEach(out::add);
-        }
+        return codegenHelper.buildHybridBundle(
+                workspacePolicy, uiRecordingPath, apiTransactionsJson, backendStepsJson, outputPath, replayProven);
     }
 
     /**
@@ -1779,23 +1351,7 @@ public class CaptureService {
         }
     }
 
-    private McpCaptureReplayResult dispatchStepReplay(CodegenTarget t, @Nullable String sp, String dv, boolean rp, @Nullable String ts, @Nullable String ia) {
-        boolean ht = ts != null && !ts.isBlank();
-        if (t == CodegenTarget.MOBILE) {
-            return rp ? fromMobileResult(mobileService.replayRecording(sp, dv))
-                    : fromMobileResult(ht ? mobileService.recordAtTargetCodeBlocks(sp, dv, ts, ia) : mobileService.recordingCodeBlocks(sp, dv));
-        }
-        return rp ? fromMobileResult(playwrightService.replayRecording(sp, dv))
-                : fromMobileResult(ht ? playwrightService.recordAtTargetCodeBlocks(sp, dv, ts, ia) : playwrightService.recordingCodeBlocks(sp, dv));
-    }
-    private void maybeEmitPo(CaptureGenerationResult r, @Nullable String out, @Nullable Boolean emit, @Nullable String pkg) {
-        if (Boolean.TRUE.equals(emit) && r.sourcePath() != null && Files.isRegularFile(r.sourcePath())) {
-            Path root = (out == null || out.isBlank()) ? workspacePolicy.output("generated-tests", "Capture generation output directory") : workspacePolicy.output(out, "Capture generation output directory");
-            CapturePageObjectEmitter.emit(r.sourcePath(), root, orEmpty(pkg));
-        }
-    }
     private static String orEmpty(@Nullable String v) { return Objects.requireNonNullElse(v, ""); }
     private static int orInt(@Nullable Integer v, int d) { return Objects.requireNonNullElse(v, d); }
-    private static <T> List<T> orList(@Nullable List<T> v) { return v == null ? List.of() : v; }
     private static String orDriver(@Nullable String v) { return (v == null || v.isBlank()) ? "driver" : v; }
 }

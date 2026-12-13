@@ -1,5 +1,6 @@
 package com.shaft.gui.playwright.browser;
 
+import com.shaft.properties.internal.Properties;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
@@ -12,7 +13,6 @@ import com.microsoft.playwright.options.ReducedMotion;
 import com.shaft.gui.driver.EmulatedColorScheme;
 import com.shaft.gui.driver.EmulatedMediaType;
 import com.shaft.gui.driver.EmulatedReducedMotion;
-import com.shaft.driver.SHAFT;
 import com.shaft.enums.internal.Screenshots;
 import com.shaft.gui.browser.NetworkInterceptionRequestBuilder;
 import com.shaft.gui.browser.internal.BrowserNetworkInterceptionRule;
@@ -24,8 +24,9 @@ import com.shaft.gui.driver.BrowserConsoleMessage;
 import com.shaft.gui.playwright.internal.PlaywrightSession;
 import com.shaft.gui.playwright.validation.PlaywrightBrowserValidationsBuilder;
 import com.shaft.tools.io.internal.BrowserPerformanceExecutionReport;
-import com.shaft.tools.io.internal.HttpContractRecorder;
+import com.shaft.gui.browser.internal.BrowserContractReplay;
 import com.shaft.tools.io.internal.FailureTraceReporter;
+import com.shaft.tools.io.internal.HttpContractRecorder;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import com.shaft.tools.io.internal.TraceEventRecorder;
@@ -489,7 +490,7 @@ public class BrowserActions implements com.shaft.gui.driver.BrowserActionsContra
 
     @Override
     public BrowserActions maximizeWindow() {
-        return setWindowSize(SHAFT.Properties.web.browserWindowWidth(), SHAFT.Properties.web.browserWindowHeight());
+        return setWindowSize(Properties.web.browserWindowWidth(), Properties.web.browserWindowHeight());
     }
 
     @Override
@@ -566,7 +567,7 @@ public class BrowserActions implements com.shaft.gui.driver.BrowserActionsContra
      */
     @Override
     public BrowserActions replayContract(String contractFilePath) {
-        HttpContractRecorder.browserReplayRules(contractFilePath)
+        BrowserContractReplay.browserReplayRules(contractFilePath)
                 .forEach(rule -> session.networkInterceptor().addRule(rule));
         ReportManager.log("Loaded HTTP contract replay rules.");
         return this;

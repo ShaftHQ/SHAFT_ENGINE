@@ -1,5 +1,6 @@
 package com.shaft.tools.io.internal;
 
+import com.shaft.properties.internal.Properties;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -7,8 +8,6 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
-import com.shaft.driver.SHAFT;
-import com.shaft.gui.browser.internal.BrowserNetworkInterceptionRule;
 import com.shaft.tools.io.ReportManager;
 import io.restassured.response.Response;
 import io.restassured.specification.FilterableRequestSpecification;
@@ -158,26 +157,33 @@ public final class HttpContractRecorder {
     }
 
     /**
-     * Builds browser replay rules from a recorded contract.
+     * Loads replayable interactions from a recorded contract file.
      *
      * @param contractFilePath source JSON contract path
-     * @return replay rules that return recorded responses
+     * @return replayable interactions with positive HTTP response status
      */
-    public static List<BrowserNetworkInterceptionRule> browserReplayRules(String contractFilePath) {
+    public static List<Interaction> replayableInteractions(String contractFilePath) {
         Contract contract = readContract(Path.of(requireNonBlank(contractFilePath, "contractFilePath")));
-        List<Interaction> replayable = contract.interactions().stream()
+        return contract.interactions().stream()
                 .filter(interaction -> interaction.response().status() > 0)
                 .toList();
-        AtomicInteger cursor = new AtomicInteger();
-        return List.of(BrowserNetworkInterceptionRule.mock(
-                request -> replayable.stream()
-                        .anyMatch(interaction -> matches(interaction, requestMethod(request), requestUrl(request),
-                                requestBody(request))),
-                request -> toBrowserResponse(nextReplayInteraction(replayable, cursor, request))));
     }
 
-    private static Interaction nextReplayInteraction(List<Interaction> replayable, AtomicInteger cursor,
-                                                     HttpRequest request) {
+    /**
+     * Returns whether any interaction in {@code replayable} matches the given browser request.
+     */
+    public static boolean matchesAny(List<Interaction> replayable, HttpRequest request) {
+        String method = requestMethod(request);
+        String url = requestUrl(request);
+        String body = requestBody(request);
+        return replayable.stream().anyMatch(interaction -> matches(interaction, method, url, body));
+    }
+
+    /**
+     * Advances {@code cursor} to the next matching interaction for {@code request}.
+     */
+    public static Interaction nextReplayInteraction(List<Interaction> replayable, AtomicInteger cursor,
+                                                    HttpRequest request) {
         String method = requestMethod(request);
         String url = requestUrl(request);
         String body = requestBody(request);
@@ -320,7 +326,7 @@ public final class HttpContractRecorder {
         return expectedBody == null || expectedBody.isBlank() || expectedBody.equals(normalizeBody(requestBody));
     }
 
-    private static HttpResponse toBrowserResponse(Interaction interaction) {
+    public static HttpResponse toBrowserResponse(Interaction interaction) {
         HttpResponse response = new HttpResponse().setStatus(interaction.response().status());
         interaction.response().headers().forEach((key, value) -> {
             if (!MASKED.equals(value) && !NORMALIZED.equals(value)) {
@@ -593,7 +599,7 @@ public final class HttpContractRecorder {
      */
     public static boolean isSensitiveKey(String key) {
         String normalized = normalizeKey(key);
-        return configuredKeys(SHAFT.Properties.api.contractSensitiveKeys()).stream()
+        return configuredKeys(Properties.api.contractSensitiveKeys()).stream()
                 .anyMatch(normalized::contains);
     }
 
@@ -608,7 +614,7 @@ public final class HttpContractRecorder {
      */
     public static boolean isVolatileKey(String key) {
         String normalized = normalizeKey(key);
-        return configuredKeys(SHAFT.Properties.api.contractVolatileKeys()).stream()
+        return configuredKeys(Properties.api.contractVolatileKeys()).stream()
                 .anyMatch(configured -> normalized.equals(configured) || normalized.endsWith(configured));
     }
 

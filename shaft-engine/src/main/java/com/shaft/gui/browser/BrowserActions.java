@@ -1,68 +1,37 @@
 package com.shaft.gui.browser;
 
 import com.shaft.tools.io.internal.CheckpointStatus;
-import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
+import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.FluentWebDriverAction;
 import com.shaft.driver.internal.WizardHelpers;
 import com.shaft.enums.internal.NavigationAction;
 import com.shaft.enums.internal.Screenshots;
-import com.shaft.gui.browser.internal.BrowserActionsHelper;
-import com.shaft.gui.browser.internal.BrowserNetworkProfileManager;
-import com.shaft.gui.browser.internal.BrowserNetworkInterceptor;
 import com.shaft.gui.browser.internal.BrowserNetworkInterceptionRule;
-import com.shaft.gui.browser.internal.BrowserStorageStateManager;
-import com.shaft.gui.browser.internal.BidiConsoleLogSource;
 import com.shaft.gui.browser.internal.BidiNetworkActivitySource;
-import com.shaft.gui.browser.internal.BidiPermissionState;
 import com.shaft.gui.browser.internal.BrowserEmulationManager;
-import com.shaft.gui.browser.internal.PermissionOrigin;
 import com.shaft.gui.browser.internal.HarReplayRules;
 import com.shaft.gui.browser.internal.JavaScriptWaitManager;
-import com.shaft.gui.browser.internal.ScrollSweepPlanner;
-import com.shaft.gui.capabilities.AutomationBackend;
-import com.shaft.gui.capabilities.internal.AutomationCapabilityResolver;
 import com.shaft.gui.driver.BrowserConsoleMessage;
 import com.shaft.gui.driver.NetworkTransaction;
-import com.shaft.gui.internal.image.ScreenshotManager;
-import com.shaft.gui.internal.locator.LocatorBuilder;
-import com.shaft.gui.internal.locator.ShadowLocatorBuilder;
-import com.shaft.performance.internal.LightHouseGenerateReport;
-import com.shaft.tools.internal.support.JavaScriptHelper;
 import com.shaft.tools.io.ReportManager;
-import com.shaft.tools.io.internal.FlakeProfiler;
-import com.shaft.tools.io.internal.FailureReporter;
-import com.shaft.tools.io.internal.FailureTraceReporter;
+import com.shaft.gui.browser.internal.BrowserContractReplay;
 import com.shaft.tools.io.internal.HttpContractRecorder;
-import com.shaft.tools.io.internal.MobileTraceMetadata;
 import com.shaft.tools.io.internal.ReportManagerHelper;
-import com.shaft.tools.io.internal.TraceEventRecorder;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.validation.accessibility.AccessibilityActions;
 import com.shaft.validation.internal.WebDriverBrowserValidationsBuilder;
-import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.remote.SupportsContextSwitching;
 import io.qameta.allure.Step;
-import org.apache.logging.log4j.Level;
 import org.openqa.selenium.*;
-import org.openqa.selenium.devtools.HasDevTools;
-import org.openqa.selenium.bidi.permissions.PermissionState;
-import com.shaft.gui.capabilities.internal.LiveSessionSupport;
-import org.openqa.selenium.remote.RemoteWebDriver;
 import org.openqa.selenium.remote.http.HttpRequest;
 import org.openqa.selenium.remote.http.HttpResponse;
 
-import java.io.ByteArrayInputStream;
-import java.net.URI;
-import java.time.Duration;
 import java.util.*;
 import java.util.NoSuchElementException;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import org.openqa.selenium.support.ui.FluentWait;
 
 /**
  * Provides a fluent API for performing browser-level actions such as navigation, window management,
@@ -79,8 +48,10 @@ import org.openqa.selenium.support.ui.FluentWait;
  */
 @SuppressWarnings({"unused", "UnusedReturnValue"})
 public class BrowserActions extends FluentWebDriverAction implements com.shaft.gui.driver.BrowserActionsContract {
-    // Matches embedded credentials in URLs (e.g. protocol://user:password@host); compiled once for reuse
-    private static final Pattern EMBEDDED_PASSWORD_PATTERN = Pattern.compile(":\\/\\/.*:(.*)@");
+
+    static {
+        RuntimeGuiBridge.registerWindowMaximizer(helper -> new BrowserActions((DriverFactoryHelper) helper).maximizeWindow());
+    }
 
     /**
      * Creates a new {@code BrowserActions} instance and initializes the underlying driver
@@ -268,72 +239,11 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
 
     private void performEmulation(String category, String operation, String locator,
                                   java.util.function.Consumer<WebDriver> action, Object... sensitiveValues) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        AutomationBackend backend = driver instanceof AppiumDriver
-                ? AutomationBackend.APPIUM : AutomationBackend.SELENIUM_WEBDRIVER;
-        boolean sensitive = registerEmulationSensitivity(sensitiveValues);
-        var event = startEmulationEvent(category, operation, locator, driver, backend, sensitive);
-        try {
-            action.accept(driver);
-            updatePersistentEmulationSensitivity(driver, operation, sensitive, sensitiveValues);
-            TraceEventRecorder.finish(event, "passed", "emulation " + category + " " + operation + " completed.",
-                    null, Map.of("backend", backend.name()), List.of());
-        } catch (RuntimeException exception) {
-            registerSensitiveEmulationFailure(exception, sensitive, sensitiveValues);
-            TraceEventRecorder.finish(event, "failed", "emulation " + category + " " + operation + " failed.",
-                    exception, Map.of("backend", backend.name()), List.of());
-            throw exception;
-        }
-    }
-
-    private static boolean registerEmulationSensitivity(Object... sensitiveValues) {
-        boolean sensitive = sensitiveValues != null && sensitiveValues.length > 0;
-        if (!sensitive) {
-            return false;
-        }
-        FailureTraceReporter.suppressSensitiveBrowserArtifacts();
-        for (Object value : sensitiveValues) {
-            if (value != null) {
-                FailureTraceReporter.registerSensitiveSourceValue(String.valueOf(value));
-            }
-        }
-        return true;
-    }
-
-    private static TraceEventRecorder.Event startEmulationEvent(String category, String operation, String locator,
-                                                                 WebDriver driver, AutomationBackend backend,
-                                                                 boolean sensitive) {
-        String safeLocator = locator == null ? "" : locator;
-        return sensitive
-                ? TraceEventRecorder.startForBackend("emulation/" + category, operation, safeLocator, backend)
-                : TraceEventRecorder.start("emulation/" + category, operation, safeLocator, driver);
-    }
-
-    private static void updatePersistentEmulationSensitivity(WebDriver driver, String operation, boolean sensitive,
-                                                              Object... sensitiveValues) {
-        if (sensitive) {
-            FailureTraceReporter.registerPersistentSensitiveBrowserState(driver, operation, sensitiveValues);
-            return;
-        }
-        if ("clear-geolocation".equals(operation)) {
-            FailureTraceReporter.clearPersistentSensitiveBrowserState(driver, "geolocation");
-        } else if ("clear-user-agent".equals(operation)) {
-            FailureTraceReporter.clearPersistentSensitiveBrowserState(driver, "user-agent");
-        }
-    }
-
-    private static void registerSensitiveEmulationFailure(RuntimeException exception, boolean sensitive,
-                                                           Object... sensitiveValues) {
-        if (!sensitive) {
-            return;
-        }
-        FailureTraceReporter.registerSensitiveThrowable(exception);
-        FailureTraceReporter.registerSensitiveValues(sensitiveValues);
+        BrowserActionsSupport.performEmulation(driverFactoryHelper, category, operation, locator, action, sensitiveValues);
     }
 
     private void activateBrowserEvidenceOwner() {
-        FailureTraceReporter.activateBrowserEvidenceOwner(
-                driverFactoryHelper == null ? null : driverFactoryHelper.getDriver());
+        BrowserActionsSupport.activateBrowserEvidenceOwner(driverFactoryHelper);
     }
 
     List<com.shaft.gui.driver.BrowserDownload> downloadedFilesNamespace(DownloadActions owner) {
@@ -352,25 +262,9 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
     com.shaft.gui.driver.BrowserDownload waitForDownloadedFileNamespace(DownloadActions owner,
                                                                          Predicate<com.shaft.gui.driver.BrowserDownload> predicate,
                                                                          Runnable trigger) {
-        return queryDownloads("wait-for", "", () -> {
-            Objects.requireNonNull(predicate, "predicate");
-            Objects.requireNonNull(trigger, "trigger");
-            HasDownloads downloads = requireDownloadsSupport("wait-for");
-            Map<DownloadIdentity, Long> baseline = downloads.getDownloadedFiles().stream()
-                    .collect(java.util.stream.Collectors.groupingBy(DownloadIdentity::from,
-                            LinkedHashMap::new, java.util.stream.Collectors.counting()));
-            trigger.run();
-            return new FluentWait<>(downloads)
-                    .withTimeout(Duration.ofSeconds(SHAFT.Properties.timeouts.browserNavigationTimeout()))
-                    .pollingEvery(Duration.ofMillis(100))
-                    .until(source -> newDownloads(source.getDownloadedFiles(), baseline).stream()
-                            .sorted(Comparator.comparingLong(HasDownloads.DownloadedFile::getCreationTime)
-                                    .thenComparingLong(HasDownloads.DownloadedFile::getLastModifiedTime))
-                            .map(file -> (com.shaft.gui.driver.BrowserDownload) new SeleniumBrowserDownload(file, owner, downloads))
-                            .filter(predicate)
-                            .findFirst()
-                            .orElse(null));
-        });
+        return queryDownloads("wait-for", "", () -> BrowserActionsSupport.waitForDownloadedFile(
+                driverFactoryHelper, predicate, trigger,
+                downloads -> file -> new SeleniumBrowserDownload(file, owner, downloads)));
     }
 
     com.shaft.gui.driver.BrowserDownload latestDownloadedFileNamespace(DownloadActions owner) {
@@ -391,109 +285,36 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
     }
 
     private HasDownloads requireDownloadsSupport(String operation) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        boolean closed = LiveSessionSupport.isClosedRemoteSession(driver);
-        if (driver instanceof AppiumDriver || closed || !(driver instanceof HasDownloads downloads)
-                || !downloads.isDownloadsEnabled()) {
-            throw new UnsupportedOperationException("Browser downloads " + operation
-                    + " requires a live Selenium session with se:downloadsEnabled=true.");
-        }
-        return downloads;
+        return BrowserActionsSupport.requireDownloadsSupport(driverFactoryHelper, operation);
     }
 
     private <T> T queryDownloads(String operation, String locator, Supplier<T> action) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start("downloads", operation, locator, driver);
-        try {
-            T result = action.get();
-            TraceEventRecorder.finish(event, "passed", "downloads " + operation + " completed.", null,
-                    Map.of("backend", "SELENIUM_WEBDRIVER"), List.of());
-            return result;
-        } catch (RuntimeException exception) {
-            TraceEventRecorder.finish(event, "failed", "downloads " + operation + " failed.", exception,
-                    Map.of("backend", "SELENIUM_WEBDRIVER"), List.of());
-            throw exception;
-        }
-    }
-
-    private record DownloadIdentity(String name, long creationTime, long lastModifiedTime, long size) {
-        static DownloadIdentity from(HasDownloads.DownloadedFile file) {
-            return new DownloadIdentity(file.getName(), file.getCreationTime(), file.getLastModifiedTime(), file.getSize());
-        }
-    }
-
-    private static List<HasDownloads.DownloadedFile> newDownloads(List<HasDownloads.DownloadedFile> current,
-                                                                   Map<DownloadIdentity, Long> baseline) {
-        Map<DownloadIdentity, Long> remainingBaseline = new HashMap<>(baseline);
-        List<HasDownloads.DownloadedFile> additions = new ArrayList<>();
-        for (HasDownloads.DownloadedFile file : current) {
-            DownloadIdentity identity = DownloadIdentity.from(file);
-            long remaining = remainingBaseline.getOrDefault(identity, 0L);
-            if (remaining > 0) {
-                if (remaining == 1) {
-                    remainingBaseline.remove(identity);
-                } else {
-                    remainingBaseline.put(identity, remaining - 1);
-                }
-            } else {
-                additions.add(file);
-            }
-        }
-        return additions;
+        return BrowserActionsSupport.queryDownloads(driverFactoryHelper, operation, locator, action);
     }
 
     void requireContextSupport(String operation) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        boolean closedRemoteSession = LiveSessionSupport.isClosedRemoteSession(driver);
-        if (!(driver instanceof SupportsContextSwitching) || closedRemoteSession) {
-            throw new UnsupportedOperationException("Appium context " + operation
-                    + " is not supported by the live Selenium/Appium session.");
-        }
+        BrowserActionsSupport.requireContextSupport(driverFactoryHelper, operation);
     }
 
     boolean isCurrentAlertPresent() {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        boolean closedRemoteSession = LiveSessionSupport.isClosedRemoteSession(driver);
-        if (driver == null || closedRemoteSession) {
-            throw new UnsupportedOperationException("Dialog inspection requires a live Selenium/Appium session.");
-        }
-        try {
-            driver.switchTo().alert();
-            return true;
-        } catch (NoAlertPresentException ignored) {
-            return false;
-        }
+        return BrowserActionsSupport.isCurrentAlertPresent(driverFactoryHelper);
     }
 
     void performNamespace(String category, String operation, Runnable action) {
-        queryNamespace(category, operation, () -> {
-            action.run();
-            return null;
-        });
+        BrowserActionsSupport.performNamespace(driverFactoryHelper, category, operation, action);
     }
 
     <T> T queryNamespace(String category, String operation, Supplier<T> action) {
-        return queryNamespace(category, operation, "", action);
+        return BrowserActionsSupport.queryNamespace(driverFactoryHelper, category, operation, "", action);
     }
 
     <T> T queryNamespace(String category, String operation, String locator, Supplier<T> action) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start(category, operation, locator, driver);
-        try {
-            T result = TraceEventRecorder.withoutNestedEvents(action);
-            TraceEventRecorder.finish(event, "passed", category + " " + operation + " completed.", null,
-                    Map.of(), List.of());
-            return result;
-        } catch (RuntimeException exception) {
-            TraceEventRecorder.finish(event, "failed", category + " " + operation + " failed.", exception,
-                    Map.of(), List.of());
-            throw exception;
-        }
+        return BrowserActionsSupport.queryNamespace(driverFactoryHelper, category, operation, locator, action);
     }
 
     void saveStorageStateNamespace(String filePath) {
         queryNamespace("storage", "save-state", filePath, () -> {
-            requireStorageSupport("save state");
+            BrowserActionsSupport.requireStorageSupport(driverFactoryHelper, "save state");
             saveStorageState(filePath);
             return null;
         });
@@ -501,511 +322,110 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
 
     void loadStorageStateNamespace(String filePath) {
         queryNamespace("storage", "load-state", filePath, () -> {
-            requireStorageSupport("load state");
+            BrowserActionsSupport.requireStorageSupport(driverFactoryHelper, "load state");
             loadStorageState(filePath);
             return null;
         });
     }
 
     String getStorageValue(String scope, String key) {
-        return queryNamespace("storage", scope + "/get", key, () -> {
-            requireStorageKey(key);
-            Object value = storageExecutor("read " + scope).executeScript(
-                    "return window[arguments[0]].getItem(arguments[1]);", scope, key);
-            return value == null ? null : String.valueOf(value);
-        });
+        return BrowserActionsSupport.getStorageValue(driverFactoryHelper, scope, key);
     }
 
     void setStorageValue(String scope, String key, String value) {
-        performSensitiveStorageWrite(scope + "/set", key, value, () -> {
-            requireStorageKey(key);
-            Objects.requireNonNull(value, "value");
-            storageExecutor("write " + scope).executeScript(
-                    "window[arguments[0]].setItem(arguments[1], arguments[2]);", scope, key, value);
-        });
+        BrowserActionsSupport.setStorageValue(driverFactoryHelper, scope, key, value);
     }
 
     void removeStorageValue(String scope, String key) {
-        queryNamespace("storage", scope + "/remove", key, () -> {
-            requireStorageKey(key);
-            storageExecutor("remove from " + scope).executeScript(
-                    "window[arguments[0]].removeItem(arguments[1]);", scope, key);
-            return null;
-        });
+        BrowserActionsSupport.removeStorageValue(driverFactoryHelper, scope, key);
     }
 
     void clearStorage(String scope) {
-        queryNamespace("storage", scope + "/clear", "", () -> {
-            storageExecutor("clear " + scope).executeScript("window[arguments[0]].clear();", scope);
-            return null;
-        });
-    }
-
-    private JavascriptExecutor storageExecutor(String operation) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        boolean closedRemoteSession = LiveSessionSupport.isClosedRemoteSession(driver);
-        boolean appiumWebContext = true;
-        if (driver instanceof AppiumDriver) {
-            appiumWebContext = isAppiumWebStorageContext(driver);
-        }
-        if (!(driver instanceof JavascriptExecutor executor) || closedRemoteSession || !appiumWebContext) {
-            throw new UnsupportedOperationException("Browser storage " + operation
-                    + " requires a live JavaScript-capable Selenium or Appium web-context session.");
-        }
-        return executor;
-    }
-
-    private boolean isAppiumWebStorageContext(WebDriver driver) {
-        try {
-            if (driver instanceof SupportsContextSwitching contexts) {
-                String context = contexts.getContext();
-                String normalized = context == null ? "" : context.toUpperCase(Locale.ROOT);
-                return normalized.contains("WEB") || normalized.contains("CHROMIUM");
-            }
-        } catch (RuntimeException ignored) {
-            // Fail closed when the provider cannot report the active context.
-        }
-        return false;
-    }
-
-    private void requireStorageSupport(String operation) {
-        storageExecutor(operation);
-    }
-
-    private void requireStorageKey(String key) {
-        Objects.requireNonNull(key, "key");
-    }
-
-    private void performSensitiveStorageWrite(String operation, String key, String value, Runnable action) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start("storage", operation, key, driver);
-        try {
-            TraceEventRecorder.withoutNestedEvents(() -> {
-                action.run();
-                return null;
-            });
-            TraceEventRecorder.finish(event, "passed", "storage " + operation + " completed.", null,
-                    Map.of(), List.of());
-        } catch (RuntimeException exception) {
-            FailureTraceReporter.registerSensitiveValue(value);
-            TraceEventRecorder.finish(event, "failed", "storage " + operation + " failed.",
-                    exception, Map.of(), List.of());
-            throw exception;
-        }
+        BrowserActionsSupport.clearStorage(driverFactoryHelper, scope);
     }
 
     List<BrowserConsoleMessage> consoleMessages(String operation, boolean errorsOnly) {
-        return queryNamespace("console", operation, () -> {
-            WebDriver driver = requireLiveConsoleDriver(operation);
-            List<BrowserObservabilityRecorder.ConsoleSnapshotEntry> entries;
-            if (BidiConsoleLogSource.isHealthy(driver)) {
-                entries = BidiConsoleLogSource.snapshot(driver);
-            } else if (BrowserObservabilityRecorder.tryCollectConsole(driver)) {
-                entries = BrowserObservabilityRecorder.snapshotConsole();
-            } else {
-                throw unsupportedConsole(operation);
-            }
-            return entries.stream()
-                    .map(entry -> new BrowserConsoleMessage(entry.source(), entry.level(), entry.message(),
-                            entry.timestamp()))
-                    .filter(message -> !errorsOnly || message.isError())
-                    .toList();
-        });
+        return BrowserActionsSupport.consoleMessages(driverFactoryHelper, operation, errorsOnly);
     }
 
     void clearConsoleNamespace() {
-        queryNamespace("console", "clear", () -> {
-            WebDriver driver = requireLiveConsoleDriver("clear");
-            boolean bidiSupported = BidiConsoleLogSource.isHealthy(driver);
-            boolean legacySupported = BrowserObservabilityRecorder.tryCollectConsole(driver);
-            BrowserObservabilityRecorder.clearConsole();
-            if (bidiSupported) {
-                BidiConsoleLogSource.clear(driver);
-            }
-            if (!bidiSupported && !legacySupported) {
-                throw unsupportedConsole("clear");
-            }
-            return null;
-        });
-    }
-
-    private WebDriver requireLiveConsoleDriver(String operation) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        boolean closedRemoteSession = LiveSessionSupport.isClosedRemoteSession(driver);
-        if (driver == null || closedRemoteSession) {
-            throw unsupportedConsole(operation);
-        }
-        return driver;
-    }
-
-    private UnsupportedOperationException unsupportedConsole(String operation) {
-        return new UnsupportedOperationException("Browser console " + operation
-                + " is not supported by the live Selenium/Appium session.");
+        BrowserActionsSupport.clearConsoleNamespace(driverFactoryHelper);
     }
 
     Object evaluateScriptNamespace(boolean asynchronous, boolean hasArgument, String script, Object argument) {
-        Objects.requireNonNull(script, "script");
-        String operation = asynchronous ? "evaluate-async" : "evaluate";
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start("script", operation, "", driver);
-        try {
-            Object result = TraceEventRecorder.withoutNestedEvents(() -> {
-                JavascriptExecutor executor = scriptExecutor(operation);
-                if (asynchronous) {
-                    return hasArgument ? executor.executeAsyncScript(script, argument)
-                            : executor.executeAsyncScript(script);
-                }
-                return hasArgument ? executor.executeScript(script, argument) : executor.executeScript(script);
-            });
-            TraceEventRecorder.finish(event, "passed", "script " + operation + " completed.", null,
-                    Map.of(), List.of());
-            return result;
-        } catch (RuntimeException exception) {
-            FailureTraceReporter.registerSensitiveThrowable(exception);
-            if (hasArgument) {
-                FailureTraceReporter.registerSensitiveValues(argument);
-            }
-            TraceEventRecorder.finish(event, "failed", "script " + operation + " failed.", exception,
-                    Map.of(), List.of());
-            throw exception;
-        }
-    }
-
-    private JavascriptExecutor scriptExecutor(String operation) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        boolean closedRemoteSession = LiveSessionSupport.isClosedRemoteSession(driver);
-        boolean supportedContext = !(driver instanceof AppiumDriver) || isAppiumWebStorageContext(driver);
-        if (!(driver instanceof JavascriptExecutor executor) || closedRemoteSession || !supportedContext) {
-            throw new UnsupportedOperationException("Browser script " + operation
-                    + " requires a live JavaScript-capable Selenium or Appium web-context session.");
-        }
-        return executor;
+        return BrowserActionsSupport.evaluateScriptNamespace(
+                driverFactoryHelper, asynchronous, hasArgument, script, argument);
     }
 
     void registerBasicAuthenticationNamespace(String origin, String username, String password) {
-        queryAuthentication("register-basic", authenticationOriginTraceLocator(origin), username, password, driver -> {
-            registerBasicAuthentication(driver, origin, username, password);
-            return null;
-        });
+        BrowserActionsSupport.registerBasicAuthenticationNamespace(driverFactoryHelper, origin, username, password);
     }
 
     void navigateWithBasicAuthenticationNamespace(String url, String username, String password) {
-        Objects.requireNonNull(url, "url");
-        queryAuthentication("navigate-basic", authenticationTraceLocator(url), username, password, driver -> {
-            URI target = URI.create(url);
-            if (target.getRawUserInfo() != null) {
-                throw new IllegalArgumentException("Authentication navigation URL must not embed credentials.");
-            }
-            String origin = PermissionOrigin.normalize(target.getScheme() + "://" + target.getRawAuthority());
-            registerBasicAuthentication(driver, origin, username, password);
-            navigateToURL(url);
-            return null;
-        });
-    }
-
-    private static String authenticationTraceLocator(String url) {
-        try {
-            URI target = URI.create(url);
-            if (target.getRawUserInfo() != null) {
-                return "<credential-bearing-url>";
-            }
-            return PermissionOrigin.normalize(target.getScheme() + "://" + target.getRawAuthority());
-        } catch (RuntimeException ignored) {
-            return "<invalid-url>";
-        }
-    }
-
-    private static String authenticationOriginTraceLocator(String origin) {
-        if (origin == null) {
-            return "<current-origin>";
-        }
-        try {
-            URI target = URI.create(origin);
-            if (target.getRawUserInfo() != null) {
-                return "<credential-bearing-origin>";
-            }
-            return PermissionOrigin.normalize(origin);
-        } catch (RuntimeException ignored) {
-            return "<invalid-origin>";
-        }
+        BrowserActionsSupport.navigateWithBasicAuthenticationNamespace(
+                driverFactoryHelper, url, username, password, this::navigateToURL);
     }
 
     void clearAuthenticationNamespace() {
-        queryAuthentication("clear", null, "", "", driver -> {
-            throw new UnsupportedOperationException("Selenium HasAuthentication does not provide an unregister operation; recreate the driver session to clear handlers.");
-        });
-    }
-
-    private <T> T queryAuthentication(String operation, String locator, String username, String password,
-                                      java.util.function.Function<WebDriver, T> action) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start("authentication", operation, locator == null ? "" : locator, driver);
-        try {
-            Objects.requireNonNull(username, "username");
-            Objects.requireNonNull(password, "password");
-            if (username.contains(":")) {
-                throw new IllegalArgumentException("HTTP Basic usernames must not contain ':'.");
-            }
-            FailureTraceReporter.registerSensitiveSourceValue(username);
-            FailureTraceReporter.registerSensitiveSourceValue(password);
-            WebDriver supported = authenticationDriver(operation);
-            T result = TraceEventRecorder.withoutNestedEvents(() -> action.apply(supported));
-            TraceEventRecorder.finish(event, "passed", "authentication " + operation + " completed.", null,
-                    Map.of(), List.of());
-            return result;
-        } catch (RuntimeException exception) {
-            FailureTraceReporter.registerSensitiveThrowable(exception);
-            FailureTraceReporter.registerSensitiveValues(username);
-            FailureTraceReporter.registerSensitiveValues(password);
-            TraceEventRecorder.finish(event, "failed", "authentication " + operation + " failed.", exception,
-                    Map.of(), List.of());
-            throw exception;
-        }
-    }
-
-    private WebDriver authenticationDriver(String operation) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        boolean closed = LiveSessionSupport.isClosedRemoteSession(driver);
-        boolean devToolsLive = driver instanceof HasDevTools hasDevTools && hasDevTools.maybeGetDevTools().isPresent();
-        if (driver instanceof AppiumDriver || closed || !(driver instanceof HasAuthentication) || !devToolsLive) {
-            throw new UnsupportedOperationException("Browser authentication " + operation
-                    + " requires a live Selenium session with effective CDP-backed HasAuthentication support.");
-        }
-        return driver;
-    }
-
-    private void registerBasicAuthentication(WebDriver driver, String origin, String username, String password) {
-        String candidateOrigin = origin;
-        if (candidateOrigin == null) {
-            URI current = URI.create(driver.getCurrentUrl());
-            candidateOrigin = current.getScheme() + "://" + current.getRawAuthority();
-        }
-        String normalizedOrigin = PermissionOrigin.normalize(candidateOrigin);
-        Predicate<URI> predicate = uri -> {
-            try {
-                return normalizedOrigin.equals(PermissionOrigin.normalize(uri.getScheme() + "://" + uri.getRawAuthority()));
-            } catch (RuntimeException ignored) {
-                return false;
-            }
-        };
-        ((HasAuthentication) driver).register(predicate, UsernameAndPassword.of(username, password));
+        BrowserActionsSupport.clearAuthenticationNamespace(driverFactoryHelper);
     }
 
     void setPermissionsNamespace(String stateName, String origin, String... permissionNames) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start("permissions", stateName, origin == null ? "" : origin, driver);
-        try {
-            List<String> permissions = validatedPermissionNames(permissionNames);
-            if (origin == null) {
-                throw new UnsupportedOperationException("Selenium BiDi permission changes require an explicit origin; use grantFor(origin, ...).");
-            }
-            String validatedOrigin = PermissionOrigin.normalize(origin);
-            PermissionState state = switch (stateName) {
-                case "grant" -> PermissionState.GRANTED;
-                case "deny" -> PermissionState.DENIED;
-                case "prompt" -> PermissionState.PROMPT;
-                default -> throw new IllegalArgumentException("Unknown permission state: " + stateName);
-            };
-            HandlePermissionModule permission = bidiPermissions(driver, stateName);
-            TraceEventRecorder.withoutNestedEvents(() -> BidiPermissionState.exclusively(driver, changes -> {
-                permissions.forEach(name -> {
-                    permission.setPermission(Map.of("name", name), state, validatedOrigin);
-                    BidiPermissionState.Change change = new BidiPermissionState.Change(validatedOrigin, name);
-                    if (state == PermissionState.PROMPT) {
-                        changes.remove(change);
-                    } else {
-                        changes.add(change);
-                    }
-                });
-                return null;
-            }));
-            TraceEventRecorder.finish(event, "passed", "permissions " + stateName + " completed.", null,
-                    Map.of("permissionCount", Integer.toString(permissions.size())), List.of());
-        } catch (RuntimeException exception) {
-            TraceEventRecorder.finish(event, "failed", "permissions " + stateName + " failed.", exception,
-                    Map.of(), List.of());
-            throw exception;
-        }
+        BrowserActionsSupport.setPermissionsNamespace(driverFactoryHelper, stateName, origin, permissionNames);
     }
 
     void clearPermissionsNamespace() {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start("permissions", "clear", "", driver);
-        try {
-            HandlePermissionModule permission = bidiPermissions(driver, "clear");
-            int restored = TraceEventRecorder.withoutNestedEvents(() ->
-                    BidiPermissionState.exclusively(driver, changes -> {
-                List<BidiPermissionState.Change> snapshot = List.copyOf(changes);
-                snapshot.forEach(change -> {
-                    permission.setPermission(Map.of("name", change.permission()), PermissionState.PROMPT, change.origin());
-                    changes.remove(change);
-                });
-                return snapshot.size();
-            }));
-            TraceEventRecorder.finish(event, "passed", "permissions clear completed.", null,
-                    Map.of("permissionCount", Integer.toString(restored)), List.of());
-        } catch (RuntimeException exception) {
-            TraceEventRecorder.finish(event, "failed", "permissions clear failed.", exception, Map.of(), List.of());
-            throw exception;
-        }
-    }
-
-    private HandlePermissionModule bidiPermissions(WebDriver driver, String operation) {
-        boolean closedRemoteSession = LiveSessionSupport.isClosedRemoteSession(driver);
-        Capabilities capabilities = driver instanceof HasCapabilities hasCapabilities
-                ? hasCapabilities.getCapabilities() : null;
-        Object webSocketUrl = capabilities == null ? null : capabilities.getCapability("webSocketUrl");
-        boolean negotiated = AutomationCapabilityResolver.hasNegotiatedBiDi(driver)
-                && webSocketUrl instanceof String url && !url.isBlank();
-        if (driver instanceof AppiumDriver || closedRemoteSession || !negotiated) {
-            throw new UnsupportedOperationException("Browser permissions " + operation
-                    + " requires a live Selenium session with negotiated WebDriver BiDi permission support.");
-        }
-        return new HandlePermissionModule(driver);
-    }
-
-    private static final class HandlePermissionModule extends org.openqa.selenium.bidi.Module {
-        private HandlePermissionModule(WebDriver driver) {
-            super(driver);
-        }
-
-        private void setPermission(Map<String, String> descriptor, PermissionState state, String origin) {
-            Map<String, Object> parameters = new HashMap<>();
-            parameters.put("descriptor", descriptor);
-            parameters.put("state", state.toString());
-            parameters.put("origin", origin);
-            send(new org.openqa.selenium.bidi.Command<>("permissions.setPermission", parameters));
-        }
-    }
-
-    private static List<String> validatedPermissionNames(String... permissionNames) {
-        if (permissionNames == null || permissionNames.length == 0) {
-            throw new IllegalArgumentException("At least one permission name is required.");
-        }
-        return Arrays.stream(permissionNames)
-                .map(name -> Objects.requireNonNull(name, "permission name").trim())
-                .peek(name -> {
-                    if (name.isEmpty()) {
-                        throw new IllegalArgumentException("Permission names must not be blank.");
-                    }
-                }).toList();
+        BrowserActionsSupport.clearPermissionsNamespace(driverFactoryHelper);
     }
 
     String currentContextNamespace() {
-        return queryContext("current", "", contextDriver -> contextDriver.getContext());
+        return BrowserActionsSupport.queryContext(
+                driverFactoryHelper, "current", "", SupportsContextSwitching::getContext);
     }
 
     List<String> contextHandlesNamespace() {
-        return queryContext("handles", "", contextDriver -> new ArrayList<>(contextDriver.getContextHandles()));
+        return BrowserActionsSupport.queryContext(
+                driverFactoryHelper, "handles", "", contextDriver -> new ArrayList<>(contextDriver.getContextHandles()));
     }
 
     void switchContextNamespace(String requestedContext) {
-        queryContext("switch-to", requestedContext, contextDriver -> {
+        BrowserActionsSupport.queryContext(driverFactoryHelper, "switch-to", requestedContext, contextDriver -> {
             contextDriver.context(requestedContext);
             return contextDriver.getContext();
         });
     }
 
-    private <T> T queryContext(String operation, String requestedContext,
-                               java.util.function.Function<SupportsContextSwitching, T> action) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start("context", operation, requestedContext, driver);
-        String before = currentMobileContext();
-        try {
-            requireContextSupport(operation);
-            T result = action.apply((SupportsContextSwitching) driver);
-            Map<String, String> metadata = new LinkedHashMap<>(MobileTraceMetadata.mobileMetadata(driver, false));
-            metadata.put("requestedContext", requestedContext);
-            metadata.put("contextBefore", before);
-            metadata.put("contextAfter", currentMobileContext());
-            metadata.put("result", String.valueOf(result));
-            TraceEventRecorder.finish(event, "passed", "Context " + operation + " completed.", null,
-                    metadata, List.of());
-            return result;
-        } catch (RuntimeException exception) {
-            Map<String, String> metadata = new LinkedHashMap<>(MobileTraceMetadata.mobileMetadata(driver, true));
-            metadata.put("requestedContext", requestedContext);
-            metadata.put("contextBefore", before);
-            metadata.put("contextAfter", currentMobileContext());
-            TraceEventRecorder.finish(event, "failed", "Context " + operation + " failed.", exception,
-                    metadata, List.of());
-            throw exception;
-        }
-    }
-
     void requireNetworkNamespaceSupport(String operation) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        boolean closedRemoteSession = LiveSessionSupport.isClosedRemoteSession(driver);
-        boolean liveDevTools = driver instanceof HasDevTools hasDevTools && hasDevTools.maybeGetDevTools().isPresent();
-        if (!liveDevTools || closedRemoteSession) {
-            var exception = new UnsupportedOperationException("Network " + operation
-                    + " is not supported by the live Selenium/Appium session. "
-                    + "Use a Selenium driver with DevTools support and query capabilities() before invoking it.");
-            throw exception;
-        }
-    }
-
-    private void requireNetworkObservation(String operation) {
-        requireNetworkNamespaceSupport(operation);
-        if (!driverFactoryHelper.startBrowserNetworkObservation()) {
-            var exception = new UnsupportedOperationException("Network " + operation
-                    + " could not start on the live Selenium session.");
-            throw exception;
-        }
+        BrowserActionsSupport.requireNetworkNamespaceSupport(driverFactoryHelper, operation);
     }
 
     void startNetworkContractRecording(String contractFilePath, String... urlContains) {
-        initializeNetworkContract("contract recording",
+        BrowserActionsSupport.initializeNetworkContract(driverFactoryHelper, "contract recording",
                 () -> HttpContractRecorder.startRecording(contractFilePath, urlContains));
         browserActionsHelper.passAction(driverFactoryHelper.getDriver(), "Started HTTP contract recording.");
     }
 
     void startNetworkContractAssertion(String contractFilePath, String... urlContains) {
-        initializeNetworkContract("contract assertion",
+        BrowserActionsSupport.initializeNetworkContract(driverFactoryHelper, "contract assertion",
                 () -> HttpContractRecorder.startAssertMode(contractFilePath, urlContains));
         browserActionsHelper.passAction(driverFactoryHelper.getDriver(), "Started HTTP contract assertion mode.");
     }
 
     void startNetworkContractVerification(String contractFilePath, String... urlContains) {
-        initializeNetworkContract("contract verification",
+        BrowserActionsSupport.initializeNetworkContract(driverFactoryHelper, "contract verification",
                 () -> HttpContractRecorder.startVerifyMode(contractFilePath, urlContains));
         browserActionsHelper.passAction(driverFactoryHelper.getDriver(), "Started HTTP contract verification mode.");
     }
 
-    private void initializeNetworkContract(String operation, Runnable initializer) {
-        requireNetworkObservation(operation);
-        try {
-            initializer.run();
-        } catch (RuntimeException exception) {
-            HttpContractRecorder.clear();
-            driverFactoryHelper.stopBrowserNetworkObservation();
-            throw exception;
-        }
-    }
-
     void performNetworkAction(String operation, Runnable action) {
-        WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-        var event = TraceEventRecorder.start("network", operation, "", driver);
-        try {
-            requireNetworkNamespaceSupport(operation);
-            action.run();
-            TraceEventRecorder.finish(event, "passed", "Network " + operation + " completed.", null,
-                    Map.of(), List.of());
-        } catch (RuntimeException exception) {
-            TraceEventRecorder.finish(event, "failed", "Network " + operation + " failed.", exception,
-                    Map.of(), List.of());
-            throw exception;
-        }
+        BrowserActionsSupport.performNetworkAction(driverFactoryHelper, operation, action);
     }
 
     NetworkInterceptionRequestBuilder<BrowserActions> networkInterceptRequest() {
         try {
             requireNetworkNamespaceSupport("interception");
         } catch (RuntimeException exception) {
-            WebDriver driver = driverFactoryHelper == null ? null : driverFactoryHelper.getDriver();
-            var event = TraceEventRecorder.start("network", "intercept-request", "", driver);
-            TraceEventRecorder.finish(event, "failed", "Network intercept-request failed.", exception,
-                    Map.of(), List.of());
+            BrowserActionsSupport.recordNetworkInterceptFailure(driverFactoryHelper, exception);
             throw exception;
         }
         return new NetworkInterceptionRequestBuilder<>(this, (rule, message) -> {
@@ -1069,14 +489,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public String getCurrentURL() {
-        var currentURL = "";
-        try {
-            currentURL = driverFactoryHelper.getDriver().getCurrentUrl();
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), currentURL);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), currentURL, rootCauseException);
-        }
-        return currentURL;
+        return BrowserActionsSupport.readReportedWindowAttribute(driverFactoryHelper, browserActionsHelper, WebDriver::getCurrentUrl);
     }
 
     /**
@@ -1086,14 +499,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public String getCurrentWindowTitle() {
-        var currentWindowTitle = "";
-        try {
-            currentWindowTitle = driverFactoryHelper.getDriver().getTitle();
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), currentWindowTitle);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), currentWindowTitle, rootCauseException);
-        }
-        return currentWindowTitle;
+        return BrowserActionsSupport.readReportedWindowAttribute(driverFactoryHelper, browserActionsHelper, WebDriver::getTitle);
     }
 
     /**
@@ -1124,14 +530,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public String getWindowHandle() {
-        var windowHandle = "";
-        try {
-            windowHandle = driverFactoryHelper.getDriver().getWindowHandle();
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), windowHandle);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), windowHandle, rootCauseException);
-        }
-        return windowHandle;
+        return BrowserActionsSupport.readReportedWindowAttribute(driverFactoryHelper, browserActionsHelper, WebDriver::getWindowHandle);
     }
 
     /**
@@ -1141,14 +540,8 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public String getWindowPosition() {
-        var windowPosition = "";
-        try {
-            windowPosition = driverFactoryHelper.getDriver().manage().window().getPosition().toString();
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), windowPosition);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), windowPosition, rootCauseException);
-        }
-        return windowPosition;
+        return BrowserActionsSupport.readReportedWindowAttribute(driverFactoryHelper, browserActionsHelper,
+                driver -> driver.manage().window().getPosition().toString());
     }
 
     /**
@@ -1158,14 +551,8 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public String getWindowSize() {
-        var windowSize = "";
-        try {
-            windowSize = driverFactoryHelper.getDriver().manage().window().getSize().toString();
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), windowSize);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), windowSize, rootCauseException);
-        }
-        return windowSize;
+        return BrowserActionsSupport.readReportedWindowAttribute(driverFactoryHelper, browserActionsHelper,
+                driver -> driver.manage().window().getSize().toString());
     }
 
     /**
@@ -1175,13 +562,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public String getWindowHeight() {
-        var windowHeight = "";
-        try {
-            windowHeight = String.valueOf(driverFactoryHelper.getDriver().manage().window().getSize().getHeight());
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), windowHeight, rootCauseException);
-        }
-        return windowHeight;
+        return BrowserActionsSupport.readWindowDimension(driverFactoryHelper, browserActionsHelper, Dimension::getHeight);
     }
 
     /**
@@ -1191,13 +572,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public String getWindowWidth() {
-        var windowWidth = "";
-        try {
-            windowWidth = String.valueOf(driverFactoryHelper.getDriver().manage().window().getSize().getWidth());
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), windowWidth, rootCauseException);
-        }
-        return windowWidth;
+        return BrowserActionsSupport.readWindowDimension(driverFactoryHelper, browserActionsHelper, Dimension::getWidth);
     }
 
     /**
@@ -1228,23 +603,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions navigateToURL(String targetUrl, WindowType windowType) {
-        var handleBeforeNavigation = driverFactoryHelper.getDriver().getWindowHandle();
-        try {
-            switch (windowType) {
-                case TAB -> driverFactoryHelper.getDriver().switchTo().newWindow(WindowType.TAB).navigate().to(targetUrl);
-                case WINDOW -> driverFactoryHelper.getDriver().switchTo().newWindow(WindowType.WINDOW).navigate().to(targetUrl);
-            }
-            JavaScriptWaitManager.waitForLazyLoadingAfterNavigation(driverFactoryHelper.getDriver());
-            var handleAfterNavigation = driverFactoryHelper.getDriver().getWindowHandle();
-            if (!handleBeforeNavigation.equals(handleAfterNavigation)) {
-                ReportManager.logDiscrete("Old Tab Handle: \"" + handleBeforeNavigation + "\", New Tab handle : \"" + handleAfterNavigation + "\"");
-                browserActionsHelper.passAction(driverFactoryHelper.getDriver(), targetUrl);
-            } else {
-                browserActionsHelper.failAction(driverFactoryHelper.getDriver(), targetUrl);
-            }
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), targetUrl, rootCauseException);
-        }
+        BrowserActionsSupport.navigateToNewWindow(driverFactoryHelper, browserActionsHelper, targetUrl, windowType);
         return this;
     }
 
@@ -1285,115 +644,12 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions navigateToURL(String targetUrl, String targetUrlAfterRedirection) {
-        //reset scope in case user was stuck inside an iFrame
-        LocatorBuilder.getIFrameLocator().remove();
-        ShadowLocatorBuilder.shadowDomLocator.remove();
-
-        String modifiedTargetUrl = targetUrl;
-        var baseUrl = SHAFT.Properties.web.baseURL();
-
-        if (!baseUrl.isBlank() && targetUrl.startsWith("./")) {
-            // valid use case for baseURL property ==> property is not blank && the target url starts with ./
-            modifiedTargetUrl = (baseUrl.endsWith("/")) ? baseUrl + targetUrl.replace("./", "") : baseUrl + targetUrl.replace("./", "/");
-        }
-
-        String modifiedTargetUrlForLogging = modifiedTargetUrl;
-        //obfuscate embedded passwords
-        Matcher matcher = EMBEDDED_PASSWORD_PATTERN.matcher(modifiedTargetUrl);
-        if (matcher.find()) {
-            modifiedTargetUrlForLogging = modifiedTargetUrl.replaceAll(matcher.group(1), "•".repeat(matcher.group(1).length()));
-        }
-
-        String targetUrlMessage;
-        if (targetUrl.equals(targetUrlAfterRedirection)) {
-            targetUrlMessage = "Target URL: \"" + modifiedTargetUrlForLogging + "\"";
-        } else {
-            targetUrlMessage = "Target URL: \"" + modifiedTargetUrlForLogging + "\", and after redirection: \"" + targetUrlAfterRedirection + "\"";
-        }
-        ReportManager.logDiscrete(targetUrlMessage);
-
-        forceStopCurrentNavigation();
-        String initialURL = null;
-        try {
-            if (driverFactoryHelper.getDriver() == null) {
-                browserActionsHelper.failAction(null, modifiedTargetUrl, new NullPointerException("WebDriver instance is null; driver initialization may have failed."));
-                return this;
-            }
-            initialURL = driverFactoryHelper.getDriver().getCurrentUrl();
-        } catch (UnsupportedCommandException exception) {
-            ReportManager.logDiscrete("Could not read the current URL. Navigating to the target URL.", Level.WARN);
-        }
-
-        try {
-            // remove trailing slash which may cause comparing the current and target urls
-            // to fail
-            if (initialURL != null) {
-                if (initialURL.endsWith("/"))
-                    initialURL = initialURL.substring(0, initialURL.length() - 1);
-                ReportManager.logDiscrete("Initial URL: \"" + initialURL + "\"");
-                if (!initialURL.equals(modifiedTargetUrl)) {
-                    // navigate to new url
-                    browserActionsHelper.navigateToNewUrl(driverFactoryHelper.getDriver(), initialURL, modifiedTargetUrl, targetUrlAfterRedirection);
-                } else if (BrowserNetworkInterceptor.pausesRequests(driverFactoryHelper.getDriver())) {
-                    // CDP Fetch pauses requests; classic refresh then times out (#6775).
-                    // navigateToNewUrl does not load a document when the URL is unchanged.
-                    WebDriver webDriver = driverFactoryHelper.getDriver();
-                    browserActionsHelper.navigateToNewUrl(webDriver, initialURL, "about:blank", "about:blank");
-                    browserActionsHelper.navigateToNewUrl(webDriver, "about:blank", modifiedTargetUrl, targetUrlAfterRedirection);
-                } else {
-                    // already on the same page
-                    driverFactoryHelper.getDriver().navigate().refresh();
-                }
-            } else
-                // navigate to new url
-                browserActionsHelper.navigateToNewUrl(driverFactoryHelper.getDriver(), null, modifiedTargetUrl, targetUrlAfterRedirection);
-            JavaScriptWaitManager.waitForLazyLoadingAfterNavigation(driverFactoryHelper.getDriver());
-
-            // validate successful navigation
-            if (!targetUrl.contains("\n")) {
-                // it can contain line breaks for mocked HTML pages that are used for internal testing only
-                if (SHAFT.Properties.flags.forceCheckNavigationWasSuccessful()) {
-                    browserActionsHelper.confirmThatWebsiteIsNotDown(driverFactoryHelper.getDriver(), modifiedTargetUrl);
-                    browserActionsHelper.checkNavigationWasSuccessful(driverFactoryHelper.getDriver(), initialURL, targetUrl, targetUrlAfterRedirection);
-                }
-            }
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), "navigateToUrl", modifiedTargetUrlForLogging);
-        } catch (Exception rootCauseException) {
-            if (alreadyReportedByFailureReporter(rootCauseException)) {
-                if (rootCauseException instanceof RuntimeException runtimeException) {
-                    throw runtimeException;
-                }
-                throw new RuntimeException(rootCauseException);
-            }
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), modifiedTargetUrlForLogging, rootCauseException);
-        }
+        BrowserActionsSupport.navigateToURL(driverFactoryHelper, browserActionsHelper, targetUrl, targetUrlAfterRedirection);
         return this;
     }
 
-    private static boolean alreadyReportedByFailureReporter(Throwable throwable) {
-        for (StackTraceElement frame : throwable.getStackTrace()) {
-            if (FailureReporter.class.getName().equals(frame.getClassName())) {
-                return true;
-            }
-        }
-        return throwable.getCause() != null && alreadyReportedByFailureReporter(throwable.getCause());
-    }
-
     private void forceStopCurrentNavigation() {
-        try {
-            JavaScriptWaitManager.waitForLazyLoading(driverFactoryHelper.getDriver());
-            ((JavascriptExecutor) driverFactoryHelper.getDriver()).executeScript("return window.stop;");
-        } catch (Exception rootCauseException) {
-            ReportManagerHelper.logDiscrete(rootCauseException);
-            /*
-             * org.openqa.selenium.NoSuchSessionException: Session ID is null. Using
-             * WebDriver after calling quit()? Build info: version: '3.141.59', revision:
-             * 'e82be7d358', time: '2018-11-14T08:17:03' System info: host:
-             * 'gcp-test-automation-sys-187-jenkins-fullaccess', ip: '10.128.0.11', os.name:
-             * 'Linux', os.arch: 'amd64', os.version: '4.15.0-1027-gcp', java.version:
-             * '1.8.0_202' Driver info: driver.version: RemoteWebDriver
-             */
-        }
+        BrowserActionsSupport.forceStopCurrentNavigation(driverFactoryHelper);
     }
 
     /**
@@ -1421,41 +677,8 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
     @SuppressWarnings("UnusedReturnValue")
     @Override
     public BrowserActions navigateToURLWithBasicAuthentication(String targetUrl, String username, String password, String targetUrlAfterAuthentication) {
-        String resolvedUrl = targetUrl;
-        try {
-            String domainName = browserActionsHelper.getDomainNameFromUrl(targetUrl);
-            var strategy = browserActionsHelper.determineBasicAuthenticationStrategy(
-                    SHAFT.Properties.platform.executionAddress(), SHAFT.Properties.platform.enableBiDi());
-            var activeDriver = driverFactoryHelper.getDriver();
-            // HasAuthentication is CDP-backed (Selenium's AddHasAuthentication#getImplementation only
-            // installs the handler when the wrapped driver also implements HasDevTools); Augmenter still
-            // weaves the HasAuthentication interface onto a remote session regardless of CDP reachability
-            // (AddHasAuthentication#isApplicable only checks the browser name), so register() can be
-            // called without throwing yet silently do nothing on a Grid session with no reachable CDP
-            // endpoint. Local drivers (ChromeDriver/EdgeDriver) always implement HasDevTools natively, so
-            // this only gates the remote, Augmenter-based path (issue #4037).
-            boolean isLocalExecution = "local".equalsIgnoreCase(SHAFT.Properties.platform.executionAddress());
-            boolean nativeHandlerCanActuallyWork = activeDriver instanceof HasAuthentication
-                    && (isLocalExecution || activeDriver instanceof HasDevTools);
-            if (strategy == BrowserActionsHelper.BasicAuthenticationStrategy.NATIVE_HAS_AUTHENTICATION && nativeHandlerCanActuallyWork) {
-                Predicate<URI> uriPredicate = uri -> uri.getHost().contains(domainName);
-                ((HasAuthentication) activeDriver).register(uriPredicate, UsernameAndPassword.of(username, password));
-            } else if (strategy == BrowserActionsHelper.BasicAuthenticationStrategy.NATIVE_HAS_AUTHENTICATION) {
-                ReportManagerHelper.logDiscrete("Basic authentication downgraded to URL-embedded credentials: the native "
-                        + "HasAuthentication handler is CDP-backed and this remote driver session does not expose a "
-                        + "reachable Chrome DevTools Protocol endpoint (no HasDevTools augmentation), so register() "
-                        + "would silently do nothing. Falling back to URL-embedded credentials.", Level.WARN);
-                resolvedUrl = browserActionsHelper.formatUrlForBasicAuthentication(username, password, targetUrl);
-            } else {
-                ReportManagerHelper.logDiscrete("Basic authentication downgraded to URL-embedded credentials: execution is remote and "
-                        + "SHAFT.Properties.platform.enableBiDi() is disabled, so no native HasAuthentication handler can be provisioned "
-                        + "on the remote driver. Enable BiDi to use the native handler for remote executions.", Level.WARN);
-                resolvedUrl = browserActionsHelper.formatUrlForBasicAuthentication(username, password, targetUrl);
-            }
-        } catch (Exception e) {
-            ReportManagerHelper.logDiscrete(e);
-            resolvedUrl = browserActionsHelper.formatUrlForBasicAuthentication(username, password, targetUrl);
-        }
+        String resolvedUrl = BrowserActionsSupport.resolveBasicAuthNavigationUrl(
+                driverFactoryHelper, browserActionsHelper, targetUrl, username, password);
         return navigateToURL(resolvedUrl, targetUrlAfterAuthentication);
     }
 
@@ -1490,66 +713,8 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
     }
 
     private BrowserActions performNavigationAction(NavigationAction navigationAction) {
-        String initialURL;
-        var newURL = "";
-        try {
-            WebDriver driver = driverFactoryHelper.getDriver();
-            initialURL = driver.getCurrentUrl();
-            forceStopCurrentNavigation();
-            // BrowserStack Safari remote often hangs ~3m on navigate().back/forward
-            // (JdkHttpClient TimeoutException). Prefer history script there; keep
-            // classic WebDriver navigation for every other browser.
-            if (usesSafariHistoryScriptNavigation(driver)) {
-                performSafariHistoryNavigation(driver, navigationAction);
-            } else {
-                switch (navigationAction) {
-                    case FORWARD -> driver.navigate().forward();
-                    case BACK -> driver.navigate().back();
-                    case REFRESH -> driver.navigate().refresh();
-                }
-            }
-            JavaScriptWaitManager.waitForLazyLoadingAfterNavigation(driver);
-            if (!navigationAction.equals(NavigationAction.REFRESH)) {
-                browserActionsHelper.waitUntilUrlIsNot(driver, initialURL);
-                newURL = driver.getCurrentUrl();
-                if (initialURL != null && !initialURL.equals(newURL)) {
-                    browserActionsHelper.passAction(driver, "Navigate " + navigationAction + " to " + newURL);
-                } else {
-                    browserActionsHelper.failAction(driver, newURL);
-                }
-            } else {
-                browserActionsHelper.passAction(driver, "Navigate " + navigationAction + " to " + newURL);
-            }
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), newURL, rootCauseException);
-        }
+        BrowserActionsSupport.performNavigationAction(driverFactoryHelper, browserActionsHelper, navigationAction);
         return this;
-    }
-
-    private static boolean usesSafariHistoryScriptNavigation(WebDriver driver) {
-        if (driver instanceof org.openqa.selenium.safari.SafariDriver) {
-            return true;
-        }
-        String browserName = SHAFT.Properties.web.targetBrowserName();
-        return browserName != null
-                && ("safari".equalsIgnoreCase(browserName) || "webkit".equalsIgnoreCase(browserName));
-    }
-
-    private static void performSafariHistoryNavigation(WebDriver driver, NavigationAction navigationAction) {
-        if (!(driver instanceof JavascriptExecutor executor)) {
-            switch (navigationAction) {
-                case FORWARD -> driver.navigate().forward();
-                case BACK -> driver.navigate().back();
-                case REFRESH -> driver.navigate().refresh();
-            }
-            return;
-        }
-        switch (navigationAction) {
-            case FORWARD -> executor.executeScript("history.forward();");
-            case BACK -> executor.executeScript("history.back();");
-            case REFRESH -> executor.executeScript("location.reload();");
-        }
-        new BrowserActionsHelper(true).settleSafariDocument(driver);
     }
 
 
@@ -1568,50 +733,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions maximizeWindow() {
-        Dimension initialWindowSize;
-        Dimension currentWindowSize;
-        var targetWidth = 1920;
-        var targetHeight = 1080;
-
-        initialWindowSize = driverFactoryHelper.getDriver().manage().window().getSize();
-        ReportManager.logDiscrete("Initial window size: " + initialWindowSize);
-
-        String targetBrowserName = SHAFT.Properties.web.targetBrowserName();
-        String targetOperatingSystem = SHAFT.Properties.platform.targetPlatform();
-        String executionAddress = SHAFT.Properties.platform.executionAddress();
-
-        // try selenium WebDriver maximize
-        currentWindowSize = browserActionsHelper.attemptMaximizeUsingSeleniumWebDriver(driverFactoryHelper.getDriver(), executionAddress, targetBrowserName,
-                targetOperatingSystem);
-        if ((initialWindowSize.height == currentWindowSize.height)
-                && (initialWindowSize.width == currentWindowSize.width)) {
-            // attempt resize using toolkit
-            currentWindowSize = browserActionsHelper.attemptMaximizeUsingToolkitAndJavascript(driverFactoryHelper.getDriver(), targetWidth, targetHeight);
-
-            if ((currentWindowSize.height != targetHeight)
-                    || (currentWindowSize.width != targetWidth)) {
-                // happens with headless firefox browsers // remote // linux and windows
-                // also happens with chrome/windows
-
-                // attempt resize using WebDriver manage window
-                currentWindowSize = browserActionsHelper.attemptMaximizeUsingSeleniumWebDriverManageWindow(driverFactoryHelper.getDriver(), targetWidth, targetHeight);
-            }
-
-            if ((currentWindowSize.height != targetHeight)
-                    || (currentWindowSize.width != targetWidth)) {
-                // attempt setting window to fullscreen
-                fullScreenWindow();
-
-                currentWindowSize = driverFactoryHelper.getDriver().manage().window().getSize();
-                ReportManager.logDiscrete("Window size after fullScreenWindow: " + currentWindowSize);
-            }
-
-            if ((currentWindowSize.height != targetHeight)
-                    || (currentWindowSize.width != targetWidth)) {
-                ReportManager.logDiscrete("skipping window maximization due to unknown error, marking step as passed.");
-            }
-        }
-        browserActionsHelper.passAction(driverFactoryHelper.getDriver(), "New screen size is now: " + currentWindowSize);
+        BrowserActionsSupport.maximizeWindow(driverFactoryHelper, browserActionsHelper, this::fullScreenWindow);
         return this;
     }
 
@@ -1624,37 +746,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions setWindowSize(int width, int height) {
-        Dimension initialWindowSize;
-        Dimension currentWindowSize;
-
-        initialWindowSize = driverFactoryHelper.getDriver().manage().window().getSize();
-        ReportManager.logDiscrete("Initial window size: " + initialWindowSize);
-
-        driverFactoryHelper.getDriver().manage().window().setPosition(new Point(0, 0));
-        driverFactoryHelper.getDriver().manage().window().setSize(new Dimension(width, height));
-        // apparently we need to add +1 here to ensure that the new window size matches
-        // the expected window size
-
-        currentWindowSize = driverFactoryHelper.getDriver().manage().window().getSize();
-        ReportManager.logDiscrete("Window size after SWD: " + currentWindowSize);
-
-        if ((initialWindowSize.height == currentWindowSize.height)
-                && (initialWindowSize.width == currentWindowSize.width)) {
-            ((JavascriptExecutor) driverFactoryHelper.getDriver()).executeScript(JavaScriptHelper.WINDOW_FOCUS.getValue());
-            ((JavascriptExecutor) driverFactoryHelper.getDriver()).executeScript(JavaScriptHelper.WINDOW_RESET_LOCATION.getValue());
-            ((JavascriptExecutor) driverFactoryHelper.getDriver()).executeScript(JavaScriptHelper.WINDOW_RESIZE.getValue()
-                    .replace("$WIDTH", String.valueOf(width)).replace("$HEIGHT", String.valueOf(height)));
-
-            currentWindowSize = driverFactoryHelper.getDriver().manage().window().getSize();
-            ReportManager.logDiscrete("Window size after JavascriptExecutor: " + currentWindowSize);
-        }
-
-        if ((initialWindowSize.height == currentWindowSize.height)
-                && (initialWindowSize.width == currentWindowSize.width)) {
-            ReportManager.logDiscrete("skipping window resizing due to unknown error, marking step as passed.");
-        }
-
-        browserActionsHelper.passAction(driverFactoryHelper.getDriver(), "New screen size is now: " + currentWindowSize);
+        BrowserActionsSupport.setWindowSize(driverFactoryHelper, browserActionsHelper, width, height);
         return this;
     }
 
@@ -1789,7 +881,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions replayContract(String contractFilePath) {
-        HttpContractRecorder.browserReplayRules(contractFilePath)
+        BrowserContractReplay.browserReplayRules(contractFilePath)
                 .forEach(rule -> driverFactoryHelper.registerBrowserNetworkInterceptionRule(rule));
         browserActionsHelper.passAction(driverFactoryHelper.getDriver(), "Loaded HTTP contract replay rules.");
         return this;
@@ -1846,30 +938,17 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
     @Step("Clear Network Interceptors")
     @Override
     public BrowserActions clearNetworkInterceptors() {
-        try {
-            driverFactoryHelper.clearBrowserNetworkInterceptors();
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), "Cleared network interceptors.");
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(rootCauseException);
-        }
+        BrowserActionsSupport.clearNetworkInterceptors(driverFactoryHelper, browserActionsHelper);
         return this;
     }
 
     private BrowserActions internalIntercept(Predicate<HttpRequest> requestPredicate, HttpResponse mockedResponse) {
-        ReportManager.logDiscrete("Configuring network interceptor for \"" + requestPredicate + "\" with a mocked response.");
-        ReportManagerHelper.attach("HTTP Response", "Mocked HTTP Response", String.valueOf(mockedResponse));
-        return registerNetworkInterceptionRule(
-                BrowserNetworkInterceptionRule.mock(requestPredicate, request -> mockedResponse),
-                "Configured network interceptor.");
+        BrowserActionsSupport.internalIntercept(driverFactoryHelper, browserActionsHelper, requestPredicate, mockedResponse);
+        return this;
     }
 
     BrowserActions registerNetworkInterceptionRule(BrowserNetworkInterceptionRule rule, String successMessage) {
-        try {
-            driverFactoryHelper.registerBrowserNetworkInterceptionRule(rule);
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), successMessage);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(rootCauseException);
-        }
+        BrowserActionsSupport.registerNetworkInterceptionRule(driverFactoryHelper, browserActionsHelper, rule, successMessage);
         return this;
     }
 
@@ -1880,18 +959,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions fullScreenWindow() {
-        Dimension initialWindowSize = driverFactoryHelper.getDriver().manage().window().getSize();
-        ReportManager.logDiscrete("Initial window size: " + initialWindowSize.width + "x" + initialWindowSize.height + ".");
-
-        if (!SHAFT.Properties.platform.executionAddress().equalsIgnoreCase("local")
-                && SHAFT.Properties.web.headlessExecution()) {
-            maximizeWindow();
-        } else {
-            driverFactoryHelper.getDriver().manage().window().fullscreen();
-        }
-
-        ReportManager.logDiscrete("Current Windows Size after fullScreen: " + driverFactoryHelper.getDriver().manage().window().getSize().width + "x" + driverFactoryHelper.getDriver().manage().window().getSize().height);
-        browserActionsHelper.passAction(driverFactoryHelper.getDriver(), driverFactoryHelper.getDriver().getPageSource());
+        BrowserActionsSupport.fullScreenWindow(driverFactoryHelper, browserActionsHelper, this::maximizeWindow);
         return this;
     }
 
@@ -1904,12 +972,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions switchToWindow(String nameOrHandle) {
-        if (driverFactoryHelper.getDriver().getWindowHandles().contains(nameOrHandle)) {
-            driverFactoryHelper.getDriver().switchTo().window(nameOrHandle);
-            browserActionsHelper.passAction(driverFactoryHelper.getDriver(), nameOrHandle);
-        } else {
-            browserActionsHelper.failAction(driverFactoryHelper.getDriver(), nameOrHandle);
-        }
+        BrowserActionsSupport.switchToWindow(driverFactoryHelper, browserActionsHelper, nameOrHandle);
         return this;
     }
 
@@ -2000,22 +1063,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      * @return a self-reference to be used to chain actions
      */
     public BrowserActions importCookiesFrom(SHAFT.API api, String domainFilter, String pathFilter) {
-        WebDriver driver = driverFactoryHelper.getDriver();
-        try {
-            Objects.requireNonNull(api, "api");
-            URI currentUri = requireHttpBrowserUri(driver.getCurrentUrl());
-            List<Cookie> cookiesToImport = new ArrayList<>();
-            for (io.restassured.http.Cookie apiCookie : api.getCookies().values()) {
-                if (matchesApiCookieFilter(apiCookie, domainFilter, pathFilter)) {
-                    cookiesToImport.add(toSeleniumCookie(apiCookie, currentUri.getHost()));
-                }
-            }
-            cookiesToImport.forEach(cookie -> driver.manage().addCookie(cookie));
-            browserActionsHelper.passAction(driver, "Import Cookies From API", "Imported Cookies: " + cookiesToImport.size());
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "Import Cookies From API",
-                    "Could not import API cookies. Cause: " + rootCauseException.getClass().getSimpleName());
-        }
+        BrowserActionsSupport.importCookiesFrom(driverFactoryHelper, browserActionsHelper, api, domainFilter, pathFilter);
         return this;
     }
 
@@ -2028,27 +1076,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      * @return a self-reference to be used to chain actions
      */
     public BrowserActions importHeaderToLocalStorage(SHAFT.API api, String headerName, String storageKey) {
-        WebDriver driver = driverFactoryHelper.getDriver();
-        try {
-            Objects.requireNonNull(api, "api");
-            requireNonBlank(headerName, "headerName");
-            requireNonBlank(storageKey, "storageKey");
-            requireHttpBrowserUri(driver.getCurrentUrl());
-            String headerValue = api.getHeaders().get(headerName);
-            if (headerValue == null) {
-                throw new IllegalArgumentException("API session does not contain header \"" + headerName + "\".");
-            }
-            if (!(driver instanceof JavascriptExecutor javascriptExecutor)) {
-                throw new IllegalStateException("The active WebDriver does not support JavaScript execution.");
-            }
-            javascriptExecutor.executeScript("window.localStorage.setItem(arguments[0], arguments[1]);",
-                    storageKey, headerValue);
-            browserActionsHelper.passAction(driver, "Import Header To Local Storage",
-                    "Header: " + headerName + " | Storage Key: " + storageKey);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "Import Header To Local Storage",
-                    "Could not import API header to localStorage. Cause: " + rootCauseException.getClass().getSimpleName());
-        }
+        BrowserActionsSupport.importHeaderToLocalStorage(driverFactoryHelper, browserActionsHelper, api, headerName, storageKey);
         return this;
     }
 
@@ -2064,14 +1092,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      * @return a self-reference to be used to chain actions
      */
     public BrowserActions saveStorageState(String filePath) {
-        WebDriver driver = driverFactoryHelper.getDriver();
-        try {
-            BrowserStorageStateManager.save(driver, filePath);
-            browserActionsHelper.passAction(driver, "Save Browser Storage State", filePath);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "Save Browser Storage State",
-                    "Could not save browser storage state. Cause: " + rootCauseException.getClass().getSimpleName());
-        }
+        BrowserActionsSupport.saveStorageState(driverFactoryHelper, browserActionsHelper, filePath);
         return this;
     }
 
@@ -2090,14 +1111,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      * @return a self-reference to be used to chain actions
      */
     public BrowserActions loadStorageState(String filePath) {
-        WebDriver driver = driverFactoryHelper.getDriver();
-        try {
-            BrowserStorageStateManager.load(driver, filePath);
-            browserActionsHelper.passAction(driver, "Load Browser Storage State", filePath);
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "Load Browser Storage State",
-                    "Could not load browser storage state. Cause: " + rootCauseException.getClass().getSimpleName());
-        }
+        BrowserActionsSupport.loadStorageState(driverFactoryHelper, browserActionsHelper, filePath);
         return this;
     }
 
@@ -2113,15 +1127,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      * @return a self-reference to be used to chain actions
      */
     public BrowserActions goOffline() {
-        WebDriver driver = driverFactoryHelper.getDriver();
-        try {
-            boolean applied = BrowserNetworkProfileManager.goOffline(driver);
-            browserActionsHelper.passAction(driver, "Go Offline",
-                    applied ? "Offline network profile applied." : "Offline network profile is unsupported.");
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "Go Offline",
-                    "Could not apply offline network mode. Cause: " + rootCauseException.getClass().getSimpleName());
-        }
+        BrowserActionsSupport.goOffline(driverFactoryHelper, browserActionsHelper);
         return this;
     }
 
@@ -2136,15 +1142,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      * @return a self-reference to be used to chain actions
      */
     public BrowserActions restoreNetwork() {
-        WebDriver driver = driverFactoryHelper.getDriver();
-        try {
-            boolean applied = BrowserNetworkProfileManager.restore(driver);
-            browserActionsHelper.passAction(driver, "Restore Network",
-                    applied ? "Network profile restored." : "Network profile restore is unsupported.");
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "Restore Network",
-                    "Could not restore network mode. Cause: " + rootCauseException.getClass().getSimpleName());
-        }
+        BrowserActionsSupport.restoreNetwork(driverFactoryHelper, browserActionsHelper);
         return this;
     }
 
@@ -2162,16 +1160,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      * @return a self-reference to be used to chain actions
      */
     public BrowserActions throttleNetwork(long latencyMs, long downloadKbps, long uploadKbps) {
-        WebDriver driver = driverFactoryHelper.getDriver();
-        try {
-            boolean applied = BrowserNetworkProfileManager.throttle(driver, latencyMs, downloadKbps, uploadKbps);
-            browserActionsHelper.passAction(driver, "Throttle Network",
-                    applied ? "Latency: " + latencyMs + "ms | Download: " + downloadKbps + "kbps | Upload: " + uploadKbps + "kbps"
-                            : "Network throttling is unsupported.");
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "Throttle Network",
-                    "Could not apply network throttling. Cause: " + rootCauseException.getClass().getSimpleName());
-        }
+        BrowserActionsSupport.throttleNetwork(driverFactoryHelper, browserActionsHelper, latencyMs, downloadKbps, uploadKbps);
         return this;
     }
 
@@ -2187,16 +1176,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      * @return a self-reference to be used to chain actions
      */
     public BrowserActions blockNetworkResources(String... urlPatterns) {
-        WebDriver driver = driverFactoryHelper.getDriver();
-        try {
-            boolean applied = BrowserNetworkProfileManager.blockResources(driver, urlPatterns);
-            browserActionsHelper.passAction(driver, "Block Network Resources",
-                    applied ? "Blocked URL patterns: " + String.join(", ", urlPatterns == null ? new String[0] : urlPatterns)
-                            : "Network resource blocking is unsupported.");
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "Block Network Resources",
-                    "Could not block network resources. Cause: " + rootCauseException.getClass().getSimpleName());
-        }
+        BrowserActionsSupport.blockNetworkResources(driverFactoryHelper, browserActionsHelper, urlPatterns);
         return this;
     }
 
@@ -2312,20 +1292,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions captureScreenshot(Screenshots type) {
-        var logText = "Capture " + type.name().toLowerCase() + " screenshot";
-        var screenshotManager = new ScreenshotManager();
-        long profilerScreenshotStart = FlakeProfiler.isEnabled() ? System.nanoTime() : 0L;
-        byte[] screenshot = screenshotManager.takeScreenshot(driverFactoryHelper.getDriver(), null);
-        if (profilerScreenshotStart != 0L) {
-            FlakeProfiler.recordEvidenceCapture("screenshot", logText,
-                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerScreenshotStart));
-        }
-        long profilerAttachmentStart = FlakeProfiler.isEnabled() ? System.nanoTime() : 0L;
-        ReportManagerHelper.log(logText, Collections.singletonList(screenshotManager.prepareImageForReport(screenshot, "captureScreenshot")), CheckpointStatus.PASS);
-        if (profilerAttachmentStart != 0L) {
-            FlakeProfiler.recordEvidenceCapture("report attachment", logText,
-                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerAttachmentStart));
-        }
+        BrowserActionsSupport.captureScreenshot(driverFactoryHelper, type);
         return this;
     }
 
@@ -2338,24 +1305,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
     @SuppressWarnings("UnusedReturnValue")
     @Override
     public BrowserActions captureSnapshot() {
-        var logMessage = "";
-        long profilerSnapshotStart = FlakeProfiler.isEnabled() ? System.nanoTime() : 0L;
-        var pageSnapshot = browserActionsHelper.capturePageSnapshot(driverFactoryHelper.getDriver());
-        if (profilerSnapshotStart != 0L) {
-            FlakeProfiler.recordEvidenceCapture("page snapshot", "Capture page snapshot",
-                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerSnapshotStart));
-        }
-        if (pageSnapshot.startsWith("From: <Saved by Blink>")) {
-            logMessage = "Capture page snapshot";
-        } else if (pageSnapshot.startsWith("<html")) {
-            logMessage = "Capture page HTML";
-        }
-        long profilerAttachmentStart = FlakeProfiler.isEnabled() ? System.nanoTime() : 0L;
-        ReportManagerHelper.log(logMessage, List.of(Arrays.asList(logMessage, new ScreenshotManager().generateAttachmentFileName("captureSnapshot"), new ByteArrayInputStream(pageSnapshot.getBytes()))), CheckpointStatus.PASS);
-        if (profilerAttachmentStart != 0L) {
-            FlakeProfiler.recordEvidenceCapture("report attachment", logMessage,
-                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerAttachmentStart));
-        }
+        BrowserActionsSupport.captureSnapshot(driverFactoryHelper, browserActionsHelper);
         return this;
     }
 
@@ -2371,7 +1321,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public void generateLightHouseReport() {
-        new LightHouseGenerateReport(driverFactoryHelper.getDriver()).generateLightHouseReport();
+        RuntimeGuiBridge.generateLighthouseReport(driverFactoryHelper.getDriver());
     }
 
     /**
@@ -2419,61 +1369,8 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions scrollToLoadAll() {
-        var driver = driverFactoryHelper.getDriver();
-        var js = (JavascriptExecutor) driver;
-        long originalScrollY = readLong(js, "return window.pageYOffset || document.documentElement.scrollTop || 0;");
-        int maxSteps = Math.max(0, SHAFT.Properties.timeouts.lazyLoadingScrollSweepMaxSteps());
-
-        int completedSteps = 0;
-        boolean bottomReached = false;
-        try {
-            long previousPageHeight = readPageHeight(js);
-            while (completedSteps < maxSteps) {
-                long viewportHeight = readLong(js, "return window.innerHeight || 0;");
-                js.executeScript("window.scrollBy(0, arguments[0]);", viewportHeight);
-                JavaScriptWaitManager.waitForLazyLoading(driver);
-                completedSteps++;
-
-                long currentPageHeight = readPageHeight(js);
-                long scrollY = readLong(js, "return window.pageYOffset || document.documentElement.scrollTop || 0;");
-                bottomReached = (scrollY + viewportHeight) >= currentPageHeight;
-
-                boolean stop = ScrollSweepPlanner.shouldStop(
-                        completedSteps, maxSteps, previousPageHeight, currentPageHeight, bottomReached);
-                previousPageHeight = currentPageHeight;
-                if (stop) {
-                    break;
-                }
-            }
-        } catch (Exception rootCauseException) {
-            browserActionsHelper.failAction(driver, "scroll sweep failed after " + completedSteps + " step(s)",
-                    rootCauseException);
-        } finally {
-            // Best-effort restore even when a step or the failure report throws; never mask the
-            // original failure with a restore failure.
-            try {
-                js.executeScript("window.scrollTo(0, arguments[0]);", originalScrollY);
-            } catch (Exception ignored) {
-                // The driver/session may already be unusable; the sweep outcome was reported above.
-            }
-        }
-        browserActionsHelper.passAction(driver, "Scroll sweep completed after " + completedSteps
-                + " step(s); bottom reached: " + bottomReached);
+        BrowserActionsSupport.scrollToLoadAll(driverFactoryHelper, browserActionsHelper);
         return this;
-    }
-
-    private static long readLong(JavascriptExecutor js, String script) {
-        Object value = js.executeScript(script);
-        if (value instanceof Number number) {
-            return number.longValue();
-        }
-        return 0L;
-    }
-
-    private static long readPageHeight(JavascriptExecutor js) {
-        return readLong(js, "return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, "
-                + "document.body.offsetHeight, document.documentElement.offsetHeight, "
-                + "document.body.clientHeight, document.documentElement.clientHeight);");
     }
 
     /**
@@ -2503,7 +1400,7 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
      */
     @Override
     public BrowserActions setContext(String context) {
-        String contextBefore = currentMobileContext();
+        String contextBefore = BrowserActionsSupport.currentMobileContext(driverFactoryHelper);
         try {
             if (driverFactoryHelper.getDriver() instanceof SupportsContextSwitching contextDriver) {
                 contextDriver.context(context);
@@ -2511,10 +1408,11 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
                 elementActionsHelper.failAction(driverFactoryHelper.getDriver(), context, null);
             }
         } catch (RuntimeException exception) {
-            recordMobileContextSwitch(context, contextBefore, "", exception);
+            BrowserActionsSupport.recordMobileContextSwitch(driverFactoryHelper, context, contextBefore, "", exception);
             throw exception;
         }
-        recordMobileContextSwitch(context, contextBefore, currentMobileContext(), null);
+        BrowserActionsSupport.recordMobileContextSwitch(driverFactoryHelper, context, contextBefore,
+                BrowserActionsSupport.currentMobileContext(driverFactoryHelper), null);
         elementActionsHelper.passAction(driverFactoryHelper.getDriver(), null, Thread.currentThread().getStackTrace()[1].getMethodName(), context, null, null);
         return this;
     }
@@ -2550,29 +1448,6 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
         return windowHandles;
     }
 
-    private String currentMobileContext() {
-        try {
-            if (driverFactoryHelper.getDriver() instanceof SupportsContextSwitching contextDriver) {
-                return contextDriver.getContext();
-            }
-            return "unsupported by active driver";
-        } catch (RuntimeException ignored) {
-            return "unsupported by active provider";
-        }
-    }
-
-    private void recordMobileContextSwitch(String requestedContext, String contextBefore, String contextAfter,
-                                           RuntimeException exception) {
-        Map<String, String> metadata = new LinkedHashMap<>(MobileTraceMetadata.mobileMetadata(
-                driverFactoryHelper.getDriver(), exception != null));
-        metadata.put("contextBefore", contextBefore);
-        metadata.put("contextAfter", contextAfter == null || contextAfter.isBlank() ? "unavailable" : contextAfter);
-        metadata.put("requestedContext", requestedContext == null ? "" : requestedContext);
-        TraceEventRecorder.record("mobile-context", "SET_CONTEXT", exception == null ? "passed" : "failed",
-                requestedContext, driverFactoryHelper.getDriver(), "Switch mobile context to \"" + requestedContext + "\"",
-                exception, metadata, List.of());
-    }
-
     /**
      * Provides access to accessibility testing actions for the current browser session.
      *
@@ -2592,77 +1467,4 @@ public class BrowserActions extends FluentWebDriverAction implements com.shaft.g
         WebDriver rawDriver = driverFactoryHelper.getDriver();
         return new AccessibilityActions(rawDriver, this);
     }
-
-    private static Cookie toSeleniumCookie(io.restassured.http.Cookie apiCookie, String currentHost) {
-        Cookie.Builder builder = new Cookie.Builder(apiCookie.getName(), apiCookie.hasValue() ? apiCookie.getValue() : "");
-        if (apiCookie.hasDomain()) {
-            String cookieDomain = normalizeDomain(apiCookie.getDomain());
-            if (!hostMatchesDomain(currentHost, cookieDomain)) {
-                throw new IllegalArgumentException("Current browser host \"" + currentHost
-                        + "\" is not compatible with cookie domain \"" + apiCookie.getDomain() + "\".");
-            }
-            builder.domain(cookieDomain);
-        }
-        builder.path(apiCookie.hasPath() ? apiCookie.getPath() : "/");
-        if (apiCookie.hasExpiryDate()) {
-            builder.expiresOn(apiCookie.getExpiryDate());
-        }
-        builder.isSecure(apiCookie.isSecured());
-        builder.isHttpOnly(apiCookie.isHttpOnly());
-        if (apiCookie.hasSameSite()) {
-            builder.sameSite(apiCookie.getSameSite());
-        }
-        return builder.build();
-    }
-
-    private static URI requireHttpBrowserUri(String currentUrl) {
-        if (currentUrl == null || currentUrl.isBlank()) {
-            throw new IllegalStateException("Navigate to an HTTP or HTTPS page before importing auth state.");
-        }
-        URI currentUri = URI.create(currentUrl);
-        String scheme = currentUri.getScheme();
-        if (currentUri.getHost() == null
-                || scheme == null
-                || (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https"))) {
-            throw new IllegalStateException("Navigate to an HTTP or HTTPS page before importing auth state.");
-        }
-        return currentUri;
-    }
-
-    private static void requireNonBlank(String value, String fieldName) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(fieldName + " must not be blank.");
-        }
-    }
-
-    private static boolean matchesApiCookieFilter(io.restassured.http.Cookie cookie, String domainFilter, String pathFilter) {
-        return matchesFilter(cookie.hasDomain() ? cookie.getDomain() : null, domainFilter, true)
-                && matchesFilter(cookie.hasPath() ? cookie.getPath() : null, pathFilter, false);
-    }
-
-    private static boolean matchesFilter(String actual, String filter, boolean domain) {
-        if (filter == null || filter.isBlank()) {
-            return true;
-        }
-        if (actual == null || actual.isBlank()) {
-            return false;
-        }
-        String normalizedActual = domain ? normalizeDomain(actual) : actual;
-        String normalizedFilter = domain ? normalizeDomain(filter) : filter;
-        return normalizedActual.equals(normalizedFilter);
-    }
-
-    private static boolean hostMatchesDomain(String host, String domain) {
-        String normalizedHost = normalizeDomain(host);
-        return normalizedHost.equals(domain) || normalizedHost.endsWith("." + domain);
-    }
-
-    private static String normalizeDomain(String domain) {
-        String normalized = domain.toLowerCase(Locale.ROOT);
-        while (normalized.startsWith(".")) {
-            normalized = normalized.substring(1);
-        }
-        return normalized;
-    }
-
 }

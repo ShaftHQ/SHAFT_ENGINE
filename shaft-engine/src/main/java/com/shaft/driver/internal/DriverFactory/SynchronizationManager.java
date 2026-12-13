@@ -1,6 +1,6 @@
 package com.shaft.driver.internal.DriverFactory;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.gui.internal.exceptions.MultipleElementsFoundException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.remote.Browser;
@@ -48,7 +48,7 @@ public class SynchronizationManager {
      */
     public SynchronizationManager(WebDriver driver) {
         this.driver = driver;
-        this.isSafari = SHAFT.Properties.web.targetBrowserName().equalsIgnoreCase(Browser.SAFARI.browserName());
+        this.isSafari = Properties.web.targetBrowserName().equalsIgnoreCase(Browser.SAFARI.browserName());
     }
 
     /**
@@ -80,7 +80,7 @@ public class SynchronizationManager {
     public FluentWait<WebDriver> fluentWait(boolean isValidToCheckForVisibility) {
         return fluentWait(
                 isValidToCheckForVisibility,
-                Duration.ofSeconds((long) (SHAFT.Properties.timeouts.defaultElementIdentificationTimeout())));
+                Duration.ofSeconds((long) (Properties.timeouts.defaultElementIdentificationTimeout())));
     }
 
     /**

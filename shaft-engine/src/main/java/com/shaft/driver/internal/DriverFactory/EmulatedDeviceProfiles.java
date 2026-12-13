@@ -1,5 +1,6 @@
 package com.shaft.driver.internal.DriverFactory;
 
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -45,6 +46,12 @@ public final class EmulatedDeviceProfiles {
             "pixel 2", new Profile("Pixel 2", 411, 731, 2.625,
                     "Mozilla/5.0 (Linux; Android 8.0; Pixel 2) AppleWebKit/537.36 (KHTML, like Gecko) "
                             + "Chrome/70.0.3538.110 Mobile Safari/537.36"));
+
+    static {
+        RuntimeGuiBridge.registerEmulatedDeviceLookup(name -> of(name).map(
+                profile -> new RuntimeGuiBridge.EmulatedDeviceSnapshot(
+                        profile.deviceName(), profile.viewport(), profile.pixelRatio(), profile.userAgent())));
+    }
 
     private EmulatedDeviceProfiles() {
         throw new IllegalStateException("Utility class");

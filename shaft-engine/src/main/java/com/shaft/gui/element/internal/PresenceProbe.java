@@ -1,6 +1,6 @@
 package com.shaft.gui.element.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.gui.element.internal.interaction.ElementClassifier;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Dimension;
@@ -87,7 +87,7 @@ public final class PresenceProbe {
      */
     public static Duration defaultWaitDuration() {
         return Duration.ofMillis(Math.max(
-                0L, Math.round(SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000.0)));
+                0L, Math.round(Properties.timeouts.defaultElementIdentificationTimeout() * 1000.0)));
     }
 
     /**

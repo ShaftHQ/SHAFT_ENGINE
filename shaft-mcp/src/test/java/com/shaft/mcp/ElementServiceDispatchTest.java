@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
  * Per-engine dispatch matrix for the unified {@code element_click} tool (design doc amendment A2):
  * asserts the tool reaches the correct underlying implementation for each {@link ActiveEngine} and
  * that a recording-active mobile/Playwright session records the step (amendment A1). Uses
- * {@code mockStatic(EngineService.class, CALLS_REAL_METHODS)} so the real, pure
+ * {@code mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)} so the real, pure
  * {@code EngineService.getLocator(...)}/{@code activeEngine()} helpers still run while only
  * {@code getDriver()} is stubbed -- the same pattern {@link MobileServiceDriverBackedTest} uses.
  */
@@ -37,7 +37,7 @@ class ElementServiceDispatchTest {
 
     @AfterEach
     void resetActiveEngine() {
-        EngineService.setActiveEngine(null);
+        McpEngineSessionState.setActiveEngine(null);
     }
 
     @Test
@@ -48,10 +48,10 @@ class ElementServiceDispatchTest {
         MobileService mobileService = mock(MobileService.class);
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         ElementService service = new ElementService(playwrightService, mobileService);
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult result = service.click(locatorStrategy.ID, "submit", null);
 
@@ -66,10 +66,10 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             service.click(locatorStrategy.ID, "submit", ClickMode.DOUBLE);
             service.click(locatorStrategy.ID, "submit", ClickMode.LONG);
@@ -84,12 +84,12 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         TouchActions touch = mock(TouchActions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, touch);
-        MobileService mobileService = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService mobileService = new MobileService(McpWorkspacePolicy.of(temp));
         ElementService service = new ElementService(mock(PlaywrightService.class), mobileService);
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult result = service.click(locatorStrategy.ACCESSIBILITY_ID, "login", null);
 
@@ -104,13 +104,13 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         TouchActions touch = mock(TouchActions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, touch);
-        MobileService mobileService = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService mobileService = new MobileService(McpWorkspacePolicy.of(temp));
         ElementService service = new ElementService(mock(PlaywrightService.class), mobileService);
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
         mobileService.recordStart(temp.resolve("recordings/native-dispatch.json").toString(), "native", true);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult result = service.click(locatorStrategy.ACCESSIBILITY_ID, "login", null);
 
@@ -132,7 +132,7 @@ class ElementServiceDispatchTest {
         playwrightService.setDriverForTesting(playwrightDriver);
         playwrightService.recordStart(temp.resolve("recordings/pw-dispatch.json").toString(), "playwright", true);
         ElementService service = new ElementService(playwrightService, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         ElementActionResult result = service.click(locatorStrategy.ID, "submit", null);
 
@@ -147,10 +147,10 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult replace = service.type(locatorStrategy.ID, "email", "alice");
             service.type(locatorStrategy.ID, "email", "bob", true, null);
@@ -167,13 +167,13 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         TouchActions touch = mock(TouchActions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, touch);
-        MobileService mobileService = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService mobileService = new MobileService(McpWorkspacePolicy.of(temp));
         ElementService service = new ElementService(mock(PlaywrightService.class), mobileService);
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
         mobileService.recordStart(temp.resolve("recordings/native-type.json").toString(), "native", true);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult result = service.type(locatorStrategy.ACCESSIBILITY_ID, "email", "alice");
             ElementActionResult appended = service.type(locatorStrategy.ACCESSIBILITY_ID, "email", "bob", true, null);
@@ -200,7 +200,7 @@ class ElementServiceDispatchTest {
         playwrightService.setDriverForTesting(playwrightDriver);
         playwrightService.recordStart(temp.resolve("recordings/pw-type.json").toString(), "playwright", true);
         ElementService service = new ElementService(playwrightService, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         ElementActionResult result = service.type(locatorStrategy.ID, "email", "alice");
         ElementActionResult appended = service.type(locatorStrategy.ID, "email", "bob", true, null);
@@ -218,13 +218,13 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         TouchActions touch = mock(TouchActions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, touch);
-        MobileService mobileService = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService mobileService = new MobileService(McpWorkspacePolicy.of(temp));
         ElementService service = new ElementService(mock(PlaywrightService.class), mobileService);
-        EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
         mobileService.recordStart(temp.resolve("recordings/native-clear.json").toString(), "native", true);
 
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult result = service.clear(locatorStrategy.ACCESSIBILITY_ID, "email");
 
@@ -242,7 +242,7 @@ class ElementServiceDispatchTest {
         PlaywrightService playwrightService = new PlaywrightService(McpWorkspacePolicy.of(temp));
         playwrightService.setDriverForTesting(playwrightDriver);
         ElementService service = new ElementService(playwrightService, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         ElementActionResult result = service.clear(locatorStrategy.ID, "email");
 
@@ -255,9 +255,9 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
         ElementService webService = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementActionResult result = webService.hover(locatorStrategy.ID, "menu");
 
@@ -271,7 +271,7 @@ class ElementServiceDispatchTest {
         PlaywrightService playwrightService = new PlaywrightService(McpWorkspacePolicy.of(temp));
         playwrightService.setDriverForTesting(playwrightDriver);
         ElementService pwService = new ElementService(playwrightService, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         ElementActionResult pwResult = pwService.hover(locatorStrategy.ID, "menu");
 
@@ -284,9 +284,9 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
         ElementService webService = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             webService.dragAndDrop(locatorStrategy.ID, "source", locatorStrategy.ID, "target", null, null);
             webService.dragAndDrop(locatorStrategy.ID, "source", null, null, 10, 20);
@@ -301,7 +301,7 @@ class ElementServiceDispatchTest {
         PlaywrightService playwrightService = new PlaywrightService(McpWorkspacePolicy.of(temp));
         playwrightService.setDriverForTesting(playwrightDriver);
         ElementService pwService = new ElementService(playwrightService, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         ElementActionResult pwTarget = pwService.dragAndDrop(locatorStrategy.ID, "source", locatorStrategy.ID, "target", null, null);
         ElementActionResult pwOffset = pwService.dragAndDrop(locatorStrategy.ID, "source", null, null, 5, 6);
@@ -316,7 +316,7 @@ class ElementServiceDispatchTest {
     @Test
     void dragAndDropRequiresEitherTargetOrOffset() {
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
 
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> service.dragAndDrop(locatorStrategy.ID, "source", null, null, null, null));
@@ -327,9 +327,9 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
         ElementService webService = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             webService.dropFileToUpload(locatorStrategy.ID, "upload", "file.txt");
 
@@ -342,7 +342,7 @@ class ElementServiceDispatchTest {
         PlaywrightService playwrightService = new PlaywrightService(McpWorkspacePolicy.of(temp));
         playwrightService.setDriverForTesting(playwrightDriver);
         ElementService pwService = new ElementService(playwrightService, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         ElementActionResult result = pwService.dropFileToUpload(locatorStrategy.ID, "upload", "file.txt");
 
@@ -360,9 +360,9 @@ class ElementServiceDispatchTest {
         when(info.isSelected(any(By.class))).thenReturn(true);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
         ElementService webService = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             ElementQueryResult displayed = webService.isDisplayed(locatorStrategy.ID, "banner");
             ElementQueryResult enabled = webService.isEnabled(locatorStrategy.ID, "banner");
@@ -379,7 +379,7 @@ class ElementServiceDispatchTest {
         when(playwrightService.isEnabled(locatorStrategy.ID, "banner")).thenReturn(false);
         when(playwrightService.isSelected(locatorStrategy.ID, "banner")).thenReturn(true);
         ElementService pwService = new ElementService(playwrightService, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
 
         ElementQueryResult pwDisplayed = pwService.isDisplayed(locatorStrategy.ID, "banner");
         ElementQueryResult pwSelected = pwService.isSelected(locatorStrategy.ID, "banner");
@@ -395,9 +395,9 @@ class ElementServiceDispatchTest {
         Actions element = mock(Actions.class);
         when(element.getElementsCount(any(By.class))).thenReturn(3);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
             ElementCountResult web = new ElementService(mock(PlaywrightService.class), mock(MobileService.class))
                     .count(locatorStrategy.CSSSELECTOR, "li");
             assertEquals(3, web.count());
@@ -406,7 +406,7 @@ class ElementServiceDispatchTest {
 
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.count(locatorStrategy.ID, "banner")).thenReturn(0);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         ElementCountResult pw = new ElementService(playwrightService, mock(MobileService.class))
                 .count(locatorStrategy.ID, "banner");
         assertEquals(0, pw.count());
@@ -422,16 +422,16 @@ class ElementServiceDispatchTest {
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(mock(Actions.class), mock(TouchActions.class));
         when(shaftDriver.getDriver()).thenReturn(browser);
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
-            EngineService.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
+            McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
             ElementHighlightResult web = service.highlight(locatorStrategy.CSSSELECTOR, "li");
             assertEquals(2, web.count());
             assertTrue(web.highlighted());
             verify((org.openqa.selenium.JavascriptExecutor) browser)
                     .executeScript(ElementService.HIGHLIGHT_SCRIPT, java.util.List.of(match, match));
 
-            EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+            McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
             ElementHighlightResult nativeApp = service.highlight(locatorStrategy.ID, "login");
             assertEquals(2, nativeApp.count());
             org.junit.jupiter.api.Assertions.assertFalse(nativeApp.highlighted(), "native apps have no DOM to outline");
@@ -439,7 +439,7 @@ class ElementServiceDispatchTest {
 
         PlaywrightService playwrightService = mock(PlaywrightService.class);
         when(playwrightService.highlight(locatorStrategy.ID, "banner")).thenReturn(1);
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         ElementHighlightResult pw = new ElementService(playwrightService, mock(MobileService.class))
                 .highlight(locatorStrategy.ID, "banner");
         assertEquals(1, pw.count());
@@ -460,9 +460,9 @@ class ElementServiceDispatchTest {
 
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(element, mock(TouchActions.class));
         ElementService service = new ElementService(mock(PlaywrightService.class), mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.WEB);
-        try (MockedStatic<EngineService> mocked = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            mocked.when(EngineService::getDriver).thenReturn(shaftDriver);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
+        try (MockedStatic<McpEngineSessionState> mocked = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            mocked.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
             service.select(locatorStrategy.ID, "country", "Egypt");
             assertEquals("Submit", service.readElementText(locatorStrategy.ID, "btn").get("text"));
             assertEquals("/go", service.readElementAttribute(locatorStrategy.ID, "lnk", "href").get("value"));
@@ -509,7 +509,7 @@ class ElementServiceDispatchTest {
         when(pw.elementScreenshot(locatorStrategy.ID, "btn")).thenReturn(new byte[]{5, 6, 7, 8});
 
         ElementService pwEl = new ElementService(pw, mock(MobileService.class));
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         pwEl.select(locatorStrategy.ID, "country", "DE");
         assertEquals("PW Submit", pwEl.readElementText(locatorStrategy.ID, "btn").get("text"));
         assertEquals("/pw", pwEl.readElementAttribute(locatorStrategy.ID, "lnk", "href").get("value"));

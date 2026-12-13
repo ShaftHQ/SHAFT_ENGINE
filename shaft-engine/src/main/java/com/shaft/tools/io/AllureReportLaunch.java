@@ -56,7 +56,7 @@ public final class AllureReportLaunch {
      * @return the Java major version required by the running {@code SHAFT.class}
      */
     public static int engineJavaMajor() {
-        try (InputStream classFile = com.shaft.driver.SHAFT.class.getResourceAsStream("SHAFT.class")) {
+        try (InputStream classFile = AllureReportLaunch.class.getResourceAsStream("/" + SHAFT_CLASS_ENTRY)) {
             if (classFile == null) {
                 throw new IllegalStateException(SHAFT_CLASS_ENTRY + " is absent from the classpath.");
             }

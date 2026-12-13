@@ -2,7 +2,6 @@ package com.shaft.tools.io.internal;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import com.shaft.listeners.internal.TestExecutionInfo;
 import com.shaft.tools.internal.support.ReportHtmlTheme;
 import io.qameta.allure.model.Status;
 import org.apache.logging.log4j.Level;
@@ -39,7 +38,7 @@ public final class FailureBriefReporter {
      * @param logText     current test log
      * @param attachments generated artifact file paths already known to SHAFT
      */
-    public static void attachOnFailure(TestExecutionInfo info, String logText, List<String> attachments) {
+    public static void attachOnFailure(ExecutionMetadata info, String logText, List<String> attachments) {
         if (!shouldAttachBrief(info)) {
             return;
         }
@@ -58,7 +57,7 @@ public final class FailureBriefReporter {
         }
     }
 
-    static String renderBriefJson(TestExecutionInfo info, String logText,
+    static String renderBriefJson(ExecutionMetadata info, String logText,
                                   List<ReportContext.AttachmentRecord> attachments) {
         FailureDiagnosticsReporter.Redactor redactor = new FailureDiagnosticsReporter.Redactor();
         Throwable throwable = info == null ? null : info.throwable();
@@ -142,7 +141,7 @@ public final class FailureBriefReporter {
         }
     }
 
-    private static boolean shouldAttachBrief(TestExecutionInfo info) {
+    private static boolean shouldAttachBrief(ExecutionMetadata info) {
         if (info == null || info.throwable() == null) {
             return false;
         }

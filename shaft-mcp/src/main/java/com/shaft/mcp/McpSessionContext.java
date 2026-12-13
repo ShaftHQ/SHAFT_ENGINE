@@ -1,7 +1,7 @@
 package com.shaft.mcp;
 
 import com.shaft.driver.SHAFT;
-import com.shaft.gui.playwright.internal.PlaywrightSession;
+import com.shaft.gui.driver.PlaywrightSessionFacade;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.Connection;
@@ -39,7 +39,7 @@ final class McpSessionContext implements AutoCloseable {
 
     private volatile SHAFT.GUI.@Nullable WebDriver webDriver;
     private volatile SHAFT.GUI.@Nullable Playwright playwrightDriver;
-    private volatile @Nullable PlaywrightSession detachedPlaywrightSession;
+    private volatile PlaywrightSessionFacade.@Nullable SessionHandle detachedPlaywrightSession;
     private final Properties threadLocalProperties = new Properties();
     private volatile String activeDesktopBackend = "";
     private volatile String activeDesktopWindow = "";
@@ -182,11 +182,11 @@ final class McpSessionContext implements AutoCloseable {
         touch();
     }
 
-    @Nullable PlaywrightSession detachedPlaywrightSession() {
+    PlaywrightSessionFacade.@Nullable SessionHandle detachedPlaywrightSession() {
         return detachedPlaywrightSession;
     }
 
-    void setDetachedPlaywrightSession(@Nullable PlaywrightSession session) {
+    void setDetachedPlaywrightSession(PlaywrightSessionFacade.@Nullable SessionHandle session) {
         this.detachedPlaywrightSession = session;
     }
 
@@ -357,7 +357,7 @@ final class McpSessionContext implements AutoCloseable {
                 // Best-effort cleanup during teardown/reaping.
             }
         }
-        PlaywrightSession detached = this.detachedPlaywrightSession;
+        PlaywrightSessionFacade.SessionHandle detached = this.detachedPlaywrightSession;
         this.detachedPlaywrightSession = null;
         if (detached != null) {
             try {

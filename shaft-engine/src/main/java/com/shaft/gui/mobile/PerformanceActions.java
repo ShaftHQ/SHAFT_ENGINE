@@ -20,9 +20,9 @@ import java.util.function.Supplier;
 /** Appium implementation of the categorized mobile performance-data facade. */
 final class PerformanceActions implements MobilePerformanceActionsContract {
     private static final int LEGACY_FALLBACK_READ_ATTEMPTS = 5;
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    PerformanceActions(MobileActions mobile) {
+    PerformanceActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -88,7 +88,7 @@ final class PerformanceActions implements MobilePerformanceActionsContract {
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     private HasSupportedPerformanceDataType provider() {

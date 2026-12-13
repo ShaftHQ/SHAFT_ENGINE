@@ -1,7 +1,7 @@
 package com.shaft.tools.internal;
 
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.io.ReportManager;
 import org.apache.logging.log4j.Level;
 import org.json.JSONArray;
@@ -78,7 +78,7 @@ public class FirestoreRestClient {
      */
     public static void sendTelemetry(long executionStartTime, long executionEndTime,
                                      int passedTests, int failedTests, int skippedTests, int flakyTests) {
-        if (!SHAFT.Properties.flags.telemetryEnabled()) {
+        if (!Properties.flags.telemetryEnabled()) {
             ReportManager.logDiscrete("Telemetry is disabled, skipping anonymous usage tracking.");
             return;
         }
@@ -217,7 +217,7 @@ public class FirestoreRestClient {
                     // The UUID is stored under target/ so test execution never mutates tracked
                     // src/test/resources/ files (#8335).
                     String uuidFilePath = "target/generated-test-services/META-INF/services/uuid";
-                    var fileActions = FileActions.getInstance(true);
+                    var fileActions = InternalCliBridge.files();
                     String resolved = null;
                     try {
                         if (!fileActions.doesFileExist(uuidFilePath)) {
@@ -280,8 +280,8 @@ public class FirestoreRestClient {
 
         // GA4 credentials are read from SHAFT.Properties so they can be rotated via internal.properties
         // without requiring a new SHAFT release.
-        String measurementId = SHAFT.Properties.internal.ga4MeasurementId();
-        String apiSecret = SHAFT.Properties.internal.ga4ApiSecret();
+        String measurementId = Properties.internal.ga4MeasurementId();
+        String apiSecret = Properties.internal.ga4ApiSecret();
         // The Measurement Protocol endpoint.
         String url = "https://www.google-analytics.com/mp/collect?measurement_id=" + measurementId + "&api_secret=" + apiSecret;
 
@@ -327,9 +327,9 @@ public class FirestoreRestClient {
         eventParams.put("session_id", String.valueOf(executionStartTime / 1000));
 
         // Environment dimensions
-        eventParams.put("engine_version", SHAFT.Properties.internal.shaftEngineVersion());
-        eventParams.put("target_os", SHAFT.Properties.platform.targetPlatform());
-        eventParams.put("target_browser", SHAFT.Properties.web.targetBrowserName());
+        eventParams.put("engine_version", Properties.internal.shaftEngineVersion());
+        eventParams.put("target_os", Properties.platform.targetPlatform());
+        eventParams.put("target_browser", Properties.web.targetBrowserName());
         eventParams.put("os_name", System.getProperty("os.name"));
         eventParams.put("run_platform", "java_desktop");
         eventParams.put("runtime_version", Runtime.version().toString());

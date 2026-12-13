@@ -1,6 +1,6 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.ReportManager;
 
 import java.io.IOException;
@@ -28,12 +28,12 @@ public final class IncrementalResultStoreHook {
      * @param executionStartMs run start; older results in the results folder are leftovers and are not stored
      */
     public static void afterExecution(long executionStartMs) {
-        var allure = SHAFT.Properties.allure;
+        var allure = Properties.allure;
         if (!allure.incrementalStore() && !allure.incrementalStoreMerge()) {
             return;
         }
         Path workspaceRoot = Path.of("").toAbsolutePath();
-        Path results = Path.of(SHAFT.Properties.paths.allureResults());
+        Path results = Path.of(Properties.paths.allureResults());
         String safeJourney = allure.incrementalStoreJourney().replaceAll("[^A-Za-z0-9._-]", "_");
         Path journey = STORE_ROOT.resolve(safeJourney);
         Path durableJourney = IncrementalResultStore.durableJourneyDir(workspaceRoot, safeJourney);
@@ -87,14 +87,14 @@ public final class IncrementalResultStoreHook {
                     files.add(Path.of("src", "main", "java").resolve(relative));
                 }
                 return new IncrementalResultStore.ValidityKey(gitSha, appSha, IncrementalResultStore.filesHash(root, files),
-                        SHAFT.Properties.internal.shaftEngineVersion());
+                        Properties.internal.shaftEngineVersion());
             } catch (IOException e) {
                 throw new IllegalStateException(e);
             }
         }
 
         private static String appSha() throws IOException {
-            String app = SHAFT.Properties.mobile.app();
+            String app = Properties.mobile.app();
             if (app == null || app.isBlank() || app.contains("://")) {
                 return app == null ? "" : app.trim();
             }

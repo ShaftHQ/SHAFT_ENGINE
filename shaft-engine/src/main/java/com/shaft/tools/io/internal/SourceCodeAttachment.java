@@ -1,7 +1,7 @@
 package com.shaft.tools.io.internal;
 
+import com.shaft.properties.internal.Properties;
 import com.google.common.base.Equivalence;
-import com.shaft.driver.SHAFT;
 import com.shaft.tools.internal.support.ReportHtmlTheme;
 import com.shaft.tools.io.ReportManager;
 import io.qameta.allure.AllureExternalKey;
@@ -121,7 +121,7 @@ public final class SourceCodeAttachment {
     }
 
     private static Mode mode() {
-        String value = SHAFT.Properties.reporting.whenToAttachSourceCode();
+        String value = Properties.reporting.whenToAttachSourceCode();
         if (value == null) {
             return Mode.NEVER;
         }
@@ -140,25 +140,40 @@ public final class SourceCodeAttachment {
         for (StackFrame frame : frames) {
             String name = frame.getClassName();
             if (engineFrame(frame)) {
-                if ((name.equals(ReportManagerHelper.class.getName()) && frame.getMethodName().equals("attachAsStep"))
-                        || (name.equals(ReportManager.class.getName()) && frame.getMethodName().equals("log"))
-                        || name.equals(AttachmentReporter.class.getName()) || name.equals(AllureAttachments.class.getName())) {
+                if (isAttachmentHelperFrame(frame, name)) {
                     return null;
                 }
-                validation |= name.startsWith("com.shaft.validation.")
-                        || name.startsWith("com.shaft.gui.playwright.validation.")
-                        || (name.equals(ReportManagerHelper.class.getName())
-                        && frame.getMethodName().equals("logNestedSteps") && frame.getDescriptor().contains("CheckpointType"));
-                action |= frame.getDeclaringClass() == com.shaft.api.RequestBuilder.class
-                        && frame.getMethodName().equals("perform");
-                action |= (name.startsWith("com.shaft.gui.") || name.startsWith("com.shaft.api.")
-                        || name.startsWith("com.shaft.cli.") || name.startsWith("com.shaft.db."))
-                        && (name.contains("Actions") || name.contains("BrowserDownload"));
+                validation |= isValidationFrame(frame, name);
+                action |= isActionFrame(frame, name);
             } else if (!infrastructure(name)) {
                 return action || validation ? new Caller(frame.toStackTraceElement(), frame.getDeclaringClass(), validation) : null;
             }
         }
         return null;
+    }
+
+    private static boolean isAttachmentHelperFrame(StackFrame frame, String name) {
+        return (name.equals(ReportManagerHelper.class.getName()) && frame.getMethodName().equals("attachAsStep"))
+                || (name.equals(ReportManager.class.getName()) && frame.getMethodName().equals("log"))
+                || name.equals(AttachmentReporter.class.getName())
+                || name.equals(AllureAttachments.class.getName());
+    }
+
+    private static boolean isValidationFrame(StackFrame frame, String name) {
+        return name.startsWith("com.shaft.validation.")
+                || name.startsWith("com.shaft.gui.playwright.validation.")
+                || (name.equals(ReportManagerHelper.class.getName())
+                && frame.getMethodName().equals("logNestedSteps")
+                && frame.getDescriptor().contains("CheckpointType"));
+    }
+
+    private static boolean isActionFrame(StackFrame frame, String name) {
+        boolean requestPerform = "com.shaft.api.RequestBuilder".equals(name)
+                && frame.getMethodName().equals("perform");
+        boolean guiOrIoAction = (name.startsWith("com.shaft.gui.") || name.startsWith("com.shaft.api.")
+                || name.startsWith("com.shaft.cli.") || name.startsWith("com.shaft.db."))
+                && (name.contains("Actions") || name.contains("BrowserDownload"));
+        return requestPerform || guiOrIoAction;
     }
 
     private static boolean engineFrame(StackFrame frame) {

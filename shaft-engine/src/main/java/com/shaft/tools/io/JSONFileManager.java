@@ -1,8 +1,8 @@
 package com.shaft.tools.io;
 
 import com.shaft.tools.io.internal.CheckpointStatus;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.DriverFactory;
+import com.shaft.properties.internal.PropertiesHelper;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -55,10 +55,10 @@ public class JSONFileManager {
      * @param jsonFilePath target test data json file path
      */
     public JSONFileManager(String jsonFilePath) {
-        DriverFactory.reloadProperties();
+        PropertiesHelper.ensurePropertiesInitialized();
         jsonFilePath = JavaHelper.appendTestDataToRelativePath(jsonFilePath);
         this.jsonFilePath = jsonFilePath;
-        this.resolvedJsonFilePath = Paths.get(FileActions.getInstance(true).getAbsolutePath(jsonFilePath));
+        this.resolvedJsonFilePath = Paths.get(InternalCliBridge.files().getAbsolutePath(jsonFilePath));
         List<List<Object>> attachments = new ArrayList<>();
         byte[] raw = readJsonBytes();
         List<Object> testDataFileAttachment = Arrays.asList("Test Data", "JSON", new ByteArrayInputStream(raw));

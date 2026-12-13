@@ -1,5 +1,6 @@
 package com.shaft.gui.playwright.validation;
 
+import com.shaft.properties.internal.Properties;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.BrowserContext;
@@ -7,9 +8,8 @@ import com.microsoft.playwright.TimeoutError;
 import com.microsoft.playwright.assertions.LocatorAssertions;
 import com.microsoft.playwright.assertions.PageAssertions;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
 import com.shaft.gui.driver.ElementRectangle;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.gui.internal.aria.AriaSnapshotHelper;
 import com.shaft.gui.internal.image.ImageProcessingActions;
 import com.shaft.gui.internal.image.ScreenshotManager;
@@ -48,6 +48,37 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 final class PlaywrightValidationsExecutor extends ValidationsExecutor {
+    record NativeValidationSpec(
+            ValidationEnums.ValidationCategory validationCategory,
+            PlaywrightSession session,
+            Locator locator,
+            String locatorDescription,
+            String validationMethod,
+            ValidationEnums.ValidationType validationType,
+            ValidationEnums.VisualValidationEngine visualValidationEngine,
+            ValidationEnums.ValidationComparisonType validationComparisonType,
+            Object expectedValue,
+            String elementAttribute,
+            String elementCssProperty,
+            String browserAttribute,
+            Supplier<Object> browserValueReader,
+            String browserValueName,
+            StringBuilder reportMessageBuilder,
+            String ariaSnapshotFileName) {
+    }
+
+    record VisualValidationSpec(
+            ValidationEnums.ValidationCategory validationCategory,
+            PlaywrightSession session,
+            Locator locator,
+            String locatorDescription,
+            boolean pageLevel,
+            StringBuilder reportMessageBuilder,
+            Integer maxDiffPixels,
+            Double maxDiffPixelRatio,
+            List<Locator> maskLocators) {
+    }
+
     private static final String VISUAL_COMPARISON_ATTACHMENT_NAME = "Visual Comparison";
     private final ValidationEnums.ValidationCategory validationCategory;
     private final PlaywrightSession session;
@@ -72,36 +103,36 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
     private String customReportMessage = "";
     private boolean suppliedCustomReportMessage;
 
-    PlaywrightValidationsExecutor(PlaywrightNativeValidationsBuilder builder) {
-        super(new SeedBuilder(builder.validationCategory()));
-        this.validationCategory = builder.validationCategory();
-        this.session = builder.session();
-        this.locator = builder.playwrightLocator();
-        this.locatorDescription = builder.playwrightLocatorDescription();
-        this.validationMethod = builder.validationMethod();
-        this.validationType = builder.validationType();
-        this.visualValidationEngine = builder.visualValidationEngine();
-        this.validationComparisonType = builder.validationComparisonType();
-        this.expectedValue = builder.expectedValue();
-        this.elementAttribute = builder.playwrightElementAttribute();
-        this.elementCssProperty = builder.playwrightElementCssProperty();
-        this.browserAttribute = builder.playwrightBrowserAttribute();
-        this.browserValueReader = builder.browserValueReader();
-        this.browserValueName = builder.browserValueName();
-        this.reportMessageBuilder = builder.reportMessageBuilder();
+    PlaywrightValidationsExecutor(NativeValidationSpec spec) {
+        super(new SeedBuilder(spec.validationCategory()));
+        this.validationCategory = spec.validationCategory();
+        this.session = spec.session();
+        this.locator = spec.locator();
+        this.locatorDescription = spec.locatorDescription();
+        this.validationMethod = spec.validationMethod();
+        this.validationType = spec.validationType();
+        this.visualValidationEngine = spec.visualValidationEngine();
+        this.validationComparisonType = spec.validationComparisonType();
+        this.expectedValue = spec.expectedValue();
+        this.elementAttribute = spec.elementAttribute();
+        this.elementCssProperty = spec.elementCssProperty();
+        this.browserAttribute = spec.browserAttribute();
+        this.browserValueReader = spec.browserValueReader();
+        this.browserValueName = spec.browserValueName();
+        this.reportMessageBuilder = spec.reportMessageBuilder();
         this.maxDiffPixels = null;
         this.maxDiffPixelRatio = null;
         this.maskLocators = List.of();
-        this.ariaSnapshotFileName = builder.ariaSnapshotFileName();
+        this.ariaSnapshotFileName = spec.ariaSnapshotFileName();
     }
 
-    PlaywrightValidationsExecutor(PlaywrightVisualValidationsBuilder builder) {
-        super(new SeedBuilder(builder.validationCategory()));
-        this.validationCategory = builder.validationCategory();
-        this.session = builder.session();
-        this.locator = builder.playwrightLocator();
-        this.locatorDescription = builder.playwrightLocatorDescription();
-        this.validationMethod = builder.pageLevel() ? "pageMatchesScreenshot" : "elementMatchesScreenshot";
+    PlaywrightValidationsExecutor(VisualValidationSpec spec) {
+        super(new SeedBuilder(spec.validationCategory()));
+        this.validationCategory = spec.validationCategory();
+        this.session = spec.session();
+        this.locator = spec.locator();
+        this.locatorDescription = spec.locatorDescription();
+        this.validationMethod = spec.pageLevel() ? "pageMatchesScreenshot" : "elementMatchesScreenshot";
         this.validationType = ValidationEnums.ValidationType.POSITIVE;
         this.visualValidationEngine = null;
         this.validationComparisonType = null;
@@ -111,10 +142,10 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
         this.browserAttribute = null;
         this.browserValueReader = null;
         this.browserValueName = null;
-        this.reportMessageBuilder = builder.reportMessageBuilder();
-        this.maxDiffPixels = builder.maxDiffPixelsValue();
-        this.maxDiffPixelRatio = builder.maxDiffPixelRatioValue();
-        this.maskLocators = builder.playwrightMaskLocators();
+        this.reportMessageBuilder = spec.reportMessageBuilder();
+        this.maxDiffPixels = spec.maxDiffPixels();
+        this.maxDiffPixelRatio = spec.maxDiffPixelRatio();
+        this.maskLocators = spec.maskLocators();
         this.ariaSnapshotFileName = null;
     }
 
@@ -378,18 +409,18 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
     private Outcome evaluateAriaSnapshot() {
         String actualYaml = AriaSnapshotHelper.captureAriaSnapshot(locator);
         String baselinePath = resolveAriaSnapshotPath(ariaSnapshotFileName);
-        boolean updateSnapshots = SHAFT.Properties.visuals.updateSnapshots();
-        boolean baselineExists = FileActions.getInstance(true).doesFileExist(baselinePath);
+        boolean updateSnapshots = Properties.visuals.updateSnapshots();
+        boolean baselineExists = InternalCliBridge.files().doesFileExist(baselinePath);
         boolean matched;
         String baselineYaml;
         List<List<Object>> attachments = new ArrayList<>();
 
         if (!baselineExists || updateSnapshots) {
-            FileActions.getInstance(true).writeToFile(baselinePath, actualYaml);
+            InternalCliBridge.files().writeToFile(baselinePath, actualYaml);
             matched = true;
             baselineYaml = actualYaml;
         } else {
-            baselineYaml = FileActions.getInstance(true).readFile(baselinePath);
+            baselineYaml = InternalCliBridge.files().readFile(baselinePath);
             var matchResult = AriaSnapshotHelper.match(baselineYaml, actualYaml);
             matched = matchResult.matched();
             if (!matched) {
@@ -406,7 +437,7 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
     private static String resolveAriaSnapshotPath(String snapshotFileName) {
         String fileName = snapshotFileName.endsWith(".yaml") || snapshotFileName.endsWith(".yml")
                 ? snapshotFileName : snapshotFileName + ".yaml";
-        return SHAFT.Properties.paths.ariaSnapshot() + fileName;
+        return Properties.paths.ariaSnapshot() + fileName;
     }
 
     private List<int[]> resolveMaskRects() {
@@ -836,12 +867,12 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
         if (!passed) {
             return true;
         }
-        String policy = SHAFT.Properties.visuals.screenshotParamsWhenToTakeAScreenshot().toLowerCase(Locale.ROOT);
+        String policy = Properties.visuals.screenshotParamsWhenToTakeAScreenshot().toLowerCase(Locale.ROOT);
         return List.of("always", "validationpointsonly").contains(policy);
     }
 
     private boolean shouldAttachPageSnapshot(boolean passed) {
-        String policy = SHAFT.Properties.visuals.whenToTakePageSourceSnapshot().toLowerCase(Locale.ROOT);
+        String policy = Properties.visuals.whenToTakePageSourceSnapshot().toLowerCase(Locale.ROOT);
         return switch (policy) {
             case "never" -> false;
             case "always", "validationpointsonly" -> true;

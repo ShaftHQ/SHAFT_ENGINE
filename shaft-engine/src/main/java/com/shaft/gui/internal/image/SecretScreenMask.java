@@ -1,10 +1,10 @@
 package com.shaft.gui.internal.image;
 
+import com.shaft.properties.internal.Properties;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
-import com.shaft.driver.SHAFT;
 import com.shaft.gui.element.internal.interaction.IosXcuiAttributeNames;
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import com.shaft.tools.io.internal.ReportSecrets;
 import org.apache.logging.log4j.Level;
@@ -181,7 +181,7 @@ public final class SecretScreenMask {
         }
         depth[0]++;
         try {
-            if (!DriverFactoryHelper.isMobileNativeExecution() && driver instanceof JavascriptExecutor js) {
+            if (!RuntimeGuiBridge.isMobileNativeExecution() && driver instanceof JavascriptExecutor js) {
                 return hideWithScript(js, elements, capture);
             }
             return viewportCoordinates ? paintOver(driver, elements, capture.get()) : new byte[0];
@@ -319,7 +319,7 @@ public final class SecretScreenMask {
     }
 
     private static void warnIfRecordingVideo() {
-        if (Boolean.FALSE.equals(VIDEO_WARNED.get()) && SHAFT.Properties.visuals.videoParamsRecordVideo()) {
+        if (Boolean.FALSE.equals(VIDEO_WARNED.get()) && Properties.visuals.videoParamsRecordVideo()) {
             VIDEO_WARNED.set(Boolean.TRUE);
             ReportManagerHelper.logDiscrete("A secret was typed while videoParams_recordVideo is on. Screenshots hide it, "
                     + "but the video can show it: hold the video back, or turn video recording off for this test.", Level.WARN);

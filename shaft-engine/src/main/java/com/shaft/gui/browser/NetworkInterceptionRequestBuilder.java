@@ -1,7 +1,7 @@
 package com.shaft.gui.browser;
 
-import com.shaft.cli.FileActions;
 import com.shaft.gui.browser.internal.BrowserNetworkInterceptionRule;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.gui.driver.BrowserActionsContract;
 import com.shaft.validation.Validations;
 import com.shaft.validation.internal.RestValidationsBuilder;
@@ -334,7 +334,7 @@ public class NetworkInterceptionRequestBuilder<T extends BrowserActionsContract>
          * @return this builder
          */
         public MockedResponseBuilder bodyFromFile(String relativeFilePath) {
-            return body(FileActions.getInstance(true).readFile(relativeFilePath));
+            return body(InternalCliBridge.files().readFile(relativeFilePath));
         }
 
         /**

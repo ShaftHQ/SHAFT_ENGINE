@@ -2,69 +2,40 @@ package com.shaft.mcp;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
-import com.shaft.capture.generate.CaptureGenerator.CodegenBackend;
-import com.shaft.doctor.history.AllureHistoryIngestor;
 import com.shaft.doctor.history.AllureHistoryModels;
-import com.shaft.doctor.history.DualFlakeComputer;
-import com.shaft.doctor.history.SmartTagModels;
-import com.shaft.doctor.history.SmartTagsComputer;
 import com.shaft.doctor.history.ErrorClusterModels;
-import com.shaft.doctor.history.HealInsightModels;
-import com.shaft.doctor.history.HealInsightsAggregator;
-import com.shaft.doctor.history.ReportSummaryComputer;
-import com.shaft.doctor.history.ReportSummaryModels;
-import com.shaft.doctor.history.LocalMuteModels;
-import com.shaft.doctor.history.LocalMuteStore;
 import com.shaft.doctor.history.FlakeModels;
-import com.shaft.doctor.history.UniqueErrorClusterer;
+import com.shaft.doctor.history.HealInsightModels;
+import com.shaft.doctor.history.LocalMuteModels;
+import com.shaft.doctor.history.ReportSummaryModels;
+import com.shaft.doctor.history.SmartTagModels;
 import com.shaft.doctor.shard.FlakyCluster;
 import com.shaft.doctor.shard.MergedReport;
 import com.shaft.doctor.shard.ShardIntelligence;
-import com.shaft.doctor.shard.ShardMerger;
-import com.shaft.doctor.model.CauseCategory;
-import com.shaft.doctor.model.Confidence;
-import com.shaft.doctor.model.Diagnosis;
-import com.shaft.doctor.model.DoctorAnalysisResult;
-import com.shaft.doctor.model.EvidenceBundle;
-import com.shaft.doctor.model.EvidenceCategory;
-import com.shaft.doctor.model.EvidenceItem;
-import com.shaft.doctor.model.EvidenceProvenance;
-import com.shaft.doctor.model.Finding;
-import com.shaft.doctor.model.RedactionSummary;
-import com.shaft.doctor.model.Remediation;
 import com.shaft.doctor.retro.DurableStatePaths;
 import com.shaft.doctor.retro.RetroModels;
-import com.shaft.doctor.retro.RetroStore;
-import com.shaft.pilot.ai.ApprovalPolicy;
+import com.shaft.tools.io.EngineReportingFacade;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -78,19 +49,14 @@ public class TraceService {
     private static final int MAX_LATEST_LIMIT = 50;
     private static final int DEFAULT_MAX_CHARACTERS = 20_000;
     private static final int MAX_CHARACTERS = 100_000;
-    private static final int MAX_FINDINGS = 10;
     private static final int MAX_TRACE_JSON_BYTES = 64 * 1024 * 1024;
     private static final long MAX_VIEWER_BYTES = 64L * 1024 * 1024;
-    private static final Pattern AUTHORIZATION_PATTERN = Pattern.compile("(?i)(authorization\\s*[:=]\\s*)(bearer\\s+)?[^\\s,;]+");
-    private static final Pattern COOKIE_PATTERN = Pattern.compile("(?i)(cookie|set-cookie)(\\s*[:=]\\s*)[^\\n\\r]+");
-    private static final Pattern URL_CREDENTIAL_PATTERN = Pattern.compile("(?i)(://[^:/\\s]+:)[^@/\\s]+(@)");
-    private static final Pattern SECRET_JSON_PATTERN = Pattern.compile(
-            "(?i)(\"(?:password|passwd|pwd|secret|token|access[_-]?key|api[_-]?key)\"\\s*:\\s*\")[^\"]*(\")");
-    private static final Pattern SECRET_ASSIGNMENT_PATTERN = Pattern.compile(
-            "(?i)(password|passwd|pwd|secret|token|access[_-]?key|api[_-]?key)(\\s*[:=]\\s*)[^\\s,;&\"'<>]+");
 
     private final McpWorkspacePolicy workspacePolicy;
     private final McpDoctorRemediationService remediationService;
+    private final McpReportHelper reportHelper;
+    private final McpRetroHelper retroHelper;
+    private final McpTraceAnalysisHelper analysisHelper;
 
     /**
      * Creates the default local MCP trace service.
@@ -99,19 +65,31 @@ public class TraceService {
         this(McpWorkspacePolicy.current(), new McpDoctorRemediationService());
     }
 
-    TraceService(McpWorkspacePolicy workspacePolicy, McpDoctorRemediationService remediationService) {
-        this.workspacePolicy = workspacePolicy;
-        this.remediationService = remediationService;
+    @Autowired
+    TraceService(McpReportHelper reportHelper, McpRetroHelper retroHelper, McpTraceAnalysisHelper analysisHelper) {
+        this(McpWorkspacePolicy.current(), new McpDoctorRemediationService(), reportHelper, retroHelper, analysisHelper);
     }
 
+    TraceService(McpWorkspacePolicy workspacePolicy, McpDoctorRemediationService remediationService) {
+        this(workspacePolicy, remediationService, new McpReportHelper(), new McpRetroHelper(), new McpTraceAnalysisHelper());
+    }
+
+    TraceService(
+            McpWorkspacePolicy workspacePolicy,
+            McpDoctorRemediationService remediationService,
+            McpReportHelper reportHelper,
+            McpRetroHelper retroHelper,
+            McpTraceAnalysisHelper analysisHelper) {
+        this.workspacePolicy = workspacePolicy;
+        this.remediationService = remediationService;
+        this.reportHelper = reportHelper;
+        this.retroHelper = retroHelper;
+        this.analysisHelper = analysisHelper;
+    }
 
     private static final int MAX_TRACE_SCAN_DEPTH = 5;
     private static final Set<String> SKIPPED_SCAN_DIRS = Set.of(
             ".git", ".idea", ".gradle", "node_modules", ".m2", ".venv", "venv");
-    private static final Set<String> CORE_TRACE_FIELDS = Set.of(
-            "schemaVersion", "generatedAt", "test", "testId", "exception", "source",
-            "actions", "events", "evidence", "session", "timeline", "locatorHealth",
-            "truncated", "tailStepsApplied", "omittedLeadingSteps");
 
     /**
      * Lists recent persisted SHAFT trace indexes across {@code .shaft/state/traces} and
@@ -268,10 +246,11 @@ public class TraceService {
             String tracePath,
             @Nullable @ToolParam(required = false) Integer maxCharacters,
             @Nullable @ToolParam(required = false) Integer tailSteps) {
-        TraceDocument trace = readTrace(tracePath);
-        String redacted = redact(trace.content());
+        McpTraceAnalysisHelper.TraceDocument trace = readTrace(tracePath);
+        String redacted = McpTraceAnalysisHelper.redact(trace.content());
         int limit = characterLimit(maxCharacters == null ? 0 : maxCharacters.intValue());
-        StructuredTraceSlice slice = sliceStructuredTraceJson(redacted, limit, tailSteps);
+        McpTraceSliceHelper.StructuredTraceSlice slice =
+                McpTraceSliceHelper.sliceStructuredTraceJson(redacted, limit, tailSteps);
         List<String> warnings = new ArrayList<>();
         if (slice.truncated()) {
             warnings.add("Trace output was truncated as valid JSON within maxCharacters=" + limit + ".");
@@ -296,189 +275,6 @@ public class TraceService {
         return traceRead(tracePath, Integer.valueOf(maxCharacters), null);
     }
 
-    private static StructuredTraceSlice sliceStructuredTraceJson(
-            String redactedContent, int limit, @Nullable Integer tailSteps) {
-        int requestedTail = tailSteps == null ? 0 : Math.max(0, tailSteps.intValue());
-        if (requestedTail == 0 && redactedContent.length() <= limit) {
-            return new StructuredTraceSlice(redactedContent, false);
-        }
-        JsonNode parsed = tryParseTraceJson(redactedContent);
-        if (parsed == null) {
-            return fallbackUnparsedTraceSlice(redactedContent, limit);
-        }
-        if (!(parsed instanceof ObjectNode rootObj)) {
-            return sliceNonObjectTraceJson(parsed, redactedContent.length() > limit, limit);
-        }
-        return sliceObjectTraceJson(rootObj, redactedContent.length() > limit, limit, requestedTail);
-    }
-
-    private static @Nullable JsonNode tryParseTraceJson(String content) {
-        try {
-            return JSON.readTree(content);
-        } catch (RuntimeException exception) {
-            return null;
-        }
-    }
-
-    private static StructuredTraceSlice fallbackUnparsedTraceSlice(String content, int limit) {
-        String fallback = JSON.writeValueAsString(Map.of(
-                "truncated", true,
-                "excerpt", clip(content, Math.max(16, limit - 48))));
-        return new StructuredTraceSlice(fallback.length() <= limit ? fallback : "{\"truncated\":true}", true);
-    }
-
-    private static StructuredTraceSlice sliceNonObjectTraceJson(JsonNode parsed, boolean wasOversized, int limit) {
-        String compact = JSON.writeValueAsString(parsed);
-        return compact.length() <= limit
-                ? new StructuredTraceSlice(compact, wasOversized)
-                : new StructuredTraceSlice("{\"truncated\":true}", true);
-    }
-
-    private static StructuredTraceSlice sliceObjectTraceJson(
-            ObjectNode rootObj, boolean wasOversized, int limit, int requestedTail) {
-        ObjectNode working = rootObj.deepCopy();
-        boolean slicedByTail = requestedTail > 0 && trimActionArraysToTail(working, requestedTail);
-        if (!wasOversized) {
-            String serialized = JSON.writeValueAsString(working);
-            if (serialized.length() <= limit) {
-                return new StructuredTraceSlice(serialized, slicedByTail);
-            }
-        }
-        return shrinkOversizedTraceObject(rootObj, working, limit);
-    }
-
-    private static StructuredTraceSlice shrinkOversizedTraceObject(
-            ObjectNode rootObj, ObjectNode working, int limit) {
-        working.put("truncated", true);
-        pruneNonCoreAndHeavyFields(working);
-        String passOne = JSON.writeValueAsString(working);
-        if (passOne.length() <= limit) {
-            return new StructuredTraceSlice(passOne, true);
-        }
-        pruneSecondaryEvidenceArrays(working);
-        String passTwo = JSON.writeValueAsString(working);
-        if (passTwo.length() <= limit) {
-            return new StructuredTraceSlice(passTwo, true);
-        }
-        return shrinkTraceActionsToBudget(rootObj, working, limit);
-    }
-
-    private static StructuredTraceSlice shrinkTraceActionsToBudget(
-            ObjectNode rootObj, ObjectNode working, int limit) {
-        for (int keep : new int[]{3, 1, 0}) {
-            trimActionArraysToTail(working, keep);
-            trimTimelineToTail(working, Math.max(1, keep), Math.max(32, limit / 4));
-            String candidate = JSON.writeValueAsString(working);
-            if (candidate.length() <= limit) {
-                return new StructuredTraceSlice(candidate, true);
-            }
-        }
-        return new StructuredTraceSlice(buildMinimalValidTraceJson(rootObj, limit), true);
-    }
-
-    private static void pruneNonCoreAndHeavyFields(ObjectNode working) {
-        List<String> extraKeys = new ArrayList<>();
-        working.properties().forEach(entry -> {
-            if (!CORE_TRACE_FIELDS.contains(entry.getKey())) {
-                extraKeys.add(entry.getKey());
-            }
-        });
-        extraKeys.forEach(working::remove);
-        if (working.path("source") instanceof ObjectNode src) {
-            src.remove("fileContent");
-        }
-        stripActionDomSnapshots(working.path("actions"));
-        if (working.path("evidence") instanceof ObjectNode ev) {
-            stripActionDomSnapshots(ev.path("actions"));
-        }
-    }
-
-    private static void stripActionDomSnapshots(JsonNode actions) {
-        if (!actions.isArray()) {
-            return;
-        }
-        for (JsonNode item : actions) {
-            if (item instanceof ObjectNode actionObj) {
-                actionObj.remove("domSnapshotBefore");
-                actionObj.remove("domSnapshotAfter");
-                actionObj.remove("screenshot");
-            }
-        }
-    }
-
-    private static void pruneSecondaryEvidenceArrays(ObjectNode working) {
-        working.remove("locatorHealth");
-        if (working.path("evidence") instanceof ObjectNode ev) {
-            ev.remove("network");
-            ev.remove("console");
-            ev.remove("playwright");
-            ev.remove("visualComparisons");
-            ev.remove("browserObservability");
-        }
-        if (working.path("session") instanceof ObjectNode sess) {
-            sess.remove("artifacts");
-        }
-    }
-
-    private static boolean trimActionArraysToTail(ObjectNode working, int keepTail) {
-        boolean changed = trimArrayFieldToTail(working, "actions", keepTail);
-        changed |= trimArrayFieldToTail(working, "events", keepTail);
-        if (working.path("evidence") instanceof ObjectNode ev) {
-            changed |= trimArrayFieldToTail(ev, "actions", keepTail);
-        }
-        if (working.path("session") instanceof ObjectNode sess) {
-            changed |= trimArrayFieldToTail(sess, "events", keepTail);
-        }
-        if (changed && keepTail > 0) {
-            working.put("tailStepsApplied", keepTail);
-        }
-        return changed;
-    }
-
-    private static boolean trimArrayFieldToTail(ObjectNode container, String fieldName, int keepTail) {
-        JsonNode node = container.get(fieldName);
-        if (!(node instanceof ArrayNode arr) || arr.size() <= keepTail) {
-            return false;
-        }
-        int total = arr.size();
-        List<JsonNode> retained = new ArrayList<>();
-        for (int i = Math.max(0, total - keepTail); i < total; i++) {
-            retained.add(arr.get(i));
-        }
-        arr.removeAll();
-        retained.forEach(arr::add);
-        container.put("omittedLeadingSteps", total - retained.size());
-        return true;
-    }
-
-    private static void trimTimelineToTail(ObjectNode working, int keepEntries, int clipEach) {
-        if (!(working.get("timeline") instanceof ArrayNode timeline)) {
-            return;
-        }
-        List<String> tail = new ArrayList<>();
-        int start = Math.max(0, timeline.size() - keepEntries);
-        for (int i = start; i < timeline.size(); i++) {
-            tail.add(clip(timeline.get(i).asText(""), clipEach));
-        }
-        timeline.removeAll();
-        tail.forEach(timeline::add);
-    }
-
-    private static String buildMinimalValidTraceJson(ObjectNode original, int limit) {
-        ObjectNode minimal = JSON.createObjectNode();
-        minimal.put("schemaVersion", original.path("schemaVersion").asText("1.0"));
-        minimal.put("truncated", true);
-        if (original.get("timeline") instanceof ArrayNode timeline && !timeline.isEmpty()) {
-            ArrayNode miniTimeline = minimal.putArray("timeline");
-            miniTimeline.add(clip(timeline.get(timeline.size() - 1).asText(""), Math.max(24, limit / 3)));
-        }
-        String candidate = JSON.writeValueAsString(minimal);
-        return candidate.length() <= limit ? candidate : "{\"truncated\":true}";
-    }
-
-    private record StructuredTraceSlice(String json, boolean truncated) {
-    }
-
     /**
      * Summarizes a persisted SHAFT trace deterministically without provider calls.
      *
@@ -487,7 +283,7 @@ public class TraceService {
      */
     @Tool(name = "trace_summarize", description = "returns a deterministic summary of a persisted SHAFT trace without AI")
     public McpTraceSummary traceSummarize(String tracePath) {
-        return summarize(readTrace(tracePath));
+        return toTraceSummary(analysisHelper.summarize(workspacePolicy, readTrace(tracePath)));
     }
 
     /**
@@ -513,7 +309,7 @@ public class TraceService {
                     List.of("No SHAFT Trace Report.html or trace ZIP was found for " + relative(path) + "."));
         }
         try {
-            com.shaft.tools.io.internal.TraceArchiveReader.extractNamed(
+            EngineReportingFacade.extractTraceArchiveEntry(
                     archive, "SHAFT Trace Report.html", htmlPath, MAX_VIEWER_BYTES);
             return new McpTraceViewerResult("1.0", relative(htmlPath), true, List.of());
         } catch (IOException exception) {
@@ -560,20 +356,16 @@ public class TraceService {
      */
     @Tool(name = "report_merge_shards", description = "merges N per-shard Allure/trace/doctor-intelligence blobs into one Allure result set plus a flaky-clustering speedboard HTML")
     public McpMergeShardsResult reportMergeShards(List<String> shardBlobPaths, @Nullable @ToolParam(required = false) String outputDirectory) {
-        List<Path> shardRoots = workspacePolicy.existingList(shardBlobPaths, "Shard blob path");
-        Path output = outputDirectory == null || outputDirectory.isBlank()
-                ? workspacePolicy.output("target/shaft-merged-report", "Merged report output directory")
-                : workspacePolicy.output(outputDirectory, "Merged report output directory");
-        MergedReport report = ShardMerger.merge(shardRoots, output);
+        MergedReport merged = reportHelper.reportMergeShards(workspacePolicy, shardBlobPaths, outputDirectory);
         return new McpMergeShardsResult(
                 "1.0",
-                relative(report.mergedAllureResultsDirectory()),
-                relative(report.speedboardHtmlPath()),
-                report.shardCount(),
-                report.totalResults(),
-                report.flakyClusters(),
-                report.shardIntelligence(),
-                report.warnings());
+                merged.mergedAllureResultsDirectory() == null ? "" : relative(merged.mergedAllureResultsDirectory()),
+                merged.speedboardHtmlPath() == null ? "" : relative(merged.speedboardHtmlPath()),
+                merged.shardCount(),
+                merged.totalResults(),
+                merged.flakyClusters(),
+                merged.shardIntelligence(),
+                merged.warnings());
     }
 
     /**
@@ -595,13 +387,7 @@ public class TraceService {
             @ToolParam(required = false) String doctorReportPath,
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) Integer limitPerHistoryId) {
-        Path history = resolveOptionalReadable(
-                historyPath, "target/history.jsonl", "Allure history.jsonl");
-        Path doctor = resolveOptionalReadable(doctorReportPath, null, "Doctor report JSON");
-        Path results = resolveOptionalReadable(
-                allureResultsPath, "target/allure-results", "Allure results directory");
-        int limit = limitPerHistoryId == null ? 10 : limitPerHistoryId;
-        return AllureHistoryIngestor.ingest(history, doctor, results, limit);
+        return reportHelper.reportHistory(workspacePolicy, historyPath, doctorReportPath, allureResultsPath, limitPerHistoryId);
     }
 
     /**
@@ -623,16 +409,8 @@ public class TraceService {
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) Integer limitPerHistoryId,
             @ToolParam(required = false) Integer transitionThreshold) {
-        Path history = resolveOptionalReadable(
-                historyPath, "target/history.jsonl", "Allure history.jsonl");
-        Path doctor = resolveOptionalReadable(doctorReportPath, null, "Doctor report JSON");
-        Path results = resolveOptionalReadable(
-                allureResultsPath, "target/allure-results", "Allure results directory");
-        int limit = limitPerHistoryId == null ? 10 : limitPerHistoryId;
-        int threshold = transitionThreshold == null ? 3 : transitionThreshold;
-        AllureHistoryModels.HistoryView view =
-                AllureHistoryIngestor.ingest(history, doctor, results, limit);
-        return DualFlakeComputer.compute(view, limit, threshold);
+        return reportHelper.reportFlake(
+                workspacePolicy, historyPath, doctorReportPath, allureResultsPath, limitPerHistoryId, transitionThreshold);
     }
 
     /**
@@ -654,16 +432,8 @@ public class TraceService {
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) Integer limitPerHistoryId,
             @ToolParam(required = false) Integer flakyTransitionThreshold) {
-        Path history = resolveOptionalReadable(
-                historyPath, "target/history.jsonl", "Allure history.jsonl");
-        Path doctor = resolveOptionalReadable(doctorReportPath, null, "Doctor report JSON");
-        Path results = resolveOptionalReadable(
-                allureResultsPath, "target/allure-results", "Allure results directory");
-        int limit = limitPerHistoryId == null ? 10 : limitPerHistoryId;
-        int threshold = flakyTransitionThreshold == null ? 3 : flakyTransitionThreshold;
-        AllureHistoryModels.HistoryView view =
-                AllureHistoryIngestor.ingest(history, doctor, results, limit);
-        return SmartTagsComputer.compute(view, limit, threshold);
+        return reportHelper.reportSmartTags(
+                workspacePolicy, historyPath, doctorReportPath, allureResultsPath, limitPerHistoryId, flakyTransitionThreshold);
     }
 
     /**
@@ -680,10 +450,7 @@ public class TraceService {
     public ErrorClusterModels.ClusterTable reportClusters(
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) String doctorReportPath) {
-        Path results = resolveOptionalReadable(
-                allureResultsPath, "target/allure-results", "Allure results directory");
-        Path doctor = resolveOptionalReadable(doctorReportPath, null, "Doctor report JSON");
-        return UniqueErrorClusterer.cluster(results, doctor);
+        return reportHelper.reportClusters(workspacePolicy, allureResultsPath, doctorReportPath);
     }
 
     /**
@@ -703,14 +470,8 @@ public class TraceService {
     public HealInsightModels.HealInsightsTable reportHeal(
             @ToolParam(required = false) String reportsPath,
             @ToolParam(required = false) String proposalsPath) {
-        Path reports = resolveOptionalReadable(
-                reportsPath, "target/shaft-heal/reports", "SHAFT Heal reports directory");
-        Path proposals = resolveOptionalReadable(
-                proposalsPath, "target/shaft-doctor/healing-proposals",
-                "SHAFT Heal proposal manifests directory");
-        return HealInsightsAggregator.aggregate(reports, proposals);
+        return reportHelper.reportHeal(workspacePolicy, reportsPath, proposalsPath);
     }
-
 
     /**
      * Opens the newest Allure HTML report when present; otherwise returns an empty-state CTA for
@@ -726,33 +487,7 @@ public class TraceService {
             @ToolParam(required = false) String reportPath,
             @ToolParam(required = false) String allureResultsPath,
             @ToolParam(required = false) Boolean openInBrowser) {
-        Path results = resolveOptionalReadable(
-                allureResultsPath, "target/allure-results", "Allure results directory");
-        Path report = resolveExplicitReport(reportPath);
-        if (report == null) {
-            report = McpAllureResultsLocator.latestReport(workspacePolicy.root()).orElse(null);
-        }
-        if (results == null) {
-            results = McpAllureResultsLocator.latest(workspacePolicy.root());
-        }
-        boolean wantOpen = openInBrowser == null || openInBrowser;
-        boolean opened = false;
-        if (report != null && wantOpen) {
-            opened = browseHtml(report);
-        }
-        ReportSummaryModels.OpenView view = ReportSummaryComputer.openView(report, results, opened);
-        if (!view.empty()) {
-            return new ReportSummaryModels.OpenView(
-                    view.schemaVersion(),
-                    false,
-                    "",
-                    relativeOrAbsolute(report),
-                    results == null ? "" : relativeOrAbsolute(results),
-                    opened,
-                    "",
-                    view.warnings());
-        }
-        return view;
+        return reportHelper.reportOpen(workspacePolicy, reportPath, allureResultsPath, openInBrowser);
     }
 
     /**
@@ -775,46 +510,9 @@ public class TraceService {
             @ToolParam(required = false) String doctorReportPath,
             @ToolParam(required = false) String healReportsPath,
             @ToolParam(required = false) String healProposalsPath) {
-        Path results = resolveOptionalReadable(
-                allureResultsPath, "target/allure-results", "Allure results directory");
-        if (results == null || !Files.isDirectory(results)) {
-            Path discovered = McpAllureResultsLocator.latest(workspacePolicy.root());
-            if (discovered != null) {
-                results = discovered;
-            }
-        }
-        Path report = resolveExplicitReport(reportPath);
-        if (report == null) {
-            report = McpAllureResultsLocator.latestReport(workspacePolicy.root()).orElse(null);
-        }
-        Path history = resolveOptionalReadable(
-                historyPath, "target/history.jsonl", "Allure history.jsonl");
-        Path doctor = resolveOptionalReadable(doctorReportPath, null, "Doctor report JSON");
-        Path healReports = resolveOptionalReadable(
-                healReportsPath, "target/shaft-heal/reports", "SHAFT Heal reports directory");
-        Path healProposals = resolveOptionalReadable(
-                healProposalsPath, "target/shaft-doctor/healing-proposals",
-                "SHAFT Heal proposal manifests directory");
-        ReportSummaryModels.SummaryView view = ReportSummaryComputer.compute(
-                results, report, history, doctor, healReports, healProposals);
-        if (view.empty()) {
-            return view;
-        }
-        return new ReportSummaryModels.SummaryView(
-                view.schemaVersion(),
-                false,
-                "",
-                results == null ? view.allureResultsPath() : relativeOrAbsolute(results),
-                report == null ? view.reportPath() : relativeOrAbsolute(report),
-                view.counts(),
-                view.flakeRetryHiddenCount(),
-                view.flakeTransitionsCount(),
-                view.healRecoveredCount(),
-                view.healAmbiguousCount(),
-                view.healNoCandidatesCount(),
-                view.engineerSummary(),
-                view.stakeholderSummary(),
-                view.warnings());
+        return reportHelper.reportSummary(
+                workspacePolicy, allureResultsPath, reportPath, historyPath,
+                doctorReportPath, healReportsPath, healProposalsPath);
     }
 
     /**
@@ -840,122 +538,13 @@ public class TraceService {
             @ToolParam(required = false) Integer recoverAfterPasses,
             @ToolParam(required = false) Boolean passed,
             @ToolParam(required = false) Boolean writeSurefireExcludes) {
-        String act = action == null || action.isBlank() ? "list" : action.trim().toLowerCase(Locale.ROOT);
-        LocalMuteStore store = LocalMuteStore.open(
-                resolveMuteStorePath(muteStorePath),
-                recoverAfterPasses == null ? LocalMuteModels.DEFAULT_RECOVER_AFTER_PASSES : recoverAfterPasses);
-        return dispatchMuteAction(act, store, testId, reason, recoverAfterPasses, passed, writeSurefireExcludes, action);
-    }
-
-    private static LocalMuteModels.MuteTable dispatchMuteAction(
-            String act,
-            LocalMuteStore store,
-            String testId,
-            String reason,
-            Integer recoverAfterPasses,
-            Boolean passed,
-            Boolean writeSurefireExcludes,
-            String originalAction) {
-        return switch (act) {
-            case "mute", "add", "quarantine" -> store.mute(testId, reason, recoverAfterPasses, writeSurefireExcludes);
-            case "unmute", "remove", "clear" -> store.unmute(testId);
-            case "observe", "record", "outcome" -> observeMute(store, testId, passed);
-            case "list", "mutes", "status" -> store.list();
-            default -> throw new IllegalArgumentException(
-                    "Unknown report_mute action '" + originalAction + "'. Use mute, unmute, list, or observe.");
-        };
-    }
-
-    private static LocalMuteModels.MuteTable observeMute(LocalMuteStore store, String testId, Boolean passed) {
-        if (passed == null) {
-            throw new IllegalArgumentException("passed=true|false is required for action=observe");
-        }
-        return store.observe(testId, passed);
-    }
-
-    private Path resolveMuteStorePath(String muteStorePath) {
-        if (muteStorePath == null || muteStorePath.isBlank()) {
-            return LocalMuteStore.defaultStorePath(workspacePolicy.root());
-        }
-        return workspacePolicy.output(muteStorePath.trim(), "Local mute store");
-    }
-
-
-    private Path resolveExplicitReport(String reportPath) {
-        if (reportPath == null || reportPath.isBlank()) {
-            return null;
-        }
-        Path candidate = workspacePolicy.output(reportPath.trim(), "Allure HTML report");
-        return Files.isRegularFile(candidate) ? candidate : null;
+        return reportHelper.reportMute(
+                workspacePolicy, action, testId, reason, muteStorePath,
+                recoverAfterPasses, passed, writeSurefireExcludes);
     }
 
     private String relativeOrAbsolute(Path path) {
-        if (path == null) {
-            return "";
-        }
-        try {
-            Path root = workspacePolicy.root();
-            Path absolute = path.toAbsolutePath().normalize();
-            if (absolute.startsWith(root)) {
-                return relative(absolute);
-            }
-        } catch (RuntimeException ignored) {
-            // fall through to absolute path
-        }
-        return path.toAbsolutePath().normalize().toString().replace('\\', '/');
-    }
-
-    private static boolean browseHtml(Path report) {
-        try {
-            if (!java.awt.Desktop.isDesktopSupported()) {
-                return false;
-            }
-            java.awt.Desktop desktop = java.awt.Desktop.getDesktop();
-            if (!desktop.isSupported(java.awt.Desktop.Action.BROWSE)) {
-                return false;
-            }
-            desktop.browse(report.toUri());
-            return true;
-        } catch (Exception exception) {
-            return false;
-        }
-    }
-
-    private Path resolveOptionalReadable(String value, String defaultRelative, String label) {
-        if (value != null && !value.isBlank()) {
-            return workspacePolicy.output(value.trim(), label);
-        }
-        if (defaultRelative == null || defaultRelative.isBlank()) {
-            return null;
-        }
-        return resolveDefaultReadablePath(defaultRelative, label);
-    }
-
-    private Path resolveDefaultReadablePath(String defaultRelative, String label) {
-        Path root = workspacePolicy.root();
-        Path primary = workspacePolicy.output(defaultRelative, label);
-        return switch (defaultRelative) {
-            case "target/allure-results" -> resolveAllureResultsDir(root, primary);
-            case "target/history.jsonl" ->
-                    DurableStatePaths.resolveReadableFile(primary, DurableStatePaths.allureHistoryFile(root));
-            case "target/shaft-heal/reports" ->
-                    preferDurableDirectory(primary, DurableStatePaths.healReportsDir(root));
-            case "target/shaft-doctor/healing-proposals" ->
-                    preferDurableDirectory(primary, DurableStatePaths.doctorProposalsDir(root));
-            default -> primary;
-        };
-    }
-
-    private static Path resolveAllureResultsDir(Path root, Path primary) {
-        if (Files.isDirectory(primary)) {
-            return primary;
-        }
-        Path discovered = McpAllureResultsLocator.latest(root);
-        return discovered != null ? discovered : primary;
-    }
-
-    private static Path preferDurableDirectory(Path primary, Path durableFallback) {
-        return !Files.isDirectory(primary) && Files.isDirectory(durableFallback) ? durableFallback : primary;
+        return McpReportHelper.relativeOrAbsolute(workspacePolicy, path);
     }
 
     /**
@@ -981,29 +570,15 @@ public class TraceService {
             @Nullable @ToolParam(required = false) String query,
             @Nullable @ToolParam(required = false) Boolean includeEphemeral,
             @Nullable @ToolParam(required = false) Integer limit) {
-        RetroStore store = RetroStore.open(workspacePolicy.root());
-        String effectiveMode = resolveRetroMode(mode);
-        int cap = resolveRetroLimit(limit, effectiveMode);
-        List<String> safeFiles = files == null ? List.of() : files;
-        String brief = store.brief(surface, safeFiles, Math.min(cap, 10));
-        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        int queryCap = needle.isEmpty() ? cap : Math.max(cap, 100);
-        RetroModels.QueryResult queried = store.query(buildRetroFilter(status, surface, safeFiles, includeEphemeral, queryCap));
-        List<RetroModels.RetroItem> matched = needle.isEmpty()
-                ? queried.items()
-                : queried.items().stream().filter(it -> matchesRetroQuery(it, needle)).limit(cap).toList();
-        List<RetroModels.RetroItem> allItems = store.query(
-                new RetroModels.QueryFilter("all", "", List.of(), "", true, 100)).items();
-        int totalPersistent = (int) allItems.stream().filter(RetroModels.RetroItem::persistent).count();
-        int totalEphemeral = allItems.size() - totalPersistent;
+        McpRetroHelper.QueryView view = retroHelper.retroQuery(workspacePolicy, mode, status, surface, files, query, includeEphemeral, limit);
         return new McpRetroQueryView(
-                "1.0",
-                effectiveMode,
-                brief,
-                matched.size(),
-                totalPersistent,
-                totalEphemeral,
-                matched);
+                view.schemaVersion(),
+                view.mode(),
+                view.brief(),
+                view.matchCount(),
+                view.totalPersistent(),
+                view.totalEphemeral(),
+                view.items());
     }
 
     /**
@@ -1033,18 +608,9 @@ public class TraceService {
             @Nullable @ToolParam(required = false) String testId,
             @Nullable @ToolParam(required = false) List<String> impactedFiles,
             @Nullable @ToolParam(required = false) Boolean forcePromote) {
-        RetroStore store = RetroStore.open(workspacePolicy.root());
-        return store.record(new RetroModels.RecordRequest(
-                title,
-                signature,
-                surface,
-                causeCategory,
-                severity,
-                runId,
-                detail,
-                testId,
-                impactedFiles == null ? List.of() : impactedFiles,
-                Boolean.TRUE.equals(forcePromote)));
+        return retroHelper.retroRecord(
+                workspacePolicy, title, signature, surface, causeCategory,
+                severity, runId, detail, testId, impactedFiles, forcePromote);
     }
 
     /**
@@ -1069,73 +635,7 @@ public class TraceService {
             @Nullable @ToolParam(required = false) String testId,
             @Nullable @ToolParam(required = false) Boolean passed,
             @Nullable @ToolParam(required = false) String runId) {
-        RetroStore store = RetroStore.open(workspacePolicy.root());
-        String act = normalizeRetroText(action, "status").toLowerCase(Locale.ROOT);
-        String safeId = normalizeRetroText(id, "");
-        return switch (act) {
-            case "promote" -> store.promote(safeId, note);
-            case "resolve" -> store.resolve(safeId, note);
-            case "observe" -> observeRetroOutcome(store, testId, passed, runId);
-            default -> store.update(safeId, normalizeRetroText(status, act), note, null, Boolean.FALSE);
-        };
-    }
-
-    private RetroModels.MutationResult observeRetroOutcome(
-            RetroStore store, @Nullable String testId, @Nullable Boolean passed, @Nullable String runId) {
-        if (passed == null) {
-            throw new IllegalArgumentException("passed=true|false is required when action=observe");
-        }
-        List<RetroModels.RetroItem> touched = store.observeTestOutcome(normalizeRetroText(testId, ""), passed, runId);
-        return new RetroModels.MutationResult(
-                "1.0",
-                "ok",
-                "Observed test outcome across " + touched.size() + " retrospective item(s).",
-                touched.isEmpty() ? null : touched.getFirst(),
-                false,
-                DurableStatePaths.retroItemsDir(workspacePolicy.root()).toString(),
-                DurableStatePaths.retroDigestFile(workspacePolicy.root()).toString(),
-                DurableStatePaths.patternsFile(workspacePolicy.root()).toString());
-    }
-
-    private static String resolveRetroMode(@Nullable String mode) {
-        return mode != null && "brief".equalsIgnoreCase(mode.trim()) ? "brief" : "query";
-    }
-
-    private static int resolveRetroLimit(@Nullable Integer limit, String effectiveMode) {
-        if (limit != null && limit > 0) {
-            return limit;
-        }
-        return "brief".equals(effectiveMode) ? 3 : 20;
-    }
-
-    private static RetroModels.QueryFilter buildRetroFilter(
-            @Nullable String status, @Nullable String surface, List<String> safeFiles,
-            @Nullable Boolean includeEphemeral, int cap) {
-        return new RetroModels.QueryFilter(
-                normalizeRetroText(status, "active"),
-                surface == null ? "" : surface,
-                safeFiles,
-                "",
-                Boolean.TRUE.equals(includeEphemeral),
-                cap);
-    }
-
-    private static boolean matchesRetroQuery(RetroModels.RetroItem item, String needle) {
-        return containsLower(item.id(), needle)
-                || containsLower(item.title(), needle)
-                || containsLower(item.signature(), needle)
-                || containsLower(item.causeCategory(), needle)
-                || containsLower(item.surface(), needle)
-                || containsLower(item.resolution(), needle)
-                || item.linkedTests().stream().anyMatch(t -> containsLower(t, needle));
-    }
-
-    private static boolean containsLower(@Nullable String text, String needle) {
-        return text != null && text.toLowerCase(Locale.ROOT).contains(needle);
-    }
-
-    private static String normalizeRetroText(@Nullable String value, String fallback) {
-        return value == null || value.isBlank() ? fallback : value.trim();
+        return retroHelper.retroUpdate(workspacePolicy, action, id, status, note, testId, passed, runId);
     }
 
     /**
@@ -1195,47 +695,7 @@ public class TraceService {
      */
     @Tool(name = "doctor_analyze_trace", description = "analyzes a persisted SHAFT trace and returns deterministic Doctor remediation guidance")
     public McpAnalysisReport doctorAnalyzeTrace(String tracePath, @Nullable @ToolParam(required = false) String backend) {
-        TraceDocument trace = readTrace(tracePath);
-        McpTraceSummary summary = summarize(trace);
-        CauseCategory cause = cause(summary);
-        List<String> evidenceIds = List.of("trace-failed-action", "trace-exception", "trace-source");
-        Diagnosis diagnosis = new Diagnosis(
-                Diagnosis.CURRENT_SCHEMA_VERSION,
-                cause,
-                List.of(),
-                summary.failedAction().name().isBlank() ? Confidence.MEDIUM : Confidence.HIGH,
-                diagnosisSummary(summary),
-                "Trace analysis uses the failed structured action, exception, source context, and optional trace evidence.",
-                List.of(new Finding(
-                        "trace-failure",
-                        Finding.Kind.OBSERVATION,
-                        cause,
-                        Finding.Severity.ERROR,
-                        "SHAFT trace captured the failed action",
-                        findingDetail(summary),
-                        "mcp-trace-failure",
-                        evidenceIds)),
-                List.of(new Remediation(
-                        "trace-next-step",
-                        remediationTitle(cause),
-                        remediationAction(summary, cause),
-                        List.of("trace-failure"),
-                        evidenceIds)),
-                missingEvidence(summary));
-        DoctorAnalysisResult result = new DoctorAnalysisResult(
-                evidenceBundle(trace, summary, evidenceIds),
-                diagnosis,
-                relative(trace.path()),
-                relative(trace.path()),
-                "");
-        return remediationService.build(
-                result,
-                null,
-                List.of(),
-                false,
-                ApprovalPolicy.denyAll(),
-                "driver",
-                backend(backend));
+        return analysisHelper.doctorAnalyzeTrace(workspacePolicy, remediationService, readTrace(tracePath), backend);
     }
 
     private java.util.Optional<TraceIndex> readIndex(Path indexPath, List<String> warnings) {
@@ -1257,7 +717,7 @@ public class TraceService {
         }
     }
 
-    private TraceDocument readTrace(String tracePath) {
+    private McpTraceAnalysisHelper.TraceDocument readTrace(String tracePath) {
         Path path = workspacePolicy.existing(tracePath, "Trace path");
         try {
             if (Files.isDirectory(path)) {
@@ -1271,13 +731,13 @@ public class TraceService {
                 return traceFromZip(path);
             }
             String content = Files.readString(path, StandardCharsets.UTF_8);
-            return new TraceDocument(path, content, JSON.readTree(content));
+            return new McpTraceAnalysisHelper.TraceDocument(path, content, JSON.readTree(content));
         } catch (IOException exception) {
             throw new IllegalArgumentException("Trace path could not be read.", exception);
         }
     }
 
-    private TraceDocument traceFromDirectory(Path directory) throws IOException {
+    private McpTraceAnalysisHelper.TraceDocument traceFromDirectory(Path directory) throws IOException {
         Path index = directory.resolve("index.json");
         if (Files.isRegularFile(index)) {
             return traceFromIndex(index);
@@ -1293,7 +753,7 @@ public class TraceService {
         throw new IllegalArgumentException("Trace directory does not contain index.json, shaft-trace.json, or shaft-trace.zip.");
     }
 
-    private TraceDocument traceFromIndex(Path indexPath) throws IOException {
+    private McpTraceAnalysisHelper.TraceDocument traceFromIndex(Path indexPath) throws IOException {
         JsonNode index = JSON.readTree(Files.readString(indexPath, StandardCharsets.UTF_8));
         Path archive = archivePath(indexPath, index);
         if (archive != null && Files.isRegularFile(archive)) {
@@ -1307,11 +767,11 @@ public class TraceService {
         throw new IllegalArgumentException("Trace index does not point to a readable shaft-trace.json.");
     }
 
-    private TraceDocument traceFromZip(Path archive) throws IOException {
+    private McpTraceAnalysisHelper.TraceDocument traceFromZip(Path archive) throws IOException {
         return traceFromZip(archive, archive);
     }
 
-    private TraceDocument traceFromZip(Path archive, Path publicPath) throws IOException {
+    private McpTraceAnalysisHelper.TraceDocument traceFromZip(Path archive, Path publicPath) throws IOException {
         try (InputStream input = Files.newInputStream(archive);
              ZipInputStream zip = new ZipInputStream(input)) {
             ZipEntry entry;
@@ -1320,7 +780,7 @@ public class TraceService {
                     try {
                         String content = readBoundedUtf8(zip, entry, MAX_TRACE_JSON_BYTES, archive.getParent());
                         zip.closeEntry();
-                        return new TraceDocument(publicPath, content, JSON.readTree(content));
+                        return new McpTraceAnalysisHelper.TraceDocument(publicPath, content, JSON.readTree(content));
                     } catch (EntryTooLargeException exception) {
                         throw new IllegalArgumentException("Trace JSON exceeds the 64 MiB read limit.");
                     }
@@ -1357,305 +817,6 @@ public class TraceService {
         return workspacePolicy.existing(archive, "Trace archive");
     }
 
-    private McpTraceSummary summarize(TraceDocument trace) {
-        JsonNode root = trace.root();
-        TraceEvidence evidence = traceEvidence(root);
-        JsonNode test = evidence.test();
-        JsonNode source = evidence.source();
-        JsonNode exception = root.path("exception");
-        JsonNode actionNode = failedAction(evidence.actions());
-        McpTraceActionSummary action = action(actionNode, evidence.publicV2());
-        String exceptionType = action.exceptionType().isBlank() ? text(exception.path("type")) : action.exceptionType();
-        String exceptionMessage = action.exceptionMessage().isBlank()
-                ? text(exception.path("message"))
-                : action.exceptionMessage();
-        ObjectNode actionability = JSON.createObjectNode();
-        if (actionNode.path("actionability").isObject()) {
-            actionability.setAll((ObjectNode) redactedJson(actionNode.path("actionability")));
-        }
-        ObjectNode locatorHealth = JSON.createObjectNode();
-        if (root.path("locatorHealth").isObject()) {
-            locatorHealth.setAll((ObjectNode) redactedJson(root.path("locatorHealth")));
-        }
-        return new McpTraceSummary(
-                "1.0",
-                relative(trace.path()),
-                text(test.path("status")),
-                text(test.path("className")),
-                text(test.path("methodName")),
-                text(test.path("displayName")),
-                action,
-                exceptionType,
-                exceptionMessage,
-                text(source.path("file")),
-                text(source.path("line")),
-                text(source.path("snippet")),
-                actionability,
-                locatorHealth,
-                networkFindings(evidence.network()),
-                consoleFindings(evidence.console()),
-                recommendations(action, exceptionType, exceptionMessage),
-                List.of());
-    }
-
-    private TraceEvidence traceEvidence(JsonNode root) {
-        String schemaVersion = text(root.path("schemaVersion"));
-        if (schemaVersion.startsWith("3.")) {
-            JsonNode evidence = root.path("evidence");
-            if (!evidence.path("actions").isArray()) {
-                throw new IllegalArgumentException("Trace v3 evidence.actions must be an array.");
-            }
-            return new TraceEvidence(root.path("test"), evidence.path("actions"),
-                    evidence.path("network"), evidence.path("console"), root.path("source"), false);
-        }
-        if (schemaVersion.startsWith("2.")) {
-            if (!root.path("events").isArray()) {
-                throw new IllegalArgumentException("Trace v2 events must be an array.");
-            }
-            ObjectNode test = JSON.createObjectNode();
-            String testId = text(root.path("testId"));
-            JsonNode primaryAction = failedAction(root.path("events"));
-            test.put("className", "");
-            test.put("methodName", "");
-            test.put("displayName", testId);
-            test.put("status", text(primaryAction.path("status")).toLowerCase(Locale.ROOT));
-            return new TraceEvidence(test, root.path("events"), root.path("network"), root.path("console"),
-                    source(primaryAction), true);
-        }
-        if (!schemaVersion.isBlank() && !schemaVersion.startsWith("1.")) {
-            throw new IllegalArgumentException("Unsupported trace schema major version "
-                    + schemaVersion.split("\\.", 2)[0] + ".");
-        }
-        return new TraceEvidence(root.path("test"), root.path("actions"), root.path("network"),
-                root.path("console"), root.path("source"), false);
-    }
-
-    private ObjectNode source(JsonNode action) {
-        String frame = text(action.path("source"));
-        ObjectNode source = JSON.createObjectNode();
-        source.put("frame", frame);
-        java.util.regex.Matcher matcher = Pattern.compile("\\(([^():]+):(\\d+)\\)$").matcher(frame);
-        boolean matched = matcher.find();
-        source.put("file", matched ? matcher.group(1) : "");
-        source.put("line", matched ? matcher.group(2) : "");
-        source.put("snippet", "");
-        return source;
-    }
-
-    private record TraceEvidence(JsonNode test, JsonNode actions, JsonNode network, JsonNode console, JsonNode source,
-                                 boolean publicV2) { }
-
-    private JsonNode failedAction(JsonNode actions) {
-        if (!actions.isArray()) {
-            return JSON.createObjectNode();
-        }
-        for (JsonNode action : actions) {
-            if (!"passed".equalsIgnoreCase(textOr(action.path("status"), ""))) {
-                return action;
-            }
-        }
-        return actions.isEmpty() ? JSON.createObjectNode() : actions.get(0);
-    }
-
-    private McpTraceActionSummary action(JsonNode action, boolean publicV2) {
-        JsonNode exception = action.path("exception");
-        JsonNode metadata = action.path("metadata");
-        return new McpTraceActionSummary(
-                text(action.path("id")),
-                text(action.path("category")),
-                text(action.path("name")),
-                text(action.path("status")).toLowerCase(Locale.ROOT),
-                publicV2 ? text(action.path("target")) : text(action.path("locator")),
-                publicV2 ? text(metadata.path("url")) : text(action.path("url")),
-                text(action.path("message")),
-                publicV2 ? text(metadata.path("exceptionType")) : text(exception.path("type")),
-                publicV2 ? text(metadata.path("exceptionMessage")) : text(exception.path("message")),
-                action.path("durationMs").asLong(0L));
-    }
-
-    private List<String> networkFindings(JsonNode network) {
-        if (!network.isArray()) {
-            return List.of();
-        }
-        List<String> findings = new ArrayList<>();
-        for (JsonNode entry : network) {
-            int status = entry.path("status").asInt(-1);
-            String failureReason = text(entry.path("failureReason"));
-            if (status >= 400 || status <= 0 || !failureReason.isBlank()) {
-                String method = text(entry.path("method"));
-                String url = text(entry.path("url"));
-                String suffix = failureReason.isBlank() ? "" : " " + failureReason;
-                findings.add((method + " " + status + " " + url + suffix).trim());
-            }
-            if (findings.size() >= MAX_FINDINGS) {
-                break;
-            }
-        }
-        return List.copyOf(findings);
-    }
-
-    private List<String> consoleFindings(JsonNode console) {
-        if (!console.isArray()) {
-            return List.of();
-        }
-        List<String> findings = new ArrayList<>();
-        for (JsonNode entry : console) {
-            String level = text(entry.path("level"));
-            String message = text(entry.path("message"));
-            if (!level.isBlank() || !message.isBlank()) {
-                findings.add((level + " " + message).trim());
-            }
-            if (findings.size() >= MAX_FINDINGS) {
-                break;
-            }
-        }
-        return List.copyOf(findings);
-    }
-
-    private List<String> recommendations(McpTraceActionSummary action, String exceptionType, String exceptionMessage) {
-        LinkedHashSet<String> recommendations = new LinkedHashSet<>();
-        recommendations.add("Use trace_read on the returned tracePath for full bounded evidence.");
-        recommendations.add("Use doctor_analyze_trace for deterministic remediation guidance.");
-        if (!action.locator().isBlank()) {
-            recommendations.add("Inspect the current DOM before changing locator: browser_get_page_dom (dispatches to the active engine).");
-        }
-        String combined = (exceptionType + " " + exceptionMessage).toLowerCase(Locale.ROOT);
-        if (combined.contains("timeout") || combined.contains("clickable") || combined.contains("interactable")) {
-            recommendations.add("Check page readiness and add an evidence-backed SHAFT wait or assertion before the action.");
-        }
-        return List.copyOf(recommendations);
-    }
-
-    private CauseCategory cause(McpTraceSummary summary) {
-        String combined = (summary.failedAction().locator() + " " + summary.exceptionType() + " "
-                + summary.exceptionMessage() + " " + summary.failedAction().message()).toLowerCase(Locale.ROOT);
-        if (combined.contains("nosuchelement") || combined.contains("no such element")
-                || combined.contains("staleelement") || combined.contains("locator")
-                || combined.contains("by.cssselector") || combined.contains("by.id")
-                || combined.contains("by.xpath")) {
-            return CauseCategory.LOCATOR;
-        }
-        if (combined.contains("timeout") || combined.contains("clickable") || combined.contains("interactable")
-                || combined.contains("displayed") || combined.contains("enabled")) {
-            return CauseCategory.TIMING_SYNCHRONIZATION;
-        }
-        if (combined.contains("assert")) {
-            return CauseCategory.TEST;
-        }
-        return CauseCategory.UNKNOWN;
-    }
-
-    private EvidenceBundle evidenceBundle(TraceDocument trace, McpTraceSummary summary, List<String> evidenceIds) {
-        List<EvidenceItem> evidence = List.of(
-                evidence(evidenceIds.get(0), EvidenceCategory.OTHER, trace.path(), failedActionEvidence(summary),
-                        Map.of("failureMessage", summary.failedAction().message() + " " + summary.exceptionMessage(),
-                                "traceTop", summary.failedAction().locator())),
-                evidence(evidenceIds.get(1), EvidenceCategory.EXCEPTION_CHAIN, trace.path(),
-                        summary.exceptionType() + ": " + summary.exceptionMessage(), Map.of()),
-                evidence(evidenceIds.get(2), EvidenceCategory.OTHER, trace.path(),
-                        summary.sourceFile() + ":" + summary.sourceLine() + System.lineSeparator()
-                                + summary.sourceSnippet(), Map.of()));
-        return new EvidenceBundle(
-                EvidenceBundle.CURRENT_SCHEMA_VERSION,
-                "trace-" + sha256((relative(trace.path()) + summary.failedAction().id()).getBytes(StandardCharsets.UTF_8)).substring(0, 16),
-                evidence,
-                new RedactionSummary(List.of("mcp-trace-output-redaction"), List.of(), 0),
-                Map.of("tracePath", relative(trace.path())));
-    }
-
-    private EvidenceItem evidence(
-            String id,
-            EvidenceCategory category,
-            Path tracePath,
-            String content,
-            Map<String, String> attributes) {
-        String safeContent = clip(redact(content), 8_000);
-        String digest = sha256(safeContent.getBytes(StandardCharsets.UTF_8));
-        return new EvidenceItem(
-                id,
-                category,
-                "text/plain",
-                relative(tracePath),
-                digest,
-                safeContent.getBytes(StandardCharsets.UTF_8).length,
-                safeContent,
-                true,
-                content.length() > safeContent.length(),
-                attributes,
-                new EvidenceProvenance("mcp-trace", relative(tracePath), digest));
-    }
-
-    private String failedActionEvidence(McpTraceSummary summary) {
-        try {
-            ObjectNode node = JSON.createObjectNode();
-            node.put("action", summary.failedAction().name());
-            node.put("status", summary.failedAction().status());
-            node.put("locator", summary.failedAction().locator());
-            node.put("url", summary.failedAction().url());
-            node.put("message", summary.failedAction().message());
-            node.put("exceptionType", summary.exceptionType());
-            node.put("exceptionMessage", summary.exceptionMessage());
-            node.set("actionability", summary.actionability());
-            node.set("locatorHealth", summary.locatorHealth());
-            node.set("networkFindings", JSON.valueToTree(summary.networkFindings()));
-            node.set("consoleFindings", JSON.valueToTree(summary.consoleFindings()));
-            return JSON.writeValueAsString(node);
-        } catch (RuntimeException exception) {
-            return findingDetail(summary);
-        }
-    }
-
-    private String diagnosisSummary(McpTraceSummary summary) {
-        String action = summary.failedAction().name().isBlank() ? "trace action" : summary.failedAction().name();
-        String locator = summary.failedAction().locator().isBlank() ? "without locator" : "on " + summary.failedAction().locator();
-        String exception = summary.exceptionType().isBlank() ? summary.exceptionMessage() : summary.exceptionType();
-        return (action + " failed " + locator + " in " + summary.testClass() + "." + summary.testMethod()
-                + (exception.isBlank() ? "." : " with " + exception + ".")).trim();
-    }
-
-    private String findingDetail(McpTraceSummary summary) {
-        return "Failed action=" + summary.failedAction().name()
-                + ", locator=" + summary.failedAction().locator()
-                + ", exception=" + summary.exceptionType()
-                + ", source=" + summary.sourceFile() + ":" + summary.sourceLine();
-    }
-
-    private String remediationTitle(CauseCategory cause) {
-        return switch (cause) {
-            case LOCATOR -> "Inspect and repair the failing locator";
-            case TIMING_SYNCHRONIZATION -> "Add an evidence-backed wait or state assertion";
-            default -> "Inspect trace evidence before changing test code";
-        };
-    }
-
-    private String remediationAction(McpTraceSummary summary, CauseCategory cause) {
-        String base = "Start from trace_read, then inspect the failed action and source line "
-                + summary.sourceFile() + ":" + summary.sourceLine() + ". ";
-        return switch (cause) {
-            case LOCATOR -> base + "Use DOM/screenshot evidence before replacing locator "
-                    + summary.failedAction().locator() + ".";
-            case TIMING_SYNCHRONIZATION -> base + "Add the smallest SHAFT wait or assertion before "
-                    + summary.failedAction().name() + ".";
-            default -> base + "Classify whether this is product, test data, environment, or locator behavior.";
-        };
-    }
-
-    private List<String> missingEvidence(McpTraceSummary summary) {
-        List<String> missing = new ArrayList<>();
-        if (summary.failedAction().locator().isBlank()) {
-            missing.add("No failed action locator was present in the trace.");
-        }
-        if (summary.sourceFile().isBlank()) {
-            missing.add("No source context was present in the trace.");
-        }
-        return List.copyOf(missing);
-    }
-
-    private CodegenBackend backend(String value) {
-        String backend = value == null ? "" : value.trim();
-        return "playwright".equalsIgnoreCase(backend) ? CodegenBackend.PLAYWRIGHT : CodegenBackend.WEBDRIVER;
-    }
-
     private int characterLimit(int maxCharacters) {
         if (maxCharacters <= 0) {
             return DEFAULT_MAX_CHARACTERS;
@@ -1668,7 +829,7 @@ public class TraceService {
             return Map.of();
         }
         Map<String, String> result = new LinkedHashMap<>();
-        entries.properties().forEach(entry -> result.put(entry.getKey(), text(entry.getValue())));
+        entries.properties().forEach(entry -> result.put(entry.getKey(), McpTraceAnalysisHelper.text(entry.getValue())));
         return Map.copyOf(result);
     }
 
@@ -1694,48 +855,44 @@ public class TraceService {
     }
 
     private static String text(JsonNode node) {
-        return node == null || node.isMissingNode() || node.isNull() ? "" : clip(redact(node.asText()), 2_000);
+        return McpTraceAnalysisHelper.text(node);
     }
 
     private static String textOr(JsonNode node, String fallback) {
-        if (node == null || node.isMissingNode() || node.isNull()) {
-            return fallback;
-        }
-        String value = node.asText();
-        return value.isBlank() ? fallback : value;
+        return McpTraceAnalysisHelper.textOr(node, fallback);
     }
 
-    private static String redact(String value) {
-        String redacted = value == null ? "" : value;
-        redacted = AUTHORIZATION_PATTERN.matcher(redacted).replaceAll("$1********");
-        redacted = COOKIE_PATTERN.matcher(redacted).replaceAll("$1$2********");
-        redacted = URL_CREDENTIAL_PATTERN.matcher(redacted).replaceAll("$1********$2");
-        redacted = SECRET_JSON_PATTERN.matcher(redacted).replaceAll("$1********$2");
-        return SECRET_ASSIGNMENT_PATTERN.matcher(redacted).replaceAll("$1$2********");
-    }
-
-    private static JsonNode redactedJson(JsonNode node) {
-        try {
-            return JSON.readTree(redact(JSON.writeValueAsString(node)));
-        } catch (RuntimeException exception) {
-            return JSON.createObjectNode();
-        }
-    }
-
-    private static String clip(String value, int maxLength) {
-        String safe = value == null ? "" : value;
-        return safe.length() <= maxLength ? safe : safe.substring(0, maxLength);
-    }
-
-    private static String sha256(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is unavailable.", exception);
-        }
-    }
-
-    private record TraceDocument(Path path, String content, JsonNode root) {
+    private static McpTraceSummary toTraceSummary(McpTraceAnalysisHelper.TraceSummaryData data) {
+        McpTraceAnalysisHelper.ActionSummaryData action = data.failedAction();
+        return new McpTraceSummary(
+                data.schemaVersion(),
+                data.tracePath(),
+                data.status(),
+                data.testClass(),
+                data.testMethod(),
+                data.displayName(),
+                new McpTraceActionSummary(
+                        action.id(),
+                        action.category(),
+                        action.name(),
+                        action.status(),
+                        action.locator(),
+                        action.url(),
+                        action.message(),
+                        action.exceptionType(),
+                        action.exceptionMessage(),
+                        action.durationMs()),
+                data.exceptionType(),
+                data.exceptionMessage(),
+                data.sourceFile(),
+                data.sourceLine(),
+                data.sourceSnippet(),
+                data.actionability(),
+                data.locatorHealth(),
+                data.networkFindings(),
+                data.consoleFindings(),
+                data.recommendations(),
+                data.warnings());
     }
 
     private record TraceIndex(McpTraceIndexRecord record, Instant sortKey) {

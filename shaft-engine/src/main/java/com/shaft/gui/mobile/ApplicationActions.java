@@ -19,9 +19,9 @@ import java.util.function.Supplier;
 
 /** Appium-backed mobile application lifecycle actions. */
 public final class ApplicationActions implements MobileApplicationActionsContract {
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    ApplicationActions(MobileActions mobile) {
+    ApplicationActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -119,7 +119,7 @@ public final class ApplicationActions implements MobileApplicationActionsContrac
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     private InteractsWithApps appDriver() {

@@ -15,9 +15,9 @@ import java.util.function.Supplier;
 
 /** Appium continuous device-log implementation for the categorized mobile facade. */
 final class LogActions implements MobileLogActionsContract {
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    LogActions(MobileActions mobile) {
+    LogActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -60,7 +60,7 @@ final class LogActions implements MobileLogActionsContract {
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     private <T> T query(String operation, Supplier<T> action) {

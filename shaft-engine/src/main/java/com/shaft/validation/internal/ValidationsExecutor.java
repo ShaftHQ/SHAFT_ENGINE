@@ -1,9 +1,8 @@
 package com.shaft.validation.internal;
 
 import com.shaft.api.RestActions;
-import com.shaft.cli.FileActions;
-import com.shaft.cli.TerminalActions;
 import com.shaft.gui.browser.internal.JavaScriptWaitManager;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.gui.driver.ElementRectangle;
 import com.shaft.tools.io.PdfFileManager;
 import com.shaft.tools.io.ReportManager;
@@ -298,12 +297,34 @@ public class ValidationsExecutor {
         }
         ValidationsHelper.beginProfiledValidation();
         try {
-            switch (validationMethod) {
+            if (!dispatchCoreOrElementValidation(validationsHelper)
+                    && !dispatchElementPropertyValidation(validationsHelper)
+                    && !dispatchBrowserAndMobileValidation(validationsHelper)) {
+                dispatchApiAndFileValidation(validationsHelper);
+            }
+            successful = ValidationsHelper.profiledValidationSuccessful();
+        } finally {
+            if (profilerStart != 0L) {
+                FlakeProfiler.recordAction(FlakeProfiler.ActionSample.of(
+                        validationCategory.equals(ValidationEnums.ValidationCategory.HARD_ASSERT) ? "assertion" : "verification",
+                        validationMethod)
+                        .target(customReportMessage)
+                        .durationMillis(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerStart))
+                        .successful(successful));
+            }
+            ValidationsHelper.clearProfiledValidation();
+        }
+    }
+
+    private boolean dispatchCoreOrElementValidation(ValidationsHelper validationsHelper) {
+        switch (validationMethod) {
             case "forceFail" -> validationsHelper.validateFail(customReportMessage);
             case "objectsAreEqual" ->
                     validationsHelper.validateEquals(expectedValue, actualValue, validationComparisonType, validationType);
             case "conditionIsTrue" ->
                     validationsHelper.validateTrue(condition, validationType);
+            case "comparativeRelationBetweenNumbers" ->
+                    validationsHelper.validateNumber((Number) expectedValue, (Number) actualValue, numbersComparativeRelation, validationType);
             case "elementExists" ->
                     validationsHelper.validateElementExists(driver.get(), locator, validationType);
             case "elementMatches" ->
@@ -314,6 +335,15 @@ public class ValidationsExecutor {
                     validationsHelper.validateMatchesScreenshot(driver.get(), locator, true, maskLocators, maxDiffPixels, maxDiffPixelRatio, visualBaselineKey, validationType);
             case "elementAriaSnapshotMatches" ->
                     validationsHelper.validateElementAriaSnapshot(driver.get(), locator, ariaSnapshotFileName, validationType);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean dispatchElementPropertyValidation(ValidationsHelper validationsHelper) {
+        switch (validationMethod) {
             case "elementAttributeEquals" ->
                     validationsHelper.validateElementAttribute(driver.get(), locator, elementAttribute, String.valueOf(expectedValue), validationComparisonType, validationType);
             case "elementDomAttributeEquals" ->
@@ -346,6 +376,15 @@ public class ValidationsExecutor {
                     validationsHelper.validateElementValue(driver.get(), locator, "accessibility role",
                             () -> driver.get().findElement(locator).getAriaRole(), expectedValue,
                             validationComparisonType, validationType);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean dispatchBrowserAndMobileValidation(ValidationsHelper validationsHelper) {
+        switch (validationMethod) {
             case "browserAttributeEquals" ->
                     validationsHelper.validateBrowserAttribute(driver.get(), browserAttribute, String.valueOf(expectedValue), validationComparisonType, validationType);
             case "mobileValueEquals" ->
@@ -357,11 +396,18 @@ public class ValidationsExecutor {
             case "apiValueEquals" ->
                     validationsHelper.validateApiValue(apiValueDescription, expectedValue, apiValueReader.get(),
                             validationComparisonType, validationType);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void dispatchApiAndFileValidation(ValidationsHelper validationsHelper) {
+        switch (validationMethod) {
             case "responseStatusCode" ->
                     validationsHelper.validateNumber((Number) expectedValue,
                             ((Response) response.get()).statusCode(), numbersComparativeRelation, validationType);
-            case "comparativeRelationBetweenNumbers" ->
-                    validationsHelper.validateNumber((Number) expectedValue, (Number) actualValue, numbersComparativeRelation, validationType);
             case "fileExists" ->
                     validationsHelper.validateFileExists(folderRelativePath, fileName, 5, validationType);
             case "responseEqualsFileContent" ->
@@ -373,45 +419,34 @@ public class ValidationsExecutor {
                     validationsHelper.validateEquals(expectedValue, value.toString(), validationComparisonType, validationType);
                 }
             }
-            case "responseBody" -> {
-                String actualResponseBody = RestActions.getResponseBody((Response) response.get());
-                if (jsonIgnoringOrderComparison) {
-                    validationsHelper.validateJsonEqualsIgnoringOrder(expectedValue, actualResponseBody, validationType);
-                } else {
-                    validationsHelper.validateEquals(expectedValue, actualResponseBody, validationComparisonType, validationType);
-                }
-            }
+            case "responseBody" -> validateResponseBody(validationsHelper);
             case "responseTime" ->
                     validationsHelper.validateNumber((Number) expectedValue, RestActions.getResponseTime((Response) response.get()), numbersComparativeRelation, validationType);
             case "checkResponseSchema" ->
                     validationsHelper.validateResponseFileSchema((Response) response.get(), fileAbsolutePath, restComparisonType, "", validationType);
-            case "fileContent" -> {
-                String fileContent;
-                if (fileName.contains(".pdf")) {
-                    fileContent = PdfFileManager.readFileContent(folderRelativePath + fileName);
-                } else {
-                    fileContent = FileActions.getInstance(true).readFile(folderRelativePath, fileName);
-                }
-                validationsHelper.validateEquals(expectedValue, fileContent, validationComparisonType, validationType);
-            }
+            case "fileContent" -> validateFileContent(validationsHelper);
             case "fileChecksum" -> {
-                var fileChecksum = FileActions.getInstance(true).getFileChecksum(new TerminalActions(), folderRelativePath, fileName);
+                var fileChecksum = InternalCliBridge.files().getFileChecksum(folderRelativePath, fileName);
                 validationsHelper.validateEquals(expectedValue, fileChecksum, validationComparisonType, validationType);
             }
             default -> {
             }
-            }
-            successful = ValidationsHelper.profiledValidationSuccessful();
-        } finally {
-            if (profilerStart != 0L) {
-                FlakeProfiler.recordAction(FlakeProfiler.ActionSample.of(
-                        validationCategory.equals(ValidationEnums.ValidationCategory.HARD_ASSERT) ? "assertion" : "verification",
-                        validationMethod)
-                        .target(customReportMessage)
-                        .durationMillis(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerStart))
-                        .successful(successful));
-            }
-            ValidationsHelper.clearProfiledValidation();
         }
+    }
+
+    private void validateResponseBody(ValidationsHelper validationsHelper) {
+        String actualResponseBody = RestActions.getResponseBody((Response) response.get());
+        if (jsonIgnoringOrderComparison) {
+            validationsHelper.validateJsonEqualsIgnoringOrder(expectedValue, actualResponseBody, validationType);
+        } else {
+            validationsHelper.validateEquals(expectedValue, actualResponseBody, validationComparisonType, validationType);
+        }
+    }
+
+    private void validateFileContent(ValidationsHelper validationsHelper) {
+        String fileContent = fileName.contains(".pdf")
+                ? PdfFileManager.readFileContent(folderRelativePath + fileName)
+                : InternalCliBridge.files().readFile(folderRelativePath, fileName);
+        validationsHelper.validateEquals(expectedValue, fileContent, validationComparisonType, validationType);
     }
 }

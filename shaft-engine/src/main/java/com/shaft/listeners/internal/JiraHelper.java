@@ -1,6 +1,6 @@
 package com.shaft.listeners.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.tools.internal.tms.XrayIntegrationHelper;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import com.shaft.tools.io.internal.FailureTraceReporter;
@@ -17,9 +17,9 @@ import static com.shaft.tools.internal.tms.XrayIntegrationHelper.link2Tickets;
 
 public class JiraHelper {
     public static void reportExecutionStatusToJira() {
-        if (SHAFT.Properties.jira.isEnabled() && SHAFT.Properties.jira.reportTestCasesExecution()) {
+        if (Properties.jira.isEnabled() && Properties.jira.reportTestCasesExecution()) {
             try {
-                var reportPath = SHAFT.Properties.jira.reportPath();
+                var reportPath = Properties.jira.reportPath();
                 if (reportPath.contains("testng-results.xml")) {
                     XrayIntegrationHelper.importTestNGResults(reportPath);
                 } else if (reportPath.contains("cucumber.json")) {
@@ -28,8 +28,8 @@ public class JiraHelper {
                     XrayIntegrationHelper.importJunitResults(reportPath);
                 }
 
-                XrayIntegrationHelper.renameTestExecutionSuit(SHAFT.Properties.jira.executionName(),
-                        SHAFT.Properties.jira.executionDescription());
+                XrayIntegrationHelper.renameTestExecutionSuit(Properties.jira.executionName(),
+                        Properties.jira.executionDescription());
 
             } catch (Exception e) {
                 ReportManagerHelper.logDiscrete(e);
@@ -67,8 +67,8 @@ public class JiraHelper {
      */
     public static void reportBugsToJIRA(List<String> attachments, String logText, ITestResult iTestResult, ITestNGMethod iTestNGMethod) {
         if (!iTestResult.isSuccess()
-                && SHAFT.Properties.jira.isEnabled()
-                && SHAFT.Properties.jira.reportBugs()) {
+                && Properties.jira.isEnabled()
+                && Properties.jira.reportBugs()) {
             String bugID = createIssue(attachments, ReportManagerHelper.getTestMethodName(),
                     FailureTraceReporter.redactInvocationText(logText));
             if (bugID != null
@@ -87,8 +87,8 @@ public class JiraHelper {
     public static void reportBugsToJIRA(List<String> attachments, String logText, TestExecutionInfo info) {
         if (info != null
                 && info.throwable() != null
-                && SHAFT.Properties.jira.isEnabled()
-                && SHAFT.Properties.jira.reportBugs()) {
+                && Properties.jira.isEnabled()
+                && Properties.jira.reportBugs()) {
             String bugID = createIssue(attachments, ReportManagerHelper.getTestMethodName(),
                     FailureTraceReporter.redactInvocationText(logText));
             if (bugID != null && info.method() != null && info.method().isAnnotationPresent(TmsLink.class)) {

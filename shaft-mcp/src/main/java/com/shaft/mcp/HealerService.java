@@ -3,7 +3,7 @@ package com.shaft.mcp;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.shaft.capture.generate.CaptureGenerator.CodegenBackend;
-import com.shaft.doctor.internal.DoctorRedactor;
+import com.shaft.doctor.api.DoctorFacade;
 import com.shaft.doctor.model.CauseCategory;
 import org.jspecify.annotations.Nullable;
 import org.springframework.ai.tool.annotation.Tool;
@@ -637,7 +637,7 @@ public class HealerService {
                 process.destroyForcibly();
                 process.waitFor(5, TimeUnit.SECONDS);
             }
-            String diagnostics = new DoctorRedactor().redact(Files.readString(output, StandardCharsets.UTF_8));
+            String diagnostics = DoctorFacade.redactText(Files.readString(output, StandardCharsets.UTF_8));
             if (diagnostics.length() > MAX_OUTPUT_CHARS) {
                 diagnostics = diagnostics.substring(diagnostics.length() - MAX_OUTPUT_CHARS);
             }

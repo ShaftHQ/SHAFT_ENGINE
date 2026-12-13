@@ -433,7 +433,7 @@ public class ApiMcpService {
         }
         if (importBrowserCookies) {
             try {
-                var browserCookies = EngineService.getDriver().browser().getAllCookies();
+                var browserCookies = McpEngineSessionState.getDriver().browser().getAllCookies();
                 Map<String, String> cookies = new LinkedHashMap<>();
                 for (var cookie : browserCookies) {
                     cookies.put(cookie.getName(), cookie.getValue());

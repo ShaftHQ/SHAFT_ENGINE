@@ -4,6 +4,7 @@ import com.microsoft.playwright.Page;
 import com.shaft.capture.generate.LocatorPolicy;
 import com.shaft.driver.SHAFT;
 import com.shaft.gui.driver.ShaftLocator;
+import com.shaft.properties.PropertyCatalog;
 import org.jspecify.annotations.Nullable;
 import org.openqa.selenium.By;
 import org.slf4j.Logger;
@@ -19,7 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
-import static com.shaft.mcp.EngineService.getLocator;
+import static com.shaft.mcp.McpEngineSessionState.getLocator;
 
 /**
  * MCP-safe Playwright tools backed by {@link SHAFT.GUI.Playwright}.
@@ -84,16 +85,16 @@ public class PlaywrightService {
      * @param headless whether to launch headlessly
      */
     public void initialize(@Nullable String browser, boolean headless) {
-        EngineService.ensureEngineInitialized();
-        SHAFT.Properties.web.set().headlessExecution(headless);
+        McpEngineSessionState.ensureEngineInitialized();
+        PropertyCatalog.setWebHeadlessExecution(headless);
         if (browser != null && !browser.isBlank()) {
-            SHAFT.Properties.playwright.set().browserName(browser.trim());
+            PropertyCatalog.setPlaywrightBrowserName(browser.trim());
         }
         quit();
         McpSessionContext session = McpSessionRegistry.currentSession();
         session.setExecutionMode(headless ? ExecutionMode.HEADLESS : ExecutionMode.HEADED);
         session.setPlaywrightDriver(new SHAFT.GUI.Playwright());
-        EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
         logger.info("Playwright driver initialized (browser length: {}, headless: {})",
                 browser == null ? 0 : browser.length(), headless);
     }
@@ -116,7 +117,7 @@ public class PlaywrightService {
             session.setPlaywrightDriver(null);
         }
         session.setDetachedPlaywrightSession(null);
-        EngineService.setActiveEngine(ActiveEngine.NONE);
+        McpEngineSessionState.setActiveEngine(ActiveEngine.NONE);
     }
 
     /**

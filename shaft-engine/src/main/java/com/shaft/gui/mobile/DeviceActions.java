@@ -25,9 +25,9 @@ import java.util.function.Supplier;
 
 /** Common Appium device controls backed by exact live capability interfaces. */
 final class DeviceActions implements MobileDeviceActionsContract {
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    DeviceActions(MobileActions mobile) {
+    DeviceActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -99,7 +99,7 @@ final class DeviceActions implements MobileDeviceActionsContract {
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     private LocksDevice locksDevice() {

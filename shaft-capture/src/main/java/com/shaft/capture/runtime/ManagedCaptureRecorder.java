@@ -905,7 +905,7 @@ class ManagedCaptureRecorder {
                     + "falling back to truncated network trace previews.");
             return previewHarJson;
         }
-        return fullBodyHarJson(fullBodyEvents);
+        return ManagedCaptureHarBuilder.fullBodyHarJson(fullBodyEvents, networkBodiesDirectory);
     }
 
     private List<CaptureEvent.NetworkEvent> fullBodyNetworkEvents() {
@@ -923,112 +923,6 @@ class ManagedCaptureRecorder {
     }
 
     /**
-     * Builds a HAR-like JSON document whose entries carry full request/response bodies read back
-     * from {@link NetworkBodyStore}, keeping the same top-level shape
-     * {@link BrowserObservabilityRecorder#networkHarJson} produces (so {@link #filterHarByGlob} keeps
-     * working unchanged) while adding nested {@code requestBody}/{@code responseBody} objects.
-     */
-    private String fullBodyHarJson(List<CaptureEvent.NetworkEvent> events) {
-        NetworkBodyStore bodyStore = new NetworkBodyStore();
-        ObjectMapper mapper = JsonMapper.builder().build();
-        ArrayNode entries = mapper.createArrayNode();
-        for (CaptureEvent.NetworkEvent event : events) {
-            entries.add(harEntry(mapper, bodyStore, event));
-        }
-        ObjectNode creator = mapper.createObjectNode();
-        creator.put("name", "SHAFT");
-        creator.put("comment", "HAR-like browser network trace emitted by SHAFT observability "
-                + "(full-body API capture)");
-        ObjectNode log = mapper.createObjectNode();
-        log.put("version", "1.2");
-        log.set("creator", creator);
-        log.set("entries", entries);
-        ObjectNode root = mapper.createObjectNode();
-        root.set("log", log);
-        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(root) + System.lineSeparator();
-    }
-
-    private ObjectNode harEntry(ObjectMapper mapper, NetworkBodyStore bodyStore, CaptureEvent.NetworkEvent event) {
-        var httpRequest = event.request();
-        var httpResponse = event.response();
-        ObjectNode entry = mapper.createObjectNode();
-        entry.put("method", httpRequest.method());
-        entry.put("url", httpRequest.url());
-        entry.put("status", httpResponse == null ? 0 : httpResponse.statusCode());
-        entry.put("durationMs", networkTimingMillis(event.timing()));
-        entry.put("requestSizeBytes", httpRequest.body() == null ? 0 : httpRequest.body().sizeBytes());
-        entry.put("responseSizeBytes", httpResponse == null || httpResponse.body() == null
-                ? 0 : httpResponse.body().sizeBytes());
-        entry.set("requestHeaders", headersNode(mapper, httpRequest.headers()));
-        entry.set("responseHeaders", headersNode(mapper, httpResponse == null ? Map.of() : httpResponse.headers()));
-        entry.put("failureReason", event.failureReason());
-        entry.set("requestBody", bodyNode(mapper, bodyStore, httpRequest.body()));
-        entry.set("responseBody", bodyNode(mapper, bodyStore, httpResponse == null ? null : httpResponse.body()));
-        return entry;
-    }
-
-    private static ObjectNode headersNode(ObjectMapper mapper, Map<String, String> headers) {
-        ObjectNode node = mapper.createObjectNode();
-        headers.forEach(node::put);
-        return node;
-    }
-
-    /**
-     * Reads a body's bytes from {@link #networkBodiesDirectory} and inlines them as {@code text} for
-     * textual content types, or as base64 with {@code encoding: "base64"} for everything else (mirroring
-     * the real HAR spec's {@code content.encoding} convention: present and {@code "base64"} for binary,
-     * absent/blank for text).
-     */
-    private ObjectNode bodyNode(ObjectMapper mapper, NetworkBodyStore bodyStore, BodyRef bodyRef) {
-        ObjectNode node = mapper.createObjectNode();
-        if (bodyRef == null) {
-            node.put("mimeType", "");
-            node.put("size", 0L);
-            node.put("truncated", false);
-            node.put("encoding", "");
-            node.put("text", "");
-            return node;
-        }
-        byte[] bytes = bodyStore.readBytes(bodyRef, networkBodiesDirectory);
-        node.put("mimeType", bodyRef.encoding());
-        node.put("size", bodyRef.sizeBytes());
-        node.put("truncated", bodyRef.truncated());
-        if (bytes.length == 0) {
-            node.put("encoding", "");
-            node.put("text", "");
-        } else if (isTextualContentType(bodyRef.encoding())) {
-            node.put("encoding", "");
-            node.put("text", new String(bytes, StandardCharsets.UTF_8));
-        } else {
-            node.put("encoding", "base64");
-            node.put("text", Base64.getEncoder().encodeToString(bytes));
-        }
-        return node;
-    }
-
-    private static boolean isTextualContentType(String contentType) {
-        if (contentType == null || contentType.isBlank()) {
-            return true;
-        }
-        String lower = contentType.toLowerCase(Locale.ROOT);
-        return lower.startsWith("text/") || lower.contains("json") || lower.contains("xml")
-                || lower.contains("javascript") || lower.contains("html") || lower.contains("css")
-                || lower.contains("urlencoded") || lower.contains("csv") || lower.contains("yaml");
-    }
-
-    private static long networkTimingMillis(com.shaft.capture.model.network.NetworkTiming timing) {
-        if (timing == null) {
-            return 0L;
-        }
-        return java.util.stream.Stream.of(
-                        timing.blocked(), timing.dns(), timing.connect(),
-                        timing.send(), timing.ttfb(), timing.receive())
-                .filter(java.util.Objects::nonNull)
-                .mapToLong(java.time.Duration::toMillis)
-                .sum();
-    }
-
-    /**
      * Filters a HAR-like JSON document's {@code log.entries} to those whose {@code url} matches the
      * given glob, reusing {@link CaptureNetworkRecorder#matchesGlob(String, String)} so both live
      * network filtering and HAR export share one glob implementation.
@@ -1038,21 +932,8 @@ class ManagedCaptureRecorder {
      * @return the filtered JSON alongside how many entries were kept/dropped
      */
     static HarGlobFilterResult filterHarByGlob(String harJson, String glob) {
-        ObjectMapper mapper = JsonMapper.builder().build();
-        JsonNode root = mapper.readTree(harJson);
-        JsonNode entriesNode = root.path("log").path("entries");
-        if (!(entriesNode instanceof ArrayNode entries) || !(root.path("log") instanceof ObjectNode log)) {
-            return new HarGlobFilterResult(harJson, 0, 0);
-        }
-        ArrayNode kept = entries.arrayNode();
-        for (JsonNode entry : entries) {
-            if (CaptureNetworkRecorder.matchesGlob(entry.path("url").asText(""), glob)) {
-                kept.add(entry);
-            }
-        }
-        log.set("entries", kept);
-        String json = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(root) + System.lineSeparator();
-        return new HarGlobFilterResult(json, kept.size(), entries.size() - kept.size());
+        ManagedCaptureHarBuilder.FilteredHar filtered = ManagedCaptureHarBuilder.filterHarByGlob(harJson, glob);
+        return new HarGlobFilterResult(filtered.json(), filtered.kept(), filtered.dropped());
     }
 
     /**

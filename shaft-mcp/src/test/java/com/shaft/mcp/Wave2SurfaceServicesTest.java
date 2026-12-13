@@ -164,11 +164,11 @@ class Wave2SurfaceServicesTest {
     @Test
     void sessionRegistryIsolatesNamedSessionsAndCleansStatelessScopes() {
         McpSessionRegistry.runInScope("wave2-iso-a", false, () -> {
-            EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+            McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
             McpSessionRegistry.currentSession().setExecutionMode(ExecutionMode.HEADLESS);
         });
         McpSessionRegistry.runInScope("wave2-iso-b", false, () -> {
-            EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+            McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
             McpSessionRegistry.currentSession().setExecutionMode(ExecutionMode.HEADED);
         });
 
@@ -181,7 +181,7 @@ class Wave2SurfaceServicesTest {
         String[] statelessId = new String[1];
         McpSessionRegistry.runInScope(null, true, () -> {
             statelessId[0] = McpSessionRegistry.currentSessionId();
-            EngineService.setActiveEngine(ActiveEngine.DESKTOP);
+            McpEngineSessionState.setActiveEngine(ActiveEngine.DESKTOP);
         });
         assertEquals("default", McpSessionRegistry.currentSessionId());
         assertEquals(null, McpSessionRegistry.existingSession(statelessId[0]));
@@ -226,7 +226,7 @@ class Wave2SurfaceServicesTest {
         }
         assertTrue(writableCteRejected);
 
-        MobileService mobile = new MobileService(engine, McpWorkspacePolicy.of(tempDir));
+        MobileService mobile = new MobileService(McpWorkspacePolicy.of(tempDir));
         boolean escapeBlocked = false;
         try {
             mobile.filePushPull("android", null, "push", "/etc/passwd", "/data/local/tmp/p");
@@ -310,7 +310,7 @@ class Wave2SurfaceServicesTest {
         engine.generateTestReport();
 
         // MobileService lifecycle & permissions surface
-        MobileService mobile = new MobileService(engine, policy);
+        MobileService mobile = new MobileService(policy);
         assertTrue(mobile.listEmulators().containsKey("androidAvds"));
         assertThrows(IllegalArgumentException.class, () -> mobile.startEmulator("android", " ", true));
         assertThrows(IllegalArgumentException.class, () -> mobile.stopEmulator("android", " "));
@@ -625,7 +625,7 @@ class Wave2SurfaceServicesTest {
                         @Override byte[] elementScreenshot(locatorStrategy s, String v) { return pngA; }
                     },
                     org.mockito.Mockito.mock(MobileService.class));
-            EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+            McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
             assertFalse(Boolean.TRUE.equals(pwProxyEl.visualAssertElement(locatorStrategy.ID, "go", "refB.png", 0.99).get("passed")));
 
             // WEB rightClick, pressKeys, captureElementScreenshot, inspectElements(WEB & MOBILE_NATIVE)
@@ -650,16 +650,16 @@ class Wave2SurfaceServicesTest {
             org.mockito.Mockito.when(webBr.getCurrentURL()).thenReturn("https://example.test/web");
 
             ElementService webElService = new ElementService(pwService, org.mockito.Mockito.mock(MobileService.class));
-            try (org.mockito.MockedStatic<EngineService> mocked = org.mockito.Mockito.mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-                mocked.when(EngineService::getDriver).thenReturn(webMock);
-                EngineService.setActiveEngine(ActiveEngine.WEB);
+            try (org.mockito.MockedStatic<McpEngineSessionState> mocked = org.mockito.Mockito.mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+                mocked.when(McpEngineSessionState::getDriver).thenReturn(webMock);
+                McpEngineSessionState.setActiveEngine(ActiveEngine.WEB);
                 assertEquals("WEB", webElService.rightClick(locatorStrategy.ID, "go").activeEngine());
                 assertEquals("WEB", webElService.pressKeys(locatorStrategy.ID, "go", "ENTER").activeEngine());
                 assertEquals("WEB", webElService.pressKeys(null, null, "xyz").activeEngine());
                 assertEquals(pngA.length, webElService.captureElementScreenshot(locatorStrategy.ID, "go", null).get("bytes"));
                 assertTrue((int) webElService.inspectElements(true, false, null).get("refCount") >= 1);
 
-                EngineService.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+                McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
                 // full-source-justified: unit-test stub supplying synthetic XML fixture to element_inspect
                 org.mockito.Mockito.when(webBr.getPageSource()).thenReturn("<android.widget.Button resource-id='ok' text='OK'/>");
                 assertTrue((int) webElService.inspectElements(false, false, null).get("refCount") >= 1);
@@ -667,10 +667,20 @@ class Wave2SurfaceServicesTest {
 
             // McpSessionContext lifecycle setters + close() cleanup + switchDisplayMode PLAYWRIGHT branch
             PlaywrightService pwInitMock = org.mockito.Mockito.mock(PlaywrightService.class);
-            EngineService eng = new EngineService(pwInitMock);
-            eng.registerMobileInitBridge((e, opts) -> EngineService.setActiveEngine(e));
+            MobileService mobileInitStub = org.mockito.Mockito.mock(MobileService.class);
+            org.mockito.Mockito.when(mobileInitStub.initializeNative(
+                    org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+                    org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+                    org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+                    org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+                    org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString()))
+                    .thenAnswer(inv -> {
+                        McpEngineSessionState.setActiveEngine(ActiveEngine.MOBILE_NATIVE);
+                        return null;
+                    });
+            EngineService eng = new EngineService(pwInitMock, mobileInitStub);
             eng.initializeDriver(null, ActiveEngine.MOBILE_NATIVE, null, Boolean.TRUE, null, null, null, null, null, null, null);
-            assertEquals(ActiveEngine.MOBILE_NATIVE, EngineService.activeEngine());
+            assertEquals(ActiveEngine.MOBILE_NATIVE, McpEngineSessionState.activeEngine());
             eng.initializeDriver(BrowserType.CHROME, ActiveEngine.PLAYWRIGHT, null, Boolean.FALSE, null, null, null, null, null, null, null);
             McpSessionRegistry.runInScope("pw-switch", false, () -> {
                 McpSessionContext c = McpSessionRegistry.currentSession();
@@ -809,7 +819,7 @@ class Wave2SurfaceServicesTest {
                 org.mockito.Mockito.doThrow(new RuntimeException("boom")).when(wdThrow).quit();
                 var pwThrow = org.mockito.Mockito.mock(SHAFT.GUI.Playwright.class);
                 org.mockito.Mockito.doThrow(new RuntimeException("boom")).when(pwThrow).quit();
-                var detThrow = org.mockito.Mockito.mock(com.shaft.gui.playwright.internal.PlaywrightSession.class);
+                var detThrow = org.mockito.Mockito.mock(com.shaft.gui.driver.PlaywrightSessionFacade.SessionHandle.class);
                 org.mockito.Mockito.doThrow(new RuntimeException("boom")).when(detThrow).close();
                 ctx.setWebDriver(wdThrow);
                 ctx.setPlaywrightDriver(pwThrow);
@@ -852,7 +862,7 @@ class Wave2SurfaceServicesTest {
             assertThrows(IllegalArgumentException.class, () -> deskFail.clickDesktop(null, null, null, null));
             assertFalse(deskFail.listWindows(null).isEmpty());
             deskFail.startSession(null, "custom_backend", null, "desk-null");
-            assertEquals("NONE", EngineService.activeEngine() == ActiveEngine.DESKTOP ? "DESKTOP" : "NONE");
+            assertEquals("NONE", McpEngineSessionState.activeEngine() == ActiveEngine.DESKTOP ? "DESKTOP" : "NONE");
             McpSessionRegistry.closeSession("desk-null");
 
             // API file-backed schema & mismatch branches + compareJson object/array mismatches
@@ -905,7 +915,7 @@ class Wave2SurfaceServicesTest {
             EngineService switchEng = new EngineService(pwInitMock) {
                 @Override void initializeConfiguredDriver(String sessionName, ActiveEngine engine) {
                     McpSessionRegistry.currentSession().setWebDriver(webMock);
-                    setActiveEngine(engine);
+                    McpEngineSessionState.setActiveEngine(engine);
                 }
             };
             McpSessionRegistry.runInScope("web-switch-real", false, () -> {
@@ -954,7 +964,7 @@ class Wave2SurfaceServicesTest {
             javax.imageio.ImageIO.write(img3, "png", baos3);
             java.nio.file.Files.write(tempDir.resolve("ref3.png"), baos3.toByteArray());
             java.nio.file.Files.write(tempDir.resolve("badimg.png"), new byte[]{1, 2, 3});
-            EngineService.setActiveEngine(ActiveEngine.PLAYWRIGHT);
+            McpEngineSessionState.setActiveEngine(ActiveEngine.PLAYWRIGHT);
             assertFalse(Boolean.TRUE.equals(pwProxyEl.visualAssertElement(locatorStrategy.ID, "go", "ref3.png", 0.99).get("passed")));
             assertFalse(Boolean.TRUE.equals(pwProxyEl.visualAssertElement(locatorStrategy.ID, "go", "badimg.png", 0.99).get("passed")));
         } finally {
@@ -1120,10 +1130,10 @@ class Wave2SurfaceServicesTest {
             assertThrows(IllegalStateException.class, () -> dbPlain.query("SELECT /* c */ 'a' \"b\" FROM t -- end", null, null, "jdbc:none:1", "", "", null, "db-n2", true));
 
             // Extra full-branch polish: ApiMcpService cookie bridge, Desktop OS/title branches, EngineService init options, Inspector fallback nodes
-            try (org.mockito.MockedStatic<EngineService> mockedEng = org.mockito.Mockito.mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            try (org.mockito.MockedStatic<McpEngineSessionState> mockedEng = org.mockito.Mockito.mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
                 var bridgeCookie = new org.openqa.selenium.Cookie("session", "v1");
                 org.mockito.Mockito.when(webBr.getAllCookies()).thenReturn(java.util.Set.of(bridgeCookie));
-                mockedEng.when(EngineService::getDriver).thenReturn(webMock);
+                mockedEng.when(McpEngineSessionState::getDriver).thenReturn(webMock);
                 var srv3 = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
                 srv3.createContext("/", ex -> {
                     byte[] b = "{\"c\":true}".getBytes();
@@ -1181,7 +1191,7 @@ class Wave2SurfaceServicesTest {
             EngineService initEng = new EngineService(pwInitMock) {
                 @Override void initializeConfiguredDriver(String sessionName, ActiveEngine engine) {
                     McpSessionRegistry.currentSession().setWebDriver(webMock);
-                    setActiveEngine(engine);
+                    McpEngineSessionState.setActiveEngine(engine);
                 }
             };
             initEng.initializeDriver(BrowserType.FIREFOX, ActiveEngine.WEB, null, Boolean.FALSE, "1440x900", "light", "fr-FR", "Europe/Paris", Boolean.FALSE, Boolean.TRUE, "eng-full");

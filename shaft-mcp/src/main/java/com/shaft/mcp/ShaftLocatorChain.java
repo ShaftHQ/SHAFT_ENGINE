@@ -1,7 +1,6 @@
 package com.shaft.mcp;
 
-import com.shaft.driver.SHAFT;
-import com.shaft.gui.internal.locator.LocatorBuilder;
+import com.shaft.gui.driver.LocatorChainFacade;
 import org.openqa.selenium.By;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -22,12 +21,7 @@ final class ShaftLocatorChain {
     }
 
     static By build(String chainJson) {
-        List<List<String>> steps = parse(chainJson);
-        LocatorBuilder builder = start(steps.getFirst());
-        for (List<String> step : steps.subList(1, steps.size())) {
-            builder = apply(builder, step);
-        }
-        return builder.build();
+        return LocatorChainFacade.build(parse(chainJson));
     }
 
     /** Java source for the chain, for example {@code SHAFT.GUI.Locator.hasTagName("a").isFirst().build()}. */
@@ -47,34 +41,6 @@ final class ShaftLocatorChain {
 
     private static String literal(String value) {
         return '"' + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + '"';
-    }
-
-    private static LocatorBuilder start(List<String> step) {
-        return switch (signature(step)) {
-            case "hasTagName/1" -> SHAFT.GUI.Locator.hasTagName(step.get(1));
-            case "hasAnyTagName/0" -> SHAFT.GUI.Locator.hasAnyTagName();
-            default -> throw unsupported(step);
-        };
-    }
-
-    private static LocatorBuilder apply(LocatorBuilder builder, List<String> step) {
-        return switch (signature(step)) {
-            case "hasAttribute/1" -> builder.hasAttribute(step.get(1));
-            case "hasAttribute/2" -> builder.hasAttribute(step.get(1), step.get(2));
-            case "containsAttribute/2" -> builder.containsAttribute(step.get(1), step.get(2));
-            case "hasId/1" -> builder.hasId(step.get(1));
-            case "containsId/1" -> builder.containsId(step.get(1));
-            case "hasClass/1" -> builder.hasClass(step.get(1));
-            case "containsClass/1" -> builder.containsClass(step.get(1));
-            case "hasText/1" -> builder.hasText(step.get(1));
-            case "hasNormalizedText/1" -> builder.hasNormalizedText(step.get(1));
-            case "containsText/1" -> builder.containsText(step.get(1));
-            case "hasIndex/1" -> builder.hasIndex(index(step.get(1)));
-            case "isFirst/0" -> builder.isFirst();
-            case "isLast/0" -> builder.isLast();
-            case "and/0" -> builder.and();
-            default -> throw unsupported(step);
-        };
     }
 
     private static List<List<String>> parse(String chainJson) {
@@ -99,19 +65,11 @@ final class ShaftLocatorChain {
         return steps;
     }
 
-    private static String signature(List<String> step) {
-        return step.getFirst() + "/" + (step.size() - 1);
-    }
-
     private static int index(String value) {
         try {
             return Integer.parseInt(value.strip());
         } catch (NumberFormatException notANumber) {
             throw new IllegalArgumentException("hasIndex needs an integer, got: " + value, notANumber);
         }
-    }
-
-    private static IllegalArgumentException unsupported(List<String> step) {
-        return new IllegalArgumentException("unsupported SHAFT_LOCATOR step: " + signature(step));
     }
 }

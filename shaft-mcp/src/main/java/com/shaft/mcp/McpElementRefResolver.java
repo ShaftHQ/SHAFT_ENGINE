@@ -26,13 +26,13 @@ final class McpElementRefResolver {
             }
             if (entry.strategy() != null && !entry.strategy().isBlank() && entry.value() != null) {
                 locatorStrategy parsed = locatorStrategy.valueOf(entry.strategy());
-                return new ResolvedLocator(parsed, entry.value(), EngineService.getLocator(parsed, entry.value()));
+                return new ResolvedLocator(parsed, entry.value(), McpEngineSessionState.getLocator(parsed, entry.value()));
             }
         }
         if (strategy == null) {
             throw new IllegalArgumentException("locatorStrategy is required unless locatorValue is an @eN element ref.");
         }
-        return new ResolvedLocator(strategy, value, EngineService.getLocator(strategy, value));
+        return new ResolvedLocator(strategy, value, McpEngineSessionState.getLocator(strategy, value));
     }
 
     record ResolvedLocator(locatorStrategy strategy, String value, By by) {

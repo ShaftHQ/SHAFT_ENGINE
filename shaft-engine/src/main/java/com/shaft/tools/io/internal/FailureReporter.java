@@ -1,8 +1,6 @@
 package com.shaft.tools.io.internal;
 
 import com.google.common.base.Throwables;
-import com.shaft.gui.browser.internal.BrowserActionsHelper;
-import com.shaft.gui.element.internal.ElementActionsHelper;
 import com.shaft.tools.internal.support.JavaHelper;
 
 import java.util.ArrayList;
@@ -13,7 +11,9 @@ public class FailureReporter {
     public static void fail(Class<?> failedFileManager, String message, Throwable throwable) {
         String rootCause = getRootCause(throwable);
 
-        if (failedFileManager != ElementActionsHelper.class && failedFileManager != BrowserActionsHelper.class) {
+        String className = failedFileManager == null ? "" : failedFileManager.getName();
+        if (!"com.shaft.gui.element.internal.ElementActionsHelper".equals(className)
+                && !"com.shaft.gui.browser.internal.BrowserActionsHelper".equals(className)) {
             String actionName = "fail";
             for (StackTraceElement stackTraceElement : Arrays.stream(Thread.currentThread().getStackTrace()).toList()) {
                 var methodName = stackTraceElement.getMethodName();

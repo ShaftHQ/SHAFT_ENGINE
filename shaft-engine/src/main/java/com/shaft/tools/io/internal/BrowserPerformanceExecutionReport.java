@@ -1,10 +1,10 @@
 package com.shaft.tools.io.internal;
 
+import com.shaft.properties.internal.Properties;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.internal.support.ReportHtmlTheme;
 import org.apache.logging.log4j.Level;
@@ -61,9 +61,9 @@ public final class BrowserPerformanceExecutionReport {
     }
 
     public static boolean shouldRecord() {
-        return SHAFT.Properties.performance.isEnablePerformanceReport()
-                || !isBlank(SHAFT.Properties.performance.browserActionPerformanceBudgets())
-                || !isBlank(SHAFT.Properties.performance.pageLoadPerformanceBudgets());
+        return Properties.performance.isEnablePerformanceReport()
+                || !isBlank(Properties.performance.browserActionPerformanceBudgets())
+                || !isBlank(Properties.performance.pageLoadPerformanceBudgets());
     }
 
     public static void generatePerformanceReport(long startTime, long endTime) {
@@ -75,24 +75,24 @@ public final class BrowserPerformanceExecutionReport {
 
     public static AssertionError generatePerformanceReportAndGetFailure(long startTime, long endTime) {
         Map<String, Double> actionBudgets = parseBudgets(
-                SHAFT.Properties.performance.browserActionPerformanceBudgets(),
+                Properties.performance.browserActionPerformanceBudgets(),
                 "browser action");
         Map<String, Double> pageLoadBudgets = parseBudgets(
-                SHAFT.Properties.performance.pageLoadPerformanceBudgets(),
+                Properties.performance.pageLoadPerformanceBudgets(),
                 "page-load");
         boolean hasData = !BROWSER_ACTION_DATA.isEmpty() || !PAGE_LOAD_DATA.isEmpty();
         if (!hasData && actionBudgets.isEmpty() && pageLoadBudgets.isEmpty()) {
             return null;
         }
 
-        boolean failOnBudgetViolation = SHAFT.Properties.performance.failOnBrowserPerformanceBudgetViolation();
+        boolean failOnBudgetViolation = Properties.performance.failOnBrowserPerformanceBudgetViolation();
         List<MetricStats> actionStats = buildStats(BROWSER_ACTION_DATA, actionBudgets, failOnBudgetViolation);
         List<MetricStats> pageLoadStats = buildStats(PAGE_LOAD_DATA, pageLoadBudgets, failOnBudgetViolation);
         logBudgetViolations("browser action", actionStats);
         logBudgetViolations("page-load", pageLoadStats);
         AssertionError failure = budgetFailure(actionStats, pageLoadStats);
 
-        if (SHAFT.Properties.performance.isEnablePerformanceReport()) {
+        if (Properties.performance.isEnablePerformanceReport()) {
             writeReports(actionStats, pageLoadStats, startTime, endTime, failOnBudgetViolation);
         }
         return failure;
@@ -197,8 +197,8 @@ public final class BrowserPerformanceExecutionReport {
 
     private static void writeReports(List<MetricStats> actionStats, List<MetricStats> pageLoadStats,
                                      long startTime, long endTime, boolean failOnBudgetViolation) {
-        FileActions fileActionsSession = FileActions.getInstance(true);
-        fileActionsSession.createFolder(SHAFT.Properties.paths.performanceReportPath());
+        var fileActionsSession = InternalCliBridge.files();
+        fileActionsSession.createFolder(Properties.paths.performanceReportPath());
 
         String formattedStartTime = formatTimestamp(startTime);
         String formattedEndTime = formatTimestamp(endTime);
@@ -208,8 +208,8 @@ public final class BrowserPerformanceExecutionReport {
         String jsonReport = buildJsonReport(formattedStartTime, formattedEndTime, formattedExecutionTime,
                 actionStats, pageLoadStats, failOnBudgetViolation);
         String timestamp = getTimestamp();
-        fileActionsSession.writeToFile(SHAFT.Properties.paths.performanceReportPath(), "BrowserPerformanceReport_" + timestamp + ".html", htmlReport);
-        fileActionsSession.writeToFile(SHAFT.Properties.paths.performanceReportPath(), "BrowserPerformanceReport_" + timestamp + ".json", jsonReport);
+        fileActionsSession.writeToFile(Properties.paths.performanceReportPath(), "BrowserPerformanceReport_" + timestamp + ".html", htmlReport);
+        fileActionsSession.writeToFile(Properties.paths.performanceReportPath(), "BrowserPerformanceReport_" + timestamp + ".json", jsonReport);
     }
 
     private static String buildJsonReport(String formattedStartTime, String formattedEndTime,

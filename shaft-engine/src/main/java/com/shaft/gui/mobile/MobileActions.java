@@ -25,6 +25,7 @@ import com.shaft.gui.element.TouchActions;
 public final class MobileActions implements MobileActionsContract {
     private final SHAFT.GUI.WebDriver owner;
     private final AppiumDriver driver;
+    private final MobileSessionHost sessionHost = new SessionHost();
 
     /**
      * Creates mobile actions bound to the given SHAFT WebDriver.
@@ -36,27 +37,27 @@ public final class MobileActions implements MobileActionsContract {
 
     @Override
     public MobileApplicationActionsContract app() {
-        return new ApplicationActions(this);
+        return new ApplicationActions(sessionHost);
     }
 
     @Override
     public MobileDeviceActionsContract device() {
-        return new DeviceActions(this);
+        return new DeviceActions(sessionHost);
     }
 
     @Override
     public MobileGestureActionsContract gestures() {
-        return new GestureActions(this);
+        return new GestureActions(sessionHost);
     }
 
     @Override
     public MobileContextActionsContract context() {
-        return new ContextActions(this);
+        return new ContextActions(sessionHost);
     }
 
     @Override
     public MobileFileActionsContract files() {
-        return new FileActions(this);
+        return new FileActions(sessionHost);
     }
 
     @Override
@@ -68,7 +69,7 @@ public final class MobileActions implements MobileActionsContract {
             throw new UnsupportedOperationException(
                     "The live Appium session does not support continuous device logs.");
         }
-        return new LogActions(this);
+        return new LogActions(sessionHost);
     }
 
     @Override
@@ -79,7 +80,7 @@ public final class MobileActions implements MobileActionsContract {
             throw new UnsupportedOperationException(
                     "The live Appium session does not support biometric simulation.");
         }
-        return new BiometricActions(this);
+        return new BiometricActions(sessionHost);
     }
 
     @Override
@@ -89,7 +90,7 @@ public final class MobileActions implements MobileActionsContract {
             throw new UnsupportedOperationException(
                     "The live Appium session does not support performance data.");
         }
-        return new PerformanceActions(this);
+        return new PerformanceActions(sessionHost);
     }
 
     @Override
@@ -99,17 +100,21 @@ public final class MobileActions implements MobileActionsContract {
             throw new UnsupportedOperationException(
                     "The live Appium session does not support screen recording.");
         }
-        return new RecordingActions(this);
+        return new RecordingActions(sessionHost);
     }
 
     @Override
     public MobileEvidenceActionsContract evidence() {
-        return new EvidenceActions(this);
+        return new EvidenceActions(sessionHost);
     }
 
     @Override
     public DriverContract and() {
         return owner;
+    }
+
+    MobileSessionHost sessionHost() {
+        return sessionHost;
     }
 
     AppiumDriver driver() {
@@ -128,6 +133,13 @@ public final class MobileActions implements MobileActionsContract {
         // remain on every live AppiumDriver (see v10-to-v11 migration guide).
         driver();
         return owner.touch();
+    }
+
+    private final class SessionHost implements MobileSessionHost {
+        @Override public MobileActionsContract contract() { return MobileActions.this; }
+        @Override public AppiumDriver driver() { return MobileActions.this.driver(); }
+        @Override public AppiumDriver traceDriver() { return MobileActions.this.traceDriver(); }
+        @Override public TouchActions touchActions() { return MobileActions.this.touchActions(); }
     }
 
     private UnsupportedOperationException unsupported(String category) {

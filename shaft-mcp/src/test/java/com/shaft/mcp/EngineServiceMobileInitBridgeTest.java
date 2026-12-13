@@ -1,61 +1,58 @@
 package com.shaft.mcp;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /**
- * {@code driver_initialize} absorbs {@code mobile_initialize_native}/
- * {@code mobile_initialize_web_emulation} via an optional {@code mobileOptions} nested object
- * (design doc amendment A9). Mirrors {@link EngineServiceCaptureBridgeTest}'s static-bridge pattern
- * so {@link EngineService} never needs a direct {@link MobileService} dependency (which would form a
- * constructor-injection cycle, since {@link MobileService} already depends on {@link EngineService}).
+ * {@code driver_initialize} dispatches {@code engine=MOBILE_NATIVE} and {@code engine=MOBILE_WEB}
+ * directly to {@link MobileService} without a static bridge workaround (cycle removed in #8359).
  */
 class EngineServiceMobileInitBridgeTest {
-    @AfterEach
-    void unregisterBridge() {
-        EngineService.registerMobileInitBridge(null);
-    }
 
     @Test
-    void initializeDriverDispatchesMobileNativeThroughTheBridge() {
-        java.util.concurrent.atomic.AtomicReference<ActiveEngine> seenEngine = new java.util.concurrent.atomic.AtomicReference<>();
-        java.util.concurrent.atomic.AtomicReference<McpMobileInitOptions> seenOptions = new java.util.concurrent.atomic.AtomicReference<>();
-        EngineService.registerMobileInitBridge((engine, options) -> {
-            seenEngine.set(engine);
-            seenOptions.set(options);
-        });
+    // assert-justified: static mobileInitBridge removed in #8359; direct MobileService dispatch verified via Mockito verify
+    void initializeDriverDispatchesMobileNativeDirectlyToMobileService() {
+        MobileService mobileService = mock(MobileService.class);
+        EngineService engineService = new EngineService(mock(PlaywrightService.class), mobileService);
         McpMobileInitOptions options = new McpMobileInitOptions(
                 null, null, "Pixel 6", null, null, null, null, null,
                 "Android", null, null, null, null, null, null, null, null);
 
-        new EngineService().initializeDriver(null, ActiveEngine.MOBILE_NATIVE, options);
+        engineService.initializeDriver(null, ActiveEngine.MOBILE_NATIVE, options);
 
-        assertEquals(ActiveEngine.MOBILE_NATIVE, seenEngine.get());
-        assertEquals("Android", seenOptions.get().platformName());
+        verify(mobileService).initializeNative(
+                eq("Android"), eq("Pixel 6"), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
     @Test
-    void initializeDriverDispatchesMobileWebThroughTheBridgeAndDefaultsOptionsWhenOmitted() {
-        java.util.concurrent.atomic.AtomicReference<ActiveEngine> seenEngine = new java.util.concurrent.atomic.AtomicReference<>();
-        java.util.concurrent.atomic.AtomicReference<McpMobileInitOptions> seenOptions = new java.util.concurrent.atomic.AtomicReference<>();
-        EngineService.registerMobileInitBridge((engine, options) -> {
-            seenEngine.set(engine);
-            seenOptions.set(options);
-        });
+    // assert-justified: static mobileInitBridge removed in #8359; direct MobileService dispatch verified via Mockito verify
+    void initializeDriverDispatchesMobileWebDirectlyAndDefaultsOptionsWhenOmitted() {
+        MobileService mobileService = mock(MobileService.class);
+        EngineService engineService = new EngineService(mock(PlaywrightService.class), mobileService);
 
-        new EngineService().initializeDriver(null, ActiveEngine.MOBILE_WEB, null);
+        engineService.initializeDriver(null, ActiveEngine.MOBILE_WEB, null);
 
-        assertEquals(ActiveEngine.MOBILE_WEB, seenEngine.get());
-        assertEquals(McpMobileInitOptions.EMPTY, seenOptions.get());
+        verify(mobileService).initializeWebEmulation(
+                eq(""), eq(""), eq(""), eq(0), eq(0), anyDouble(), eq(""), anyBoolean());
     }
 
     @Test
-    void initializeDriverExplainsMissingBridgeInsteadOfThrowingNpe() {
+    void initializeDriverExplainsMissingMobileServiceInsteadOfThrowingNpe() {
+        EngineService engineService = new EngineService(
+                mock(PlaywrightService.class), null, McpEngineSessionState.shared());
+
         IllegalStateException failure = assertThrows(IllegalStateException.class,
-                () -> new EngineService().initializeDriver(null, ActiveEngine.MOBILE_NATIVE, null));
+                () -> engineService.initializeDriver(null, ActiveEngine.MOBILE_NATIVE, null));
 
         assertEquals(true, failure.getMessage().contains("mobile"));
     }

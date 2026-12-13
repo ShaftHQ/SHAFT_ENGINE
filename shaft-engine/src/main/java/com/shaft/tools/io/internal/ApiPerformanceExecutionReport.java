@@ -1,9 +1,9 @@
 package com.shaft.tools.io.internal;
 
+import com.shaft.properties.internal.Properties;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.PerformanceReportHTMLHelper;
 import com.shaft.tools.io.ReportManager;
 import org.apache.logging.log4j.Level;
@@ -88,14 +88,14 @@ public class ApiPerformanceExecutionReport {
      */
     public static AssertionError generatePerformanceReportAndGetFailure(
             Map<String, List<Double>> performanceData, long startTime, long endTime) {
-        boolean reportEnabled = SHAFT.Properties.performance.isEnablePerformanceReport();
-        Map<String, Double> endpointBudgets = parseEndpointBudgets(SHAFT.Properties.performance.apiEndpointPerformanceBudgets());
+        boolean reportEnabled = Properties.performance.isEnablePerformanceReport();
+        Map<String, Double> endpointBudgets = parseEndpointBudgets(Properties.performance.apiEndpointPerformanceBudgets());
         if (!reportEnabled && endpointBudgets.isEmpty()) {
             ReportManager.logDiscrete("Performance report generation is disabled.");
             return null;
         }
 
-        boolean failOnBudgetViolation = SHAFT.Properties.performance.failOnApiPerformanceBudgetViolation();
+        boolean failOnBudgetViolation = Properties.performance.failOnApiPerformanceBudgetViolation();
         List<EndpointStats> endpointStats = buildEndpointStats(performanceData, endpointBudgets, failOnBudgetViolation);
         logBudgetViolations(endpointStats);
         AssertionError failure = budgetFailure(endpointStats);
@@ -108,9 +108,9 @@ public class ApiPerformanceExecutionReport {
 
     private static void writeReports(List<EndpointStats> endpointStats, long startTime, long endTime,
                                      boolean failOnBudgetViolation) {
-        var fileActionsSession = FileActions.getInstance(true);
+        var fileActionsSession = InternalCliBridge.files();
 
-        fileActionsSession.createFolder(SHAFT.Properties.paths.performanceReportPath());
+        fileActionsSession.createFolder(Properties.paths.performanceReportPath());
         // Get the custom report path
         //String reportPath = SHAFT.Properties.paths.performanceReport();
 
@@ -135,8 +135,8 @@ public class ApiPerformanceExecutionReport {
         //String reportPath = SHAFT.Properties.paths.performanceReport() + "/PerformanceReport_" + getTimestamp() + ".html";
         //saveHtmlToFile(reportPath, htmlReport);
         String timestamp = getTimestamp();
-        fileActionsSession.writeToFile(SHAFT.Properties.paths.performanceReportPath(), "PerformanceReport_" + timestamp + ".html", htmlReport);
-        fileActionsSession.writeToFile(SHAFT.Properties.paths.performanceReportPath(), "PerformanceReport_" + timestamp + ".json", jsonReport);
+        fileActionsSession.writeToFile(Properties.paths.performanceReportPath(), "PerformanceReport_" + timestamp + ".html", htmlReport);
+        fileActionsSession.writeToFile(Properties.paths.performanceReportPath(), "PerformanceReport_" + timestamp + ".json", jsonReport);
         // Pass the formatted data to PHTMLHelper for HTML generation
         //PHTMLHelper.generateHtmlReport(formattedStartTime, formattedEndTime, formattedExecutionTime, performanceSummary.toString(), reportPath);
     }

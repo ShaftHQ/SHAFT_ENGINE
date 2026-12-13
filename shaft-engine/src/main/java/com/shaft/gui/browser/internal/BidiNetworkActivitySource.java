@@ -1,6 +1,6 @@
 package com.shaft.gui.browser.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.gui.driver.NetworkTransaction;
 import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -169,7 +169,7 @@ public class BidiNetworkActivitySource implements AutoCloseable {
      * @return the cached source for {@code driver}, or {@code null} when BiDi is disabled
      */
     static BidiNetworkActivitySource forDriver(WebDriver driver) {
-        if (driver == null || !SHAFT.Properties.platform.enableBiDi()) {
+        if (driver == null || !Properties.platform.enableBiDi()) {
             return null;
         }
         return CACHE.computeIfAbsent(driver, d -> new BidiNetworkActivitySource(d, System::nanoTime));

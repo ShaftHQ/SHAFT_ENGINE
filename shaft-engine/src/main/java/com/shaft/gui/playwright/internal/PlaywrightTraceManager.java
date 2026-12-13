@@ -1,8 +1,8 @@
 package com.shaft.gui.playwright.internal;
 
+import com.shaft.properties.internal.Properties;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Tracing;
-import com.shaft.driver.SHAFT;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -33,7 +33,7 @@ public final class PlaywrightTraceManager {
 
     static PlaywrightTraceManager startIfEnabled(BrowserContext browserContext, Path artifactsDirectory) {
         PlaywrightTraceManager traceManager = new PlaywrightTraceManager(browserContext, artifactsDirectory);
-        if (SHAFT.Properties.playwright.tracingEnabled()) {
+        if (Properties.playwright.tracingEnabled()) {
             traceManager.start();
         }
         return traceManager;
@@ -66,9 +66,9 @@ public final class PlaywrightTraceManager {
             Files.createDirectories(artifactsDirectory);
             LAST_TRACE_PATH.remove();
             browserContext.tracing().start(new Tracing.StartOptions()
-                    .setScreenshots(SHAFT.Properties.playwright.tracingScreenshots())
-                    .setSnapshots(SHAFT.Properties.playwright.tracingSnapshots())
-                    .setSources(SHAFT.Properties.playwright.tracingSources()));
+                    .setScreenshots(Properties.playwright.tracingScreenshots())
+                    .setSnapshots(Properties.playwright.tracingSnapshots())
+                    .setSources(Properties.playwright.tracingSources()));
             tracingStarted = true;
             ReportManager.logDiscrete("Playwright tracing started.", Level.DEBUG);
         } catch (RuntimeException | IOException e) {

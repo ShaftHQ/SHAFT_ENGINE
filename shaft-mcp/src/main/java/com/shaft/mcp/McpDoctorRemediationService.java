@@ -6,7 +6,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import com.shaft.capture.generate.CaptureGenerator.CodegenBackend;
-import com.shaft.doctor.internal.DoctorProviderDiagnosis;
+import com.shaft.doctor.api.DoctorFacade;
 import com.shaft.doctor.model.CauseCategory;
 import com.shaft.doctor.model.Diagnosis;
 import com.shaft.doctor.model.DoctorAnalysisResult;
@@ -365,7 +365,7 @@ final class McpDoctorRemediationService {
                     continue;
                 }
                 String content = new String(bytes, StandardCharsets.UTF_8);
-                if (DoctorProviderDiagnosis.containsSecret(content)) {
+                if (DoctorFacade.containsSecret(content)) {
                     warnings.add("Approved source file was omitted because it contained secret-like material.");
                     continue;
                 }
@@ -403,7 +403,7 @@ final class McpDoctorRemediationService {
                 continue;
             }
             String code = block.path("code").asText("");
-            if (code.isBlank() || code.length() > 8_000 || DoctorProviderDiagnosis.containsSecret(code)) {
+            if (code.isBlank() || code.length() > 8_000 || DoctorFacade.containsSecret(code)) {
                 warnings.add("AI fallback block was rejected because its code was empty, too large, or secret-like.");
                 continue;
             }
@@ -460,7 +460,7 @@ final class McpDoctorRemediationService {
 
                 Deterministic diagnosis:
                 %s
-                """.formatted(DoctorProviderDiagnosis.boundedText(diagnosis));
+                """.formatted(DoctorFacade.boundedText(diagnosis));
     }
 
     private static McpCodeBlock locatorBlock(List<String> evidenceIds) {
@@ -643,7 +643,7 @@ final class McpDoctorRemediationService {
                 item.attributes().getOrDefault("traceTop", ""),
                 item.content() == null ? "" : item.content());
         for (String text : texts) {
-            String locator = DoctorProviderDiagnosis.firstFailedLocator(text);
+            String locator = DoctorFacade.firstFailedLocator(text);
             if (!locator.isBlank()) {
                 return locator;
             }
@@ -698,7 +698,7 @@ final class McpDoctorRemediationService {
     }
 
     private static String safeContent(String content) {
-        String sanitized = DoctorProviderDiagnosis.sanitize(content);
+        String sanitized = DoctorFacade.sanitize(content);
         return sanitized.length() > 8_000 ? sanitized.substring(0, 8_000) : sanitized;
     }
 

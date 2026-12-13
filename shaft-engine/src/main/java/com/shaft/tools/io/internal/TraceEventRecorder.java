@@ -1,10 +1,7 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.gui.capabilities.AutomationBackend;
-import com.shaft.gui.capabilities.internal.AutomationCapabilityResolver;
-import com.shaft.gui.playwright.internal.PlaywrightSessionManager;
 import io.appium.java_client.AppiumDriver;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
@@ -480,7 +477,7 @@ public final class TraceEventRecorder {
 
     private static boolean isEnabled() {
         try {
-            return SHAFT.Properties.reporting != null && SHAFT.Properties.reporting.traceEnabled();
+            return Properties.reporting != null && Properties.reporting.traceEnabled();
         } catch (RuntimeException e) {
             return false;
         }
@@ -488,7 +485,7 @@ public final class TraceEventRecorder {
 
     private static String currentUrl(WebDriver driver) {
         // Native app sessions have no URL; Appium answers "Method has not yet been implemented" (#6827).
-        if (driver == null || DriverFactoryHelper.isMobileNativeExecution()) {
+        if (driver == null || RuntimeGuiBridge.isMobileNativeExecution()) {
             return "";
         }
         try {
@@ -504,14 +501,13 @@ public final class TraceEventRecorder {
                 if (driver instanceof AppiumDriver) {
                     return AutomationBackend.APPIUM;
                 }
-                return AutomationCapabilityResolver.forWebDriver(driver).backend();
+                return RuntimeGuiBridge.webDriverBackend(driver);
             }
-            var playwright = PlaywrightSessionManager.currentSession();
-            if (playwright != null) {
-                return AutomationCapabilityResolver.forPlaywright(playwright).backend();
+            var playwright = RuntimeGuiBridge.playwright();
+            if (playwright != null && playwright.hasActiveSession()) {
+                return playwright.activeBackend();
             }
-            return AutomationCapabilityResolver.forWebDriver(
-                    com.shaft.driver.internal.DriverFactory.DriverFactoryHelper.getActiveDriver()).backend();
+            return RuntimeGuiBridge.webDriverBackend(RuntimeGuiBridge.activeDriver());
         } catch (RuntimeException ignored) {
             return AutomationBackend.UNKNOWN;
         }
@@ -526,7 +522,7 @@ public final class TraceEventRecorder {
      */
     private static SeleniumTraceCapture.Result domSnapshot(WebDriver driver) {
         // A native app has no DOM: the outerHTML script is rejected with "Method is not implemented" (#6827).
-        if (driver == null || !isDomSnapshotEnabled() || DriverFactoryHelper.isMobileNativeExecution()) {
+        if (driver == null || !isDomSnapshotEnabled() || RuntimeGuiBridge.isMobileNativeExecution()) {
             return null;
         }
         try {
@@ -575,9 +571,9 @@ public final class TraceEventRecorder {
 
     private static long actionSnapshotBudgetBytes() {
         try {
-            long mebibytes = SHAFT.Properties.reporting == null
+            long mebibytes = Properties.reporting == null
                     ? Long.MAX_VALUE / (1024L * 1024L)
-                    : Math.max(1L, SHAFT.Properties.reporting.traceMaxArtifactMb());
+                    : Math.max(1L, Properties.reporting.traceMaxArtifactMb());
             return Math.multiplyExact(mebibytes, 1024L * 1024L);
         } catch (RuntimeException exception) {
             return 1024L * 1024L;
@@ -602,7 +598,7 @@ public final class TraceEventRecorder {
 
     private static boolean isDomSnapshotEnabled() {
         try {
-            return SHAFT.Properties.reporting != null && SHAFT.Properties.reporting.traceIncludeDomSnapshots();
+            return Properties.reporting != null && Properties.reporting.traceIncludeDomSnapshots();
         } catch (RuntimeException e) {
             return false;
         }
@@ -610,7 +606,7 @@ public final class TraceEventRecorder {
 
     private static boolean isScreenshotEnabled() {
         try {
-            return SHAFT.Properties.reporting != null && SHAFT.Properties.reporting.traceIncludeScreenshots();
+            return Properties.reporting != null && Properties.reporting.traceIncludeScreenshots();
         } catch (RuntimeException e) {
             return false;
         }
@@ -618,9 +614,9 @@ public final class TraceEventRecorder {
 
     private static long screenshotBudgetBytes() {
         try {
-            return SHAFT.Properties.reporting == null
+            return Properties.reporting == null
                     ? Long.MAX_VALUE
-                    : (long) SHAFT.Properties.reporting.traceMaxArtifactMb() * 1024L * 1024L;
+                    : (long) Properties.reporting.traceMaxArtifactMb() * 1024L * 1024L;
         } catch (RuntimeException e) {
             return Long.MAX_VALUE;
         }

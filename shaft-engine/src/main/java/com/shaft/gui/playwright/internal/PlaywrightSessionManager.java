@@ -4,12 +4,77 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.shaft.gui.capabilities.AutomationBackend;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
+
+import java.nio.file.Path;
 
 /**
  * Thread-local access to the active Playwright session.
  */
 public final class PlaywrightSessionManager {
     private static final ThreadLocal<PlaywrightSession> SESSION = new ThreadLocal<>();
+
+    static {
+        RuntimeGuiBridge.registerPlaywrightAccess(new RuntimeGuiBridge.PlaywrightAccess() {
+            @Override
+            public boolean drainConsoleIfActive() {
+                PlaywrightSession session = currentSession();
+                if (session == null) {
+                    return false;
+                }
+                session.drainConsoleToRecorder();
+                return true;
+            }
+
+            @Override
+            public void stopTraceIfRunning() {
+                PlaywrightSession session = currentSession();
+                if (session != null && session.traceManager() != null && session.traceManager().isTracingStarted()) {
+                    session.traceManager().stop();
+                }
+            }
+
+            @Override
+            public String currentPageContent() {
+                Page page = currentPage();
+                return page == null ? null : page.content();
+            }
+
+            @Override
+            public String runtimeBrowserName() {
+                PlaywrightSession session = currentSession();
+                Browser browser = session == null ? null : session.browser();
+                return browser == null || browser.browserType() == null ? null : browser.browserType().name();
+            }
+
+            @Override
+            public boolean hasActiveSession() {
+                return currentSession() != null;
+            }
+
+            @Override
+            public AutomationBackend activeBackend() {
+                PlaywrightSession session = currentSession();
+                if (session == null || session.browserContext() == null || session.browserContext().isClosed()) {
+                    return AutomationBackend.UNKNOWN;
+                }
+                Browser browser = session.browser();
+                return browser != null && browser.isConnected()
+                        ? AutomationBackend.MICROSOFT_PLAYWRIGHT : AutomationBackend.UNKNOWN;
+            }
+
+            @Override
+            public Path lastTracePath() {
+                return PlaywrightTraceManager.getLastTracePath();
+            }
+
+            @Override
+            public void clearLastTracePath() {
+                PlaywrightTraceManager.clearLastTracePath();
+            }
+        });
+    }
 
     private PlaywrightSessionManager() {
         throw new IllegalStateException("Utility class");

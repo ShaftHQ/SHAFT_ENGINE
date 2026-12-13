@@ -1,13 +1,14 @@
 package com.shaft.gui.playwright.internal;
 
+import com.shaft.properties.internal.Properties;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
-import com.shaft.driver.SHAFT;
 import com.shaft.gui.browser.internal.BrowserStorageStateManager;
 import com.shaft.gui.browser.internal.PlaywrightStorageStateManager;
+import com.shaft.tools.internal.support.InfrastructureOptions;
 import com.shaft.tools.io.ReportManager;
 import org.apache.logging.log4j.Level;
 import tools.jackson.databind.json.JsonMapper;
@@ -24,19 +25,19 @@ public final class PlaywrightSessionFactory {
     }
 
     public static PlaywrightSession create() {
-        var managedEnvironment = PlaywrightManagedRuntime.environment(SHAFT.Infrastructure.options(),
-                SHAFT.Properties.playwright.connectionMode(), SHAFT.Properties.playwright.channel(), System.getenv());
+        var managedEnvironment = PlaywrightManagedRuntime.environment(InfrastructureOptions.current(),
+                Properties.playwright.connectionMode(), Properties.playwright.channel(), System.getenv());
         Playwright playwright = managedEnvironment.isEmpty() ? Playwright.create()
                 : Playwright.create(new Playwright.CreateOptions().setEnv(managedEnvironment));
         PlaywrightDeviceDescriptor deviceDescriptor =
-                PlaywrightDeviceDescriptor.resolve(playwright, SHAFT.Properties.playwright.deviceName()).orElse(null);
+                PlaywrightDeviceDescriptor.resolve(playwright, Properties.playwright.deviceName()).orElse(null);
         String resolvedBrowserName = browserName(deviceDescriptor);
         BrowserType browserType = resolveBrowserType(playwright, resolvedBrowserName);
         Browser browser = createBrowser(browserType, resolvedBrowserName);
         BrowserContext browserContext = browser.newContext(createContextOptions(deviceDescriptor));
         Page page = browserContext.newPage();
-        page.setDefaultTimeout(SHAFT.Properties.playwright.defaultTimeoutMilliseconds());
-        page.setDefaultNavigationTimeout(SHAFT.Properties.playwright.navigationTimeoutMilliseconds());
+        page.setDefaultTimeout(Properties.playwright.defaultTimeoutMilliseconds());
+        page.setDefaultNavigationTimeout(Properties.playwright.navigationTimeoutMilliseconds());
 
         PlaywrightTraceManager traceManager = PlaywrightTraceManager.startIfEnabled(browserContext, artifactsPath());
         PlaywrightSession session = new PlaywrightSession(playwright, browser, browserContext, page, traceManager);
@@ -56,14 +57,14 @@ public final class PlaywrightSessionFactory {
      * session creation.
      */
     private static void loadInitialStorageState(BrowserContext browserContext, Page page) {
-        String storageStatePath = SHAFT.Properties.web.storageStatePath();
+        String storageStatePath = Properties.web.storageStatePath();
         if (storageStatePath.isBlank()) {
             return;
         }
         try {
             String origin = peekStorageStateOrigin(storageStatePath);
             if (origin.isBlank()) {
-                origin = SHAFT.Properties.web.baseURL();
+                origin = Properties.web.baseURL();
             }
             if (!origin.isBlank()) {
                 page.navigate(origin);
@@ -95,19 +96,19 @@ public final class PlaywrightSessionFactory {
     }
 
     private static Browser createBrowser(BrowserType browserType, String resolvedBrowserName) {
-        String connectionMode = SHAFT.Properties.playwright.connectionMode().trim().toLowerCase(Locale.ROOT);
-        String endpoint = SHAFT.Properties.playwright.endpoint().trim();
+        String connectionMode = Properties.playwright.connectionMode().trim().toLowerCase(Locale.ROOT);
+        String endpoint = Properties.playwright.endpoint().trim();
         return switch (connectionMode) {
             case "connect" -> browserType.connect(endpoint, new BrowserType.ConnectOptions()
-                    .setTimeout(SHAFT.Properties.playwright.launchTimeoutMilliseconds())
-                    .setSlowMo(SHAFT.Properties.playwright.slowMo()));
+                    .setTimeout(Properties.playwright.launchTimeoutMilliseconds())
+                    .setSlowMo(Properties.playwright.slowMo()));
             case "connectovercdp", "cdp" -> {
                 if (!isChromium(resolvedBrowserName)) {
                     throw new IllegalArgumentException("Playwright connectOverCDP supports Chromium only.");
                 }
                 yield browserType.connectOverCDP(endpoint, new BrowserType.ConnectOverCDPOptions()
-                        .setTimeout(SHAFT.Properties.playwright.launchTimeoutMilliseconds())
-                        .setSlowMo(SHAFT.Properties.playwright.slowMo()));
+                        .setTimeout(Properties.playwright.launchTimeoutMilliseconds())
+                        .setSlowMo(Properties.playwright.slowMo()));
             }
             case "local", "" -> browserType.launch(createLaunchOptions());
             default -> throw new IllegalArgumentException("Unsupported Playwright connection mode: " + connectionMode);
@@ -116,51 +117,51 @@ public final class PlaywrightSessionFactory {
 
     private static BrowserType.LaunchOptions createLaunchOptions() {
         BrowserType.LaunchOptions launchOptions = new BrowserType.LaunchOptions()
-                .setHeadless(SHAFT.Properties.web.headlessExecution())
-                .setTimeout(SHAFT.Properties.playwright.launchTimeoutMilliseconds())
-                .setSlowMo(SHAFT.Properties.playwright.slowMo());
+                .setHeadless(Properties.web.headlessExecution())
+                .setTimeout(Properties.playwright.launchTimeoutMilliseconds())
+                .setSlowMo(Properties.playwright.slowMo());
 
-        if (!SHAFT.Properties.playwright.channel().isBlank()) {
-            launchOptions.setChannel(SHAFT.Properties.playwright.channel());
+        if (!Properties.playwright.channel().isBlank()) {
+            launchOptions.setChannel(Properties.playwright.channel());
         }
-        if (!SHAFT.Properties.playwright.downloadsDirectory().isBlank()) {
-            launchOptions.setDownloadsPath(Path.of(SHAFT.Properties.playwright.downloadsDirectory()));
+        if (!Properties.playwright.downloadsDirectory().isBlank()) {
+            launchOptions.setDownloadsPath(Path.of(Properties.playwright.downloadsDirectory()));
         }
         return launchOptions;
     }
 
     private static Browser.NewContextOptions createContextOptions(PlaywrightDeviceDescriptor deviceDescriptor) {
         Browser.NewContextOptions contextOptions = new Browser.NewContextOptions()
-                .setAcceptDownloads(SHAFT.Properties.playwright.acceptDownloads());
+                .setAcceptDownloads(Properties.playwright.acceptDownloads());
 
-        if (!SHAFT.Properties.web.baseURL().isBlank()) {
-            contextOptions.setBaseURL(SHAFT.Properties.web.baseURL());
+        if (!Properties.web.baseURL().isBlank()) {
+            contextOptions.setBaseURL(Properties.web.baseURL());
         }
         if (deviceDescriptor != null) {
             deviceDescriptor.applyTo(contextOptions);
         } else {
-            contextOptions.setViewportSize(SHAFT.Properties.web.browserWindowWidth(), SHAFT.Properties.web.browserWindowHeight());
+            contextOptions.setViewportSize(Properties.web.browserWindowWidth(), Properties.web.browserWindowHeight());
         }
-        if (deviceDescriptor == null && SHAFT.Properties.web.isMobileEmulation()) {
+        if (deviceDescriptor == null && Properties.web.isMobileEmulation()) {
             contextOptions.setIsMobile(true)
-                    .setDeviceScaleFactor(SHAFT.Properties.web.mobileEmulationPixelRatio());
-            if (!SHAFT.Properties.web.mobileEmulationUserAgent().isBlank()) {
-                contextOptions.setUserAgent(SHAFT.Properties.web.mobileEmulationUserAgent());
+                    .setDeviceScaleFactor(Properties.web.mobileEmulationPixelRatio());
+            if (!Properties.web.mobileEmulationUserAgent().isBlank()) {
+                contextOptions.setUserAgent(Properties.web.mobileEmulationUserAgent());
             }
-            if (SHAFT.Properties.web.mobileEmulationWidth() > 0 && SHAFT.Properties.web.mobileEmulationHeight() > 0) {
-                contextOptions.setViewportSize(SHAFT.Properties.web.mobileEmulationWidth(), SHAFT.Properties.web.mobileEmulationHeight());
+            if (Properties.web.mobileEmulationWidth() > 0 && Properties.web.mobileEmulationHeight() > 0) {
+                contextOptions.setViewportSize(Properties.web.mobileEmulationWidth(), Properties.web.mobileEmulationHeight());
             }
         }
-        if (!SHAFT.Properties.playwright.timezoneId().isBlank()) {
-            contextOptions.setTimezoneId(SHAFT.Properties.playwright.timezoneId());
+        if (!Properties.playwright.timezoneId().isBlank()) {
+            contextOptions.setTimezoneId(Properties.playwright.timezoneId());
         }
-        if (!SHAFT.Properties.playwright.locale().isBlank()) {
-            contextOptions.setLocale(SHAFT.Properties.playwright.locale());
+        if (!Properties.playwright.locale().isBlank()) {
+            contextOptions.setLocale(Properties.playwright.locale());
         }
-        if (!SHAFT.Properties.playwright.userAgent().isBlank()) {
-            contextOptions.setUserAgent(SHAFT.Properties.playwright.userAgent());
+        if (!Properties.playwright.userAgent().isBlank()) {
+            contextOptions.setUserAgent(Properties.playwright.userAgent());
         }
-        contextOptions.setJavaScriptEnabled(SHAFT.Properties.playwright.javaScriptEnabled());
+        contextOptions.setJavaScriptEnabled(Properties.playwright.javaScriptEnabled());
         return contextOptions;
     }
 
@@ -173,11 +174,11 @@ public final class PlaywrightSessionFactory {
     }
 
     private static String browserName(PlaywrightDeviceDescriptor deviceDescriptor) {
-        String playwrightBrowser = SHAFT.Properties.playwright.browserName();
+        String playwrightBrowser = Properties.playwright.browserName();
         String browserName;
         if (playwrightBrowser == null || playwrightBrowser.isBlank()) {
             browserName = deviceDescriptor == null || deviceDescriptor.defaultBrowserType().isBlank()
-                    ? SHAFT.Properties.web.targetBrowserName()
+                    ? Properties.web.targetBrowserName()
                     : deviceDescriptor.defaultBrowserType();
         } else {
             browserName = playwrightBrowser;
@@ -190,6 +191,6 @@ public final class PlaywrightSessionFactory {
     }
 
     private static Path artifactsPath() {
-        return Path.of(SHAFT.Properties.playwright.artifactsDirectory());
+        return Path.of(Properties.playwright.artifactsDirectory());
     }
 }

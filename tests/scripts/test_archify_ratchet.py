@@ -253,8 +253,8 @@ class ArchifyRatchetTest(unittest.TestCase):
 
         baseline = json.loads((ROOT / ".github/archify-baseline.json").read_text(encoding="utf-8"))
         self.assertGreaterEqual(baseline["analyzed_files"], 1123)
-        self.assertEqual(14, baseline["rule_counts"]["coupling/concentration::file"])
-        self.assertEqual(14, len(baseline["oversized_files"]))
+        self.assertEqual(1, baseline["rule_counts"]["coupling/concentration::file"])
+        self.assertEqual(1, len(baseline["oversized_files"]))
 
         workflow_text = (ROOT / ".github/workflows/archify-advisory.yml").read_text(encoding="utf-8")
         workflow = yaml.safe_load(workflow_text)

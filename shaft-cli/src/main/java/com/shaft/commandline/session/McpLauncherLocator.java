@@ -159,27 +159,31 @@ public final class McpLauncherLocator {
         for (int index = 0; index < lines.size(); index++) {
             String arg = stripQuotes(lines.get(index).strip());
             if ("-cp".equals(arg) || "-classpath".equals(arg)) {
-                if (index + 1 >= lines.size()) {
+                if (index + 1 >= lines.size() || !classpathEntriesResolvable(lines.get(index + 1))) {
                     return false;
                 }
-                String rawClasspath = stripQuotes(lines.get(index + 1).strip());
-                if (rawClasspath.isEmpty()) {
+            }
+        }
+        return true;
+    }
+
+    private static boolean classpathEntriesResolvable(String rawLine) {
+        String rawClasspath = stripQuotes(rawLine.strip());
+        if (rawClasspath.isEmpty()) {
+            return false;
+        }
+        for (String entry : rawClasspath.split(java.util.regex.Pattern.quote(File.pathSeparator), -1)) {
+            String trimmed = stripQuotes(entry.strip());
+            if (trimmed.isEmpty() || "*".equals(trimmed)
+                    || trimmed.endsWith("/*") || trimmed.endsWith("\\*")) {
+                continue;
+            }
+            try {
+                if (!Files.exists(Path.of(trimmed))) {
                     return false;
                 }
-                for (String entry : rawClasspath.split(java.util.regex.Pattern.quote(File.pathSeparator), -1)) {
-                    String trimmed = stripQuotes(entry.strip());
-                    if (trimmed.isEmpty() || "*".equals(trimmed)
-                            || trimmed.endsWith("/*") || trimmed.endsWith("\\*")) {
-                        continue;
-                    }
-                    try {
-                        if (!Files.exists(Path.of(trimmed))) {
-                            return false;
-                        }
-                    } catch (InvalidPathException exception) {
-                        return false;
-                    }
-                }
+            } catch (InvalidPathException exception) {
+                return false;
             }
         }
         return true;

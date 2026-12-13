@@ -1,7 +1,7 @@
 package com.shaft.gui.element.internal;
 
-import com.shaft.driver.SHAFT;
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.gui.driver.MobileLogError;
 import com.shaft.gui.driver.MobileLogMessage;
 import com.shaft.gui.mobile.internal.MobileLogSource;
@@ -105,7 +105,7 @@ public final class MobileCrashDetector {
 
         void checkOnEmptyLookup(WebDriver driver, By locator) {
             emptyPolls++;
-            if (!DriverFactoryHelper.isMobileNativeExecution()
+            if (!RuntimeGuiBridge.isMobileNativeExecution()
                     || !(driver instanceof AppiumDriver appiumDriver)
                     || emptyPolls < MIN_EMPTY_POLLS) {
                 return;
@@ -233,7 +233,7 @@ public final class MobileCrashDetector {
         if (!fromCaps.isBlank()) {
             return fromCaps;
         }
-        return firstNonBlank(SHAFT.Properties.mobile.appPackage(), SHAFT.Properties.mobile.bundleId());
+        return firstNonBlank(Properties.mobile.appPackage(), Properties.mobile.bundleId());
     }
 
     private static List<String> collectFatalLogLines(AppiumDriver driver) {

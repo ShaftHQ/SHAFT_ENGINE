@@ -55,7 +55,16 @@ public final class PlaywrightVisualValidationsBuilder extends VisualValidationsB
 
     @Override
     public ValidationsExecutor perform() {
-        var executor = new PlaywrightValidationsExecutor(this);
+        var executor = new PlaywrightValidationsExecutor(new PlaywrightValidationsExecutor.VisualValidationSpec(
+                validationCategory,
+                session,
+                playwrightLocator,
+                playwrightLocatorDescription,
+                pageLevel,
+                reportMessageBuilder,
+                maxDiffPixels,
+                maxDiffPixelRatio,
+                playwrightMaskLocators));
         return executor.finishOrDefer();
     }
 

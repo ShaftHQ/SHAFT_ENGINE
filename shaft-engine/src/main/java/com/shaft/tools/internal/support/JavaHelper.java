@@ -1,10 +1,8 @@
 package com.shaft.tools.internal.support;
 
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
-import com.shaft.gui.internal.locator.SmartLocators;
-import com.shaft.tools.io.internal.ReportManagerHelper;
-import com.shaft.validation.ValidationEnums;
+import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.ReportManager;
+import org.apache.logging.log4j.Level;
 import org.junit.jupiter.api.Assertions;
 import org.openqa.selenium.By;
 import org.openqa.selenium.support.locators.RelativeLocator;
@@ -12,6 +10,7 @@ import org.openqa.selenium.support.locators.RelativeLocator;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,6 +22,17 @@ public class JavaHelper {
     private static final Pattern NON_ALPHANUMERIC_PATTERN = Pattern.compile("[^a-z0-9]", Pattern.CASE_INSENSITIVE);
     // Tokenises camelCase/PascalCase text into words; compiled once and reused in convertToSentenceCase()
     private static final Pattern WORD_FINDER_PATTERN = Pattern.compile("(([A-Z]*[a-z]*)|([A-Z]))");
+    private static volatile Function<By, String> locatorFormatter = locator -> null;
+
+    /** Abstraction for numeric comparison operators used by validation callers. */
+    public interface NumberRelation {
+        String getValue();
+    }
+
+    /** Registers the smart-locator formatter callback without coupling {@code tools} to {@code gui}. */
+    public static void registerLocatorFormatter(Function<By, String> formatter) {
+        locatorFormatter = formatter != null ? formatter : locator -> null;
+    }
 
     private JavaHelper() {
         throw new IllegalStateException("Utility class");
@@ -119,7 +129,7 @@ public class JavaHelper {
                 } catch (AssertionError e) {
                     return 0;
                 } catch (Exception e) {
-                    ReportManagerHelper.logDiscrete(e);
+                    ReportManager.logDiscrete("Positive comparison failed: " + e.getMessage(), Level.DEBUG);
                     return -2;
                 }
             } else {
@@ -128,11 +138,11 @@ public class JavaHelper {
                 } catch (AssertionError e) {
                     return 0;
                 } catch (Exception e) {
-                    ReportManagerHelper.logDiscrete(e);
+                    ReportManager.logDiscrete("Negative comparison failed: " + e.getMessage(), Level.DEBUG);
                     return -2;
                 }
             }
-        } else if (comparisonType instanceof ValidationEnums.NumbersComparativeRelation numbersComparativeRelation) {
+        } else if (comparisonType instanceof NumberRelation numbersComparativeRelation) {
             // this means that it is a number-based comparison
             Boolean comparisonState = getNumberComparisonState(expectedValue, actualValue, numbersComparativeRelation);
             return (comparisonState && validationType) || (!comparisonState && !validationType) ? 1 : 0;
@@ -140,7 +150,7 @@ public class JavaHelper {
         return -2;
     }
 
-    private static Boolean getNumberComparisonState(Object expectedValue, Object actualValue, ValidationEnums.NumbersComparativeRelation numbersComparativeRelation) {
+    private static Boolean getNumberComparisonState(Object expectedValue, Object actualValue, NumberRelation numbersComparativeRelation) {
         Float expected = Float.parseFloat(String.valueOf(expectedValue));
         Float actual = Float.parseFloat(String.valueOf(actualValue));
         return switch (numbersComparativeRelation.getValue()) {
@@ -214,7 +224,7 @@ public class JavaHelper {
     }
 
     public static String formatLocatorToString(By locator) {
-        String smartLocator = SmartLocators.format(locator);
+        String smartLocator = locatorFormatter.apply(locator);
         if (smartLocator != null) {
             return smartLocator;
         }
@@ -249,7 +259,7 @@ public class JavaHelper {
     }
 
     public static String appendTestDataToRelativePath(String relativePath) {
-        if (FileActions.getInstance(true).doesFileExist(relativePath)) {
+        if (InternalCliBridge.files().doesFileExist(relativePath)) {
             //file path is valid
             return relativePath;
         } else {
@@ -265,7 +275,7 @@ public class JavaHelper {
             if (new java.io.File(relativePath).isAbsolute()) {
                 return relativePath;
             }
-            var testDataFolderPath = SHAFT.Properties.paths.testData();
+            var testDataFolderPath = Properties.paths.testData();
             if (relativePath.contains(testDataFolderPath)) {
                 return relativePath;
             }

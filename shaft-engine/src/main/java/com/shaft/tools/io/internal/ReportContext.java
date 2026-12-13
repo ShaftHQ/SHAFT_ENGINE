@@ -1,6 +1,5 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.listeners.internal.TestExecutionInfo;
 import io.qameta.allure.model.Status;
 
 import javax.annotation.Nullable;
@@ -14,7 +13,7 @@ import java.util.function.Consumer;
  * Runner-neutral per-thread report context and log buffer.
  */
 public final class ReportContext {
-    private static final ThreadLocal<TestExecutionInfo> currentTest = new ThreadLocal<>();
+    private static final ThreadLocal<ExecutionMetadata> currentTest = new ThreadLocal<>();
     private static final ThreadLocal<List<String>> output = ThreadLocal.withInitial(ArrayList::new);
     private static final ThreadLocal<List<AttachmentRecord>> attachments = ThreadLocal.withInitial(ArrayList::new);
     private static final ThreadLocal<Consumer<String>> logSink = new ThreadLocal<>();
@@ -30,7 +29,7 @@ public final class ReportContext {
      *
      * @param info current test metadata
      */
-    public static void start(TestExecutionInfo info) {
+    public static void start(ExecutionMetadata info) {
         currentTest.set(info);
         output.get().clear();
         attachments.get().clear();
@@ -82,7 +81,7 @@ public final class ReportContext {
      *
      * @param info current test metadata
      */
-    public static void update(TestExecutionInfo info) {
+    public static void update(ExecutionMetadata info) {
         currentTest.set(info);
     }
 
@@ -179,7 +178,7 @@ public final class ReportContext {
      * @return class name, or empty string
      */
     public static String getTestClassName() {
-        TestExecutionInfo info = currentTest.get();
+        ExecutionMetadata info = currentTest.get();
         return info == null || info.className() == null ? "" : info.className();
     }
 
@@ -189,7 +188,7 @@ public final class ReportContext {
      * @return method name, or empty string
      */
     public static String getTestMethodName() {
-        TestExecutionInfo info = currentTest.get();
+        ExecutionMetadata info = currentTest.get();
         return info == null || info.methodName() == null ? "" : info.methodName();
     }
 

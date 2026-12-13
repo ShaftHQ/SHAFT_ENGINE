@@ -1,7 +1,7 @@
 package com.shaft.listeners;
 
+import com.shaft.properties.internal.Properties;
 import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
 import com.shaft.gui.internal.image.AnimatedGifManager;
 import com.shaft.gui.internal.video.RecordManager;
 import com.shaft.listeners.internal.CucumberHelper;
@@ -97,6 +97,7 @@ public class CucumberFeatureListener extends AllureCucumber8Jvm {
         );
         ReportManagerHelper.setFeatureName(feature.getName());
         lastStartedScenarioName = scenarioDefinition != null ? scenarioDefinition.getName() : event.getTestCase().getName();
+        com.shaft.tools.io.internal.TestFrameworkBridge.setCucumberLastScenarioName(lastStartedScenarioName);
         ReportManagerHelper.setTestCaseName(lastStartedScenarioName);
         if (scenarioDefinition != null) {
             ReportManagerHelper.setTestCaseDescription(scenarioDefinition.getDescription());
@@ -117,7 +118,7 @@ public class CucumberFeatureListener extends AllureCucumber8Jvm {
         String scenarioId = event.getTestCase().getUri().toString() + ":" + event.getTestCase().getLine();
         recordScenarioResult(event.getResult().getStatus(), scenarioId);
         if (Reporter.getCurrentTestResult() == null) {
-            if (SHAFT.Properties.visuals.videoParamsScope().equals("TestMethod")) {
+            if (Properties.visuals.videoParamsScope().equals("TestMethod")) {
                 RecordManager.attachVideoRecording();
             }
             AnimatedGifManager.attachAnimatedGif();
@@ -131,6 +132,7 @@ public class CucumberFeatureListener extends AllureCucumber8Jvm {
 
     private void handleShaftTestStepFinished(final TestStepFinished event) {
         isLastFinishedStepOK = event.getResult().getStatus().isOk();
+        com.shaft.tools.io.internal.TestFrameworkBridge.setCucumberLastStepOk(isLastFinishedStepOK);
     }
 
     private void handleTestSourceParsed(TestSourceParsed event) {

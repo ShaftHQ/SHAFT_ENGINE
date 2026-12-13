@@ -1,8 +1,7 @@
 package com.shaft.mcp;
 
-import com.shaft.gui.playwright.internal.PlaywrightSession;
-import com.shaft.gui.playwright.internal.PlaywrightSessionManager;
-import com.shaft.properties.internal.ThreadLocalPropertiesManager;
+import com.shaft.gui.driver.PlaywrightSessionFacade;
+import com.shaft.properties.PropertyCatalog;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -96,14 +95,14 @@ final class McpSessionRegistry {
      */
     static SessionScope enterScope(String sessionId, Boolean stateless) {
         String previous = ACTIVE_SESSION_ID.get();
-        Properties previousProperties = ThreadLocalPropertiesManager.snapshot();
-        PlaywrightSession previousPlaywright = PlaywrightSessionManager.detachSession();
+        Properties previousProperties = PropertyCatalog.snapshotThreadLocal();
+        PlaywrightSessionFacade.SessionHandle previousPlaywright = PlaywrightSessionFacade.detachSession();
         if (Boolean.TRUE.equals(stateless)) {
             String tempId = "stateless-" + UUID.randomUUID();
             McpSessionContext temp = new McpSessionContext(tempId, true, Duration.ofMinutes(5));
             SESSIONS.put(tempId, temp);
             ACTIVE_SESSION_ID.set(tempId);
-            ThreadLocalPropertiesManager.clear();
+            PropertyCatalog.clearThreadLocal();
             return new SessionScope(previous, previousProperties, previousPlaywright, temp, true);
         }
         String resolved = (sessionId == null || sessionId.isBlank())
@@ -111,9 +110,9 @@ final class McpSessionRegistry {
                 : normalizeSessionId(sessionId);
         McpSessionContext target = session(resolved);
         ACTIVE_SESSION_ID.set(target.sessionId);
-        ThreadLocalPropertiesManager.restore(target.snapshotProperties());
+        PropertyCatalog.restoreThreadLocal(target.snapshotProperties());
         if (target.detachedPlaywrightSession() != null) {
-            PlaywrightSessionManager.bindSession(target.detachedPlaywrightSession());
+            PlaywrightSessionFacade.bindSession(target.detachedPlaywrightSession());
         }
         return new SessionScope(previous, previousProperties, previousPlaywright, target, false);
     }
@@ -197,14 +196,14 @@ final class McpSessionRegistry {
     static final class SessionScope implements AutoCloseable {
         private final String previousSessionId;
         private final Properties previousProperties;
-        private final PlaywrightSession previousPlaywright;
+        private final PlaywrightSessionFacade.SessionHandle previousPlaywright;
         private final McpSessionContext context;
         private final boolean disposeOnClose;
 
         private SessionScope(
                 String previousSessionId,
                 Properties previousProperties,
-                PlaywrightSession previousPlaywright,
+                PlaywrightSessionFacade.SessionHandle previousPlaywright,
                 McpSessionContext context,
                 boolean disposeOnClose) {
             this.previousSessionId = previousSessionId;
@@ -223,15 +222,15 @@ final class McpSessionRegistry {
             try {
                 if (disposeOnClose) {
                     SESSIONS.remove(context.sessionId, context);
-                    PlaywrightSessionManager.clearSession();
+                    PlaywrightSessionFacade.clearSession();
                     context.close();
                 } else {
-                    context.saveProperties(ThreadLocalPropertiesManager.snapshot());
-                    context.setDetachedPlaywrightSession(PlaywrightSessionManager.detachSession());
+                    context.saveProperties(PropertyCatalog.snapshotThreadLocal());
+                    context.setDetachedPlaywrightSession(PlaywrightSessionFacade.detachSession());
                 }
             } finally {
-                ThreadLocalPropertiesManager.restore(previousProperties);
-                PlaywrightSessionManager.bindSession(previousPlaywright);
+                PropertyCatalog.restoreThreadLocal(previousProperties);
+                PlaywrightSessionFacade.bindSession(previousPlaywright);
                 if (previousSessionId == null || previousSessionId.isBlank()) {
                     ACTIVE_SESSION_ID.remove();
                 } else {

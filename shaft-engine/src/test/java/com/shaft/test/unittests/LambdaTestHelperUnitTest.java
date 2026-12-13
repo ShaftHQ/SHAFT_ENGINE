@@ -163,23 +163,24 @@ public class LambdaTestHelperUnitTest {
         SHAFT.Properties.platform.set().targetPlatform("IOS");
 
         RequestBuilder requestBuilder = Mockito.mock(RequestBuilder.class);
-        SHAFT.API performedApi = Mockito.mock(SHAFT.API.class);
+        io.restassured.response.Response response = Mockito.mock(io.restassured.response.Response.class);
         FileActions fileActions = Mockito.mock(FileActions.class);
 
         Mockito.when(requestBuilder.setContentType(Mockito.anyString())).thenReturn(requestBuilder);
         Mockito.when(requestBuilder.setParameters(Mockito.anyMap(), Mockito.eq(RestActions.ParametersType.FORM))).thenReturn(requestBuilder);
         Mockito.when(requestBuilder.setAuthentication(Mockito.anyString(), Mockito.anyString(), Mockito.eq(RequestBuilder.AuthenticationType.BASIC))).thenReturn(requestBuilder);
-        Mockito.when(requestBuilder.perform()).thenReturn(performedApi);
+        Mockito.when(requestBuilder.executeRequest()).thenReturn(response);
         Mockito.when(fileActions.getAbsolutePath("apps/my.apk")).thenReturn("/tmp/apps/my.apk");
 
-        try (MockedConstruction<SHAFT.API> apiConstruction = Mockito.mockConstruction(SHAFT.API.class,
-                (mock, context) -> Mockito.when(mock.post("app/upload/realDevice")).thenReturn(requestBuilder));
+        try (MockedConstruction<RestActions> apiConstruction = Mockito.mockConstruction(RestActions.class,
+                (mock, context) -> Mockito.when(mock.buildNewRequest("app/upload/realDevice", RestActions.RequestType.POST))
+                        .thenReturn(requestBuilder));
              MockedStatic<FileActions> fileActionsMock = Mockito.mockStatic(FileActions.class);
              MockedStatic<RestActions> restActionsMock = Mockito.mockStatic(RestActions.class);
              MockedConstruction<DriverFactoryHelper> helperConstruction = Mockito.mockConstruction(DriverFactoryHelper.class)) {
 
             fileActionsMock.when(() -> FileActions.getInstance(true)).thenReturn(fileActions);
-            restActionsMock.when(() -> RestActions.getResponseJSONValue(Mockito.any(Object.class), Mockito.eq("app_url"))).thenReturn("lt://uploaded");
+            restActionsMock.when(() -> RestActions.getResponseJSONValue(Mockito.eq(response), Mockito.eq("app_url"))).thenReturn("lt://uploaded");
 
             MutableCapabilities input = new MutableCapabilities();
             input.setCapability("custom", "new");

@@ -1,11 +1,10 @@
 package com.shaft.gui.internal.image;
 
+import com.shaft.properties.internal.Properties;
 import com.epam.healenium.SelfHealingDriver;
-import com.shaft.driver.SHAFT;
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.enums.internal.Screenshots;
 import com.shaft.gui.browser.internal.JavaScriptWaitManager;
-import com.shaft.gui.element.internal.ElementActionsHelper;
 import com.shaft.gui.element.internal.ElementInformation;
 import com.shaft.tools.io.internal.FlakeProfiler;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -28,15 +27,75 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 public class ScreenshotManager {
     private static final Pattern VALIDATION_ACTION_PATTERN = Pattern.compile("(.*validation.*)|(.*verify.*)|(.*assert.*)");
     private static final DateTimeFormatter ATTACHMENT_FILENAME_FORMATTER = DateTimeFormatter.ofPattern("HH-mm-ss-SSS_ddMMyyyy");
-    private final ElementActionsHelper elementActionsHelper;
+    private static volatile Supplier<ElementLookupBridge> elementLookupFactory;
+    private static volatile BiFunction<WebDriver, By, List<Object>> matchingElementsLookup;
+    private static volatile BiFunction<WebDriver, By, List<Object>> uniqueElementLookup;
+    private final ElementLookupBridge elementLookupBridge;
+
+    /** Callback bridge decoupled from {@code ElementActionsHelper} to preserve MockedConstruction semantics. */
+    public interface ElementLookupBridge {
+        List<Object> findMatchingElements(WebDriver driver, By targetElementLocator);
+
+        List<Object> identifyUniqueElement(WebDriver driver, By elementLocator);
+    }
+
+    /** Registers per-instance element lookup factory from {@code ElementActionsHelper}. */
+    public static void registerElementLookupFactory(Supplier<ElementLookupBridge> factory) {
+        elementLookupFactory = factory;
+    }
+
+    /** Registers element lookup callbacks from {@code ElementActionsHelper} without an import cycle. */
+    public static void registerElementLookup(
+            BiFunction<WebDriver, By, List<Object>> matchingLookup,
+            BiFunction<WebDriver, By, List<Object>> uniqueLookup) {
+        matchingElementsLookup = matchingLookup;
+        uniqueElementLookup = uniqueLookup;
+    }
+
+    private static void ensureElementLookup() {
+        if (elementLookupFactory == null && (matchingElementsLookup == null || uniqueElementLookup == null)) {
+            try {
+                Class.forName("com.shaft.gui.element.internal.ElementActionsHelper",
+                        true, ScreenshotManager.class.getClassLoader());
+            } catch (ClassNotFoundException | LinkageError ignored) {
+                // Best-effort lazy SPI initialization.
+            }
+        }
+    }
+
+    private static ElementLookupBridge createElementLookupBridge() {
+        ensureElementLookup();
+        Supplier<ElementLookupBridge> factory = elementLookupFactory;
+        return factory != null ? factory.get() : null;
+    }
+
+    private List<Object> findMatchingElements(WebDriver driver, By targetElementLocator) {
+        if (elementLookupBridge != null) {
+            return elementLookupBridge.findMatchingElements(driver, targetElementLocator);
+        }
+        ensureElementLookup();
+        BiFunction<WebDriver, By, List<Object>> lookup = matchingElementsLookup;
+        return lookup != null ? lookup.apply(driver, targetElementLocator) : List.of(0);
+    }
+
+    private List<Object> identifyUniqueElement(WebDriver driver, By elementLocator) {
+        if (elementLookupBridge != null) {
+            return elementLookupBridge.identifyUniqueElement(driver, elementLocator);
+        }
+        ensureElementLookup();
+        BiFunction<WebDriver, By, List<Object>> lookup = uniqueElementLookup;
+        return lookup != null ? lookup.apply(driver, elementLocator) : List.of(0);
+    }
 
     public ScreenshotManager() {
-        elementActionsHelper = new ElementActionsHelper(false);
+        this.elementLookupBridge = createElementLookupBridge();
     }
 
     public List<Object> takeScreenshot(WebDriver driver, By elementLocator, String actionName,
@@ -58,14 +117,14 @@ public class ScreenshotManager {
         }
 
         byte[] screenshot;
-        if (DriverFactoryHelper.isNotMobileExecution()) {
+        if (RuntimeGuiBridge.isNotMobileExecution()) {
             screenshot = switch (Screenshots.getType()) {
                 case FULL -> {
                     try {
                         yield takeFullPageScreenshot(driver);
                     } catch (Throwable throwable) {
                         ReportManagerHelper.logDiscrete(throwable);
-                        SHAFT.Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
+                        Properties.visuals.set().screenshotParamsScreenshotType(String.valueOf(Screenshots.VIEWPORT));
                         yield takeScreenshot(driver, null);
                     }
                 }
@@ -93,7 +152,7 @@ public class ScreenshotManager {
              *
              */
             try {
-                if (Boolean.TRUE.equals(SHAFT.Properties.visuals.screenshotParamsWatermark())) {
+                if (Boolean.TRUE.equals(Properties.visuals.screenshotParamsWatermark())) {
                     // Watermark enabled: decode → overlay → re-encode
                     BufferedImage screenshotImage = ImageIO.read(new ByteArrayInputStream(image));
                     ScreenshotHelper.overlayShaftEngineLogo(screenshotImage);
@@ -120,7 +179,7 @@ public class ScreenshotManager {
         if (!passFailStatus) {
             return true;
         }
-        var whenToTakeAScreenshot = SHAFT.Properties.visuals.screenshotParamsWhenToTakeAScreenshot();
+        var whenToTakeAScreenshot = Properties.visuals.screenshotParamsWhenToTakeAScreenshot();
         if ("Always".equalsIgnoreCase(whenToTakeAScreenshot)) {
             return true;
         } else if ("FailuresOnly".equalsIgnoreCase(whenToTakeAScreenshot)) {
@@ -132,7 +191,7 @@ public class ScreenshotManager {
     }
 
     private boolean shouldCaptureAnimatedGifFrame(String actionName) {
-        return SHAFT.Properties.visuals.createAnimatedGif()
+        return Properties.visuals.createAnimatedGif()
                 && (AnimatedGifManager.DETAILED_GIF || AnimatedGifManager.LIGHTWEIGHT_GIF_PATTERN.matcher(actionName.toLowerCase()).matches());
     }
 
@@ -152,12 +211,12 @@ public class ScreenshotManager {
 
     @SneakyThrows
     private byte[] takeFullPageScreenshot(WebDriver driver) {
-        if (!SHAFT.Properties.testNG.parallel().equals("NONE")) {
+        if (!Properties.testNG.parallel().equals("NONE")) {
             //in case of parallel execution, force regular screenshots
             return takeViewportScreenshot(driver);
-        } else if (!SHAFT.Properties.visuals.screenshotParamsSkippedElementsFromScreenshot().isEmpty()) {
+        } else if (!Properties.visuals.screenshotParamsSkippedElementsFromScreenshot().isEmpty()) {
             List<WebElement> skippedElementsList = new ArrayList<>();
-            String[] skippedElementLocators = SHAFT.Properties.visuals.screenshotParamsSkippedElementsFromScreenshot().split(";");
+            String[] skippedElementLocators = Properties.visuals.screenshotParamsSkippedElementsFromScreenshot().split(";");
             for (String locator : skippedElementLocators) {
                 WebElement skippedElement = findUniqueElementIgnoringVisibility(driver, By.xpath(locator));
                 if (skippedElement != null) {
@@ -203,7 +262,7 @@ public class ScreenshotManager {
         if (targetElementLocator == null) {
             return null;
         }
-        List<Object> elementInformation = elementActionsHelper.getMatchingElementsInformation(driver, targetElementLocator, false);
+        List<Object> elementInformation = findMatchingElements(driver, targetElementLocator);
         if (Integer.parseInt(elementInformation.getFirst().toString()) == 1) {
             return (WebElement) elementInformation.get(1);
         }
@@ -231,7 +290,7 @@ public class ScreenshotManager {
     }
 
     public byte[] internalCaptureScreenshot(WebDriver driver, By elementLocator, boolean isPass) {
-        if ("JavaScript".equals(SHAFT.Properties.visuals.screenshotParamsHighlightMethod())) {
+        if ("JavaScript".equals(Properties.visuals.screenshotParamsHighlightMethod())) {
             return takeJavaScriptHighlightedScreenshot(driver, elementLocator, isPass);
         } else {
             return takeAIHighlightedScreenshot(driver, elementLocator, isPass);
@@ -257,12 +316,12 @@ public class ScreenshotManager {
 
     @Nullable
     private Rectangle resolveHighlightElementLocation(WebDriver driver, By elementLocator, boolean isPass) {
-        if ((!Boolean.TRUE.equals(SHAFT.Properties.visuals.screenshotParamsHighlightElements()) && isPass)
+        if ((!Boolean.TRUE.equals(Properties.visuals.screenshotParamsHighlightElements()) && isPass)
                 || elementLocator == null) {
             return null;
         }
         var elementInformation = ElementInformation.fromList(
-                elementActionsHelper.identifyUniqueElementIgnoringVisibility(driver, elementLocator));
+                identifyUniqueElement(driver, elementLocator));
         int elementCount = elementInformation.getNumberOfFoundElements();
         boolean isRelativeLocator = elementLocator instanceof RelativeLocator.RelativeBy;
         if ((!isRelativeLocator && elementCount == 1) || (isRelativeLocator && elementCount >= 1)) {
@@ -304,8 +363,8 @@ public class ScreenshotManager {
         JavascriptExecutor js = null;
         WebElement element = null;
         // get & highlight Element
-        if ((Boolean.TRUE.equals(SHAFT.Properties.visuals.screenshotParamsHighlightElements()) || !isPass) && elementLocator != null) {
-            var elementInformation = ElementInformation.fromList(elementActionsHelper.identifyUniqueElementIgnoringVisibility(driver, elementLocator));
+        if ((Boolean.TRUE.equals(Properties.visuals.screenshotParamsHighlightElements()) || !isPass) && elementLocator != null) {
+            var elementInformation = ElementInformation.fromList(identifyUniqueElement(driver, elementLocator));
             int elementCount = elementInformation.getNumberOfFoundElements();
             boolean isRelativeLocator = elementLocator instanceof RelativeLocator.RelativeBy;
             if ((!isRelativeLocator && elementCount == 1) || (isRelativeLocator && elementCount >= 1)) {
@@ -322,7 +381,7 @@ public class ScreenshotManager {
             //append highlighted element to GIF
             AnimatedGifManager.startOrAppendToAnimatedGif(src);
             //resetElementStyle
-            if (SHAFT.Properties.visuals.screenshotParamsHighlightMethod().equals("JavaScript") && js != null) {
+            if (Properties.visuals.screenshotParamsHighlightMethod().equals("JavaScript") && js != null) {
                 js.executeScript("arguments[0].setAttribute('style', arguments[1]);", element, regularElementStyle);
             }
             return src;

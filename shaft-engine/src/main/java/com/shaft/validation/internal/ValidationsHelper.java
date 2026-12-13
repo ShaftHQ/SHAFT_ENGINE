@@ -1,9 +1,8 @@
 package com.shaft.validation.internal;
 
 import com.shaft.api.RestActions;
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.gui.browser.BrowserActions;
 import com.shaft.gui.browser.internal.BrowserActionsHelper;
@@ -25,6 +24,7 @@ import com.shaft.tools.io.internal.CheckpointType;
 import com.shaft.tools.io.internal.ExecutionSummaryReport;
 import com.shaft.tools.io.internal.FlakeProfiler;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import com.shaft.tools.io.internal.TestFrameworkBridge;
 import com.shaft.tools.io.internal.TraceEventRecorder;
 import com.shaft.validation.ValidationEnums;
 import io.qameta.allure.Allure;
@@ -59,6 +59,25 @@ public class ValidationsHelper {
     protected static final ThreadLocal<List<String>> verificationFailuresList = ThreadLocal.withInitial(ArrayList::new);
     protected static final ThreadLocal<AssertionError> verificationError = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> profiledValidationSuccessful = new ThreadLocal<>();
+
+    static {
+        TestFrameworkBridge.registerVerificationHook(new TestFrameworkBridge.VerificationFailureHook() {
+            @Override
+            public AssertionError pendingFailure() {
+                return getVerificationErrorToForceFail();
+            }
+
+            @Override
+            public void attachSummary() {
+                attachVerificationSummary();
+            }
+
+            @Override
+            public void resetAfterFail() {
+                resetVerificationStateAfterFailing();
+            }
+        });
+    }
     private final ValidationEnums.ValidationCategory validationCategory;
     private final String validationCategoryString;
     private String customReportMessage = "";
@@ -241,66 +260,7 @@ public class ValidationsHelper {
      * @return formatted error message, or null if formatting fails
      */
     private static String formatAssertionErrorWithAutoDetectedPackage(AssertionError error) {
-        if (error == null) {
-            return null;
-        }
-
-        StackTraceElement[] stackTrace = error.getStackTrace();
-        // Framework packages to skip when looking for test code
-        String[] frameworkPackages = {"org.testng", "java.", "jdk.", "com.shaft.validation.internal",
-                                      "com.shaft.validation", "com.shaft.tools", "com.shaft.driver", "com.shaft.gui"};
-
-        // Generic top-level domains to avoid as fallback patterns
-        String[] genericTlds = {"com", "org", "net", "java", "jdk"};
-
-        // Find the first stack trace element that is from test code (not framework code)
-        for (StackTraceElement element : stackTrace) {
-            String className = element.getClassName();
-
-            // Skip framework packages
-            boolean isFrameworkPackage = false;
-            for (String frameworkPkg : frameworkPackages) {
-                if (className.startsWith(frameworkPkg)) {
-                    isFrameworkPackage = true;
-                    break;
-                }
-            }
-
-            if (!isFrameworkPackage && element.getLineNumber() > 0) {
-                // Extract package from class name (everything before the last dot)
-                int lastDotIndex = className.lastIndexOf('.');
-                if (lastDotIndex > 0) {
-                    String packageName = className.substring(0, lastDotIndex);
-                    // Try formatting with the detected package
-                    String formatted = AssertionFailureFormatter.formatFailureWithStackTrace(error, packageName);
-                    if (formatted != null) {
-                        return formatted;
-                    }
-                    // If exact package doesn't work, try with common patterns (but avoid generic TLDs)
-                    String firstPackageSegment = packageName.split("\\.")[0];
-                    String[] commonPatterns = {"tests", "test"};
-                    // Only add first segment if it's not a generic TLD
-                    boolean isGenericTld = false;
-                    for (String tld : genericTlds) {
-                        if (firstPackageSegment.equals(tld)) {
-                            isGenericTld = true;
-                            break;
-                        }
-                    }
-                    if (!isGenericTld) {
-                        commonPatterns = new String[]{firstPackageSegment, "tests", "test"};
-                    }
-                    for (String pattern : commonPatterns) {
-                        formatted = AssertionFailureFormatter.formatFailureWithStackTrace(error, pattern);
-                        if (formatted != null) {
-                            return formatted;
-                        }
-                    }
-                }
-            }
-        }
-
-        return null;
+        return ValidationsHelperSupport.formatAssertionErrorWithAutoDetectedPackage(error);
     }
 
     protected void validateFail(String customReportMessage) {
@@ -325,7 +285,7 @@ public class ValidationsHelper {
     protected void validateFileExists(String fileFolderName, String fileName, int numberOfRetries,
                                       ValidationEnums.ValidationType validationType) {
         boolean expected = validationType.getValue();
-        boolean actual = FileActions.getInstance(true).doesFileExist(fileFolderName, fileName, numberOfRetries);
+        boolean actual = InternalCliBridge.files().doesFileExist(fileFolderName, fileName, numberOfRetries);
         String filePrefix = "File '";
         String[] expectedAttributeStates = {"' should exist, after up to '", "' should not exist, after up to '"};
         String numberOfRetriesPostfix = "' retries";
@@ -350,7 +310,7 @@ public class ValidationsHelper {
 
         List<List<Object>> attachments = new ArrayList<>();
         attachments.add(Arrays.asList("Validation Test Data", "Expected JSON Value",
-                RestActions.parseBodyToJson(FileActions.getInstance(true).readFile(referenceJsonFilePath))));
+                RestActions.parseBodyToJson(InternalCliBridge.files().readFile(referenceJsonFilePath))));
         attachments.add(Arrays.asList("Validation Test Data", "Actual JSON Value",
                 RestActions.parseBodyToJson(response)));
 
@@ -377,7 +337,7 @@ public class ValidationsHelper {
 
         List<List<Object>> attachments = new ArrayList<>();
         attachments.add(Arrays.asList("Validation Test Data", "Expected JSON Value",
-                RestActions.parseBodyToJson(FileActions.getInstance(true).readFile(referenceJsonFilePath))));
+                RestActions.parseBodyToJson(InternalCliBridge.files().readFile(referenceJsonFilePath))));
         attachments.add(Arrays.asList("Validation Test Data", "Actual JSON Value",
                 RestActions.parseBodyToJson(response)));
 
@@ -1002,7 +962,7 @@ public class ValidationsHelper {
         if (maskLocators == null || maskLocators.isEmpty()) {
             return List.of();
         }
-        double scalingFactor = SHAFT.Properties.visuals.screenshotParamsScalingFactor();
+        double scalingFactor = com.shaft.properties.internal.Properties.visuals.screenshotParamsScalingFactor();
         List<int[]> rects = new ArrayList<>();
         for (By mask : maskLocators) {
             try {
@@ -1037,18 +997,18 @@ public class ValidationsHelper {
                 String actualYaml = DriverFactoryHelper.isMobileNativeExecution()
                         ? MobileAccessibilityTreeConverter.captureAriaSnapshot(driver, locator)
                         : AriaSnapshotHelper.captureAriaSnapshot(driver, locator);
-                boolean updateSnapshots = SHAFT.Properties.visuals.updateSnapshots();
-                boolean baselineExists = FileActions.getInstance(true).doesFileExist(baselinePath);
+                boolean updateSnapshots = com.shaft.properties.internal.Properties.visuals.updateSnapshots();
+                boolean baselineExists = InternalCliBridge.files().doesFileExist(baselinePath);
                 boolean matched;
                 String baselineYaml;
 
                 if (!baselineExists || updateSnapshots) {
                     ReportManager.logDiscrete("Passing the test and saving a reference aria snapshot baseline.");
-                    FileActions.getInstance(true).writeToFile(baselinePath, actualYaml);
+                    InternalCliBridge.files().writeToFile(baselinePath, actualYaml);
                     matched = true;
                     baselineYaml = actualYaml;
                 } else {
-                    baselineYaml = FileActions.getInstance(true).readFile(baselinePath);
+                    baselineYaml = InternalCliBridge.files().readFile(baselinePath);
                     var matchResult = AriaSnapshotHelper.match(baselineYaml, actualYaml);
                     matched = matchResult.matched();
                     if (!matched) {
@@ -1091,7 +1051,7 @@ public class ValidationsHelper {
     private static String resolveAriaSnapshotPath(String snapshotFileName) {
         String fileName = snapshotFileName.endsWith(".yaml") || snapshotFileName.endsWith(".yml")
                 ? snapshotFileName : snapshotFileName + ".yaml";
-        return SHAFT.Properties.paths.ariaSnapshot() + fileName;
+        return com.shaft.properties.internal.Properties.paths.ariaSnapshot() + fileName;
     }
 
     private static boolean attachVisualComparison(byte[] expectedImage, byte[] actualImage, byte[] differenceImage) {
@@ -1371,7 +1331,7 @@ public class ValidationsHelper {
     // (!validationState) bypassed the property entirely, attaching page source on every
     // failure regardless of the configured value.
     private static boolean shouldCapturePageSourceSnapshot(boolean validationState) {
-        var whenToTakePageSourceSnapshot = SHAFT.Properties.visuals.whenToTakePageSourceSnapshot().toLowerCase();
+        var whenToTakePageSourceSnapshot = com.shaft.properties.internal.Properties.visuals.whenToTakePageSourceSnapshot().toLowerCase();
         return switch (whenToTakePageSourceSnapshot) {
             case "never" -> false;
             case "always", "validationpointsonly" -> true;
@@ -1401,41 +1361,17 @@ public class ValidationsHelper {
         attachments.add(pageSourceAttachment);
     }
 
-    // prepare testData attachments; always attach expected/actual so every checkpoint carries its evidence
     private void prepareTestDataAttachments(Object expected, Object actual, List<List<Object>> attachments) {
-        List<Object> expectedValueAttachment = Arrays.asList("Validation Test Data", "Expected Value",
-                String.valueOf(expected));
-        List<Object> actualValueAttachment = Arrays.asList("Validation Test Data", "Actual Value",
-                String.valueOf(actual));
-        attachments.add(expectedValueAttachment);
-        attachments.add(actualValueAttachment);
-        ReportManager.logDiscrete("Expected and Actual values are attached.");
+        ValidationsHelperSupport.prepareTestDataAttachments(expected, actual, attachments);
     }
 
-    // Single primary assertion-evidence card (issue #3502 A+B): one HTML block carrying the
-    // redacted expected/actual plus a diff, placed first so it headlines the Allure step. The
-    // existing Expected/Actual text attachments stay (dual-write) so consumers that scrape
-    // those names keep working. The rich-evidence path (#3804 / #3823) skips calling this
-    // altogether rather than passing a flag in, since it's the only path that can have
-    // authoritative comparison evidence attached elsewhere already — see
-    // reportValidationStateWithRichEvidence.
     private void attachEvidenceCard(boolean validationState, Object expected, Object actual,
                                     List<List<Object>> attachments) {
-        String evidenceCard = AssertionEvidenceReporter.renderCard(
-                this.validationCategoryString, validationState, expected, actual);
-        if (!evidenceCard.isBlank()) {
-            attachments.add(0, Arrays.asList("Assertion evidence", "assertion-evidence.html", evidenceCard));
-        }
+        ValidationsHelperSupport.attachEvidenceCard(this.validationCategoryString, validationState, expected, actual, attachments);
     }
 
-    // add attachments, profiling the report-attachment step when flake profiling is enabled
     private void attachEvidenceWithProfiling(List<List<Object>> attachments) {
-        long profilerAttachmentStart = !attachments.isEmpty() && FlakeProfiler.isEnabled() ? System.nanoTime() : 0L;
-        ReportManagerHelper.attach(attachments);
-        if (profilerAttachmentStart != 0L) {
-            FlakeProfiler.recordEvidenceCapture("report attachment", this.validationCategoryString,
-                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - profilerAttachmentStart));
-        }
+        ValidationsHelperSupport.attachEvidenceWithProfiling(this.validationCategoryString, attachments);
     }
 
     private CheckpointType determineCheckpointType() {
@@ -1500,49 +1436,10 @@ public class ValidationsHelper {
 
     private static Map<String, String> traceMetadata(CheckpointType checkpointType, By locator,
                                                      Object expected, Object actual) {
-        Map<String, String> metadata = new LinkedHashMap<>();
-        metadata.put("checkpointType", checkpointType.name().toLowerCase());
-        metadata.put("expected", truncateForTrace(expected));
-        metadata.put("actual", truncateForTrace(actual));
-        if (locator != null) {
-            metadata.put("locator", JavaHelper.formatLocatorToString(locator));
-        }
-        return metadata;
-    }
-
-    /**
-     * Bounds expected/actual values embedded in trace metadata so page-sized comparisons cannot
-     * bloat the trace bundle; the full values remain available as report attachments.
-     */
-    private static String truncateForTrace(Object value) {
-        String text = String.valueOf(value);
-        return text.length() <= 500 ? text : text.substring(0, 500) + "… [truncated]";
+        return ValidationsHelperSupport.traceMetadata(checkpointType, locator, expected, actual);
     }
 
     private static List<String> summarizeAttachments(List<List<Object>> attachments) {
-        if (attachments == null || attachments.isEmpty()) {
-            return List.of();
-        }
-        List<String> summaries = new ArrayList<>();
-        for (List<Object> attachment : attachments) {
-            if (attachment == null || attachment.isEmpty()) {
-                continue;
-            }
-            String description = String.valueOf(attachment.getFirst());
-            String name = attachment.size() > 1 ? String.valueOf(attachment.get(1)) : "";
-            Object payload = attachment.size() > 2 ? attachment.get(2) : null;
-            summaries.add(description + (name.isBlank() ? "" : " - " + name) + payloadSize(payload));
-        }
-        return summaries;
-    }
-
-    private static String payloadSize(Object payload) {
-        if (payload instanceof byte[] bytes) {
-            return " (" + bytes.length + " bytes)";
-        }
-        if (payload instanceof CharSequence text) {
-            return " (" + text.length() + " chars)";
-        }
-        return "";
+        return ValidationsHelperSupport.summarizeAttachments(attachments);
     }
 }

@@ -2,8 +2,8 @@ package com.shaft.api;
 
 import com.shaft.api.internal.ApiSettings;
 import com.shaft.api.internal.OpenApiCoverageReporter;
-import com.shaft.cli.FileActions;
 import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.Poller;
 import com.shaft.tools.io.ReportManager;
 import io.qameta.allure.Step;
@@ -209,7 +209,7 @@ public class RequestBuilder {
      * @return a self-reference to be used to continue building your API request
      */
     public RequestBuilder setRequestBodyFromFile(String relativeFilePath) {
-        this.requestBody = new FileActions().readFile(relativeFilePath);
+        this.requestBody = InternalCliBridge.files().readFileReporting(relativeFilePath);
         return this;
     }
 
@@ -357,11 +357,28 @@ public class RequestBuilder {
      */
     @Step("Perform {this.requestType} request to {this.serviceURI}{this.serviceName}")
     public SHAFT.API perform() {
+        executeRequest();
+
+        SHAFT.API driver = session.getDriver();
+        if (driver == null) {
+            driver = new SHAFT.API(session);
+            session.setDriver(driver);
+        }
+        return driver;
+    }
+
+    /**
+     * Executes this request and returns the raw {@link Response} without creating a {@link SHAFT.API}
+     * wrapper.
+     *
+     * @return the REST Assured response
+     */
+    public Response executeRequest() {
         ApiSettings.validateRequestSettings();
         String request = session.prepareRequestURL(serviceURI, urlArguments, serviceName);
         RequestSpecification specs = prepareRequestSpecifications();
         boolean openApiCoverageEnabled = ApiSettings.openApiCoverageReportEnabled();
-        String openApiSpec = SHAFT.Properties.api.swaggerValidationUrl();
+        String openApiSpec = com.shaft.properties.internal.Properties.api.swaggerValidationUrl();
         if (openApiCoverageEnabled) {
             OpenApiCoverageReporter.start(openApiSpec, ApiSettings.openApiCoverageThreshold());
         }
@@ -379,8 +396,8 @@ public class RequestBuilder {
                 openApiInteractionRecorded = true;
             }
             long endTime = System.currentTimeMillis();
-            if (SHAFT.Properties.performance.isEnablePerformanceReport()
-                    || !SHAFT.Properties.performance.apiEndpointPerformanceBudgets().isBlank()) {
+            if (com.shaft.properties.internal.Properties.performance.isEnablePerformanceReport()
+                    || !com.shaft.properties.internal.Properties.performance.apiEndpointPerformanceBudgets().isBlank()) {
                 double responseTime = endTime - startTime;
                 String normalizedEndpoint = normalizeEndpoint(serviceName);
                 logResponseTime(normalizedEndpoint, responseTime);
@@ -394,13 +411,7 @@ public class RequestBuilder {
             }
             handleException(request, specs, response, e, retryState);
         }
-
-        SHAFT.API driver = session.getDriver();
-        if (driver == null) {
-            driver = new SHAFT.API(session);
-            session.setDriver(driver);
-        }
-        return driver;
+        return response;
     }
 
     /**

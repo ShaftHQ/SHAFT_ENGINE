@@ -23,7 +23,7 @@ class MobileSwipeDispatchTest {
     Path temp;
 
     private MobileService service() {
-        return spy(new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp)));
+        return spy(new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp)));
     }
 
     @Test

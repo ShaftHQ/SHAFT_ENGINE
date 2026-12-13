@@ -1,6 +1,4 @@
 package com.shaft.listeners;
-
-import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.browser.internal.BrowserConsoleErrorGate;
 import com.shaft.listeners.internal.ExecutionFailureContext;
@@ -161,10 +159,10 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback, Befo
 
     private static void enforceSuiteTimeout() {
         long startTime = suiteStartTime.get();
-        long timeoutMillis = SHAFT.Properties.testNG.testSuiteTimeout() * 60_000L;
+        long timeoutMillis = Properties.testNG.testSuiteTimeout() * 60_000L;
         if (startTime > 0 && timeoutMillis > 0 && System.currentTimeMillis() - startTime >= timeoutMillis) {
             throw new TestAbortedException("Skipping method as the test suite has exceeded the defined timeout of "
-                    + SHAFT.Properties.testNG.testSuiteTimeout() + " minutes.");
+                    + Properties.testNG.testSuiteTimeout() + " minutes.");
         }
     }
 
@@ -345,7 +343,7 @@ public class JunitExtension implements BeforeAllCallback, AfterAllCallback, Befo
                 + " for test: " + method.getName()
                 + ", on thread: " + Thread.currentThread().getName());
         FlakeProfiler.recordRetryAttempt(method.getName(), attempt, maxRetryCount,
-                SHAFT.Properties.flags.forceCaptureSupportingEvidenceOnRetry());
+                Properties.flags.forceCaptureSupportingEvidenceOnRetry());
     }
 
     private static TestExecutionInfo toTestExecutionInfo(ExtensionContext context, Method method, Throwable throwable) {

@@ -88,27 +88,33 @@ public final class ToolInvoker {
             JsonNode root = Json.MAPPER.readTree(stream);
             Map<String, Set<String>> byTool = new HashMap<>();
             for (JsonNode tool : root.path("tools")) {
-                String name = tool.path("name").asText("");
-                if (name.isBlank()) {
-                    continue;
-                }
-                Set<String> params = new HashSet<>(), strings = new HashSet<>();
-                for (JsonNode param : tool.path("params")) {
-                    String paramName = param.path("name").asText("");
-                    if (!paramName.isBlank()) {
-                        params.add(paramName);
-                        if ("string".equalsIgnoreCase(param.path("type").asText(""))) {
-                            strings.add(paramName);
-                        }
-                    }
-                }
-                byTool.put(name, Set.copyOf(params));
-                TOOL_STRING_PARAMS.put(name, Set.copyOf(strings));
+                registerDeclaredToolParams(tool, byTool);
             }
             return Map.copyOf(byTool);
         } catch (IOException | RuntimeException exception) {
             return Map.of();
         }
+    }
+
+    private static void registerDeclaredToolParams(JsonNode tool, Map<String, Set<String>> byTool) {
+        String name = tool.path("name").asText("");
+        if (name.isBlank()) {
+            return;
+        }
+        Set<String> params = new HashSet<>();
+        Set<String> strings = new HashSet<>();
+        for (JsonNode param : tool.path("params")) {
+            String paramName = param.path("name").asText("");
+            if (paramName.isBlank()) {
+                continue;
+            }
+            params.add(paramName);
+            if ("string".equalsIgnoreCase(param.path("type").asText(""))) {
+                strings.add(paramName);
+            }
+        }
+        byTool.put(name, Set.copyOf(params));
+        TOOL_STRING_PARAMS.put(name, Set.copyOf(strings));
     }
 
     private static int invokeRemote(McpConnector connector, String toolName, ToolOptions options,

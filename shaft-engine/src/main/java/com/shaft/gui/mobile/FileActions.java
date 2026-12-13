@@ -20,9 +20,9 @@ import java.util.function.Supplier;
 
 /** Appium file-transfer implementation for the categorized mobile facade. */
 final class FileActions implements MobileFileActionsContract {
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    FileActions(MobileActions mobile) {
+    FileActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -161,7 +161,7 @@ final class FileActions implements MobileFileActionsContract {
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     private PullsFiles pulls() {

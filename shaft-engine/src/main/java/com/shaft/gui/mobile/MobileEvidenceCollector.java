@@ -1,6 +1,6 @@
 package com.shaft.gui.mobile;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.internal.FailureTraceReporter;
 import io.appium.java_client.AppiumDriver;
 import io.appium.java_client.InteractsWithApps;
@@ -80,7 +80,7 @@ final class MobileEvidenceCollector {
 
     private static byte[] captureScreenshot(AppiumDriver driver, long maxBytes,
                                             Map<String, String> omissions) {
-        if (!SHAFT.Properties.reporting.traceIncludeScreenshots()
+        if (!Properties.reporting.traceIncludeScreenshots()
                 || FailureTraceReporter.shouldOmitSensitiveBrowserEvidence()) {
             omissions.put("screenshot", "sensitive");
             return null;
@@ -115,8 +115,8 @@ final class MobileEvidenceCollector {
         }
         boolean nativeContext = NATIVE_APP.equalsIgnoreCase(context);
         boolean included = nativeContext
-                ? SHAFT.Properties.reporting.traceIncludeNativePageSource()
-                : SHAFT.Properties.reporting.traceIncludeDomSnapshots();
+                ? Properties.reporting.traceIncludeNativePageSource()
+                : Properties.reporting.traceIncludeDomSnapshots();
         if (!included || FailureTraceReporter.shouldOmitSensitiveBrowserEvidence()) {
             omissions.put("source", "sensitive");
             return null;

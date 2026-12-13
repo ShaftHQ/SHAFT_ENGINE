@@ -94,7 +94,7 @@ class McpNoDriverServiceTest {
 
     @Test
     void mobileToolsShouldFailWhenNoDriverSessionExists() {
-        MobileService mobile = new MobileService(engineService, McpWorkspacePolicy.of(temp));
+        MobileService mobile = new MobileService(McpWorkspacePolicy.of(temp));
 
         assertNoDriver(() -> mobile.getContexts(10));
         assertNoDriver(() -> mobile.getAccessibilityTree(10));

@@ -17,12 +17,15 @@ public class JunitListenerHelper {
      * @param testIdentifier current JUnit test identifier
      */
     public static void setTestName(TestIdentifier testIdentifier) {
-        testName.set(testIdentifier.getDisplayName());
+        String displayName = testIdentifier.getDisplayName();
+        testName.set(displayName);
+        com.shaft.tools.io.internal.TestFrameworkBridge.setJunitTestName(displayName);
     }
 
     /** Clears the current JUnit test name from the executing thread. */
     public static void clearTestName() {
         testName.remove();
+        com.shaft.tools.io.internal.TestFrameworkBridge.clearJunitTestName();
     }
 
     /**

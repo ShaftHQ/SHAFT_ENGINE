@@ -1,6 +1,6 @@
 package com.shaft.enums.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import lombok.Getter;
 
 /**
@@ -14,7 +14,7 @@ public enum Screenshots {
     ELEMENT, VIEWPORT, FULL;
 
     public static Screenshots getType() {
-        switch (SHAFT.Properties.visuals.screenshotParamsScreenshotType().toLowerCase()) {
+        switch (Properties.visuals.screenshotParamsScreenshotType().toLowerCase()) {
             case "element" -> {
                 return ELEMENT;
             }

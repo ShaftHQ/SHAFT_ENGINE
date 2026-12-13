@@ -1,5 +1,6 @@
 package com.shaft.driver;
 
+import com.shaft.properties.internal.Properties;
 import com.shaft.api.RestActions;
 import com.shaft.cli.TerminalActions;
 import com.shaft.db.DatabaseActions;
@@ -7,10 +8,10 @@ import com.shaft.db.DatabaseActions.DatabaseType;
 import com.shaft.driver.internal.DriverFactory.BrowserStackHelper;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.LambdaTestHelper;
-import com.shaft.listeners.internal.TestNGListenerHelper;
 import com.shaft.properties.internal.PropertiesHelper;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import com.shaft.tools.io.internal.ProjectStructureManager;
+import com.shaft.tools.io.internal.TestFrameworkBridge;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.logging.log4j.LogManager;
@@ -56,17 +57,17 @@ public class DriverFactory {
     private static void readLastMinuteUpdatedProperties() {
         reloadProperties();
         // it's null in case of Cucumber native feature file execution
-        if (TestNGListenerHelper.getXmlTest() != null) {
-            var allParameters = TestNGListenerHelper.getXmlTest().getAllParameters();
+        if (TestFrameworkBridge.hasTestNgXmlTest()) {
+            var allParameters = TestFrameworkBridge.getTestNgXmlParameters();
             allParameters.forEach(ThreadLocalPropertiesManager::setProperty);
             // getXmlTest() is static and can be set while this thread's test name is still null (#8170).
-            String testName = TestNGListenerHelper.getTestName();
+            String testName = TestFrameworkBridge.getTestNgTestName();
             if (testName != null) {
                 String normalizedTestName = testName.toLowerCase();
                 if (normalizedTestName.contains("firefox")
                         || normalizedTestName.contains("chrome")
                         || normalizedTestName.contains("safari")) {
-                    SHAFT.Properties.platform.set().targetPlatform(Platform.LINUX.name());
+                    Properties.platform.set().targetPlatform(Platform.LINUX.name());
                 }
             }
         }
@@ -78,7 +79,7 @@ public class DriverFactory {
      * @return {@code true} when properties are initialized and ready for use
      */
     public static boolean reloadProperties() {
-        if (!com.shaft.properties.internal.Properties.isInitialized()) {
+        if (!Properties.isInitialized()) {
             logger.warn("SHAFT listeners are not initialized. Starting a minimal test runtime.");
             var runType = ProjectStructureManager.identifyRunType();
             if (runType.equals(ProjectStructureManager.RunType.CUCUMBER)) {
@@ -139,9 +140,9 @@ public class DriverFactory {
     public DriverFactoryHelper getHelper() {
         if (helper == null) {
             readLastMinuteUpdatedProperties();
-            if (SHAFT.Properties.platform.executionAddress().toLowerCase().contains("browserstack")) {
+            if (Properties.platform.executionAddress().toLowerCase().contains("browserstack")) {
                 return getHelper(DriverType.BROWSERSTACK, new MutableCapabilities());
-            } else if (SHAFT.Properties.platform.executionAddress().toLowerCase().contains("lambdatest")) {
+            } else if (Properties.platform.executionAddress().toLowerCase().contains("lambdatest")) {
                 return getHelper(DriverType.LAMBDATEST, new MutableCapabilities());
             } else {
                 var helper = new DriverFactoryHelper();

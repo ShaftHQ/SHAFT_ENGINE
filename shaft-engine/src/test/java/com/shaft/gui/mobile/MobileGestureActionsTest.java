@@ -24,7 +24,7 @@ public class MobileGestureActionsTest {
         Mockito.when(driver.getSessionId()).thenReturn(new SessionId("gesture-delegate"));
         MobileActions mobile = new SHAFT.GUI.WebDriver(driver).mobile();
         TouchActions touch = Mockito.mock(TouchActions.class, Mockito.RETURNS_SELF);
-        GestureActions gestures = new GestureActions(mobile, touch);
+        GestureActions gestures = new GestureActions(mobile.sessionHost(), touch);
         By source = By.id("source");
         By destination = By.id("destination");
         Duration duration = Duration.ofMillis(250);
@@ -57,7 +57,7 @@ public class MobileGestureActionsTest {
         IllegalStateException providerFailure = new IllegalStateException("native perform failed");
         Mockito.doThrow(providerFailure).when(driver).perform(Mockito.anyCollection());
         MobileActions mobile = new SHAFT.GUI.WebDriver(driver).mobile();
-        GestureActions gestures = new GestureActions(mobile, new TouchActions(driver));
+        GestureActions gestures = new GestureActions(mobile.sessionHost(), new TouchActions(driver));
 
         RuntimeException thrown = Assert.expectThrows(RuntimeException.class, () -> gestures.tap().at(4, 8));
 
@@ -80,7 +80,7 @@ public class MobileGestureActionsTest {
         Mockito.doThrow(providerFailure).when(element).getScreenshotAs(Mockito.any());
         Mockito.doThrow(providerFailure).when(driver).getScreenshotAs(Mockito.any());
         MobileActions mobile = new SHAFT.GUI.WebDriver(driver).mobile();
-        GestureActions gestures = new GestureActions(mobile, new TouchActions(driver));
+        GestureActions gestures = new GestureActions(mobile.sessionHost(), new TouchActions(driver));
 
         RuntimeException thrown = Assert.expectThrows(RuntimeException.class, () -> gestures.tap().on(locator));
 
@@ -95,7 +95,7 @@ public class MobileGestureActionsTest {
         Mockito.doThrow(providerFailure).when(driver).executeScript(
                 Mockito.eq("flutter: scrollTillVisible"), Mockito.any(Object[].class));
         MobileActions mobile = new SHAFT.GUI.WebDriver(driver).mobile();
-        GestureActions gestures = new GestureActions(mobile, new TouchActions(driver));
+        GestureActions gestures = new GestureActions(mobile.sessionHost(), new TouchActions(driver));
 
         RuntimeException thrown = Assert.expectThrows(RuntimeException.class, () -> gestures.swipe()
                 .intoView(AppiumBy.flutterSemanticsLabel("target"), MobileSwipeDirection.UP));
@@ -113,7 +113,7 @@ public class MobileGestureActionsTest {
                 Mockito.eq("flutter: scrollTillVisible"), Mockito.any(Object[].class));
         Mockito.when(driver.findElements(target)).thenThrow(providerFailure);
         MobileActions mobile = new SHAFT.GUI.WebDriver(driver).mobile();
-        GestureActions gestures = new GestureActions(mobile, new TouchActions(driver));
+        GestureActions gestures = new GestureActions(mobile.sessionHost(), new TouchActions(driver));
 
         RuntimeException thrown = Assert.expectThrows(RuntimeException.class, () -> gestures.swipe()
                 .intoView(target, MobileSwipeDirection.UP));
@@ -126,7 +126,7 @@ public class MobileGestureActionsTest {
         AndroidDriver driver = Mockito.mock(AndroidDriver.class);
         Mockito.when(driver.getSessionId()).thenReturn(new SessionId("gesture-real-drag"));
         MobileActions mobile = new SHAFT.GUI.WebDriver(driver).mobile();
-        GestureActions gestures = new GestureActions(mobile, new TouchActions(driver));
+        GestureActions gestures = new GestureActions(mobile.sessionHost(), new TouchActions(driver));
         By source = By.id("source");
         By destination = By.id("destination");
 

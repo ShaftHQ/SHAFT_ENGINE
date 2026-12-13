@@ -1,6 +1,7 @@
 package com.shaft.validation.internal;
 
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.validation.ValidationEnums;
 import com.shaft.validation.VisualComparisonOptions;
@@ -127,7 +128,7 @@ public class WebDriverElementValidationsBuilder implements com.shaft.gui.driver.
     @Override
     public ValidationsExecutor matchesReferenceImageWhenStable() {
         return matchesReferenceImageWhenStable(java.time.Duration.ofMillis(
-                (long) (com.shaft.driver.SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000)));
+                (long) (Properties.timeouts.defaultElementIdentificationTimeout() * 1000)));
     }
 
     @Override
@@ -139,7 +140,7 @@ public class WebDriverElementValidationsBuilder implements com.shaft.gui.driver.
     public ValidationsExecutor matchesReferenceImageWhenStable(VisualComparisonOptions options) {
         waitForVisualStability(
                 java.time.Duration.ofMillis(
-                        (long) (com.shaft.driver.SHAFT.Properties.timeouts.defaultElementIdentificationTimeout() * 1000)),
+                        (long) (Properties.timeouts.defaultElementIdentificationTimeout() * 1000)),
                 STABILITY_POLL_INTERVAL);
         return matchesReferenceImage(options);
     }
@@ -375,7 +376,7 @@ public class WebDriverElementValidationsBuilder implements com.shaft.gui.driver.
      */
     @Override
     public ValidationsExecutor isVisible() {
-        if (DriverFactoryHelper.isMobileNativeExecution()) {
+        if (RuntimeGuiBridge.isMobileNativeExecution()) {
             return nativeElementState("elementDisplayedEquals", "is visible; displayed state ").isTrue();
         }
         this.validationMethod = "elementDomAttributeEquals";
@@ -391,7 +392,7 @@ public class WebDriverElementValidationsBuilder implements com.shaft.gui.driver.
      */
     @Override
     public ValidationsExecutor isEnabled() {
-        if (DriverFactoryHelper.isMobileNativeExecution()) {
+        if (RuntimeGuiBridge.isMobileNativeExecution()) {
             return nativeElementState("elementEnabledEquals", "is enabled; enabled state ").isTrue();
         }
         this.validationMethod = "elementDomAttributeEquals";
@@ -433,7 +434,7 @@ public class WebDriverElementValidationsBuilder implements com.shaft.gui.driver.
      */
     @Override
     public ValidationsExecutor isHidden() {
-        if (DriverFactoryHelper.isMobileNativeExecution()) {
+        if (RuntimeGuiBridge.isMobileNativeExecution()) {
             return nativeElementState("elementDisplayedEquals", "is hidden; displayed state ").isFalse();
         }
         this.validationMethod = "elementDomAttributeEquals";
@@ -449,7 +450,7 @@ public class WebDriverElementValidationsBuilder implements com.shaft.gui.driver.
      */
     @Override
     public ValidationsExecutor isDisabled() {
-        if (DriverFactoryHelper.isMobileNativeExecution()) {
+        if (RuntimeGuiBridge.isMobileNativeExecution()) {
             return nativeElementState("elementEnabledEquals", "is disabled; enabled state ").isFalse();
         }
         this.validationMethod = "elementDomAttributeEquals";

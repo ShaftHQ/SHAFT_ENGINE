@@ -2,7 +2,7 @@ package com.shaft.cli;
 
 import com.shaft.tools.io.internal.CheckpointStatus;
 import com.google.common.hash.Hashing;
-import com.shaft.driver.SHAFT;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.internal.support.Poller;
 import com.shaft.tools.io.PdfFileManager;
@@ -47,6 +47,38 @@ import java.util.zip.ZipOutputStream;
  * @see com.shaft.driver.SHAFT.CLI
  */
 public class FileActions {
+    static {
+        InternalCliBridge.registerFileOperations(new InternalCliBridge.FileOperations() {
+            @Override public void copyFile(String src, String dst) { getInstance(true).copyFile(src, dst); }
+            @Override public void renameFile(String path, String newName) { getInstance(true).renameFile(path, newName); }
+            @Override public void copyFolder(String src, String dst) { getInstance(true).copyFolder(src, dst); }
+            @Override public void copyFolderFromJar(String src, String dst) { getInstance(true).copyFolderFromJar(src, dst); }
+            @Override public void copyFileFromJar(String src, String dst, String fileName) { getInstance(true).copyFileFromJar(src, dst, fileName); }
+            @Override public void createFolder(String path) { getInstance(true).createFolder(path); }
+            @Override public void deleteFile(String path) { getInstance(true).deleteFile(path); }
+            @Override public void deleteFolder(String path) { getInstance(true).deleteFolder(path); }
+            @Override public boolean doesFileExist(String target) { return getInstance(true).doesFileExist(target); }
+            @Override public boolean doesFileExist(String folder, String fileName, int retries) { return getInstance(true).doesFileExist(folder, fileName, retries); }
+            @Override public String getAbsolutePath(String rel) { return getInstance(true).getAbsolutePath(rel); }
+            @Override public String getAbsolutePath(String folder, String fileName) { return getInstance(true).getAbsolutePath(folder, fileName); }
+            @Override public Collection<File> getFileList(String dir) { return getInstance(true).getFileList(dir); }
+            @Override public String listFilesInDirectory(String dir, boolean recursive) { return getInstance(true).listFilesInDirectory(dir, recursive ? (TrueFileFilter) TrueFileFilter.TRUE : (TrueFileFilter) null); }
+            @Override public String getFileChecksum(String folder, String fileName) { return getInstance(true).getFileChecksum(new TerminalActions(), folder, fileName); }
+            @Override public String readFile(String path) { return getInstance(true).readFile(path); }
+            @Override public String readFile(String folder, String fileName) { return getInstance(true).readFile(folder, fileName); }
+            @Override public String readFileReporting(String path) { return new FileActions().readFile(path); }
+            @Override public byte[] readFileAsByteArray(String path) { return getInstance(true).readFileAsByteArray(path); }
+            @Override public void writeToFile(String path, String text) { getInstance(true).writeToFile(path, text); }
+            @Override public void writeToFile(String path, byte[] content) { getInstance(true).writeToFile(path, content); }
+            @Override public void writeToFile(String folder, String fileName, String text) { getInstance(true).writeToFile(folder, fileName, text); }
+            @Override public void writeToFile(String folder, String fileName, byte[] content) { getInstance(true).writeToFile(folder, fileName, content); }
+            @Override public void writeToFile(String folder, String fileName, List<String> text) { getInstance(true).writeToFile(folder, fileName, text); }
+            @Override public boolean zipFiles(String src, String dst) { return getInstance(true).zipFiles(src, dst); }
+            @Override public File unpackArchive(URL url, String dst) { return getInstance(true).unpackArchive(url, dst); }
+            @Override public URL downloadFile(String url, String dst) { return getInstance(true).downloadFile(url, dst); }
+        });
+    }
+
     private static final String ERROR_CANNOT_CREATE_DIRECTORY = "Could not create directory: ";
     private boolean internalInstance = false;
 
@@ -742,7 +774,7 @@ public class FileActions {
     public boolean zipFiles(String srcFolder, String destZipFile) {
         boolean result = false;
         try (var fileWalker = Files.walk(Paths.get(srcFolder))) {
-            if (SHAFT.Properties.reporting.debugMode()) {
+            if (com.shaft.properties.internal.Properties.reporting.debugMode()) {
                 var log = new StringBuilder();
                 fileWalker.filter(Files::isRegularFile)
                         .forEach(filePath -> {
@@ -933,7 +965,7 @@ public class FileActions {
     }
 
     private boolean isTargetOSUnixBased() {
-        if (SHAFT.Properties.platform.executionAddress().equals("local")) {
+        if (com.shaft.properties.internal.Properties.platform.executionAddress().equals("local")) {
             // local execution
             if (SystemUtils.IS_OS_WINDOWS) {
                 return false;
@@ -945,7 +977,7 @@ public class FileActions {
             }
         } else {
             // remote execution
-            String targetOS = SHAFT.Properties.platform.targetPlatform();
+            String targetOS = com.shaft.properties.internal.Properties.platform.targetPlatform();
             if (Platform.WINDOWS.name().equals(targetOS)) {
                 return false;
             } else if (Platform.LINUX.name().equals(targetOS) || Platform.MAC.name().equals(targetOS)) {

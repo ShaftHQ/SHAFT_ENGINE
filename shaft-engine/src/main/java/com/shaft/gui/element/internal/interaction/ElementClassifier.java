@@ -1,6 +1,7 @@
 package com.shaft.gui.element.internal.interaction;
 
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 
@@ -123,7 +124,7 @@ public final class ElementClassifier {
         if (element == null) {
             return false;
         }
-        if (DriverFactoryHelper.isMobileNativeExecution()) {
+        if (RuntimeGuiBridge.isMobileNativeExecution()) {
             String nativeEnabled = safeNativeAttribute(element, "enabled");
             if (!isFlutterIntegration() && nativeEnabled != null && "false".equalsIgnoreCase(nativeEnabled.trim())) {
                 return false;
@@ -150,7 +151,7 @@ public final class ElementClassifier {
         if (element == null) {
             return new Classification(ElementKind.UNKNOWN, null);
         }
-        ElementSignals signals = DriverFactoryHelper.isMobileNativeExecution()
+        ElementSignals signals = RuntimeGuiBridge.isMobileNativeExecution()
                 ? fromNativeElement(element)
                 : fromWebElement(element);
         return new Classification(classify(signals), signals);
@@ -417,7 +418,7 @@ public final class ElementClassifier {
     }
 
     private static boolean isFlutterIntegration() {
-        return "FlutterIntegration".equalsIgnoreCase(com.shaft.driver.SHAFT.Properties.mobile.automationName());
+        return "FlutterIntegration".equalsIgnoreCase(Properties.mobile.automationName());
     }
 
     static String safeNativeAttribute(WebElement element, String name) {

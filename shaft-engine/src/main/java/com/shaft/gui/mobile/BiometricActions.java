@@ -16,9 +16,9 @@ import java.util.function.Supplier;
 
 /** Appium biometric simulation implementation for the categorized mobile facade. */
 final class BiometricActions implements MobileBiometricActionsContract {
-    private final MobileActions mobile;
+    private final MobileSessionHost mobile;
 
-    BiometricActions(MobileActions mobile) {
+    BiometricActions(MobileSessionHost mobile) {
         this.mobile = Objects.requireNonNull(mobile, "mobile");
     }
 
@@ -36,7 +36,7 @@ final class BiometricActions implements MobileBiometricActionsContract {
 
     @Override
     public MobileActionsContract and() {
-        return mobile;
+        return mobile.contract();
     }
 
     private AuthenticatesByFinger fingerprintProvider() {

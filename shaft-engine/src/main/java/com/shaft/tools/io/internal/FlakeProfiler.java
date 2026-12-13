@@ -1,10 +1,9 @@
 package com.shaft.tools.io.internal;
 
+import com.shaft.properties.internal.Properties;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
-import com.shaft.driver.SHAFT;
-import com.shaft.listeners.internal.TestExecutionInfo;
 import com.shaft.tools.internal.support.ReportHtmlTheme;
 import com.shaft.tools.io.ReportManager;
 import org.apache.logging.log4j.Level;
@@ -43,7 +42,7 @@ public final class FlakeProfiler {
      * @return {@code true} when profiler collection is enabled
      */
     public static boolean isEnabled() {
-        return SHAFT.Properties.reporting.flakeProfilerEnabled();
+        return Properties.reporting.flakeProfilerEnabled();
     }
 
     /**
@@ -59,7 +58,7 @@ public final class FlakeProfiler {
      *
      * @param info test metadata
      */
-    public static void startTest(TestExecutionInfo info) {
+    public static void startTest(ExecutionMetadata info) {
         if (!isEnabled()) {
             CURRENT_TEST.remove();
             return;
@@ -73,7 +72,7 @@ public final class FlakeProfiler {
      * @param info test metadata
      * @param status final test status text
      */
-    public static void finishTest(TestExecutionInfo info, String status) {
+    public static void finishTest(ExecutionMetadata info, String status) {
         if (!isEnabled()) {
             CURRENT_TEST.remove();
             return;
@@ -83,7 +82,7 @@ public final class FlakeProfiler {
             profile.status.set(valueOrBlank(status));
             if (profile.hasSignals()) {
                 TESTS.add(profile);
-                if (SHAFT.Properties.reporting.flakeProfilerAttachPerTest()) {
+                if (Properties.reporting.flakeProfilerAttachPerTest()) {
                     attachProfile(profile);
                 }
             }
@@ -164,7 +163,7 @@ public final class FlakeProfiler {
             ReportManagerHelper.attach("html", "Flake Profile", html);
             int severeRiskCount = severeRiskCount();
             reset();
-            if (severeRiskCount > 0 && SHAFT.Properties.reporting.flakeProfilerFailOnSevereFlakeRisk()) {
+            if (severeRiskCount > 0 && Properties.reporting.flakeProfilerFailOnSevereFlakeRisk()) {
                 return new AssertionError("Severe flake risk actions were found: " + severeRiskCount + ".");
             }
         } catch (RuntimeException exception) {
@@ -190,7 +189,7 @@ public final class FlakeProfiler {
         return root.toPrettyString();
     }
 
-    private static TestProfile currentProfile(@Nullable TestExecutionInfo info) {
+    private static TestProfile currentProfile(@Nullable ExecutionMetadata info) {
         TestProfile profile = CURRENT_TEST.get();
         if (profile == null) {
             profile = new TestProfile(info);
@@ -288,7 +287,7 @@ public final class FlakeProfiler {
         actions.forEach(action -> action.appendJson(array.addObject()));
     }
 
-    private static String testId(TestExecutionInfo info) {
+    private static String testId(ExecutionMetadata info) {
         if (info == null) {
             return "unknown";
         }
@@ -374,7 +373,7 @@ public final class FlakeProfiler {
         private final Queue<RetryEvent> retries = new ConcurrentLinkedQueue<>();
         private final AtomicLong evidenceCaptureMillis = new AtomicLong();
 
-        private TestProfile(TestExecutionInfo info) {
+        private TestProfile(ExecutionMetadata info) {
             this.test = new AtomicReference<>(testId(info));
             this.className = new AtomicReference<>(safe(info == null ? "" : info.className()));
             this.methodName = new AtomicReference<>(safe(info == null ? "" : info.methodName()));
@@ -579,7 +578,7 @@ public final class FlakeProfiler {
         }
 
         private boolean isSevereRisk() {
-            return durationMillis >= SHAFT.Properties.reporting.flakeProfilerSlowActionThresholdMs()
+            return durationMillis >= Properties.reporting.flakeProfilerSlowActionThresholdMs()
                     && (waitLoopCount > 1 || staleElementRetries > 0 || healingAttempts > 0 || !successful);
         }
 

@@ -29,8 +29,8 @@ class MobileServiceConfigurationTest {
 
     @Test
     void webEmulationSetupBuildsCustomDeviceWithoutStartingRealDriver() {
-        EngineService engineService = mock(EngineService.class);
-        MobileService service = new MobileService(engineService, McpWorkspacePolicy.of(temp));
+        McpEngineSessionState sessionState = mock(McpEngineSessionState.class);
+        MobileService service = new MobileService(sessionState, McpWorkspacePolicy.of(temp));
 
         McpMobileSessionResult result = service.initializeWebEmulation(
                 "",
@@ -56,14 +56,14 @@ class MobileServiceConfigurationTest {
         assertTrue(code.contains(".mobileEmulationIsCustomDevice(true)"));
         assertTrue(code.contains(".mobileEmulationWidth(390)"));
         assertTrue(code.contains(".mobileEmulationUserAgent(\"agent\\\"mobile\")"));
-        verify(engineService).quitDriver();
-        verify(engineService).initializeConfiguredDriver("mobile web emulation", ActiveEngine.MOBILE_WEB);
+        verify(sessionState).quitWebDriver();
+        verify(sessionState).initializeConfiguredDriver("mobile web emulation", ActiveEngine.MOBILE_WEB);
     }
 
     @Test
     void webEmulationSetupUsesDefaultDeviceAndRejectsUnsupportedBrowser() {
-        EngineService engineService = mock(EngineService.class);
-        MobileService service = new MobileService(engineService, McpWorkspacePolicy.of(temp));
+        McpEngineSessionState sessionState = mock(McpEngineSessionState.class);
+        MobileService service = new MobileService(sessionState, McpWorkspacePolicy.of(temp));
 
         McpMobileSessionResult result = service.initializeWebEmulation(
                 "",
@@ -88,8 +88,8 @@ class MobileServiceConfigurationTest {
 
     @Test
     void nativeSetupBuildsPlatformDefaultsAndWarningsWithoutStartingAppium() {
-        EngineService androidEngine = mock(EngineService.class);
-        MobileService android = new MobileService(androidEngine, McpWorkspacePolicy.of(temp));
+        McpEngineSessionState androidState = mock(McpEngineSessionState.class);
+        MobileService android = new MobileService(androidState, McpWorkspacePolicy.of(temp));
 
         McpMobileSessionResult androidResult = android.initializeNative(
                 " android ",
@@ -110,10 +110,10 @@ class MobileServiceConfigurationTest {
         assertTrue(androidCode.contains(".targetPlatform(\"Android\")"));
         assertTrue(androidCode.contains(".executionAddress(\"http://127.0.0.1:4723\")"));
         assertTrue(androidCode.contains(".automationName(\"UiAutomator2\")"));
-        verify(androidEngine).initializeConfiguredDriver("mobile native Android", ActiveEngine.MOBILE_NATIVE);
+        verify(androidState).initializeConfiguredDriver("mobile native Android", ActiveEngine.MOBILE_NATIVE);
 
-        EngineService iosEngine = mock(EngineService.class);
-        MobileService ios = new MobileService(iosEngine, McpWorkspacePolicy.of(temp));
+        McpEngineSessionState iosState = mock(McpEngineSessionState.class);
+        MobileService ios = new MobileService(iosState, McpWorkspacePolicy.of(temp));
         McpMobileSessionResult iosResult = ios.initializeNative(
                 "ios",
                 "iPhone",
@@ -129,7 +129,7 @@ class MobileServiceConfigurationTest {
         assertEquals("iOS", iosResult.platformName());
         assertTrue(iosResult.warnings().stream().anyMatch(warning -> warning.contains("bundleId")));
         assertTrue(iosResult.codeBlocks().getFirst().code().contains(".automationName(\"XCUITest\")"));
-        verify(iosEngine).initializeConfiguredDriver("mobile native iOS", ActiveEngine.MOBILE_NATIVE);
+        verify(iosState).initializeConfiguredDriver("mobile native iOS", ActiveEngine.MOBILE_NATIVE);
         assertThrows(IllegalArgumentException.class,
                 () -> ios.initializeNative("windows", "", "", "", "", "", "", "", "", ""));
     }
@@ -137,7 +137,7 @@ class MobileServiceConfigurationTest {
     @Test
     void recordingToolsDelegateToRecorderAndGenerateReplayCode() {
         McpMobileRecordingService recorder = new McpMobileRecordingService(McpWorkspacePolicy.of(temp));
-        MobileService service = new MobileService(mock(EngineService.class), recorder);
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), recorder);
         Path recording = temp.resolve("journey.json");
 
         McpMobileRecordingStatus started = service.recordStart(recording.toString(), "native", true);
@@ -165,7 +165,7 @@ class MobileServiceConfigurationTest {
     @Test
     void recordAtTargetDelegatesToRecorderWithWorkspaceTarget() throws Exception {
         McpMobileRecordingService recorder = new McpMobileRecordingService(McpWorkspacePolicy.of(temp));
-        MobileService service = new MobileService(mock(EngineService.class), recorder,
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), recorder,
                 McpWorkspacePolicy.of(temp));
         Path recording = temp.resolve("target-recording.json");
         Path target = temp.resolve("LoginPage.java");
@@ -199,7 +199,7 @@ class MobileServiceConfigurationTest {
 
     @Test
     void mobileApiRecordToolsStartStatusAndStopACaptureSession() {
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp),
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp),
                 new MobileApiCaptureController(() -> new CaptureCertificateAuthority(temp.resolve("capture-ca"))));
 
         MobileApiCaptureStatus started = service.mobileApiRecordStart(
@@ -217,7 +217,7 @@ class MobileServiceConfigurationTest {
 
     @Test
     void mobileApiRecordStartGeneratesATimestampedPathWhenBlank() {
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp),
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp),
                 new MobileApiCaptureController(() -> new CaptureCertificateAuthority(temp.resolve("capture-ca"))));
 
         MobileApiCaptureStatus started = service.mobileApiRecordStart("iOS", "iPhone-Simulator", "");
@@ -230,7 +230,7 @@ class MobileServiceConfigurationTest {
     @Test
     void replayRecordingRejectsUnsupportedRecordedAction() {
         McpMobileRecordingService recorder = new McpMobileRecordingService(McpWorkspacePolicy.of(temp));
-        MobileService service = new MobileService(mock(EngineService.class), recorder);
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), recorder);
         Path recording = temp.resolve("unsupported.json");
         service.recordStart(recording.toString(), "native", true);
         recorder.record("unsupported", null, "", Map.of(), "driver.unsupported();", "driver.unsupported();", false);

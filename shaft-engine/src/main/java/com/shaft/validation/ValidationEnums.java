@@ -1,5 +1,6 @@
 package com.shaft.validation;
 
+import com.shaft.tools.internal.support.JavaHelper;
 import lombok.Getter;
 
 /**
@@ -104,7 +105,7 @@ public class ValidationEnums {
 
     /** Defines relational operators for numeric comparisons. */
     @Getter
-    public enum NumbersComparativeRelation {
+    public enum NumbersComparativeRelation implements JavaHelper.NumberRelation {
         GREATER_THAN(">"), GREATER_THAN_OR_EQUALS(">="), LESS_THAN("<"), LESS_THAN_OR_EQUALS("<="), EQUALS("==");
 
         private final String value;

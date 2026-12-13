@@ -1,7 +1,7 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.cli.FileActions;
 import com.shaft.properties.internal.Properties;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.io.ReportManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -153,9 +153,9 @@ public class ProjectStructureManager {
         ReportManager.logDiscrete("Preparing SHAFT project structure.");
         if (Properties.platform.executionAddress().equals("local")
                 && !"shaft-engine".equals(String.valueOf(Paths.get(System.getProperty("user.dir", "")).getFileName()))) {
-            FileActions.getInstance(true).createFolder(Properties.paths.properties());
-            FileActions.getInstance(true).createFolder(Properties.paths.dynamicObjectRepository());
-            FileActions.getInstance(true).createFolder(Properties.paths.testData());
+            InternalCliBridge.files().createFolder(Properties.paths.properties());
+            InternalCliBridge.files().createFolder(Properties.paths.dynamicObjectRepository());
+            InternalCliBridge.files().createFolder(Properties.paths.testData());
         }
         // Register SHAFT listeners non-destructively without wiping adopter SPI files
         if (Properties.platform.executionAddress().equals("local")) {

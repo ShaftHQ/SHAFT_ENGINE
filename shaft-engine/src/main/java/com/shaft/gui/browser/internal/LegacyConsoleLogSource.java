@@ -1,6 +1,7 @@
 package com.shaft.gui.browser.internal;
 
 import com.shaft.tools.io.internal.BrowserObservabilityRecorder;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import org.openqa.selenium.WebDriver;
 
 import java.lang.ref.ReferenceQueue;
@@ -16,6 +17,15 @@ public final class LegacyConsoleLogSource {
     private static final int EVENT_LIMIT = 1000;
     private static final ReferenceQueue<WebDriver> STALE_DRIVERS = new ReferenceQueue<>();
     private static final Map<IdentityWeakReference, Entry> SNAPSHOTS = new HashMap<>();
+
+    static {
+        RuntimeGuiBridge.registerLegacyConsoleRetainer((driver, rawEntries) -> {
+            @SuppressWarnings("unchecked")
+            List<BrowserObservabilityRecorder.ConsoleSnapshotEntry> typed =
+                    (List<BrowserObservabilityRecorder.ConsoleSnapshotEntry>) rawEntries;
+            retain(driver, typed);
+        });
+    }
 
     private LegacyConsoleLogSource() { }
 

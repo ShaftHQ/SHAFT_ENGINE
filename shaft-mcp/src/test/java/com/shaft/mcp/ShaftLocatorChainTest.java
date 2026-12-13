@@ -10,14 +10,14 @@ class ShaftLocatorChainTest {
     @Test
     void chainedBuilderResolvesToTheEngineLocator() {
         assertEquals(SHAFT.GUI.Locator.hasTagName("button").containsText("Save").hasAttribute("type", "submit").isFirst().build(),
-                EngineService.getLocator(locatorStrategy.SHAFT_LOCATOR,
+                McpEngineSessionState.getLocator(locatorStrategy.SHAFT_LOCATOR,
                         "[[\"hasTagName\",\"button\"],[\"containsText\",\"Save\"],[\"hasAttribute\",\"type\",\"submit\"],[\"isFirst\"]]"));
     }
 
     @Test
     void anyTagNameAndIndexAreSupported() {
         assertEquals(SHAFT.GUI.Locator.hasAnyTagName().hasId("q").hasIndex(2).build(),
-                EngineService.getLocator(locatorStrategy.SHAFT_LOCATOR, "[[\"hasAnyTagName\"],[\"hasId\",\"q\"],[\"hasIndex\",\"2\"]]"));
+                McpEngineSessionState.getLocator(locatorStrategy.SHAFT_LOCATOR, "[[\"hasAnyTagName\"],[\"hasId\",\"q\"],[\"hasIndex\",\"2\"]]"));
     }
 
     @Test
@@ -30,10 +30,10 @@ class ShaftLocatorChainTest {
     @Test
     void unknownStepsAndMalformedChainsAreRejected() {
         assertThrows(IllegalArgumentException.class,
-                () -> EngineService.getLocator(locatorStrategy.SHAFT_LOCATOR, "[[\"hasTagName\",\"a\"],[\"byRelation\"]]"));
+                () -> McpEngineSessionState.getLocator(locatorStrategy.SHAFT_LOCATOR, "[[\"hasTagName\",\"a\"],[\"byRelation\"]]"));
         assertThrows(IllegalArgumentException.class,
-                () -> EngineService.getLocator(locatorStrategy.SHAFT_LOCATOR, "[[\"hasText\",\"a\"]]"));
+                () -> McpEngineSessionState.getLocator(locatorStrategy.SHAFT_LOCATOR, "[[\"hasText\",\"a\"]]"));
         assertThrows(IllegalArgumentException.class,
-                () -> EngineService.getLocator(locatorStrategy.SHAFT_LOCATOR, "not json"));
+                () -> McpEngineSessionState.getLocator(locatorStrategy.SHAFT_LOCATOR, "not json"));
     }
 }

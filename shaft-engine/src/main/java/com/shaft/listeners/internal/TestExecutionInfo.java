@@ -1,5 +1,7 @@
 package com.shaft.listeners.internal;
 
+import com.shaft.tools.io.internal.ExecutionMetadata;
+
 import java.lang.reflect.Method;
 
 /**
@@ -15,5 +17,6 @@ import java.lang.reflect.Method;
  * @param retried     whether this result belongs to a retried invocation
  */
 public record TestExecutionInfo(String stableId, String className, String methodName, String displayName,
-                                String description, Method method, Throwable throwable, boolean retried) {
+                                String description, Method method, Throwable throwable, boolean retried)
+        implements ExecutionMetadata {
 }

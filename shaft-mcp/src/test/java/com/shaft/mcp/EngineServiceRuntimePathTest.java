@@ -64,7 +64,7 @@ class EngineServiceRuntimePathTest {
         System.setProperty("allureResultsFolderPath", "custom-results");
         System.setProperty("downloadsFolderPath", "downloads");
 
-        Path resolvedRoot = EngineService.configureRuntimePaths(runtimeRoot);
+        Path resolvedRoot = McpEngineSessionState.configureRuntimePaths(runtimeRoot);
 
         assertEquals(runtimeRoot.toAbsolutePath().normalize(), resolvedRoot);
         assertEquals(resolvedRoot.toString(), System.getProperty("aiAgentWorkspaceRoot"));
@@ -88,7 +88,7 @@ class EngineServiceRuntimePathTest {
         System.setProperty("allureResultsFolderPath", absoluteResults.toString());
         System.setProperty("servicesFolderPath", absoluteServices.toString());
 
-        EngineService.configureRuntimePaths(runtimeRoot);
+        McpEngineSessionState.configureRuntimePaths(runtimeRoot);
 
         assertEquals(absoluteResults.toAbsolutePath().normalize().toString(),
                 System.getProperty("allureResultsFolderPath"));
@@ -109,7 +109,7 @@ class EngineServiceRuntimePathTest {
         System.setProperty("downloadsFolderPath", "downloads");
 
         IllegalStateException failure = assertThrows(IllegalStateException.class,
-                () -> EngineService.configureRuntimePaths(runtimeRoot));
+                () -> McpEngineSessionState.configureRuntimePaths(runtimeRoot));
 
         assertTrue(failure.getMessage().contains("downloadsFolderPath"), failure.getMessage());
     }

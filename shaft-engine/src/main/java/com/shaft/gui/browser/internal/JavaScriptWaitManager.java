@@ -1,7 +1,7 @@
 package com.shaft.gui.browser.internal;
 
-import com.shaft.driver.SHAFT;
-import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.tools.internal.support.JavaScriptHelper;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -43,12 +43,12 @@ public class JavaScriptWaitManager {
      */
     public static boolean waitForLazyLoadingAndDetectActivity(WebDriver driver) {
         return waitForLazyLoadingAndDetectActivity(driver,
-                SHAFT.Properties.timeouts.lazyLoadingDomStabilityQuietWindowMillis());
+                Properties.timeouts.lazyLoadingDomStabilityQuietWindowMillis());
     }
 
     private static boolean waitForLazyLoadingAndDetectActivity(WebDriver driver, int domQuietMillis) {
-        if (SHAFT.Properties.timeouts.waitForLazyLoading()
-                && !DriverFactoryHelper.isMobileNativeExecution()) {
+        if (Properties.timeouts.waitForLazyLoading()
+                && !RuntimeGuiBridge.isMobileNativeExecution()) {
             try {
                 return waitForBrowserReadiness(driver, Math.max(0, domQuietMillis));
             } catch (Exception ignored) {
@@ -60,8 +60,8 @@ public class JavaScriptWaitManager {
 
     private static int navigationDomQuietMillis() {
         return Math.max(
-                Math.max(0, SHAFT.Properties.timeouts.lazyLoadingDomStabilityQuietWindowMillis()),
-                Math.max(0, SHAFT.Properties.timeouts.lazyLoadingDomStabilityOnNavigationQuietWindowMillis()));
+                Math.max(0, Properties.timeouts.lazyLoadingDomStabilityQuietWindowMillis()),
+                Math.max(0, Properties.timeouts.lazyLoadingDomStabilityOnNavigationQuietWindowMillis()));
     }
 
     private static boolean waitForBrowserReadiness(WebDriver driver, int domQuietMillis) {
@@ -73,7 +73,7 @@ public class JavaScriptWaitManager {
         final String[] lastDomMutationMarker = {null};
         BidiNetworkActivitySource bidiSource = BidiNetworkActivitySource.forDriver(driver);
         new SynchronizationManager(driver)
-                .fluentWait(Duration.ofSeconds(Math.max(1, SHAFT.Properties.timeouts.waitForLazyLoadingTimeout())))
+                .fluentWait(Duration.ofSeconds(Math.max(1, Properties.timeouts.waitForLazyLoadingTimeout())))
                 .pollingEvery(pollingInterval())
                 .until(f -> {
                     if (f instanceof JavascriptExecutor javascriptExecutor) {
@@ -118,7 +118,7 @@ public class JavaScriptWaitManager {
      * previous hardcoded {@link #ACTIVE_REQUEST_POLLING_INTERVAL}).
      */
     private static Duration pollingInterval() {
-        return Duration.ofMillis(Math.max(1, SHAFT.Properties.timeouts.lazyLoadingPollingIntervalMillis()));
+        return Duration.ofMillis(Math.max(1, Properties.timeouts.lazyLoadingPollingIntervalMillis()));
     }
 
     /**
@@ -236,11 +236,11 @@ public class JavaScriptWaitManager {
     }
 
     private static Duration initialIdleObservationWindow() {
-        return Duration.ofMillis(Math.max(0, SHAFT.Properties.timeouts.lazyLoadingNetworkIdleInitialObservationMillis()));
+        return Duration.ofMillis(Math.max(0, Properties.timeouts.lazyLoadingNetworkIdleInitialObservationMillis()));
     }
 
     private static Duration minimumIdleWindow() {
-        return Duration.ofMillis(Math.max(0, SHAFT.Properties.timeouts.lazyLoadingNetworkIdleQuietWindowMillis()));
+        return Duration.ofMillis(Math.max(0, Properties.timeouts.lazyLoadingNetworkIdleQuietWindowMillis()));
     }
 
     private record BrowserReadinessState(boolean documentReady, long activeRequests, String networkActivityMarker,

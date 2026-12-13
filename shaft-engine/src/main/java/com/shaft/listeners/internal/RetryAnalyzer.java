@@ -1,6 +1,6 @@
 package com.shaft.listeners.internal;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FlakeProfiler;
@@ -51,7 +51,7 @@ public class RetryAnalyzer implements IRetryAnalyzer {
                 ReportManagerHelper.enableDebugFileLogging();
                 ReportManager.logDiscrete(message);
                 FlakeProfiler.recordRetryAttempt(iTestResult.getMethod().getMethodName(), counter, maxRetryCount,
-                        SHAFT.Properties.flags.forceCaptureSupportingEvidenceOnRetry());
+                        Properties.flags.forceCaptureSupportingEvidenceOnRetry());
                 enableSupportingEvidenceCaptureForRetryAttempt();
                 return true;
             }
@@ -72,7 +72,7 @@ public class RetryAnalyzer implements IRetryAnalyzer {
         if (value != null && !value.isBlank()) {
             return parseRetryCount(value);
         }
-        return Math.max(0, SHAFT.Properties.flags.retryMaximumNumberOfAttempts());
+        return Math.max(0, Properties.flags.retryMaximumNumberOfAttempts());
     }
 
     private static int parseRetryCount(String value) {
@@ -94,15 +94,15 @@ public class RetryAnalyzer implements IRetryAnalyzer {
      */
     public static void enableSupportingEvidenceCaptureForRetryAttempt() {
         try {
-            if (SHAFT.Properties.flags.forceCaptureSupportingEvidenceOnRetry()) {
+            if (Properties.flags.forceCaptureSupportingEvidenceOnRetry()) {
                 ReportManager.logDiscrete("Enabling enhanced evidence capture for the retry attempt.");
                 supportingEvidenceState.set(SupportingEvidenceState.current());
-                SHAFT.Properties.visuals.set().videoParamsRecordVideo(true);
-                SHAFT.Properties.visuals.set().createAnimatedGif(true);
-                SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("FailuresOnly");
-                SHAFT.Properties.reporting.set().captureWebDriverLogs(true);
-                if (SHAFT.Properties.playwright.tracingOnRetryOnly()) {
-                    SHAFT.Properties.playwright.set().tracingEnabled(true);
+                Properties.visuals.set().videoParamsRecordVideo(true);
+                Properties.visuals.set().createAnimatedGif(true);
+                Properties.visuals.set().whenToTakePageSourceSnapshot("FailuresOnly");
+                Properties.reporting.set().captureWebDriverLogs(true);
+                if (Properties.playwright.tracingOnRetryOnly()) {
+                    Properties.playwright.set().tracingEnabled(true);
                 }
             }
         } catch (Exception e) {
@@ -128,11 +128,11 @@ public class RetryAnalyzer implements IRetryAnalyzer {
         SupportingEvidenceState state = supportingEvidenceState.get();
         if (state != null && state.active) {
             try {
-                SHAFT.Properties.visuals.set().videoParamsRecordVideo(state.videoParamsRecordVideo);
-                SHAFT.Properties.visuals.set().createAnimatedGif(state.createAnimatedGif);
-                SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot(state.whenToTakePageSourceSnapshot);
-                SHAFT.Properties.reporting.set().captureWebDriverLogs(state.captureWebDriverLogs);
-                SHAFT.Properties.playwright.set().tracingEnabled(state.playwrightTracingEnabled);
+                Properties.visuals.set().videoParamsRecordVideo(state.videoParamsRecordVideo);
+                Properties.visuals.set().createAnimatedGif(state.createAnimatedGif);
+                Properties.visuals.set().whenToTakePageSourceSnapshot(state.whenToTakePageSourceSnapshot);
+                Properties.reporting.set().captureWebDriverLogs(state.captureWebDriverLogs);
+                Properties.playwright.set().tracingEnabled(state.playwrightTracingEnabled);
             } catch (Exception e) {
                 ReportManagerHelper.logDiscrete(e, Level.DEBUG);
             } finally {
@@ -161,11 +161,11 @@ public class RetryAnalyzer implements IRetryAnalyzer {
 
         private static SupportingEvidenceState current() {
             return new SupportingEvidenceState(
-                    SHAFT.Properties.visuals.videoParamsRecordVideo(),
-                    SHAFT.Properties.visuals.createAnimatedGif(),
-                    SHAFT.Properties.visuals.whenToTakePageSourceSnapshot(),
-                    SHAFT.Properties.reporting.captureWebDriverLogs(),
-                    SHAFT.Properties.playwright.tracingEnabled());
+                    Properties.visuals.videoParamsRecordVideo(),
+                    Properties.visuals.createAnimatedGif(),
+                    Properties.visuals.whenToTakePageSourceSnapshot(),
+                    Properties.reporting.captureWebDriverLogs(),
+                    Properties.playwright.tracingEnabled());
         }
     }
 }

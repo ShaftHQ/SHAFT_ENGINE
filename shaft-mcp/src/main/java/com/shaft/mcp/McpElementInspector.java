@@ -1,6 +1,6 @@
 package com.shaft.mcp;
 
-import com.shaft.gui.internal.image.SecretScreenMask;
+import com.shaft.gui.driver.SemanticLocatorFacade;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -177,7 +177,7 @@ final class McpElementInspector {
         if (!id.isBlank() && !FRAMEWORK_RECYCLED_ID.matcher(id).matches()) {
             return "SHAFT.GUI.Locator.hasAnyTagName().hasId(\"" + javaEscape(id) + "\").build()";
         }
-        if (!role.isBlank() && !name.isBlank() && !SecretScreenMask.isSecret(name)) {
+        if (!role.isBlank() && !name.isBlank() && !SemanticLocatorFacade.isMaskedSecret(name)) {
             return "SHAFT.GUI.Locator.hasRole(\"" + javaEscape(role)
                     + "\").hasNormalizedText(\"" + javaEscape(name) + "\").build()";
         }
@@ -196,7 +196,7 @@ final class McpElementInspector {
         for (InspectedNode n : nodes) {
             compact.append(n.ref()).append(' ').append(n.role());
             if (!n.name().isBlank()) {
-                compact.append(" \"").append(SecretScreenMask.isSecret(n.name()) ? "***" : n.name()).append('"');
+                compact.append(" \"").append(SemanticLocatorFacade.isMaskedSecret(n.name()) ? "***" : n.name()).append('"');
             }
             compact.append(" -> ").append(n.recommendedLocator());
             if (!n.hittable()) {

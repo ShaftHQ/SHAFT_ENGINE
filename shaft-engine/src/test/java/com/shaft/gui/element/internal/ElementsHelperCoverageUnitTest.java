@@ -3,8 +3,8 @@ package com.shaft.gui.element.internal;
 import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
-import com.shaft.gui.browser.internal.BrowserActionsHelper;
 import com.shaft.gui.element.internal.interaction.AndroidTransientOverlay;
+import com.shaft.gui.internal.image.ScreenshotHelper;
 import com.shaft.gui.internal.image.ScreenshotManager;
 import com.shaft.properties.internal.Properties;
 import com.shaft.tools.io.internal.ReportManagerHelper;
@@ -350,9 +350,9 @@ public class ElementsHelperCoverageUnitTest {
         List<List<Object>> existingAttachments = List.of(List.of("Click", "Screenshot", new byte[]{1}));
         String pageHtml = "<html><body>sample</body></html>";
 
-        try (MockedConstruction<BrowserActionsHelper> ignoredBrowserActionsHelper = Mockito.mockConstruction(BrowserActionsHelper.class,
-                (browserActionsHelper, context) -> when(browserActionsHelper.capturePageSnapshot(driver)).thenReturn(pageHtml));
+        try (MockedStatic<ScreenshotHelper> screenshotHelper = Mockito.mockStatic(ScreenshotHelper.class);
              MockedStatic<ReportManagerHelper> reportManagerHelper = Mockito.mockStatic(ReportManagerHelper.class)) {
+            screenshotHelper.when(() -> ScreenshotHelper.capturePageSnapshot(eq(driver), any())).thenReturn(pageHtml);
             reportingHelper.reportActionResult(driver, "click", null, locator, existingAttachments, "Save", false);
 
             ArgumentCaptor<List> attachmentsCaptor = ArgumentCaptor.forClass(List.class);

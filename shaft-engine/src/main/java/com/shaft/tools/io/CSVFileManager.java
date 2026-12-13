@@ -1,6 +1,6 @@
 package com.shaft.tools.io;
 
-import com.shaft.driver.DriverFactory;
+import com.shaft.properties.internal.PropertiesHelper;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.internal.FailureReporter;
 import org.apache.commons.csv.CSVFormat;
@@ -44,7 +44,7 @@ public class CSVFileManager {
      * @param csvFilePath target test data CSV file path
      */
     public CSVFileManager(String csvFilePath) {
-        DriverFactory.reloadProperties();
+        PropertiesHelper.ensurePropertiesInitialized();
         initializeVariables();
         csvFilePath = JavaHelper.appendTestDataToRelativePath(csvFilePath);
         this.csvFilePath = csvFilePath;

@@ -82,10 +82,14 @@ public class MobileGestureNamespaceTraceTest {
 
     private static MobileGestureActionsContract gestures(AndroidDriver driver, TouchActions touch) throws Exception {
         MobileActions mobile = new SHAFT.GUI.WebDriver(driver).mobile();
+        var hostMethod = MobileActions.class.getDeclaredMethod("sessionHost");
+        hostMethod.setAccessible(true);
+        Object host = hostMethod.invoke(mobile);
         Class<?> type = Class.forName("com.shaft.gui.mobile.GestureActions");
-        Constructor<?> constructor = type.getDeclaredConstructor(MobileActions.class, TouchActions.class);
+        Constructor<?> constructor = type.getDeclaredConstructor(
+                Class.forName("com.shaft.gui.mobile.MobileSessionHost"), TouchActions.class);
         constructor.setAccessible(true);
-        return (MobileGestureActionsContract) constructor.newInstance(mobile, touch);
+        return (MobileGestureActionsContract) constructor.newInstance(host, touch);
     }
 
     private static void assertSingle(String operation, String status) {

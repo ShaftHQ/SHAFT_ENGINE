@@ -2,7 +2,6 @@ package com.shaft.gui.browser.internal;
 
 import com.shaft.tools.io.internal.CheckpointStatus;
 import com.google.common.net.InternetDomainName;
-import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.SynchronizationManager;
 import com.shaft.gui.internal.image.ScreenshotManager;
 import com.shaft.tools.internal.support.JavaHelper;
@@ -54,9 +53,9 @@ public class BrowserActionsHelper {
      * The navigation timeout in seconds, sourced from {@code SHAFT.Properties.timeouts.browserNavigationTimeout()}.
      * Used as the maximum wait duration for URL-change conditions.
      */
-    public static final int NAVIGATION_TIMEOUT_INTEGER = SHAFT.Properties.timeouts.browserNavigationTimeout();
+    public static final int NAVIGATION_TIMEOUT_INTEGER = com.shaft.properties.internal.Properties.timeouts.browserNavigationTimeout();
     private final boolean isSilent;
-    private final Boolean HEADLESS_EXECUTION = SHAFT.Properties.web.headlessExecution();
+    private final Boolean HEADLESS_EXECUTION = com.shaft.properties.internal.Properties.web.headlessExecution();
 
     /**
      * Creates a new {@code BrowserActionsHelper}.
@@ -296,7 +295,7 @@ public class BrowserActionsHelper {
         var navigationErrorMessages = Arrays.asList("This site can’t be reached", "Unable to connect",
                 "Safari Can’t Connect to the Server", "This page can't be displayed", "Invalid URL",
                 "<head></head><body></body>");
-        new SynchronizationManager(driver).fluentWait().withTimeout(Duration.ofSeconds(SHAFT.Properties.timeouts.browserNavigationTimeout()))
+        new SynchronizationManager(driver).fluentWait().withTimeout(Duration.ofSeconds(com.shaft.properties.internal.Properties.timeouts.browserNavigationTimeout()))
                 .until(d -> {
                     JavaScriptWaitManager.waitForLazyLoading(driver);
                     var pageSource = driver.getPageSource();
@@ -328,7 +327,7 @@ public class BrowserActionsHelper {
     public void navigateToNewUrl(WebDriver driver, String initialURL, String targetUrl, String targetUrlAfterRedirection) {
         var internalURL = targetUrl;
         try {
-            String testDataRoot = SHAFT.Properties.paths.testData();
+            String testDataRoot = com.shaft.properties.internal.Properties.paths.testData();
             if (testDataRoot != null && !testDataRoot.isBlank() && targetUrl.startsWith(testDataRoot)) {
                 Path basePath = Path.of(testDataRoot).toAbsolutePath().normalize();
                 Path resolved = Path.of(targetUrl).toAbsolutePath().normalize();
@@ -360,7 +359,7 @@ public class BrowserActionsHelper {
                 return;
             }
             // upgrading to w3c compliant browsing context for navigation
-            new BrowsingContext(driver, driver.getWindowHandle()).navigate(internalURL, ReadinessState.valueOf(SHAFT.Properties.web.readinessState().trim().toUpperCase()));
+            new BrowsingContext(driver, driver.getWindowHandle()).navigate(internalURL, ReadinessState.valueOf(com.shaft.properties.internal.Properties.web.readinessState().trim().toUpperCase()));
         } catch (TimeoutException | java.lang.IllegalArgumentException |
                  org.openqa.selenium.bidi.BiDiException illegalArgumentException) {
             // Caused by: java.lang.IllegalArgumentException: WebDriver instance must support BiDi protocol
@@ -376,7 +375,7 @@ public class BrowserActionsHelper {
         if (driver instanceof org.openqa.selenium.safari.SafariDriver) {
             return true;
         }
-        String browserName = SHAFT.Properties.web.targetBrowserName();
+        String browserName = com.shaft.properties.internal.Properties.web.targetBrowserName();
         return browserName != null && ("safari".equalsIgnoreCase(browserName) || "webkit".equalsIgnoreCase(browserName));
     }
 
@@ -385,7 +384,7 @@ public class BrowserActionsHelper {
             return;
         }
         try {
-            new WebDriverWait(driver, Duration.ofSeconds(Math.max(5, SHAFT.Properties.timeouts.browserNavigationTimeout())))
+            new WebDriverWait(driver, Duration.ofSeconds(Math.max(5, com.shaft.properties.internal.Properties.timeouts.browserNavigationTimeout())))
                     .until(webDriver -> {
                         Object state = executor.executeScript("return document.readyState");
                         return "complete".equals(String.valueOf(state));
@@ -575,33 +574,8 @@ public class BrowserActionsHelper {
      * @return the serialised page data as a {@link String} (MHTML or HTML source)
      */
     public String capturePageSnapshot(WebDriver driver) {
-        if (driver == null) {
-            return "";
-        }
-        if (driver instanceof HasCdp cdp) {
-            for (int attempt = 0; attempt < 2; attempt++) {
-                try {
-                    Map<String, Object> result = cdp.executeCdpCommand("Page.captureSnapshot", Map.of());
-                    Object data = result == null ? null : result.get("data");
-                    if (data instanceof String snapshot && !snapshot.isBlank()) {
-                        return snapshot;
-                    }
-                    break;
-                } catch (RuntimeException exception) {
-                    if (attempt == 0) {
-                        continue;
-                    }
-                    ReportManagerHelper.logDiscrete("Resource-complete page snapshot was unavailable; "
-                            + "using structural WebDriver page source instead.", Level.DEBUG);
-                }
-            }
-        }
-        try {
-            return driver.getPageSource();
-        } catch (Exception rootCauseException) {
-            failAction(driver, "", rootCauseException);
-            return "";
-        }
+        return com.shaft.gui.internal.image.ScreenshotHelper.capturePageSnapshot(
+                driver, rootCauseException -> failAction(driver, "", rootCauseException));
     }
 
 

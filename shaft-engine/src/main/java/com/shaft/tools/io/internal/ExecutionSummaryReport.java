@@ -1,8 +1,8 @@
 package com.shaft.tools.io.internal;
 
-import com.shaft.cli.FileActions;
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
 import com.shaft.tools.internal.support.HTMLHelper;
+import com.shaft.tools.internal.support.InternalCliBridge;
 import com.shaft.tools.internal.support.ReportHtmlTheme;
 import lombok.Getter;
 import tools.jackson.databind.ObjectMapper;
@@ -233,8 +233,8 @@ public class ExecutionSummaryReport {
         long p95Ms = percentileDurationMs(snapshot, 95);
 
         RenderedRows rendered = renderCaseRows(snapshot, healsSnapshot);
-        String folderPath = SHAFT.Properties.paths.executionSummaryReport();
-        var fileActionsSession = FileActions.getInstance(true);
+        String folderPath = Properties.paths.executionSummaryReport();
+        var fileActionsSession = InternalCliBridge.files();
         fileActionsSession.createFolder(folderPath);
 
         RunCounts counts = new RunCounts(passed, failed, skipped, startTime, endTime);
@@ -624,7 +624,7 @@ public class ExecutionSummaryReport {
 
     private static void appendToGithubStepSummaryIfConfigured(String markdown) {
         try {
-            if (SHAFT.Properties.reporting == null || !SHAFT.Properties.reporting.appendGithubStepSummary()) {
+            if (Properties.reporting == null || !Properties.reporting.appendGithubStepSummary()) {
                 return;
             }
             String stepSummaryPath = System.getenv("GITHUB_STEP_SUMMARY");

@@ -34,7 +34,7 @@ import static org.mockito.Mockito.withSettings;
  * {@link McpNoDriverServiceTest} only reaches up to the initial {@code getDriver()} guard: context
  * inspection, screenshots, context switching, touch/keyboard tool calls, and the wrapped Appium
  * Inspector delegation methods. Uses a Mockito-mocked {@link SHAFT.GUI.WebDriver} behind a
- * {@code mockStatic(EngineService.class, CALLS_REAL_METHODS)} so the real, pure
+ * {@code mockStatic(McpEngineSessionState.class, CALLS_REAL_METHODS)} so the real, pure
  * {@code EngineService.getLocator(...)} helper still runs while only {@code getDriver()} is
  * stubbed — never a real Appium/emulator session.
  */
@@ -52,7 +52,7 @@ class MobileServiceDriverBackedTest {
 
     @Test
     void inspectorAndToolchainToolsDelegateToTheUnderlyingRecordingServices() {
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
 
         McpMobileToolchainStatus toolchain = service.toolchainStatus("Android");
         McpMobileInspectorPlan plan = service.inspectorRecordPrepare(
@@ -90,10 +90,10 @@ class MobileServiceDriverBackedTest {
         String longSource = "<hierarchy>" + "x".repeat(50) + "</hierarchy>";
         when(seleniumDriver.getPageSource()).thenReturn(longSource);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(seleniumDriver, mock(TouchActions.class), mock(Actions.class));
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
 
-        try (MockedStatic<EngineService> m = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            m.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> m = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            m.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             McpMobileContextSnapshot contexts = service.getContexts(10);
             McpMobileContextSnapshot fullContexts = service.getContexts(0);
@@ -117,10 +117,10 @@ class MobileServiceDriverBackedTest {
         when(((TakesScreenshot) screenshotCapableDriver).getScreenshotAs(OutputType.BYTES)).thenReturn(png);
         SHAFT.GUI.WebDriver shaftDriverWithScreenshot =
                 mockShaftDriver(screenshotCapableDriver, mock(TouchActions.class), mock(Actions.class));
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
 
-        try (MockedStatic<EngineService> m = mockStatic(EngineService.class)) {
-            m.when(EngineService::getDriver).thenReturn(shaftDriverWithScreenshot);
+        try (MockedStatic<McpEngineSessionState> m = mockStatic(McpEngineSessionState.class)) {
+            m.when(McpEngineSessionState::getDriver).thenReturn(shaftDriverWithScreenshot);
 
             McpScreenshotResult result = service.takeScreenshot("shots/mobile.png", true);
 
@@ -132,9 +132,9 @@ class MobileServiceDriverBackedTest {
         SHAFT.GUI.WebDriver shaftDriverWithoutScreenshot =
                 mockShaftDriver(plainDriver, mock(TouchActions.class), mock(Actions.class));
         MobileService serviceWithoutScreenshotSupport =
-                new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
-        try (MockedStatic<EngineService> m = mockStatic(EngineService.class)) {
-            m.when(EngineService::getDriver).thenReturn(shaftDriverWithoutScreenshot);
+                new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
+        try (MockedStatic<McpEngineSessionState> m = mockStatic(McpEngineSessionState.class)) {
+            m.when(McpEngineSessionState::getDriver).thenReturn(shaftDriverWithoutScreenshot);
 
             assertThrows(IllegalStateException.class,
                     () -> serviceWithoutScreenshotSupport.takeScreenshot("shots/none.png", false));
@@ -150,10 +150,10 @@ class MobileServiceDriverBackedTest {
         when(contextDriver.getContextHandles()).thenReturn(Set.of("NATIVE_APP", "WEBVIEW_1"));
         when(seleniumDriver.getPageSource()).thenReturn("<hierarchy/>");
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(seleniumDriver, mock(TouchActions.class), mock(Actions.class));
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
 
-        try (MockedStatic<EngineService> m = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            m.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> m = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            m.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             McpMobileContextSnapshot snapshot = service.switchContext("WEBVIEW_1");
 
@@ -169,9 +169,9 @@ class MobileServiceDriverBackedTest {
                 .when(failingContextDriver).context("MISSING");
         SHAFT.GUI.WebDriver failingShaftDriver =
                 mockShaftDriver(failingDriver, mock(TouchActions.class), mock(Actions.class));
-        MobileService failingService = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
-        try (MockedStatic<EngineService> m = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            m.when(EngineService::getDriver).thenReturn(failingShaftDriver);
+        MobileService failingService = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
+        try (MockedStatic<McpEngineSessionState> m = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            m.when(McpEngineSessionState::getDriver).thenReturn(failingShaftDriver);
 
             assertThrows(org.openqa.selenium.WebDriverException.class,
                     () -> failingService.switchContext("MISSING"));
@@ -180,9 +180,9 @@ class MobileServiceDriverBackedTest {
         WebDriver notAppiumDriver = mock(WebDriver.class);
         SHAFT.GUI.WebDriver shaftDriverNotAppium =
                 mockShaftDriver(notAppiumDriver, mock(TouchActions.class), mock(Actions.class));
-        MobileService serviceNotAppium = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
-        try (MockedStatic<EngineService> m = mockStatic(EngineService.class)) {
-            m.when(EngineService::getDriver).thenReturn(shaftDriverNotAppium);
+        MobileService serviceNotAppium = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
+        try (MockedStatic<McpEngineSessionState> m = mockStatic(McpEngineSessionState.class)) {
+            m.when(McpEngineSessionState::getDriver).thenReturn(shaftDriverNotAppium);
 
             assertThrows(IllegalStateException.class, () -> serviceNotAppium.switchContext("WEBVIEW_1"));
         }
@@ -194,11 +194,11 @@ class MobileServiceDriverBackedTest {
         Actions element = mock(Actions.class);
         RemoteWebDriver remoteDriver = mock(RemoteWebDriver.class);
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(remoteDriver, touch, element);
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
         service.recordStart(temp.resolve("recordings/touch.json").toString(), "native", true);
 
-        try (MockedStatic<EngineService> m = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            m.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> m = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            m.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             assertTrue(service.tap(locatorStrategy.ACCESSIBILITY_ID, "login").recorded());
             assertTrue(service.doubleTap(locatorStrategy.ACCESSIBILITY_ID, "login").recorded());
@@ -244,10 +244,10 @@ class MobileServiceDriverBackedTest {
         doThrow(new RuntimeException("swipe-text failed"))
                 .when(touch).swipeElementIntoView(org.mockito.ArgumentMatchers.anyString(), any(TouchActions.SwipeMovement.class));
         SHAFT.GUI.WebDriver shaftDriver = mockShaftDriver(mock(WebDriver.class), touch, element);
-        MobileService service = new MobileService(mock(EngineService.class), McpWorkspacePolicy.of(temp));
+        MobileService service = new MobileService(mock(McpEngineSessionState.class), McpWorkspacePolicy.of(temp));
 
-        try (MockedStatic<EngineService> m = mockStatic(EngineService.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
-            m.when(EngineService::getDriver).thenReturn(shaftDriver);
+        try (MockedStatic<McpEngineSessionState> m = mockStatic(McpEngineSessionState.class, org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            m.when(McpEngineSessionState::getDriver).thenReturn(shaftDriver);
 
             assertThrows(RuntimeException.class,
                     () -> service.type(locatorStrategy.ACCESSIBILITY_ID, "username", "demo"));
