@@ -43,8 +43,28 @@ class ActionsDispatchHelperCoverageTest {
 
     private static final By TARGET = By.id("field");
 
+    private boolean prevCaptureElementName;
+    private boolean prevForceUnique;
+    private String prevClearMode = "";
+    private boolean prevForceCheckTyped;
+    private boolean prevHandleNonSelect;
+    private String prevWhenScreenshot = "";
+    private double prevIdentTimeout;
+    private String prevTargetPlatform = "";
+    private String prevMobileBrowser = "";
+
     @BeforeEach
     void setFastProperties() {
+        prevCaptureElementName = Properties.reporting.captureElementName();
+        prevForceUnique = Properties.flags.forceCheckElementLocatorIsUnique();
+        prevClearMode = Properties.flags.clearBeforeTypingMode();
+        prevForceCheckTyped = Properties.flags.forceCheckTextWasTypedCorrectly();
+        prevHandleNonSelect = Properties.flags.handleNonSelectDropDown();
+        prevWhenScreenshot = Properties.visuals.screenshotParamsWhenToTakeAScreenshot();
+        prevIdentTimeout = Properties.timeouts.defaultElementIdentificationTimeout();
+        prevTargetPlatform = Properties.platform.targetPlatform();
+        prevMobileBrowser = Properties.mobile.browserName();
+
         SHAFT.Properties.reporting.set().captureElementName(false);
         SHAFT.Properties.flags.set().forceCheckElementLocatorIsUnique(false);
         SHAFT.Properties.flags.set().clearBeforeTypingMode("off");
@@ -61,10 +81,22 @@ class ActionsDispatchHelperCoverageTest {
 
     @AfterEach
     void cleanup() {
-        LocatorBuilder.cleanup();
-        ShadowLocatorBuilder.cleanup();
-        FlakeProfiler.reset();
-        Properties.clearForCurrentThread();
+        try {
+            SHAFT.Properties.reporting.set().captureElementName(prevCaptureElementName);
+            SHAFT.Properties.flags.set().forceCheckElementLocatorIsUnique(prevForceUnique);
+            SHAFT.Properties.flags.set().clearBeforeTypingMode(prevClearMode);
+            SHAFT.Properties.flags.set().forceCheckTextWasTypedCorrectly(prevForceCheckTyped);
+            SHAFT.Properties.flags.set().handleNonSelectDropDown(prevHandleNonSelect);
+            SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot(prevWhenScreenshot);
+            SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(prevIdentTimeout);
+            SHAFT.Properties.platform.set().targetPlatform(prevTargetPlatform);
+            SHAFT.Properties.mobile.set().browserName(prevMobileBrowser);
+        } finally {
+            LocatorBuilder.cleanup();
+            ShadowLocatorBuilder.cleanup();
+            FlakeProfiler.reset();
+            Properties.clearForCurrentThread();
+        }
     }
 
     private static DriverFactoryHelper mockHelper(WebDriver driver) {
