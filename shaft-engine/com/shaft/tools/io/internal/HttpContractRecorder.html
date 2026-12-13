@@ -58,7 +58,10 @@
 <li><a href="#isBrowserContractModeActive()" tabindex="0">isBrowserContractModeActive()</a></li>
 <li><a href="#handleBrowserExchange(org.openqa.selenium.remote.http.HttpRequest,org.openqa.selenium.remote.http.HttpResponse,java.lang.String)" tabindex="0">handleBrowserExchange(HttpRequest, HttpResponse, String)</a></li>
 <li><a href="#handleApiExchange(io.restassured.specification.FilterableRequestSpecification,io.restassured.response.Response)" tabindex="0">handleApiExchange(FilterableRequestSpecification, Response)</a></li>
-<li><a href="#browserReplayRules(java.lang.String)" tabindex="0">browserReplayRules(String)</a></li>
+<li><a href="#replayableInteractions(java.lang.String)" tabindex="0">replayableInteractions(String)</a></li>
+<li><a href="#matchesAny(java.util.List,org.openqa.selenium.remote.http.HttpRequest)" tabindex="0">matchesAny(List, HttpRequest)</a></li>
+<li><a href="#nextReplayInteraction(java.util.List,java.util.concurrent.atomic.AtomicInteger,org.openqa.selenium.remote.http.HttpRequest)" tabindex="0">nextReplayInteraction(List, AtomicInteger, HttpRequest)</a></li>
+<li><a href="#toBrowserResponse(com.shaft.tools.io.internal.HttpContractRecorder.Interaction)" tabindex="0">toBrowserResponse(HttpContractRecorder.Interaction)</a></li>
 <li><a href="#isSensitiveKey(java.lang.String)" tabindex="0">isSensitiveKey(String)</a></li>
 <li><a href="#isVolatileKey(java.lang.String)" tabindex="0">isVolatileKey(String)</a></li>
 <li><a href="#isVolatileValue(java.lang.String)" tabindex="0">isVolatileValue(String)</a></li>
@@ -116,51 +119,64 @@
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../../gui/browser/internal/BrowserNetworkInterceptionRule.html" title="class in com.shaft.gui.browser.internal">BrowserNetworkInterceptionRule</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#browserReplayRules(java.lang.String)" class="member-name-link">browserReplayRules</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;contractFilePath)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#clear()" class="member-name-link">clear</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Builds browser replay rules from a recorded contract.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#clear()" class="member-name-link">clear</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Clears current-thread recording and validation state without writing files.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#handleApiExchange(io.restassured.specification.FilterableRequestSpecification,io.restassured.response.Response)" class="member-name-link">handleApiExchange</a><wbr>(io.restassured.specification.FilterableRequestSpecification&nbsp;requestSpec,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#handleApiExchange(io.restassured.specification.FilterableRequestSpecification,io.restassured.response.Response)" class="member-name-link">handleApiExchange</a><wbr>(io.restassured.specification.FilterableRequestSpecification&nbsp;requestSpec,
  io.restassured.response.Response&nbsp;response)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Records or validates a SHAFT API HTTP exchange when a contract mode is active.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#handleBrowserExchange(org.openqa.selenium.remote.http.HttpRequest,org.openqa.selenium.remote.http.HttpResponse,java.lang.String)" class="member-name-link">handleBrowserExchange</a><wbr>(org.openqa.selenium.remote.http.HttpRequest&nbsp;request,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#handleBrowserExchange(org.openqa.selenium.remote.http.HttpRequest,org.openqa.selenium.remote.http.HttpResponse,java.lang.String)" class="member-name-link">handleBrowserExchange</a><wbr>(org.openqa.selenium.remote.http.HttpRequest&nbsp;request,
  org.openqa.selenium.remote.http.HttpResponse&nbsp;response,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;failureReason)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Records or validates a browser HTTP exchange when a contract mode is active.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isBrowserContractModeActive()" class="member-name-link">isBrowserContractModeActive</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isBrowserContractModeActive()" class="member-name-link">isBrowserContractModeActive</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns whether browser interception must actively fetch responses for contract work.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isSensitiveKey(java.lang.String)" class="member-name-link">isSensitiveKey</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;key)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isSensitiveKey(java.lang.String)" class="member-name-link">isSensitiveKey</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;key)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Reports whether a request/response/header/query/JSON-body key is configured as sensitive
 (see <code>shaft.contract.sensitiveKeys</code>).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isVolatileKey(java.lang.String)" class="member-name-link">isVolatileKey</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;key)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isVolatileKey(java.lang.String)" class="member-name-link">isVolatileKey</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;key)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Reports whether a request/response/header/query/JSON-body key is configured as volatile
 (see <code>shaft.contract.volatileKeys</code>).</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isVolatileValue(java.lang.String)" class="member-name-link">isVolatileValue</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rawValue)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#isVolatileValue(java.lang.String)" class="member-name-link">isVolatileValue</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rawValue)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Reports whether a raw string value looks volatile (a UUID or an ISO-8601 instant),
 regardless of its key name.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#matchesAny(java.util.List,org.openqa.selenium.remote.http.HttpRequest)" class="member-name-link">matchesAny</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a>&gt;&nbsp;replayable,
+ org.openqa.selenium.remote.http.HttpRequest&nbsp;request)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns whether any interaction in <code>replayable</code> matches the given browser request.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#nextReplayInteraction(java.util.List,java.util.concurrent.atomic.AtomicInteger,org.openqa.selenium.remote.http.HttpRequest)" class="member-name-link">nextReplayInteraction</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a>&gt;&nbsp;replayable,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html" title="class or interface in java.util.concurrent.atomic" class="external-link">AtomicInteger</a>&nbsp;cursor,
+ org.openqa.selenium.remote.http.HttpRequest&nbsp;request)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Advances <code>cursor</code> to the next matching interaction for <code>request</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#replayableInteractions(java.lang.String)" class="member-name-link">replayableInteractions</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;contractFilePath)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Loads replayable interactions from a recorded contract file.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#startAssertMode(java.lang.String,java.lang.String...)" class="member-name-link">startAssertMode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;contractFilePath,
@@ -190,6 +206,9 @@ regardless of its key name.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Clears current-thread validation mode.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static org.openqa.selenium.remote.http.HttpResponse</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toBrowserResponse(com.shaft.tools.io.internal.HttpContractRecorder.Interaction)" class="member-name-link">toBrowserResponse</a><wbr>(<a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a>&nbsp;interaction)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -325,17 +344,46 @@ regardless of its key name.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="browserReplayRules(java.lang.String)">
-<h3>browserReplayRules</h3>
+<section class="detail" id="replayableInteractions(java.lang.String)">
+<h3>replayableInteractions</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../../gui/browser/internal/BrowserNetworkInterceptionRule.html" title="class in com.shaft.gui.browser.internal">BrowserNetworkInterceptionRule</a>&gt;</span>&nbsp;<span class="element-name">browserReplayRules</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;contractFilePath)</span></div>
-<div class="block">Builds browser replay rules from a recorded contract.</div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a>&gt;</span>&nbsp;<span class="element-name">replayableInteractions</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;contractFilePath)</span></div>
+<div class="block">Loads replayable interactions from a recorded contract file.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>contractFilePath</code> - source JSON contract path</dd>
 <dt>Returns:</dt>
-<dd>replay rules that return recorded responses</dd>
+<dd>replayable interactions with positive HTTP response status</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="matchesAny(java.util.List,org.openqa.selenium.remote.http.HttpRequest)">
+<h3>matchesAny</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">matchesAny</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a>&gt;&nbsp;replayable,
+ org.openqa.selenium.remote.http.HttpRequest&nbsp;request)</span></div>
+<div class="block">Returns whether any interaction in <code>replayable</code> matches the given browser request.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nextReplayInteraction(java.util.List,java.util.concurrent.atomic.AtomicInteger,org.openqa.selenium.remote.http.HttpRequest)">
+<h3>nextReplayInteraction</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a></span>&nbsp;<span class="element-name">nextReplayInteraction</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a>&gt;&nbsp;replayable,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html" title="class or interface in java.util.concurrent.atomic" class="external-link">AtomicInteger</a>&nbsp;cursor,
+ org.openqa.selenium.remote.http.HttpRequest&nbsp;request)</span></div>
+<div class="block">Advances <code>cursor</code> to the next matching interaction for <code>request</code>.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="toBrowserResponse(com.shaft.tools.io.internal.HttpContractRecorder.Interaction)">
+<h3>toBrowserResponse</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">org.openqa.selenium.remote.http.HttpResponse</span>&nbsp;<span class="element-name">toBrowserResponse</span><wbr><span class="parameters">(<a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a>&nbsp;interaction)</span></div>
 </div>
 </section>
 </li>

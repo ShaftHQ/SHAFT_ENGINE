@@ -49,10 +49,10 @@
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#start(com.shaft.listeners.internal.TestExecutionInfo)" tabindex="0">start(TestExecutionInfo)</a></li>
+<li><a href="#start(com.shaft.tools.io.internal.ExecutionMetadata)" tabindex="0">start(ExecutionMetadata)</a></li>
 <li><a href="#noteInfoLine(java.lang.String)" tabindex="0">noteInfoLine(String)</a></li>
 <li><a href="#lastInfoLine()" tabindex="0">lastInfoLine()</a></li>
-<li><a href="#update(com.shaft.listeners.internal.TestExecutionInfo)" tabindex="0">update(TestExecutionInfo)</a></li>
+<li><a href="#update(com.shaft.tools.io.internal.ExecutionMetadata)" tabindex="0">update(ExecutionMetadata)</a></li>
 <li><a href="#append(java.lang.String)" tabindex="0">append(String)</a></li>
 <li><a href="#snapshotOutput()" tabindex="0">snapshotOutput()</a></li>
 <li><a href="#recordAttachment(java.lang.String,java.lang.String,java.lang.String,java.lang.String,long)" tabindex="0">recordAttachment(String, String, String, String, long)</a></li>
@@ -184,12 +184,12 @@
 <div class="block">Returns a stable copy of the current runner log buffer.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#start(com.shaft.listeners.internal.TestExecutionInfo)" class="member-name-link">start</a><wbr>(<a href="../../../listeners/internal/TestExecutionInfo.html" title="class in com.shaft.listeners.internal">TestExecutionInfo</a>&nbsp;info)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#start(com.shaft.tools.io.internal.ExecutionMetadata)" class="member-name-link">start</a><wbr>(<a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a>&nbsp;info)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Starts report context for the current test.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#update(com.shaft.listeners.internal.TestExecutionInfo)" class="member-name-link">update</a><wbr>(<a href="../../../listeners/internal/TestExecutionInfo.html" title="class in com.shaft.listeners.internal">TestExecutionInfo</a>&nbsp;info)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#update(com.shaft.tools.io.internal.ExecutionMetadata)" class="member-name-link">update</a><wbr>(<a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a>&nbsp;info)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Updates current test metadata without clearing buffered logs.</div>
 </div>
@@ -211,10 +211,10 @@
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="start(com.shaft.listeners.internal.TestExecutionInfo)">
+<section class="detail" id="start(com.shaft.tools.io.internal.ExecutionMetadata)">
 <h3>start</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">start</span><wbr><span class="parameters">(<a href="../../../listeners/internal/TestExecutionInfo.html" title="class in com.shaft.listeners.internal">TestExecutionInfo</a>&nbsp;info)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">start</span><wbr><span class="parameters">(<a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a>&nbsp;info)</span></div>
 <div class="block">Starts report context for the current test.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -252,10 +252,10 @@ still read it after the runner result is released.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="update(com.shaft.listeners.internal.TestExecutionInfo)">
+<section class="detail" id="update(com.shaft.tools.io.internal.ExecutionMetadata)">
 <h3>update</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">update</span><wbr><span class="parameters">(<a href="../../../listeners/internal/TestExecutionInfo.html" title="class in com.shaft.listeners.internal">TestExecutionInfo</a>&nbsp;info)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">update</span><wbr><span class="parameters">(<a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a>&nbsp;info)</span></div>
 <div class="block">Updates current test metadata without clearing buffered logs.</div>
 <dl class="notes">
 <dt>Parameters:</dt>

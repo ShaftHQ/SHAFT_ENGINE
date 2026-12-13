@@ -51,8 +51,8 @@
 <ol class="toc-list">
 <li><a href="#isEnabled()" tabindex="0">isEnabled()</a></li>
 <li><a href="#reset()" tabindex="0">reset()</a></li>
-<li><a href="#startTest(com.shaft.listeners.internal.TestExecutionInfo)" tabindex="0">startTest(TestExecutionInfo)</a></li>
-<li><a href="#finishTest(com.shaft.listeners.internal.TestExecutionInfo,java.lang.String)" tabindex="0">finishTest(TestExecutionInfo, String)</a></li>
+<li><a href="#startTest(com.shaft.tools.io.internal.ExecutionMetadata)" tabindex="0">startTest(ExecutionMetadata)</a></li>
+<li><a href="#finishTest(com.shaft.tools.io.internal.ExecutionMetadata,java.lang.String)" tabindex="0">finishTest(ExecutionMetadata, String)</a></li>
 <li><a href="#recordAction(com.shaft.tools.io.internal.FlakeProfiler.ActionSample)" tabindex="0">recordAction(FlakeProfiler.ActionSample)</a></li>
 <li><a href="#recordEvidenceCapture(java.lang.String,java.lang.String,long)" tabindex="0">recordEvidenceCapture(String, String, long)</a></li>
 <li><a href="#recordRetryAttempt(java.lang.String,int,int,boolean)" tabindex="0">recordRetryAttempt(String, int, int, boolean)</a></li>
@@ -106,7 +106,7 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#finishTest(com.shaft.listeners.internal.TestExecutionInfo,java.lang.String)" class="member-name-link">finishTest</a><wbr>(<a href="../../../listeners/internal/TestExecutionInfo.html" title="class in com.shaft.listeners.internal">TestExecutionInfo</a>&nbsp;info,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#finishTest(com.shaft.tools.io.internal.ExecutionMetadata,java.lang.String)" class="member-name-link">finishTest</a><wbr>(<a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a>&nbsp;info,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;status)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Finishes and optionally attaches the current test profile.</div>
@@ -147,7 +147,7 @@
 <div class="block">Clears all profiler state.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#startTest(com.shaft.listeners.internal.TestExecutionInfo)" class="member-name-link">startTest</a><wbr>(<a href="../../../listeners/internal/TestExecutionInfo.html" title="class in com.shaft.listeners.internal">TestExecutionInfo</a>&nbsp;info)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#startTest(com.shaft.tools.io.internal.ExecutionMetadata)" class="member-name-link">startTest</a><wbr>(<a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a>&nbsp;info)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Starts a test-scoped profile.</div>
 </div>
@@ -191,10 +191,10 @@
 </section>
 </li>
 <li>
-<section class="detail" id="startTest(com.shaft.listeners.internal.TestExecutionInfo)">
+<section class="detail" id="startTest(com.shaft.tools.io.internal.ExecutionMetadata)">
 <h3>startTest</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">startTest</span><wbr><span class="parameters">(<a href="../../../listeners/internal/TestExecutionInfo.html" title="class in com.shaft.listeners.internal">TestExecutionInfo</a>&nbsp;info)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">startTest</span><wbr><span class="parameters">(<a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a>&nbsp;info)</span></div>
 <div class="block">Starts a test-scoped profile.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -204,10 +204,10 @@
 </section>
 </li>
 <li>
-<section class="detail" id="finishTest(com.shaft.listeners.internal.TestExecutionInfo,java.lang.String)">
+<section class="detail" id="finishTest(com.shaft.tools.io.internal.ExecutionMetadata,java.lang.String)">
 <h3>finishTest</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">finishTest</span><wbr><span class="parameters">(<a href="../../../listeners/internal/TestExecutionInfo.html" title="class in com.shaft.listeners.internal">TestExecutionInfo</a>&nbsp;info,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">finishTest</span><wbr><span class="parameters">(<a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a>&nbsp;info,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;status)</span></div>
 <div class="block">Finishes and optionally attaches the current test profile.</div>
 <dl class="notes">

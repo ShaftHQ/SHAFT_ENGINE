@@ -75,7 +75,7 @@
 </li>
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
@@ -166,124 +166,153 @@ class (unlike <code>BrowserObservabilityRecorder.NetworkEvent</code>, which stay
 <div class="col-last even-row-color class-summary class-summary-tab3">
 <div class="block">Represents the category of a recorded checkpoint.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ExecutionSummaryReport.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ExecutionSummaryReport.CaseSummaryRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Runner-neutral test execution metadata view read by reporting and trace writers without
+depending on <code>com.shaft.listeners.*</code>.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ExecutionSummaryReport.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ExecutionSummaryReport.CaseSummaryRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.CaseSummaryRecord</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Structured per-test telemetry rendered into Execution Summary v2 HTML, JSON, and Markdown.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ExecutionSummaryReport.HealedLocatorRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.HealedLocatorRecord</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ExecutionSummaryReport.HealedLocatorRecord.html" title="class in com.shaft.tools.io.internal">ExecutionSummaryReport.HealedLocatorRecord</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Captured self-healed locator entry surfaced for proactive test maintenance.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab3"><a href="ExecutionSummaryReport.Status.html" title="enum class in com.shaft.tools.io.internal">ExecutionSummaryReport.Status</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab3">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="ExecutionSummaryReport.StatusIcon.html" title="enum class in com.shaft.tools.io.internal">ExecutionSummaryReport.StatusIcon</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="ExecutionSummaryReport.Status.html" title="enum class in com.shaft.tools.io.internal">ExecutionSummaryReport.Status</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab3">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FailureBriefReporter.html" title="class in com.shaft.tools.io.internal">FailureBriefReporter</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="ExecutionSummaryReport.StatusIcon.html" title="enum class in com.shaft.tools.io.internal">ExecutionSummaryReport.StatusIcon</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab3">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="FailureBriefReporter.html" title="class in com.shaft.tools.io.internal">FailureBriefReporter</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Builds the human-first failed-test brief and machine-readable attachment manifest.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="FailureDiagnosticsReporter.html" title="class in com.shaft.tools.io.internal">FailureDiagnosticsReporter</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FailureDiagnosticsReporter.html" title="class in com.shaft.tools.io.internal">FailureDiagnosticsReporter</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Builds the agent-readable failure diagnostics bundle attached to failed tests.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FailureReporter.html" title="class in com.shaft.tools.io.internal">FailureReporter</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="FailureTraceReporter.html" title="class in com.shaft.tools.io.internal">FailureTraceReporter</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="FailureReporter.html" title="class in com.shaft.tools.io.internal">FailureReporter</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FailureTraceReporter.html" title="class in com.shaft.tools.io.internal">FailureTraceReporter</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Builds the failure-scoped SHAFT trace viewer artifacts attached to Allure.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FlakeProfiler.html" title="class in com.shaft.tools.io.internal">FlakeProfiler</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="FlakeProfiler.html" title="class in com.shaft.tools.io.internal">FlakeProfiler</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Collects opt-in action timing, wait, retry, locator, healing, and evidence-cost signals.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="FlakeProfiler.ActionSample.html" title="class in com.shaft.tools.io.internal">FlakeProfiler.ActionSample</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="HttpContractRecorder.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FlakeProfiler.ActionSample.html" title="class in com.shaft.tools.io.internal">FlakeProfiler.ActionSample</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="HttpContractRecorder.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Thread-local HTTP contract recorder, validator, and browser replay rule factory.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="HttpContractRecorder.Contract.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Contract</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="HttpContractRecorder.Contract.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Contract</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="HttpContractRecorder.Message.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Message</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="HttpContractRecorder.Interaction.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Interaction</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="IncrementalResultStore.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="HttpContractRecorder.Message.html" title="class in com.shaft.tools.io.internal">HttpContractRecorder.Message</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="IncrementalResultStore.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Incremental per-test pass store with a validity-stamped merge (#7335).</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="IncrementalResultStore.MergeResult.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.MergeResult</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="IncrementalResultStore.MergeResult.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.MergeResult</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Outcome of a merge.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.ValidityKey</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="IncrementalResultStore.ValidityKey.html" title="class in com.shaft.tools.io.internal">IncrementalResultStore.ValidityKey</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Validity stamp of a stored pass.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="IncrementalResultStoreHook.html" title="class in com.shaft.tools.io.internal">IncrementalResultStoreHook</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="IncrementalResultStoreHook.html" title="class in com.shaft.tools.io.internal">IncrementalResultStoreHook</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Wires <a href="IncrementalResultStore.html" title="class in com.shaft.tools.io.internal"><code>IncrementalResultStore</code></a> into the end of a SHAFT execution (#7335), driven by the
 <code>allure.incrementalStore*</code> properties.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="IssueReporter.html" title="class in com.shaft.tools.io.internal">IssueReporter</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="LogRedirector.html" title="class in com.shaft.tools.io.internal">LogRedirector</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="IssueReporter.html" title="class in com.shaft.tools.io.internal">IssueReporter</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="MobileTraceMetadata.html" title="class in com.shaft.tools.io.internal">MobileTraceMetadata</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="LogRedirector.html" title="class in com.shaft.tools.io.internal">LogRedirector</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="MobileTraceMetadata.html" title="class in com.shaft.tools.io.internal">MobileTraceMetadata</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Collects mobile and mobile-emulation metadata for SHAFT trace events.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="OpenTelemetryTracing.html" title="class in com.shaft.tools.io.internal">OpenTelemetryTracing</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="OpenTelemetryTracing.html" title="class in com.shaft.tools.io.internal">OpenTelemetryTracing</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Emits one OpenTelemetry span per test and per reported step (#6404) through the OpenTelemetry API only.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="PdfBatchProcessor.html" title="class in com.shaft.tools.io.internal">PdfBatchProcessor</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="PdfBatchProcessor.html" title="class in com.shaft.tools.io.internal">PdfBatchProcessor</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Internal bounded ordered PDF batch scheduler.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="PdfDocumentProcessor.html" title="class in com.shaft.tools.io.internal">PdfDocumentProcessor</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="PdfDocumentProcessor.html" title="class in com.shaft.tools.io.internal">PdfDocumentProcessor</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Internal owner of hybrid PDF text and OCR processing.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ProgressBarLogger.html" title="class in com.shaft.tools.io.internal">ProgressBarLogger</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ProgressBarLogger.html" title="class in com.shaft.tools.io.internal">ProgressBarLogger</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Logs a lightweight terminal progress bar for long-running synchronous operations.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ProjectStructureManager.html" title="class in com.shaft.tools.io.internal">ProjectStructureManager</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ProjectStructureManager.html" title="class in com.shaft.tools.io.internal">ProjectStructureManager</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Initializes runtime project folders and service provider metadata files.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab3"><a href="ProjectStructureManager.RunType.html" title="enum class in com.shaft.tools.io.internal">ProjectStructureManager.RunType</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab3">
+<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="ProjectStructureManager.RunType.html" title="enum class in com.shaft.tools.io.internal">ProjectStructureManager.RunType</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab3">
 <div class="block">Supported runtime execution modes used for listener bootstrapping.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ReportContext.html" title="class in com.shaft.tools.io.internal">ReportContext</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ReportContext.html" title="class in com.shaft.tools.io.internal">ReportContext</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Runner-neutral per-thread report context and log buffer.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ReportContext.AttachmentRecord.html" title="class in com.shaft.tools.io.internal">ReportContext.AttachmentRecord</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ReportContext.AttachmentRecord.html" title="class in com.shaft.tools.io.internal">ReportContext.AttachmentRecord</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Machine-readable SHAFT attachment metadata for one test thread.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ReportHelper.html" title="class in com.shaft.tools.io.internal">ReportHelper</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ReportHelper.html" title="class in com.shaft.tools.io.internal">ReportHelper</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Provides report-level helper operations for attaching execution artifacts.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ReportManagerHelper.html" title="class in com.shaft.tools.io.internal">ReportManagerHelper</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ReportPublishGuard.html" title="class in com.shaft.tools.io.internal">ReportPublishGuard</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ReportManagerHelper.html" title="class in com.shaft.tools.io.internal">ReportManagerHelper</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ReportPublishGuard.html" title="class in com.shaft.tools.io.internal">ReportPublishGuard</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Scans a report for credential shapes in plaintext and in decoded base64 blobs.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ReportSecrets.html" title="class in com.shaft.tools.io.internal">ReportSecrets</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ReportSecrets.html" title="class in com.shaft.tools.io.internal">ReportSecrets</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Keeps secret values out of everything SHAFT writes to the execution report (#7173).</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RuntimeGuiBridge.html" title="class in com.shaft.tools.io.internal">RuntimeGuiBridge</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Runtime SPI bridge owned by <code>com.shaft.tools.io.internal</code> so reporting and trace
+recorders can query active driver, Playwright, console, and locator-health providers without
+importing <code>com.shaft.driver.*</code> or <code>com.shaft.gui.*</code>.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RuntimeGuiBridge.EmulatedDeviceSnapshot.html" title="class in com.shaft.tools.io.internal">RuntimeGuiBridge.EmulatedDeviceSnapshot</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Emulated device metrics snapshot mirrored from driver emulation configuration.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab1"><a href="RuntimeGuiBridge.PlaywrightAccess.html" title="interface in com.shaft.tools.io.internal">RuntimeGuiBridge.PlaywrightAccess</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="block">Active Playwright session summary needed by trace/observability collectors.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="SourceCodeAttachment.html" title="class in com.shaft.tools.io.internal">SourceCodeAttachment</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Collects bounded source-call evidence across Allure lifecycle callbacks without creating report steps.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="TestFrameworkBridge.html" title="class in com.shaft.tools.io.internal">TestFrameworkBridge</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Lightweight listener and validation state bridge owned by <code>com.shaft.tools.io.internal</code>
+so reporting utilities do not import <code>com.shaft.listeners.*</code> or
+<code>com.shaft.validation.*</code>.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="TestFrameworkBridge.VerificationFailureHook.html" title="interface in com.shaft.tools.io.internal">TestFrameworkBridge.VerificationFailureHook</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Callback used by <a href="IssueReporter.html" title="class in com.shaft.tools.io.internal"><code>IssueReporter</code></a> to apply soft-verification failures.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="TraceArchiveReader.html" title="class in com.shaft.tools.io.internal">TraceArchiveReader</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">

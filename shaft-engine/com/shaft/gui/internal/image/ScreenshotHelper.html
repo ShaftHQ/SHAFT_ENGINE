@@ -51,6 +51,7 @@
 <li><a href="#getAiAidedElementIdentificationFolderPath()" tabindex="0">getAiAidedElementIdentificationFolderPath()</a></li>
 <li><a href="#overlayShaftEngineLogo(java.awt.image.BufferedImage)" tabindex="0">overlayShaftEngineLogo(BufferedImage)</a></li>
 <li><a href="#makeFullScreenshot(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement...)" tabindex="0">makeFullScreenshot(WebDriver, WebElement...)</a></li>
+<li><a href="#capturePageSnapshot(org.openqa.selenium.WebDriver,java.util.function.Consumer)" tabindex="0">capturePageSnapshot(WebDriver, Consumer)</a></li>
 </ol>
 </li>
 </ol>
@@ -84,15 +85,21 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#getAiAidedElementIdentificationFolderPath()" class="member-name-link">getAiAidedElementIdentificationFolderPath</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static byte[]</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#makeFullScreenshot(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement...)" class="member-name-link">makeFullScreenshot</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
- org.openqa.selenium.WebElement...&nbsp;skipElements)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#capturePageSnapshot(org.openqa.selenium.WebDriver,java.util.function.Consumer)" class="member-name-link">capturePageSnapshot</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a>&gt;&nbsp;failureHandler)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Captures an MHTML CDP snapshot when supported or falls back to WebDriver page source.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#getAiAidedElementIdentificationFolderPath()" class="member-name-link">getAiAidedElementIdentificationFolderPath</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#overlayShaftEngineLogo(java.awt.image.BufferedImage)" class="member-name-link">overlayShaftEngineLogo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a>&nbsp;screenshot)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static byte[]</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#makeFullScreenshot(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement...)" class="member-name-link">makeFullScreenshot</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
+ org.openqa.selenium.WebElement...&nbsp;skipElements)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#overlayShaftEngineLogo(java.awt.image.BufferedImage)" class="member-name-link">overlayShaftEngineLogo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a>&nbsp;screenshot)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -137,6 +144,16 @@
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code></dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="capturePageSnapshot(org.openqa.selenium.WebDriver,java.util.function.Consumer)">
+<h3>capturePageSnapshot</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">capturePageSnapshot</span><wbr><span class="parameters">(org.openqa.selenium.WebDriver&nbsp;driver,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a>&gt;&nbsp;failureHandler)</span></div>
+<div class="block">Captures an MHTML CDP snapshot when supported or falls back to WebDriver page source.</div>
 </div>
 </section>
 </li>

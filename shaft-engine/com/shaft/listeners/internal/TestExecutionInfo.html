@@ -91,10 +91,15 @@
 <dd><code><span id="param-throwable">throwable</span></code> - execution throwable when the test did not pass</dd>
 <dd><code><span id="param-retried">retried</span></code> - whether this result belongs to a retried invocation</dd>
 </dl>
+<dl class="notes">
+<dt>All Implemented Interfaces:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
+</dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">TestExecutionInfo</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stableId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;className, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;methodName, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;displayName, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/Method.html" title="class or interface in java.lang.reflect" class="external-link">Method</a>&nbsp;method, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Throwable.html" title="class or interface in java.lang" class="external-link">Throwable</a>&nbsp;throwable, boolean&nbsp;retried)
-<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
+<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a>
+implements <a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></span></div>
 <div class="block">Runner-neutral test execution metadata used by SHAFT listeners.</div>
 </div>
 </section>
@@ -294,6 +299,8 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">stableId</span>()</div>
 <div class="block">Returns the value of the <a href="#param-stableId"><code>stableId</code></a> record component.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html#stableId()">stableId</a></code>&nbsp;in interface&nbsp;<code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-stableId"><code>stableId</code></a> record component</dd>
 </dl>
@@ -307,6 +314,8 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">className</span>()</div>
 <div class="block">Returns the value of the <a href="#param-className"><code>className</code></a> record component.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html#className()">className</a></code>&nbsp;in interface&nbsp;<code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-className"><code>className</code></a> record component</dd>
 </dl>
@@ -320,6 +329,8 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">methodName</span>()</div>
 <div class="block">Returns the value of the <a href="#param-methodName"><code>methodName</code></a> record component.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html#methodName()">methodName</a></code>&nbsp;in interface&nbsp;<code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-methodName"><code>methodName</code></a> record component</dd>
 </dl>
@@ -333,6 +344,8 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">displayName</span>()</div>
 <div class="block">Returns the value of the <a href="#param-displayName"><code>displayName</code></a> record component.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html#displayName()">displayName</a></code>&nbsp;in interface&nbsp;<code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-displayName"><code>displayName</code></a> record component</dd>
 </dl>
@@ -346,6 +359,8 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">description</span>()</div>
 <div class="block">Returns the value of the <a href="#param-description"><code>description</code></a> record component.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html#description()">description</a></code>&nbsp;in interface&nbsp;<code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-description"><code>description</code></a> record component</dd>
 </dl>
@@ -359,6 +374,8 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/reflect/Method.html" title="class or interface in java.lang.reflect" class="external-link">Method</a></span>&nbsp;<span class="element-name">method</span>()</div>
 <div class="block">Returns the value of the <a href="#param-method"><code>method</code></a> record component.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html#method()">method</a></code>&nbsp;in interface&nbsp;<code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-method"><code>method</code></a> record component</dd>
 </dl>
@@ -372,6 +389,8 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Throwable.html" title="class or interface in java.lang" class="external-link">Throwable</a></span>&nbsp;<span class="element-name">throwable</span>()</div>
 <div class="block">Returns the value of the <a href="#param-throwable"><code>throwable</code></a> record component.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html#throwable()">throwable</a></code>&nbsp;in interface&nbsp;<code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-throwable"><code>throwable</code></a> record component</dd>
 </dl>
@@ -385,6 +404,8 @@
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">retried</span>()</div>
 <div class="block">Returns the value of the <a href="#param-retried"><code>retried</code></a> record component.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../tools/io/internal/ExecutionMetadata.html#retried()">retried</a></code>&nbsp;in interface&nbsp;<code><a href="../../tools/io/internal/ExecutionMetadata.html" title="interface in com.shaft.tools.io.internal">ExecutionMetadata</a></code></dd>
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-retried"><code>retried</code></a> record component</dd>
 </dl>

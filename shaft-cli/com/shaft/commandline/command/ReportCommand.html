@@ -81,8 +81,8 @@ implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base
 <div class="block">Curated Reporting-stage shortcuts. Most actions alias MCP <code>report_*</code> tools
 (issues #5967 / S3-01, #5968 / S3-02, #5969 / S3-03, #5972 / S3-06, #5974 / S3-08, #5975 / S3-09).
 <code>generate</code> rebuilds the Allure report locally from an existing results directory (#7837).
-It runs inside this process via <code>SHAFT.Report.generateAllureReport(Path)</code>.
-A launcher that starts a new JVM for that call must use <code>AllureReportLaunch</code>:
+It runs inside this process via <a href="https://shafthq.github.io/apidocs/com/shaft/driver/SHAFT.Report.html#generateAllureReport(java.nio.file.Path)" title="class or interface in com.shaft.driver" class="external-link"><code>SHAFT.Report.generateAllureReport(Path)</code></a>.
+A launcher that starts a new JVM for that call must use <a href="https://shafthq.github.io/apidocs/com/shaft/tools/io/AllureReportLaunch.html" title="class or interface in com.shaft.tools.io" class="external-link"><code>AllureReportLaunch</code></a>:
 JDK major at least the SHAFT class file (25), Maven <code>-o</code> only when <code>shaft-engine</code> is
 already in the local repository, a hard stop when <code>com/shaft/driver/SHAFT.class</code> is absent,
 and <code>-cp</code> passed through a <code>java @argfile</code>.</div>

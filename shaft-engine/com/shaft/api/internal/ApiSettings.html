@@ -70,6 +70,7 @@
 <li><a href="#validateTargetStatusCode(int)" tabindex="0">validateTargetStatusCode(int)</a></li>
 <li><a href="#validateCoverageThreshold(int)" tabindex="0">validateCoverageThreshold(int)</a></li>
 <li><a href="#missingSpecUrlMessage(java.lang.String)" tabindex="0">missingSpecUrlMessage(String)</a></li>
+<li><a href="#validationFilter(java.lang.String)" tabindex="0">validationFilter(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -184,6 +185,11 @@ fails with the property key, the rejected value and a <code>Fix:</code> line.</p
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#validateTargetStatusCode(int)" class="member-name-link">validateTargetStatusCode</a><wbr>(int&nbsp;targetStatusCode)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Validates an explicit target status code.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static com.atlassian.oai.validator.restassured.OpenApiValidationFilter</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#validationFilter(java.lang.String)" class="member-name-link">validationFilter</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;specUrlOrDefinition)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns a cached OpenAPI validation filter for the supplied spec.</div>
 </div>
 </div>
 </div>
@@ -451,6 +457,21 @@ fails with the property key, the rejected value and a <code>Fix:</code> line.</p
 <dd><code>enabledKey</code> - the property that requires the spec URL</dd>
 <dt>Returns:</dt>
 <dd>message with a fix-next line</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="validationFilter(java.lang.String)">
+<h3>validationFilter</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">com.atlassian.oai.validator.restassured.OpenApiValidationFilter</span>&nbsp;<span class="element-name">validationFilter</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;specUrlOrDefinition)</span></div>
+<div class="block">Returns a cached OpenAPI validation filter for the supplied spec.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>specUrlOrDefinition</code> - OpenAPI URL, path, or inline definition</dd>
+<dt>Returns:</dt>
+<dd>cached REST Assured validation filter</dd>
 </dl>
 </div>
 </section>

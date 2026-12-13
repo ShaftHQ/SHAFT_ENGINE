@@ -50,7 +50,7 @@
 <ol class="toc-list">
 <li><a href="#validationFilter(java.lang.String)" tabindex="0">validationFilter(String)</a></li>
 <li><a href="#start(java.lang.String,int)" tabindex="0">start(String, int)</a></li>
-<li><a href="#recordInteraction(java.lang.String,com.shaft.api.RestActions.RequestType,java.lang.String,java.lang.Throwable)" tabindex="0">recordInteraction(String, RestActions.RequestType, String, Throwable)</a></li>
+<li><a href="#recordInteraction(java.lang.String,java.lang.Object,java.lang.String,java.lang.Throwable)" tabindex="0">recordInteraction(String, Object, String, Throwable)</a></li>
 <li><a href="#reportAndGetThresholdFailure()" tabindex="0">reportAndGetThresholdFailure()</a></li>
 </ol>
 </li>
@@ -86,8 +86,8 @@
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recordInteraction(java.lang.String,com.shaft.api.RestActions.RequestType,java.lang.String,java.lang.Throwable)" class="member-name-link">recordInteraction</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;specUrlOrDefinition,
- <a href="../RestActions.RequestType.html" title="enum class in com.shaft.api">RestActions.RequestType</a>&nbsp;requestType,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#recordInteraction(java.lang.String,java.lang.Object,java.lang.String,java.lang.Throwable)" class="member-name-link">recordInteraction</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;specUrlOrDefinition,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;requestType,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;requestPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Throwable.html" title="class or interface in java.lang" class="external-link">Throwable</a>&nbsp;failure)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
@@ -157,11 +157,11 @@
 </section>
 </li>
 <li>
-<section class="detail" id="recordInteraction(java.lang.String,com.shaft.api.RestActions.RequestType,java.lang.String,java.lang.Throwable)">
+<section class="detail" id="recordInteraction(java.lang.String,java.lang.Object,java.lang.String,java.lang.Throwable)">
 <h3>recordInteraction</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">recordInteraction</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;specUrlOrDefinition,
- <a href="../RestActions.RequestType.html" title="enum class in com.shaft.api">RestActions.RequestType</a>&nbsp;requestType,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;requestType,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;requestPath,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Throwable.html" title="class or interface in java.lang" class="external-link">Throwable</a>&nbsp;failure)</span></div>
 <div class="block">Records one API interaction against the configured OpenAPI document.</div>

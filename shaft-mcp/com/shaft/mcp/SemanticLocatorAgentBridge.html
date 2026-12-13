@@ -45,7 +45,6 @@
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
@@ -53,8 +52,8 @@
 <li><a href="#evidenceFrom(com.shaft.capture.model.ElementSnapshot,java.lang.String)" tabindex="0">evidenceFrom(ElementSnapshot, String)</a></li>
 <li><a href="#evidenceFromAriaForest(java.util.List,java.lang.String,java.lang.String)" tabindex="0">evidenceFromAriaForest(List, String, String)</a></li>
 <li><a href="#resolve(com.shaft.capture.model.ElementSnapshot)" tabindex="0">resolve(ElementSnapshot)</a></li>
-<li><a href="#resolve(com.shaft.gui.internal.locator.semantic.SemanticElementEvidence)" tabindex="0">resolve(SemanticElementEvidence)</a></li>
-<li><a href="#toPayload(com.shaft.mcp.SemanticLocatorAgentBridge.ResolveOutcome)" tabindex="0">toPayload(SemanticLocatorAgentBridge.ResolveOutcome)</a></li>
+<li><a href="#resolve(com.shaft.gui.driver.SemanticLocatorFacade.EvidenceHandle)" tabindex="0">resolve(SemanticLocatorFacade.EvidenceHandle)</a></li>
+<li><a href="#toPayload(com.shaft.gui.driver.SemanticLocatorFacade.Outcome)" tabindex="0">toPayload(SemanticLocatorFacade.Outcome)</a></li>
 </ol>
 </li>
 </ol>
@@ -72,31 +71,14 @@
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">SemanticLocatorAgentBridge</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Wires engine <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorResolver.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorResolver</code></a> into shaft-mcp agent locator context
-(issue #5818 / parent #5457). Builds evidence from capture snapshots (and optional
-aria forests), resolves with FR-1 precedence, and never silently picks an ambiguous
-target — payloads retain evidence + confidence (FR-3).</div>
+<div class="block">Wires engine <a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.html" title="class or interface in com.shaft.gui.driver" class="external-link"><code>SemanticLocatorFacade</code></a> into shaft-mcp agent locator context
+(issue #5818 / parent #5457 / decoupled via #8360). Builds evidence from capture snapshots
+(and optional aria forests), resolves with FR-1 precedence, and never silently picks an
+ambiguous target — payloads retain evidence + confidence (FR-3).</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- ======== NESTED CLASS SUMMARY ======== -->
-<li>
-<section class="nested-class-summary" id="nested-class-summary">
-<h2>Nested Class Summary</h2>
-<div class="caption"><span>Nested Classes</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Class</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="SemanticLocatorAgentBridge.ResolveOutcome.html" class="type-name-link" title="class in com.shaft.mcp">SemanticLocatorAgentBridge.ResolveOutcome</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Outcome of an MCP semantic resolve attempt (resolved, ambiguous, or empty).</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -108,38 +90,37 @@ target — payloads retain evidence + confidence (FR-3).</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticElementEvidence.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticElementEvidence</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.EvidenceHandle.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.EvidenceHandle</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#evidenceFrom(com.shaft.capture.model.ElementSnapshot)" class="member-name-link">evidenceFrom</a><wbr>(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Builds resolver evidence from a capture <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link"><code>ElementSnapshot</code></a> and its ranked
 <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/LocatorCandidate.html" title="class or interface in com.shaft.capture.model" class="external-link"><code>LocatorCandidate</code></a> uniqueness counts.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticElementEvidence.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticElementEvidence</a></code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.EvidenceHandle.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.EvidenceHandle</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#evidenceFrom(com.shaft.capture.model.ElementSnapshot,java.lang.String)" class="member-name-link">evidenceFrom</a><wbr>(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;notes)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Builds resolver evidence with an inspection provenance note (e.g. aria snapshot seed).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticElementEvidence.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticElementEvidence</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#evidenceFromAriaForest(java.util.List,java.lang.String,java.lang.String)" class="member-name-link">evidenceFromAriaForest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/aria/AriaNode.html" title="class or interface in com.shaft.gui.internal.aria" class="external-link">AriaNode</a>&gt;&nbsp;forest,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.EvidenceHandle.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.EvidenceHandle</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#evidenceFromAriaForest(java.util.List,java.lang.String,java.lang.String)" class="member-name-link">evidenceFromAriaForest</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.AriaElementNode.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.AriaElementNode</a>&gt;&nbsp;forest,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;role,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;accessibleName)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Seeds evidence from an aria-accessible-name forest when role+name are known
-(<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticMatchInspector.html#fromAriaForest(java.util.List,java.lang.String,java.lang.String)" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticMatchInspector.fromAriaForest(List, String, String)</code></a>).</div>
+<div class="block">Seeds evidence from an aria-accessible-name forest when role+name are known.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="SemanticLocatorAgentBridge.ResolveOutcome.html" title="class in com.shaft.mcp">SemanticLocatorAgentBridge.ResolveOutcome</a></code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.Outcome.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.Outcome</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resolve(com.shaft.capture.model.ElementSnapshot)" class="member-name-link">resolve</a><wbr>(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Resolves FR-1 locator context for an element.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="SemanticLocatorAgentBridge.ResolveOutcome.html" title="class in com.shaft.mcp">SemanticLocatorAgentBridge.ResolveOutcome</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resolve(com.shaft.gui.internal.locator.semantic.SemanticElementEvidence)" class="member-name-link">resolve</a><wbr>(<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticElementEvidence.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticElementEvidence</a>&nbsp;evidence)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.Outcome.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.Outcome</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resolve(com.shaft.gui.driver.SemanticLocatorFacade.EvidenceHandle)" class="member-name-link">resolve</a><wbr>(<a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.EvidenceHandle.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.EvidenceHandle</a>&nbsp;evidence)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Resolves pre-built evidence (e.g. aria-seeded).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toPayload(com.shaft.mcp.SemanticLocatorAgentBridge.ResolveOutcome)" class="member-name-link">toPayload</a><wbr>(<a href="SemanticLocatorAgentBridge.ResolveOutcome.html" title="class in com.shaft.mcp">SemanticLocatorAgentBridge.ResolveOutcome</a>&nbsp;outcome)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toPayload(com.shaft.gui.driver.SemanticLocatorFacade.Outcome)" class="member-name-link">toPayload</a><wbr>(<a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.Outcome.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.Outcome</a>&nbsp;outcome)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">MCP payload fields for agent context (strategy, confidence, evidence, ambiguity).</div>
 </div>
@@ -164,14 +145,14 @@ target — payloads retain evidence + confidence (FR-3).</div>
 <section class="detail" id="evidenceFrom(com.shaft.capture.model.ElementSnapshot)">
 <h3>evidenceFrom</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticElementEvidence.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticElementEvidence</a></span>&nbsp;<span class="element-name">evidenceFrom</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.EvidenceHandle.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.EvidenceHandle</a></span>&nbsp;<span class="element-name">evidenceFrom</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot)</span></div>
 <div class="block">Builds resolver evidence from a capture <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link"><code>ElementSnapshot</code></a> and its ranked
 <a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/LocatorCandidate.html" title="class or interface in com.shaft.capture.model" class="external-link"><code>LocatorCandidate</code></a> uniqueness counts.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>snapshot</code> - inspected element</dd>
 <dt>Returns:</dt>
-<dd>evidence ready for <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorResolver.html#resolve(com.shaft.gui.internal.locator.semantic.SemanticElementEvidence)" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorResolver.resolve(SemanticElementEvidence)</code></a></dd>
+<dd>evidence ready for <a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.html#resolve(com.shaft.gui.driver.SemanticLocatorFacade.EvidenceHandle)" title="class or interface in com.shaft.gui.driver" class="external-link"><code>SemanticLocatorFacade.resolve(SemanticLocatorFacade.EvidenceHandle)</code></a></dd>
 </dl>
 </div>
 </section>
@@ -180,7 +161,7 @@ target — payloads retain evidence + confidence (FR-3).</div>
 <section class="detail" id="evidenceFrom(com.shaft.capture.model.ElementSnapshot,java.lang.String)">
 <h3>evidenceFrom</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticElementEvidence.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticElementEvidence</a></span>&nbsp;<span class="element-name">evidenceFrom</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.EvidenceHandle.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.EvidenceHandle</a></span>&nbsp;<span class="element-name">evidenceFrom</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;notes)</span></div>
 <div class="block">Builds resolver evidence with an inspection provenance note (e.g. aria snapshot seed).</div>
 <dl class="notes">
@@ -197,11 +178,10 @@ target — payloads retain evidence + confidence (FR-3).</div>
 <section class="detail" id="evidenceFromAriaForest(java.util.List,java.lang.String,java.lang.String)">
 <h3>evidenceFromAriaForest</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticElementEvidence.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticElementEvidence</a></span>&nbsp;<span class="element-name">evidenceFromAriaForest</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/aria/AriaNode.html" title="class or interface in com.shaft.gui.internal.aria" class="external-link">AriaNode</a>&gt;&nbsp;forest,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.EvidenceHandle.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.EvidenceHandle</a></span>&nbsp;<span class="element-name">evidenceFromAriaForest</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.AriaElementNode.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.AriaElementNode</a>&gt;&nbsp;forest,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;role,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;accessibleName)</span></div>
-<div class="block">Seeds evidence from an aria-accessible-name forest when role+name are known
-(<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticMatchInspector.html#fromAriaForest(java.util.List,java.lang.String,java.lang.String)" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticMatchInspector.fromAriaForest(List, String, String)</code></a>).</div>
+<div class="block">Seeds evidence from an aria-accessible-name forest when role+name are known.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>forest</code> - aria forest nodes</dd>
@@ -217,7 +197,7 @@ target — payloads retain evidence + confidence (FR-3).</div>
 <section class="detail" id="resolve(com.shaft.capture.model.ElementSnapshot)">
 <h3>resolve</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="SemanticLocatorAgentBridge.ResolveOutcome.html" title="class in com.shaft.mcp">SemanticLocatorAgentBridge.ResolveOutcome</a></span>&nbsp;<span class="element-name">resolve</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.Outcome.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.Outcome</a></span>&nbsp;<span class="element-name">resolve</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/shaft-capture/apidocs/com/shaft/capture/model/ElementSnapshot.html" title="class or interface in com.shaft.capture.model" class="external-link">ElementSnapshot</a>&nbsp;snapshot)</span></div>
 <div class="block">Resolves FR-1 locator context for an element. Ambiguity is returned as a failed
 outcome (never a silent arbitrary pick — SC-2).</div>
 <dl class="notes">
@@ -230,10 +210,10 @@ outcome (never a silent arbitrary pick — SC-2).</div>
 </section>
 </li>
 <li>
-<section class="detail" id="resolve(com.shaft.gui.internal.locator.semantic.SemanticElementEvidence)">
+<section class="detail" id="resolve(com.shaft.gui.driver.SemanticLocatorFacade.EvidenceHandle)">
 <h3>resolve</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="SemanticLocatorAgentBridge.ResolveOutcome.html" title="class in com.shaft.mcp">SemanticLocatorAgentBridge.ResolveOutcome</a></span>&nbsp;<span class="element-name">resolve</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticElementEvidence.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticElementEvidence</a>&nbsp;evidence)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.Outcome.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.Outcome</a></span>&nbsp;<span class="element-name">resolve</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.EvidenceHandle.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.EvidenceHandle</a>&nbsp;evidence)</span></div>
 <div class="block">Resolves pre-built evidence (e.g. aria-seeded).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -245,10 +225,10 @@ outcome (never a silent arbitrary pick — SC-2).</div>
 </section>
 </li>
 <li>
-<section class="detail" id="toPayload(com.shaft.mcp.SemanticLocatorAgentBridge.ResolveOutcome)">
+<section class="detail" id="toPayload(com.shaft.gui.driver.SemanticLocatorFacade.Outcome)">
 <h3>toPayload</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">toPayload</span><wbr><span class="parameters">(<a href="SemanticLocatorAgentBridge.ResolveOutcome.html" title="class in com.shaft.mcp">SemanticLocatorAgentBridge.ResolveOutcome</a>&nbsp;outcome)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">toPayload</span><wbr><span class="parameters">(<a href="https://shafthq.github.io/apidocs/com/shaft/gui/driver/SemanticLocatorFacade.Outcome.html" title="class or interface in com.shaft.gui.driver" class="external-link">SemanticLocatorFacade.Outcome</a>&nbsp;outcome)</span></div>
 <div class="block">MCP payload fields for agent context (strategy, confidence, evidence, ambiguity).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
