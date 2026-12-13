@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-JAVA_SERVICE = Path("shaft-mcp/src/main/java/com/shaft/mcp/ShaftProjectService.java")
+JAVA_SERVICE = Path("shaft-mcp/src/main/java/com/shaft/mcp/McpProjectAgentsHelper.java")
 MCP_POM = Path("shaft-mcp/pom.xml")
 ASSEMBLER = Path("scripts/ci/assemble_shaft_skills_plugin.py")
 HOST_REGISTRY = Path("scripts/mcp/agent_hosts.json")
@@ -245,7 +245,7 @@ def embedded_registry_errors(py_installer: Path, registry: dict) -> list[str]:
 
 def service_registry_errors(java_service: Path, registry: dict) -> list[str]:
     if not java_service.is_file():
-        return [f"missing ShaftProjectService: {java_service}"]
+        return [f"missing McpProjectAgentsHelper: {java_service}"]
     text = java_service.read_text(encoding="utf-8")
     hosts = [host for host in registry.get("hosts", []) if isinstance(host, dict)]
     errors = list_parity_errors(
@@ -334,7 +334,7 @@ def digest_packaging_errors(root: Path, py_installer: Path) -> list[str]:
     surfaces = (
         ("shaft-mcp/pom.xml", root / MCP_POM),
         ("assemble_shaft_skills_plugin.py", root / ASSEMBLER),
-        ("ShaftProjectService.java", root / JAVA_SERVICE),
+        ("McpProjectAgentsHelper.java", root / JAVA_SERVICE),
         ("install_shaft_agentic_tools.py", py_installer),
     )
     errors: list[str] = []
