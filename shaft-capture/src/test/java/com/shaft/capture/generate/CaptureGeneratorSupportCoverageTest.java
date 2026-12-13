@@ -7,12 +7,16 @@ import com.shaft.capture.generate.CaptureGeneratorModels.TargetPlan;
 import com.shaft.capture.model.CaptureEvent;
 import com.shaft.capture.model.CaptureReadiness;
 import com.shaft.capture.model.CaptureSession;
+import com.shaft.capture.model.Checkpoint;
 import com.shaft.capture.model.ElementSnapshot;
 import com.shaft.capture.model.EventContext;
 import com.shaft.capture.model.ExternalTestDataReference;
+import com.shaft.capture.model.PageContext;
 import com.shaft.capture.model.RedactionSummary;
+import com.shaft.capture.model.network.HttpRequestRecord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.nio.file.Files;
@@ -266,5 +270,75 @@ class CaptureGeneratorSupportCoverageTest {
                 dataPlan, List.of(), true, "PlaywrightDriver", false, Set.of(), temp.resolve("h.json"));
         assertTrue(pwSrc.contains("PlaywrightDriver"));
         assertTrue(pwSrc.contains("doesNotExist"));
+    }
+
+    @Test
+    void analysisCoversNamingUrlSeedsMergeNamesAndValidationBranches() {
+        PageContext blankTitlePage = new PageContext("https://example.test/checkout/cart?q=1#frag",
+                "", "win-1", List.of(), 1280, 720);
+        EventContext ctxUrlOnly = new EventContext(1, CaptureFixtures.STARTED, blankTitlePage,
+                EventContext.ReplayStatus.FAILED, List.of(), Map.of());
+        var urlSession = new CaptureSession(
+                CaptureSession.CURRENT_SCHEMA_VERSION,
+                "sess-url",
+                CaptureSession.SessionStatus.INCOMPLETE,
+                CaptureFixtures.STARTED,
+                null,
+                CaptureFixtures.browser(),
+                List.of(new CaptureEvent.NavigationEvent(ctxUrlOnly,
+                        CaptureEvent.NavigationAction.OPEN, "https://example.test/[data:secret]")),
+                List.of(new Checkpoint("cp-1", 1, CaptureFixtures.STARTED,
+                        Checkpoint.CheckpointKind.ASSERTION, "")),
+                List.of(),
+                new RedactionSummary(0, 0, 0, Set.of()),
+                Map.of());
+        assertEquals("CheckoutCartTest", CaptureGeneratorAnalysis.defaultClassName(urlSession));
+        assertEquals("replayCheckoutCart", CaptureGeneratorAnalysis.defaultMethodName(urlSession));
+
+        ObjectNode ext = CaptureGeneratorModels.JSON.createObjectNode();
+        ext.put("sessionGoal", "setUp");
+        var goalSession = new CaptureSession(
+                CaptureSession.CURRENT_SCHEMA_VERSION,
+                "sess-goal",
+                CaptureSession.SessionStatus.COMPLETED,
+                CaptureFixtures.STARTED,
+                CaptureFixtures.STARTED.plusSeconds(10),
+                CaptureFixtures.browser(),
+                List.of(),
+                List.of(),
+                List.of(),
+                new RedactionSummary(0, 0, 0, Set.of()),
+                Map.of("sessionGoal", ext.get("sessionGoal")));
+        assertEquals("setup", CaptureGeneratorAnalysis.defaultMethodName(goalSession));
+
+        var merged = CaptureGeneratorAnalysis.mergeElementNames(
+                Map.of("a", "A_LOCATOR", "b", "B_LOCATOR"),
+                Map.of("a", "CUSTOM_A", "unknown", "X", "b", "  "));
+        assertEquals("CUSTOM_A", merged.get("a"));
+        assertEquals("B_LOCATOR", merged.get("b"));
+
+        ObjectNode shadowExt = CaptureGeneratorModels.JSON.createObjectNode();
+        ArrayNode hosts = shadowExt.putArray("shadowHosts");
+        hosts.add("#host");
+        EventContext shadowCtx = new EventContext(2, CaptureFixtures.STARTED, blankTitlePage,
+                EventContext.ReplayStatus.NOT_REPLAYED, List.of(),
+                Map.of("shadowHosts", shadowExt.get("shadowHosts")));
+        List<String> unsupported = new java.util.ArrayList<>();
+        List<String> required = new java.util.ArrayList<>();
+        CaptureGeneratorAnalysis.validateEvent(
+                new CaptureEvent.NavigationEvent(shadowCtx, CaptureEvent.NavigationAction.OPEN, "https://x/[data:pw]"),
+                unsupported, required, new java.util.HashSet<>(), false);
+        CaptureGeneratorAnalysis.validateEvent(
+                new CaptureEvent.ClickEvent(ctxUrlOnly, CaptureFixtures.target(), CaptureEvent.MouseButton.SECONDARY, 1),
+                unsupported, required, new java.util.HashSet<>(), false);
+        CaptureGeneratorAnalysis.validateEvent(
+                new CaptureEvent.NetworkEvent(ctxUrlOnly, "tx-1", null,
+                        new HttpRequestRecord("GET", "https://api.test/x", Map.of(), null),
+                        null, null, "", "", null),
+                unsupported, required, new java.util.HashSet<>(), false);
+        assertTrue(unsupported.stream().anyMatch(s -> s.contains("shadow-root")));
+        assertTrue(unsupported.stream().anyMatch(s -> s.contains("primary-button")));
+        assertTrue(unsupported.stream().anyMatch(s -> s.contains("ApiCaptureGenerator")));
+        assertTrue(required.stream().anyMatch(s -> s.contains("sanitized URL")));
     }
 }
