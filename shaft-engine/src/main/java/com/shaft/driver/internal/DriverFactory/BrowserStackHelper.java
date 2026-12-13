@@ -45,9 +45,10 @@ public class BrowserStackHelper {
     public static DriverFactoryHelper getBrowserStackDriver(MutableCapabilities browserStackOptions) {
         String appUrl = resolveBrowserStackAppUrl();
         var helper = new DriverFactoryHelper();
-        if ("".equals(appUrl)) {
+        if (appUrl != null && appUrl.isEmpty()) {
             // new native app OR web execution
-            if ("".equals(com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath())) {
+            String appRelativeFilePath = com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath();
+            if (appRelativeFilePath != null && appRelativeFilePath.isEmpty()) {
                 // this means it's a web execution (desktop or mobile)
                 if (DriverFactoryHelper.isMobileWebExecution()) {
                     browserStackOptions = mergeCapabilities(setupMobileWebExecution(), browserStackOptions);

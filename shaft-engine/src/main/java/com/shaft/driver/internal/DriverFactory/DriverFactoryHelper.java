@@ -1338,7 +1338,7 @@ public class DriverFactoryHelper {
         try {
             boolean isMobileExecution = isMobilePlatformTarget();
             if (isMobileExecution) {
-                initializeMobileSession(driverType, customDriverOptions);
+                initializeMobileSession(customDriverOptions);
             } else {
                 initializeDesktopSession(driverType, customDriverOptions);
             }
@@ -1368,7 +1368,7 @@ public class DriverFactoryHelper {
                 || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
     }
 
-    private void initializeMobileSession(DriverType driverType, MutableCapabilities customDriverOptions) {
+    private void initializeMobileSession(MutableCapabilities customDriverOptions) {
         startManagedAndroidIfConfigured();
         DriverType effectiveType = resolveMobileDriverType();
         optionsManager.setDriverOptions(effectiveType, customDriverOptions);

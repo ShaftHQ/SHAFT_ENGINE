@@ -571,7 +571,7 @@ final class CaptureGeneratorAnalysis {
         return switch (event) {
             case CaptureEvent.ClickEvent value -> "click:" + target + ":" + value.button() + ":" + value.clickCount();
             case CaptureEvent.TypeEvent value -> "type:" + target + ":" + value.value().id();
-            case CaptureEvent.ClearEvent ignored -> "clear:" + target;
+            case CaptureEvent.ClearEvent _ -> "clear:" + target;
             case CaptureEvent.SelectEvent value -> "select:" + target + ":" + value.mode() + ":" + value.value().id();
             case CaptureEvent.ToggleEvent value -> "toggle:" + target + ":" + value.checked();
             case CaptureEvent.UploadEvent value -> "upload:" + target + ":" + value.file().id();

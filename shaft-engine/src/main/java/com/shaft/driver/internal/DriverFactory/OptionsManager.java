@@ -473,7 +473,7 @@ public class OptionsManager {
         options.setPageLoadTimeout(Duration.ofSeconds(Properties.timeouts.pageLoadTimeout()));
         options.setScriptTimeout(Duration.ofSeconds(Properties.timeouts.scriptExecutionTimeout()));
         String proxy = Properties.platform.proxy();
-        if (Properties.platform.driverProxySettings() && !"".equals(proxy)) {
+        if (Properties.platform.driverProxySettings() && proxy != null && !proxy.isEmpty()) {
             options.setProxy(new Proxy().setHttpProxy(proxy).setSslProxy(proxy));
         }
         if (Properties.reporting.captureWebDriverLogs()) {

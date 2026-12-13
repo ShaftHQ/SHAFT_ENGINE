@@ -330,7 +330,7 @@ final class CaptureGeneratorRenderer {
                         + "(" + locator + ", " + dataExpression(value.value(), data) + ");");
                 yield true;
             }
-            case CaptureEvent.ClearEvent ignored -> {
+            case CaptureEvent.ClearEvent _ -> {
                 line(source, "        driver.element().clear(" + locator + ");");
                 yield true;
             }
@@ -346,7 +346,7 @@ final class CaptureGeneratorRenderer {
                         + dataExpression(value.value(), data) + ");");
                 yield true;
             }
-            case CaptureEvent.ToggleEvent ignored -> {
+            case CaptureEvent.ToggleEvent _ -> {
                 line(source, "        driver.element().click(" + locator + ");");
                 yield true;
             }

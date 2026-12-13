@@ -104,12 +104,23 @@ final class CaptureGeneratorReportSupport {
         });
     }
 
+    private static Optional<Long> parseEventSequence(String eventId) {
+        if (eventId == null || !eventId.startsWith("event-")) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Long.parseLong(eventId.substring("event-".length())));
+        } catch (NumberFormatException ignored) {
+            return Optional.empty();
+        }
+    }
+
     private static void validateProposalAssertions(
             CaptureEnrichmentPreview preview, List<TargetPlan> targets, List<String> errors) {
         Map<Long, TargetPlan> bySequence = new HashMap<>();
         for (TargetPlan target : targets) {
             for (String eventId : target.eventIds()) {
-                bySequence.put(Long.parseLong(eventId.substring("event-".length())), target);
+                parseEventSequence(eventId).ifPresent(seq -> bySequence.put(seq, target));
             }
         }
         for (CaptureEnrichmentPreview.AssertionSuggestion assertion : preview.proposal().assertions()) {
@@ -187,9 +198,8 @@ final class CaptureGeneratorReportSupport {
         for (CaptureGenerationReport.ControlFlowSuggestion suggestion : preview.suggestions()) {
             if (suggestion.kind() == CaptureGenerationReport.ControlFlowKind.OPTIONAL_GUARD) {
                 suggestion.evidenceIds().stream()
-                        .filter(id -> id.startsWith("event-"))
-                        .map(id -> id.substring("event-".length()))
-                        .map(Long::parseLong)
+                        .map(CaptureGeneratorReportSupport::parseEventSequence)
+                        .flatMap(Optional::stream)
                         .forEach(sequences::add);
             }
         }
@@ -203,9 +213,8 @@ final class CaptureGeneratorReportSupport {
         for (CaptureGenerationReport.ControlFlowSuggestion suggestion : suggestions) {
             boolean applied = suggestion.kind() == CaptureGenerationReport.ControlFlowKind.OPTIONAL_GUARD
                     && suggestion.evidenceIds().stream()
-                    .filter(id -> id.startsWith("event-"))
-                    .map(id -> id.substring("event-".length()))
-                    .map(Long::parseLong)
+                    .map(CaptureGeneratorReportSupport::parseEventSequence)
+                    .flatMap(Optional::stream)
                     .anyMatch(appliedSequences::contains);
             result.add(new CaptureGenerationReport.ControlFlowSuggestion(
                     suggestion.id(), suggestion.kind(), suggestion.evidenceIds(),

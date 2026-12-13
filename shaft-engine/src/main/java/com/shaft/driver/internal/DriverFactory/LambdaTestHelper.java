@@ -31,9 +31,10 @@ public class LambdaTestHelper {
     public static DriverFactoryHelper getLambdaTestDriver(MutableCapabilities lambdaTestOptions) {
         String appUrl = com.shaft.properties.internal.Properties.lambdaTest.appUrl();
         var helper = new DriverFactoryHelper();
-        if ("".equals(appUrl)) {
+        if (appUrl != null && appUrl.isEmpty()) {
             // new native app OR web execution
-            if ("".equals(com.shaft.properties.internal.Properties.lambdaTest.appRelativeFilePath())) {
+            String appRelativeFilePath = com.shaft.properties.internal.Properties.lambdaTest.appRelativeFilePath();
+            if (appRelativeFilePath != null && appRelativeFilePath.isEmpty()) {
                 // this means it's a web execution (desktop or mobile)
                 if (DriverFactoryHelper.isMobileWebExecution()) {
                     lambdaTestOptions = setupMobileWebExecution().merge(lambdaTestOptions);
