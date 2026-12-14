@@ -210,7 +210,10 @@ final class AllureManagerCliHelper {
             Files.createDirectories(target);
             return true;
         }
-        Files.createDirectories(target.getParent());
+        Path parent = target.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
         try (InputStream in = zip.getInputStream(entry)) {
             Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -373,7 +376,11 @@ final class AllureManagerCliHelper {
         }
         if (!verifyNodeJsChecksum(archivePath, downloadUrl, archiveName)) {
             ReportManager.logDiscrete("Node.js archive integrity check failed. Deleting corrupt download: " + archivePath);
-            new File(archivePath).delete();
+            try {
+                Files.deleteIfExists(Paths.get(archivePath));
+            } catch (IOException ignored) {
+                // Best-effort cleanup of corrupt archive.
+            }
             return null;
         }
         return extractAndVerifyNodeJs(downloaded, archivePath, archiveName, npxPath);

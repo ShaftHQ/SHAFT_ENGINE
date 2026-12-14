@@ -169,7 +169,8 @@ final class FailureTraceJsonHelper {
         if (absolute.startsWith(current)) {
             return current.relativize(absolute).toString().replace('\\', '/');
         }
-        return path.getFileName().toString();
+        Path fileName = path.getFileName();
+        return fileName != null ? fileName.toString() : absolute.toString();
     }
 
     static void mirrorTraceDirectoryToDurable(String testId, Path directory) {

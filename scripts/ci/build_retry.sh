@@ -268,6 +268,10 @@ while :; do
 
   sleep_seconds=$(compute_backoff_seconds "$pause" "$attempt")
   echo "build-retry: transfer refused on attempt ${attempt}/${attempts}; sleeping ${sleep_seconds}s, then retrying in a fresh process." >&2
-  sleep "$sleep_seconds"
+  if [ -n "${BUILD_RETRY_SLEEP_CMD:-}" ]; then
+    "${BUILD_RETRY_SLEEP_CMD}" "$sleep_seconds"
+  else
+    sleep "$sleep_seconds"
+  fi
   attempt=$((attempt + 1))
 done

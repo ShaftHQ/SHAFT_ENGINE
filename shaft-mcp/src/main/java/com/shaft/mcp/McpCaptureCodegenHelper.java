@@ -383,8 +383,9 @@ class McpCaptureCodegenHelper {
 
     private static void writeBundle(Path dest, tools.jackson.databind.ObjectMapper mapper, Map<String, Object> bundle) {
         try {
-            if (dest.getParent() != null) {
-                Files.createDirectories(dest.getParent());
+            Path parent = dest.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
             }
             Files.writeString(dest, mapper.writerWithDefaultPrettyPrinter().writeValueAsString(bundle),
                     StandardCharsets.UTF_8);
@@ -408,7 +409,10 @@ class McpCaptureCodegenHelper {
             return List.of();
         }
         try (Stream<Path> files = Files.list(recordings)) {
-            return files.filter(file -> file.getFileName().toString().endsWith(".json"))
+            return files.filter(file -> {
+                        Path fileName = file.getFileName();
+                        return fileName != null && fileName.toString().endsWith(".json");
+                    })
                     .filter(Files::isRegularFile)
                     .sorted(Comparator.comparing(McpCaptureCodegenHelper::lastModified).reversed())
                     .limit(5)

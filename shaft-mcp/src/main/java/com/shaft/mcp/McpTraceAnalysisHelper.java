@@ -444,7 +444,8 @@ class McpTraceAnalysisHelper {
         if (absolute.startsWith(workspacePolicy.root())) {
             return workspacePolicy.root().relativize(absolute).toString().replace('\\', '/');
         }
-        return path.getFileName().toString();
+        Path fileName = path.getFileName();
+        return fileName != null ? fileName.toString() : absolute.toString();
     }
 
     static String text(JsonNode node) {
