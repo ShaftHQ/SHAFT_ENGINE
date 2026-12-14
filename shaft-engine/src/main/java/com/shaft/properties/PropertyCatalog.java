@@ -25,6 +25,9 @@ public final class PropertyCatalog {
             List<String> enumValues,
             boolean secret,
             String description) {
+        public Entry {
+            enumValues = enumValues == null ? List.of() : List.copyOf(enumValues);
+        }
     }
 
     /** Public projection of default mobile toolchain versions and emulator settings. */

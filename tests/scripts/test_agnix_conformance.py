@@ -589,6 +589,35 @@ class AgnixConformanceTest(unittest.TestCase):
         )
         self.assertFalse(overlay.resolve().is_relative_to(source.resolve()))
 
+    def test_generated_overlay_isolates_pinned_harness_with_catalog_from_sibling_ce_pack(self):
+        """fetch_harness_overlay.sh copies distributions.json into .chaos-engine/; isolate source.parent from shaft-skills/ce-pack."""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "source"
+            pinned = source / ".chaos-engine"
+            (pinned / "manifests").mkdir(parents=True)
+            (pinned / "manifests" / "distributions.json").write_text("{}\n", encoding="utf-8")
+            (source / "shaft-skills" / "ce-pack").mkdir(parents=True)
+            (source / "shaft-skills" / "ce-pack" / "profile.json").write_text('{"name":"shaft"}\n', encoding="utf-8")
+            (pinned / "install.py").write_text(
+                "from pathlib import Path\n"
+                "def install_with_dependencies(project, src, commit, provisioner=None):\n"
+                "    assert not (Path(src).parent / 'shaft-skills' / 'ce-pack' / 'profile.json').exists()\n"
+                "    assert (Path(src) / 'manifests' / 'distributions.json').is_file()\n"
+                "    settings = project / '.claude' / 'settings.json'\n"
+                "    settings.parent.mkdir(parents=True)\n"
+                "    settings.write_text('{\"isolated\":true}\\n', encoding='utf-8')\n",
+                encoding="utf-8",
+            )
+
+            overlay = generated_overlay(source)
+
+        self.addCleanup(lambda: shutil.rmtree(overlay, ignore_errors=True) if overlay else None)
+        self.assertIsInstance(overlay, Path)
+        self.assertEqual(
+            (overlay / ".claude" / "settings.json").read_text(encoding="utf-8"),
+            '{"isolated":true}\n',
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

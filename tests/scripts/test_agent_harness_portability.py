@@ -1659,7 +1659,14 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
             rendered = completed.stdout + completed.stderr
             self.assertNotIn("repository working directory unavailable", rendered)
             self.assertNotIn("ChaosEngine guard unavailable", rendered)
-            self.assertEqual({}, json.loads(completed.stdout or "{}"))
+            payload = json.loads(completed.stdout or "{}")
+            if sys.version_info < (3, 14):
+                self.assertIn(
+                    payload,
+                    ({}, {"decision": "block", "reason": "Python 3.14+ required for ChaosEngine hooks"}),
+                )
+            else:
+                self.assertEqual({}, payload)
             self.assertRegex(command, r"\s", "a single-token command is resolved beside settings")
             self.assertIn(hosts.HOOK_LAUNCH_PY, command)
             self.assertLessEqual(len(command), hosts.HOOK_COMMAND_MAX_CHARS)

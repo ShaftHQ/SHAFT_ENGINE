@@ -670,4 +670,43 @@ public class AllureManagerCoverageUnitTest {
         Path outside = root.getRoot().resolve("elsewhere").resolve("report");
         Assert.assertEquals(AllureManager.portableConfigPath(outside), outside.toString().replace("\\", "/"));
     }
+
+    @Test(description = "#8379: AllureManagerCliHelper unpackZipEntry and corrupt archive cleanup handle edge paths safely")
+    public void allureCliHelperUnpackZipEntryAndCorruptArchiveCleanup() throws Exception {
+        Path tempDir = Files.createTempDirectory(TEST_ROOT, "cli-helper-");
+        try {
+            Path zipPath = tempDir.resolve("bundle.zip");
+            try (var zos = new java.util.zip.ZipOutputStream(Files.newOutputStream(zipPath))) {
+                zos.putNextEntry(new java.util.zip.ZipEntry("nested/"));
+                zos.closeEntry();
+                zos.putNextEntry(new java.util.zip.ZipEntry("nested/tool.txt"));
+                zos.write("ok".getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+                zos.putNextEntry(new java.util.zip.ZipEntry("../escape.txt"));
+                zos.write("bad".getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+            }
+            Path destDir = tempDir.resolve("out");
+            Files.createDirectories(destDir);
+            try (var zip = new java.util.zip.ZipFile(zipPath.toFile())) {
+                Assert.assertTrue(AllureManagerCliHelper.unpackZipEntry(zip, zip.getEntry("nested/"), destDir));
+                Assert.assertTrue(AllureManagerCliHelper.unpackZipEntry(zip, zip.getEntry("nested/tool.txt"), destDir));
+                Assert.assertFalse(AllureManagerCliHelper.unpackZipEntry(zip, zip.getEntry("../escape.txt"), destDir));
+            }
+            Assert.assertEquals(Files.readString(destDir.resolve("nested/tool.txt")), "ok");
+
+            Path corrupt = tempDir.resolve("corrupt.tgz");
+            Files.writeString(corrupt, "bad", StandardCharsets.UTF_8);
+            AllureManagerCliHelper.deleteCorruptArchiveQuietly(corrupt);
+            Assert.assertFalse(Files.exists(corrupt));
+
+            Path nonEmptyDir = tempDir.resolve("non-empty-dir");
+            Files.createDirectories(nonEmptyDir);
+            Files.writeString(nonEmptyDir.resolve("keep.txt"), "keep", StandardCharsets.UTF_8);
+            AllureManagerCliHelper.deleteCorruptArchiveQuietly(nonEmptyDir);
+            Assert.assertTrue(Files.exists(nonEmptyDir));
+        } finally {
+            deleteRecursively(tempDir);
+        }
+    }
 }

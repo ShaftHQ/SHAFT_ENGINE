@@ -34,6 +34,10 @@ public final class EngineReportingFacade {
             Map<String, String> requestHeaders,
             Map<String, String> responseHeaders,
             String requestBodyPreview) {
+        public NetworkSnapshot {
+            requestHeaders = requestHeaders == null ? Map.of() : Map.copyOf(requestHeaders);
+            responseHeaders = responseHeaders == null ? Map.of() : Map.copyOf(responseHeaders);
+        }
     }
 
     private EngineReportingFacade() {

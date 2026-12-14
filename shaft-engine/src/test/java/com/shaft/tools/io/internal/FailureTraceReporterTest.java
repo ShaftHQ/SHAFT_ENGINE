@@ -2818,4 +2818,13 @@ public class FailureTraceReporterTest {
         }
         throw new AssertionError("Missing trace artifact reference: " + id + " in " + session.toPrettyString());
     }
+
+    @Test
+    public void relativePathHandlesOutsideAndRootPathsSafely() {
+        Assert.assertEquals(FailureTraceJsonHelper.relative(Path.of("/outside-workspace/trace.json")), "trace.json");
+        Path root = Path.of("").toAbsolutePath().getRoot();
+        if (root != null) {
+            Assert.assertEquals(FailureTraceJsonHelper.relative(root), root.toString());
+        }
+    }
 }

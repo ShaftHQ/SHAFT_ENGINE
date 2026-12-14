@@ -200,7 +200,7 @@ final class AllureManagerCliHelper {
         }
     }
 
-    private static boolean unpackZipEntry(ZipFile zip, ZipEntry entry, Path destPath) throws IOException {
+    static boolean unpackZipEntry(ZipFile zip, ZipEntry entry, Path destPath) throws IOException {
         Path target = destPath.resolve(entry.getName()).normalize();
         if (!target.startsWith(destPath)) {
             ReportManager.logDiscrete("Refusing Allure CLI zip entry outside destination: " + entry.getName());
@@ -210,7 +210,10 @@ final class AllureManagerCliHelper {
             Files.createDirectories(target);
             return true;
         }
-        Files.createDirectories(target.getParent());
+        Path parent = target.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
         try (InputStream in = zip.getInputStream(entry)) {
             Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -373,10 +376,18 @@ final class AllureManagerCliHelper {
         }
         if (!verifyNodeJsChecksum(archivePath, downloadUrl, archiveName)) {
             ReportManager.logDiscrete("Node.js archive integrity check failed. Deleting corrupt download: " + archivePath);
-            new File(archivePath).delete();
+            deleteCorruptArchiveQuietly(Paths.get(archivePath));
             return null;
         }
         return extractAndVerifyNodeJs(downloaded, archivePath, archiveName, npxPath);
+    }
+
+    static void deleteCorruptArchiveQuietly(Path archivePath) {
+        try {
+            Files.deleteIfExists(archivePath);
+        } catch (IOException ignored) {
+            // Best-effort cleanup of corrupt archive.
+        }
     }
 
     private static String extractAndVerifyNodeJs(URL downloaded, String archivePath, String archiveName, String npxPath) {

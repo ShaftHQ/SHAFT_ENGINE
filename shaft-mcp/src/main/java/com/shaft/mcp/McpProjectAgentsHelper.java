@@ -540,7 +540,10 @@ class McpProjectAgentsHelper {
             warnings.add("Skipped unowned existing file: " + normalized);
             return false;
         }
-        Files.createDirectories(normalized.getParent());
+        Path parent = normalized.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
         byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
         if (Files.exists(normalized) && Arrays.equals(Files.readAllBytes(normalized), bytes)) {
             return true;
@@ -592,7 +595,10 @@ class McpProjectAgentsHelper {
         if (Files.exists(manifest) && content.equals(Files.readString(manifest, StandardCharsets.UTF_8))) {
             return;
         }
-        Files.createDirectories(manifest.getParent());
+        Path parent = manifest.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
         Files.writeString(manifest, content, StandardCharsets.UTF_8);
         generatedFiles.add(manifest);
     }

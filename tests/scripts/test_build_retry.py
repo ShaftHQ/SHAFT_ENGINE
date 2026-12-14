@@ -134,12 +134,22 @@ class BuildRetryScriptTest(unittest.TestCase):
         os.chmod(script, 0o755)  # nosec B103 - test fixture the test itself runs.
         return "./fake-mvn.sh"
 
-    def _run(self, command: str, *, attempts: int = 3, pause: int = 0, path_prefix: str | None = None):
+    def _run(
+        self,
+        command: str,
+        *,
+        attempts: int = 3,
+        pause: int = 0,
+        path_prefix: str | None = None,
+        extra_env: dict[str, str] | None = None,
+    ):
         env = os.environ | {"HOME": "."}
         env.pop("BASH_ENV", None)
         env.pop("ENV", None)
         if path_prefix is not None:
             env["PATH"] = path_prefix + os.pathsep + env.get("PATH", "")
+        if extra_env is not None:
+            env.update(extra_env)
         completed = subprocess.run(  # nosec B603 - fixed bash invocation in a temp dir.
             [_bash(), "./retry.sh", str(attempts), str(pause), "bash", command],
             cwd=self.workspace,
@@ -533,7 +543,7 @@ class BuildRetryScriptTest(unittest.TestCase):
         bin_dir = self.workspace / "stub-bin"
         bin_dir.mkdir()
         sleep_log = self.workspace / "sleep.log"
-        sleep_stub = bin_dir / "sleep"
+        sleep_stub = bin_dir / "sleep-stub.sh"
         sleep_stub.write_text(
             f"#!/usr/bin/env sh\nprintf '%s\\n' \"$1\" >> '{sleep_log.name}'\n",
             encoding="utf-8",
@@ -541,7 +551,12 @@ class BuildRetryScriptTest(unittest.TestCase):
         )
         sleep_stub.chmod(0o700)
         command = self._fake_command(output=CENTRAL_429, fail_times=3)
-        completed, attempts = self._run(command, attempts=4, pause=10, path_prefix=str(bin_dir))
+        completed, attempts = self._run(
+            command,
+            attempts=4,
+            pause=10,
+            extra_env={"BUILD_RETRY_SLEEP_CMD": "./stub-bin/sleep-stub.sh"},
+        )
         self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
         self.assertEqual(4, attempts)
         sleeps = [int(line) for line in sleep_log.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -566,7 +581,7 @@ class BuildRetryScriptTest(unittest.TestCase):
         bin_dir = self.workspace / "stub-frac"
         bin_dir.mkdir()
         sleep_log = self.workspace / "sleep-frac.log"
-        sleep_stub = bin_dir / "sleep"
+        sleep_stub = bin_dir / "sleep-stub.sh"
         sleep_stub.write_text(
             f"#!/usr/bin/env sh\nprintf '%s\\n' \"$1\" >> '{sleep_log.name}'\n",
             encoding="utf-8",
@@ -577,7 +592,7 @@ class BuildRetryScriptTest(unittest.TestCase):
             self._fake_command(output=CENTRAL_429, fail_times=1),
             attempts=2,
             pause="0.5",  # type: ignore[arg-type]
-            path_prefix=str(bin_dir),
+            extra_env={"BUILD_RETRY_SLEEP_CMD": "./stub-frac/sleep-stub.sh"},
         )
         self.assertEqual(0, ok.returncode, ok.stdout + ok.stderr)
         self.assertEqual(2, attempts)

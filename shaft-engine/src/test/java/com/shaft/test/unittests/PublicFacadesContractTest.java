@@ -136,5 +136,22 @@ public class PublicFacadesContractTest {
         EngineReportingFacade.recordTraceEvent("test", "noop", "passed", "target", null, "ok", null, Map.of(), List.of());
         Assert.expectThrows(IOException.class, () -> EngineReportingFacade.extractTraceArchiveEntry(
                 Path.of("missing-archive.zip"), "trace.json", Path.of("target/out.json"), 1024L));
+
+        PropertyCatalog.Entry emptyEnumEntry = new PropertyCatalog.Entry("k", "i", "c", "t", "d", null, false, "desc");
+        Assert.assertTrue(emptyEnumEntry.enumValues().isEmpty());
+        PropertyCatalog.Entry populatedEnumEntry = new PropertyCatalog.Entry("k", "i", "c", "t", "d", List.of("a"), false, "desc");
+        Assert.assertEquals(populatedEnumEntry.enumValues(), List.of("a"));
+
+        EngineReportingFacade.NetworkSnapshot nullHeaders = new EngineReportingFacade.NetworkSnapshot(
+                1, "GET", "/", 200, "text/plain", 1L, 1L, 1L, "", 1L, "", null, null, "");
+        Assert.assertTrue(nullHeaders.requestHeaders().isEmpty());
+        Assert.assertTrue(nullHeaders.responseHeaders().isEmpty());
+        EngineReportingFacade.NetworkSnapshot copiedHeaders = new EngineReportingFacade.NetworkSnapshot(
+                1, "GET", "/", 200, "text/plain", 1L, 1L, 1L, "", 1L, "", Map.of("x", "1"), Map.of("y", "2"), "");
+        Assert.assertEquals(copiedHeaders.requestHeaders().get("x"), "1");
+        Assert.assertEquals(copiedHeaders.responseHeaders().get("y"), "2");
+
+        Assert.assertTrue(com.shaft.tools.internal.support.XmlFormatHelper.formatXml("<root><child/></root>").contains("<child/>"));
+        Assert.assertEquals(com.shaft.tools.internal.support.XmlFormatHelper.formatXml("<broken"), "<broken");
     }
 }

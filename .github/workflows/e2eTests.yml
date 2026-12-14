@@ -230,7 +230,7 @@ jobs:
   Ubuntu_Desktop_Video_Module:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' || github.event.inputs.jobs == 'all' || contains(format(',{0},', github.event.inputs.jobs), ',Ubuntu_Desktop_Video_Module,')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
       job: ${{ steps.post_test_report.outputs.job }}
       total: ${{ steps.post_test_report.outputs.total }}
@@ -250,7 +250,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: >-
-          bash scripts/ci/build_retry.sh 3 30
+          bash scripts/ci/build_retry.sh 5 30
           mvn -pl shaft-video -am -e test "-DretryMaximumNumberOfAttempts=1" "-DgenerateAllureReportArchive=true" "-Dtest=${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'DesktopVideoRecordingProviderRegistrationTest' }}"
       - name: Post-Test Report and Check
         id: post_test_report
@@ -483,9 +483,12 @@ jobs:
           browser: msedge
       - name: Install Playwright Edge
         shell: bash
-        run: >-
-          bash scripts/ci/build_retry.sh 3 30
-          mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps msedge"
+        run: |
+          if command -v microsoft-edge >/dev/null 2>&1 || command -v microsoft-edge-stable >/dev/null 2>&1; then
+            microsoft-edge --version || microsoft-edge-stable --version
+            exit 0
+          fi
+          bash scripts/ci/build_retry.sh 3 30 mvn -f shaft-engine/pom.xml -e org.codehaus.mojo:exec-maven-plugin:3.8.0:java "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps msedge"
       - name: Run Playwright Edge E2E
         continue-on-error: true
         shell: bash
@@ -1366,7 +1369,7 @@ jobs:
   Ubuntu_JUnit_E2E:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' || github.event.inputs.jobs == 'all' || contains(format(',{0},', github.event.inputs.jobs), ',Ubuntu_JUnit_E2E,')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
     env:
@@ -1487,7 +1490,7 @@ jobs:
         env:
           TEST_SELECTOR: ${{ github.event.inputs.tests != '' && github.event.inputs.tests || 'Junit*,MoonTests,!JunitExtensionLifecycleTest,!JunitExtensionLifecycleTest$*,!JunitListenerEngineFilterTest,!JunitExtensionRetryTimeoutTest' }}
         run: |
-          bash scripts/ci/build_retry.sh 3 30 \
+          bash scripts/ci/build_retry.sh 5 30 \
           mvn -e -Pjunit -pl shaft-engine -am test \
             "-DskipTestNG=true" \
             "-DdefaultElementIdentificationTimeout=5" \

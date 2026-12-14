@@ -86,16 +86,26 @@ runs:
             H=""; [ -f "${REP}/index.html" ] && H="${REP}/index.html"
             if [ -z "$H" ] && [ -f "${REP}/awesome/index.html" ]; then H="${REP}/awesome/index.html"; [ ! -f "${REP}/summary.json" ] && [ -f "${REP}/awesome/summary.json" ] && cp -f "${REP}/awesome/summary.json" "${REP}/summary.json"; fi
             if [ -n "$H" ]; then
-              SHAFT_ALLURE_INDEX="$H" SHAFT_ALLURE_JAVA="${GITHUB_WORKSPACE:-$PWD}/shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManager.java" node <<'NODE'
+              SHAFT_ALLURE_INDEX="$H" SHAFT_ALLURE_JAVA="${GITHUB_WORKSPACE:-$PWD}/shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManagerThemePatches.java" SHAFT_ALLURE_FALLBACK_JAVA="${GITHUB_WORKSPACE:-$PWD}/shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManager.java" node <<'NODE'
         const fs = require('fs');
-        const javaPath = process.env.SHAFT_ALLURE_JAVA || 'shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManager.java';
+        const candidates = [
+          process.env.SHAFT_ALLURE_JAVA,
+          process.env.SHAFT_ALLURE_FALLBACK_JAVA,
+          'shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManagerThemePatches.java',
+          'shaft-engine/src/main/java/com/shaft/tools/io/internal/AllureManager.java'
+        ].filter(Boolean);
         const reportPath = process.env.SHAFT_ALLURE_INDEX;
 
         try {
           const html = fs.readFileSync(reportPath, 'utf8');
           if (!html.includes('id="shaft-allure-theme-colors"')) {
-            const source = fs.readFileSync(javaPath, 'utf8');
-            const match = source.match(/ALLURE_THEME_COLORS_STYLE\s*=\s*"""\r?\n([\s\S]*?)\r?\n\s*""";/);
+            let match = null;
+            for (const javaPath of candidates) {
+              if (!fs.existsSync(javaPath)) continue;
+              const source = fs.readFileSync(javaPath, 'utf8');
+              match = source.match(/ALLURE_THEME_COLORS_STYLE\s*=\s*"""\r?\n([\s\S]*?)\r?\n\s*""";/);
+              if (match) break;
+            }
             if (match) {
               const patchedHtml = html.includes('</body>')
                 ? html.replace('</body>', () => `${match[1]}\n</body>`)

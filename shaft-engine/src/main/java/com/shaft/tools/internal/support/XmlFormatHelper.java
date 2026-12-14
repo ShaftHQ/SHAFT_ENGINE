@@ -4,6 +4,7 @@ import javax.xml.XMLConstants;
 import javax.xml.transform.OutputKeys;
 import javax.xml.transform.Source;
 import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerException;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
@@ -38,7 +39,7 @@ public final class XmlFormatHelper {
             transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2");
             transformer.transform(xmlInput, new StreamResult(stringWriter));
             return stringWriter.toString().trim();
-        } catch (Exception e) {
+        } catch (TransformerException | RuntimeException e) {
             return input;
         }
     }
