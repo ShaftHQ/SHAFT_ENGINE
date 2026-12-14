@@ -439,7 +439,7 @@ class McpTraceAnalysisHelper {
         return "playwright".equalsIgnoreCase(backend) ? CodegenBackend.PLAYWRIGHT : CodegenBackend.WEBDRIVER;
     }
 
-    private static String relative(McpWorkspacePolicy workspacePolicy, Path path) {
+    static String relative(McpWorkspacePolicy workspacePolicy, Path path) {
         Path absolute = path.toAbsolutePath().normalize();
         if (absolute.startsWith(workspacePolicy.root())) {
             return workspacePolicy.root().relativize(absolute).toString().replace('\\', '/');

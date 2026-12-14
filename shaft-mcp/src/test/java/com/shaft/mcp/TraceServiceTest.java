@@ -1078,9 +1078,12 @@ class TraceServiceTest {
         McpWorkspacePolicy policy = McpWorkspacePolicy.of(temp);
         assertEquals("inside.json", McpReportHelper.relative(policy, temp.resolve("inside.json")));
         assertEquals("outside.json", McpReportHelper.relative(policy, Path.of("/outside-shaft-mcp/outside.json")));
+        assertEquals("inside.json", McpTraceAnalysisHelper.relative(policy, temp.resolve("inside.json")));
+        assertEquals("outside.json", McpTraceAnalysisHelper.relative(policy, Path.of("/outside-shaft-mcp/outside.json")));
         Path fsRoot = temp.toAbsolutePath().getRoot();
         if (fsRoot != null) {
             assertEquals(fsRoot.toString(), McpReportHelper.relative(policy, fsRoot));
+            assertEquals(fsRoot.toString(), McpTraceAnalysisHelper.relative(policy, fsRoot));
         }
     }
 }
