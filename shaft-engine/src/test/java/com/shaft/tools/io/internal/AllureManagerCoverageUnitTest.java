@@ -709,4 +709,34 @@ public class AllureManagerCoverageUnitTest {
             deleteRecursively(tempDir);
         }
     }
+
+    @Test(description = "#8375: writeAllureConfig preserves user-managed allurerc.yaml and skips rewriting identical SHAFT configs")
+    public void writeAllureConfigPreservesUserManagedConfigAndSkipsIdenticalRewrite() throws Exception {
+        Path configPath = Path.of("allurerc.yaml");
+        String userCustom = "name: \"Team Custom Report\"\noutput: \"custom-out\"\n";
+        try {
+            Files.deleteIfExists(configPath);
+            Files.writeString(configPath, userCustom, StandardCharsets.UTF_8);
+
+            AllureManager.writeAllureConfig("Ignored Title", "target/allure-report");
+            Assert.assertEquals(Files.readString(configPath, StandardCharsets.UTF_8), userCustom,
+                    "User-authored allurerc.yaml without SHAFT marker must never be overwritten");
+
+            Files.deleteIfExists(configPath);
+            AllureManager.writeAllureConfig("SHAFT Managed", "target/allure-report");
+            String firstGenerated = Files.readString(configPath, StandardCharsets.UTF_8);
+            Assert.assertTrue(firstGenerated.startsWith(AllureManager.GENERATED_ALLURE_CONFIG_MARKER + "\n"),
+                    "Generated allurerc.yaml must carry SHAFT marker");
+
+            AllureManager.writeAllureConfig("SHAFT Managed", "target/allure-report");
+            Assert.assertEquals(Files.readString(configPath, StandardCharsets.UTF_8), firstGenerated);
+
+            AllureManager.writeAllureConfig("SHAFT Managed Updated", "target/allure-report");
+            Assert.assertTrue(Files.readString(configPath, StandardCharsets.UTF_8).contains("SHAFT Managed Updated"));
+            Assert.assertNull(AllureManager.readExistingAllureConfig(Path.of("target")));
+            Assert.assertTrue(DurableRuntimeState.stateRoot(null).endsWith(Path.of("target", ".shaft", "state")));
+        } finally {
+            Files.deleteIfExists(configPath);
+        }
+    }
 }

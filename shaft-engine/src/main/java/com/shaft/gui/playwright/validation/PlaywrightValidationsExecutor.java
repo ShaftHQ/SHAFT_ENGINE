@@ -159,7 +159,6 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
     @Override
     public void perform() {
         runDeferredNow();
-        ReportManager.log(customReportMessage);
     }
 
     @Override
@@ -197,7 +196,7 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
         return reportMessageBuilder.toString();
     }
 
-    @Step(" {this.validationCategoryString} that {this.customReportMessage}")
+    @Step("{this.validationCategoryString} that {this.customReportMessage}")
     private void performPlaywrightValidation() {
         long validationStartTime = System.currentTimeMillis();
         Outcome outcome = evaluate();

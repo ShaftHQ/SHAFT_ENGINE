@@ -189,7 +189,6 @@ public class ValidationsExecutor {
      */
     public void perform() {
         runDeferredNow();
-        ReportManager.log(customReportMessage);
     }
 
     /**
@@ -287,7 +286,7 @@ public class ValidationsExecutor {
         return reportMessageBuilder.toString();
     }
 
-    @Step(" {this.validationCategoryString} that {this.customReportMessage}")
+    @Step("{this.validationCategoryString} that {this.customReportMessage}")
     private void performValidation() {
         long profilerStart = FlakeProfiler.isEnabled() ? System.nanoTime() : 0L;
         boolean successful = false;

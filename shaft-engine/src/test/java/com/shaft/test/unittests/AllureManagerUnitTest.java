@@ -1506,14 +1506,31 @@ public class AllureManagerUnitTest {
     @Test
     public void durableHistoryMirrorsAndRestoresAcrossTargetClean() throws Exception {
         Path workspace = Files.createTempDirectory("shaft-allure-durable");
+        String previousOutside = System.getProperty("shaft.durableStateOutsideTarget");
         try {
             Path targetHistory = workspace.resolve("target").resolve("history.jsonl");
             Files.createDirectories(targetHistory.getParent());
             String line = "{\"uuid\":\"launch-1\",\"testResults\":{}}\n";
             Files.writeString(targetHistory, line, StandardCharsets.UTF_8);
 
+            // Default mode stores runtime durable state inside target/.shaft/state/ without polluting repo root (#8375)
+            System.clearProperty("shaft.durableStateOutsideTarget");
+            Path defaultDurable = AllureManager.durableHistoryPath(workspace);
+            Assert.assertTrue(defaultDurable.startsWith(workspace.resolve("target").resolve(".shaft").resolve("state")),
+                    "Default durable history must live under target/.shaft/state: " + defaultDurable);
+            AllureManager.mirrorDurableHistoryAfterGenerate(workspace);
+            Assert.assertTrue(Files.isRegularFile(defaultDurable));
+            Assert.assertFalse(Files.exists(workspace.resolve(".shaft")),
+                    "Default test run must not create .shaft/ at workspace root");
+            Files.delete(targetHistory);
+            AllureManager.syncDurableHistoryBeforeGenerate(workspace);
+            Assert.assertEquals(Files.readString(targetHistory, StandardCharsets.UTF_8), line);
+
+            // Opt-in outside-target mode preserves durability across full target/ clean
+            System.setProperty("shaft.durableStateOutsideTarget", "true");
             AllureManager.mirrorDurableHistoryAfterGenerate(workspace);
             Path durable = AllureManager.durableHistoryPath(workspace);
+            Assert.assertEquals(durable, workspace.resolve(".shaft/state/allure/history.jsonl"));
             Assert.assertTrue(Files.isRegularFile(durable));
             Assert.assertEquals(Files.readString(durable, StandardCharsets.UTF_8), line);
 
@@ -1524,6 +1541,7 @@ public class AllureManagerUnitTest {
             Assert.assertTrue(Files.isRegularFile(targetHistory));
             Assert.assertEquals(Files.readString(targetHistory, StandardCharsets.UTF_8), line);
         } finally {
+            restoreSystemProperty("shaft.durableStateOutsideTarget", previousOutside);
             deleteRecursively(workspace);
         }
     }

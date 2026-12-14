@@ -182,7 +182,7 @@ final class FailureTraceJsonHelper {
         if (workspace == null) {
             return;
         }
-        Path durableDir = workspace.resolve(".shaft").resolve("state").resolve("traces").resolve(testId);
+        Path durableDir = DurableRuntimeState.stateRoot(workspace).resolve("traces").resolve(testId);
         if (!durableDir.equals(current)) {
             copyTraceDirectoryTree(current, durableDir);
         }
@@ -204,7 +204,7 @@ final class FailureTraceJsonHelper {
                 copySingleTraceNode(source, durableDir.resolve(sourceRoot.relativize(source)));
             }
         } catch (IOException ignored) {
-            // Best-effort durable trace mirror outside target/.
+            // Best-effort durable trace mirror.
         }
     }
 

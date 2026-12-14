@@ -218,9 +218,15 @@ class TraceServiceCoverageGapsTest {
                 {"testId":"durable-fail","generatedAt":"2026-12-11T10:00:00Z","entries":{"json":"shaft-trace.json"}}
                 """, StandardCharsets.UTF_8);
 
+        Path targetDurableDir = Files.createDirectories(workspace.resolve("target/.shaft/state/traces/target-durable-fail"));
+        Files.writeString(targetDurableDir.resolve("shaft-trace.json"), multiStepJson, StandardCharsets.UTF_8);
+        Files.writeString(targetDurableDir.resolve("index.json"), """
+                {"testId":"target-durable-fail","generatedAt":"2026-12-12T10:00:00Z","entries":{"json":"shaft-trace.json"}}
+                """, StandardCharsets.UTF_8);
+
         var latestBoxed = service.traceLatest(Integer.valueOf(10));
-        assertEquals(2, latestBoxed.traces().size());
-        assertEquals("durable-fail", latestBoxed.traces().getFirst().testId());
+        assertEquals(3, latestBoxed.traces().size());
+        assertEquals("target-durable-fail", latestBoxed.traces().getFirst().testId());
 
         var sliced = service.traceRead(latestBoxed.traces().getFirst().tracePath(), Integer.valueOf(850), Integer.valueOf(1));
         assertTrue(sliced.truncated());

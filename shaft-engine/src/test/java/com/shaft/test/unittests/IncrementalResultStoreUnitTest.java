@@ -133,31 +133,57 @@ public class IncrementalResultStoreUnitTest {
     @Test
     public void durableMirrorSurvivesTargetCleanAndExcludesDotShaftFromFilesMatching() throws IOException {
         Path workspace = Files.createTempDirectory("irs-durable");
-        Files.createDirectories(workspace.resolve(".shaft/state/passed-results"));
-        Files.writeString(workspace.resolve(".shaft/state/note.txt"), "ignored", StandardCharsets.UTF_8);
-        Files.writeString(workspace.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
-        Assert.assertEquals(IncrementalResultStore.filesMatching(workspace, "**"), Set.of(Path.of("pom.xml")));
+        String previousOutside = System.getProperty("shaft.durableStateOutsideTarget");
+        try {
+            Files.writeString(workspace.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
 
-        Path results = workspace.resolve("target/allure-results");
-        result(results, "u-pass", "hist-durable", "passed", 100);
-        Path targetJourney = workspace.resolve("target/passed-results/smoke");
-        Path durableJourney = IncrementalResultStore.durableJourneyDir(workspace, "smoke");
+            // Default mode places durable state under target/.shaft/state (#8375)
+            System.clearProperty("shaft.durableStateOutsideTarget");
+            Path defaultJourney = IncrementalResultStore.durableJourneyDir(workspace, "smoke");
+            Assert.assertEquals(defaultJourney, workspace.resolve("target/.shaft/state/passed-results/smoke"));
 
-        int stored = IncrementalResultStore.record(results, targetJourney, durableJourney, 0, c -> KEY);
-        Assert.assertEquals(stored, 1);
-        Assert.assertTrue(Files.isRegularFile(durableJourney.resolve("hist-durable/manifest.json")));
+            Path results = workspace.resolve("target/allure-results");
+            result(results, "u-pass", "hist-durable", "passed", 100);
+            Path targetJourney = workspace.resolve("target/passed-results/smoke");
+            Assert.assertEquals(IncrementalResultStore.record(results, targetJourney, defaultJourney, 0, c -> KEY), 1);
+            Assert.assertFalse(Files.exists(workspace.resolve(".shaft")),
+                    "Default incremental store must not create .shaft/ at workspace root");
 
-        // Simulate mvn clean removing target/passed-results
-        try (var walk = Files.walk(workspace.resolve("target"))) {
-            for (Path p : walk.sorted((a, b) -> b.compareTo(a)).toList()) {
-                Files.deleteIfExists(p);
+            // Opt-in outside-target mode preserves durability across full target/ clean and excludes .shaft/ from filesMatching
+            System.setProperty("shaft.durableStateOutsideTarget", "true");
+            Files.createDirectories(workspace.resolve(".shaft/state/passed-results"));
+            Files.writeString(workspace.resolve(".shaft/state/note.txt"), "ignored", StandardCharsets.UTF_8);
+            Assert.assertEquals(IncrementalResultStore.filesMatching(workspace, "**"), Set.of(Path.of("pom.xml")));
+
+            Path durableJourney = IncrementalResultStore.durableJourneyDir(workspace, "smoke");
+            Assert.assertEquals(durableJourney, workspace.resolve(".shaft/state/passed-results/smoke"));
+            int stored = IncrementalResultStore.record(results, targetJourney, durableJourney, 0, c -> KEY);
+            Assert.assertEquals(stored, 1);
+            Assert.assertTrue(Files.isRegularFile(durableJourney.resolve("hist-durable/manifest.json")));
+
+            // Simulate mvn clean removing target/
+            try (var walk = Files.walk(workspace.resolve("target"))) {
+                for (Path p : walk.sorted((a, b) -> b.compareTo(a)).toList()) {
+                    Files.deleteIfExists(p);
+                }
+            }
+            Path mergedOut = workspace.resolve("target/allure-results-post-clean");
+            IncrementalResultStore.MergeResult merged = IncrementalResultStore.merge(
+                    targetJourney, durableJourney, mergedOut, c -> KEY);
+            Assert.assertEquals(merged.exitCode(), IncrementalResultStore.MERGE_OK);
+            Assert.assertEquals(merged.merged(), java.util.List.of("hist-durable"));
+        } finally {
+            if (previousOutside == null) {
+                System.clearProperty("shaft.durableStateOutsideTarget");
+            } else {
+                System.setProperty("shaft.durableStateOutsideTarget", previousOutside);
+            }
+            try (var walk = Files.walk(workspace)) {
+                for (Path p : walk.sorted((a, b) -> b.compareTo(a)).toList()) {
+                    Files.deleteIfExists(p);
+                }
             }
         }
-        Path mergedOut = workspace.resolve("target/allure-results-post-clean");
-        IncrementalResultStore.MergeResult merged = IncrementalResultStore.merge(
-                targetJourney, durableJourney, mergedOut, c -> KEY);
-        Assert.assertEquals(merged.exitCode(), IncrementalResultStore.MERGE_OK);
-        Assert.assertEquals(merged.merged(), java.util.List.of("hist-durable"));
     }
 
     @Test

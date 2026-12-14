@@ -146,6 +146,10 @@ public class TraceService {
         if (Files.isDirectory(primaryTarget)) {
             roots.add(primaryTarget);
         }
+        Path targetDurableTraces = workspaceRoot.resolve("target/.shaft/state/traces").normalize();
+        if (Files.isDirectory(targetDurableTraces)) {
+            roots.add(targetDurableTraces);
+        }
         Path durableRoot = DurableStatePaths.tracesDir(workspaceRoot);
         if (Files.isDirectory(durableRoot)) {
             roots.add(durableRoot);

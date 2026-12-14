@@ -166,6 +166,25 @@ public class PropertyFileManagerInternalUnitTest {
         Assert.assertTrue(PropertyFileManager.resolveJarArchiveUrl("jar:file:///bad[url].jar!/resources/").isEmpty());
     }
 
+    @Test(description = "#8375: external JAR default properties extract to target/resources/properties/default unless overridden")
+    public void defaultPropertiesFolderPathDefaultsIntoTargetDirectory() {
+        String previous = System.getProperty(PropertiesHelper.BOOTSTRAP_DIRECTORY_PROPERTY);
+        try {
+            System.clearProperty(PropertiesHelper.BOOTSTRAP_DIRECTORY_PROPERTY);
+            Assert.assertEquals(PropertiesHelper.defaultPropertiesFolderPath(), "target/resources/properties/default");
+            Assert.assertTrue(PropertyFileManager.getLog4jConfigPath().endsWith("log4j2.properties"));
+
+            System.setProperty(PropertiesHelper.BOOTSTRAP_DIRECTORY_PROPERTY, "target/custom-bootstrap");
+            Assert.assertEquals(PropertiesHelper.defaultPropertiesFolderPath(), "target/custom-bootstrap/default");
+        } finally {
+            if (previous == null) {
+                System.clearProperty(PropertiesHelper.BOOTSTRAP_DIRECTORY_PROPERTY);
+            } else {
+                System.setProperty(PropertiesHelper.BOOTSTRAP_DIRECTORY_PROPERTY, previous);
+            }
+        }
+    }
+
     /** Walks the type and all its super-interfaces, as OWNER's PropertiesManager looks up {@code @HotReload}. */
     private static boolean hasHotReload(Class<?> type) {
         Deque<Class<?>> pending = new ArrayDeque<>();
