@@ -257,7 +257,7 @@ public enum HTMLHelper {
                     </div>
                   </section>
                   ${HEALED_LOCATORS_SECTION}
-                  <p class="muted">Offline self-contained SHAFT report (JSON/Markdown sidecars: <code>execution-summary.json</code>, <code>execution-summary.md</code>). Visit <a href="https://shafthq.github.io/" target="_blank" rel="noopener">SHAFT's user guide</a>.</p>
+                  <p class="muted">Offline self-contained <strong>SHAFT Engine</strong> report by <a href="https://www.automatest.org/" target="_blank" rel="noopener">Automatest</a> (JSON/Markdown sidecars: <code>execution-summary.json</code>, <code>execution-summary.md</code>). Visit <a href="https://shafthq.github.io/" target="_blank" rel="noopener">SHAFT's user guide</a>.</p>
                 </main>
               </div>
               <script>

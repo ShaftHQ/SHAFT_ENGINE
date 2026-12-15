@@ -8,6 +8,10 @@
     <name>${project.groupId}:${project.artifactId}</name>
     <description>Build parent and reactor aggregator for SHAFT modules.</description>
     <url>https://shafthq.github.io/</url>
+    <organization>
+        <name>Automatest</name>
+        <url>https://www.automatest.org/</url>
+    </organization>
     <licenses>
         <license>
             <name>MIT License</name>
@@ -18,8 +22,8 @@
         <developer>
             <name>Mohab Mohie</name>
             <email>Mohab.MohieElDeen@outlook.com</email>
-            <organization>GitHub</organization>
-            <organizationUrl>https://github.com/ShaftHQ</organizationUrl>
+            <organization>Automatest</organization>
+            <organizationUrl>https://www.automatest.org/</organizationUrl>
         </developer>
     </developers>
     <scm>

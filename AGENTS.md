@@ -2,7 +2,7 @@
 
 ## Repository facts
 
-ChaosEngine by Mohab Mohie. `SHAFT_ENGINE` (`shaft-engine/`, `shaft-*`, `scripts/ci/`) is a Maven Java automation framework. Configuration wins; start from the goal and affected files.
+SHAFT & ChaosEngine by Automatest. `SHAFT_ENGINE` (`shaft-engine/`, `shaft-*`, `scripts/ci/`) is a Maven Java automation framework. Configuration wins; start from the goal and affected files.
 
 ## Canonical policy
 

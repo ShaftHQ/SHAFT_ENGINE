@@ -7,7 +7,7 @@
 
 # Write the test. SHAFT does the rest.
 
-One Java engine for web, mobile, API, CLI, database, and desktop.<br>
+**SHAFT Engine** by **[Automatest](https://www.automatest.org/)** — one Java engine for web, mobile, API, CLI, database, and desktop.<br>
 Drivers, waits, and evidence are handled. Every run ends in an Allure report.
 
 [![Read the User Guide](https://img.shields.io/badge/Read_the_User_Guide-%E2%86%92-0969da?style=for-the-badge&labelColor=0969da)](https://shafthq.github.io/)
@@ -30,7 +30,7 @@ Drivers, waits, and evidence are handled. Every run ends in an Allure report.
   </picture>
 </a>
 
-<sub>**Upgrade to SHAFT_ENGINE** · ▶ [Watch the 26-second clip with sound and captions](https://github.com/ShaftHQ/SHAFT_ENGINE/releases/download/shaft-hero-video-20261017/shaft-hero-16x9.mp4) · [100-second overview](https://github.com/ShaftHQ/SHAFT_ENGINE/releases/download/shaft-feature-video-v2-20261009/SHAFT-business-16x9-v2-1080p.mp4)</sub>
+<sub>**Upgrade to SHAFT Engine** · ▶ [Watch the 26-second clip with sound and captions](https://github.com/ShaftHQ/SHAFT_ENGINE/releases/download/shaft-hero-video-20261017/shaft-hero-16x9.mp4) · [100-second overview](https://github.com/ShaftHQ/SHAFT_ENGINE/releases/download/shaft-feature-video-v2-20261009/SHAFT-business-16x9-v2-1080p.mp4)</sub>
 
 </div>
 
@@ -100,12 +100,12 @@ driver.quit();
 
 Run `mvn test`. The Allure report opens with every step, screenshot, and log.
 
-## Recommended Sibling Project — [ChaosEngine](https://github.com/ShaftHQ/chaosengine-harness)
+## Automatest Open-Source Ecosystem
 
-Looking for an end-to-end engineering & QA harness to orchestrate AI coding agents? **[ChaosEngine](https://github.com/ShaftHQ/chaosengine-harness)** is SHAFT's recommended open-source companion harness.
+**SHAFT Engine** is built and maintained by **[Automatest](https://www.automatest.org/)** alongside two open-source sibling projects for AI-assisted engineering and QA:
 
-- **Full-SDLC Agent Discipline:** Structured planning, TDD, adversarial fresh-context code review, `mempalace` episodic recall, and `graphify` architecture indexing.
-- **Native SHAFT Pairing:** Combines ChaosEngine's engineering workflow with SHAFT's 3-tier cached `shaft-skills`, AppCDS `shaft-cli`, and 188-tool `shaft-mcp` across Claude Code, Codex, Gemini CLI, Grok, Copilot, Cursor, Antigravity, and OpenCode.
+- **[ChaosEngine](https://github.com/ShaftHQ/chaosengine-harness)** — End-to-end engineering & QA harness for AI coding agents (structured planning, TDD, adversarial fresh-context code review, `mempalace` episodic recall, and `graphify` architecture indexing), paired natively with SHAFT's 3-tier cached `shaft-skills`, AppCDS `shaft-cli`, and 188-tool `shaft-mcp` across Claude Code, Codex, Gemini CLI, Grok, Copilot, Cursor, Antigravity, and OpenCode.
+- **[ChaosTerminal](https://github.com/ShaftHQ/chaos-terminal)** — Companion mobile & desktop agent terminal by [Automatest](https://www.automatest.org/) for zero-trust mTLS workstation and remote AI coding sessions.
 
 ## Where to next
 
@@ -113,7 +113,7 @@ Looking for an end-to-end engineering & QA harness to orchestrate AI coding agen
 - **Archived IntelliJ plugin:** [ShaftHQ/SHAFT_INTELLIJ](https://github.com/ShaftHQ/SHAFT_INTELLIJ) (use [GitHub Copilot for IntelliJ](agent-plugins/shaft-skills/COMPATIBILITY.md) with `shaft-skills` and `shaft-mcp`).
 - **Contributing or maintaining:** [CONTRIBUTING.md](CONTRIBUTING.md) is the entry point to the maintainers guide.
 - **AI agents:** [AGENTS.md](AGENTS.md). Start with `$shaft-developer`, then the [MCP tools](shaft-skills/shaft-developer/references/shaft-mcp-tools.md) or [CLI commands](shaft-skills/shaft-developer/references/shaft-cli-commands.md).
-- **Training:** hands-on courses at [automatest.org](https://www.automatest.org).
+- **Training:** hands-on courses by **[Automatest](https://www.automatest.org/)**.
 
 <div align="center">
 

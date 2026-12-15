@@ -50,7 +50,7 @@ _BUILD_BADGE = re.compile(
 )
 HERO_LOOP = ".github/assets/readme/shaft-hero-loop.gif"
 HERO_RELEASE_PREFIX = "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/download/"
-UPGRADE_CTA = "Upgrade to SHAFT_ENGINE"
+UPGRADE_CTA = "Upgrade to SHAFT Engine"
 STAR_DESTINATIONS = (
     "https://github.com/ShaftHQ/SHAFT_ENGINE",
     "https://github.com/ShaftHQ/SHAFT_ENGINE/stargazers",

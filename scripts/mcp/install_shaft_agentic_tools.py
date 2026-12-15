@@ -657,7 +657,7 @@ def render_brand_lockup(
     """Render the unified 9x20 pure half-block mark and Agentic Tools metadata."""
     ver = (version or "").strip()
     has_ver = bool(ver and ver.upper() != "LATEST")
-    title = f"{BRAND_NAME} {ver} · Agentic Tools" if has_ver else f"{BRAND_NAME} · Agentic Tools"
+    title = f"{BRAND_NAME} {ver} · Agentic Tools (by Automatest)" if has_ver else f"{BRAND_NAME} · Agentic Tools (by Automatest)"
     if not unicode or width < 32:
         compact_ver = f" {ver}" if has_ver else ""
         return [_fit_visible_line(f"[{BRAND_NAME}{compact_ver}] Agentic Tools", width)]
@@ -2986,13 +2986,13 @@ def latest_release_tag() -> str:
         with urllib.request.urlopen(request, timeout=60) as response:  # nosec B310 - fixed https GitHub URL.
             final_url = str(response.geturl() or "")
     except (urllib.error.URLError, TimeoutError, ssl.SSLError) as exc:
-        fail(f"Unable to resolve the latest SHAFT_ENGINE release tag: {exc}", 4)
+        fail(f"Unable to resolve the latest SHAFT Engine release tag: {exc}", 4)
     marker = "/releases/tag/"
     if marker not in final_url:
-        fail(f"Unexpected redirect URL while resolving latest SHAFT_ENGINE release: {final_url}", 4)
+        fail(f"Unexpected redirect URL while resolving latest SHAFT Engine release: {final_url}", 4)
     tag = urllib.parse.unquote(final_url.split(marker, 1)[1].split("?", 1)[0].strip("/"))
     if not tag:
-        fail("Resolved an empty latest SHAFT_ENGINE release tag.", 4)
+        fail("Resolved an empty latest SHAFT Engine release tag.", 4)
     _LATEST_RELEASE_TAG_CACHE = tag
     return tag
 

@@ -31,6 +31,11 @@
     <description>Pinned Allure 3 CLI distribution (npm allure package) as a Maven zip for air-gapped provision into ~/.m2/repository/allure/allure-cli/&lt;version&gt;/.</description>
     <url>https://shafthq.github.io/</url>
 
+    <organization>
+        <name>Automatest</name>
+        <url>https://www.automatest.org/</url>
+    </organization>
+
     <licenses>
         <license>
             <name>MIT License</name>
@@ -42,8 +47,8 @@
         <developer>
             <name>Mohab Mohie</name>
             <email>Mohab.MohieElDeen@outlook.com</email>
-            <organization>GitHub</organization>
-            <organizationUrl>https://github.com/ShaftHQ</organizationUrl>
+            <organization>Automatest</organization>
+            <organizationUrl>https://www.automatest.org/</organizationUrl>
         </developer>
     </developers>
 
