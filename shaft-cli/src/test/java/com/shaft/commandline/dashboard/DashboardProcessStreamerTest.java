@@ -33,7 +33,7 @@ class DashboardProcessStreamerTest {
                 endEventLatch.countDown();
             }
         });
-        streamer.addListener(entry -> { throw new RuntimeException("bad listener must not break stream"); });
+        streamer.addListener(entry -> { throw new IllegalStateException("bad listener must not break stream"); });
 
         assertEquals(false, streamer.getLiveRunProgress().get("hasRun"));
         assertTrue(streamer.tryReserveTestRun());
@@ -95,7 +95,7 @@ class DashboardProcessStreamerTest {
             slowStarted.countDown();
             blockForever.await(5, TimeUnit.SECONDS);
             return 0;
-        }, () -> { throw new RuntimeException("cleanup error"); });
+        }, () -> { throw new IllegalStateException("cleanup error"); });
         assertTrue(slowStarted.await(5, TimeUnit.SECONDS));
         assertTrue(streamer.stopTask(slow.id));
         streamer.stopAllRunningTasks();

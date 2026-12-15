@@ -920,8 +920,10 @@ final class DashboardResultInspector {
                 counts[6]++;
             }
             if (allItems.size() < MAX_CASES_RETURNED) {
-                allItems.add(buildAllureRow(res, uuid, status, name, fullName, msg, trace,
-                        tags, classified, containerAtts, includeAttachments));
+                List<Map<String, String>> attachments = includeAttachments
+                        ? collectResultAttachments(res, containerAtts.get(uuid))
+                        : List.of();
+                allItems.add(buildAllureRow(res, DashboardJson.fileNameOf(file), tags, attachments));
             }
         } catch (IOException | RuntimeException ignored) {
             // Skip malformed Allure result JSON cleanly.
@@ -930,22 +932,20 @@ final class DashboardResultInspector {
 
     private static Map<String, Object> buildAllureRow(
             Map<String, Object> res,
-            String uuid,
-            String status,
-            String name,
-            String fullName,
-            String msg,
-            String trace,
+            String fallbackName,
             List<String> tags,
-            boolean classified,
-            Map<String, List<Map<String, String>>> containerAtts,
-            boolean includeAttachments) {
+            List<Map<String, String>> attachments) {
+        String uuid = DashboardJson.str(res, "uuid", "");
+        String status = DashboardJson.str(res, "status", "unknown").toLowerCase(Locale.ROOT);
+        Map<String, Object> details = DashboardJson.asObjectMap(res.get("statusDetails"));
+        String msg = DashboardJson.str(details, "message", "");
+        String trace = DashboardJson.str(details, "trace", "");
+        String name = DashboardJson.str(res, "name", fallbackName);
+        String fullName = DashboardJson.str(res, "fullName", "");
+        boolean classified = "passed".equals(status) || !tags.isEmpty();
         long startMs = DashboardJson.longVal(res.get("start"), 0L);
         long stopMs = DashboardJson.longVal(res.get("stop"), 0L);
         long durationMs = (startMs > 0 && stopMs >= startMs) ? (stopMs - startMs) : 0L;
-        List<Map<String, String>> attachments = includeAttachments
-                ? collectResultAttachments(res, containerAtts.get(uuid))
-                : List.of();
 
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("uuid", uuid);

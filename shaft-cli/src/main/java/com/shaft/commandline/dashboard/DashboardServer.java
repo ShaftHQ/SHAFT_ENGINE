@@ -401,7 +401,7 @@ public final class DashboardServer {
     }
 
     private boolean dispatchCoreGet(HttpExchange ex, String path, @Nullable String query) throws IOException {
-        switch (path) {
+        return switch (path) {
             case "/api/health" -> {
                 sendJson(ex, 200, Map.of(
                         "status", "ok",
@@ -409,20 +409,20 @@ public final class DashboardServer {
                         "osFamily", DashboardSystemProbe.detectOsFamily(),
                         "arch", DashboardSystemProbe.detectArch(),
                         "repoRoot", repoRoot.toString()));
-                return true;
+                yield true;
             }
             case "/api/system" -> {
                 boolean fast = query != null && query.contains("fast=1");
                 sendJson(ex, 200, systemProbe.probe(fast));
-                return true;
+                yield true;
             }
             case "/api/catalog" -> {
                 sendJson(ex, 200, suiteCatalog.buildCatalog());
-                return true;
+                yield true;
             }
             case "/api/runner/progress" -> {
                 sendJson(ex, 200, streamer.getLiveRunProgress());
-                return true;
+                yield true;
             }
             case "/api/tasks" -> {
                 Map<String, Object> out = new LinkedHashMap<>();
@@ -430,20 +430,20 @@ public final class DashboardServer {
                 out.put("logs", streamer.recentLogs());
                 out.put("liveProgress", streamer.getLiveRunProgress());
                 sendJson(ex, 200, out);
-                return true;
+                yield true;
             }
             case "/api/logs/stream" -> {
                 streamSse(ex, query);
-                return true;
+                yield true;
             }
             default -> {
                 if (path.startsWith("/api/tasks/")) {
                     serveTaskById(ex, path.substring("/api/tasks/".length()));
-                    return true;
+                    yield true;
                 }
-                return false;
+                yield false;
             }
-        }
+        };
     }
 
     private void serveTaskById(HttpExchange ex, String id) throws IOException {
@@ -457,27 +457,25 @@ public final class DashboardServer {
 
     private boolean dispatchScheduleGet(HttpExchange ex, String path, @Nullable String query) throws IOException {
         Map<String, String> qp = parseQueryParams(query);
-        switch (path) {
+        return switch (path) {
             case "/api/schedules" -> {
                 sendJson(ex, 200, scheduleManager.listSchedules());
-                return true;
+                yield true;
             }
             case "/api/schedules/export-os" -> {
                 sendJson(ex, 200, scheduleManager.exportOsSchedule(qp.get("id")));
-                return true;
+                yield true;
             }
             case "/api/schedules/export-bundle" -> {
                 sendJson(ex, 200, scheduleManager.exportBundle());
-                return true;
+                yield true;
             }
             case "/api/schedules/digest" -> {
                 serveScheduleDigest(ex, qp);
-                return true;
+                yield true;
             }
-            default -> {
-                return false;
-            }
-        }
+            default -> false;
+        };
     }
 
     private void serveScheduleDigest(HttpExchange ex, Map<String, String> qp) throws IOException {
@@ -497,7 +495,7 @@ public final class DashboardServer {
 
     private boolean dispatchResultsGet(HttpExchange ex, String path, @Nullable String query) throws IOException {
         Map<String, String> qp = parseQueryParams(query);
-        switch (path) {
+        return switch (path) {
             case "/api/results" -> {
                 sendJson(ex, 200, resultInspector.inspect(
                         qp.get("archive"),
@@ -505,11 +503,11 @@ public final class DashboardServer {
                         qp.getOrDefault("q", ""),
                         parseIntParam(qp.get("page"), 0),
                         parseIntParam(qp.get("pageSize"), 0)));
-                return true;
+                yield true;
             }
             case "/api/results/diff" -> {
                 sendJson(ex, 200, resultInspector.diffRuns(qp.get("base"), qp.get("head")));
-                return true;
+                yield true;
             }
             case "/api/results/export" -> {
                 DashboardResultInspector.ExportPayload payload = resultInspector.exportSummary(
@@ -517,26 +515,24 @@ public final class DashboardServer {
                 ex.getResponseHeaders().set("Content-Disposition",
                         "attachment; filename=\"" + payload.fileName() + "\"");
                 sendText(ex, 200, payload.contentType(), payload.body());
-                return true;
+                yield true;
             }
             case "/api/results/archives" -> {
                 sendJson(ex, 200, resultInspector.listArchives());
-                return true;
+                yield true;
             }
             case "/api/results/attachment" -> {
                 DashboardResultInspector.AttachmentFile att =
                         resultInspector.resolveAttachment(qp.get("file"), qp.get("archive"));
                 serveAttachment(ex, att);
-                return true;
+                yield true;
             }
             case "/api/results/allure-report" -> {
                 serveAllureReportHtml(ex);
-                return true;
+                yield true;
             }
-            default -> {
-                return false;
-            }
-        }
+            default -> false;
+        };
     }
 
     private void dispatchPost(HttpExchange ex, String path) throws IOException {
@@ -550,98 +546,94 @@ public final class DashboardServer {
     }
 
     private boolean dispatchRunnerPost(HttpExchange ex, String path, Map<String, Object> body) throws IOException {
-        switch (path) {
+        return switch (path) {
             case "/api/runner/preview" -> {
                 sendJson(ex, 200, testRunner.preview(body));
-                return true;
+                yield true;
             }
             case "/api/runner/start" -> {
                 sendJson(ex, 200, testRunner.startRun(body));
-                return true;
+                yield true;
             }
             case "/api/runner/batch/preview" -> {
                 sendJson(ex, 200, testRunner.previewBatch(body));
-                return true;
+                yield true;
             }
             case "/api/runner/batch/start" -> {
                 sendJson(ex, 200, testRunner.startBatchRun(body));
-                return true;
+                yield true;
             }
             case "/api/runner/stop" -> {
                 String taskId = DashboardJson.str(body, "taskId", "");
                 sendJson(ex, 200, Map.of("stopped", streamer.stopTask(taskId), "taskId", taskId));
-                return true;
+                yield true;
             }
             case "/api/runner/rerun-failed" -> {
                 sendJson(ex, 200, testRunner.reRunFailed(body));
-                return true;
+                yield true;
             }
-            default -> {
-                return false;
-            }
-        }
+            default -> false;
+        };
     }
 
     private boolean dispatchSchedulePost(HttpExchange ex, String path, Map<String, Object> body) throws IOException {
-        switch (path) {
+        return switch (path) {
             case "/api/schedules" -> {
                 sendJson(ex, 200, scheduleManager.upsertSchedule(body));
-                return true;
+                yield true;
             }
             case "/api/schedules/preview" -> {
                 sendJson(ex, 200, scheduleManager.previewSchedule(body));
-                return true;
+                yield true;
             }
             case "/api/schedules/toggle" -> {
                 sendJson(ex, 200, scheduleManager.toggleSchedule(
                         DashboardJson.str(body, "id", ""), DashboardJson.bool(body, "enabled", true)));
-                return true;
+                yield true;
             }
             case "/api/schedules/delete" -> {
                 sendJson(ex, 200, scheduleManager.deleteSchedule(DashboardJson.str(body, "id", "")));
-                return true;
+                yield true;
             }
             case "/api/schedules/clone" -> {
                 sendJson(ex, 200, scheduleManager.cloneSchedule(DashboardJson.str(body, "id", "")));
-                return true;
+                yield true;
             }
             case "/api/schedules/clear-history" -> {
                 sendJson(ex, 200, scheduleManager.clearHistory(DashboardJson.str(body, "id", "")));
-                return true;
+                yield true;
             }
             case "/api/schedules/trigger" -> {
                 sendJson(ex, 200, scheduleManager.triggerNow(DashboardJson.str(body, "id", "")));
-                return true;
+                yield true;
             }
             case "/api/schedules/scheduler-state" -> {
                 sendJson(ex, 200, scheduleManager.setSchedulerPaused(DashboardJson.bool(body, "paused", false)));
-                return true;
+                yield true;
             }
             case "/api/schedules/preflight" -> {
                 sendJson(ex, 200, scheduleManager.preflightPipeline(DashboardJson.str(body, "id", "")));
-                return true;
+                yield true;
             }
             case "/api/schedules/dequeue" -> {
                 sendJson(ex, 200, scheduleManager.dequeuePending(
                         DashboardJson.str(body, "id", ""), DashboardJson.bool(body, "clearAll", false)));
-                return true;
+                yield true;
             }
             case "/api/schedules/import" -> {
                 sendJson(ex, 200, scheduleManager.importBundle(body));
-                return true;
+                yield true;
             }
-            default -> {
-                return false;
-            }
-        }
+            default -> false;
+        };
     }
 
     private boolean dispatchResultsPost(HttpExchange ex, String path, Map<String, Object> body) throws IOException {
-        switch (path) {
+        return switch (path) {
             case "/api/results/archives/prune" -> {
                 int keep = DashboardJson.intVal(body.get("keep"), 10);
                 sendJson(ex, 200, testRunner.getRunArchiver().pruneArchives(repoRoot, keep));
-                return true;
+                yield true;
             }
             case "/api/results/allure-build" -> {
                 DashboardProcessStreamer.TaskInfo task = streamer.startJavaTaskWithInfo(
@@ -649,22 +641,20 @@ public final class DashboardServer {
                         (info, log) -> DashboardResultInspector.generateAllureReport(repoRoot, null, log) != null ? 0 : 1,
                         null);
                 sendJson(ex, 200, Map.of("accepted", true, "taskId", task.id, "message", "Building Allure report..."));
-                return true;
+                yield true;
             }
             case "/api/results/open-allure" -> {
                 Path html = resultInspector.findExistingAllureHtml();
                 if (html == null) {
                     sendJson(ex, 404, Map.of("error", "No Allure report found yet"));
-                    return true;
+                    yield true;
                 }
                 openBrowser(getUrl() + "api/results/allure-report");
                 sendJson(ex, 200, Map.of("opened", true, "url", getUrl() + "api/results/allure-report"));
-                return true;
+                yield true;
             }
-            default -> {
-                return false;
-            }
-        }
+            default -> false;
+        };
     }
 
     private void serveAttachment(HttpExchange ex, DashboardResultInspector.AttachmentFile att) throws IOException {
@@ -746,10 +736,10 @@ public final class DashboardServer {
         streamer.addListener(listener);
         try (OutputStream os = ex.getResponseBody()) {
             pumpSseLoop(os, queue, afterSeq);
-        } catch (IOException | InterruptedException e) {
-            if (e instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (IOException ignored) {
+            // Client closed SSE stream.
         } finally {
             streamer.removeListener(listener);
         }

@@ -46,6 +46,7 @@ class DashboardServerSecurityTest {
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, index.statusCode());
             assertTrue(index.body().contains(server.getSessionToken()));
+            assertFalse(index.body().contains("{{SHAFT_TOKEN}}"));
             assertEquals("DENY", index.headers().firstValue("X-Frame-Options").orElse(""));
             assertEquals("no-referrer", index.headers().firstValue("Referrer-Policy").orElse(""));
             assertEquals("nosniff", index.headers().firstValue("X-Content-Type-Options").orElse(""));

@@ -53,7 +53,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 2530,
+      "bytes": 2484,
       "hopDistance": 1,
       "keywords": [
         "cli",
@@ -65,7 +65,7 @@
         "these"
       ],
       "path": "shaft-developer/references/cli-cache.md",
-      "sha256": "9be2a92369aaa51036371f55299e0f91ddd2afc7b489a397bd265c7d000ef433",
+      "sha256": "cc787a2cc2a97ec05038451ab335f071d696411c0a3f988db8837c43d4437ec0",
       "tier": "L2"
     },
     {
