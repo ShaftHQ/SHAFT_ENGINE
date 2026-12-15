@@ -33,6 +33,18 @@ public interface Flags extends EngineProperties<Flags> {
     }
 
     /**
+     * Maximum consecutive TestNG test failures or skips sharing the same normalized root-cause
+     * signature before tripping the fail-fast circuit breaker ({@code 0} disables, #8376).
+     *
+     * <p>Default: {@code 0}. Possible values: non-negative integer.
+     *
+     * @return the configured value of {@code execution.circuitBreaker.maxConsecutiveSameCause}
+     */
+    @Key("execution.circuitBreaker.maxConsecutiveSameCause")
+    @DefaultValue("0")
+    int circuitBreakerMaxConsecutiveSameCause();
+
+    /**
      * Automatically add recommended Chrome options for better stability.
      *
      * <p>Default: {@code false}. Possible values: true, false.
@@ -693,6 +705,17 @@ public interface Flags extends EngineProperties<Flags> {
          */
         public SetProperty disableSslCertificateCheck(boolean value) {
             setProperty("disableSslCertificateCheck", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code execution.circuitBreaker.maxConsecutiveSameCause} property at runtime (#8376).
+         *
+         * @param value consecutive same-root-cause failures required to skip remaining queued tests ({@code 0} disables)
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty circuitBreakerMaxConsecutiveSameCause(int value) {
+            setProperty("execution.circuitBreaker.maxConsecutiveSameCause", String.valueOf(Math.max(0, value)));
             return this;
         }
 

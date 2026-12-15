@@ -112,19 +112,40 @@ public class EngineService {
             @ToolParam(required = false, description = "optional timezone ID such as UTC") @Nullable String timezoneId,
             @ToolParam(required = false, description = "enable W3C BiDi when supported (default true)") @Nullable Boolean bidi,
             @ToolParam(required = false, description = "record video frames for this session (default false)") @Nullable Boolean recordVideo,
+            @ToolParam(required = false, description = "visible cursor, click ripples, and timing JSON for recorded demos") @Nullable Boolean demoOverlay,
             @ToolParam(required = false, description = "named session ID (defaults to 'default')") @Nullable String sessionId) {
         McpSessionRegistry.runInScope(sessionId, false, () -> {
             McpSessionContext session = McpSessionRegistry.currentSession();
             boolean resolvedHeadless = headless != null ? headless : PropertyCatalog.webHeadlessExecution();
-            configureSessionDefaults(session, targetBrowser, resolvedHeadless, viewport, colorScheme, locale, timezoneId, bidi, recordVideo);
-            dispatchInitialize(session, targetBrowser, engine, mobileOptions, headless, resolvedHeadless, recordVideo);
+            configureSessionDefaults(session, targetBrowser, resolvedHeadless, viewport, colorScheme, locale,
+                    timezoneId, bidi, recordVideo, demoOverlay);
+            dispatchInitialize(session, targetBrowser, engine, mobileOptions, headless, resolvedHeadless, recordVideo,
+                    demoOverlay);
         });
+    }
+
+    /** Java-caller 11-argument convenience overload defaulting {@code demoOverlay} to {@code null}. */
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public void initializeDriver(
+            @Nullable BrowserType targetBrowser,
+            @Nullable ActiveEngine engine,
+            @Nullable McpMobileInitOptions mobileOptions,
+            @Nullable Boolean headless,
+            @Nullable String viewport,
+            @Nullable String colorScheme,
+            @Nullable String locale,
+            @Nullable String timezoneId,
+            @Nullable Boolean bidi,
+            @Nullable Boolean recordVideo,
+            @Nullable String sessionId) {
+        initializeDriver(targetBrowser, engine, mobileOptions, headless, viewport, colorScheme, locale, timezoneId,
+                bidi, recordVideo, null, sessionId);
     }
 
     private static void configureSessionDefaults(
             McpSessionContext session, @Nullable BrowserType targetBrowser, boolean resolvedHeadless,
             @Nullable String viewport, @Nullable String colorScheme, @Nullable String locale, @Nullable String timezoneId,
-            @Nullable Boolean bidi, @Nullable Boolean recordVideo) {
+            @Nullable Boolean bidi, @Nullable Boolean recordVideo, @Nullable Boolean demoOverlay) {
         session.setExecutionMode(resolvedHeadless ? ExecutionMode.HEADLESS : ExecutionMode.HEADED);
         session.setBrowserType(targetBrowser);
         session.setViewport(viewport);
@@ -137,11 +158,15 @@ public class EngineService {
         if (recordVideo != null) {
             session.setRecordVideo(recordVideo);
         }
+        if (demoOverlay != null) {
+            session.setDemoOverlay(demoOverlay);
+        }
     }
 
     private void dispatchInitialize(
             McpSessionContext session, @Nullable BrowserType targetBrowser, @Nullable ActiveEngine engine,
-            @Nullable McpMobileInitOptions mobileOptions, @Nullable Boolean headless, boolean resolvedHeadless, @Nullable Boolean recordVideo) {
+            @Nullable McpMobileInitOptions mobileOptions, @Nullable Boolean headless, boolean resolvedHeadless,
+            @Nullable Boolean recordVideo, @Nullable Boolean demoOverlay) {
         ActiveEngine resolvedEngine = engine == null ? ActiveEngine.WEB : engine;
         if (resolvedEngine == ActiveEngine.MOBILE_NATIVE || resolvedEngine == ActiveEngine.MOBILE_WEB) {
             launchMobileSession(resolvedEngine, mobileOptions, headless);
@@ -149,6 +174,9 @@ public class EngineService {
         }
         if (resolvedEngine == ActiveEngine.PLAYWRIGHT) {
             playwrightService.initialize(targetBrowser == null ? null : targetBrowser.name(), resolvedHeadless);
+            if (Boolean.TRUE.equals(demoOverlay) || session.demoOverlay()) {
+                playwrightService.enableDemoOverlay();
+            }
             return;
         }
         if (resolvedEngine == ActiveEngine.DESKTOP) {
@@ -202,7 +230,7 @@ public class EngineService {
      * Java-caller convenience overload matching the 3-argument signature.
      */
     public void initializeDriver(@Nullable BrowserType targetBrowser, @Nullable ActiveEngine engine, @Nullable McpMobileInitOptions mobileOptions) {
-        initializeDriver(targetBrowser, engine, mobileOptions, null, null, null, null, null, null, null, null);
+        initializeDriver(targetBrowser, engine, mobileOptions, null, null, null, null, null, null, null, null, null);
     }
 
     private static void applyOptionalViewport(McpSessionContext session) {

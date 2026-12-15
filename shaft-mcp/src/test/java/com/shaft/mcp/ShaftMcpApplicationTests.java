@@ -78,7 +78,7 @@ class ShaftMcpApplicationTests {
                         "shaft_call_tool").contains(name))
                 .collect(Collectors.toCollection(HashSet::new));
         assertEquals(expected, toolNames);
-        assertEquals(202, toolNames.size(), "default SHAFT_MCP_TOOLSETS=all exposes 202 domain tools "
+        assertEquals(204, toolNames.size(), "default SHAFT_MCP_TOOLSETS=all exposes 204 domain tools "
                 + "(excluding the 4 lazy gateway tools under SHAFT_MCP_TOOLSETS=gateway)");
         assertTrue(toolNames.contains("design_ingest"));
         assertTrue(toolNames.contains("design_analyze"));
@@ -622,7 +622,7 @@ class ShaftMcpApplicationTests {
     @Test
     void exposedToolDescriptionsAreShortAndSchemasOmitTheDialectUrl() throws Exception {
         List<McpToolsets.ToolView> views = exposedViews();
-        assertEquals(202, views.size());
+        assertEquals(204, views.size());
         int closedSchemas = 0;
         ObjectMapper mapper = new ObjectMapper();
         for (McpToolsets.ToolView view : views) {
@@ -640,7 +640,7 @@ class ShaftMcpApplicationTests {
                         view.name() + " additionalProperties changed: " + additionalProperties);
             }
         }
-        assertEquals(201, closedSchemas);
+        assertEquals(203, closedSchemas);
     }
 
     @Test
@@ -663,8 +663,8 @@ class ShaftMcpApplicationTests {
         Object defaultSpecs = McpToolsets.exposeToolSpecs("", rawSpecs);
         assertTrue(defaultSpecs instanceof List<?> list && list.isEmpty(),
                 "unset toolsets must not expose domain @McpTool specs: " + defaultSpecs);
-        assertEquals(201, McpToolsets.filter("all", grouped).size());
-        assertEquals(201, McpToolsets.filter("*", grouped).size());
+        assertEquals(203, McpToolsets.filter("all", grouped).size());
+        assertEquals(203, McpToolsets.filter("*", grouped).size());
         assertEquals(McpToolsets.filter("trace", grouped).size(), McpToolsets.filter("retro", grouped).size());
 
         List<ToolCallback> gatewayCallbacks = McpToolsets.exposeCallbacks("", grouped);

@@ -36,6 +36,11 @@ final class McpSessionContext implements AutoCloseable {
     private volatile String timezoneId = "";
     private volatile boolean bidiEnabled = true;
     private volatile boolean recordVideo = false;
+    private volatile boolean demoOverlay = false;
+    private volatile long demoOverlayStartedAtEpochMs = 0L;
+    private volatile double lastCursorX = 0.0;
+    private volatile double lastCursorY = 0.0;
+    private final List<McpDemoOverlayHelper.ActionTiming> demoTimings = new ArrayList<>();
 
     private volatile SHAFT.GUI.@Nullable WebDriver webDriver;
     private volatile SHAFT.GUI.@Nullable Playwright playwrightDriver;
@@ -162,6 +167,54 @@ final class McpSessionContext implements AutoCloseable {
 
     void setRecordVideo(boolean recordVideo) {
         this.recordVideo = recordVideo;
+    }
+
+    boolean demoOverlay() {
+        return demoOverlay;
+    }
+
+    void setDemoOverlay(boolean demoOverlay) {
+        this.demoOverlay = demoOverlay;
+        if (demoOverlay && demoOverlayStartedAtEpochMs == 0L) {
+            this.demoOverlayStartedAtEpochMs = System.currentTimeMillis();
+        }
+    }
+
+    long demoOverlayStartedAtEpochMs() {
+        return demoOverlayStartedAtEpochMs;
+    }
+
+    double[] lastCursorPosition() {
+        return new double[]{lastCursorX, lastCursorY};
+    }
+
+    void updateCursorPosition(double x, double y) {
+        this.lastCursorX = x;
+        this.lastCursorY = y;
+    }
+
+    void recordDemoTiming(String action, String target, @Nullable Double x, @Nullable Double y, String status) {
+        long start = demoOverlayStartedAtEpochMs;
+        long offset = start <= 0L ? 0L : Math.max(0L, System.currentTimeMillis() - start);
+        synchronized (demoTimings) {
+            demoTimings.add(new McpDemoOverlayHelper.ActionTiming(offset, action, target, x, y, status));
+        }
+        if (x != null && y != null) {
+            updateCursorPosition(x, y);
+        }
+    }
+
+    List<McpDemoOverlayHelper.ActionTiming> demoTimingsSnapshot() {
+        synchronized (demoTimings) {
+            return List.copyOf(demoTimings);
+        }
+    }
+
+    void clearDemoTimings() {
+        synchronized (demoTimings) {
+            demoTimings.clear();
+        }
+        this.demoOverlayStartedAtEpochMs = 0L;
     }
 
     SHAFT.GUI.@Nullable WebDriver webDriver() {
@@ -374,6 +427,8 @@ final class McpSessionContext implements AutoCloseable {
             removeDbConnection(id);
         }
         elementRefs.clear();
+        clearDemoTimings();
+        demoOverlay = false;
         activeEngine = ActiveEngine.NONE;
     }
 

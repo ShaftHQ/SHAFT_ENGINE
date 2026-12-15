@@ -36,6 +36,18 @@ public final class VisualBaselinesManager {
             double mismatchRatio) {
     }
 
+    /** Hygiene report summarizing orphaned and duplicate versioned visual baselines (#8380). */
+    public record BaselineHygieneReport(
+            List<String> orphanedBaselines,
+            List<String> duplicateVersionedBaselines,
+            int totalBaselines) {
+        public BaselineHygieneReport {
+            orphanedBaselines = orphanedBaselines == null ? List.of() : List.copyOf(orphanedBaselines);
+            duplicateVersionedBaselines = duplicateVersionedBaselines == null
+                    ? List.of() : List.copyOf(duplicateVersionedBaselines);
+        }
+    }
+
     private VisualBaselinesManager() {
         throw new IllegalStateException("Utility class");
     }
@@ -302,6 +314,142 @@ public final class VisualBaselinesManager {
         }
         long total = Math.max(1L, Math.max((long) bw * bh, (long) aw * ah));
         return Math.round(((double) diffPixels / total) * 10_000.0) / 10_000.0;
+    }
+
+    /**
+     * Audits {@code dynamicObjectRepository/} trees for orphaned baselines absent from
+     * {@code activeBaselineKeys} and versioned {@code <OS>/<ver>/<name>.png} baselines that
+     * duplicate an existing root {@code <OS>/<name>.png} baseline (#8380).
+     *
+     * @param projectRoot        repository root (defaults to working directory if {@code null})
+     * @param activeBaselineKeys optional set of expected baseline keys or hashes; empty skips orphan detection
+     * @return immutable hygiene report sorted deterministically
+     */
+    public static BaselineHygieneReport auditBaselines(
+            @Nullable Path projectRoot, @Nullable Set<String> activeBaselineKeys) {
+        Path root = normalizeRoot(projectRoot);
+        Set<String> normalizedActive = normalizeActiveKeys(activeBaselineKeys);
+        List<Path> repoRoots = collectBaselineRepoRoots(root);
+        Set<String> orphans = new LinkedHashSet<>();
+        Set<String> duplicates = new LinkedHashSet<>();
+        int total = 0;
+
+        for (Path repoRoot : repoRoots) {
+            List<Path> baselines = collectBaselinePngs(repoRoot);
+            total += baselines.size();
+            for (Path baseline : baselines) {
+                inspectBaselineFile(root, repoRoot, baseline, normalizedActive, orphans, duplicates);
+            }
+        }
+        List<String> sortedOrphans = orphans.stream().sorted().toList();
+        List<String> sortedDuplicates = duplicates.stream().sorted().toList();
+        return new BaselineHygieneReport(sortedOrphans, sortedDuplicates, total);
+    }
+
+    private static List<Path> collectBaselineRepoRoots(Path root) {
+        List<Path> dirs = new ArrayList<>();
+        Set<Path> seen = new LinkedHashSet<>();
+        for (String sub : List.of(
+                "dynamicObjectRepository",
+                "src/main/resources/dynamicObjectRepository",
+                "src/test/resources/dynamicObjectRepository")) {
+            Path candidate = root.resolve(sub).toAbsolutePath().normalize();
+            if (Files.isDirectory(candidate) && !Files.isSymbolicLink(candidate) && seen.add(candidate)) {
+                dirs.add(candidate);
+            }
+        }
+        return dirs;
+    }
+
+    private static List<Path> collectBaselinePngs(Path repoRoot) {
+        List<Path> files = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(repoRoot, 5)) {
+            walk.filter(p -> !Files.isSymbolicLink(p))
+                    .filter(Files::isRegularFile)
+                    .filter(VisualBaselinesManager::isBaselinePng)
+                    .forEach(files::add);
+        } catch (IOException ignored) {
+            // Best-effort baseline audit skips unreadable directories.
+        }
+        files.sort(Comparator.naturalOrder());
+        return files;
+    }
+
+    private static boolean isBaselinePng(Path path) {
+        Path fileName = path.getFileName();
+        if (fileName == null) {
+            return false;
+        }
+        String lower = fileName.toString().toLowerCase(Locale.ROOT);
+        return lower.endsWith(".png")
+                && !lower.endsWith("_actual.png")
+                && !lower.endsWith("-actual.png")
+                && !lower.endsWith("_diff.png")
+                && !lower.endsWith("-diff.png")
+                && !lower.endsWith("_shutterbug.png");
+    }
+
+    private static void inspectBaselineFile(
+            Path projectRoot,
+            Path repoRoot,
+            Path baseline,
+            Set<String> normalizedActive,
+            Set<String> orphans,
+            Set<String> duplicates) {
+        Path relativeToRepo = repoRoot.relativize(baseline);
+        String relativeUnix = relativeToRepo.toString().replace('\\', '/');
+        if (relativeToRepo.getNameCount() >= 3) {
+            Path osSegment = relativeToRepo.getName(0);
+            Path fileName = relativeToRepo.getFileName();
+            if (osSegment != null && fileName != null) {
+                Path rootOsSibling = repoRoot.resolve(osSegment).resolve(fileName);
+                if (Files.isRegularFile(rootOsSibling) && !Files.isSymbolicLink(rootOsSibling)) {
+                    duplicates.add(rel(projectRoot, baseline));
+                }
+            }
+        }
+        if (!normalizedActive.isEmpty() && !matchesActiveKey(relativeUnix, baseline.getFileName(), normalizedActive)) {
+            orphans.add(rel(projectRoot, baseline));
+        }
+    }
+
+    private static Set<String> normalizeActiveKeys(@Nullable Set<String> activeBaselineKeys) {
+        if (activeBaselineKeys == null || activeBaselineKeys.isEmpty()) {
+            return Set.of();
+        }
+        Set<String> normalized = new LinkedHashSet<>();
+        for (String raw : activeBaselineKeys) {
+            if (raw != null && !raw.isBlank()) {
+                String cleaned = raw.trim().replace('\\', '/');
+                if (cleaned.toLowerCase(Locale.ROOT).endsWith(".png")) {
+                    cleaned = cleaned.substring(0, cleaned.length() - 4);
+                }
+                normalized.add(cleaned);
+            }
+        }
+        return normalized;
+    }
+
+    private static boolean matchesActiveKey(
+            String relativeUnix, @Nullable Path fileNamePath, Set<String> activeKeys) {
+        String relNoExt = relativeUnix.toLowerCase(Locale.ROOT).endsWith(".png")
+                ? relativeUnix.substring(0, relativeUnix.length() - 4)
+                : relativeUnix;
+        if (activeKeys.contains(relNoExt)) {
+            return true;
+        }
+        if (fileNamePath == null) {
+            return false;
+        }
+        String name = fileNamePath.toString();
+        String stem = name.toLowerCase(Locale.ROOT).endsWith(".png")
+                ? name.substring(0, name.length() - 4)
+                : name;
+        if (activeKeys.contains(stem)) {
+            return true;
+        }
+        int underscore = stem.indexOf('_');
+        return underscore == 64 && activeKeys.contains(stem.substring(0, 64));
     }
 
     private static String rel(Path root, Path target) {

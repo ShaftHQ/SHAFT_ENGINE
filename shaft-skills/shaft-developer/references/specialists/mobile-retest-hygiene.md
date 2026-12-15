@@ -47,6 +47,10 @@ On resume: re-read the journal and live branch/PR state before redo.
 
 `swipeElementIntoView` may not move a SwiftUI vertical list. Workaround: tallest `XCUIElementTypeScrollView` + `mobile: dragFromToForDuration`. Tracked/closed as #7680; fix in PR #7681. Keep the consumer drag fallback until that release is on the pom; then drop it.
 
+## F. Guard runs & generated config hygiene
+
+- Keep offline static guard suites (`guard` TestNG group) free of live driver startup and restore any auto-generated `allurerc.yaml` drift afterward so commits stay scoped to functional changes.
+
 ## Valid examples
 
 - When a retest map points at a stale journey id, rebuild the map from the live journey SoT before picking the next case, instead of hand-editing the picker.

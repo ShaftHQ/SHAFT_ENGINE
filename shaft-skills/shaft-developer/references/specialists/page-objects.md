@@ -15,6 +15,11 @@ Use when creating or refactoring reusable SHAFT page objects, component objects,
 9. Keep test data and environment configuration outside page objects, passing only values the user action needs. [`ISTQB-CTFL`]
 10. Verify every refactor with current callers, a focused compile/test, and guardrail review; preserve public methods unless migration is explicit. [`ISTQB-CTFL`, `SHAFT-MCP`]
 
+## Static ratchets & dead-page hygiene
+
+- Centralize shared selectors in a dedicated locator helper (`Locators.a11y`, `Locators.byText`) and enforce a monotonic `XPATH_BASELINE` count across `src/main/java/pages` inside an offline `@Test(groups = "guard")` class so raw `By.xpath(` calls cannot silently proliferate.
+- Verify every Page Object class has a concrete reference from tests or navigation graphs in that offline guard so unused/dead pages fail fast before CI.
+
 ## Valid examples
 
 - Add `signInAs(user, password)` to an existing `LoginPage` that owns the verified email, password, and submit locators.

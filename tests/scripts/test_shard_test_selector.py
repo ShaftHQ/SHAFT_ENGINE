@@ -190,6 +190,23 @@ class ShardSelectorTest(unittest.TestCase):
                 ),
             )
 
+    def test_lpt_balancing_reduces_makespan_and_preserves_exact_union(self) -> None:
+        from scripts.ci.shard_test_selector import load_timings
+
+        selector = "-Dtest=pkg/*, HeavyA, HeavyB, MedC, LightD, LightE, LightF, !Excluded"
+        timings = {"__glob__": 25.0, "HeavyA": 40.0, "HeavyB": 38.0, "MedC": 20.0}
+        shards = [shard_entries(selector, idx, 3, timings=timings) for idx in (1, 2, 3)]
+        chosen = [entry for shard in shards for entry in shard if not entry.startswith("!")]
+        self.assertCountEqual(["pkg/*", "HeavyA", "HeavyB", "MedC", "LightD", "LightE", "LightF"], chosen)
+        self.assertIn("pkg/*", shards[0])
+        for shard in shards:
+            self.assertEqual(["!Excluded"], [entry for entry in shard if entry.startswith("!")])
+            self.assertTrue([entry for entry in shard if not entry.startswith("!")])
+        loads = [sum(timings.get(c, timings["__glob__"] if "*" in c else 5.0) for c in shard if not c.startswith("!")) for shard in shards]
+        self.assertLessEqual(max(loads) - min(loads), 15.0, loads)
+        checked_in = load_timings(ROOT / ".github/shard-timings.json")
+        self.assertIn("__glob__", checked_in)
+
     def test_capture_and_template_jobs_use_the_shared_maven_cache(self) -> None:
         jobs = yaml.safe_load(PR_GATE.read_text(encoding="utf-8"))["jobs"]
         for name in ("capture-e2e", "template-coupling"):

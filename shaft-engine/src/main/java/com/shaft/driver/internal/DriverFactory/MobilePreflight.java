@@ -43,25 +43,61 @@ final class MobilePreflight {
     record Response(int statusCode, String body) {
     }
 
+    record Resolution(String udid, String deviceName, String platformVersion) {
+        static final Resolution EMPTY = new Resolution("", "", "");
+    }
+
     private MobilePreflight() {
         throw new IllegalStateException("Utility class");
     }
 
-    private static final java.util.Set<String> PASSED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Map<String, Resolution> PASSED = new java.util.concurrent.ConcurrentHashMap<>();
 
     static void beforeSession(String appiumUrl, String udid, String resolveHosts) {
-        String key = appiumUrl + "|" + udid + "|" + resolveHosts;
-        if (PASSED.contains(key)) {
-            return;
+        beforeSession(appiumUrl, "", udid, "", "", "", "", resolveHosts);
+    }
+
+    static Resolution beforeSession(
+            String appiumUrl,
+            String platformName,
+            String udid,
+            String deviceName,
+            String avdName,
+            String platformVersion,
+            String appPath,
+            String resolveHosts) {
+        String key = String.join("|",
+                String.valueOf(appiumUrl), String.valueOf(platformName), String.valueOf(udid),
+                String.valueOf(deviceName), String.valueOf(avdName), String.valueOf(platformVersion),
+                String.valueOf(appPath), String.valueOf(resolveHosts));
+        Resolution cached = PASSED.get(key);
+        if (cached != null) {
+            return cached;
         }
-        check(appiumUrl, udid, resolveHosts, MobilePreflight::fetchStatus, MobilePreflight::runCommand);
-        PASSED.add(key);
+        Resolution resolved = check(appiumUrl, platformName, udid, deviceName, avdName, platformVersion,
+                appPath, resolveHosts, MobilePreflight::fetchStatus, MobilePreflight::runCommand);
+        PASSED.put(key, resolved);
+        return resolved;
     }
 
     static void check(String appiumUrl, String udid, String resolveHosts, StatusFetcher fetcher, CommandRunner runner) {
+        check(appiumUrl, "", udid, "", "", "", "", resolveHosts, fetcher, runner);
+    }
+
+    static Resolution check(
+            String appiumUrl,
+            String platformName,
+            String udid,
+            String deviceName,
+            String avdName,
+            String platformVersion,
+            String appPath,
+            String resolveHosts,
+            StatusFetcher fetcher,
+            CommandRunner runner) {
         String endpoint = appiumUrl == null ? "" : appiumUrl.trim();
         if (endpoint.isEmpty()) {
-            return;
+            return Resolution.EMPTY;
         }
         if ("local".equalsIgnoreCase(endpoint)
                 || "http://local".equalsIgnoreCase(endpoint.replaceAll("/+$", ""))
@@ -72,8 +108,9 @@ final class MobilePreflight {
         URI statusUri = URI.create(endpoint.replaceAll("/+$", "") + "/status");
         checkAppiumStatus(statusUri, DriverFactoryHelper.redactUriCredentials(endpoint), fetcher);
         if (isLocal(statusUri)) {
-            checkLocalDevice(udid, resolveHosts, runner);
+            return checkLocalDevice(platformName, udid, deviceName, avdName, platformVersion, appPath, resolveHosts, runner);
         }
+        return Resolution.EMPTY;
     }
 
     private static void checkAppiumStatus(URI statusUri, String redacted, StatusFetcher fetcher) {
@@ -94,32 +131,79 @@ final class MobilePreflight {
                 && !READY_TRUE.matcher(response.body()).find();
     }
 
-    private static void checkLocalDevice(String udid, String resolveHosts, CommandRunner runner) {
-        boolean hasUdid = udid != null && !udid.isBlank();
-        List<String> adb = new ArrayList<>(List.of("adb"));
-        if (hasUdid) {
-            adb.addAll(List.of("-s", udid.trim()));
+    private static Resolution checkLocalDevice(
+            String platformName,
+            String udid,
+            String deviceName,
+            String avdName,
+            String platformVersion,
+            String appPath,
+            String resolveHosts,
+            CommandRunner runner) {
+        if ("ios".equalsIgnoreCase(platformName)) {
+            return checkLocalIosDevice(udid, deviceName, platformVersion, appPath, runner);
         }
-        Optional<String> devices = runner.run(with(adb, "devices"));
+        String trimmedUdid = udid == null ? "" : udid.trim();
+        Optional<String> devices = runner.run(with(adbPrefix(trimmedUdid), "devices"));
         if (devices.isEmpty()) {
-            return; // no adb (iOS or a remote device): nothing more to check locally
+            return Resolution.EMPTY; // no adb (iOS or remote device): nothing more to check locally
         }
-        if (!connectedDevice(devices.get(), udid)) {
+        String effectiveUdid = resolveEffectiveAndroidUdid(trimmedUdid, avdName, deviceName, devices.get(), runner);
+        if (!connectedDevice(devices.get(), effectiveUdid)) {
             throw fail("Appium /status is ready but no Android device is connected"
-                    + (hasUdid ? " for " + udid.trim() : "") + ".");
+                    + deviceLabelSuffix(effectiveUdid) + ".");
         }
+        verifyAndroidBootAndDns(adbPrefix(effectiveUdid), effectiveUdid, resolveHosts, runner);
+        return new Resolution(effectiveUdid, "", "");
+    }
+
+    private static List<String> adbPrefix(String udid) {
+        return udid.isEmpty() ? List.of("adb") : List.of("adb", "-s", udid);
+    }
+
+    private static String deviceLabelSuffix(String udid) {
+        return udid.isEmpty() ? "" : " for " + udid;
+    }
+
+    private static String resolveEffectiveAndroidUdid(
+            String trimmedUdid, String avdName, String deviceName, String devicesOutput, CommandRunner runner) {
+        if (!trimmedUdid.isEmpty()) {
+            return trimmedUdid;
+        }
+        String requestedAvd = (avdName != null && !avdName.isBlank()) ? avdName : deviceName;
+        if (requestedAvd == null || requestedAvd.isBlank()) {
+            return "";
+        }
+        return AndroidAvdReconciler.reconcileSerial(devicesOutput, requestedAvd, runner).orElse("");
+    }
+
+    private static void verifyAndroidBootAndDns(
+            List<String> adb, String effectiveUdid, String resolveHosts, CommandRunner runner) {
         Optional<String> bootOutput = runner.run(with(adb, "shell", "getprop", "sys.boot_completed"));
         if (bootOutput.isEmpty()) {
             return;
         }
-        String boot = bootOutput.get();
-        if (!"1".equals(boot.trim())) {
-            throw fail("device " + (hasUdid ? udid.trim() : "(default)")
-                    + " has not finished booting (sys.boot_completed=" + boot.trim() + ").");
+        String boot = bootOutput.get().trim();
+        if (!"1".equals(boot)) {
+            String label = effectiveUdid.isEmpty() ? "(default)" : effectiveUdid;
+            throw fail("device " + label + " has not finished booting (sys.boot_completed=" + boot + ").");
         }
         for (String host : hosts(resolveHosts)) {
             checkResolves(adb, host, runner);
         }
+    }
+
+    private static Resolution checkLocalIosDevice(
+            String udid, String deviceName, String platformVersion, String appPath, CommandRunner runner) {
+        IosMobilePreflight.verifyXcodeReady(runner);
+        IosMobilePreflight.validateAppBundlePath(appPath, udid);
+        Optional<IosMobilePreflight.SimulatorSelection> resolved =
+                IosMobilePreflight.resolveAvailableSimulator(deviceName, platformVersion, udid, runner);
+        if (resolved.isEmpty()) {
+            return Resolution.EMPTY;
+        }
+        var sel = resolved.get();
+        return new Resolution(sel.udid(), sel.name(), sel.platformVersion());
     }
 
     private static void checkResolves(List<String> adb, String host, CommandRunner runner) {
@@ -186,7 +270,7 @@ final class MobilePreflight {
         return all.toArray(String[]::new);
     }
 
-    private static SessionNotCreatedException fail(String reason) {
+    static SessionNotCreatedException fail(String reason) {
         String message = "Preflight: " + reason;
         ReportManagerHelper.logDiscrete(message, Level.ERROR);
         return new SessionNotCreatedException(message);

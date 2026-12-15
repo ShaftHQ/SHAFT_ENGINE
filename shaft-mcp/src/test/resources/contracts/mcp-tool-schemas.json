@@ -1,4 +1,49 @@
 {
+  "allure_generate_report" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "allureResultPaths" : {
+        "description" : "allure-results directories; empty uses latest in workspace",
+        "items" : {
+          "type" : "string"
+        },
+        "type" : "array"
+      },
+      "outputDirectory" : {
+        "description" : "optional destination directory for the generated report",
+        "type" : "string"
+      },
+      "singleFile" : {
+        "description" : "generate single-file HTML report (default true)",
+        "type" : "boolean"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
+  "allure_inspect_evidence" : {
+    "additionalProperties" : false,
+    "properties" : {
+      "allureResultsPath" : {
+        "description" : "allure-results directory; blank uses latest in workspace",
+        "type" : "string"
+      },
+      "attachmentPattern" : {
+        "description" : "optional attachment name/source substring filter",
+        "type" : "string"
+      },
+      "statusFilter" : {
+        "description" : "optional status filter: passed, failed, broken, skipped",
+        "type" : "string"
+      },
+      "testNameFilter" : {
+        "description" : "optional test name/fullName substring filter",
+        "type" : "string"
+      }
+    },
+    "required" : [ ],
+    "type" : "object"
+  },
   "api_assert_schema" : {
     "additionalProperties" : false,
     "properties" : {
@@ -2125,6 +2170,10 @@
       "colorScheme" : {
         "description" : "optional CSS color scheme preference (light or dark)",
         "type" : "string"
+      },
+      "demoOverlay" : {
+        "description" : "visible cursor, click ripples, and timing JSON for recorded demos",
+        "type" : "boolean"
       },
       "engine" : {
         "enum" : [ "NONE", "WEB", "MOBILE_NATIVE", "MOBILE_WEB", "PLAYWRIGHT", "DESKTOP" ],

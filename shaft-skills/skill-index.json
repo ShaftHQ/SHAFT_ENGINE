@@ -27,7 +27,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 13023,
+      "bytes": 13140,
       "hopDistance": 1,
       "keywords": [
         "mcp",
@@ -37,11 +37,11 @@
         "digest"
       ],
       "path": "cache/mcp-tool-schemas.digest.json",
-      "sha256": "fc4e6daec944ac1f085d7ff9331266dc03fa01b93b1e853de40ff1d5f905b429",
+      "sha256": "a6f28fb32c5f9661143a0f6c1c38ceffe38a8024976a9a223d8832923553eaf5",
       "tier": "L2"
     },
     {
-      "bytes": 17593,
+      "bytes": 17646,
       "hopDistance": 1,
       "keywords": [
         "properties",
@@ -49,7 +49,7 @@
         "digest"
       ],
       "path": "cache/properties.digest.json",
-      "sha256": "9e0c7db5ef51d49d8beb3ad4ca7059eca11d85a7874aa23c20c2b29f6ca06acc",
+      "sha256": "9e7634377b3ff194a97629b481c4652b7fecd2278fb35cb9b24aa780b747fbfa",
       "tier": "L2"
     },
     {
@@ -65,18 +65,18 @@
         "these"
       ],
       "path": "shaft-developer/references/cli-cache.md",
-      "sha256": "9004afed381e254a44185404040caf5666ab675a8588f61c05ab76096f64da07",
+      "sha256": "532cb4829b257238049fd80b9882890cf47803487f79c1d746c06e547d6b809b",
       "tier": "L2"
     },
     {
-      "bytes": 1192,
+      "bytes": 1193,
       "hopDistance": 1,
       "keywords": [
         "mcp",
         "cache"
       ],
       "path": "shaft-developer/references/mcp-cache.md",
-      "sha256": "ab0234dd8dc9255f42804a9650fc9b1b72a9fdfc59acc09fa89153c879a85acf",
+      "sha256": "73fd0007a79984782625c00be17ff88658041777233138473ed6ea1d5258b202",
       "tier": "L2"
     },
     {
@@ -135,7 +135,7 @@
         "tools"
       ],
       "path": "shaft-developer/references/shaft-mcp-tools.md",
-      "sha256": "992ff3342cb6411f451e96b9961cf81093c53ff020bc26539b92f49e1bf69d5a",
+      "sha256": "5b449b7105ed820bb96b4f859860a501d1bfdd86b2cb1963eaf814ea445e219c",
       "tier": "L2"
     },
     {
@@ -197,7 +197,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 2915,
+      "bytes": 3411,
       "hopDistance": 2,
       "keywords": [
         "automated",
@@ -205,27 +205,27 @@
         "authoring",
         "ten",
         "practices",
-        "valid",
-        "examples"
+        "offline",
+        "guards"
       ],
       "path": "shaft-developer/references/specialists/automated-test-authoring.md",
-      "sha256": "896cf65525f0cebdcbebcb8f511871adc81bea52d16ff7c46b9019a00fd55944",
+      "sha256": "29d9213e1d54927ce73ccb3cda8fa62523c98dddbcaa242a01f1436162a44259",
       "tier": "L2"
     },
     {
-      "bytes": 2916,
+      "bytes": 3219,
       "hopDistance": 2,
       "keywords": [
         "change",
         "verification",
         "ten",
         "practices",
-        "valid",
-        "examples",
-        "boundary"
+        "offline",
+        "guard",
+        "group"
       ],
       "path": "shaft-developer/references/specialists/change-verification.md",
-      "sha256": "8cab3615e6bdff214c6b865b8fd5790c7ee7760f750f882f7dcb75789204989b",
+      "sha256": "a3add91f52abe1b456d847bf1d2da96b1a4568888a3e591596a31fc42fe1b913",
       "tier": "L2"
     },
     {
@@ -421,7 +421,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 2986,
+      "bytes": 3227,
       "hopDistance": 2,
       "keywords": [
         "mobile",
@@ -433,7 +433,7 @@
         "succeeds"
       ],
       "path": "shaft-developer/references/specialists/mobile-retest-hygiene.md",
-      "sha256": "3237d3148281f41c2011c2cccdb2dd861fc5965eb9b7967809166ac466c8e20e",
+      "sha256": "51949bd0c63b2304d7053938ccf7ed3579acf962fcc6192ed53028105a2bad40",
       "tier": "L2"
     },
     {
@@ -469,19 +469,19 @@
       "tier": "L2"
     },
     {
-      "bytes": 2411,
+      "bytes": 2883,
       "hopDistance": 2,
       "keywords": [
         "page",
         "objects",
         "ten",
         "practices",
-        "valid",
-        "examples",
-        "boundary"
+        "static",
+        "ratchets",
+        "dead"
       ],
       "path": "shaft-developer/references/specialists/page-objects.md",
-      "sha256": "2a6a2ade2c243e13fbbf27877a6bc987be726ecf2eed47326cbd33b5ca8b310b",
+      "sha256": "0b7ef2f2689b0dcb077e1cf7192acd4bc8b515fd6a0ec899281ceedd22c05a21",
       "tier": "L2"
     },
     {
@@ -740,7 +740,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 8298,
+      "bytes": 8666,
       "hopDistance": 2,
       "keywords": [
         "tools",
@@ -752,7 +752,7 @@
         "doctor"
       ],
       "path": "shaft-developer/references/tools/tools-design-capture-report.md",
-      "sha256": "b17ff3d3790e1a2a704349387105591937d23fa3b81fbc695220a19a8fe927ce",
+      "sha256": "fd36ea66124d4f1186f602829b1ed2e2598ffc5580320b8d3919cc344d87af6d",
       "tier": "L2"
     },
     {
@@ -772,7 +772,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 10071,
+      "bytes": 10072,
       "hopDistance": 2,
       "keywords": [
         "tools",
@@ -784,7 +784,7 @@
         "browserservice"
       ],
       "path": "shaft-developer/references/tools/tools-web-desktop.md",
-      "sha256": "0dd584c6292c486202bacbd5cf1c26fa7fb40d3160c83baa7c154f250406b8d6",
+      "sha256": "4810c69c1785926a9a230fbd3c731812a89a2978fc36ebaa638da34df142aae1",
       "tier": "L2"
     },
     {

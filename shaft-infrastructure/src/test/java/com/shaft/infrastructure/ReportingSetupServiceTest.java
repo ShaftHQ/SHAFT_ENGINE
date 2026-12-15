@@ -507,4 +507,19 @@ class ReportingSetupServiceTest {
         }
         return destination;
     }
+
+    @Test
+    void normalizeProcessCommandWrapsBatchScriptsOnWindowsOnly() {
+        assertEquals(List.of("cmd", "/c", "C:\\sdk\\sdkmanager.bat", "--list"),
+                ReportingSetupService.normalizeProcessCommand(true, List.of("C:\\sdk\\sdkmanager.bat", "--list")));
+        assertEquals(List.of("cmd", "/c", "C:\\npm\\npm.CMD", "--version"),
+                ReportingSetupService.normalizeProcessCommand(true, List.of("C:\\npm\\npm.CMD", "--version")));
+        assertEquals(List.of("C:\\node\\node.exe", "--version"),
+                ReportingSetupService.normalizeProcessCommand(true, List.of("C:\\node\\node.exe", "--version")));
+        assertEquals(List.of("/sdk/sdkmanager", "--list"),
+                ReportingSetupService.normalizeProcessCommand(false, List.of("/sdk/sdkmanager", "--list")));
+        assertEquals(List.of("cmd", "/c", "C:\\npm\\appium.cmd", "--version"),
+                ReportingSetupService.normalizeProcessCommand(true, List.of("C:\\npm\\appium.cmd", "--version")));
+        assertEquals(List.of(), ReportingSetupService.normalizeProcessCommand(true, List.of()));
+    }
 }

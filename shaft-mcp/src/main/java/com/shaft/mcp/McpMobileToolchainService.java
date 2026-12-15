@@ -356,21 +356,21 @@ final class McpMobileToolchainService {
         Path npm = ensureNpm();
         try {
             Files.createDirectories(appiumRoot());
-            runChecked(List.of(npm.toString(), "--prefix", appiumRoot().toString(), "install",
-                    "appium@" + appiumServerVersion(),
-                    "appium-inspector-plugin@" + appiumInspectorPluginVersion()),
+            runChecked(buildToolInvocation(isWindows(), npm.toString(), List.of("--prefix", appiumRoot().toString(),
+                    "install", "appium@" + appiumServerVersion(),
+                    "appium-inspector-plugin@" + appiumInspectorPluginVersion())),
                     appiumRoot(), appiumEnvironment(), INSTALL_TIMEOUT, "Appium npm install failed.");
             Path appium = appiumCommand();
-            runChecked(List.of(appium.toString(), "driver", "install", "--source=npm",
-                    "appium-uiautomator2-driver@" + appiumUiAutomator2DriverVersion()),
+            runChecked(buildToolInvocation(isWindows(), appium.toString(), List.of("driver", "install", "--source=npm",
+                    "appium-uiautomator2-driver@" + appiumUiAutomator2DriverVersion())),
                     appiumRoot(), appiumEnvironment(), INSTALL_TIMEOUT, "UiAutomator2 driver install failed.");
             if ("iOS".equals(platform) && isMac()) {
-                runChecked(List.of(appium.toString(), "driver", "install", "--source=npm",
-                        "appium-xcuitest-driver@" + appiumXcuitestDriverVersion()),
+                runChecked(buildToolInvocation(isWindows(), appium.toString(), List.of("driver", "install", "--source=npm",
+                        "appium-xcuitest-driver@" + appiumXcuitestDriverVersion())),
                         appiumRoot(), appiumEnvironment(), INSTALL_TIMEOUT, "XCUITest driver install failed.");
             }
-            runChecked(List.of(appium.toString(), "plugin", "install", "--source=npm",
-                    "appium-inspector-plugin@" + appiumInspectorPluginVersion()),
+            runChecked(buildToolInvocation(isWindows(), appium.toString(), List.of("plugin", "install", "--source=npm",
+                    "appium-inspector-plugin@" + appiumInspectorPluginVersion())),
                     appiumRoot(), appiumEnvironment(), INSTALL_TIMEOUT, "Appium Inspector plugin install failed.");
         } catch (IOException exception) {
             throw new IllegalStateException("Appium tool cache could not be prepared.", exception);
@@ -464,11 +464,10 @@ final class McpMobileToolchainService {
 
     Process startAppiumServer(int port) {
         Path appium = appiumCommand();
-        return runner.start(List.of(
-                appium.toString(),
+        return runner.start(buildToolInvocation(isWindows(), appium.toString(), List.of(
                 "--address", "127.0.0.1",
                 "--port", String.valueOf(port),
-                "--use-plugins=inspector"),
+                "--use-plugins=inspector")),
                 existingWorkingDirectory(appiumRoot()), appiumEnvironment());
     }
 
@@ -634,7 +633,8 @@ final class McpMobileToolchainService {
     }
 
     private boolean hasInspectorPlugin(Path appium, Path root, Path sdkRoot, Path avdHome) {
-        McpProcessRunner.ProcessResult result = runner.run(List.of(appium.toString(), "plugin", "list", "--installed"),
+        McpProcessRunner.ProcessResult result = runner.run(
+                buildToolInvocation(isWindows(), appium.toString(), List.of("plugin", "list", "--installed")),
                 existingWorkingDirectory(root), appiumEnvironment(root, sdkRoot, avdHome), QUICK_TIMEOUT);
         return result.exitCode() == 0 && result.stdout().toLowerCase(Locale.ROOT).contains("inspector");
     }
@@ -643,7 +643,8 @@ final class McpMobileToolchainService {
         if (appium == null) {
             return "";
         }
-        McpProcessRunner.ProcessResult result = runner.run(List.of(appium.toString(), "--version"),
+        McpProcessRunner.ProcessResult result = runner.run(
+                buildToolInvocation(isWindows(), appium.toString(), List.of("--version")),
                 existingWorkingDirectory(root), appiumEnvironment(root, sdkRoot, avdHome), QUICK_TIMEOUT);
         return result.exitCode() == 0 ? result.stdout().trim() : "";
     }
@@ -662,10 +663,19 @@ final class McpMobileToolchainService {
             }
         }
         String path = environment.getOrDefault("PATH", System.getenv("PATH"));
+        String pathSeparator = isWindows() ? ";" : ":";
         if (path != null) {
-            for (String entry : path.split(Pattern.quote(java.io.File.pathSeparator))) {
-                if (!entry.isBlank()) {
-                    candidates.addAll(executableCandidates(Path.of(entry), name));
+            for (String entry : path.split(Pattern.quote(pathSeparator), -1)) {
+                String trimmed = entry.trim();
+                if (trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
+                    trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
+                }
+                if (!trimmed.isEmpty()) {
+                    try {
+                        candidates.addAll(executableCandidates(Path.of(trimmed), name));
+                    } catch (java.nio.file.InvalidPathException ignored) {
+                        // Ignore malformed PATH entries when probing binaries.
+                    }
                 }
             }
         }
@@ -677,10 +687,27 @@ final class McpMobileToolchainService {
 
     private List<Path> executableCandidates(Path directory, String name) {
         if (isWindows()) {
-            return List.of(directory.resolve(name + ".cmd"), directory.resolve(name + ".bat"),
-                    directory.resolve(name + ".exe"), directory.resolve(name));
+            return List.of(directory.resolve(name + ".exe"), directory.resolve(name + ".cmd"),
+                    directory.resolve(name + ".bat"), directory.resolve(name));
         }
         return List.of(directory.resolve(name));
+    }
+
+    static List<String> buildToolInvocation(boolean windows, String executable, List<String> extraArgs) {
+        List<String> cmd = new ArrayList<>();
+        String lower = executable.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".js")) {
+            cmd.add("node");
+            cmd.add(executable);
+        } else if (windows && (lower.endsWith(".cmd") || lower.endsWith(".bat"))) {
+            cmd.add("cmd");
+            cmd.add("/c");
+            cmd.add(executable);
+        } else {
+            cmd.add(executable);
+        }
+        cmd.addAll(extraArgs);
+        return List.copyOf(cmd);
     }
 
     private Map<String, String> androidEnvironment(Path sdkRoot, Path avdHome) {
@@ -701,13 +728,14 @@ final class McpMobileToolchainService {
         java.util.HashMap<String, String> merged = new java.util.HashMap<>(environment);
         merged.putAll(additions);
         String path = environment.getOrDefault("PATH", System.getenv("PATH"));
-        String extraPath = String.join(java.io.File.pathSeparator,
+        String pathSeparator = isWindows() ? ";" : ":";
+        String extraPath = String.join(pathSeparator,
                 nodeBin().toString(),
                 appiumBin().toString(),
                 androidSdkRoot().resolve("platform-tools").toString(),
                 androidSdkRoot().resolve("emulator").toString(),
                 androidSdkRoot().resolve("cmdline-tools").resolve("latest").resolve("bin").toString());
-        merged.put("PATH", path == null || path.isBlank() ? extraPath : extraPath + java.io.File.pathSeparator + path);
+        merged.put("PATH", path == null || path.isBlank() ? extraPath : extraPath + pathSeparator + path);
         return Map.copyOf(merged);
     }
 

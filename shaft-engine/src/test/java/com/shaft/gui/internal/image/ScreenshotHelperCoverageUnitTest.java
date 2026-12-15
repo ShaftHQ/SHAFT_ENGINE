@@ -293,6 +293,24 @@ public class ScreenshotHelperCoverageUnitTest {
         Mockito.verify(cdpDriver).executeCdpCommand(anyString(), any());
     }
 
+    @Test
+    public void resolveBaselineReadPathShouldPreferVersionedAndFallBackToRootOs() throws Exception {
+        Path tempRoot = java.nio.file.Files.createTempDirectory("shaft-baseline-fallback");
+        Path rootOsDir = java.nio.file.Files.createDirectories(tempRoot.resolve("dynamicObjectRepository/ANDROID"));
+        Path versionedDir = java.nio.file.Files.createDirectories(rootOsDir.resolve("16_0"));
+        Path rootBaseline = rootOsDir.resolve("deadbeef.png");
+        java.nio.file.Files.writeString(rootBaseline, "root");
+
+        String primaryFolder = versionedDir.toString().replace('\\', '/') + "/";
+        String fallbackResolved = ScreenshotHelper.resolveBaselineReadPath(primaryFolder, "deadbeef.png");
+        Assert.assertEquals(Path.of(fallbackResolved).normalize(), rootBaseline.normalize());
+
+        Path versionedBaseline = versionedDir.resolve("deadbeef.png");
+        java.nio.file.Files.writeString(versionedBaseline, "versioned");
+        String versionedResolved = ScreenshotHelper.resolveBaselineReadPath(primaryFolder, "deadbeef.png");
+        Assert.assertEquals(Path.of(versionedResolved).normalize(), versionedBaseline.normalize());
+    }
+
     private static void setStaticField(String fieldName, Object value) throws Exception {
         Field field = ScreenshotHelper.class.getDeclaredField(fieldName);
         field.setAccessible(true);

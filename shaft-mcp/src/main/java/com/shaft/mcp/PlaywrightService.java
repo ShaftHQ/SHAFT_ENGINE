@@ -117,6 +117,8 @@ public class PlaywrightService {
             session.setPlaywrightDriver(null);
         }
         session.setDetachedPlaywrightSession(null);
+        session.setDemoOverlay(false);
+        session.clearDemoTimings();
         McpEngineSessionState.setActiveEngine(ActiveEngine.NONE);
     }
 
@@ -163,13 +165,45 @@ public class PlaywrightService {
     }
 
     /**
-     * Stops Playwright recording.
+     * Stops Playwright recording, writing any recorded demo timing sidecar JSON when enabled.
      *
      * @param discard whether to delete the recording output
      * @return final recorder status
      */
     public McpMobileRecordingStatus recordStop(boolean discard) {
-        return recorder.stop(discard);
+        McpMobileRecordingStatus stopped = recorder.stop(discard);
+        McpSessionContext session = McpSessionRegistry.currentSession();
+        List<McpDemoOverlayHelper.ActionTiming> timings = session.demoTimingsSnapshot();
+        if (!discard && (session.demoOverlay() || !timings.isEmpty())) {
+            Path sidecar = McpDemoOverlayHelper.sidecarPathForRecording(
+                    stopped.outputPath(),
+                    workspacePolicy.output("target/shaft-capture/recordings", "Demo timing directory"));
+            McpDemoOverlayHelper.writeTimingSidecar(
+                    sidecar, session.sessionId, session.demoOverlayStartedAtEpochMs(), timings);
+            session.clearDemoTimings();
+        } else if (discard) {
+            session.clearDemoTimings();
+        }
+        return stopped;
+    }
+
+    void enableDemoOverlay() {
+        McpSessionContext session = McpSessionRegistry.currentSession();
+        session.setDemoOverlay(true);
+        SHAFT.GUI.Playwright driver = session.playwrightDriver();
+        if (driver == null) {
+            return;
+        }
+        try {
+            Page page = driver.getDriver();
+            if (page != null) {
+                String script = McpDemoOverlayHelper.demoOverlayInitScript();
+                page.context().addInitScript(script);
+                page.evaluate(script);
+            }
+        } catch (RuntimeException ignored) {
+            // Best-effort overlay injection keeps initialization resilient under mocks/headless.
+        }
     }
 
     /**
@@ -438,7 +472,9 @@ public class PlaywrightService {
      * Clicks a Playwright element.
      */
     public McpMobileActionResult click(locatorStrategy locatorStrategy, String locatorValue) {
+        double[] target = glideDemoCursorIfEnabled(locatorStrategy, locatorValue);
         LocatorEvidence evidence = withLocator(locatorStrategy, locatorValue, locator -> getDriver().element().click(locator));
+        recordDemoTimingIfEnabled("click", locatorStrategy, locatorValue, target);
         return recordLocator("click", locatorStrategy, locatorValue,
                 "driver.element().click(" + locatorCode(locatorStrategy, locatorValue) + ");", false, evidence);
     }
@@ -447,7 +483,9 @@ public class PlaywrightService {
      * Clicks a Playwright element using JavaScript.
      */
     public McpMobileActionResult clickUsingJavaScript(locatorStrategy locatorStrategy, String locatorValue) {
+        double[] target = glideDemoCursorIfEnabled(locatorStrategy, locatorValue);
         LocatorEvidence evidence = withLocator(locatorStrategy, locatorValue, locator -> getDriver().element().clickUsingJavascript(locator));
+        recordDemoTimingIfEnabled("click_js", locatorStrategy, locatorValue, target);
         return recordLocator("click_js", locatorStrategy, locatorValue,
                 "driver.element().clickUsingJavascript(" + locatorCode(locatorStrategy, locatorValue) + ");", false,
                 evidence);
@@ -457,7 +495,9 @@ public class PlaywrightService {
      * Double-clicks a Playwright element.
      */
     public McpMobileActionResult doubleClick(locatorStrategy locatorStrategy, String locatorValue) {
+        double[] target = glideDemoCursorIfEnabled(locatorStrategy, locatorValue);
         LocatorEvidence evidence = withLocator(locatorStrategy, locatorValue, locator -> getDriver().element().doubleClick(locator));
+        recordDemoTimingIfEnabled("double_click", locatorStrategy, locatorValue, target);
         return recordLocator("double_click", locatorStrategy, locatorValue,
                 "driver.element().doubleClick(" + locatorCode(locatorStrategy, locatorValue) + ");", false, evidence);
     }
@@ -466,16 +506,60 @@ public class PlaywrightService {
      * Hovers over a Playwright element.
      */
     public McpMobileActionResult hover(locatorStrategy locatorStrategy, String locatorValue) {
+        double[] target = glideDemoCursorIfEnabled(locatorStrategy, locatorValue);
         LocatorEvidence evidence = withLocator(locatorStrategy, locatorValue, locator -> getDriver().element().hover(locator));
+        recordDemoTimingIfEnabled("hover", locatorStrategy, locatorValue, target);
         return recordLocator("hover", locatorStrategy, locatorValue,
                 "driver.element().hover(" + locatorCode(locatorStrategy, locatorValue) + ");", false, evidence);
+    }
+
+    private double @Nullable [] glideDemoCursorIfEnabled(locatorStrategy strategy, String locatorValue) {
+        McpSessionContext session = McpSessionRegistry.currentSession();
+        if (!session.demoOverlay()) {
+            return null;
+        }
+        try {
+            Page page = getDriver().getDriver();
+            if (page == null) {
+                return null;
+            }
+            var box = locator(strategy, locatorValue).boundingBox(
+                    new com.microsoft.playwright.Locator.BoundingBoxOptions().setTimeout(400.0));
+            if (box == null) {
+                return null;
+            }
+            double targetX = box.x + box.width / 2.0;
+            double targetY = box.y + box.height / 2.0;
+            double[] start = session.lastCursorPosition();
+            for (double[] pt : McpDemoOverlayHelper.easeCursorPath(start[0], start[1], targetX, targetY, 6)) {
+                page.mouse().move(pt[0], pt[1]);
+            }
+            session.updateCursorPosition(targetX, targetY);
+            return new double[]{targetX, targetY};
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static void recordDemoTimingIfEnabled(
+            String action, @Nullable locatorStrategy strategy, String locatorValue, double @Nullable [] coords) {
+        McpSessionContext session = McpSessionRegistry.currentSession();
+        if (!session.demoOverlay()) {
+            return;
+        }
+        String target = (strategy == null ? "AUTO" : strategy.name()) + ":" + text(locatorValue);
+        Double x = coords == null ? null : coords[0];
+        Double y = coords == null ? null : coords[1];
+        session.recordDemoTiming(action, target, x, y, "ok");
     }
 
     /**
      * Types into a Playwright element.
      */
     public McpMobileActionResult type(locatorStrategy locatorStrategy, String locatorValue, String textValue) {
+        double[] target = glideDemoCursorIfEnabled(locatorStrategy, locatorValue);
         LocatorEvidence evidence = withLocator(locatorStrategy, locatorValue, locator -> getDriver().element().type(locator, textValue));
+        recordDemoTimingIfEnabled("type", locatorStrategy, locatorValue, target);
         String code = "driver.element().type(" + locatorCode(locatorStrategy, locatorValue)
                 + ", \"" + javaString(textValue) + "\");";
         String redacted = "driver.element().type(" + locatorCode(locatorStrategy, locatorValue)

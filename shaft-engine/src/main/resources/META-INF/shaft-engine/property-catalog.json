@@ -1708,6 +1708,16 @@
       "type": "String"
     },
     {
+      "category": "flags",
+      "defaultValue": "0",
+      "description": "Maximum consecutive TestNG test failures or skips sharing the same normalized root-cause signature before tripping the fail-fast circuit breaker (0 disables, #8376). Default: 0. Possible values: non-negative integer.",
+      "enumValues": [],
+      "key": "execution.circuitBreaker.maxConsecutiveSameCause",
+      "ownerInterface": "Flags",
+      "secret": false,
+      "type": "int"
+    },
+    {
       "category": "platform",
       "defaultValue": "local",
       "description": "For Appium, set the below settings and move to the Mobile tab to continue. For BrowserStack, set the \"Target Operating System\" below, and the \"Automation Name\" in the Mobile tab, then configure the \"browserStack.properties\" file in your project directory. Default: local. Possible values: local, dockerized, testcontainers, browserstack, host:port, http://host:port/wd/hub.",
@@ -5413,6 +5423,6 @@
       "type": "String"
     }
   ],
-  "propertyCount": 470,
+  "propertyCount": 471,
   "schemaVersion": "1.0"
 }
