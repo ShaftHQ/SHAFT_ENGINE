@@ -119,6 +119,27 @@ class VisualBaselinesManagerTest {
         VisualBaselinesManager.BaselineHygieneReport noKeyReport = VisualBaselinesManager.auditBaselines(temp, Set.of());
         assertTrue(noKeyReport.orphanedBaselines().isEmpty());
         assertEquals(1, noKeyReport.duplicateVersionedBaselines().size());
+
+        String hex64 = "a".repeat(64);
+        writeSolidPng(androidRoot.resolve(hex64 + "_chrome_linux.png"), Color.GREEN);
+        writeSolidPng(androidRoot.resolve("exactKey.png"), Color.WHITE);
+        Set<String> mixedKeys = new java.util.LinkedHashSet<>();
+        mixedKeys.add(null);
+        mixedKeys.add("   ");
+        mixedKeys.add("ANDROID/activeHash.png");
+        mixedKeys.add(hex64);
+        mixedKeys.add("exactKey.png");
+        VisualBaselinesManager.BaselineHygieneReport hexReport =
+                VisualBaselinesManager.auditBaselines(temp, mixedKeys);
+        assertEquals(List.of(
+                        "src/main/resources/dynamicObjectRepository/ANDROID/16_0/activeHash.png",
+                        "src/main/resources/dynamicObjectRepository/ANDROID/orphanHash.png"),
+                hexReport.orphanedBaselines());
+
+        VisualBaselinesManager.BaselineHygieneReport nullReport =
+                new VisualBaselinesManager.BaselineHygieneReport(null, null, 0);
+        assertTrue(nullReport.orphanedBaselines().isEmpty());
+        assertTrue(nullReport.duplicateVersionedBaselines().isEmpty());
     }
 
     private static void writeSolidPng(Path dest, Color color) throws Exception {

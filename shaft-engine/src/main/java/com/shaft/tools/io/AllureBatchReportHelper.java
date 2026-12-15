@@ -1,6 +1,7 @@
 package com.shaft.tools.io;
 
-import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.Properties;
+import com.shaft.tools.io.internal.AllureManager;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -83,7 +84,7 @@ public final class AllureBatchReportHelper {
 
     /**
      * Merges multiple {@code allure-results} directories into a temporary staging folder and invokes
-     * {@link SHAFT.Report#generateAllureReport(Path)} to produce a single consolidated HTML report.
+     * {@code SHAFT.Report.generateAllureReport(Path)} to produce a single consolidated HTML report.
      *
      * @param resultDirs      candidate {@code allure-results} directories
      * @param outputDirectory optional destination directory; when {@code null}, defaults beside the first valid input
@@ -91,7 +92,7 @@ public final class AllureBatchReportHelper {
      */
     public static BatchReportResult generateFromDirs(
             List<Path> resultDirs, @Nullable Path outputDirectory) {
-        return generateFromDirs(resultDirs, outputDirectory, SHAFT.Report::generateAllureReport);
+        return generateFromDirs(resultDirs, outputDirectory, AllureManager::generateReport);
     }
 
     /**
@@ -105,7 +106,15 @@ public final class AllureBatchReportHelper {
      */
     public static BatchReportResult generateFromDirs(
             List<Path> resultDirs, @Nullable Path outputDirectory, boolean singleFile) {
-        return runWithSingleFile(singleFile, () -> generateFromDirs(resultDirs, outputDirectory));
+        return generateFromDirs(resultDirs, outputDirectory, singleFile, AllureManager::generateReport);
+    }
+
+    static BatchReportResult generateFromDirs(
+            List<Path> resultDirs,
+            @Nullable Path outputDirectory,
+            boolean singleFile,
+            Function<Path, Path> reportGenerator) {
+        return runWithSingleFile(singleFile, () -> generateFromDirs(resultDirs, outputDirectory, reportGenerator));
     }
 
     /**
@@ -117,16 +126,22 @@ public final class AllureBatchReportHelper {
      * @return generated HTML report file path
      */
     public static Path generateReport(Path resultsDirectory, boolean singleFile) {
+        return generateReport(resultsDirectory, singleFile, AllureManager::generateReport);
+    }
+
+    static Path generateReport(
+            Path resultsDirectory, boolean singleFile, Function<Path, Path> reportGenerator) {
         Objects.requireNonNull(resultsDirectory, "resultsDirectory");
-        return runWithSingleFile(singleFile, () -> SHAFT.Report.generateAllureReport(resultsDirectory));
+        Objects.requireNonNull(reportGenerator, "reportGenerator");
+        return runWithSingleFile(singleFile, () -> reportGenerator.apply(resultsDirectory));
     }
 
     private static <T> T runWithSingleFile(boolean singleFile, java.util.function.Supplier<T> action) {
         String previousSys = System.getProperty("allure.singleFile");
-        boolean previousProp = SHAFT.Properties.allure != null && Boolean.TRUE.equals(SHAFT.Properties.allure.singleFile());
+        boolean previousProp = Properties.allure != null && Boolean.TRUE.equals(Properties.allure.singleFile());
         System.setProperty("allure.singleFile", String.valueOf(singleFile));
-        if (SHAFT.Properties.allure != null) {
-            SHAFT.Properties.allure.set().singleFile(singleFile);
+        if (Properties.allure != null) {
+            Properties.allure.set().singleFile(singleFile);
         }
         try {
             return action.get();
@@ -136,8 +151,8 @@ public final class AllureBatchReportHelper {
             } else {
                 System.setProperty("allure.singleFile", previousSys);
             }
-            if (SHAFT.Properties.allure != null) {
-                SHAFT.Properties.allure.set().singleFile(previousProp);
+            if (Properties.allure != null) {
+                Properties.allure.set().singleFile(previousProp);
             }
         }
     }

@@ -127,5 +127,14 @@ class McpDemoOverlayHelperTest {
         });
         verify(context).addInitScript(Mockito.contains("shaft-demo-cursor"));
         verify(mouse, atLeast(6)).move(anyDouble(), anyDouble());
+
+        var normalized = new McpDemoOverlayHelper.ActionTiming(-5L, null, null, null, null, " ");
+        assertEquals(0L, normalized.offsetMs());
+        assertEquals("", normalized.action());
+        assertEquals("", normalized.target());
+        assertEquals("ok", normalized.status());
+        assertEquals(2, McpDemoOverlayHelper.easeCursorPath(0, 0, 10, 10, 1).size());
+        assertEquals(temp.resolve("plain-timings.json"),
+                McpDemoOverlayHelper.sidecarPathForRecording(temp.resolve("plain"), temp));
     }
 }

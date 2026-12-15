@@ -140,5 +140,44 @@ class McpAllureEvidenceHelperTest {
         assertEquals(1, multi.passed());
         assertEquals(1, multi.broken());
         assertEquals(2, multi.tests().size());
+
+        Path fakeHtml = temp.resolve("single-report/AllureReport.html");
+        Files.createDirectories(fakeHtml.getParent());
+        Files.writeString(fakeHtml, "<html>single</html>", StandardCharsets.UTF_8);
+        var singleReport = McpAllureEvidenceHelper.generateReport(List.of(r1), null, true, dir -> fakeHtml);
+        assertEquals(fakeHtml.toAbsolutePath().normalize().toString(), singleReport.get("reportPath"));
+        assertEquals(0, singleReport.get("mergedFiles"));
+
+        Path multiOut = temp.resolve("multi-report-out");
+        var multiReport = McpAllureEvidenceHelper.generateReport(List.of(r1, r2), multiOut, false, staged -> {
+            try {
+                Path gen = Files.createDirectories(staged.getParent().resolve("gen"));
+                Path html = gen.resolve("AllureReport.html");
+                Files.writeString(html, "<html>batch</html>", StandardCharsets.UTF_8);
+                return html;
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertEquals(multiOut.resolve("AllureReport.html").toAbsolutePath().normalize().toString(),
+                multiReport.get("reportPath"));
+        assertEquals(3, multiReport.get("mergedFiles"));
+
+        Files.writeString(r1.resolve("skip-result.json"),
+                "{\"name\":\"S\",\"fullName\":\"S\",\"status\":\"skipped\"}", StandardCharsets.UTF_8);
+        var skippedSummary = McpAllureEvidenceHelper.inspectResults(r1, "other", null, null);
+        assertEquals(1, skippedSummary.skipped());
+        assertEquals(0, skippedSummary.tests().size());
+        assertThrows(IllegalArgumentException.class,
+                () -> McpAllureEvidenceHelper.inspectResults(temp.resolve("no-such-dir"), null, null, null));
+
+        var emptyStep = new McpAllureEvidenceHelper.StepEvidence("s", "passed", null, null);
+        assertTrue(emptyStep.attachments().isEmpty());
+        assertTrue(emptyStep.subSteps().isEmpty());
+        var emptyTest = new McpAllureEvidenceHelper.TestEvidence("t", "f", "passed", null, null, null);
+        assertTrue(emptyTest.steps().isEmpty());
+        assertTrue(emptyTest.attachments().isEmpty());
+        var emptySummary = new McpAllureEvidenceHelper.AllureEvidenceSummary("d", 0, 0, 0, 0, 0, null);
+        assertTrue(emptySummary.tests().isEmpty());
     }
 }

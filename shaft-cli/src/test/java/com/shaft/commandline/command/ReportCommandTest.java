@@ -228,4 +228,29 @@ class ReportCommandTest {
         assertTrue(err.toString().contains("No populated"));
         assertFalse(err.toString().contains("called report_"));
     }
+
+    @Test
+    void generateSingleDirWithNoOpenRestoresPreviousAutoOpenProperty(@TempDir Path temp) throws Exception {
+        Path run = Files.createDirectories(temp.resolve("single/allure-results"));
+        String prevAuto = System.getProperty("allure.automaticallyOpen");
+        try {
+            System.setProperty("allure.automaticallyOpen", "true");
+            StringWriter out = new StringWriter();
+            ReportCommand cmd = new ReportCommand(connector);
+            new CommandLine(cmd).setOut(new PrintWriter(out, true))
+                    .parseArgs("generate", "--results", run.toString(), "--no-open");
+            int exit = cmd.generateFromResults(dir -> {
+                assertEquals("false", System.getProperty("allure.automaticallyOpen"));
+                return temp.resolve("single/allure-report/AllureReport.html");
+            });
+            assertEquals(0, exit);
+            assertEquals("true", System.getProperty("allure.automaticallyOpen"));
+        } finally {
+            if (prevAuto == null) {
+                System.clearProperty("allure.automaticallyOpen");
+            } else {
+                System.setProperty("allure.automaticallyOpen", prevAuto);
+            }
+        }
+    }
 }

@@ -1389,6 +1389,21 @@ public class DriverFactoryHelperCoverageUnitTest {
         Assert.assertEquals(blankCaps.getCapability("appium:deviceName"), "Default Sim");
         Assert.assertEquals(blankCaps.getCapability("appium:platformVersion"), "26.1");
 
+        mobileHelper.applyResolvedMobileCapabilities(new MobilePreflight.Resolution("", "Ignored", ""));
+        Assert.assertEquals(blankCaps.getCapability("appium:deviceName"), "Default Sim");
+        mobileHelper.applyResolvedMobileCapabilities(null);
+
+        DesiredCapabilities legacyAvdCaps = new DesiredCapabilities(java.util.Map.of("avd", " Legacy_AVD "));
+        Mockito.when(mobileOptions.getAppiumCapabilities()).thenReturn(legacyAvdCaps);
+        Assert.assertEquals(mobileHelper.resolveConfiguredAvdName(), "Legacy_AVD");
+
+        Mockito.when(mobileOptions.getAppiumCapabilities()).thenReturn(new DesiredCapabilities());
+        Assert.assertEquals(mobileHelper.resolveConfiguredAvdName(), "");
+
+        Mockito.when(mobileOptions.getAppiumCapabilities()).thenReturn(null);
+        Assert.assertEquals(mobileHelper.resolveConfiguredAvdName(), "");
+        mobileHelper.applyResolvedMobileCapabilities(new MobilePreflight.Resolution("U", "N", "V"));
+
         Thread.currentThread().interrupt();
         try {
             DriverFactoryHelper.sleepQuietly(50L);

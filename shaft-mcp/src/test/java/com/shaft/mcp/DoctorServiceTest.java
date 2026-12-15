@@ -1017,7 +1017,7 @@ class DoctorServiceTest {
         extensionless.toFile().setExecutable(true);
 
         assertEquals(appiumCmd, DoctorService.resolveExecutableInPath(true, "appium",
-                " ;" + cmdOverShim));
+                " ;\"" + cmdOverShim + "\""));
         assertEquals(nodeExe, DoctorService.resolveExecutableInPath(true, "node",
                 exeOverCmd.toString()));
         assertEquals(sdkBat, DoctorService.resolveExecutableInPath(true, "sdkmanager",
@@ -1036,5 +1036,14 @@ class DoctorServiceTest {
                 DoctorService.resolveExecutableInPath(true, null, shimOnly.toString()));
         org.junit.jupiter.api.Assertions.assertNull(
                 DoctorService.resolveExecutableInPath(true, "appium", null));
+
+        DoctorService customDoctor = new DoctorService(McpWorkspacePolicy.of(temp), new McpDoctorRemediationService());
+        Path workspaceRun = Files.createDirectories(temp.resolve("allure-results"));
+        Files.writeString(workspaceRun.resolve("one-result.json"),
+                "{\"name\":\"Case1\",\"fullName\":\"Case1\",\"status\":\"passed\",\"steps\":[]}");
+        var inspectedDefault = customDoctor.inspectAllureEvidence("allure-results", null, null, null);
+        assertEquals(1, inspectedDefault.totalTests());
+        assertThrows(IllegalArgumentException.class,
+                () -> customDoctor.generateAllureReport(List.of("../outside"), null, null));
     }
 }

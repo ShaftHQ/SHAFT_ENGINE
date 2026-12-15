@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -86,6 +87,14 @@ final class McpAllureEvidenceHelper {
             List<Path> resultDirs,
             @Nullable Path outputDirectory,
             boolean singleFile) {
+        return generateReport(resultDirs, outputDirectory, singleFile, null);
+    }
+
+    static Map<String, Object> generateReport(
+            List<Path> resultDirs,
+            @Nullable Path outputDirectory,
+            boolean singleFile,
+            @Nullable Function<Path, Path> reportGenerator) {
         if (resultDirs == null || resultDirs.isEmpty()) {
             throw new IllegalArgumentException("At least one allure-results directory is required.");
         }
@@ -94,10 +103,14 @@ final class McpAllureEvidenceHelper {
         List<AllureBatchReportHelper.StageOutcome> stages = List.of();
         if (resultDirs.size() == 1 && outputDirectory == null) {
             Path dir = resultDirs.getFirst().toAbsolutePath().normalize();
-            reportPath = AllureBatchReportHelper.generateReport(dir, singleFile).toAbsolutePath().normalize();
+            Path rawReport = reportGenerator == null
+                    ? AllureBatchReportHelper.generateReport(dir, singleFile)
+                    : reportGenerator.apply(dir);
+            reportPath = rawReport.toAbsolutePath().normalize();
         } else {
-            AllureBatchReportHelper.BatchReportResult batch = AllureBatchReportHelper.generateFromDirs(
-                    resultDirs, outputDirectory, singleFile);
+            AllureBatchReportHelper.BatchReportResult batch = reportGenerator == null
+                    ? AllureBatchReportHelper.generateFromDirs(resultDirs, outputDirectory, singleFile)
+                    : AllureBatchReportHelper.generateFromDirs(resultDirs, outputDirectory, reportGenerator);
             reportPath = batch.reportFile();
             mergedFiles = batch.mergedResultFiles();
             stages = batch.stages();

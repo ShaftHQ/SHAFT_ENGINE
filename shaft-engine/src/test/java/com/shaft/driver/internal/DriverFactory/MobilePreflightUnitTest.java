@@ -264,5 +264,68 @@ public class MobilePreflightUnitTest {
         Assert.assertEquals(iosRes.udid(), "2222");
         Assert.assertEquals(iosRes.deviceName(), "iPhone 17");
         Assert.assertEquals(iosRes.platformVersion(), "26.0");
+
+        IosMobilePreflight.verifyXcodeReady(cmd -> Optional.empty());
+        var blankSelect = Assert.expectThrows(SessionNotCreatedException.class,
+                () -> IosMobilePreflight.verifyXcodeReady(cmd -> Optional.of("   ")));
+        Assert.assertTrue(blankSelect.getMessage().contains("Xcode.app"));
+        for (String msg : List.of("error: missing", "Tool requires Xcode", "license not agreed")) {
+            var err = Assert.expectThrows(SessionNotCreatedException.class,
+                    () -> IosMobilePreflight.verifyXcodeReady(cmd -> Optional.of(
+                            cmd[0].equals("xcode-select") ? "/Applications/Xcode.app/Contents/Developer" : msg)));
+            Assert.assertTrue(err.getMessage().contains("runFirstLaunch"));
+        }
+
+        java.nio.file.Path missingPlistDir = java.nio.file.Files.createTempDirectory("no-plist");
+        java.nio.file.Path neutralPlistDir = java.nio.file.Files.createTempDirectory("neutral-plist");
+        java.nio.file.Files.writeString(neutralPlistDir.resolve("Info.plist"), "<plist><dict/></plist>");
+        Assert.assertFalse(IosMobilePreflight.isIosSimulatorAppBundle(missingPlistDir));
+        Assert.assertTrue(IosMobilePreflight.isIosSimulatorAppBundle(neutralPlistDir));
+        IosMobilePreflight.validateAppBundlePath(" ", "");
+        IosMobilePreflight.validateAppBundlePath(missingPlistDir.toString(), "");
+
+        Assert.assertEquals(IosMobilePreflight.parseIosRuntimeVersion(null), "");
+        Assert.assertEquals(IosMobilePreflight.parseIosRuntimeVersion("SimRuntime.watchOS-11-0"), "");
+        Assert.assertEquals(IosMobilePreflight.parseIosRuntimeVersion("SimRuntime.iOS-18-5-1"), "18.5.1");
+        Assert.assertTrue(IosMobilePreflight.resolveAvailableSimulator(
+                null, null, null, cmd -> Optional.empty()).isEmpty());
+        Assert.assertTrue(IosMobilePreflight.resolveAvailableSimulator(
+                "", "", "", cmd -> Optional.of("{bad-json")).isEmpty());
+        Assert.assertTrue(IosMobilePreflight.resolveAvailableSimulator(
+                "", "", "", cmd -> Optional.of("{\"devices\":[]}")).isEmpty());
+
+        String variedSimJson = """
+                {"devices":{
+                  "SimRuntime.watchOS-11-0":[{"udid":"W1","name":"Apple Watch","state":"Booted","isAvailable":true}],
+                  "SimRuntime.iOS-17-2":"not-array",
+                  "SimRuntime.iOS-18-1":[
+                    {"udid":"UNAVAIL","name":"iPhone 15","state":"Shutdown","isAvailable":false},
+                    {"udid":"","name":"MissingUdid","state":"Shutdown","isAvailable":true},
+                    {"udid":"PAD-1","name":"iPad Air","state":"Shutdown","isAvailable":true}
+                  ],
+                  "SimRuntime.iOS-18-2":[
+                    {"udid":"AA11","name":"iPhone 16","state":"Shutdown","isAvailable":true},
+                    {"udid":"BB22","name":"iPhone 15 Pro","state":"Booted","isAvailable":true}
+                  ]
+                }}""";
+        Assert.assertEquals(IosMobilePreflight.resolveAvailableSimulator(
+                "", "", "AA11", cmd -> Optional.of(variedSimJson)).orElseThrow().name(), "iPhone 16");
+        Assert.assertEquals(IosMobilePreflight.resolveAvailableSimulator(
+                "iPhone 16", "18.2", "", cmd -> Optional.of(variedSimJson)).orElseThrow().udid(), "AA11");
+        Assert.assertEquals(IosMobilePreflight.resolveAvailableSimulator(
+                "NoMatch", "18", "", cmd -> Optional.of(variedSimJson)).orElseThrow().udid(), "BB22");
+
+        String shutdownOnlyJson = """
+                {"devices":{
+                  "SimRuntime.iOS-18-0":[{"udid":"PAD-9","name":"iPad Mini","state":"Shutdown","isAvailable":true}]
+                }}""";
+        Assert.assertEquals(IosMobilePreflight.resolveAvailableSimulator(
+                "", "", "", cmd -> Optional.of(shutdownOnlyJson)).orElseThrow().udid(), "PAD-9");
+
+        Assert.assertTrue(AndroidAvdReconciler.reconcileSerial(
+                "List of devices attached\nemulator-5554\tdevice\n", "  ", cmd -> Optional.empty()).isEmpty());
+        Assert.assertTrue(AndroidAvdReconciler.reconcileSerial(
+                "List of devices attached\nR5CT123456\tdevice\n", "Pixel_6", cmd -> Optional.empty()).isEmpty());
+        Assert.assertEquals(AndroidAvdReconciler.parseAvdName(null), "");
     }
 }
