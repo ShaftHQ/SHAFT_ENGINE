@@ -137,6 +137,18 @@ directory (`--results`) inside this process. It does not call MCP. The other
 actions alias `report_*` tools. `heal` is `report_heal`. `mute`, `unmute`, and
 `mutes` all alias `report_mute`.
 
+## Local execution dashboard
+
+```text
+shaft-cli dashboard [--port <port>] [--no-open] [--repo <path>] [--self-test] [--list-schedules] [--run-schedule <id>] [--generate-allure] [--json]
+```
+
+Launches the loopback-only (`127.0.0.1`) SHAFT web dashboard for running tests,
+probing workstation readiness, inspecting/diffing results, and managing cron
+pipelines, or runs headless one-shot automation flags (`--self-test`,
+`--list-schedules`, `--run-schedule`, `--generate-allure`) with zero MCP
+server dependency.
+
 ## Curated aliases
 
 Shortcuts over `call`, same options:

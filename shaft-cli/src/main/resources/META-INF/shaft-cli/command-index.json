@@ -26,6 +26,10 @@
       "description": "Generate shell completion script (bash | zsh | fish | powershell)."
     },
     {
+      "name": "dashboard",
+      "description": "Local execution dashboard: web UI on 127.0.0.1, test runner, environment probe, results diff, and CI/CD scheduler (--self-test | --list-schedules | --run-schedule <id> | --generate-allure)."
+    },
+    {
       "name": "db",
       "description": "Database shortcuts: connect | query | exec | schema | assert | disconnect."
     },

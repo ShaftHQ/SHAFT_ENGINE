@@ -98,6 +98,17 @@ shaft-cli completion
   option -V,--version arity=0
   option -h,--help arity=0
   param 0 SHELL arity=1
+shaft-cli dashboard
+  option --generate-allure arity=0
+  option --json arity=0
+  option --list-schedules arity=0
+  option --no-open arity=0
+  option --port arity=1
+  option --repo arity=1
+  option --run-schedule arity=1
+  option --self-test arity=0
+  option -V,--version arity=0
+  option -h,--help arity=0
 shaft-cli db
   option --args arity=1
   option --auto-session arity=0

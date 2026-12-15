@@ -9,6 +9,7 @@ Do not run `--help` for ordinary discovery. Do not paste the 208-tool catalog in
 - `shaft-cli retro brief|list|record|resolve|promote [--surface <surface>] [--files <paths>]`
 - `shaft-cli design ingest|analyze|gherkin|examples|lexicon|coverage|lint|gap-map|readiness|handoff`
 - `shaft-cli report generate|open|summary|history|flake|tags|clusters|heal|mute|unmute|mutes`
+- `shaft-cli dashboard [--port <n>] [--self-test|--list-schedules|--run-schedule <id>|--generate-allure]`
 - `shaft-cli doctor analyze|suggest|local-ai-status|cause-label`
 - `shaft-cli browser navigate|screenshot|dom|url`
 - `shaft-cli element click|type|hover`

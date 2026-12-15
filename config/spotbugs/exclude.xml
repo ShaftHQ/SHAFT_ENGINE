@@ -33,4 +33,40 @@
         <Class name="com.shaft.validation.internal.WebDriverBrowserValidationsBuilder"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+    <!-- Dashboard local CLI/server helpers invoke pre-validated argv lists and loopback URLs only. -->
+    <Match>
+        <Class name="com.shaft.commandline.dashboard.DashboardProcessStreamer"/>
+        <Method name="execCapture"/>
+        <Bug pattern="COMMAND_INJECTION"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.commandline.dashboard.DashboardServer"/>
+        <Method name="launchBrowserBestEffort"/>
+        <Bug pattern="COMMAND_INJECTION"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.commandline.dashboard.DashboardTestRunner"/>
+        <Method name="runStreamingProcess"/>
+        <Bug pattern="COMMAND_INJECTION"/>
+    </Match>
+    <!-- Local OS PATH / SDK / Maven toolchain discovery from standard environment variables. -->
+    <Match>
+        <Class name="com.shaft.commandline.dashboard.DashboardRunValidator"/>
+        <Or>
+            <Method name="resolveWindowsMaven"/>
+            <Method name="searchBinNames"/>
+        </Or>
+        <Bug pattern="PATH_TRAVERSAL_IN"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.commandline.dashboard.DashboardSystemProbe"/>
+        <Or>
+            <Method name="resolveExecutable"/>
+            <Method name="resolveAndroidSdk"/>
+            <Method name="resolvePlaywrightCache"/>
+            <Method name="buildEnhancedPath"/>
+            <Method name="checkIosXcode"/>
+        </Or>
+        <Bug pattern="PATH_TRAVERSAL_IN"/>
+    </Match>
 </FindBugsFilter>
