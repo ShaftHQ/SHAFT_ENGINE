@@ -7,13 +7,19 @@ import picocli.CommandLine;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DashboardCommandTest {
@@ -125,7 +131,7 @@ class DashboardCommandTest {
     }
 
     @Test
-    void runScheduleExecutesBlockingPipelineInTextAndJsonModes(@TempDir Path repo) throws Exception {
+    void runScheduleExecutesBlockingPipelineInTextAndJsonModes(@TempDir Path repo, @TempDir Path scratch) throws Exception {
         Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
         String posixScript = "#!/bin/sh\necho 'Tests run: 1, Failures: 0, Errors: 0, Skipped: 0'\nexit 0\n";
         Path mvnw = repo.resolve("mvnw");
@@ -170,10 +176,74 @@ class DashboardCommandTest {
                 .setErr(new PrintWriter(new StringWriter(), true))
                 .execute("--port", "-1"));
 
-        org.junit.jupiter.api.Assertions.assertNull(DashboardServer.generateAllureReport(repo, msg -> {}));
-        org.junit.jupiter.api.Assertions.assertNotNull(DashboardServer.listSchedules(repo));
+        StringWriter missingRepoOut = new StringWriter();
+        assertEquals(0, new CommandLine(new DashboardCommand())
+                .setOut(new PrintWriter(missingRepoOut, true))
+                .execute("--repo", repo.resolve("does-not-exist").toString(), "--list-schedules"));
+        assertFalse(missingRepoOut.toString().isBlank());
+        assertTrue(missingRepoOut.toString().contains("cli-smoke"));
+
+        StringWriter runMissingJson = new StringWriter();
+        assertEquals(2, new CommandLine(new DashboardCommand())
+                .setErr(new PrintWriter(runMissingJson, true))
+                .execute("--run-schedule", "missing-id", "--json", "--repo", repo.toString()));
+        assertTrue(runMissingJson.toString().contains("not found"));
+
+        assertNull(DashboardServer.generateAllureReport(repo, msg -> {}));
+        assertNotNull(DashboardServer.listSchedules(repo));
         assertEquals(0, DashboardServer.runScheduleBlocking(repo, "cli-smoke", null));
         assertEquals(0, DashboardServer.runSelfCheck(
                 repo, true, new PrintWriter(new StringWriter()), new PrintWriter(new StringWriter())));
+
+        // Interactive runServerLoop interrupted cleanly via CountDownLatch + resolveRepoRoot Gradle branches
+        CountDownLatch startedLatch = new CountDownLatch(1);
+        StringWriter srvOut = new StringWriter();
+        Writer intercepting = new Writer() {
+            @Override
+            public void write(char[] cbuf, int off, int len) {
+                srvOut.write(cbuf, off, len);
+                if (srvOut.toString().contains("SHAFT Execution Dashboard running at")) {
+                    startedLatch.countDown();
+                }
+            }
+            @Override
+            public void flush() { }
+            @Override
+            public void close() { }
+        };
+        AtomicInteger srvExit = new AtomicInteger(-1);
+        Thread srvThread = new Thread(() -> srvExit.set(new CommandLine(new DashboardCommand())
+                .setOut(new PrintWriter(intercepting, true))
+                .execute("--port", "0", "--no-open", "--repo", repo.toString())), "dash-cmd-test");
+        srvThread.setDaemon(true);
+        srvThread.start();
+        assertTrue(startedLatch.await(10, TimeUnit.SECONDS));
+        srvThread.interrupt();
+        srvThread.join(5000);
+        assertEquals(0, srvExit.get());
+
+        Path groovyGradle = Files.createDirectories(scratch.resolve("gradle-groovy"));
+        Files.writeString(groovyGradle.resolve("build.gradle"), "plugins { id 'java' }", StandardCharsets.UTF_8);
+        Path subUnderGradle = Files.createDirectories(groovyGradle.resolve("sub/nested"));
+        assertEquals(groovyGradle.normalize(), DashboardCommand.resolveRepoRoot(subUnderGradle.toString()));
+
+        Path ktsGradle = Files.createDirectories(scratch.resolve("gradle-kts"));
+        Files.writeString(ktsGradle.resolve("build.gradle.kts"), "plugins { java }", StandardCharsets.UTF_8);
+        assertEquals(ktsGradle.normalize(), DashboardCommand.resolveRepoRoot(ktsGradle.toString()));
+
+        // Generate Allure report in text + --json modes when results are populated
+        Path popAllure = Files.createDirectories(repo.resolve("allure-results"));
+        Files.writeString(popAllure.resolve("1-result.json"),
+                "{\"uuid\":\"1\",\"name\":\"ok\",\"status\":\"passed\"}", StandardCharsets.UTF_8);
+        StringWriter genText = new StringWriter();
+        assertEquals(0, new CommandLine(new DashboardCommand())
+                .setOut(new PrintWriter(genText, true))
+                .execute("--generate-allure", "--repo", repo.toString()));
+        assertFalse(genText.toString().isBlank());
+        StringWriter genJson = new StringWriter();
+        assertEquals(0, new CommandLine(new DashboardCommand())
+                .setOut(new PrintWriter(genJson, true))
+                .execute("--generate-allure", "--json", "--repo", repo.toString()));
+        assertTrue(genJson.toString().contains("\"reportPath\""));
     }
 }

@@ -43,6 +43,13 @@ class DashboardSystemProbeTest {
                 || DashboardSystemProbe.hasStatus(checks, "jdk", "warn"));
         assertTrue(DashboardSystemProbe.hasStatus(checks, "maven", "ok"));
         assertFalse(DashboardSystemProbe.hasStatus(checks, "unknown", "ok"));
+        assertFalse(DashboardSystemProbe.hasStatus(List.of(), "jdk", "ok"));
+
+        assertEquals(true, DashboardSystemProbe.summarizeChecks(
+                List.of(Map.of("id", "jdk", "applicable", true, "status", "ok"))).get("overallReady"));
+        assertEquals("", DashboardSystemProbe.firstNonEmptyLine("\n  \n"));
+        assertEquals("", DashboardSystemProbe.firstNonEmptyLine(""));
+        assertFalse(DashboardSystemProbe.hasStatus(checks, "jdk", "missing"));
 
         // Local HTTP server simulating Appium 200 vs 503 vs unreachable port
         HttpServer okServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -87,6 +94,8 @@ class DashboardSystemProbeTest {
 
         Map<String, String> childEnv = DashboardSystemProbe.buildChildEnv(osFamily);
         assertTrue(childEnv.containsKey("PATH"));
+        assertTrue(DashboardSystemProbe.buildChildEnv("macos").containsKey("PATH"));
+        assertTrue(DashboardSystemProbe.buildChildEnv("windows").containsKey("PATH"));
 
         Path sdk = Files.createDirectories(temp.resolve("sdk"));
         String macPath = DashboardSystemProbe.buildEnhancedPath("macos", "/usr/bin:/bin", "/Users/u", sdk);
@@ -118,10 +127,22 @@ class DashboardSystemProbeTest {
         Files.createDirectories(pwCache.resolve("firefox-1400"));
         Files.createDirectories(pwCache.resolve("ffmpeg-1000"));
         assertEquals(List.of("chromium-1140", "firefox-1400"), DashboardSystemProbe.listPlaywrightBrowsers(pwCache));
+        Path webkitDir = Files.createDirectories(pwCache.resolve("webkit-2000"));
+        assertTrue(DashboardSystemProbe.listPlaywrightBrowsers(pwCache).contains("webkit-2000"));
         assertTrue(DashboardSystemProbe.listPlaywrightBrowsers(null).isEmpty());
+        Path notADir = Files.createTempFile(temp, "pw-file", ".txt");
+        assertTrue(DashboardSystemProbe.listPlaywrightBrowsers(notADir).isEmpty());
+        assertNotNull(webkitDir);
 
         assertEquals("", DashboardSystemProbe.firstNonEmptyLine(null));
         assertEquals("hello", DashboardSystemProbe.firstNonEmptyLine("\n  hello \nworld"));
         assertNotNull(DashboardSystemProbe.resolveExecutable(osFamily, "java"));
+
+        // Empty workspace & Gradle-only workspace branches
+        Path emptyRepo = Files.createDirectories(temp.resolve("empty-repo"));
+        assertFalse(new DashboardSystemProbe(emptyRepo).probe(true).isEmpty());
+        Path gradleOnly = Files.createDirectories(temp.resolve("gradle-only"));
+        Files.writeString(gradleOnly.resolve("build.gradle"), "plugins { java }", StandardCharsets.UTF_8);
+        assertFalse(new DashboardSystemProbe(gradleOnly).probe(true).isEmpty());
     }
 }

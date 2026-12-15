@@ -112,5 +112,18 @@ class DashboardProcessStreamerTest {
             assertFalse(javaRes.timedOut());
         }
         assertEquals(-1, DashboardProcessStreamer.execCapture(temp, List.of("no-such-binary-xyz-9999"), 2).exitCode());
+
+        // Cross-OS timeout & destroyProcessTree coverage via CountDownLatch child process
+        if (Files.isRegularFile(javaBin)) {
+            Path blocker = temp.resolve("WaitUntilKilled.java");
+            Files.writeString(blocker,
+                    "import java.util.concurrent.CountDownLatch;\n"
+                            + "public class WaitUntilKilled { public static void main(String[] a) throws Exception { new CountDownLatch(1).await(); } }\n",
+                    StandardCharsets.UTF_8);
+            DashboardProcessStreamer.CommandResult timedOut = DashboardProcessStreamer.execCapture(
+                    temp, List.of(javaBin.toString(), blocker.toString()), 1);
+            assertTrue(timedOut.timedOut());
+            assertEquals(-1, timedOut.exitCode());
+        }
     }
 }

@@ -121,6 +121,38 @@ class DashboardTestRunnerAndEngineTest {
         assertEquals(true, digest.get("exists"));
         assertTrue(String.valueOf(digest.get("content")).contains("PASSED"));
 
+        // Interval preview, busy-queueing + drainNextFromQueue, and batch archive prune
+        assertTrue(mgr.previewSchedule(Map.of("scheduleType", "interval", "intervalMinutes", 30))
+                .containsKey("nextRuns"));
+        assertTrue(streamer.tryReserveTestRun());
+        try {
+            Map<String, Object> queued = mgr.triggerNow("smoke-pipe");
+            assertEquals(true, queued.get("queued"));
+        } finally {
+            streamer.releaseTestRunReservation();
+        }
+        CountDownLatch drainedDone = latchForTaskEnd(streamer);
+        mgr.drainNextFromQueue();
+        assertTrue(drainedDone.await(15, TimeUnit.SECONDS));
+
+        // Second run triggers archive + autoPruneKeep + batch completion stages
+        Path archiveDir = Files.createDirectories(repo.resolve("target/run-archive/20261201-000000-000-all-api"));
+        Files.createDirectories(archiveDir.resolve("allure-results"));
+        Path suites = Files.createDirectories(repo.resolve("src/test/resources/suites"));
+        Files.writeString(suites.resolve("smoke.xml"), "<suite name=\"Smoke\"/>", StandardCharsets.UTF_8);
+        mgr.upsertSchedule(Map.of(
+                "id", "batch-pipe",
+                "name", "Batch Pipe",
+                "scheduleType", "interval",
+                "intervalMinutes", 60,
+                "autoPruneKeep", 1,
+                "runConfig", Map.of(
+                        "batchMode", true,
+                        "batchItems", List.of("src/test/resources/suites/smoke.xml"),
+                        "targetPlatform", "web",
+                        "autoAllure", true)));
+        assertEquals(0, mgr.runScheduleBlocking("batch-pipe"));
+
         Map<String, Object> cleared = mgr.clearHistory("smoke-pipe");
         assertEquals(true, cleared.get("cleared"));
         assertTrue(mgr.previewSchedule(Map.of("scheduleType", "cron", "cronExpression", "0 3 * * *"))
@@ -131,6 +163,58 @@ class DashboardTestRunnerAndEngineTest {
         mgr.start();
         mgr.stop();
         assertFalse(mgr.deleteSchedule("smoke-pipe").isEmpty());
+
+        // Failing wrapper run exercises failure path and negative exit code
+        Path failRepo = Files.createDirectories(temp.resolve("fail-repo"));
+        createFakeMavenWrapper(failRepo, false);
+        DashboardProcessStreamer failStreamer = new DashboardProcessStreamer(failRepo);
+        DashboardTestRunner failRunner = new DashboardTestRunner(failRepo, failStreamer);
+        DashboardScheduleManager failMgr = new DashboardScheduleManager(
+                failRepo, failRunner, failStreamer, new DashboardResultInspector(failRepo));
+        failMgr.upsertSchedule(Map.of(
+                "id", "fail-pipe",
+                "name", "Fail Pipe",
+                "scheduleType", "cron",
+                "cronExpression", "0 5 * * *",
+                "runConfig", Map.of("testScope", "all", "autoAllure", false)));
+        assertEquals(1, failMgr.runScheduleBlocking("fail-pipe"));
+        assertTrue(String.valueOf(failMgr.getRunDigest("fail-pipe").get("content")).contains("FAILED"));
+        assertTrue(failStreamer.tryReserveTestRun());
+        try {
+            assertThrows(IllegalStateException.class,
+                    () -> failRunner.startRun(Map.of("testScope", "all")));
+            assertThrows(IllegalStateException.class,
+                    () -> failRunner.startBatchRun(Map.of("batchItems", List.of("com.example.FailA"))));
+        } finally {
+            failStreamer.releaseTestRunReservation();
+        }
+        assertThrows(IllegalArgumentException.class,
+                () -> failRunner.startBatchRun(Map.of("batchItems", List.of("missing.xml"))));
+
+        CountDownLatch failBatchDone = latchForTaskEnd(failStreamer);
+        Map<String, Object> failBatch = failRunner.startBatchRun(Map.of(
+                "batchItems", List.of("com.example.FailA", "com.example.FailB"),
+                "stopOnFailure", true,
+                "autoAllure", false));
+        assertTrue(failBatchDone.await(15, TimeUnit.SECONDS));
+        DashboardProcessStreamer.TaskInfo failBatchTask =
+                failStreamer.getTask(String.valueOf(failBatch.get("taskId")));
+        assertNotNull(failBatchTask);
+        assertEquals("failed", failBatchTask.status);
+        assertTrue(failBatchTask.batchFailed.get() >= 1);
+
+        Path noBuildRepo = Files.createDirectories(temp.resolve("no-build"));
+        DashboardTestRunner noBuildRunner = new DashboardTestRunner(noBuildRepo, failStreamer);
+        assertEquals("none", noBuildRunner.preview(Map.of("testScope", "all")).get("buildTool"));
+        assertFalse(Boolean.TRUE.equals(
+                failRunner.preview(Map.of("testScope", "suite", "scopeId", "../escape.xml")).get("suiteValid")));
+
+        Path gradlePlain = Files.createDirectories(temp.resolve("gradle-plain"));
+        Files.writeString(gradlePlain.resolve("build.gradle"), "plugins { java }", StandardCharsets.UTF_8);
+        DashboardTestRunner gradleRunner = new DashboardTestRunner(gradlePlain, failStreamer);
+        assertFalse(Boolean.TRUE.equals(gradleRunner.preview(Map.of("testScope", "failed")).get("suiteValid")));
+        assertTrue(Boolean.TRUE.equals(gradleRunner.preview(
+                Map.of("testScope", "class", "customClass", "com.example.OnlyClass")).get("suiteValid")));
     }
 
     private static CountDownLatch latchForTaskEnd(DashboardProcessStreamer streamer) {

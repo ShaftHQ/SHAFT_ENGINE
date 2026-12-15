@@ -3,6 +3,9 @@ package com.shaft.commandline.dashboard;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -36,16 +39,20 @@ class DashboardServerApiRoutesTest {
         String token = server.getSessionToken();
         HttpClient http = HttpClient.newHttpClient();
         try {
-            // Static assets
+            // Static assets + traversal + method not allowed
             for (String p : new String[]{"/styles.css", "/api.js", "/app.js", "/runner.js", "/results.js", "/pipelines.js"}) {
                 HttpResponse<String> r = get(http, port, p);
                 assertEquals(200, r.statusCode(), p);
             }
             assertEquals(404, get(http, port, "/does-not-exist.js").statusCode());
+            assertEquals(400, get(http, port, "/..%2Fsecret.txt").statusCode());
             assertEquals(405, http.send(
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/styles.css"))
                             .POST(HttpRequest.BodyPublishers.noBody()).build(),
                     HttpResponse.BodyHandlers.ofString()).statusCode());
+
+            // Missing allure report returns 404 before creation
+            assertEquals(404, get(http, port, "/api/results/allure-report").statusCode());
 
             // Core & Results GET routes
             assertEquals(200, get(http, port, "/api/health").statusCode());
@@ -57,8 +64,10 @@ class DashboardServerApiRoutesTest {
             assertEquals(200, get(http, port, "/api/results?status=all&page=1&pageSize=10").statusCode());
             assertEquals(200, get(http, port, "/api/results/archives").statusCode());
             assertEquals(200, get(http, port, "/api/results/diff?base=20261214-010000-000-all-web&head=current").statusCode());
+            assertEquals(400, get(http, port, "/api/results/diff?base=&head=current").statusCode());
             assertEquals(200, get(http, port, "/api/results/export?format=md").statusCode());
             assertEquals(200, get(http, port, "/api/results/export?format=csv").statusCode());
+            assertEquals(400, get(http, port, "/api/results/export?format=xml").statusCode());
             assertEquals(200, get(http, port, "/api/results/attachment?file=shot.png").statusCode());
             assertEquals(200, get(http, port, "/api/results/attachment?file=trace.txt").statusCode());
             assertEquals(403, get(http, port, "/api/results/attachment?file=secrets.properties").statusCode());
@@ -114,6 +123,18 @@ class DashboardServerApiRoutesTest {
             Map<String, Object> buildMap = DashboardJson.parseObject(buildRes.body());
             assertEquals(200, get(http, port, "/api/tasks/" + buildMap.get("taskId")).statusCode());
 
+            // Archived results/export/attachment + runner start/stop routes
+            assertEquals(200, get(http, port, "/api/results?archive=20261214-010000-000-all-web").statusCode());
+            assertEquals(200, get(http, port, "/api/results/export?archive=20261214-010000-000-all-web&format=md").statusCode());
+            Files.writeString(arch.resolve("arch.jpg"), "jpg", StandardCharsets.UTF_8);
+            assertEquals(200, get(http, port, "/api/results/attachment?archive=20261214-010000-000-all-web&file=arch.jpg").statusCode());
+            HttpResponse<String> runRes = post(http, port, token, "/api/runner/start",
+                    "{\"testScope\":\"all\",\"autoAllure\":false}");
+            assertEquals(200, runRes.statusCode());
+            String runTaskId = String.valueOf(DashboardJson.parseObject(runRes.body()).get("taskId"));
+            assertEquals(200, post(http, port, token, "/api/runner/stop",
+                    "{\"taskId\":\"" + runTaskId + "\"}").statusCode());
+
             assertEquals(400, post(http, port, token, "/api/schedules/import", "{\"pipelines\":[]}").statusCode());
             String exportedBundle = get(http, port, "/api/schedules/export-bundle").body();
             assertEquals(200, post(http, port, token, "/api/schedules/import", exportedBundle).statusCode());
@@ -123,19 +144,55 @@ class DashboardServerApiRoutesTest {
                             .DELETE().build(),
                     HttpResponse.BodyHandlers.ofString()).statusCode());
 
-            // SSE stream connects, receives initial event(s), and closes cleanly
-            HttpRequest sseReq = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/logs/stream?after=0"))
+            assertEquals(400, post(http, port, token, "/api/runner/rerun-failed", "{}").statusCode());
+            assertEquals(400, post(http, port, token, "/api/schedules/trigger", "{\"id\":\"missing\"}").statusCode());
+
+            // SSE stream connects with negative after, receives initial event(s), and closes cleanly
+            HttpRequest sseReq = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/logs/stream?after=-5"))
                     .GET().build();
-            HttpResponse<java.io.InputStream> sseResp = http.send(sseReq, HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> sseResp = http.send(sseReq, HttpResponse.BodyHandlers.ofInputStream());
             assertEquals(200, sseResp.statusCode());
-            try (java.io.InputStream is = sseResp.body()) {
+            try (InputStream is = sseResp.body()) {
                 byte[] buf = new byte[64];
                 assertTrue(is.read(buf) >= 0);
             }
+            assertEquals(403, http.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/"))
+                            .header("Origin", "https://evil.example").GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
 
-            // Browser helper safe no-op in headless mode
+            // Browser helper safe no-op in headless mode + BindException port fallback & idempotent stop
             DashboardServer.openBrowser(server.getUrl());
             assertTrue(server.getPort() > 0);
+            DashboardServer busyFallback = new DashboardServer(repo);
+            int fallbackPort = busyFallback.start(port);
+            try {
+                assertTrue(fallbackPort > 0 && fallbackPort != port);
+            } finally {
+                busyFallback.stop();
+                busyFallback.stop();
+            }
+            assertEquals(200, get(http, port, "/api/system").statusCode());
+            assertEquals(200, get(http, port, "/api/schedules/digest?id=api-pipe&download=true").statusCode());
+            Path suites = Files.createDirectories(repo.resolve("src/test/resources/suites"));
+            Files.writeString(suites.resolve("smoke.xml"), "<suite name=\"Smoke\"/>", StandardCharsets.UTF_8);
+            HttpResponse<String> batchRes = post(http, port, token, "/api/runner/batch/start",
+                    "{\"batchItems\":[\"src/test/resources/suites/smoke.xml\"],\"autoAllure\":false}");
+            assertEquals(200, batchRes.statusCode());
+            String batchTaskId = String.valueOf(DashboardJson.parseObject(batchRes.body()).get("taskId"));
+            HttpResponse<InputStream> batchSse = http.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/logs/stream?after=0"))
+                            .GET().build(),
+                    HttpResponse.BodyHandlers.ofInputStream());
+            try (BufferedReader sseReader = new BufferedReader(
+                    new InputStreamReader(batchSse.body(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = sseReader.readLine()) != null) {
+                    if (line.contains(batchTaskId) && line.contains("\"end\"")) {
+                        break;
+                    }
+                }
+            }
         } finally {
             server.stop();
         }

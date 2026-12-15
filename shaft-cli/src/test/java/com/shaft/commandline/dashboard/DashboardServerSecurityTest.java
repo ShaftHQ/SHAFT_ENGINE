@@ -75,9 +75,37 @@ class DashboardServerSecurityTest {
                 String statusLine = br.readLine();
                 assertTrue(statusLine != null && statusLine.contains("403"), "Expected 403 for missing Host, got: " + statusLine);
             }
+            try (Socket sock = new Socket("127.0.0.1", port)) {
+                OutputStream os = sock.getOutputStream();
+                os.write("GET / HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n"
+                        .getBytes(StandardCharsets.UTF_8));
+                os.flush();
+                BufferedReader br = new BufferedReader(
+                        new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
+                String statusLine = br.readLine();
+                assertTrue(statusLine != null && statusLine.contains("403"), "Expected 403 for index evil Host, got: " + statusLine);
+            }
+            try (Socket sock = new Socket("127.0.0.1", port)) {
+                OutputStream os = sock.getOutputStream();
+                os.write("GET /api/health HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1\r\nConnection: close\r\n\r\n"
+                        .getBytes(StandardCharsets.UTF_8));
+                os.flush();
+                BufferedReader br = new BufferedReader(
+                        new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
+                String statusLine = br.readLine();
+                assertTrue(statusLine != null && statusLine.contains("200"), "Expected 200 for loopback Origin, got: " + statusLine);
+            }
             assertEquals(403, http.send(
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/health"))
                             .header("Sec-Fetch-Site", "cross-site").GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertEquals(403, http.send(
+                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/health"))
+                            .header("Origin", "https://evil.example").GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertEquals(200, http.send(
+                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/health"))
+                            .header("Origin", "http://localhost:" + port).GET().build(),
                     HttpResponse.BodyHandlers.ofString()).statusCode());
 
             // Missing and invalid CSRF token rejected with 403

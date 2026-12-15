@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -33,8 +34,27 @@ class DashboardScheduleAndCronTest {
         assertEquals(16, upcoming.get(1).getDayOfMonth());
         assertEquals("Every day at 02:00", DashboardCronExpression.describe("0 2 * * *"));
 
+        // Steps, ranges, DOM+DOW combinations, and month rollovers
+        DashboardCronExpression stepExpr = DashboardCronExpression.parse("5-45/15 10 15 1-12/3 MON-FRI");
+        assertFalse(stepExpr.nextN(ZonedDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneId.of("UTC")), 3).isEmpty());
+        assertTrue(DashboardCronExpression.describe("*/15 * * * *").contains("15"));
+        assertTrue(DashboardCronExpression.describe("0 9 * * MON,WED").contains("09:00"));
+        assertFalse(DashboardCronExpression.describe("0 9 1 6 *").isBlank());
+        DashboardCronExpression domOnly = DashboardCronExpression.parse("0 9 15 6 *");
+        assertTrue(domOnly.matches(ZonedDateTime.of(2026, 6, 15, 9, 0, 0, 0, ZoneId.of("UTC"))));
+        assertEquals(6, domOnly.nextN(ZonedDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneId.of("UTC")), 1).get(0).getMonthValue());
+        assertTrue(DashboardCronExpression.describe("0 9 * * 0,1,7").contains("09:00"));
+        assertFalse(DashboardCronExpression.describe("*/5 9 * * 1").isBlank());
+
+        assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("   "));
+        assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse(null));
         assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("invalid cron"));
         assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("99 2 * * *"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("*/0 * * * *"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("*/bad * * * *"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("10-5 * * * *"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("1,,2 * * * *"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("abc * * * *"));
     }
 
     @Test
@@ -98,8 +118,17 @@ class DashboardScheduleAndCronTest {
         mgr.upsertSchedule(Map.of("id", "int-1", "name", "Every 2h", "scheduleType", "interval", "intervalMinutes", 120));
         mgr.upsertSchedule(Map.of("id", "wk-1", "name", "Weekly", "scheduleType", "weekly",
                 "daysOfWeek", List.of("MON", "WED"), "timeOfDay", "01:30"));
+        assertTrue(String.valueOf(mgr.exportOsSchedule("int-1").get("systemdUserUnit")).contains("OnUnitActiveSec=120m"));
         assertFalse(DashboardCronExpression.describe("0 */2 * * *").isBlank());
-        assertThrows(IllegalArgumentException.class, () -> DashboardCronExpression.parse("invalid cron"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> toggledPipe = (Map<String, Object>) mgr.toggleSchedule("int-1", false).get("pipeline");
+        assertEquals(false, toggledPipe.get("enabled"));
+        mgr.enqueuePending("int-1", "manual");
+        assertTrue(DashboardJson.intVal(mgr.dequeuePending(null, true).get("removedCount"), 0) >= 1);
+        mgr.tickNow(ZonedDateTime.of(2026, 12, 16, 1, 30, 0, 0, ZoneId.of("UTC")));
+        mgr.enqueuePending("int-1", "cli");
+        assertFalse(Boolean.TRUE.equals(mgr.getRunDigest("int-1").get("exists")));
+        assertThrows(IllegalArgumentException.class, () -> DashboardScheduleStore.readRunDigest(repo, "../bad"));
 
         // Validation and missing-ID branches in DashboardScheduleManager
         assertThrows(IllegalArgumentException.class, () -> reloaded.upsertSchedule(null));
@@ -119,7 +148,62 @@ class DashboardScheduleAndCronTest {
         assertThrows(IllegalArgumentException.class, () -> reloaded.clearHistory("missing"));
         assertThrows(IllegalArgumentException.class, () -> reloaded.preflightPipeline("missing"));
         assertThrows(IllegalArgumentException.class, () -> reloaded.exportOsSchedule("missing"));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.triggerNow("missing"));
         assertThrows(IllegalArgumentException.class, () -> reloaded.importBundle(null));
         assertFalse(Boolean.TRUE.equals(reloaded.setSchedulerPaused(false).get("schedulerPaused")));
+
+        // Export all 7 weekdays, >1439 interval, batchMode, store edge cases, & import limits
+        mgr.upsertSchedule(Map.of(
+                "id", "all-days",
+                "name", "A".repeat(80),
+                "scheduleType", "weekly",
+                "daysOfWeek", List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"),
+                "timeOfDay", "04:00",
+                "runConfig", Map.of("batchMode", true, "batchItems", List.of("com.example.Smoke"))));
+        mgr.upsertSchedule(Map.of(
+                "id", "all-days",
+                "name", "A".repeat(80),
+                "scheduleType", "weekly",
+                "daysOfWeek", List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"),
+                "timeOfDay", "04:15",
+                "runConfig", Map.of("batchMode", true, "batchItems", List.of("com.example.Smoke"))));
+        assertNotNull(mgr.exportOsSchedule("all-days").get("windowsSchtasksCmd"));
+        assertNotNull(mgr.cloneSchedule("all-days").get("cloned"));
+
+        mgr.upsertSchedule(Map.of(
+                "id", "long-int",
+                "name", "Long Interval",
+                "scheduleType", "interval",
+                "intervalMinutes", 2880));
+        assertTrue(String.valueOf(mgr.exportOsSchedule("long-int").get("windowsSchtasksCmd")).contains("/SC HOURLY /MO 23"));
+
+        mgr.start();
+        mgr.start();
+        mgr.stop();
+        mgr.stop();
+
+        assertThrows(IllegalArgumentException.class, () -> mgr.upsertSchedule(Map.of(
+                "name", "Bad Scope",
+                "scheduleType", "nightly",
+                "runConfig", Map.of("testScope", "suite", "scopeId", "missing.xml"))));
+        assertThrows(IllegalArgumentException.class, () -> mgr.previewSchedule(null));
+        List<Map<String, Object>> fiftyOne = new ArrayList<>();
+        for (int i = 0; i < 51; i++) {
+            fiftyOne.add(Map.of("name", "P" + i));
+        }
+        assertThrows(IllegalArgumentException.class, () -> mgr.importBundle(Map.of("pipelines", fiftyOne)));
+        assertThrows(IllegalArgumentException.class, () -> mgr.importBundle(Map.of("pipelines", List.of("not-a-map"))));
+
+        // Store edge cases: blank ID, special chars ID, malformed array/queue types
+        assertEquals(null, DashboardScheduleStore.writeRunDigest(repo, "", null, Map.of()));
+        assertNotNull(DashboardScheduleStore.writeRunDigest(repo, "!!!", null, Map.of()));
+        Path edgeStore = Files.createTempFile("edge-sched-", ".json");
+        Files.writeString(edgeStore, "{\"pipelines\":\"bad\",\"pendingQueue\":\"bad\"}", StandardCharsets.UTF_8);
+        assertTrue(DashboardScheduleStore.load(edgeStore, DashboardRunValidator.SAFE_TOKEN).pipelines().isEmpty());
+        Files.writeString(edgeStore,
+                "{\"pipelines\":[\"bad\",{\"id\":\"../bad\"}],\"pendingQueue\":[\"bad\",{\"pipelineId\":\"missing\",\"trigger\":\"\"}]}",
+                StandardCharsets.UTF_8);
+        assertTrue(DashboardScheduleStore.load(edgeStore, DashboardRunValidator.SAFE_TOKEN).pipelines().isEmpty());
+        Files.deleteIfExists(edgeStore);
     }
 }
