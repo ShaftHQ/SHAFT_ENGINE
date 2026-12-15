@@ -1,7 +1,7 @@
 {
   "entries": [
     {
-      "bytes": 13262,
+      "bytes": 13580,
       "hopDistance": 1,
       "keywords": [
         "cli",
@@ -10,7 +10,7 @@
         "digest"
       ],
       "path": "cache/cli-commands.digest.json",
-      "sha256": "9abcb939a1b034bbe6e1b6370508dc795d5038ee6935e3a31de9ac672ad93cd4",
+      "sha256": "cd53601bb88ae4412ee20098a4f3a6c9fa9bcd3c18572e3b52ae73fcbec94da6",
       "tier": "L2"
     },
     {
@@ -53,7 +53,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 2378,
+      "bytes": 2530,
       "hopDistance": 1,
       "keywords": [
         "cli",
@@ -65,7 +65,7 @@
         "these"
       ],
       "path": "shaft-developer/references/cli-cache.md",
-      "sha256": "532cb4829b257238049fd80b9882890cf47803487f79c1d746c06e547d6b809b",
+      "sha256": "9be2a92369aaa51036371f55299e0f91ddd2afc7b489a397bd265c7d000ef433",
       "tier": "L2"
     },
     {
@@ -112,7 +112,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 7900,
+      "bytes": 8411,
       "hopDistance": 1,
       "keywords": [
         "cli",
@@ -124,7 +124,7 @@
         "discovery"
       ],
       "path": "shaft-developer/references/shaft-cli-commands.md",
-      "sha256": "6685e0124cd3dc31ea15f0fcc89f8eae3115832e9e1a89540fc7622d3bd3673a",
+      "sha256": "abcd9eea171752a6ab4cbbf5b5829240f5360ad385e1eb3f1158cb133b59fd77",
       "tier": "L2"
     },
     {

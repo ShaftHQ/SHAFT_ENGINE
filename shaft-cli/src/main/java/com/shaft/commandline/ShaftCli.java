@@ -6,6 +6,7 @@ import com.shaft.commandline.command.CallCommand;
 import com.shaft.commandline.command.CaptureCommand;
 import com.shaft.commandline.command.CodegenCommand;
 import com.shaft.commandline.command.CompletionCommand;
+import com.shaft.commandline.command.DashboardCommand;
 import com.shaft.commandline.command.DbCommand;
 import com.shaft.commandline.command.DesignCommand;
 import com.shaft.commandline.command.DesktopCommand;
@@ -73,6 +74,7 @@ import java.nio.charset.StandardCharsets;
                 ReportCommand.class,
                 RetroCommand.class,
                 TriageCommand.class,
+                DashboardCommand.class,
                 CompletionCommand.class,
                 CommandLine.HelpCommand.class})
 public final class ShaftCli {

@@ -1,5 +1,5 @@
 {
-  "commandCount": 30,
+  "commandCount": 31,
   "commands": [
     {
       "description": "API shortcuts: request | graphql | grpc | sse | schema-check | diff (supports --assert-status, --assert-json, --emit-java).",
@@ -97,6 +97,12 @@
         "powershell",
         "pwsh"
       ],
+      "supportsSession": false,
+      "supportsStateless": true
+    },
+    {
+      "description": "Local execution dashboard: web UI on 127.0.0.1, test runner, environment probe, results diff, and CI/CD scheduler (--self-test | --list-schedules | --run-schedule <id> | --generate-allure).",
+      "name": "dashboard",
       "supportsSession": false,
       "supportsStateless": true
     },
@@ -464,7 +470,7 @@
       "supportsStateless": true
     }
   ],
-  "digestSha256": "f8d2f33d751f7c85563cde980f2dff4ccbc4951945e87130bc16bf3bff6daf0f",
+  "digestSha256": "12eb3c81771b0e71e169db36ed3b220f18b854716dd8a5ce8e6efdfd71ebb9bf",
   "displayModes": [
     "headless",
     "headed"
@@ -492,5 +498,5 @@
     "visual_baselines_resolve"
   ],
   "schemaVersion": "3.0",
-  "sourceCommandIndexSha256": "ff5e1c071d9d294cd6c06feacc42d667a8d9350a27e798a0fbd2575e88d584c1"
+  "sourceCommandIndexSha256": "79c7e5aa6b34048237f5e2324c6ce3ca57c6821fd3948ca2ff5e17171d954891"
 }
