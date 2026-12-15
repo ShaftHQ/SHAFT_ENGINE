@@ -1568,6 +1568,16 @@
         "baseline",
         "resolve"
       ]
+    },
+    "allure_generate_report": {
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    "allure_inspect_evidence": {
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
     }
   }
 }

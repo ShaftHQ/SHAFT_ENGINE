@@ -1,6 +1,6 @@
 # MCP cache
 
-Do not paste the full 206-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<groups>` for a focused session.
+Do not paste the full 208-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<groups>` for a focused session.
 
 | Service | Toolset | Tools |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Do not paste the full 206-tool catalog into prompts. Use `SHAFT_MCP_TOOLSETS=<gr
 | DatabaseMcpService | db, database | 6 |
 | DesignService | design | 10 |
 | DesktopMcpService | desktop | 9 |
-| DoctorService | doctor | 8 |
+| DoctorService | doctor | 10 |
 | ElementService | element | 25 |
 | EngineService | engine | 6 |
 | GatewayMcpService | gateway | 4 |

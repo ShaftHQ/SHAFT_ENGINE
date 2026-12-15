@@ -1187,8 +1187,62 @@ public class DriverFactoryHelper {
 
     private void runMobilePreflight() {
         if (isMobileNativeExecution() && Properties.mobile.preflight()) {
-            MobilePreflight.beforeSession(getTargetHubUrl(), Properties.mobile.udid(),
+            String avd = resolveConfiguredAvdName();
+            MobilePreflight.Resolution resolution = MobilePreflight.beforeSession(
+                    getTargetHubUrl(),
+                    Properties.platform.targetPlatform(),
+                    Properties.mobile.udid(),
+                    Properties.mobile.deviceName(),
+                    avd,
+                    Properties.mobile.platformVersion(),
+                    Properties.mobile.app(),
                     Properties.mobile.preflightResolveHosts());
+            applyResolvedMobileCapabilities(resolution);
+        }
+    }
+
+    String resolveConfiguredAvdName() {
+        var caps = optionsManager.getAppiumCapabilities();
+        if (caps != null) {
+            for (String key : List.of("appium:avd", "avd")) {
+                Object value = caps.getCapability(key);
+                if (value != null && !String.valueOf(value).isBlank()) {
+                    return String.valueOf(value).trim();
+                }
+            }
+        }
+        return "";
+    }
+
+    void applyResolvedMobileCapabilities(MobilePreflight.Resolution resolution) {
+        var caps = optionsManager.getAppiumCapabilities();
+        if (caps == null || resolution == null) {
+            return;
+        }
+        boolean resolvedDevice = resolution.udid() != null && !resolution.udid().isBlank();
+        if (resolvedDevice) {
+            caps.setCapability("appium:udid", resolution.udid());
+            setCapabilityIfResolved(caps, "appium:deviceName", resolution.deviceName());
+            setCapabilityIfResolved(caps, "appium:platformVersion", resolution.platformVersion());
+            return;
+        }
+        setCapabilityIfBlank(caps, "appium:deviceName", resolution.deviceName());
+        setCapabilityIfBlank(caps, "appium:platformVersion", resolution.platformVersion());
+    }
+
+    private static void setCapabilityIfResolved(DesiredCapabilities caps, String key, String value) {
+        if (value != null && !value.isBlank()) {
+            caps.setCapability(key, value);
+        }
+    }
+
+    private static void setCapabilityIfBlank(DesiredCapabilities caps, String key, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        Object existing = caps.getCapability(key);
+        if (existing == null || String.valueOf(existing).isBlank()) {
+            caps.setCapability(key, value);
         }
     }
 

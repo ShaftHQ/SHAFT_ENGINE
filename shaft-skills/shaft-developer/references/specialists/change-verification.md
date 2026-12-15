@@ -15,6 +15,11 @@ Use when edited SHAFT Java needs a reuse plan, preview diff, guardrail check, ap
 9. On failure, preserve exact evidence and route consistent failure to `shaft-failure-analysis` or inconsistent outcomes to `shaft-flaky-test-analysis` before changing shared code. [`ALLURE-STABILITY`, `ISTQB-CTFL`]
 10. Report applied files, exact checks, pass/fail/skip evidence, unresolved warnings, and any intentionally unrun external validation. [`ISTQB-TM`, `SHAFT-REPORTING`]
 
+## Offline guard group & config drift
+
+- Isolate fast structural/ratchet assertions under `<groups><include name="guard"/></groups>` so full suites stay clean and fast locally.
+- Restore or git-exclude auto-generated `allurerc.yaml` config drift when running offline listener-free static guard suites.
+
 ## Valid examples
 
 - Preview one missing `LoginPage` method, guardrail-check it, apply the reviewed hunk, run test-compile, then run the login test.

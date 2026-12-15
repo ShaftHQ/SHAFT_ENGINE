@@ -8,6 +8,7 @@ import com.epam.reportportal.utils.MemoizingSupplier;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.browser.internal.BrowserConsoleErrorGate;
 import com.shaft.listeners.internal.*;
+import com.shaft.listeners.internal.SameCauseCircuitBreaker;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.PropertiesHelper;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
@@ -258,6 +259,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         startSuiteExecution(suite);
     }
     private void startSuiteExecution(@Nullable ISuite suite) {
+        SameCauseCircuitBreaker.reset();
         if (suite != null) TestNGListenerHelper.setTotalNumberOfTests(suite);
         if (testPreflightHook != null) {
             testPreflightHook.run();
@@ -499,21 +501,23 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         if (elapsedTime >= Properties.testNG.testSuiteTimeout() * 60000) {
             throw new SkipException("Skipping method as the test suite has exceeded the defined timeout of " + Properties.testNG.testSuiteTimeout() + " minutes.");
         }
+        // Clear per-thread property overrides when a new test class begins on a pooled
+        // thread before evaluating class-level execution guards.
+        Class<?> incomingClass = method.getTestMethod().getRealClass();
+        if (incomingClass != null && !incomingClass.equals(activeTestClass.get())) {
+            Properties.clearForCurrentThread();
+            activeTestClass.set(incomingClass);
+        }
         if (method.isTestMethod()) {
             var infraStopReason = InfraFailureGuard.stopReason();
             if (infraStopReason.isPresent()) {
                 throw new SkipException(infraStopReason.get());
             }
+            var breakerStopReason = SameCauseCircuitBreaker.stopReason();
+            if (breakerStopReason.isPresent()) {
+                throw new SkipException(breakerStopReason.get());
+            }
             RetryAnalyzer.activateSupportingEvidenceCaptureForRetryAttempt();
-        }
-        // Clear per-thread property overrides when a new test class begins on a pooled
-        // thread. Classes with no @BeforeClass never reached the old BeforeClass-only
-        // gate, so a previous class's executionAddress stayed in force. Same-class
-        // methods keep overrides set earlier in that class.
-        Class<?> incomingClass = method.getTestMethod().getRealClass();
-        if (incomingClass != null && !incomingClass.equals(activeTestClass.get())) {
-            Properties.clearForCurrentThread();
-            activeTestClass.set(incomingClass);
         }
         TestNGListenerHelper.setXmlTest(method.getTestMethod().getXmlTest());
         JiraHelper.prepareTestResultAttributes(method, iTestResult);
@@ -555,6 +559,11 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         TestNGListenerHelper.logFinishedTestInformation(iTestResult);
         ReportManagerHelper.setDiscreteLogging(Properties.reporting.alwaysLogDiscreetly());
         if (iInvokedMethod.isTestMethod()) {
+            if (iTestResult.getStatus() == ITestResult.SUCCESS) {
+                SameCauseCircuitBreaker.onTestSuccess();
+            } else if (iTestResult.getStatus() == ITestResult.FAILURE) {
+                SameCauseCircuitBreaker.onTestFailure(iTestResult.getThrowable());
+            }
             RetryAnalyzer.restoreSupportingEvidenceCaptureForRetryAttempt();
         }
         // Clean up thread-local state when the last after-class config method finishes

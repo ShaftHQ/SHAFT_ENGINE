@@ -3,10 +3,13 @@ package com.shaft.commandline.command;
 import com.shaft.commandline.runtime.McpConnector;
 import com.shaft.commandline.testsupport.InProcessMcp;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,6 +40,9 @@ class ReportCommandTest {
         assertTrue(help.contains("generate"));
         assertTrue(help.contains("--results"));
         assertTrue(help.contains("--single-file"));
+        assertTrue(help.contains("--no-open"));
+        assertTrue(help.contains("--results-dirs"));
+        assertTrue(help.contains("--digest-output"));
     }
 
     @Test
@@ -167,5 +173,84 @@ class ReportCommandTest {
         String body = out.toString();
         assertTrue(body.contains("called report_mute"));
         assertTrue(body.contains("mute") || body.contains("action"));
+    }
+
+    @Test
+    void generateBatchDirsRespectsNoOpenAndWritesMarkdownDigest(@TempDir Path temp) throws Exception {
+        Path run1 = Files.createDirectories(temp.resolve("stageA/allure-results"));
+        Path run2 = Files.createDirectories(temp.resolve("stageB/allure-results"));
+        Files.writeString(run1.resolve("one-result.json"),
+                "{\"name\":\"Case1\",\"status\":\"passed\",\"start\":100,\"stop\":600}",
+                StandardCharsets.UTF_8);
+        Files.writeString(run2.resolve("two-result.json"),
+                "{\"name\":\"Case2\",\"status\":\"skipped\",\"start\":100,\"stop\":200}",
+                StandardCharsets.UTF_8);
+
+        Path outputDir = temp.resolve("merged-html");
+        Path digestFile = temp.resolve("digest/summary.md");
+        StringWriter out = new StringWriter();
+        StringWriter err = new StringWriter();
+        ReportCommand cmd = new ReportCommand(connector);
+        CommandLine cli = new CommandLine(cmd)
+                .setOut(new PrintWriter(out, true))
+                .setErr(new PrintWriter(err, true));
+        cli.parseArgs("generate", "--results-dirs", run1 + "," + run2,
+                "--output", outputDir.toString(),
+                "--digest-output", digestFile.toString(),
+                "--no-open");
+
+        int exit = cmd.generateFromResults(stagedDir -> {
+            assertEquals("false", System.getProperty("allure.automaticallyOpen"));
+            try {
+                Path report = stagedDir.getParent().resolve("report/AllureReport.html");
+                Files.createDirectories(report.getParent());
+                Files.writeString(report, "<html>batch</html>", StandardCharsets.UTF_8);
+                return report;
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        assertEquals(0, exit, err.toString());
+        assertTrue(out.toString().contains("AllureReport.html"));
+        String digest = Files.readString(digestFile, StandardCharsets.UTF_8);
+        assertTrue(digest.contains("stageA"));
+        assertTrue(digest.contains("stageB"));
+        assertTrue(digest.contains("| **Total** | **2** | **1** | **0** | **0** | **1** | **0.6s** |"));
+    }
+
+    @Test
+    void generateMissingBatchDirsReturnsOneWithoutCallingMcp(@TempDir Path temp) {
+        StringWriter err = new StringWriter();
+        int exit = new CommandLine(new ReportCommand(connector))
+                .setErr(new PrintWriter(err, true))
+                .execute("generate", "--results-dirs", temp.resolve("missing").toString(), "--no-open");
+        assertEquals(1, exit);
+        assertTrue(err.toString().contains("No populated"));
+        assertFalse(err.toString().contains("called report_"));
+    }
+
+    @Test
+    void generateSingleDirWithNoOpenRestoresPreviousAutoOpenProperty(@TempDir Path temp) throws Exception {
+        Path run = Files.createDirectories(temp.resolve("single/allure-results"));
+        String prevAuto = System.getProperty("allure.automaticallyOpen");
+        try {
+            System.setProperty("allure.automaticallyOpen", "true");
+            StringWriter out = new StringWriter();
+            ReportCommand cmd = new ReportCommand(connector);
+            new CommandLine(cmd).setOut(new PrintWriter(out, true))
+                    .parseArgs("generate", "--results", run.toString(), "--no-open");
+            int exit = cmd.generateFromResults(dir -> {
+                assertEquals("false", System.getProperty("allure.automaticallyOpen"));
+                return temp.resolve("single/allure-report/AllureReport.html");
+            });
+            assertEquals(0, exit);
+            assertEquals("true", System.getProperty("allure.automaticallyOpen"));
+        } finally {
+            if (prevAuto == null) {
+                System.clearProperty("allure.automaticallyOpen");
+            } else {
+                System.setProperty("allure.automaticallyOpen", prevAuto);
+            }
+        }
     }
 }

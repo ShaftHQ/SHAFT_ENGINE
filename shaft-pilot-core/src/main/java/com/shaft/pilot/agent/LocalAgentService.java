@@ -1,9 +1,12 @@
 package com.shaft.pilot.agent;
 
-import java.io.File;
+import org.jspecify.annotations.Nullable;
+
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -61,8 +64,10 @@ public final class LocalAgentService {
             return response(request, LocalAgentStatus.UNAVAILABLE, command, -1, "", "", false, Duration.ZERO,
                     List.of(request.client().displayName() + " executable is not available on PATH."));
         }
+        List<String> executableCommand = normalizeWindowsBatchCommand(
+                command, isWindows(), System.getenv("PATH"), System.getenv("PATHEXT"));
 
-        LocalAgentProcessResult result = runner.run(command, request.workingDirectory(), request.environment(),
+        LocalAgentProcessResult result = runner.run(executableCommand, request.workingDirectory(), request.environment(),
                 request.prompt(), request.timeout());
         LocalAgentStatus status = status(result);
         return response(request, status, command, result.exitCode(), result.stdout(), result.stderr(), result.timedOut(),
@@ -140,24 +145,79 @@ public final class LocalAgentService {
         };
     }
 
-    private static boolean isCommandAvailable(String command) {
-        String path = System.getenv("PATH");
-        if (path == null || path.isBlank()) {
-            return false;
+    static List<String> normalizeWindowsBatchCommand(
+            List<String> command, boolean windows, @Nullable String pathEnv, @Nullable String pathextEnv) {
+        if (!windows || command.isEmpty()) {
+            return command;
         }
-        for (String directory : path.split(File.pathSeparator)) {
-            if (isExecutable(Path.of(directory, command))) {
-                return true;
+        @Nullable Path resolved = resolveExecutablePath(command.getFirst(), true, pathEnv, pathextEnv);
+        if (resolved == null) {
+            return command;
+        }
+        @Nullable Path fileNamePath = resolved.getFileName();
+        String fileName = fileNamePath == null ? "" : fileNamePath.toString().toLowerCase(Locale.ROOT);
+        if (fileName.endsWith(".cmd") || fileName.endsWith(".bat")) {
+            List<String> wrapped = new ArrayList<>(command.size() + 2);
+            wrapped.add("cmd");
+            wrapped.add("/c");
+            wrapped.add(resolved.toString());
+            wrapped.addAll(command.subList(1, command.size()));
+            return List.copyOf(wrapped);
+        }
+        return command;
+    }
+
+    private static boolean isCommandAvailable(String command) {
+        return resolveExecutablePath(command, isWindows(), System.getenv("PATH"), System.getenv("PATHEXT")) != null;
+    }
+
+    static @Nullable Path resolveExecutablePath(
+            String command, boolean windows, @Nullable String path, @Nullable String pathextEnv) {
+        if (command == null || command.isBlank() || path == null || path.isBlank()) {
+            return null;
+        }
+        String sep = windows ? ";" : ":";
+        for (String rawDir : path.split(sep, -1)) {
+            String directory = stripOuterQuotes(rawDir);
+            if (directory.isEmpty()) {
+                continue;
             }
-            if (isWindows()) {
-                for (String extension : windowsExecutableExtensions()) {
-                    if (isExecutable(Path.of(directory, command + extension))) {
-                        return true;
-                    }
+            @Nullable Path found = probeDirectoryForExecutable(directory, command, windows, pathextEnv);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private static @Nullable Path probeDirectoryForExecutable(
+            String directory, String command, boolean windows, @Nullable String pathextEnv) {
+        if (windows) {
+            for (String extension : windowsExecutableExtensions(pathextEnv)) {
+                @Nullable Path candidate = safePath(directory, command + extension);
+                if (candidate != null && Files.isRegularFile(candidate)) {
+                    return candidate;
                 }
             }
         }
-        return false;
+        @Nullable Path direct = safePath(directory, command);
+        return direct != null && isExecutable(direct) ? direct : null;
+    }
+
+    private static @Nullable Path safePath(String directory, String fileName) {
+        try {
+            return Path.of(directory, fileName);
+        } catch (InvalidPathException ignored) {
+            return null;
+        }
+    }
+
+    private static String stripOuterQuotes(String raw) {
+        String trimmed = raw.trim();
+        if (trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
+            return trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+        return trimmed;
     }
 
     private static boolean isExecutable(Path candidate) {
@@ -168,13 +228,13 @@ public final class LocalAgentService {
         return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     }
 
-    private static List<String> windowsExecutableExtensions() {
-        String pathext = System.getenv("PATHEXT");
+    private static List<String> windowsExecutableExtensions(@Nullable String pathext) {
         if (pathext == null || pathext.isBlank()) {
             return List.of(".exe", ".cmd", ".bat");
         }
-        return java.util.Arrays.stream(pathext.split(";"))
+        return java.util.Arrays.stream(pathext.split(";", -1))
                 .filter(value -> !value.isBlank())
+                .map(value -> value.trim().toLowerCase(Locale.ROOT))
                 .map(value -> value.startsWith(".") ? value : "." + value)
                 .toList();
     }

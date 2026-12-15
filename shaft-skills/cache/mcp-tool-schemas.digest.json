@@ -1,5 +1,5 @@
 {
-  "digestSha256": "c6d52376d1e98bd46784690abe3da215df32fce1662455fabdbb76744f3fceb6",
+  "digestSha256": "e4c5b17a34c6208d9934583705ff45595c5370784206d7c48cf04f18a9f3c3c5",
   "presets": {
     "api-db": [
       "api",
@@ -68,15 +68,17 @@
     "TraceService": "trace",
     "VisualMcpService": "visual"
   },
-  "sourceSchemaSha256": "fd7d2bcec161bea7312d71b9e73f5c9679b684af5e8703636a87af8f5d43cdcc",
+  "sourceSchemaSha256": "1697d415bc7aed7f4b0915e47e8dfc5ec95f8b374f716eefdb918db04bd9b7d1",
   "statelessCount": 20,
   "tier3DeltaProtocol": {
     "elementRefPrefix": "@e",
     "etagHeader": "x-shaft-snapshot-etag",
     "unchangedField": "unchanged"
   },
-  "toolCount": 206,
+  "toolCount": 208,
   "tools": {
+    "allure_generate_report": "(allureResultPaths?,+2?)",
+    "allure_inspect_evidence": "(allureResultsPath?,+3?)",
     "api_assert_schema": "(payloadJson?,+3?)",
     "api_compare_json": "(actualJson*,expectedJson*,mode?)",
     "api_graphql": "(baseUrl*,query*,endpoint?,+5?)",
@@ -171,7 +173,7 @@
     "doctor_propose_fix": "(allowedPaths*,baseSha*,diagnosisPath*,repositoryRoot*,evidenceBundlePath?,+6?)",
     "doctor_propose_healed_locator": "(healingReportPath*,repositoryRoot*,sourcePath*,outputDirectory?,sourcePatchConsent?)",
     "doctor_suggest_fix": "(jsonReportPath*,allowLocalAi?,+6?)",
-    "driver_initialize": "(bidi?,+10?)",
+    "driver_initialize": "(bidi?,+11?)",
     "driver_quit": "()",
     "driver_session_manage": "(action*,idleTtlSeconds?,sessionId?)",
     "driver_switch_display_mode": "(executionMode*,sessionId?)",

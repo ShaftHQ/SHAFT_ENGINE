@@ -1173,5 +1173,14 @@
                 </plugins>
             </build>
         </profile>
+        <profile>
+            <id>fast-local</id>
+            <properties>
+                <jacoco.skip>true</jacoco.skip>
+                <argLine></argLine>
+                <gpg.skip>true</gpg.skip>
+                <maven.javadoc.skip>true</maven.javadoc.skip>
+            </properties>
+        </profile>
     </profiles>
 </project>

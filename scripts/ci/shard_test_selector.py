@@ -13,9 +13,13 @@ the 484 s single-leg test step.
 from __future__ import annotations
 
 import argparse
+import json
+from pathlib import Path
 import sys
 
 PREFIX = "-Dtest="
+DEFAULT_TIMING_WEIGHT = 5.0
+DEFAULT_GLOB_WEIGHT = 120.0
 
 
 def entries(selector: str) -> list[str]:
@@ -36,7 +40,24 @@ def is_glob(entry: str) -> bool:
     return "*" in entry or "/" in entry
 
 
-def shard_entries(selector: str, index: int, total: int) -> list[str]:
+def load_timings(path: Path) -> dict[str, float]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"Expected JSON object in shard timings file {path}")
+    timings: dict[str, float] = {}
+    for key, value in raw.items():
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            timings[str(key)] = max(0.0, float(value))
+    return timings
+
+
+def shard_entries(
+    selector: str,
+    index: int,
+    total: int,
+    timings: dict[str, float] | None = None,
+    default_weight: float = DEFAULT_TIMING_WEIGHT,
+) -> list[str]:
     if total < 1 or not 1 <= index <= total:
         raise ValueError(f"shard {index} of {total} is out of range")
     items = entries(selector)
@@ -46,11 +67,24 @@ def shard_entries(selector: str, index: int, total: int) -> list[str]:
         return positives + exclusions
     globs = [entry for entry in positives if is_glob(entry)]
     names = [entry for entry in positives if not is_glob(entry)]
-    if index == 1:
-        chosen = globs
-    else:
-        chosen = [name for offset, name in enumerate(names) if offset % (total - 1) == index - 2]
-    return chosen + exclusions
+    if timings is None:
+        if index == 1:
+            chosen = globs
+        else:
+            chosen = [name for offset, name in enumerate(names) if offset % (total - 1) == index - 2]
+        return chosen + exclusions
+
+    bins: list[list[str]] = [[] for _ in range(total)]
+    loads: list[float] = [0.0 for _ in range(total)]
+    if globs:
+        bins[0].extend(globs)
+        loads[0] += sum(timings.get(g, timings.get("__glob__", DEFAULT_GLOB_WEIGHT)) for g in globs)
+    ranked = sorted(names, key=lambda n: (-timings.get(n, default_weight), n))
+    for name in ranked:
+        lightest = min(range(total), key=lambda s: (loads[s], s))
+        bins[lightest].append(name)
+        loads[lightest] += timings.get(name, default_weight)
+    return bins[index - 1] + exclusions
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -58,8 +92,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--index", type=int, required=True)
     parser.add_argument("--total", type=int, required=True)
     parser.add_argument("--selector", required=True)
+    parser.add_argument("--timings", type=Path, default=None)
     args = parser.parse_args(argv)
-    print(",".join(shard_entries(args.selector, args.index, args.total)))
+    timings = load_timings(args.timings) if args.timings is not None else None
+    print(",".join(shard_entries(args.selector, args.index, args.total, timings=timings)))
     return 0
 
 

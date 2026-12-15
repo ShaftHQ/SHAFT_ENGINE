@@ -315,6 +315,62 @@ class McpMobileToolchainServiceTest {
         }
     }
 
+    @Test
+    void windowsPrefersExeOverCmdBatOverExtensionlessShimAndWrapsInvocations() throws Exception {
+        Path toolRoot = Files.createDirectories(temp.resolve("win-tools"));
+        Path pathBin = Files.createDirectories(temp.resolve("win-bin"));
+        create(pathBin, "appium");
+        Path appiumCmd = Files.writeString(pathBin.resolve("appium.cmd"), "@echo off\r\n");
+        create(pathBin, "node");
+        Path nodeExe = Files.writeString(pathBin.resolve("node.exe"), "");
+        FakeRunner runner = new FakeRunner();
+        runner.appiumPluginOutput = "inspector\n";
+        runner.appiumVersionOutput = INTERNAL.appiumServerVersion() + "\n";
+
+        McpMobileToolchainService service = new McpMobileToolchainService(
+                runner, Map.of("PATH", pathBin.toString()), toolRoot, "Windows 11", "amd64");
+        McpMobileToolchainStatus status = service.status("Android");
+
+        assertEquals(nodeExe.toAbsolutePath().normalize().toString(), diagnostic(status, "node").detectedPath());
+        assertEquals(appiumCmd.toAbsolutePath().normalize().toString(), diagnostic(status, "appium").detectedPath());
+        assertTrue(runner.commands.stream().anyMatch(cmd ->
+                cmd.size() >= 4 && "cmd".equals(cmd.get(0)) && "/c".equals(cmd.get(1))
+                        && cmd.get(2).endsWith("appium.cmd")));
+
+        assertEquals(List.of("node", "/opt/appium/index.js", "--version"),
+                McpMobileToolchainService.buildToolInvocation(true, "/opt/appium/index.js", List.of("--version")));
+        assertEquals(List.of("cmd", "/c", "C:\\npm\\appium.BAT", "--version"),
+                McpMobileToolchainService.buildToolInvocation(true, "C:\\npm\\appium.BAT", List.of("--version")));
+        assertEquals(List.of("C:\\npm\\appium.cmd", "--version"),
+                McpMobileToolchainService.buildToolInvocation(false, "C:\\npm\\appium.cmd", List.of("--version")));
+        assertEquals(List.of("/usr/bin/appium", "--version"),
+                McpMobileToolchainService.buildToolInvocation(true, "/usr/bin/appium", List.of("--version")));
+
+        // Verify ensureAppium("iOS") & startAppiumServer wrap Windows .cmd and macOS POSIX invocations
+        Path iosTools = Files.createDirectories(temp.resolve("ios-win-tools"));
+        create(iosTools.resolve(windowsNodeArchive()), "npm.cmd");
+        create(iosTools.resolve("appium/node_modules/.bin"), "appium.cmd");
+        FakeRunner iosWinRunner = new FakeRunner();
+        McpMobileToolchainService iosWinService = new McpMobileToolchainService(
+                iosWinRunner, Map.of("PATH", ""), iosTools, "Windows 11", "amd64");
+        iosWinService.ensureAppium("iOS");
+        iosWinService.startAppiumServer(4723);
+        assertEquals(3, iosWinRunner.commands.size());
+        assertTrue(iosWinRunner.commands.stream().allMatch(cmd -> "cmd".equals(cmd.get(0)) && "/c".equals(cmd.get(1))));
+        assertTrue(iosWinRunner.startedCommands.getFirst().get(2).endsWith("appium.cmd"));
+
+        Path macTools = Files.createDirectories(temp.resolve("ios-mac-tools"));
+        String macNodeDir = "node/node-v" + INTERNAL.nodeLtsVersion() + "-darwin-arm64/bin";
+        create(macTools.resolve(macNodeDir), "npm");
+        create(macTools.resolve("appium/node_modules/.bin"), "appium");
+        FakeRunner iosMacRunner = new FakeRunner();
+        McpMobileToolchainService iosMacService = new McpMobileToolchainService(
+                iosMacRunner, Map.of("PATH", ""), macTools, "Mac OS X", "aarch64");
+        iosMacService.ensureAppium("iOS");
+        assertEquals(4, iosMacRunner.commands.size());
+        assertTrue(iosMacRunner.commands.stream().anyMatch(cmd -> cmd.contains("appium-xcuitest-driver@" + INTERNAL.appiumXcuitestDriverVersion())));
+    }
+
     private static String windowsNodeArchive() {
         return "node/node-v" + INTERNAL.nodeLtsVersion() + "-win-x64";
     }
@@ -337,6 +393,7 @@ class McpMobileToolchainServiceTest {
         private String appiumPluginOutput = "";
         private String appiumVersionOutput = "";
         private final List<List<String>> commands = new ArrayList<>();
+        private final List<List<String>> startedCommands = new ArrayList<>();
         private final List<Path> workingDirectories = new ArrayList<>();
 
         @Override
@@ -365,7 +422,8 @@ class McpMobileToolchainServiceTest {
 
         @Override
         public Process start(List<String> command, Path workingDirectory, Map<String, String> environment) {
-            throw new UnsupportedOperationException("No process starts in unit tests.");
+            startedCommands.add(command);
+            return org.mockito.Mockito.mock(Process.class);
         }
     }
 }

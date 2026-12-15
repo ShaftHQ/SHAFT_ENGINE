@@ -6,6 +6,7 @@ import com.shaft.commandline.runtime.ToolInvoker;
 import com.shaft.commandline.runtime.ToolOptions;
 import com.shaft.commandline.util.Json;
 import com.shaft.driver.SHAFT;
+import com.shaft.tools.io.AllureBatchReportHelper;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
@@ -15,6 +16,7 @@ import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -24,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Callable;
+import java.util.function.Function;
 
 /**
  * Curated Reporting-stage shortcuts. Most actions alias MCP {@code report_*} tools
@@ -72,8 +75,21 @@ public final class ReportCommand implements Callable<Integer> {
             description = "Force allure.singleFile=true for generate. The default SHAFT report is already one HTML file.")
     private boolean singleFile;
 
+    @Option(names = "--no-open",
+            description = "Disable automatic browser launch after generating an HTML report.")
+    private boolean noOpen;
+
+    @Option(names = "--results-dirs",
+            split = ",",
+            description = "Multiple allure-results directories to merge cleanly before generating one report.")
+    private @Nullable List<Path> resultsDirs;
+
+    @Option(names = "--digest-output",
+            description = "Optional output file path for a zero-secret Markdown batch digest.")
+    private @Nullable Path digestOutput;
+
     @Option(names = "--output",
-            description = "Merged output directory for report merge.")
+            description = "Merged output directory for report merge or batch generate.")
     private @Nullable Path outputDirectory;
 
     @Mixin
@@ -204,21 +220,60 @@ public final class ReportCommand implements Callable<Integer> {
     }
 
     private int generateFromResults() {
-        Optional<Path> directory = resultsDirectory();
-        if (directory.isEmpty()) {
-            spec.commandLine().getErr().println("report generate requires --results <allure-results-directory>");
-            return 2;
-        }
+        return generateFromResults(SHAFT.Report::generateAllureReport);
+    }
+
+    int generateFromResults(Function<Path, Path> generator) {
         if (singleFile) {
             System.setProperty("allure.singleFile", "true");
         }
+        String previousAutoOpen = System.getProperty("allure.automaticallyOpen");
+        if (noOpen) {
+            System.setProperty("allure.automaticallyOpen", "false");
+        }
         try {
-            Path report = SHAFT.Report.generateAllureReport(directory.get());
+            if (resultsDirs != null && !resultsDirs.isEmpty()) {
+                AllureBatchReportHelper.BatchReportResult batch = AllureBatchReportHelper.generateFromDirs(
+                        resultsDirs, outputDirectory, generator);
+                writeDigestIfRequested(batch.stages());
+                spec.commandLine().getOut().println(batch.reportFile());
+                return 0;
+            }
+            Optional<Path> directory = resultsDirectory();
+            if (directory.isEmpty()) {
+                spec.commandLine().getErr().println(
+                        "report generate requires --results <allure-results-directory> (or --results-dirs)");
+                return 2;
+            }
+            Path report = generator.apply(directory.get());
             spec.commandLine().getOut().println(report.toAbsolutePath().normalize());
             return 0;
         } catch (IllegalArgumentException | IllegalStateException failure) {
             spec.commandLine().getErr().println(failure.getMessage());
             return 1;
+        } catch (IOException ioFailure) {
+            spec.commandLine().getErr().println(ioFailure.getMessage());
+            return 1;
+        } finally {
+            if (noOpen) {
+                if (previousAutoOpen == null) {
+                    System.clearProperty("allure.automaticallyOpen");
+                } else {
+                    System.setProperty("allure.automaticallyOpen", previousAutoOpen);
+                }
+            }
         }
+    }
+
+    private void writeDigestIfRequested(List<AllureBatchReportHelper.StageOutcome> stages) throws IOException {
+        if (digestOutput == null) {
+            return;
+        }
+        Path target = digestOutput.toAbsolutePath().normalize();
+        Path parent = target.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Files.writeString(target, AllureBatchReportHelper.renderMarkdownDigest(stages), StandardCharsets.UTF_8);
     }
 }

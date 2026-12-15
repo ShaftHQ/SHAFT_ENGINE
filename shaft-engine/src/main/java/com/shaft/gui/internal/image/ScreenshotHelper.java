@@ -3,6 +3,7 @@ import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import com.shaft.enums.internal.Screenshots;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.PropertiesHelper;
+import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import org.apache.commons.io.output.ByteArrayOutputStream;
@@ -18,6 +19,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -50,6 +53,36 @@ public class ScreenshotHelper {
         } else {
             return AI_AIDED_ELEMENT_IDENTIFICATION_FOLDER_PATH;
         }
+    }
+
+    /**
+     * Resolves an existing baseline PNG inside {@code primaryFolderPath}, falling back to its root
+     * {@code <OS>/} parent folder when {@code primaryFolderPath} includes a version/browser subfolder
+     * and only the root-OS baseline exists (#8380).
+     *
+     * @param primaryFolderPath primary folder resolved by {@link #getAiAidedElementIdentificationFolderPath()}
+     * @param fileName          baseline image file name (including extension)
+     * @return the resolved readable path if an existing baseline was found, or {@code primaryFolderPath + fileName}
+     */
+    public static String resolveBaselineReadPath(String primaryFolderPath, String fileName) {
+        String normalizedPrimary = primaryFolderPath.endsWith("/") ? primaryFolderPath : primaryFolderPath + "/";
+        if (Files.isRegularFile(Path.of(normalizedPrimary, fileName))) {
+            return normalizedPrimary + fileName;
+        }
+        Path primaryDir = Path.of(normalizedPrimary).normalize();
+        Path parent = primaryDir.getParent();
+        Path parentName = parent == null ? null : parent.getFileName();
+        if (parent != null && parentName != null
+                && !"dynamicObjectRepository".equals(parentName.toString())) {
+            Path rootOsCandidate = parent.resolve(fileName);
+            if (Files.isRegularFile(rootOsCandidate)) {
+                String fallback = parent.toString().replace('\\', '/') + "/" + fileName;
+                ReportManager.logDiscrete("No versioned visual baseline found at \"" + normalizedPrimary + fileName
+                        + "\"; falling back to root-OS baseline \"" + fallback + "\".");
+                return fallback;
+            }
+        }
+        return normalizedPrimary + fileName;
     }
 
     public static BufferedImage overlayShaftEngineLogo(BufferedImage screenshot) {

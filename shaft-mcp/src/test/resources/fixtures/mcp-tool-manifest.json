@@ -1304,6 +1304,18 @@
       "mutation": true,
       "sensitive": false,
       "deprecated": false
+    },
+    {
+      "name": "allure_generate_report",
+      "mutation": true,
+      "sensitive": false,
+      "deprecated": false
+    },
+    {
+      "name": "allure_inspect_evidence",
+      "mutation": false,
+      "sensitive": false,
+      "deprecated": false
     }
   ]
 }

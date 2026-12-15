@@ -15,6 +15,11 @@ Use when implementing or repairing executable SHAFT Java tests for web, mobile, 
 9. Run `test_code_guardrails_check`, review the real diff, and use the smallest focused compile or test that proves the new behavior. [`SHAFT-MCP`, `ISTQB-CTFL`]
 10. Preserve test identity, traceability, reports, attachments, and diagnostic messages so failures remain attributable and actionable. [`ALLURE-RESULTS`, `SHAFT-REPORTING`] Write attachments with `SHAFT.Report.attach(type, name, content)`; raw `Allure.attachment` takes `(name, type, content)`, so never swap them (#7185).
 
+## Offline guards & fail-closed mocks
+
+- Enforce `SWALLOWED_CATCH_BASELINE = 0` and ban `System.out`/`System.err` prints in static guards; route recoverable diagnostics through `ReportManager.logDiscrete(...)`.
+- For form-submit or HTTP `404`/`500` mock tests, gate destructive taps behind a fail-closed `WriteInterceptGuard` (checking local execution address, expected `@MockScenario`, and live proxy flag) and assert 1:1 parity between `scenarios.json` fixtures and `@MockScenario` consumers.
+
 ## Valid examples
 
 - Implement a TestNG login test that reuses an existing `LoginPage`, drives `SHAFT.GUI.WebDriver`, and asserts the dashboard URL.

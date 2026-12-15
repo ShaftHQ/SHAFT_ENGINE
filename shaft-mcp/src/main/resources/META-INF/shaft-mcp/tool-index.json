@@ -2,6 +2,81 @@
   "schemaVersion": "1.0",
   "tools": [
     {
+      "name": "allure_generate_report",
+      "service": "DoctorService",
+      "description": "generates an Allure HTML report from allure-results directories and returns report path plus summary",
+      "params": [
+        {
+          "name": "allureResultPaths",
+          "type": "array",
+          "required": false,
+          "default": null,
+          "description": "allure-results directories; empty uses latest in workspace"
+        },
+        {
+          "name": "outputDirectory",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional destination directory for the generated report"
+        },
+        {
+          "name": "singleFile",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": "generate single-file HTML report (default true)"
+        }
+      ],
+      "mutation": true,
+      "sensitive": false,
+      "intentKeywords": [],
+      "slashAlias": null,
+      "cliCommand": null,
+      "example": null
+    },
+    {
+      "name": "allure_inspect_evidence",
+      "service": "DoctorService",
+      "description": "inspects Allure test step trees and attachment paths (screenshots, assertion-evidence.html) without scraping HTML",
+      "params": [
+        {
+          "name": "allureResultsPath",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "allure-results directory; blank uses latest in workspace"
+        },
+        {
+          "name": "attachmentPattern",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional attachment name/source substring filter"
+        },
+        {
+          "name": "statusFilter",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional status filter: passed, failed, broken, skipped"
+        },
+        {
+          "name": "testNameFilter",
+          "type": "string",
+          "required": false,
+          "default": null,
+          "description": "optional test name/fullName substring filter"
+        }
+      ],
+      "mutation": false,
+      "sensitive": false,
+      "intentKeywords": [],
+      "slashAlias": null,
+      "cliCommand": null,
+      "example": null
+    },
+    {
       "name": "api_assert_schema",
       "service": "ApiMcpService",
       "description": "validates a JSON payload or workspace file against a JSON Schema (Draft 2020-12 / 7 / 4)",
@@ -3925,6 +4000,13 @@
           "required": false,
           "default": null,
           "description": "optional CSS color scheme preference (light or dark)"
+        },
+        {
+          "name": "demoOverlay",
+          "type": "boolean",
+          "required": false,
+          "default": null,
+          "description": "visible cursor, click ripples, and timing JSON for recorded demos"
         },
         {
           "name": "engine",

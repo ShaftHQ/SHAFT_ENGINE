@@ -396,7 +396,10 @@ public class ImageProcessingActions {
 
     public static Boolean compareAgainstBaseline(WebDriver driver, By elementLocator, byte[] elementScreenshot, VisualValidationEngine visualValidationEngine) {
         String hashedLocatorName = ImageProcessingActions.formatElementLocatorToImagePath(elementLocator);
-        String visualBaselinePath = getAiFolderPath() + hashedLocatorName;
+        String resolvedPng = resolveBaselineWithRootFallback(hashedLocatorName + ".png");
+        String visualBaselinePath = resolvedPng.endsWith(".png")
+                ? resolvedPng.substring(0, resolvedPng.length() - 4)
+                : getAiFolderPath() + hashedLocatorName;
         return VisualProcessingProviderRegistry.requireProvider().compareAgainstBaseline(
                 driver, elementLocator, elementScreenshot, visualValidationEngine,
                 visualBaselinePath + ".png", visualBaselinePath + "_shutterbug");
@@ -412,10 +415,21 @@ public class ImageProcessingActions {
      */
     public static Boolean compareAgainstBaseline(String elementLocatorName, byte[] elementScreenshot, VisualValidationEngine visualValidationEngine) {
         String hashedLocatorName = ImageProcessingActions.formatElementLocatorToImagePath(elementLocatorName);
-        String visualBaselinePath = getAiFolderPath() + hashedLocatorName;
+        String resolvedPng = resolveBaselineWithRootFallback(hashedLocatorName + ".png");
+        String visualBaselinePath = resolvedPng.endsWith(".png")
+                ? resolvedPng.substring(0, resolvedPng.length() - 4)
+                : getAiFolderPath() + hashedLocatorName;
         return VisualProcessingProviderRegistry.requireProvider().compareAgainstBaseline(
                 elementLocatorName, elementScreenshot, visualValidationEngine,
                 visualBaselinePath + ".png", visualBaselinePath + "_shutterbug");
+    }
+
+    private static String resolveBaselineWithRootFallback(String fileName) {
+        String primaryPath = getAiFolderPath() + fileName;
+        if (InternalCliBridge.files().doesFileExist(primaryPath)) {
+            return primaryPath;
+        }
+        return ScreenshotHelper.resolveBaselineReadPath(getAiFolderPath(), fileName);
     }
 
     /**
@@ -507,17 +521,27 @@ public class ImageProcessingActions {
      * @return the resolved baseline path to read from (or to treat as "missing" when creating a new baseline)
      */
     private static String resolveExistingBaselinePath(String hashedName, boolean logFallback) {
-        String newBaselineImagePath = getAiFolderPath() + hashedName + browserPlatformSuffix() + ".png";
+        String newFileName = hashedName + browserPlatformSuffix() + ".png";
+        String legacyFileName = hashedName + ".png";
+        String newBaselineImagePath = getAiFolderPath() + newFileName;
         if (InternalCliBridge.files().doesFileExist(newBaselineImagePath)) {
             return newBaselineImagePath;
         }
-        String legacyBaselineImagePath = getAiFolderPath() + hashedName + ".png";
+        String legacyBaselineImagePath = getAiFolderPath() + legacyFileName;
         if (InternalCliBridge.files().doesFileExist(legacyBaselineImagePath)) {
             if (logFallback) {
                 ReportManager.logDiscrete("No per-browser/OS baseline found at \"" + newBaselineImagePath
                         + "\"; falling back to legacy baseline \"" + legacyBaselineImagePath + "\".");
             }
             return legacyBaselineImagePath;
+        }
+        String rootOsNewPath = ScreenshotHelper.resolveBaselineReadPath(getAiFolderPath(), newFileName);
+        if (!rootOsNewPath.equals(newBaselineImagePath)) {
+            return rootOsNewPath;
+        }
+        String rootOsLegacyPath = ScreenshotHelper.resolveBaselineReadPath(getAiFolderPath(), legacyFileName);
+        if (!rootOsLegacyPath.equals(legacyBaselineImagePath)) {
+            return rootOsLegacyPath;
         }
         return newBaselineImagePath;
     }

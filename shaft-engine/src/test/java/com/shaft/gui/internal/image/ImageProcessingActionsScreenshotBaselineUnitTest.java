@@ -16,6 +16,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -294,6 +295,31 @@ public class ImageProcessingActionsScreenshotBaselineUnitTest {
         var result = ImageProcessingActions.compareScreenshotAgainstBaseline(locator, png(Color.GREEN), null, null, null);
 
         Assert.assertTrue(result.matched(), "when both schemes exist, the new per-browser/OS scheme must win");
+    }
+
+    @Test
+    public void versionedFolderShouldFallBackToRootOsBaseline() throws Exception {
+        By locator = By.id("root-os-fallback");
+        String hashed = ImageProcessingActions.formatElementLocatorToImagePath(locator);
+        Path rootOsDir = Files.createDirectories(tempDir.resolve("dynamicObjectRepository/ANDROID"));
+        Path versionedDir = Files.createDirectories(rootOsDir.resolve("16_0"));
+        setAiFolderPath(versionedDir.toString().replace('\\', '/') + "/");
+
+        byte[] rootBaseline = png(Color.BLUE);
+        FILE_ACTIONS.writeToFile(rootOsDir.resolve(hashed + browserPlatformSuffix() + ".png").toString(), rootBaseline);
+        FILE_ACTIONS.writeToFile(rootOsDir.resolve(hashed + ".png").toString(), rootBaseline);
+
+        VisualProcessingProvider provider = mock(VisualProcessingProvider.class);
+        when(provider.compareScreenshotAgainstBaseline(any(byte[].class), any(), any(), any(), any()))
+                .thenReturn(new VisualProcessingProvider.ScreenshotComparisonResult(true, new byte[0], 0, 0.0));
+        when(provider.compareAgainstBaseline(any(), any(By.class), any(), any(), any(), any()))
+                .thenReturn(true);
+        VisualProcessingProviderRegistry.setProviderForTesting(provider);
+
+        var result = ImageProcessingActions.compareScreenshotAgainstBaseline(locator, rootBaseline, null, null, null);
+        Assert.assertTrue(result.matched());
+        Assert.assertTrue(ImageProcessingActions.compareAgainstBaseline((org.openqa.selenium.WebDriver) null, locator,
+                rootBaseline, ImageProcessingActions.VisualValidationEngine.EXACT_OPENCV));
     }
 
     private static byte[] png(Color color) {

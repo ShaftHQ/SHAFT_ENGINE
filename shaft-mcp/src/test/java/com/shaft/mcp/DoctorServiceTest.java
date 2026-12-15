@@ -996,4 +996,54 @@ class DoctorServiceTest {
         assertTrue(tools.contains("doctor_propose_fix"));
         assertFalse(tools.contains("doctor_publish_draft_pr"));
     }
+
+    @Test
+    void resolveExecutableInPathPrefersWindowsExtensionsOverExtensionlessShims(@TempDir Path temp) throws Exception {
+        Path cmdOverShim = Files.createDirectories(temp.resolve("cmd-over-shim"));
+        Files.writeString(cmdOverShim.resolve("appium"), "#!/bin/sh\n");
+        Path appiumCmd = Files.writeString(cmdOverShim.resolve("appium.cmd"), "@echo off\r\n");
+
+        Path exeOverCmd = Files.createDirectories(temp.resolve("exe-over-cmd"));
+        Path nodeExe = Files.writeString(exeOverCmd.resolve("node.exe"), "");
+        Files.writeString(exeOverCmd.resolve("node.cmd"), "");
+
+        Path batOnly = Files.createDirectories(temp.resolve("bat-only"));
+        Files.writeString(batOnly.resolve("sdkmanager"), "#!/bin/sh\n");
+        Path sdkBat = Files.writeString(batOnly.resolve("sdkmanager.bat"), "");
+
+        Path shimOnly = Files.createDirectories(temp.resolve("shim-only"));
+        Path extensionless = Files.writeString(shimOnly.resolve("npm"), "");
+        Files.writeString(shimOnly.resolve("nonexec"), "");
+        extensionless.toFile().setExecutable(true);
+
+        assertEquals(appiumCmd, DoctorService.resolveExecutableInPath(true, "appium",
+                " ;\"" + cmdOverShim + "\""));
+        assertEquals(nodeExe, DoctorService.resolveExecutableInPath(true, "node",
+                exeOverCmd.toString()));
+        assertEquals(sdkBat, DoctorService.resolveExecutableInPath(true, "sdkmanager",
+                batOnly.toString()));
+        assertEquals(extensionless, DoctorService.resolveExecutableInPath(true, "npm",
+                shimOnly.toString()));
+        assertEquals(extensionless, DoctorService.resolveExecutableInPath(false, "npm",
+                ":" + shimOnly));
+        org.junit.jupiter.api.Assertions.assertNull(
+                DoctorService.resolveExecutableInPath(false, "nonexec", shimOnly.toString()));
+        org.junit.jupiter.api.Assertions.assertNull(
+                DoctorService.resolveExecutableInPath(true, "", shimOnly.toString()));
+        org.junit.jupiter.api.Assertions.assertNull(
+                DoctorService.resolveExecutableInPath(true, "appium", ""));
+        org.junit.jupiter.api.Assertions.assertNull(
+                DoctorService.resolveExecutableInPath(true, null, shimOnly.toString()));
+        org.junit.jupiter.api.Assertions.assertNull(
+                DoctorService.resolveExecutableInPath(true, "appium", null));
+
+        DoctorService customDoctor = new DoctorService(McpWorkspacePolicy.of(temp), new McpDoctorRemediationService());
+        Path workspaceRun = Files.createDirectories(temp.resolve("allure-results"));
+        Files.writeString(workspaceRun.resolve("one-result.json"),
+                "{\"name\":\"Case1\",\"fullName\":\"Case1\",\"status\":\"passed\",\"steps\":[]}");
+        var inspectedDefault = customDoctor.inspectAllureEvidence("allure-results", null, null, null);
+        assertEquals(1, inspectedDefault.totalTests());
+        assertThrows(IllegalArgumentException.class,
+                () -> customDoctor.generateAllureReport(List.of("../outside"), null, null));
+    }
 }

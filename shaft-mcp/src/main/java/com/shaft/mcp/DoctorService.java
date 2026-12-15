@@ -13,7 +13,6 @@ import java.util.function.Function;
 import java.util.Map;
 import java.util.Locale;
 import java.util.ArrayList;
-import java.io.File;
 import com.shaft.doctor.DoctorAiAnalysisRequest;
 import com.shaft.doctor.DoctorAnalysisRequest;
 import com.shaft.doctor.DoctorAnalyzer;
@@ -220,23 +219,43 @@ public class DoctorService {
     private static boolean nonBlank(@Nullable String v) { return v != null && !v.isBlank(); }
 
     static boolean onPath(String bin) {
-        String pathEnv = System.getenv("PATH");
-        if (bin == null || bin.isBlank() || pathEnv == null || pathEnv.isBlank()) {
-            return false;
-        }
         boolean win = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
-        List<String> exts = win ? List.of("", ".exe", ".cmd", ".bat") : List.of("");
-        for (String dir : pathEnv.split(Pattern.quote(File.pathSeparator), -1)) {
-            if (!dir.isBlank()) {
+        return resolveExecutableInPath(win, bin, System.getenv("PATH")) != null;
+    }
+
+    static @Nullable Path resolveExecutableInPath(boolean windows, @Nullable String bin, @Nullable String pathEnv) {
+        if (bin == null || bin.isBlank() || pathEnv == null || pathEnv.isBlank()) {
+            return null;
+        }
+        String separator = windows ? ";" : ":";
+        List<String> exts = windows ? List.of(".exe", ".cmd", ".bat", "") : List.of("");
+        for (String dir : pathEnv.split(Pattern.quote(separator), -1)) {
+            String trimmedDir = stripQuotes(dir.trim());
+            if (!trimmedDir.isEmpty()) {
                 for (String ext : exts) {
-                    Path c = Path.of(dir, bin + ext);
-                    if (Files.isRegularFile(c) && (win || Files.isExecutable(c))) {
-                        return true;
+                    Path candidate = safeResolve(trimmedDir, bin + ext);
+                    if (candidate != null && Files.isRegularFile(candidate) && (windows || Files.isExecutable(candidate))) {
+                        return candidate;
                     }
                 }
             }
         }
-        return false;
+        return null;
+    }
+
+    private static String stripQuotes(String value) {
+        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+            return value.substring(1, value.length() - 1).trim();
+        }
+        return value;
+    }
+
+    private static @Nullable Path safeResolve(String dir, String fileName) {
+        try {
+            return Path.of(dir, fileName);
+        } catch (java.nio.file.InvalidPathException ignored) {
+            return null;
+        }
     }
 
     private void appendAiCheck(List<Map<String, Object>> checks) {
@@ -460,8 +479,45 @@ public class DoctorService {
         return List.of(latest);
     }
 
-    /**
-     * Confirms or suggests a persisted Doctor defect label keyed by historical signature
+    /** Builds a consolidated Allure HTML report from one or more allure-results directories (#8369). */
+    @Tool(name = "allure_generate_report", description = "generates an Allure HTML report from allure-results directories and returns report path plus summary")
+    public Map<String, Object> generateAllureReport(
+            @ToolParam(required = false, description = "allure-results directories; empty uses latest in workspace") @Nullable List<String> allureResultPaths,
+            @ToolParam(required = false, description = "optional destination directory for the generated report") @Nullable String outputDirectory,
+            @ToolParam(required = false, description = "generate single-file HTML report (default true)") @Nullable Boolean singleFile) {
+        List<Path> dirs = resolveAllureResultDirectories(allureResultPaths);
+        Path outDir = (outputDirectory == null || outputDirectory.isBlank())
+                ? null
+                : workspacePolicy.output(outputDirectory, "Allure report output directory");
+        return McpAllureEvidenceHelper.generateReport(dirs, outDir, singleFile == null || singleFile);
+    }
+
+    /** Inspects Allure step trees and step-level attachment paths without scraping HTML (#8369). */
+    @Tool(name = "allure_inspect_evidence", description = "inspects Allure test step trees and attachment paths (screenshots, assertion-evidence.html) without scraping HTML")
+    public McpAllureEvidenceHelper.AllureEvidenceSummary inspectAllureEvidence(
+            @ToolParam(required = false, description = "allure-results directory; blank uses latest in workspace") @Nullable String allureResultsPath,
+            @ToolParam(required = false, description = "optional test name/fullName substring filter") @Nullable String testNameFilter,
+            @ToolParam(required = false, description = "optional status filter: passed, failed, broken, skipped") @Nullable String statusFilter,
+            @ToolParam(required = false, description = "optional attachment name/source substring filter") @Nullable String attachmentPattern) {
+        Path resultsDir = (allureResultsPath == null || allureResultsPath.isBlank())
+                ? resolveAllureResultDirectories(null).getFirst()
+                : workspacePolicy.existing(allureResultsPath, "Allure results directory");
+        return McpAllureEvidenceHelper.inspectResults(resultsDir, testNameFilter, statusFilter, attachmentPattern);
+    }
+
+    private List<Path> resolveAllureResultDirectories(@Nullable List<String> allureResultPaths) {
+        if (allureResultPaths != null && !allureResultPaths.isEmpty()) {
+            return workspacePolicy.existingList(allureResultPaths, "Allure results directory");
+        }
+        Path latest = McpAllureResultsLocator.latest(workspacePolicy.root());
+        if (latest == null) {
+            throw new IllegalArgumentException("No populated allure-results directory was found in workspace ("
+                    + workspacePolicy.root() + "). Run tests or pass allureResultPaths/allureResultsPath explicitly.");
+        }
+        return List.of(latest);
+    }
+
+    /** Confirms or suggests a persisted Doctor defect label keyed by historical signature
      * (issue #5971 / S3-05). Local gitignored workspace store; no cloud ML. Evidence paths
      * are redacted and never written. Override replaces the stored label.
      *

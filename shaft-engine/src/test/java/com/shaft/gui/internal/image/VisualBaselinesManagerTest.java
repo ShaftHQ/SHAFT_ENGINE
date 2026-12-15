@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -92,6 +93,53 @@ class VisualBaselinesManagerTest {
         assertFalse(Files.exists(repo.resolve("card_actual.png")));
         assertFalse(Files.exists(repo.resolve("card-diff.png")));
         assertTrue(Files.exists(repo.resolve("card_diff.png")));
+    }
+
+    @Test
+    void auditsOrphanedAndDuplicateVersionedBaselines(@TempDir Path temp) throws Exception {
+        Path androidRoot = Files.createDirectories(temp.resolve("src/main/resources/dynamicObjectRepository/ANDROID"));
+        Path android16 = Files.createDirectories(androidRoot.resolve("16_0"));
+        writeSolidPng(androidRoot.resolve("activeHash.png"), Color.BLACK);
+        writeSolidPng(android16.resolve("activeHash.png"), Color.BLACK);
+        writeSolidPng(androidRoot.resolve("orphanHash.png"), Color.GRAY);
+        writeSolidPng(android16.resolve("orphanHash_actual.png"), Color.WHITE);
+        writeSolidPng(android16.resolve("orphanHash_diff.png"), Color.RED);
+        writeSolidPng(android16.resolve("orphanHash_shutterbug.png"), Color.BLUE);
+
+        VisualBaselinesManager.BaselineHygieneReport report = VisualBaselinesManager.auditBaselines(
+                temp, Set.of("activeHash"));
+        assertEquals(3, report.totalBaselines());
+        assertEquals(
+                List.of("src/main/resources/dynamicObjectRepository/ANDROID/16_0/activeHash.png"),
+                report.duplicateVersionedBaselines());
+        assertEquals(
+                List.of("src/main/resources/dynamicObjectRepository/ANDROID/orphanHash.png"),
+                report.orphanedBaselines());
+
+        VisualBaselinesManager.BaselineHygieneReport noKeyReport = VisualBaselinesManager.auditBaselines(temp, Set.of());
+        assertTrue(noKeyReport.orphanedBaselines().isEmpty());
+        assertEquals(1, noKeyReport.duplicateVersionedBaselines().size());
+
+        String hex64 = "a".repeat(64);
+        writeSolidPng(androidRoot.resolve(hex64 + "_chrome_linux.png"), Color.GREEN);
+        writeSolidPng(androidRoot.resolve("exactKey.png"), Color.WHITE);
+        Set<String> mixedKeys = new java.util.LinkedHashSet<>();
+        mixedKeys.add(null);
+        mixedKeys.add("   ");
+        mixedKeys.add("ANDROID/activeHash.png");
+        mixedKeys.add(hex64);
+        mixedKeys.add("exactKey.png");
+        VisualBaselinesManager.BaselineHygieneReport hexReport =
+                VisualBaselinesManager.auditBaselines(temp, mixedKeys);
+        assertEquals(List.of(
+                        "src/main/resources/dynamicObjectRepository/ANDROID/16_0/activeHash.png",
+                        "src/main/resources/dynamicObjectRepository/ANDROID/orphanHash.png"),
+                hexReport.orphanedBaselines());
+
+        VisualBaselinesManager.BaselineHygieneReport nullReport =
+                new VisualBaselinesManager.BaselineHygieneReport(null, null, 0);
+        assertTrue(nullReport.orphanedBaselines().isEmpty());
+        assertTrue(nullReport.duplicateVersionedBaselines().isEmpty());
     }
 
     private static void writeSolidPng(Path dest, Color color) throws Exception {

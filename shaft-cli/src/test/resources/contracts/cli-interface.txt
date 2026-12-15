@@ -307,12 +307,15 @@ shaft-cli report
   option --args arity=1
   option --auto-session arity=0
   option --compact arity=0
+  option --digest-output arity=1
   option --headed arity=0
   option --headless arity=0
   option --json arity=0
+  option --no-open arity=0
   option --output arity=1
   option --refs-only arity=0
   option --results arity=1
+  option --results-dirs arity=1
   option --session arity=1
   option --single-file arity=0
   option --stateless arity=0

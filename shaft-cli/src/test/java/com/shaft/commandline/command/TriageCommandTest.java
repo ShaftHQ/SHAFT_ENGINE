@@ -174,7 +174,9 @@ class TriageCommandTest {
         StringWriter out = new StringWriter();
         Assertions.assertEquals(1, new CommandLine(new ShaftCli()).setOut(new PrintWriter(out, true))
                 .execute("triage", "--dir", bd.toString(), "--json"));
-        Assertions.assertTrue(out.toString().contains("gradlew test --tests a.B.m"), out.toString());
+        boolean win = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        String expectedGradle = win ? "gradlew.bat test --tests a.B.m" : "gradlew test --tests a.B.m";
+        Assertions.assertTrue(out.toString().contains(expectedGradle), out.toString());
         Files.writeString(bd.resolve("execution-summary.json"),
                 "{\"summary\":{\"total\":1,\"passed\":1,\"failed\":0},\"cases\":[]}", StandardCharsets.UTF_8);
         Assertions.assertEquals(0, new CommandLine(new ShaftCli()).setOut(new PrintWriter(new StringWriter(), true))

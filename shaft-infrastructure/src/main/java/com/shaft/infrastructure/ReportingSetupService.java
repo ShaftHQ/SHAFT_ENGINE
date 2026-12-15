@@ -255,11 +255,28 @@ public final class ReportingSetupService {
                 Map.of(), Set.of(), null);
     }
 
+    static List<String> normalizeProcessCommand(boolean windows, List<String> command) {
+        if (!windows || command.isEmpty()) {
+            return command;
+        }
+        String lower = command.getFirst().toLowerCase(java.util.Locale.ROOT);
+        if (lower.endsWith(".cmd") || lower.endsWith(".bat")) {
+            List<String> wrapped = new ArrayList<>(command.size() + 2);
+            wrapped.add("cmd");
+            wrapped.add("/c");
+            wrapped.addAll(command);
+            return List.copyOf(wrapped);
+        }
+        return command;
+    }
+
     static ProcessResult runProcess(List<String> command, Path log, Duration timeout,
                                     Path cacheRoot, Path nodeRoot, Path workingDirectory,
                                     Map<String, String> environment,
                                     Set<String> removedEnvironment, String standardInput) throws IOException {
-        ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
+        boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        ProcessBuilder builder = new ProcessBuilder(normalizeProcessCommand(windows, command))
+                .redirectErrorStream(true);
         if (workingDirectory != null) builder.directory(workingDirectory.toFile());
         String nodeBin = Files.isRegularFile(nodeRoot.resolve("node.exe"))
                 ? nodeRoot.toString() : nodeRoot.resolve("bin").toString();
