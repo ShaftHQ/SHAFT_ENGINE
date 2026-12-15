@@ -29,6 +29,7 @@ final class MobilePreflight {
     private static final Pattern READY_TRUE = Pattern.compile("\"ready\"\\s*:\\s*true");
     private static final Pattern READY_FALSE = Pattern.compile("\"ready\"\\s*:\\s*false");
     private static final Pattern SAFE_HOST = Pattern.compile("[A-Za-z0-9.-]{1,253}");
+    private static final java.util.Map<String, Resolution> PASSED = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Runs a command and returns its combined output, or empty when it cannot run. */
     interface CommandRunner {
@@ -51,12 +52,11 @@ final class MobilePreflight {
         throw new IllegalStateException("Utility class");
     }
 
-    private static final java.util.Map<String, Resolution> PASSED = new java.util.concurrent.ConcurrentHashMap<>();
-
     static void beforeSession(String appiumUrl, String udid, String resolveHosts) {
         beforeSession(appiumUrl, "", udid, "", "", "", "", resolveHosts);
     }
 
+    @SuppressWarnings("PMD.ExcessiveParameterList")
     static Resolution beforeSession(
             String appiumUrl,
             String platformName,
@@ -84,6 +84,7 @@ final class MobilePreflight {
         check(appiumUrl, "", udid, "", "", "", "", resolveHosts, fetcher, runner);
     }
 
+    @SuppressWarnings("PMD.ExcessiveParameterList")
     static Resolution check(
             String appiumUrl,
             String platformName,

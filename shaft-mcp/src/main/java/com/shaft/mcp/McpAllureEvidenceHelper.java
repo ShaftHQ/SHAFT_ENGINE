@@ -115,7 +115,7 @@ final class McpAllureEvidenceHelper {
         return out;
     }
 
-    private static AllureEvidenceSummary inspectMultipleResults(List<Path> resultDirs) {
+    static AllureEvidenceSummary inspectMultipleResults(List<Path> resultDirs) {
         if (resultDirs.size() == 1) {
             return inspectResults(resultDirs.getFirst(), null, null, null);
         }

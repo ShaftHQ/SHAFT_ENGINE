@@ -64,7 +64,8 @@ public final class LocalAgentService {
             return response(request, LocalAgentStatus.UNAVAILABLE, command, -1, "", "", false, Duration.ZERO,
                     List.of(request.client().displayName() + " executable is not available on PATH."));
         }
-        List<String> executableCommand = normalizeWindowsBatchCommand(command);
+        List<String> executableCommand = normalizeWindowsBatchCommand(
+                command, isWindows(), System.getenv("PATH"), System.getenv("PATHEXT"));
 
         LocalAgentProcessResult result = runner.run(executableCommand, request.workingDirectory(), request.environment(),
                 request.prompt(), request.timeout());
@@ -144,11 +145,12 @@ public final class LocalAgentService {
         };
     }
 
-    private static List<String> normalizeWindowsBatchCommand(List<String> command) {
-        if (!isWindows() || command.isEmpty()) {
+    static List<String> normalizeWindowsBatchCommand(
+            List<String> command, boolean windows, @Nullable String pathEnv, @Nullable String pathextEnv) {
+        if (!windows || command.isEmpty()) {
             return command;
         }
-        @Nullable Path resolved = resolveExecutablePath(command.getFirst());
+        @Nullable Path resolved = resolveExecutablePath(command.getFirst(), true, pathEnv, pathextEnv);
         if (resolved == null) {
             return command;
         }
@@ -166,24 +168,21 @@ public final class LocalAgentService {
     }
 
     private static boolean isCommandAvailable(String command) {
-        return resolveExecutablePath(command) != null;
+        return resolveExecutablePath(command, isWindows(), System.getenv("PATH"), System.getenv("PATHEXT")) != null;
     }
 
-    private static @Nullable Path resolveExecutablePath(String command) {
-        if (command == null || command.isBlank()) {
+    static @Nullable Path resolveExecutablePath(
+            String command, boolean windows, @Nullable String path, @Nullable String pathextEnv) {
+        if (command == null || command.isBlank() || path == null || path.isBlank()) {
             return null;
         }
-        String path = System.getenv("PATH");
-        if (path == null || path.isBlank()) {
-            return null;
-        }
-        String sep = isWindows() ? ";" : ":";
+        String sep = windows ? ";" : ":";
         for (String rawDir : path.split(sep, -1)) {
             String directory = stripOuterQuotes(rawDir);
             if (directory.isEmpty()) {
                 continue;
             }
-            @Nullable Path found = probeDirectoryForExecutable(directory, command);
+            @Nullable Path found = probeDirectoryForExecutable(directory, command, windows, pathextEnv);
             if (found != null) {
                 return found;
             }
@@ -191,9 +190,10 @@ public final class LocalAgentService {
         return null;
     }
 
-    private static @Nullable Path probeDirectoryForExecutable(String directory, String command) {
-        if (isWindows()) {
-            for (String extension : windowsExecutableExtensions()) {
+    private static @Nullable Path probeDirectoryForExecutable(
+            String directory, String command, boolean windows, @Nullable String pathextEnv) {
+        if (windows) {
+            for (String extension : windowsExecutableExtensions(pathextEnv)) {
                 @Nullable Path candidate = safePath(directory, command + extension);
                 if (candidate != null && Files.isRegularFile(candidate)) {
                     return candidate;
@@ -228,13 +228,13 @@ public final class LocalAgentService {
         return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     }
 
-    private static List<String> windowsExecutableExtensions() {
-        String pathext = System.getenv("PATHEXT");
+    private static List<String> windowsExecutableExtensions(@Nullable String pathext) {
         if (pathext == null || pathext.isBlank()) {
             return List.of(".exe", ".cmd", ".bat");
         }
-        return java.util.Arrays.stream(pathext.split(";"))
+        return java.util.Arrays.stream(pathext.split(";", -1))
                 .filter(value -> !value.isBlank())
+                .map(value -> value.trim().toLowerCase(Locale.ROOT))
                 .map(value -> value.startsWith(".") ? value : "." + value)
                 .toList();
     }

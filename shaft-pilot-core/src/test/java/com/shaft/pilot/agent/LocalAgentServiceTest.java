@@ -207,6 +207,27 @@ class LocalAgentServiceTest {
                         .build());
     }
 
+    @Test
+    void resolvesWindowsBatchShimsAndQuotedPathEntries() throws Exception {
+        Path bin = java.nio.file.Files.createTempDirectory("agent-path");
+        Path cmdShim = bin.resolve("codex.cmd");
+        java.nio.file.Files.writeString(cmdShim, "@echo off\r\n");
+        Path exeShim = bin.resolve("claude.exe");
+        java.nio.file.Files.writeString(exeShim, "MZ");
+
+        String quotedWinPath = " ; \"" + bin + "\" ; ";
+        assertEquals(cmdShim, LocalAgentService.resolveExecutablePath("codex", true, quotedWinPath, ".EXE;.CMD;.BAT"));
+        assertEquals(exeShim, LocalAgentService.resolveExecutablePath("claude", true, quotedWinPath, ""));
+        assertEquals(List.of("cmd", "/c", cmdShim.toString(), "exec"),
+                LocalAgentService.normalizeWindowsBatchCommand(
+                        List.of("codex", "exec"), true, quotedWinPath, ".EXE;.CMD;.BAT"));
+        assertEquals(List.of("claude", "--print"),
+                LocalAgentService.normalizeWindowsBatchCommand(
+                        List.of("claude", "--print"), true, quotedWinPath, ".EXE;.CMD;.BAT"));
+        assertEquals(null, LocalAgentService.resolveExecutablePath(" ", true, quotedWinPath, ".EXE"));
+        assertEquals(null, LocalAgentService.resolveExecutablePath("missing", false, bin.toString(), null));
+    }
+
     private static final class CapturingRunner implements LocalAgentProcessRunner {
         private final AtomicReference<List<String>> command = new AtomicReference<>();
         private final AtomicReference<String> stdin = new AtomicReference<>();

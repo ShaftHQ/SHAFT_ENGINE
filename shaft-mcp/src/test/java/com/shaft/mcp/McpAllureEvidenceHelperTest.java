@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -124,10 +123,22 @@ class McpAllureEvidenceHelperTest {
     }
 
     @Test
-    void generateReportRequiresNonEmptyResultDirs() {
+    void generateReportRequiresNonEmptyResultDirsAndAggregatesMultipleDirs(@TempDir Path temp) throws Exception {
         assertThrows(IllegalArgumentException.class,
                 () -> McpAllureEvidenceHelper.generateReport(List.of(), null, true));
-        Map<String, Object> emptyMap = Map.of();
-        assertTrue(emptyMap.isEmpty());
+        Path r1 = Files.createDirectories(temp.resolve("r1/allure-results"));
+        Path r2 = Files.createDirectories(temp.resolve("r2/allure-results"));
+        Files.writeString(r1.resolve("a-result.json"),
+                "{\"name\":\"A\",\"fullName\":\"A\",\"status\":\"passed\",\"steps\":[]}", StandardCharsets.UTF_8);
+        Files.writeString(r2.resolve("b-result.json"),
+                "{\"name\":\"B\",\"fullName\":\"B\",\"status\":\"broken\",\"steps\":[]}", StandardCharsets.UTF_8);
+        Files.writeString(r2.resolve("bad-result.json"), "{not-json", StandardCharsets.UTF_8);
+
+        McpAllureEvidenceHelper.AllureEvidenceSummary multi = McpAllureEvidenceHelper.inspectMultipleResults(
+                List.of(r1, r2, temp.resolve("missing")));
+        assertEquals(2, multi.totalTests());
+        assertEquals(1, multi.passed());
+        assertEquals(1, multi.broken());
+        assertEquals(2, multi.tests().size());
     }
 }

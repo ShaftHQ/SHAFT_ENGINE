@@ -8,6 +8,7 @@ import com.epam.reportportal.utils.MemoizingSupplier;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.gui.browser.internal.BrowserConsoleErrorGate;
 import com.shaft.listeners.internal.*;
+import com.shaft.listeners.internal.SameCauseCircuitBreaker;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.PropertiesHelper;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
@@ -258,7 +259,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         startSuiteExecution(suite);
     }
     private void startSuiteExecution(@Nullable ISuite suite) {
-        com.shaft.listeners.internal.SameCauseCircuitBreaker.reset();
+        SameCauseCircuitBreaker.reset();
         if (suite != null) TestNGListenerHelper.setTotalNumberOfTests(suite);
         if (testPreflightHook != null) {
             testPreflightHook.run();
@@ -512,7 +513,7 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
             if (infraStopReason.isPresent()) {
                 throw new SkipException(infraStopReason.get());
             }
-            var breakerStopReason = com.shaft.listeners.internal.SameCauseCircuitBreaker.stopReason();
+            var breakerStopReason = SameCauseCircuitBreaker.stopReason();
             if (breakerStopReason.isPresent()) {
                 throw new SkipException(breakerStopReason.get());
             }
@@ -559,9 +560,9 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
         ReportManagerHelper.setDiscreteLogging(Properties.reporting.alwaysLogDiscreetly());
         if (iInvokedMethod.isTestMethod()) {
             if (iTestResult.getStatus() == ITestResult.SUCCESS) {
-                com.shaft.listeners.internal.SameCauseCircuitBreaker.onTestSuccess();
+                SameCauseCircuitBreaker.onTestSuccess();
             } else if (iTestResult.getStatus() == ITestResult.FAILURE) {
-                com.shaft.listeners.internal.SameCauseCircuitBreaker.onTestFailure(iTestResult.getThrowable());
+                SameCauseCircuitBreaker.onTestFailure(iTestResult.getThrowable());
             }
             RetryAnalyzer.restoreSupportingEvidenceCaptureForRetryAttempt();
         }

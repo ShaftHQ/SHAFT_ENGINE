@@ -21,7 +21,6 @@ import com.shaft.gui.internal.healing.HealingStrategy;
 import com.shaft.gui.internal.video.RecordManager;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.PropertiesHelper;
-import com.shaft.properties.internal.PropertyFileManager;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.ReportManager;
@@ -1202,7 +1201,7 @@ public class DriverFactoryHelper {
         }
     }
 
-    private String resolveConfiguredAvdName() {
+    String resolveConfiguredAvdName() {
         var caps = optionsManager.getAppiumCapabilities();
         if (caps != null) {
             for (String key : List.of("appium:avd", "avd")) {
@@ -1215,7 +1214,7 @@ public class DriverFactoryHelper {
         return "";
     }
 
-    private void applyResolvedMobileCapabilities(MobilePreflight.Resolution resolution) {
+    void applyResolvedMobileCapabilities(MobilePreflight.Resolution resolution) {
         var caps = optionsManager.getAppiumCapabilities();
         if (caps == null || resolution == null) {
             return;

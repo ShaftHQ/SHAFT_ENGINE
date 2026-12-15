@@ -41,9 +41,7 @@ final class AndroidAvdReconciler {
     static Optional<String> reconcileSerial(
             String adbDevicesOutput, String requestedAvd, MobilePreflight.CommandRunner runner) {
         String target = requestedAvd == null ? "" : requestedAvd.trim();
-        if (target.isEmpty() || "ANDROID_EMULATOR".equalsIgnoreCase(target)
-                || "Android Emulator".equalsIgnoreCase(target)
-                || "emulator".equalsIgnoreCase(target)) {
+        if (target.isEmpty() || isGenericEmulatorAlias(target)) {
             return Optional.empty();
         }
         List<String> emulators = onlineEmulatorSerials(adbDevicesOutput);
@@ -71,6 +69,12 @@ final class AndroidAvdReconciler {
                     + "). Start the matching AVD or update mobile_deviceName / mobile_udid.");
         }
         return Optional.empty();
+    }
+
+    private static boolean isGenericEmulatorAlias(String target) {
+        return "ANDROID_EMULATOR".equalsIgnoreCase(target)
+                || "Android Emulator".equalsIgnoreCase(target)
+                || "emulator".equalsIgnoreCase(target);
     }
 
     static String parseAvdName(String output) {

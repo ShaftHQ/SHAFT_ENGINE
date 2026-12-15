@@ -207,6 +207,13 @@ public class MobilePreflightUnitTest {
         Assert.assertTrue(mismatch.getMessage().contains("Missing_AVD"), mismatch.getMessage());
         Assert.assertTrue(AndroidAvdReconciler.onlineEmulatorSerials(null).isEmpty());
         Assert.assertEquals(AndroidAvdReconciler.parseAvdName("OK\nerror: unknown\n"), "");
+        Assert.assertTrue(AndroidAvdReconciler.reconcileSerial("List of devices attached\nemulator-5554\tdevice\n",
+                "Android Emulator", cmd -> Optional.empty()).isEmpty());
+        Optional<String> spacedMatch = AndroidAvdReconciler.reconcileSerial(
+                "List of devices attached\nemulator-5554\tdevice\n",
+                "Pixel 5 API 35",
+                cmd -> Optional.of("Pixel_5_API_35\nOK\n"));
+        Assert.assertEquals(spacedMatch.orElse(""), "emulator-5554");
     }
 
     @Test(description = "#8381: rejects CommandLineTools/iPhoneOS bundles and resolves newest/booted iOS simulator")

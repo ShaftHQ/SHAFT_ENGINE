@@ -1371,6 +1371,24 @@ public class DriverFactoryHelperCoverageUnitTest {
         helper.quitAndClearLocalDriver();
         SHAFT.Validations.assertThat().object(helper.getDriver()).isNull().perform();
 
+        OptionsManager mobileOptions = Mockito.mock(OptionsManager.class);
+        DesiredCapabilities caps = new DesiredCapabilities(java.util.Map.of(
+                "appium:avd", "Pixel_5_API_35",
+                "appium:deviceName", "Stale iPhone",
+                "appium:platformVersion", "18.0"));
+        Mockito.when(mobileOptions.getAppiumCapabilities()).thenReturn(caps);
+        DriverFactoryHelper mobileHelper = new DriverFactoryHelper(mobileOptions);
+        Assert.assertEquals(mobileHelper.resolveConfiguredAvdName(), "Pixel_5_API_35");
+        mobileHelper.applyResolvedMobileCapabilities(new MobilePreflight.Resolution("SIM-UDID-1", "iPhone 17", "26.0"));
+        Assert.assertEquals(caps.getCapability("appium:udid"), "SIM-UDID-1");
+        Assert.assertEquals(caps.getCapability("appium:deviceName"), "iPhone 17");
+        Assert.assertEquals(caps.getCapability("appium:platformVersion"), "26.0");
+        DesiredCapabilities blankCaps = new DesiredCapabilities();
+        Mockito.when(mobileOptions.getAppiumCapabilities()).thenReturn(blankCaps);
+        mobileHelper.applyResolvedMobileCapabilities(new MobilePreflight.Resolution("", "Default Sim", "26.1"));
+        Assert.assertEquals(blankCaps.getCapability("appium:deviceName"), "Default Sim");
+        Assert.assertEquals(blankCaps.getCapability("appium:platformVersion"), "26.1");
+
         Thread.currentThread().interrupt();
         try {
             DriverFactoryHelper.sleepQuietly(50L);

@@ -1,8 +1,13 @@
 package com.shaft.mcp;
 
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Mouse;
+import com.microsoft.playwright.Page;
 import com.shaft.capture.model.CaptureReadiness;
+import com.shaft.driver.SHAFT;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -13,6 +18,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class McpDemoOverlayHelperTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -46,6 +57,7 @@ class McpDemoOverlayHelperTest {
     void sessionAndPlaywrightRecordStopEmitTimingSidecarJson(@TempDir Path temp) throws Exception {
         McpWorkspacePolicy policy = McpWorkspacePolicy.of(temp);
         PlaywrightService playwright = new PlaywrightService(policy);
+        Path expectedSidecar = temp.resolve("recordings/demo-walkthrough-timings.json");
         McpSessionRegistry.runInScope("demo-session", false, () -> {
             McpSessionContext session = McpSessionRegistry.currentSession();
             session.setDemoOverlay(true);
@@ -55,14 +67,65 @@ class McpDemoOverlayHelperTest {
             playwright.recordStart("recordings/demo-walkthrough.json", "demo", false);
             McpMobileRecordingStatus stopped = playwright.recordStop(false);
             assertEquals(CaptureReadiness.State.BLOCKED, stopped.readiness());
-
-            Path expectedSidecar = temp.resolve("recordings/demo-walkthrough-timings.json");
-            assertTrue(Files.isRegularFile(expectedSidecar), "expected timing sidecar next to recording");
-            JsonNode tree = MAPPER.readTree(expectedSidecar.toFile());
-            assertEquals("demo-session", tree.path("sessionId").asText());
-            assertEquals(2, tree.path("eventCount").asInt());
-            assertEquals("click", tree.path("events").get(0).path("action").asText());
-            assertEquals(120.0, tree.path("events").get(0).path("x").asDouble());
         });
+        assertTrue(Files.isRegularFile(expectedSidecar), "expected timing sidecar next to recording");
+        JsonNode tree = MAPPER.readTree(expectedSidecar.toFile());
+        assertEquals("demo-session", tree.path("sessionId").asText());
+        assertEquals(2, tree.path("eventCount").asInt());
+        assertEquals("click", tree.path("events").get(0).path("action").asText());
+        assertEquals(120.0, tree.path("events").get(0).path("x").asDouble());
+    }
+
+    @Test
+    void playwrightDemoOverlayAttachesInitScriptGlidesCursorAndResetsOnDiscard(@TempDir Path temp) {
+        McpWorkspacePolicy policy = McpWorkspacePolicy.of(temp);
+        PlaywrightService playwright = new PlaywrightService(policy);
+
+        SHAFT.GUI.Playwright driver = mock(SHAFT.GUI.Playwright.class);
+        Page page = mock(Page.class);
+        BrowserContext context = mock(BrowserContext.class);
+        Mouse mouse = mock(Mouse.class);
+        com.microsoft.playwright.Locator pwLocator = mock(com.microsoft.playwright.Locator.class);
+        com.microsoft.playwright.options.BoundingBox box = new com.microsoft.playwright.options.BoundingBox();
+        box.x = 100.0;
+        box.y = 200.0;
+        box.width = 40.0;
+        box.height = 20.0;
+        com.shaft.gui.playwright.element.ElementActions elementActions =
+                mock(com.shaft.gui.playwright.element.ElementActions.class);
+
+        when(driver.getDriver()).thenReturn(page);
+        when(driver.element()).thenReturn(elementActions);
+        when(page.context()).thenReturn(context);
+        when(page.mouse()).thenReturn(mouse);
+        when(page.locator(any())).thenReturn(pwLocator);
+        when(pwLocator.boundingBox(any())).thenReturn(box);
+        when(pwLocator.count()).thenReturn(1);
+
+        Path defaultSidecar = McpDemoOverlayHelper.sidecarPathForRecording(null, temp);
+        McpDemoOverlayHelper.writeTimingSidecar(defaultSidecar, "", -1L, null);
+        assertTrue(Files.isRegularFile(defaultSidecar));
+
+        McpSessionRegistry.runInScope("playwright-demo", false, () -> {
+            McpSessionContext session = McpSessionRegistry.currentSession();
+            session.setPlaywrightDriver(driver);
+            playwright.enableDemoOverlay();
+            assertTrue(session.demoOverlay());
+
+            playwright.click(locatorStrategy.ID, "btnSave");
+            playwright.doubleClick(locatorStrategy.ID, "btnOpen");
+            playwright.hover(locatorStrategy.ID, "menuItem");
+            playwright.type(locatorStrategy.ID, "searchBox", "hello");
+            playwright.clickUsingJavaScript(locatorStrategy.ID, "jsBtn");
+            assertEquals(5, session.demoTimingsSnapshot().size());
+
+            playwright.recordStart("recordings/discarded.json", "demo", false);
+            McpMobileRecordingStatus stopped = playwright.recordStop(true);
+            assertFalse(stopped.active());
+            assertTrue(session.demoTimingsSnapshot().isEmpty());
+            session.setPlaywrightDriver(null);
+        });
+        verify(context).addInitScript(Mockito.contains("shaft-demo-cursor"));
+        verify(mouse, atLeast(6)).move(anyDouble(), anyDouble());
     }
 }
