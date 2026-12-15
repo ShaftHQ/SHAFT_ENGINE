@@ -60,6 +60,8 @@
 <li><a href="#analyzeFailedAllure(java.util.List,java.util.List,java.lang.String,boolean,boolean,int,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)" tabindex="0">analyzeFailedAllure(List, List, String, boolean, boolean, int, String, List, boolean, boolean, boolean, String, String)</a></li>
 <li><a href="#firstRealError(java.lang.String)" tabindex="0">firstRealError(String)</a></li>
 <li><a href="#collapseFailureNoise(java.lang.String,int)" tabindex="0">collapseFailureNoise(String, int)</a></li>
+<li><a href="#generateAllureReport(java.util.List,java.lang.String,java.lang.Boolean)" tabindex="0">generateAllureReport(List, String, Boolean)</a></li>
+<li><a href="#inspectAllureEvidence(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inspectAllureEvidence(String, String, String, String)</a></li>
 <li><a href="#causeLabel(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">causeLabel(String, String, String, String)</a></li>
 <li><a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,java.lang.Boolean,java.lang.Boolean,java.lang.Boolean,java.lang.String,java.lang.String)" tabindex="0">suggestFix(String, String, List, Boolean, Boolean, Boolean, String, String)</a></li>
 <li><a href="#suggestFix(java.lang.String,java.lang.String,java.util.List,boolean,boolean,boolean,java.lang.String,java.lang.String)" tabindex="0">suggestFix(String, String, List, boolean, boolean, boolean, String, String)</a></li>
@@ -172,7 +174,7 @@
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;evidencePath)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Confirms or suggests a persisted Doctor defect label keyed by historical signature
-(issue #5971 / S3-05).</div>
+ (issue #5971 / S3-05).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#collapseFailureNoise(java.lang.String,int)" class="member-name-link">collapseFailureNoise</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;log,
@@ -189,6 +191,21 @@
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#firstRealError(java.lang.String)" class="member-name-link">firstRealError</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;log)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Extracts the first non-noise Exception/Assertion error line from verbose triage output (#8339).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generateAllureReport(java.util.List,java.lang.String,java.lang.Boolean)" class="member-name-link">generateAllureReport</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allureResultPaths,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;singleFile)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Builds a consolidated Allure HTML report from one or more allure-results directories (#8369).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>com.shaft.mcp.McpAllureEvidenceHelper.AllureEvidenceSummary</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inspectAllureEvidence(java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inspectAllureEvidence</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;allureResultsPath,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testNameFilter,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;statusFilter,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;attachmentPattern)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Inspects Allure step trees and step-level attachment paths without scraping HTML (#8369).</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="McpManagedLocalAiStatus.html" title="class in com.shaft.mcp">McpManagedLocalAiStatus</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#managedLocalAiStatus()" class="member-name-link">managedLocalAiStatus</a>()</code></div>
@@ -465,6 +482,40 @@
 </section>
 </li>
 <li>
+<section class="detail" id="generateAllureReport(java.util.List,java.lang.String,java.lang.Boolean)">
+<h3>generateAllureReport</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="allure_generate_report",
+      description="generates an Allure HTML report from allure-results directories and returns report path plus summary")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">generateAllureReport</span><wbr><span class="parameters">(@ToolParam(required=false,description="allure-results directories; empty uses latest in workspace")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;allureResultPaths,
+ @ToolParam(required=false,description="optional destination directory for the generated report")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;outputDirectory,
+ @ToolParam(required=false,description="generate single-file HTML report (default true)")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;singleFile)</span></div>
+<div class="block">Builds a consolidated Allure HTML report from one or more allure-results directories (#8369).</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="inspectAllureEvidence(java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
+<h3>inspectAllureEvidence</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Tool(name="allure_inspect_evidence",
+      description="inspects Allure test step trees and attachment paths (screenshots, assertion-evidence.html) without scraping HTML")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">com.shaft.mcp.McpAllureEvidenceHelper.AllureEvidenceSummary</span>&nbsp;<span class="element-name">inspectAllureEvidence</span><wbr><span class="parameters">(@ToolParam(required=false,description="allure-results directory; blank uses latest in workspace")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;allureResultsPath,
+ @ToolParam(required=false,description="optional test name/fullName substring filter")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testNameFilter,
+ @ToolParam(required=false,description="optional status filter: passed, failed, broken, skipped")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;statusFilter,
+ @ToolParam(required=false,description="optional attachment name/source substring filter")
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;attachmentPattern)</span></div>
+<div class="block">Inspects Allure step trees and step-level attachment paths without scraping HTML (#8369).</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="causeLabel(java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
 <h3>causeLabel</h3>
 <div class="horizontal-scroll">
@@ -477,8 +528,8 @@
  @ToolParam(required=false)
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;evidencePath)</span></div>
 <div class="block">Confirms or suggests a persisted Doctor defect label keyed by historical signature
-(issue #5971 / S3-05). Local gitignored workspace store; no cloud ML. Evidence paths
-are redacted and never written. Override replaces the stored label.</div>
+ (issue #5971 / S3-05). Local gitignored workspace store; no cloud ML. Evidence paths
+ are redacted and never written. Override replaces the stored label.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>action</code> - <code>confirm</code> to persist, <code>suggest</code> to look up</dd>

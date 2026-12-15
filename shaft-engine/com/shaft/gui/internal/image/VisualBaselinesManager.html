@@ -51,6 +51,7 @@
 <ol class="toc-list">
 <li><a href="#listDiffs(java.nio.file.Path)" tabindex="0">listDiffs(Path)</a></li>
 <li><a href="#resolve(java.nio.file.Path,java.lang.String,java.util.List,boolean)" tabindex="0">resolve(Path, String, List, boolean)</a></li>
+<li><a href="#auditBaselines(java.nio.file.Path,java.util.Set)" tabindex="0">auditBaselines(Path, Set)</a></li>
 </ol>
 </li>
 </ol>
@@ -84,8 +85,13 @@
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="VisualBaselinesManager.VisualDiffEntry.html" class="type-name-link" title="class in com.shaft.gui.internal.image">VisualBaselinesManager.VisualDiffEntry</a></code></div>
+<div class="col-second even-row-color"><code><a href="VisualBaselinesManager.BaselineHygieneReport.html" class="type-name-link" title="class in com.shaft.gui.internal.image">VisualBaselinesManager.BaselineHygieneReport</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Hygiene report summarizing orphaned and duplicate versioned visual baselines (#8380).</div>
+</div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="VisualBaselinesManager.VisualDiffEntry.html" class="type-name-link" title="class in com.shaft.gui.internal.image">VisualBaselinesManager.VisualDiffEntry</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Pending visual baseline diff entry.</div>
 </div>
 </div>
@@ -102,17 +108,25 @@
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="VisualBaselinesManager.VisualDiffEntry.html" title="class in com.shaft.gui.internal.image">VisualBaselinesManager.VisualDiffEntry</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#listDiffs(java.nio.file.Path)" class="member-name-link">listDiffs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;projectRoot)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="VisualBaselinesManager.BaselineHygieneReport.html" title="class in com.shaft.gui.internal.image">VisualBaselinesManager.BaselineHygieneReport</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#auditBaselines(java.nio.file.Path,java.util.Set)" class="member-name-link">auditBaselines</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;projectRoot,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;activeBaselineKeys)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Audits <code>dynamicObjectRepository/</code> trees for orphaned baselines absent from
+<code>activeBaselineKeys</code> and versioned <code>&lt;OS&gt;/&lt;ver&gt;/&lt;name&gt;.png</code> baselines that
+duplicate an existing root <code>&lt;OS&gt;/&lt;name&gt;.png</code> baseline (#8380).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="VisualBaselinesManager.VisualDiffEntry.html" title="class in com.shaft.gui.internal.image">VisualBaselinesManager.VisualDiffEntry</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#listDiffs(java.nio.file.Path)" class="member-name-link">listDiffs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;projectRoot)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Lists pending visual diffs paired against baseline/actual images in workspace directories.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resolve(java.nio.file.Path,java.lang.String,java.util.List,boolean)" class="member-name-link">resolve</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;projectRoot,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resolve(java.nio.file.Path,java.lang.String,java.util.List,boolean)" class="member-name-link">resolve</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;projectRoot,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;action,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;keys,
  boolean&nbsp;all)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Promotes approved actual PNGs over baselines (<code>accept</code>) or discards rejected diff/actual artifacts (<code>reject</code>).</div>
 </div>
 </div>
@@ -154,6 +168,27 @@
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;keys,
  boolean&nbsp;all)</span></div>
 <div class="block">Promotes approved actual PNGs over baselines (<code>accept</code>) or discards rejected diff/actual artifacts (<code>reject</code>).</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="auditBaselines(java.nio.file.Path,java.util.Set)">
+<h3>auditBaselines</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="VisualBaselinesManager.BaselineHygieneReport.html" title="class in com.shaft.gui.internal.image">VisualBaselinesManager.BaselineHygieneReport</a></span>&nbsp;<span class="element-name">auditBaselines</span><wbr><span class="parameters">(@Nullable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;projectRoot,
+ @Nullable
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;activeBaselineKeys)</span></div>
+<div class="block">Audits <code>dynamicObjectRepository/</code> trees for orphaned baselines absent from
+<code>activeBaselineKeys</code> and versioned <code>&lt;OS&gt;/&lt;ver&gt;/&lt;name&gt;.png</code> baselines that
+duplicate an existing root <code>&lt;OS&gt;/&lt;name&gt;.png</code> baseline (#8380).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>projectRoot</code> - repository root (defaults to working directory if <code>null</code>)</dd>
+<dd><code>activeBaselineKeys</code> - optional set of expected baseline keys or hashes; empty skips orphan detection</dd>
+<dt>Returns:</dt>
+<dd>immutable hygiene report sorted deterministically</dd>
+</dl>
 </div>
 </section>
 </li>

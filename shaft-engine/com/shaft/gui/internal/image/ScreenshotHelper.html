@@ -49,6 +49,7 @@
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#getAiAidedElementIdentificationFolderPath()" tabindex="0">getAiAidedElementIdentificationFolderPath()</a></li>
+<li><a href="#resolveBaselineReadPath(java.lang.String,java.lang.String)" tabindex="0">resolveBaselineReadPath(String, String)</a></li>
 <li><a href="#overlayShaftEngineLogo(java.awt.image.BufferedImage)" tabindex="0">overlayShaftEngineLogo(BufferedImage)</a></li>
 <li><a href="#makeFullScreenshot(org.openqa.selenium.WebDriver,org.openqa.selenium.WebElement...)" tabindex="0">makeFullScreenshot(WebDriver, WebElement...)</a></li>
 <li><a href="#capturePageSnapshot(org.openqa.selenium.WebDriver,java.util.function.Consumer)" tabindex="0">capturePageSnapshot(WebDriver, Consumer)</a></li>
@@ -100,6 +101,14 @@
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#overlayShaftEngineLogo(java.awt.image.BufferedImage)" class="member-name-link">overlayShaftEngineLogo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/java/awt/image/BufferedImage.html" title="class or interface in java.awt.image" class="external-link">BufferedImage</a>&nbsp;screenshot)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#resolveBaselineReadPath(java.lang.String,java.lang.String)" class="member-name-link">resolveBaselineReadPath</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;primaryFolderPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;fileName)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Resolves an existing baseline PNG inside <code>primaryFolderPath</code>, falling back to its root
+<code>&lt;OS&gt;/</code> parent folder when <code>primaryFolderPath</code> includes a version/browser subfolder
+and only the root-OS baseline exists (#8380).</div>
+</div>
 </div>
 </div>
 </div>
@@ -122,6 +131,25 @@
 <h3>getAiAidedElementIdentificationFolderPath</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">getAiAidedElementIdentificationFolderPath</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="resolveBaselineReadPath(java.lang.String,java.lang.String)">
+<h3>resolveBaselineReadPath</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">resolveBaselineReadPath</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;primaryFolderPath,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;fileName)</span></div>
+<div class="block">Resolves an existing baseline PNG inside <code>primaryFolderPath</code>, falling back to its root
+<code>&lt;OS&gt;/</code> parent folder when <code>primaryFolderPath</code> includes a version/browser subfolder
+and only the root-OS baseline exists (#8380).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>primaryFolderPath</code> - primary folder resolved by <a href="#getAiAidedElementIdentificationFolderPath()"><code>getAiAidedElementIdentificationFolderPath()</code></a></dd>
+<dd><code>fileName</code> - baseline image file name (including extension)</dd>
+<dt>Returns:</dt>
+<dd>the resolved readable path if an existing baseline was found, or <code>primaryFolderPath + fileName</code></dd>
+</dl>
 </div>
 </section>
 </li>
