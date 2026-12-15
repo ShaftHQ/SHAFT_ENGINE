@@ -134,11 +134,11 @@ def write_adapters(package_root: Path, version: str) -> None:
         f'{{"name":"shaft-skills","version":"{version}",'
         '"description":"User-facing SHAFT test-automation skills.",'
         f'"skills":"{CONSUMER_SKILL_PACKAGE_PATH}",'
-        '"author":{"name":"ShaftHQ","url":"https://github.com/ShaftHQ/SHAFT_ENGINE"}}\n',
+        '"author":{"name":"Automatest","url":"https://www.automatest.org/"}}\n',
         encoding="utf-8",
     )
     (claude_adapter / "marketplace.json").write_text(
-        f'{{"name":"shaft-skills","owner":{{"name":"ShaftHQ"}},'
+        f'{{"name":"shaft-skills","owner":{{"name":"Automatest","url":"https://www.automatest.org/"}},'
         f'"description":"Official SHAFT test-automation skills.","plugins":['
         f'{{"name":"shaft-skills","source":"./",'
         f'"skills":"{CONSUMER_SKILL_PACKAGE_PATH}",'
@@ -206,7 +206,7 @@ def assemble(repository_root: Path, package_root: Path, version: str | None = No
     (package_root / "plugin.json").write_text(
         f'{{"$schema":"{SCHEMA_URL}","name":"shaft-skills","version":"{version}",'
         '"description":"User-facing SHAFT test-automation skills.",'
-        '"author":{"name":"ShaftHQ","url":"https://github.com/ShaftHQ/SHAFT_ENGINE"},'
+        '"author":{"name":"Automatest","url":"https://www.automatest.org/"},'
         '"repository":"https://github.com/ShaftHQ/SHAFT_ENGINE","license":"MIT"}\n',
         encoding="utf-8",
     )

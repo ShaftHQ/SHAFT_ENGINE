@@ -379,8 +379,9 @@ public class ReportManagerHelper {
         }
         System.setOut(new PrintStream(new LogRedirector(logger, Level.INFO)));
         System.setErr(new PrintStream(new LogRedirector(logger, Level.WARN)));
-        String engineVersion = "⚡ Powered by " + ANSI_BOLD_MAGENTA + "SHAFT" + ANSI_BOLD_MAGENTA_OFF
-                + " v." + ANSI_BOLD + com.shaft.properties.internal.Properties.internal.shaftEngineVersion() + ANSI_BOLD_OFF;
+        String engineVersion = "⚡ Powered by " + ANSI_BOLD_MAGENTA + "SHAFT Engine" + ANSI_BOLD_MAGENTA_OFF
+                + " v." + ANSI_BOLD + com.shaft.properties.internal.Properties.internal.shaftEngineVersion() + ANSI_BOLD_OFF
+                + " by Automatest (https://www.automatest.org/)";
         createImportantReportEntry(engineVersion + "\n" + "Visit SHAFT's user guide "
                 + ANSI_UNDERLINE + "https://shafthq.github.io/" + ANSI_UNDERLINE_OFF + " to learn more");
     }
@@ -388,8 +389,9 @@ public class ReportManagerHelper {
     public static void logEngineClosure() {
         // https://stackoverflow.com/questions/4842424/list-of-ansi-color-escape-sequences
         String copyrights = "⚡ This test run was powered by "
-                + ANSI_BOLD_MAGENTA + "SHAFT" + ANSI_BOLD_MAGENTA_OFF
-                + " v." + ANSI_BOLD + com.shaft.properties.internal.Properties.internal.shaftEngineVersion() + ANSI_BOLD_OFF + "\n"
+                + ANSI_BOLD_MAGENTA + "SHAFT Engine" + ANSI_BOLD_MAGENTA_OFF
+                + " v." + ANSI_BOLD + com.shaft.properties.internal.Properties.internal.shaftEngineVersion() + ANSI_BOLD_OFF
+                + " by Automatest (https://www.automatest.org/)\n"
                 + "SHAFT " + ANSI_BOLD_UNDERLINE + "is and will always be 100% FREE" + ANSI_BOLD_UNDERLINE_OFF + " for commercial and private use\n"
                 + "in compliance with the " + ANSI_BOLD + "MIT license" + ANSI_BOLD_OFF + "\n"
                 + "Visit SHAFT's user guide " + ANSI_UNDERLINE + "https://shafthq.github.io/" + ANSI_UNDERLINE_OFF + " to learn more";

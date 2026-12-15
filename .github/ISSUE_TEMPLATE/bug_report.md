@@ -1,6 +1,6 @@
 ---
 name: 🐛 Bug Report
-about: Report a reproducible bug to help us improve SHAFT_ENGINE
+about: Report a reproducible bug to help us improve SHAFT Engine
 title: "[Bug]: "
 labels: bug, triage
 assignees: ''
@@ -12,7 +12,7 @@ assignees: ''
 Please confirm the following before submitting:
 
 - [ ] I have searched [existing issues](https://github.com/ShaftHQ/SHAFT_ENGINE/issues) and this bug has not been reported before.
-- [ ] I am using the **latest release** of SHAFT_ENGINE (we only support the latest version).
+- [ ] I am using the **latest release** of SHAFT Engine (we only support the latest version).
 - [ ] I have read the [documentation](https://shafthq.github.io/docs/start/overview) and this is not a configuration mistake.
 
 
@@ -61,8 +61,8 @@ Please confirm the following before submitting:
 
 | Field | Value |
 |---|---|
-| SHAFT_ENGINE version | <!-- e.g. 8.1.20240101 --> |
-| Last working SHAFT_ENGINE version | <!-- e.g. 8.0.20231201, or "N/A" --> |
+| SHAFT Engine version | <!-- e.g. 8.1.20240101 --> |
+| Last working SHAFT Engine version | <!-- e.g. 8.0.20231201, or "N/A" --> |
 | Java version | <!-- e.g. 21 (run: java -version) --> |
 | Maven version | <!-- e.g. 3.9.6 (run: mvn -version) --> |
 | Testing framework | <!-- TestNG / JUnit5 / Cucumber --> |

@@ -1,6 +1,6 @@
 ---
 name: 💡 Feature Request
-about: Suggest a new feature or improvement for SHAFT_ENGINE
+about: Suggest a new feature or improvement for SHAFT Engine
 title: "[Feature Request]: "
 labels: enhancement, triage
 assignees: ''
@@ -13,7 +13,7 @@ Please confirm the following before submitting:
 
 - [ ] I have searched [existing issues](https://github.com/ShaftHQ/SHAFT_ENGINE/issues) and this feature has not been requested before.
 - [ ] I have checked the [documentation](https://shafthq.github.io/docs/start/overview) and this capability does not already exist.
-- [ ] I am using the **latest release** of SHAFT_ENGINE.
+- [ ] I am using the **latest release** of SHAFT Engine.
 
 
 ## 🎯 Problem Statement
@@ -21,7 +21,7 @@ Please confirm the following before submitting:
 > What problem are you trying to solve? Describe the pain point or limitation you are experiencing.
 > A good feature request starts with a concrete problem, not a solution.
 
-<!-- Example: "When testing multi-tab flows, I have to manage raw WebDriver handles manually because SHAFT_ENGINE has no tab-management API. This is error-prone and verbose." -->
+<!-- Example: "When testing multi-tab flows, I have to manage raw WebDriver handles manually because SHAFT Engine has no tab-management API. This is error-prone and verbose." -->
 
 
 ## 💡 Proposed Solution
@@ -51,7 +51,7 @@ driver.browser().tabs().switchToTab(1);
 
 ## 🗂️ Area of the Framework
 
-> Which part(s) of SHAFT_ENGINE does this feature relate to? Check all that apply.
+> Which part(s) of SHAFT Engine does this feature relate to? Check all that apply.
 
 - [ ] Web / Browser automation
 - [ ] Mobile (Android / iOS)

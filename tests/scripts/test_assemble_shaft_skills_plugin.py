@@ -67,7 +67,7 @@ class AssembleShaftSkillsPluginTest(unittest.TestCase):
                 "name": "shaft-skills",
                 "version": ENGINE_VERSION,
                 "description": "User-facing SHAFT test-automation skills.",
-                "author": {"name": "ShaftHQ", "url": "https://github.com/ShaftHQ/SHAFT_ENGINE"},
+                "author": {"name": "Automatest", "url": "https://www.automatest.org/"},
                 "repository": "https://github.com/ShaftHQ/SHAFT_ENGINE",
                 "license": "MIT",
             },
@@ -126,7 +126,7 @@ class AssembleShaftSkillsPluginTest(unittest.TestCase):
         self.assertEqual(claude["name"], "shaft-skills")
         self.assertEqual(claude["skills"], CONSUMER_SKILL_PACKAGE_PATH)
         self.assertEqual(claude_marketplace["name"], "shaft-skills")
-        self.assertEqual(claude_marketplace["owner"], {"name": "ShaftHQ"})
+        self.assertEqual(claude_marketplace["owner"], {"name": "Automatest", "url": "https://www.automatest.org/"})
         self.assertEqual(claude_marketplace["description"], "Official SHAFT test-automation skills.")
         self.assertEqual(
             claude_marketplace["plugins"],

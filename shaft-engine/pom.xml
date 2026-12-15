@@ -15,6 +15,10 @@
     </description>
     <url>https://shafthq.github.io/</url>
     <packaging>jar</packaging>
+    <organization>
+        <name>Automatest</name>
+        <url>https://www.automatest.org/</url>
+    </organization>
     <licenses>
         <license>
             <name>MIT License</name>
@@ -25,8 +29,8 @@
         <developer>
             <name>Mohab Mohie</name>
             <email>Mohab.MohieElDeen@outlook.com</email>
-            <organization>GitHub</organization>
-            <organizationUrl>https://github.com/ShaftHQ</organizationUrl>
+            <organization>Automatest</organization>
+            <organizationUrl>https://www.automatest.org/</organizationUrl>
         </developer>
     </developers>
     <scm>

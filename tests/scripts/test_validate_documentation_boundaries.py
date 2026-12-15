@@ -30,7 +30,7 @@ class ValidateDocumentationBoundariesTest(unittest.TestCase):
   <img src="{HERO_LOOP}" alt="SHAFT in action: a 3-line test and its green Allure report." width="820">
 </a>
 
-**Upgrade to SHAFT_ENGINE**
+**Upgrade to SHAFT Engine**
 
 ## Quickstart
 [Generate your first project]({USER_GUIDE_ROOT})
@@ -586,11 +586,11 @@ flowchart LR
     def test_requires_upgrade_call_to_action(self):
         self.write(
             "README.md",
-            self.valid_readme.replace("Upgrade to SHAFT_ENGINE", "Try SHAFT"),
+            self.valid_readme.replace("Upgrade to SHAFT Engine", "Try SHAFT"),
         )
 
         self.assertIn(
-            "README.md is missing the Upgrade to SHAFT_ENGINE call to action",
+            "README.md is missing the Upgrade to SHAFT Engine call to action",
             validate_repository(self.root),
         )
 

@@ -1,6 +1,7 @@
 # Contributing To SHAFT Engine
 
-**Humans:** this repository is the Java 25 Maven reactor. The product guide is
+**Humans:** this repository is the Java 25 Maven reactor for **SHAFT Engine** by
+[Automatest](https://www.automatest.org/). The product guide is
 [https://shafthq.github.io/](https://shafthq.github.io/). JDK 25 and Maven 3.9+
 are required before the build below.
 

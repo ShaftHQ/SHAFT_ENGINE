@@ -1,14 +1,15 @@
 {
-  "description": "Official ShaftHQ marketplace. Agent skills that teach AI coding agents to write, record, and debug SHAFT_ENGINE tests correctly.",
+  "description": "Official SHAFT Engine marketplace by Automatest. Agent skills that teach AI coding agents to write, record, and debug SHAFT Engine tests correctly.",
   "name": "shafthq",
   "owner": {
-    "name": "ShaftHQ",
-    "url": "https://github.com/ShaftHQ"
+    "name": "Automatest",
+    "url": "https://www.automatest.org/"
   },
   "plugins": [
     {
       "author": {
-        "name": "ShaftHQ"
+        "name": "Automatest",
+        "url": "https://www.automatest.org/"
       },
       "category": "testing",
       "description": "Official SHAFT agent skill. One self-contained entrypoint, shaft-developer, for every supported host.",
