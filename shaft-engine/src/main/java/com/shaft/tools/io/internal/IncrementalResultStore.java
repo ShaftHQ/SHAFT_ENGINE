@@ -100,9 +100,8 @@ public final class IncrementalResultStore {
      * @return durable journey directory
      */
     public static Path durableJourneyDir(Path workspaceRoot, String journey) {
-        Path root = (workspaceRoot == null ? Path.of("") : workspaceRoot).toAbsolutePath().normalize();
         String safe = (journey == null || journey.isBlank() ? "default" : journey).replaceAll("[^A-Za-z0-9._-]", "_");
-        return root.resolve(".shaft").resolve("state").resolve("passed-results").resolve(safe);
+        return DurableRuntimeState.stateRoot(workspaceRoot).resolve("passed-results").resolve(safe);
     }
 
     /**

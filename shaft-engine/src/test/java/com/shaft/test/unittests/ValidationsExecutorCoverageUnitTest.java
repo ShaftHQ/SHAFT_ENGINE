@@ -95,6 +95,49 @@ public class ValidationsExecutorCoverageUnitTest {
         Assert.assertNotNull(new ValidationsExecutor(webBuilder));
     }
 
+    @Test(description = "#8367: performValidation @Step template has no leading space and avoids duplicating customReportMessage")
+    public void performValidationStepTemplateHasNoLeadingSpaceAndNoDuplicateChildStep() throws Exception {
+        var performValidation = ValidationsExecutor.class.getDeclaredMethod("performValidation");
+        var stepAnnotation = performValidation.getAnnotation(io.qameta.allure.Step.class);
+        Assert.assertNotNull(stepAnnotation);
+        Assert.assertEquals(stepAnnotation.value(), "{this.validationCategoryString} that {this.customReportMessage}");
+        Assert.assertFalse(stepAnnotation.value().startsWith(" "),
+                "@Step template must not start with whitespace: [" + stepAnnotation.value() + "]");
+
+        var playwrightPerform = Class.forName("com.shaft.gui.playwright.validation.PlaywrightValidationsExecutor")
+                .getDeclaredMethod("performPlaywrightValidation");
+        var playwrightStep = playwrightPerform.getAnnotation(io.qameta.allure.Step.class);
+        Assert.assertNotNull(playwrightStep);
+        Assert.assertEquals(playwrightStep.value(), "{this.validationCategoryString} that {this.customReportMessage}");
+
+        var recordedSteps = new java.util.ArrayList<String>();
+        Validations.assertThat().object("Next is enabled").isEqualTo("Next is enabled")
+                .withCustomReportMessage("Next is enabled").perform();
+        io.qameta.allure.Allure.getLifecycle().updateTest(result -> {
+            if (result.getSteps() != null) {
+                collectStepNames(result.getSteps(), recordedSteps);
+            }
+        });
+        Assert.assertTrue(recordedSteps.contains("Assert that Next is enabled"),
+                "Expected trimmed step name in: " + recordedSteps);
+        Assert.assertTrue(recordedSteps.stream().noneMatch(name -> name.startsWith(" ")),
+                "Step name must not begin with leading whitespace: " + recordedSteps);
+        Assert.assertFalse(recordedSteps.contains("Next is enabled"),
+                "Custom report message must not be duplicated as a nested child step: " + recordedSteps);
+    }
+
+    private static void collectStepNames(java.util.List<io.qameta.allure.model.StepResult> steps,
+                                         java.util.List<String> sink) {
+        for (var step : steps) {
+            if (step.getName() != null) {
+                sink.add(step.getName());
+            }
+            if (step.getSteps() != null) {
+                collectStepNames(step.getSteps(), sink);
+            }
+        }
+    }
+
     private static void setBuilderField(Object target, String fieldName, Object value) throws Exception {
         var field = ValidationsBuilder.class.getDeclaredField(fieldName);
         field.setAccessible(true);

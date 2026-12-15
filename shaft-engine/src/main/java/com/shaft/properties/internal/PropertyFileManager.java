@@ -189,6 +189,9 @@ public final class PropertyFileManager {
             log4jConfigPath = appendFileName(paths.defaultProperties(), LOG4J_PROPERTIES_FILE);
         }
         if (!new File(log4jConfigPath).isFile()) {
+            log4jConfigPath = appendFileName(PropertiesHelper.defaultPropertiesFolderPath(), LOG4J_PROPERTIES_FILE);
+        }
+        if (!new File(log4jConfigPath).isFile()) {
             log4jConfigPath = appendFileName(resolveBundledDefaultPropertiesFolderPath(), LOG4J_PROPERTIES_FILE);
         }
         return normalizeLog4jConfigPath(log4jConfigPath);

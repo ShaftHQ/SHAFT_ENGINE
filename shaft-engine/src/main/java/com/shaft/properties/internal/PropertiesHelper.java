@@ -354,8 +354,12 @@ public class PropertiesHelper {
         return override.isBlank() ? CONVENTIONAL_TARGET_PROPERTIES_FOLDER_PATH : override.replace('\\', '/');
     }
 
-    private static String defaultPropertiesFolderPath() {
-        return targetPropertiesFolderPath() + "/default";
+    static String defaultPropertiesFolderPath() {
+        String override = System.getProperty(BOOTSTRAP_DIRECTORY_PROPERTY, "").trim();
+        if (override.isBlank()) {
+            return "target/resources/properties/default";
+        }
+        return override.replace('\\', '/') + "/default";
     }
 
     private static void initializeDefaultProperties(boolean forceDownload) {
@@ -378,7 +382,9 @@ public class PropertiesHelper {
             if (isExternalRun) {
                 try {
                     if (propertiesFolderPath.contains("file:")) {
-                        fileActions.copyFolderFromJar(propertiesFolderPath, defaultPropertiesFolderPath());
+                        String destinationFolderPath = defaultPropertiesFolderPath();
+                        fileActions.copyFolderFromJar(propertiesFolderPath, destinationFolderPath);
+                        ThreadLocalPropertiesManager.setProperty("defaultPropertiesFolderPath", destinationFolderPath);
                     } else {
                         throw new IOException("Properties folder path does not contain 'file:' protocol, indicating it is not running from a jar file.");
                     }

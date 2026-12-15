@@ -79,8 +79,7 @@ public final class FailureDiagnosticsReporter {
         if (diagnosticsJson == null || diagnosticsJson.isBlank()) {
             return;
         }
-        Path dir = Path.of("").toAbsolutePath().normalize()
-                .resolve(".shaft").resolve("state").resolve("doctor").resolve("diagnostics");
+        Path dir = DurableRuntimeState.stateRoot(Path.of("")).resolve("doctor").resolve("diagnostics");
         writeDurableDiagnosticsFile(dir, dir.resolve(resolveDiagnosticsSafeId(info) + "-diagnostics.json"), diagnosticsJson);
     }
 
