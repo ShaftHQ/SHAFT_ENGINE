@@ -59,6 +59,7 @@ class DashboardProcessStreamerTest {
         trackedId.compareAndSet(null, task.id);
 
         assertTrue(endEventLatch.await(10, TimeUnit.SECONDS));
+        assertFalse(seen.isEmpty());
         assertEquals("failed", task.status);
         assertEquals(List.of("20261215-smoke"), task.snapshotArchivedFolders());
         assertTrue(task.toMap(true).containsKey("lines"));

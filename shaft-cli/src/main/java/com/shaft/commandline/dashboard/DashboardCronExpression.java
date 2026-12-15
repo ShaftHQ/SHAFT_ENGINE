@@ -157,7 +157,7 @@ final class DashboardCronExpression {
             String days = formatDowList(dowF);
             if (!days.isEmpty()) {
                 return String.format(Locale.ROOT, "Every %s at %02d:%02d",
-                        days, Integer.parseInt(hrF), Integer.parseInt(minF));
+                        days, parseIntAtom(hrF, hrF), parseIntAtom(minF, minF));
             }
         }
         return "Cron (" + trimmed + ")";
@@ -172,7 +172,7 @@ final class DashboardCronExpression {
         }
         if (isDigits(minF) && isDigits(hrF)) {
             return String.format(Locale.ROOT, "Every day at %02d:%02d",
-                    Integer.parseInt(hrF), Integer.parseInt(minF));
+                    parseIntAtom(hrF, hrF), parseIntAtom(minF, minF));
         }
         return "Cron (" + raw + ")";
     }
@@ -196,7 +196,7 @@ final class DashboardCronExpression {
         if (idx != null) {
             return idx;
         }
-        return isDigits(key) ? Integer.parseInt(key) % 7 : null;
+        return isDigits(key) ? parseIntAtom(key, key) % 7 : null;
     }
 
     private static boolean[] parseField(String token, int min, int max, Map<String, Integer> aliases) {

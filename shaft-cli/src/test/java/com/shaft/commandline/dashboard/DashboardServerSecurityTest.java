@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.Socket;
@@ -55,46 +56,21 @@ class DashboardServerSecurityTest {
             assertTrue(index.body().contains("SHAFT Local Execution Dashboard"));
 
             // DNS-rebinding Host header & Origin/Sec-Fetch-Site checks over raw TCP socket
-            try (Socket sock = new Socket("127.0.0.1", port)) {
-                OutputStream os = sock.getOutputStream();
-                os.write("GET /api/health HTTP/1.1\r\nHost: evil.attacker.example\r\nConnection: close\r\n\r\n"
-                        .getBytes(StandardCharsets.UTF_8));
-                os.flush();
-                BufferedReader br = new BufferedReader(
-                        new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
-                String statusLine = br.readLine();
-                assertTrue(statusLine != null && statusLine.contains("403"), "Expected 403, got: " + statusLine);
-            }
-            try (Socket sock = new Socket("127.0.0.1", port)) {
-                OutputStream os = sock.getOutputStream();
-                os.write("GET /api/health HTTP/1.0\r\nConnection: close\r\n\r\n"
-                        .getBytes(StandardCharsets.UTF_8));
-                os.flush();
-                BufferedReader br = new BufferedReader(
-                        new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
-                String statusLine = br.readLine();
-                assertTrue(statusLine != null && statusLine.contains("403"), "Expected 403 for missing Host, got: " + statusLine);
-            }
-            try (Socket sock = new Socket("127.0.0.1", port)) {
-                OutputStream os = sock.getOutputStream();
-                os.write("GET / HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n"
-                        .getBytes(StandardCharsets.UTF_8));
-                os.flush();
-                BufferedReader br = new BufferedReader(
-                        new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
-                String statusLine = br.readLine();
-                assertTrue(statusLine != null && statusLine.contains("403"), "Expected 403 for index evil Host, got: " + statusLine);
-            }
-            try (Socket sock = new Socket("127.0.0.1", port)) {
-                OutputStream os = sock.getOutputStream();
-                os.write("GET /api/health HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1\r\nConnection: close\r\n\r\n"
-                        .getBytes(StandardCharsets.UTF_8));
-                os.flush();
-                BufferedReader br = new BufferedReader(
-                        new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8));
-                String statusLine = br.readLine();
-                assertTrue(statusLine != null && statusLine.contains("200"), "Expected 200 for loopback Origin, got: " + statusLine);
-            }
+            String evilHost = sendRawRequest(port,
+                    "GET /api/health HTTP/1.1\r\nHost: evil.attacker.example\r\nConnection: close\r\n\r\n");
+            assertTrue(evilHost != null && evilHost.contains("403"), "Expected 403, got: " + evilHost);
+            String missingHost = sendRawRequest(port,
+                    "GET /api/health HTTP/1.0\r\nConnection: close\r\n\r\n");
+            assertTrue(missingHost != null && missingHost.contains("403"),
+                    "Expected 403 for missing Host, got: " + missingHost);
+            String indexEvilHost = sendRawRequest(port,
+                    "GET / HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n");
+            assertTrue(indexEvilHost != null && indexEvilHost.contains("403"),
+                    "Expected 403 for index evil Host, got: " + indexEvilHost);
+            String validLoopbackOrigin = sendRawRequest(port,
+                    "GET /api/health HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1\r\nConnection: close\r\n\r\n");
+            assertTrue(validLoopbackOrigin != null && validLoopbackOrigin.contains("200"),
+                    "Expected 200 for loopback Origin, got: " + validLoopbackOrigin);
             assertEquals(403, http.send(
                     HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/health"))
                             .header("Sec-Fetch-Site", "cross-site").GET().build(),
@@ -184,6 +160,17 @@ class DashboardServerSecurityTest {
             assertTrue(truncAtt.body().contains("Preview truncated at 128 KB"));
         } finally {
             server.stop();
+        }
+    }
+
+    private static String sendRawRequest(int port, String rawHttp) throws IOException {
+        try (Socket sock = new Socket("127.0.0.1", port);
+                OutputStream os = sock.getOutputStream();
+                BufferedReader br = new BufferedReader(
+                        new InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8))) {
+            os.write(rawHttp.getBytes(StandardCharsets.UTF_8));
+            os.flush();
+            return br.readLine();
         }
     }
 }
