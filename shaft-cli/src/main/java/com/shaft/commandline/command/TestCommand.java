@@ -80,6 +80,8 @@ public final class TestCommand implements Callable<Integer> {
     private CommandSpec spec;
 
     private final ProcessRunner runner;
+    private final Map<String, String> env;
+    private final String osName;
 
     @FunctionalInterface
     interface ProcessRunner {
@@ -93,7 +95,13 @@ public final class TestCommand implements Callable<Integer> {
     }
 
     TestCommand(ProcessRunner runner) {
+        this(runner, System.getenv(), System.getProperty("os.name", ""));
+    }
+
+    TestCommand(ProcessRunner runner, Map<String, String> env, String osName) {
         this.runner = runner;
+        this.env = env;
+        this.osName = osName;
     }
 
     private static ProcessRunner defaultRunner() {
@@ -260,7 +268,11 @@ public final class TestCommand implements Callable<Integer> {
 
     private Map<String, String> buildSystemProperties(@Nullable String selectedBrowser, @Nullable String resultsOverride) {
         Map<String, String> p = new LinkedHashMap<>();
-        p.put("headlessExecution", headed ? "false" : "true");
+        if (headed) {
+            p.put("headlessExecution", "false");
+        } else if (headless || isNonInteractiveEnvironment(env, osName)) {
+            p.put("headlessExecution", "true");
+        }
         p.put("allure.report.open", "false");
         p.put("allure.automaticallyOpen", "false");
         putNonBlank(p, "targetBrowserName", selectedBrowser);
@@ -275,6 +287,20 @@ public final class TestCommand implements Callable<Integer> {
             int eq = tok.indexOf('=', 2);
             p.put(eq > 2 ? tok.substring(2, eq).trim() : tok.substring(2).trim(), eq > 2 ? tok.substring(eq + 1) : "true");
         }
+    }
+
+    static boolean isNonInteractiveEnvironment(Map<String, String> env, String osName) {
+        String ci = env.get("CI");
+        if (ci != null && ("true".equalsIgnoreCase(ci.trim()) || "1".equals(ci.trim()))) {
+            return true;
+        }
+        String lowerOs = osName.toLowerCase(Locale.ROOT);
+        if (lowerOs.contains("linux")) {
+            String display = env.get("DISPLAY");
+            String wayland = env.get("WAYLAND_DISPLAY");
+            return (display == null || display.isBlank()) && (wayland == null || wayland.isBlank());
+        }
+        return false;
     }
 
     private static void putNonBlank(Map<String, String> p, String k, @Nullable String v) {

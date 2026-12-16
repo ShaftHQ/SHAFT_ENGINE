@@ -41,7 +41,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 17646,
+      "bytes": 17811,
       "hopDistance": 1,
       "keywords": [
         "properties",
@@ -49,7 +49,7 @@
         "digest"
       ],
       "path": "cache/properties.digest.json",
-      "sha256": "9e7634377b3ff194a97629b481c4652b7fecd2278fb35cb9b24aa780b747fbfa",
+      "sha256": "349cb19dcda22f688d6ec43a2fb633c4f0400386aafe0bc1df9bbd3d671eb91c",
       "tier": "L2"
     },
     {
@@ -80,7 +80,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 4256,
+      "bytes": 4879,
       "hopDistance": 1,
       "keywords": [
         "mobile",
@@ -92,7 +92,7 @@
         "pressure"
       ],
       "path": "shaft-developer/references/mobile-session-policy.md",
-      "sha256": "9a00b4c2c2bade98f6a74f1740e93a68e02f98593c29c4efebfdf3ff3dae63a7",
+      "sha256": "ff87d9f53fe0dd7a982e9bfa1ab1d83e29871bdfb8a4f8140b947b880c3d1751",
       "tier": "L2"
     },
     {
@@ -437,7 +437,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 11323,
+      "bytes": 13563,
       "hopDistance": 2,
       "keywords": [
         "mobile",
@@ -449,7 +449,7 @@
         "appium"
       ],
       "path": "shaft-developer/references/specialists/mobile-runtime.md",
-      "sha256": "bbf8164af3761ba5b7ced9e33fa089b1c2723f4181f2501993fea59485f41be7",
+      "sha256": "4b5617557e868938cd4fa63f03e69b22f9daeb458262b40c57415749df5ed558",
       "tier": "L2"
     },
     {

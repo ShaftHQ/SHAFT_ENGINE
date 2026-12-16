@@ -33,6 +33,8 @@
   "shaft-cli::StringSplitter": 3,
   "shaft-cli::UnusedMethod": 1,
   "shaft-cli::UnusedVariable": 1,
+  "shaft-dashboard::NullAway": 0,
+  "shaft-dashboard-maven-plugin::NullAway": 0,
   "shaft-doctor::ArrayRecordComponent": 2,
   "shaft-doctor::MissingSummary": 6,
   "shaft-doctor::NonApiType": 1,

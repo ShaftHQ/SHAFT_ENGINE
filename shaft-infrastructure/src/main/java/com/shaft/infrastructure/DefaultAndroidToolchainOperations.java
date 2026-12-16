@@ -226,7 +226,10 @@ final class DefaultAndroidToolchainOperations implements AndroidToolchainOperati
         }
         Path destination = avdRoot();
         if (avdDirectoryReady()) {
+            AndroidAvdMetadata.tuneAvdConfig(destination.resolve("config.ini"), request.ramMb(),
+                    AndroidAvdMetadata.MIN_DATA_PARTITION_MB);
             writeAvdPointer(destination);
+            AndroidAvdMetadata.healTargetZero(avdHome(), request.avdName());
             requireReady(action);
             return;
         }
@@ -238,9 +241,12 @@ final class DefaultAndroidToolchainOperations implements AndroidToolchainOperati
                     "--path", staging.toString());
             requireSuccess(run(command, sdkRoot(), "no\n", logFile(), Duration.ofMinutes(3),
                     androidEnvironment(sdkRoot(), avdHome())), "Android AVD creation failed");
+            AndroidAvdMetadata.tuneAvdConfig(staging.resolve("config.ini"), request.ramMb(),
+                    AndroidAvdMetadata.MIN_DATA_PARTITION_MB);
             Files.writeString(staging.resolve("shaft-request.properties"), requestMetadata());
             ReportingSetupService.publish(staging, destination, VerifiedArtifactStore::move);
             writeAvdPointer(destination);
+            AndroidAvdMetadata.healTargetZero(avdHome(), request.avdName());
         } finally {
             deleteTree(staging);
         }

@@ -8,6 +8,7 @@ import com.shaft.driver.DriverFactory;
 import com.shaft.driver.internal.BrowserStackAppPlatform;
 import com.shaft.driver.internal.CloudAppBinary;
 import com.shaft.properties.internal.PropertyFileManager;
+import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ProgressBarLogger;
@@ -265,6 +266,7 @@ public class BrowserStackHelper {
     }
 
     private static MutableCapabilities setBrowserStackProperties(String username, String password, String deviceName, String osVersion, String appUrl) {
+        suppressLocalOnlyMobileProperties();
         com.shaft.properties.internal.Properties.platform.set().executionAddress(constructExecutionAddress(username, password));
         com.shaft.properties.internal.Properties.mobile.set().deviceName(deviceName);
         com.shaft.properties.internal.Properties.mobile.set().platformVersion(osVersion);
@@ -284,6 +286,19 @@ public class BrowserStackHelper {
 
         browserStackCapabilities.setCapability("bstack:options", browserstackOptions);
         return browserStackCapabilities;
+    }
+
+    private static void suppressLocalOnlyMobileProperties() {
+        java.util.Properties effective = ThreadLocalPropertiesManager.getEffectiveProperties();
+        for (String key : List.of("mobile_udid", "mobile_avd", "mobile_avdLaunchTimeout",
+                "mobile_avdReadyTimeout", "mobile_wdaLocalPort", "mobile_chromedriverExecutable")) {
+            String value = effective.getProperty(key, "");
+            if (!value.isBlank()) {
+                ReportManager.logDiscrete("Suppressing local-only property '" + key
+                        + "' for BrowserStack cloud session.", org.apache.logging.log4j.Level.INFO);
+                ThreadLocalPropertiesManager.setProperty(key, "");
+            }
+        }
     }
 
     /**

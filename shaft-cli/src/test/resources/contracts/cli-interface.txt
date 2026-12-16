@@ -99,6 +99,9 @@ shaft-cli completion
   option -h,--help arity=0
   param 0 SHELL arity=1
 shaft-cli dashboard
+  option --auth-config arity=1
+  option --auth-mode arity=1
+  option --bind arity=1
   option --generate-allure arity=0
   option --json arity=0
   option --list-schedules arity=0

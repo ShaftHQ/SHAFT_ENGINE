@@ -1,0 +1,150 @@
+package com.shaft.dashboard.catalog;
+
+import com.shaft.dashboard.internal.DashboardJson;
+import com.shaft.dashboard.internal.DashboardRunValidator;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CatalogAndValidationTest {
+
+    @Test
+    void discoversTestNgJUnit5CucumberFeaturesGroupConstantsAndTransientSuiteXml(@TempDir Path repo, @TempDir Path scratch)
+            throws Exception {
+        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        Path suitesDir = Files.createDirectories(repo.resolve("src/test/resources/suites"));
+        Files.writeString(suitesDir.resolve("regression.xml"), """
+                <suite name="Regression Suite">
+                  <test name="Web"><groups><run><include name="smoke"/></run></groups></test>
+                </suite>
+                """, StandardCharsets.UTF_8);
+
+        Path featuresDir = Files.createDirectories(repo.resolve("src/test/resources/features"));
+        Files.writeString(featuresDir.resolve("checkout.feature"), """
+                @e2e @checkout
+                Feature: Checkout Flow
+                  @happy
+                  Scenario: Complete order
+                    Given a cart
+                """, StandardCharsets.UTF_8);
+
+        Path javaDir = Files.createDirectories(repo.resolve("src/test/java/com/example"));
+        Files.writeString(javaDir.resolve("TestGroups.java"), """
+                package com.example;
+                public interface TestGroups {
+                    String SANITY = "sanity";
+                }
+                """, StandardCharsets.UTF_8);
+        String annTest = "@" + "Test";
+        Files.writeString(javaDir.resolve("LoginTest.java"),
+                "package com.example;\nimport org.testng.annotations.Test;\npublic class LoginTest {\n"
+                        + "  " + annTest + "(groups = {\"smoke\", TestGroups.SANITY})\n"
+                        + "  public void loginWorks() {}\n}\n",
+                StandardCharsets.UTF_8);
+        Files.writeString(javaDir.resolve("FastJunitTest.java"),
+                "package com.example;\nimport org.junit.jupiter.api.Tag;\nimport org.junit.jupiter.api.Test;\n"
+                        + "@Tag(\"fast\")\npublic class FastJunitTest {\n"
+                        + "  " + annTest + " @Tag(\"api\")\n  void fastCall() {}\n}\n",
+                StandardCharsets.UTF_8);
+
+        Path propsProfile = Files.createDirectories(repo.resolve("src/test/resources/properties/ci"));
+        Files.writeString(propsProfile.resolve("custom.properties"), "headlessExecution=true", StandardCharsets.UTF_8);
+
+        Map<String, Object> cat = new SuiteCatalog(repo).buildCatalog();
+        assertEquals("maven", cat.get("buildTool"));
+        assertEquals(1, cat.get("totalSuites"));
+        assertEquals(1, cat.get("totalFeatures"));
+        assertEquals(2, cat.get("totalTestClasses"));
+        List<?> groups = (List<?>) cat.get("groups");
+        assertTrue(groups.containsAll(List.of("smoke", "fast", "api", "@e2e", "@checkout", "@happy", "sanity")));
+
+        // Transient suite XML builder writes strictly under target/shaft-dashboard/suites/
+        String relSuite = TransientSuiteXmlBuilder.writeTransientSuite(
+                repo, "Selected Groups", List.of("smoke", "sanity"), List.of(), Map.of("targetEnv", "qa"));
+        assertTrue(relSuite.startsWith("target/shaft-dashboard/suites/"));
+        String xmlText = Files.readString(repo.resolve(relSuite), StandardCharsets.UTF_8);
+        assertTrue(xmlText.contains("<include name=\"smoke\"/>"));
+        assertTrue(xmlText.contains("<parameter name=\"targetEnv\" value=\"qa\"/>"));
+        assertThrows(IllegalArgumentException.class,
+                () -> TransientSuiteXmlBuilder.writeTransientSuite(repo, "Bad", List.of("bad group!"), List.of(), Map.of()));
+
+        // Validator + Json checks
+        assertEquals("none", DashboardRunValidator.detectBuildTool(scratch.resolve("missing-repo")));
+        assertFalse(DashboardRunValidator.areCliArgsSafe(List.of("mvn", "-Dtest=Foo;rm -rf /")));
+        assertThrows(IllegalArgumentException.class,
+                () -> DashboardRunValidator.validateCommandArgs(List.of("mvn", "test|cat")));
+        assertThrows(IllegalArgumentException.class,
+                () -> DashboardRunValidator.validateCommandArgs(List.of()));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeScope("UNKNOWN"));
+        assertEquals("all", DashboardRunValidator.normalizeScope(null));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizePlatform("UNKNOWN"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeBrowser("UNKNOWN"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeRunType("UNKNOWN"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeTarget("UNKNOWN"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeAutoPruneKeep(500));
+        assertEquals(List.of("X"), DashboardRunValidator.extractBatchItems(
+                Map.of("batchItems", Arrays.asList(null, "../bad", "X"))));
+
+        assertEquals(Map.of(), DashboardJson.parseObject("  "));
+        assertThrows(IllegalArgumentException.class, () -> DashboardJson.parseObject("{bad"));
+        assertNotNull(DashboardJson.pretty(Map.of("a", 1)));
+        assertTrue(DashboardJson.bool(Map.of("b", "true"), "b", false));
+        assertFalse(DashboardJson.bool(Map.of("b", "false"), "b", true));
+        assertTrue(DashboardJson.bool(Map.of("b", "maybe"), "b", true));
+        assertFalse(DashboardJson.bool(null, "b", false));
+        assertEquals(7, DashboardJson.intVal("bad", 7));
+        assertEquals(9L, DashboardJson.longVal("bad", 9L));
+        assertTrue(DashboardJson.asObjectMap("not-map").isEmpty());
+        assertTrue(DashboardJson.asStringMap("not-map").isEmpty());
+        assertTrue(DashboardJson.asStringList("not-list").isEmpty());
+
+        // Build-tool & validator edge branches
+        Path gradleDir = Files.createDirectories(scratch.resolve("gradle-proj"));
+        Files.writeString(gradleDir.resolve("gradlew"), "#!/bin/sh\n", StandardCharsets.UTF_8);
+        assertEquals("gradle", DashboardRunValidator.detectBuildTool(gradleDir));
+        assertTrue(DashboardRunValidator.resolveGradleExecutable(gradleDir, "linux").endsWith("gradlew"));
+        assertFalse(DashboardRunValidator.resolveGradleExecutable(scratch.resolve("no-grad"), "windows").isEmpty());
+        assertFalse(DashboardRunValidator.resolveMavenExecutable(scratch.resolve("no-mvn"), "linux").isEmpty());
+        assertFalse(DashboardRunValidator.resolveMavenExecutable(scratch.resolve("no-mvn"), "windows").isEmpty());
+
+        assertEquals(5, DashboardRunValidator.normalizeAutoPruneKeep("5"));
+        assertEquals(0, DashboardRunValidator.normalizeAutoPruneKeep("  "));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeAutoPruneKeep("abc"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeAutoPruneKeep(-1));
+        assertTrue(DashboardRunValidator.areCliArgsSafe(List.of()));
+        assertFalse(DashboardRunValidator.formatCommand(List.of("mvn", "test", "-Dmsg=a b")).isEmpty());
+
+        // Custom YAML taxonomy scopes (suite-dir, feature-dir, tag-prefix)
+        Files.writeString(repo.resolve("shaft-dashboard.yaml"), """
+                version: 1
+                taxonomy:
+                  - id: smokeSuites
+                    label: Smoke XMLs
+                    source: suite-dir
+                    path: src/test/resources/suites
+                  - id: checkoutFeat
+                    label: Checkout Specs
+                    source: feature-dir
+                    path: src/test/resources/features
+                  - id: e2eTags
+                    label: E2E Tags
+                    source: tag-prefix
+                    path: "@e2e"
+                """, StandardCharsets.UTF_8);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> customScopes = (List<Map<String, Object>>) new SuiteCatalog(repo).buildCatalog().get("scopes");
+        assertTrue(customScopes.stream().anyMatch(s -> String.valueOf(s.get("label")).contains("Smoke XMLs")));
+    }
+}

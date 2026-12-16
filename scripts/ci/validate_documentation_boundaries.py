@@ -60,6 +60,8 @@ ALLOWED_EXACT = {
     "shaft-ai/README.md",
     "shaft-heal/README.md",
     "shaft-mcp/README.md",
+    "shaft-dashboard/README.md",
+    "shaft-dashboard-maven-plugin/README.md",
     "shaft-cli/README.md",
     "shaft-browserstack/README.md",
     "shaft-video/README.md",

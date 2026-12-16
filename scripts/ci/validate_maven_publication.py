@@ -30,6 +30,8 @@ PUBLIC_ARTIFACTS = {
     "shaft-ocr": (Path("shaft-ocr/pom.xml"), "jar"),
     "shaft-sikulix": (Path("shaft-sikulix/pom.xml"), "jar"),
     "shaft-mcp": (Path("shaft-mcp/pom.xml"), "jar"),
+    "shaft-dashboard": (Path("shaft-dashboard/pom.xml"), "jar"),
+    "shaft-dashboard-maven-plugin": (Path("shaft-dashboard-maven-plugin/pom.xml"), "maven-plugin"),
     "shaft-cli": (Path("shaft-cli/pom.xml"), "jar"),
     "shaft-bom": (Path("shaft-bom/pom.xml"), "pom"),
     "SHAFT_ENGINE": (Path("legacy-shaft-engine/pom.xml"), "pom"),
@@ -241,7 +243,7 @@ def _public_metadata(errors: list[str], root: Path) -> None:
                 errors.append(f"{artifact} is missing {field.removeprefix('m:')}")
         if _text(pom, "m:licenses/m:license/m:name") != "MIT License":
             errors.append(f"{artifact} is missing explicit MIT License metadata")
-        if packaging == "jar":
+        if packaging in ("jar", "maven-plugin"):
             plugins = {
                 _text(plugin, "m:artifactId")
                 for plugin in pom.findall("m:build/m:plugins/m:plugin", NS)
@@ -301,7 +303,7 @@ def _publication_outputs(errors: list[str], root: Path, require_signatures: bool
         pom_signature = target / f"{artifact}-{version}.pom.asc"
         if require_signatures and not pom_signature.is_file():
             errors.append(f"missing signature: {pom_signature.relative_to(root)}")
-        if packaging == "jar":
+        if packaging in ("jar", "maven-plugin"):
             files = [f"{artifact}-{version}.jar"]
             files += [f"{artifact}-{version}-{classifier}.jar" for classifier in JAR_CLASSIFIERS]
             for name in files:
@@ -351,7 +353,7 @@ def create_bundle(destination: Path, root: Path = ROOT, require_signatures: bool
             target = module_dir / "target"
             outputs = [(root / pom_path, f"{artifact}-{version}.pom",
                         target / f"{artifact}-{version}.pom.asc")]
-            if packaging == "jar":
+            if packaging in ("jar", "maven-plugin"):
                 outputs.extend(
                     (target / f"{artifact}-{version}{suffix}.jar",
                      f"{artifact}-{version}{suffix}.jar",
