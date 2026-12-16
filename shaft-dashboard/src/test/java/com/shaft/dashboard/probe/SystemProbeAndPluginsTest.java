@@ -100,5 +100,55 @@ class SystemProbeAndPluginsTest {
         Files.createDirectories(pwCache.resolve("ffmpeg-1000"));
         assertEquals(List.of("chromium-1140"), ProbeSupport.listPlaywrightBrowsers(pwCache));
         assertFalse(HostEnvSupport.detectOsFamily().isBlank());
+
+        // Stack detection across build.gradle.kts, properties, feature files, and Java test files
+        Path fullRepo = Files.createDirectories(temp.resolve("full-stack-repo"));
+        Files.writeString(fullRepo.resolve("build.gradle.kts"),
+                "dependencies { testImplementation(\"io.appium:java-client:9.0\"); implementation(\"io.rest-assured:rest-assured\") }\n",
+                StandardCharsets.UTF_8);
+        Path fullProps = Files.createDirectories(fullRepo.resolve("src/main/resources/properties"));
+        Files.writeString(fullProps.resolve("custom.properties"),
+                "targetBrowserName=chrome\nbaseURI=https://example.org\nmobile_platformName=Android\n",
+                StandardCharsets.UTF_8);
+        Path features = Files.createDirectories(fullRepo.resolve("src/test/resources/features"));
+        Files.writeString(features.resolve("smoke.feature"), "Feature: Smoke\n", StandardCharsets.UTF_8);
+        Path javaDir = Files.createDirectories(fullRepo.resolve("src/test/java/com/acme"));
+        Files.writeString(javaDir.resolve("MobileTest.java"),
+                "import io.appium.java_client.ios.IOSDriver; class MobileTest { SHAFT.GUI.Web d; }",
+                StandardCharsets.UTF_8);
+        Files.writeString(fullRepo.resolve("gradlew"), "#!/bin/sh\necho Gradle 8.10\n", StandardCharsets.UTF_8);
+        Set<String> detected = SystemProbe.detectRepoStacks(fullRepo);
+        assertTrue(detected.containsAll(Set.of("mobile", "cucumber", "api", "web", "android", "ios")));
+        assertEquals(Set.of("web", "api"), SystemProbe.detectRepoStacks(temp.resolve("nonexistent-repo")));
+
+        Map<String, Object> gradleFast = new SystemProbe(fullRepo).probe(true);
+        assertNotNull(gradleFast.get("capabilities"));
+
+        // Non-200 Appium status + SystemProbe helper methods
+        HttpServer errServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        errServer.createContext("/status", ex -> {
+            byte[] b = "error".getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(500, b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        errServer.start();
+        try {
+            Map<String, Object> bad = probe.probeAppiumStatus("http://127.0.0.1:" + errServer.getAddress().getPort());
+            assertEquals(false, bad.get("ready"));
+            assertTrue(String.valueOf(bad.get("message")).contains("500"));
+        } finally {
+            errServer.stop(0);
+        }
+
+        List<Map<String, Object>> sampleChecks = List.of(
+                ProbeSupport.checkItem("jdk", "JDK", true, "ok", "JDK 25", ""),
+                ProbeSupport.checkItem("docker", "Docker", false, "warn", "Not running", ""));
+        assertTrue(SystemProbe.hasStatus(sampleChecks, "jdk", "ok"));
+        assertFalse(SystemProbe.hasStatus(sampleChecks, "jdk", "warn"));
+        assertFalse(SystemProbe.hasStatus(sampleChecks, "missing", "ok"));
+        assertEquals(1, SystemProbe.summarizeChecks(sampleChecks).get("ready"));
+        assertEquals("hello", SystemProbe.firstNonEmptyLine("\n  hello \nworld"));
+        assertEquals(List.of(), SystemProbe.listPlaywrightBrowsers(null));
     }
 }

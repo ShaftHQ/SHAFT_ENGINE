@@ -25,6 +25,8 @@ allow-dependencies-licenses:
   - pkg:maven/io.github.shafthq/shaft-ai
   - pkg:maven/io.github.shafthq/shaft-heal
   - pkg:maven/io.github.shafthq/shaft-mcp
+  - pkg:maven/io.github.shafthq/shaft-dashboard
+  - pkg:maven/io.github.shafthq/shaft-dashboard-maven-plugin
   - pkg:maven/io.github.shafthq/shaft-cli
   - pkg:maven/io.github.shafthq/shaft-browserstack
   - pkg:maven/io.github.shafthq/shaft-video

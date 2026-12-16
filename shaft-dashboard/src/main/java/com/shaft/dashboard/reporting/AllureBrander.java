@@ -156,7 +156,8 @@ public final class AllureBrander {
         Path cssPath = brand.allureCssPath();
         if (cssPath != null && Files.isRegularFile(cssPath) && !Files.isSymbolicLink(cssPath)
                 && Files.size(cssPath) <= MAX_BRAND_CSS_BYTES) {
-            customCss = Files.readString(cssPath, StandardCharsets.UTF_8).replace("</style", "<\\/style") + "\n";
+            customCss = Files.readString(cssPath, StandardCharsets.UTF_8)
+                    .replaceAll("(?i)</style", "<\\\\/style") + "\n";
         }
         String accent = brand.accentColor();
         String template = "\n<style id=\"shaft-brand-css\">\n"

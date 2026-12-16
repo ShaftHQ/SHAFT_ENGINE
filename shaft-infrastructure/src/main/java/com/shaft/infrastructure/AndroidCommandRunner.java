@@ -12,7 +12,9 @@ import java.util.Set;
 interface AndroidCommandRunner {
     ReportingSetupService.ProcessResult run(List<String> command, Path workingDirectory,
                                             Map<String, String> environment, Set<String> removedEnvironment,
-                                            String standardInput, Path log, Duration timeout) throws IOException;
+                                            @Nullable String standardInput,
+                                            @Nullable Path log,
+                                            Duration timeout) throws IOException;
 
     static AndroidCommandRunner system(ShaftCachePaths paths, SetupPlatform platform,
                                        SetupArchitecture architecture) {

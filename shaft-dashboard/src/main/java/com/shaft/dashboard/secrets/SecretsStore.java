@@ -133,6 +133,9 @@ public final class SecretsStore {
             Files.createDirectories(parent);
         }
 
+        if (Files.isSymbolicLink(secretsFile)) {
+            throw new SecurityException("Refusing to read or overwrite symlinked secrets.properties");
+        }
         List<String> lines = Files.isRegularFile(secretsFile)
                 ? new ArrayList<>(Files.readAllLines(secretsFile, StandardCharsets.UTF_8))
                 : new ArrayList<>();

@@ -100,5 +100,51 @@ class CatalogAndValidationTest {
         assertEquals(Map.of(), DashboardJson.parseObject("  "));
         assertThrows(IllegalArgumentException.class, () -> DashboardJson.parseObject("{bad"));
         assertNotNull(DashboardJson.pretty(Map.of("a", 1)));
+        assertTrue(DashboardJson.bool(Map.of("b", "true"), "b", false));
+        assertFalse(DashboardJson.bool(Map.of("b", "false"), "b", true));
+        assertTrue(DashboardJson.bool(Map.of("b", "maybe"), "b", true));
+        assertFalse(DashboardJson.bool(null, "b", false));
+        assertEquals(7, DashboardJson.intVal("bad", 7));
+        assertEquals(9L, DashboardJson.longVal("bad", 9L));
+        assertTrue(DashboardJson.asObjectMap("not-map").isEmpty());
+        assertTrue(DashboardJson.asStringMap("not-map").isEmpty());
+        assertTrue(DashboardJson.asStringList("not-list").isEmpty());
+
+        // Build-tool & validator edge branches
+        Path gradleDir = Files.createDirectories(scratch.resolve("gradle-proj"));
+        Files.writeString(gradleDir.resolve("gradlew"), "#!/bin/sh\n", StandardCharsets.UTF_8);
+        assertEquals("gradle", DashboardRunValidator.detectBuildTool(gradleDir));
+        assertTrue(DashboardRunValidator.resolveGradleExecutable(gradleDir, "linux").endsWith("gradlew"));
+        assertFalse(DashboardRunValidator.resolveGradleExecutable(scratch.resolve("no-grad"), "windows").isEmpty());
+        assertFalse(DashboardRunValidator.resolveMavenExecutable(scratch.resolve("no-mvn"), "linux").isEmpty());
+        assertFalse(DashboardRunValidator.resolveMavenExecutable(scratch.resolve("no-mvn"), "windows").isEmpty());
+
+        assertEquals(5, DashboardRunValidator.normalizeAutoPruneKeep("5"));
+        assertEquals(0, DashboardRunValidator.normalizeAutoPruneKeep("  "));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeAutoPruneKeep("abc"));
+        assertThrows(IllegalArgumentException.class, () -> DashboardRunValidator.normalizeAutoPruneKeep(-1));
+        assertTrue(DashboardRunValidator.areCliArgsSafe(List.of()));
+        assertFalse(DashboardRunValidator.formatCommand(List.of("mvn", "test", "-Dmsg=a b")).isEmpty());
+
+        // Custom YAML taxonomy scopes (suite-dir, feature-dir, tag-prefix)
+        Files.writeString(repo.resolve("shaft-dashboard.yaml"), """
+                version: 1
+                taxonomy:
+                  - id: smokeSuites
+                    label: Smoke XMLs
+                    source: suite-dir
+                    path: src/test/resources/suites
+                  - id: checkoutFeat
+                    label: Checkout Specs
+                    source: feature-dir
+                    path: src/test/resources/features
+                  - id: e2eTags
+                    label: E2E Tags
+                    source: tag-prefix
+                    path: "@e2e"
+                """, StandardCharsets.UTF_8);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> customScopes = (List<Map<String, Object>>) new SuiteCatalog(repo).buildCatalog().get("scopes");
+        assertTrue(customScopes.stream().anyMatch(s -> String.valueOf(s.get("label")).contains("Smoke XMLs")));
     }
 }

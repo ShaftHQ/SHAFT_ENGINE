@@ -1,6 +1,5 @@
 package com.shaft.dashboard.results;
 
-import com.shaft.dashboard.internal.DashboardJson;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;

@@ -50,6 +50,7 @@ final class AppiumSetupAction implements SetupAction {
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.directory(repoRoot.toFile());
         pb.redirectErrorStream(true);
+        pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
         pb.environment().putAll(HostEnvSupport.buildChildEnv(osFamily));
         Process proc = pb.start();
         for (int i = 0; i < 15; i++) {
@@ -63,6 +64,7 @@ final class AppiumSetupAction implements SetupAction {
             }
             Thread.sleep(1000L);
         }
+        proc.destroyForcibly();
         log.accept("Timed out waiting for Appium on 127.0.0.1:4723.");
         return 1;
     }

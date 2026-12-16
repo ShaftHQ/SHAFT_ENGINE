@@ -135,9 +135,31 @@ class DashboardServerSecurityTest {
                     HttpResponse.BodyHandlers.ofString());
             assertEquals(200, truncAtt.statusCode());
             assertEquals("true", truncAtt.headers().firstValue("X-Attachment-Truncated").orElse(""));
+
+            assertEquals(403, http.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/health"))
+                            .header("Referer", "https://evil.example/page").GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertEquals(200, http.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/health"))
+                            .header("Referer", "http://127.0.0.1:" + port + "/").GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
         } finally {
             server.stop();
         }
+
+        // SecurityGuard direct unit coverage
+        SecurityGuard guard = new SecurityGuard("tok-123");
+        assertEquals("tok-123", guard.token());
+        assertTrue(SecurityGuard.isLoopbackOrigin("http://[::1]:8080", 8080));
+        assertFalse(SecurityGuard.isLoopbackOrigin("ftp://127.0.0.1:8080", 8080));
+        assertFalse(SecurityGuard.isLoopbackOrigin("not a uri :::", 8080));
+        assertFalse(SecurityGuard.isLoopbackOrigin("http://example.com:8080", 8080));
+        com.sun.net.httpserver.Headers hdrs = new com.sun.net.httpserver.Headers();
+        hdrs.add("Host", "[::1]:8080");
+        assertTrue(guard.isAllowedHost(hdrs, 8080));
+        hdrs.set("Host", "   ");
+        assertFalse(guard.isAllowedHost(hdrs, 8080));
     }
 
     private static String sendRawRequest(int port, String rawHttp) throws IOException {

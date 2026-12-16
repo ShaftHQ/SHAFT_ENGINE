@@ -132,6 +132,18 @@ class DashboardServerPhase3RoutesTest {
                     "{\"file\":\"src/main/resources/properties/custom.properties\",\"updates\":{\"db.password\":\"123\"}}").statusCode());
             assertEquals(403, post(http, port, token, "/api/properties",
                     "{\"file\":\"../../pom.xml\",\"updates\":{\"a\":\"b\"}}").statusCode());
+
+            // Branded Allure generation route & report serving
+            Files.writeString(repo.resolve("shaft-dashboard.yaml"),
+                    "version: 1\nproject:\n  name: Branded Suite\nbrand:\n  accentColor: \"#0EA5E9\"\n",
+                    StandardCharsets.UTF_8);
+            assertEquals(404, get(http, port, "/api/results/allure-report").statusCode());
+            assertEquals(404, post(http, port, token, "/api/results/open-allure", "{}").statusCode());
+            HttpResponse<String> genRes = post(http, port, token, "/api/results/allure-build", "{}");
+            assertEquals(200, genRes.statusCode());
+            assertTrue(genRes.body().contains("\"accepted\":true"));
+            String buildTaskId = String.valueOf(DashboardJson.parseObject(genRes.body()).get("taskId"));
+            assertEquals(200, get(http, port, "/api/tasks/" + buildTaskId).statusCode());
         } finally {
             server.stop();
         }

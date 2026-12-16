@@ -187,9 +187,6 @@ public final class OidcJwtAuthProvider implements AuthProvider {
     private @Nullable Role resolveRole(Map<String, Object> claims) {
         List<String> candidates = new ArrayList<>();
         collectRoleTokens(claims.get(roleClaim), candidates);
-        if (!"role".equals(roleClaim)) {
-            collectRoleTokens(claims.get("role"), candidates);
-        }
         Role best = null;
         for (String token : candidates) {
             Role mapped = mapRoleToken(token);

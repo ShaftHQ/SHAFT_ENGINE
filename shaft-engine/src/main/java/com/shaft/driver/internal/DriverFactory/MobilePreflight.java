@@ -377,8 +377,7 @@ final class MobilePreflight {
     }
 
     static Response fetchStatus(URI uri) throws IOException {
-        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-        try {
+        try (HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
             HttpResponse<String> response = client.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10)).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             return new Response(response.statusCode(), response.body());
@@ -391,11 +390,12 @@ final class MobilePreflight {
     static Optional<String> runCommand(String... command) {
         try {
             Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+            byte[] outputBytes = process.getInputStream().readAllBytes();
             if (!process.waitFor(15, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
                 return Optional.of("");
             }
-            return Optional.of(new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+            return Optional.of(new String(outputBytes, StandardCharsets.UTF_8));
         } catch (IOException e) {
             return Optional.empty();
         } catch (InterruptedException e) {

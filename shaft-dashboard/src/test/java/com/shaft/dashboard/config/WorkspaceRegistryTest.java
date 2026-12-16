@@ -141,6 +141,16 @@ class WorkspaceRegistryTest {
             Map<String, Object> wsList = DashboardJson.parseObject(get(http, port, "/api/workspaces").body());
             assertEquals(idB, wsList.get("activeId"));
             assertEquals(2, ((List<?>) wsList.get("workspaces")).size());
+
+            // Error validation + remove inactive workspace after switching back
+            assertEquals(400, post(http, port, token, "/api/workspaces/register", "{\"path\":\"\"}").statusCode());
+            assertEquals(400, post(http, port, token, "/api/workspaces/switch", "{\"id\":\"missing\"}").statusCode());
+            assertEquals(400, post(http, port, token, "/api/workspaces/remove", "{\"id\":\"" + idB + "\"}").statusCode());
+
+            // Corrupt workspaces.json loads cleanly with warning
+            Path corruptReg = temp.resolve("corrupt-workspaces.json");
+            Files.writeString(corruptReg, "{corrupt", StandardCharsets.UTF_8);
+            assertFalse(new WorkspaceRegistry(corruptReg).listWorkspaces().isEmpty());
         } finally {
             server.stop();
         }

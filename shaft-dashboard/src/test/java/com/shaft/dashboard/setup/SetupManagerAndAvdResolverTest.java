@@ -121,5 +121,25 @@ class SetupManagerAndAvdResolverTest {
         assertEquals("auto-prepare", autoPrep.actionId());
         assertEquals(0, autoPrep.execute(repo, Map.of("platform", "unknown-os"), logs::add));
         assertFalse(logs.isEmpty());
+
+        assertEquals("boot-emulator", new EmulatorSetupAction(true).actionId());
+        assertEquals("kill-emulator", new EmulatorSetupAction(false).actionId());
+        assertEquals("start-appium", new AppiumSetupAction(true, probe).actionId());
+        assertEquals("stop-appium", new AppiumSetupAction(false, probe).actionId());
+        assertEquals("install-playwright", new PlaywrightSetupAction().actionId());
+        // Exercise Playwright with isolated fake ./mvnw wrapper + non-daemon missing-bin guards cleanly
+        Path fakeMvnw = repo.resolve("mvnw");
+        Files.writeString(fakeMvnw, "#!/bin/sh\nexit 0\n", StandardCharsets.UTF_8);
+        fakeMvnw.toFile().setExecutable(true);
+        Files.writeString(repo.resolve("mvnw.cmd"), "@echo off\r\nexit /b 0\r\n", StandardCharsets.UTF_8);
+        assertEquals(0, autoPrep.execute(repo, Map.of("platform", "web"), logs::add));
+        String os = com.shaft.dashboard.internal.HostEnvSupport.detectOsFamily();
+        if (com.shaft.dashboard.internal.HostEnvSupport.resolveExecutable(os, "emulator") == null) {
+            assertEquals(1, new EmulatorSetupAction(true).execute(repo, Map.of(), logs::add));
+        }
+        if (com.shaft.dashboard.internal.HostEnvSupport.resolveExecutable(os, "appium") == null
+                && !Boolean.TRUE.equals(probe.probeAppiumStatus().get("ready"))) {
+            assertEquals(1, new AppiumSetupAction(true, probe).execute(repo, Map.of(), logs::add));
+        }
     }
 }

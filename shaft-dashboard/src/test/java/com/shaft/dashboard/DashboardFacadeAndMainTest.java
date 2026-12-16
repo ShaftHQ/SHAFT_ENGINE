@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DashboardFacadeAndMainTest {
@@ -136,10 +137,21 @@ class DashboardFacadeAndMainTest {
         srvThread.join(5000);
         assertEquals(0, srvExit.get());
 
-        // resolveRepoRoot Gradle nested sub-directory
+        // resolveRepoRoot Gradle nested sub-directory & facade helpers
         Path gradleRepo = Files.createDirectories(temp.resolve("gradle-repo"));
         Files.writeString(gradleRepo.resolve("build.gradle.kts"), "plugins { java }", StandardCharsets.UTF_8);
         Path nested = Files.createDirectories(gradleRepo.resolve("sub/nested"));
         assertEquals(gradleRepo.normalize(), DashboardFacade.resolveRepoRoot(nested.toString()));
+        assertTrue(DashboardFacade.resolveRepoRoot(null).isAbsolute());
+        assertFalse(DashboardFacade.listSchedules(repo).isEmpty());
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        assertEquals(0, DashboardFacade.runScheduleBlocking(repo, "main-smoke", lines::add));
+        assertFalse(lines.isEmpty());
+        assertEquals(0, DashboardMain.run(
+                new String[]{"--self-test", "--repo", repo.toString()},
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true), false));
+        assertEquals(2, DashboardMain.run(
+                new String[]{"--help", "--bind"},
+                new PrintWriter(new StringWriter()), new PrintWriter(new StringWriter()), false));
     }
 }

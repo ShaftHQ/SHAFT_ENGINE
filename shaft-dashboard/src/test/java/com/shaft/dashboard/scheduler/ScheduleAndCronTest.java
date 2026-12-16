@@ -194,5 +194,49 @@ class ScheduleAndCronTest {
         assertNull(ScheduleStore.writeRunDigest(repo, "", null, Map.of()));
         assertNotNull(ScheduleStore.writeRunDigest(repo, "!!!", null, Map.of()));
         assertEquals(0, DashboardJson.intVal(DashboardRunValidator.normalizeAutoPruneKeep(null), -1));
+
+        // Additional ScheduleManager coverage: CI export, dequeue by id vs clearAll, upsert update, and error guards
+        Map<String, Object> up2 = mgr.upsertSchedule(Map.of(
+                "id", "int-1", "name", "Updated 2h", "scheduleType", "interval",
+                "intervalMinutes", 60, "runConfig", Map.of("testScope", "all", "autoAllure", false)));
+        assertEquals(true, up2.get("saved"));
+        assertEquals(true, mgr.exportCiSchedule("int-1", "github", null).get("zeroLiteralSecrets"));
+        assertTrue(streamer.tryReserveTestRun());
+        try {
+            assertEquals(true, mgr.triggerNow("int-1").get("queued"));
+            assertEquals(1, mgr.dequeuePending("int-1", false).get("removedCount"));
+            assertEquals(true, mgr.triggerNow("int-1").get("queued"));
+            assertEquals(1, mgr.dequeuePending(null, true).get("removedCount"));
+        } finally {
+            streamer.releaseTestRunReservation();
+        }
+        assertThrows(IllegalArgumentException.class, () -> mgr.upsertSchedule(
+                Map.of("name", "BadTime", "scheduleType", "daily", "timeOfDay", "99:99")));
+        assertThrows(IllegalArgumentException.class, () -> mgr.upsertSchedule(
+                Map.of("name", "BadCron", "scheduleType", "cron", "cronExpression", "bad")));
+
+        // Due cron evaluation via tickNow -> enqueues when active run held -> snapshotQueuedViews
+        mgr.upsertSchedule(Map.of(
+                "id", "every-min", "name", "Every Min", "scheduleType", "cron",
+                "cronExpression", "* * * * *", "enabled", true,
+                "runConfig", Map.of("testScope", "all", "autoAllure", false)));
+        assertTrue(streamer.tryReserveTestRun());
+        try {
+            mgr.tickNow(ZonedDateTime.of(2026, 12, 16, 4, 0, 0, 0, ZoneId.of("UTC")));
+            assertFalse(((List<?>) mgr.listSchedules().get("queuedPipelines")).isEmpty());
+            // Reload ScheduleManager while queue is persisted on disk to exercise ScheduleStore.loadQueueEntries
+            ScheduleManager withQueue = new ScheduleManager(repo, runner, streamer, new ResultInspector(repo));
+            assertFalse(((List<?>) withQueue.listSchedules().get("queuedPipelines")).isEmpty());
+            mgr.dequeuePending(null, true);
+        } finally {
+            streamer.releaseTestRunReservation();
+        }
+        // Unpaused tickNow launches due pipeline + marks lastScheduledEpochMs (and generates Allure report)
+        mgr.setSchedulerPaused(false);
+        mgr.upsertSchedule(Map.of(
+                "id", "every-min-allure", "name", "Every Min Allure", "scheduleType", "cron",
+                "cronExpression", "* * * * *", "enabled", true,
+                "runConfig", Map.of("testScope", "all", "autoAllure", true)));
+        mgr.tickNow(ZonedDateTime.of(2026, 12, 16, 4, 5, 0, 0, ZoneId.of("UTC")));
     }
 }

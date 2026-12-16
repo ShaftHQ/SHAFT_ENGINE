@@ -48,6 +48,20 @@ public final class ShaftDashboardConfig {
         }
     }
 
+    record ProjectMeta(
+            int version,
+            boolean presentOnDisk,
+            String projectName,
+            String buildTool,
+            List<String> frameworks,
+            List<String> platforms) {}
+
+    record ClassificationMeta(
+            List<TaxonomyEntry> taxonomy,
+            List<ParameterDef> parameters,
+            List<Pattern> customTagPatterns,
+            List<String> customTagPatternStrings) {}
+
     private final int version;
     private final boolean presentOnDisk;
     private final String projectName;
@@ -63,30 +77,22 @@ public final class ShaftDashboardConfig {
     private final List<String> configWarnings;
 
     ShaftDashboardConfig(
-            int version,
-            boolean presentOnDisk,
-            String projectName,
-            String buildTool,
-            List<String> frameworks,
-            List<String> platforms,
+            ProjectMeta project,
             BrandPack brand,
-            List<TaxonomyEntry> taxonomy,
-            List<ParameterDef> parameters,
-            List<Pattern> customTagPatterns,
-            List<String> customTagPatternStrings,
+            ClassificationMeta classification,
             List<HookConfig> hooks,
             List<String> configWarnings) {
-        this.version = version;
-        this.presentOnDisk = presentOnDisk;
-        this.projectName = projectName;
-        this.buildTool = buildTool;
-        this.frameworks = List.copyOf(frameworks);
-        this.platforms = List.copyOf(platforms);
+        this.version = project.version();
+        this.presentOnDisk = project.presentOnDisk();
+        this.projectName = project.projectName();
+        this.buildTool = project.buildTool();
+        this.frameworks = List.copyOf(project.frameworks());
+        this.platforms = List.copyOf(project.platforms());
         this.brand = brand;
-        this.taxonomy = List.copyOf(taxonomy);
-        this.parameters = List.copyOf(parameters);
-        this.customTagPatterns = List.copyOf(customTagPatterns);
-        this.customTagPatternStrings = List.copyOf(customTagPatternStrings);
+        this.taxonomy = List.copyOf(classification.taxonomy());
+        this.parameters = List.copyOf(classification.parameters());
+        this.customTagPatterns = List.copyOf(classification.customTagPatterns());
+        this.customTagPatternStrings = List.copyOf(classification.customTagPatternStrings());
         this.hooks = List.copyOf(hooks);
         this.configWarnings = List.copyOf(configWarnings);
     }
@@ -96,17 +102,9 @@ public final class ShaftDashboardConfig {
         Path fn = repoRoot.toAbsolutePath().normalize().getFileName();
         String fallbackName = fn != null ? fn.toString() : "SHAFT Project";
         return new ShaftDashboardConfig(
-                1,
-                false,
-                fallbackName,
-                "auto",
-                List.of(),
-                List.of(),
+                new ProjectMeta(1, false, fallbackName, "auto", List.of(), List.of()),
                 BrandPack.defaults(),
-                List.of(),
-                List.of(),
-                List.of(),
-                List.of(),
+                new ClassificationMeta(List.of(), List.of(), List.of(), List.of()),
                 List.of(),
                 List.of());
     }

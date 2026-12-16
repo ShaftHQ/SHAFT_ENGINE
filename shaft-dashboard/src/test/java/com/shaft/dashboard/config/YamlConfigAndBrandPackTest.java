@@ -7,7 +7,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -149,5 +148,92 @@ class YamlConfigAndBrandPackTest {
         assertEquals(BrandPack.DEFAULT_ACCENT_COLOR, fallback.brand().accentColor());
         assertFalse(fallback.configWarnings().isEmpty());
         assertTrue(DashboardRunValidator.SAFE_CLI_ARG.matcher("qa-env_1").matches());
+
+        // Empty YAML returns defaults; invalid root / taxonomy / parameter / pattern rejected in strict mode
+        assertFalse(YamlConfigLoader.parseStrict(repo, "").presentOnDisk());
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo, "- list-root"));
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo, """
+                version: 1
+                taxonomy:
+                  - id: bad
+                    source: unknown-source
+                """));
+        assertThrows(SecurityException.class, () -> YamlConfigLoader.parseStrict(repo, """
+                version: 1
+                taxonomy:
+                  - id: escape
+                    source: suite-dir
+                    path: ../outside
+                """));
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo, """
+                version: 1
+                parameters:
+                  - key: bad
+                    type: unknown-type
+                """));
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo, """
+                version: 1
+                classification:
+                  customTagPatterns:
+                    - "[unclosed"
+                """));
+
+        // Lenient YAML loading skips malformed entries cleanly while recording warnings
+        Files.writeString(repo.resolve("shaft-dashboard.yaml"), """
+                version: 2
+                project:
+                  buildTool: unknown
+                  frameworks: auto
+                  platforms: auto
+                taxonomy:
+                  - id: good
+                    source: tag-prefix
+                  - id: bad
+                    source: nope
+                parameters:
+                  - key: bad
+                    type: bogus
+                classification:
+                  customTagPatterns:
+                    - "[broken"
+                hooks:
+                  preflight:
+                    - id: "bad;hook"
+                      type: http
+                """, StandardCharsets.UTF_8);
+        ShaftDashboardConfig lenient = YamlConfigLoader.loadOrDefault(repo);
+        assertEquals("auto", lenient.buildTool());
+        assertEquals(1, lenient.taxonomy().size());
+        assertTrue(lenient.configWarnings().size() >= 4);
+
+        // Broken YAML syntax triggers loadOrDefault catch fallback with warning
+        Files.writeString(repo.resolve("shaft-dashboard.yaml"), ":\n  - [unclosed", StandardCharsets.UTF_8);
+        ShaftDashboardConfig syntaxFallback = YamlConfigLoader.loadOrDefault(repo);
+        assertFalse(syntaxFallback.configWarnings().isEmpty());
+
+        // Strict parse with argv hook, clamped timeout, feature-dir & tag-prefix taxonomy
+        ShaftDashboardConfig strictFull = YamlConfigLoader.parseStrict(repo, """
+                version: 1
+                project:
+                  name: "  "
+                  frameworks: [testng]
+                  platforms: [web]
+                taxonomy:
+                  - id: feat
+                    source: feature-dir
+                    path: src/test/resources/features
+                  - id: tag
+                    source: tag-prefix
+                    path: "@smoke"
+                hooks:
+                  preflight:
+                    - id: hook-1
+                      type: command
+                      argv: ["java", "-version"]
+                      timeoutSeconds: 999
+                      severity: error
+                """);
+        assertEquals(2, strictFull.taxonomy().size());
+        assertEquals(60, strictFull.hooks().getFirst().timeoutSeconds());
     }
 }

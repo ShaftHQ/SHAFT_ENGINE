@@ -57,10 +57,14 @@ public final class YamlConfigLoader {
         } catch (IOException | RuntimeException e) {
             ShaftDashboardConfig def = ShaftDashboardConfig.defaults(normalized);
             return new ShaftDashboardConfig(
-                    def.version(), true, def.projectName(), def.buildTool(),
-                    def.frameworks(), def.platforms(), def.brand(),
-                    def.taxonomy(), def.parameters(), def.customTagPatterns(),
-                    def.customTagPatternStrings(), def.hooks(),
+                    new ShaftDashboardConfig.ProjectMeta(
+                            def.version(), true, def.projectName(), def.buildTool(),
+                            def.frameworks(), def.platforms()),
+                    def.brand(),
+                    new ShaftDashboardConfig.ClassificationMeta(
+                            def.taxonomy(), def.parameters(), def.customTagPatterns(),
+                            def.customTagPatternStrings()),
+                    def.hooks(),
                     List.of("Ignored invalid shaft-dashboard.yaml: " + e.getMessage()));
         }
     }
@@ -115,8 +119,13 @@ public final class YamlConfigLoader {
         List<HookConfig> hooks = parseHooks(root.get("hooks"), strict, warnings);
 
         return new ShaftDashboardConfig(
-                version, true, projectName, buildTool, frameworks, platforms,
-                brand, taxonomy, parameters, patterns, patternStrings, hooks, warnings);
+                new ShaftDashboardConfig.ProjectMeta(
+                        version, true, projectName, buildTool, frameworks, platforms),
+                brand,
+                new ShaftDashboardConfig.ClassificationMeta(
+                        taxonomy, parameters, patterns, patternStrings),
+                hooks,
+                warnings);
     }
 
     private static String normalizeBuildTool(@Nullable Object raw) {

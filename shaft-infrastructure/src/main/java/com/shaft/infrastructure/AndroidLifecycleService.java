@@ -188,9 +188,11 @@ final class AndroidLifecycleService {
                 "ANDROID_SERIAL", "REPO_OS_OVERRIDE");
         boolean headless = Boolean.parseBoolean(System.getProperty(HEADLESS_PROPERTY, "true"));
         Path avdHome = layout.avdRoot().getParent();
-        AndroidAvdMetadata.healTargetZero(avdHome, request.avdName());
-        boolean highDpiOrLargeRam = AndroidAvdMetadata.isHighDpiOrLargeRamAvd(avdHome, request.avdName(),
-                request.ramMb());
+        if (avdHome != null) {
+            AndroidAvdMetadata.healTargetZero(avdHome, request.avdName());
+        }
+        boolean highDpiOrLargeRam = avdHome != null && AndroidAvdMetadata.isHighDpiOrLargeRamAvd(
+                avdHome, request.avdName(), request.ramMb());
         boolean coldBoot = coldBootRequested;
         coldBootRequested = false;
         IOException wedgeFailure = null;

@@ -101,4 +101,39 @@ class PropertiesStudioTest {
         }
         assertFalse(Files.readString(custom, StandardCharsets.UTF_8).contains("raw-val"));
     }
+
+    @Test
+    void handlesSymlinkedRepoRootAndBlocksSymlinkedParentEscapeForNewFiles(@TempDir Path base) throws Exception {
+        Path realRepo = Files.createDirectories(base.resolve("real-repo"));
+        Path propsDir = Files.createDirectories(realRepo.resolve("src/main/resources/properties"));
+        Files.writeString(propsDir.resolve("custom.properties"), "headlessExecution=false\n", StandardCharsets.UTF_8);
+        Path outsideDir = Files.createDirectories(base.resolve("outside-dir"));
+
+        try {
+            Path symlinkRepo = base.resolve("link-repo");
+            Files.createSymbolicLink(symlinkRepo, realRepo);
+            PropertiesStudio symlinkStudio = new PropertiesStudio(symlinkRepo);
+            Path resolved = symlinkStudio.resolveSafePropertyFile("src/main/resources/properties/custom.properties");
+            assertEquals(propsDir.resolve("custom.properties").toRealPath(), resolved);
+
+            Path escapingProfile = propsDir.resolve("escape-profile");
+            Files.createSymbolicLink(escapingProfile, outsideDir);
+            assertThrows(SecurityException.class, () -> symlinkStudio.resolveSafePropertyFile(
+                    "src/main/resources/properties/escape-profile/Allure.properties"));
+        } catch (UnsupportedOperationException | SecurityException ignored) {
+            // Symlink creation restricted on some filesystems.
+        }
+
+        // Additional merge/validation/removal coverage
+        List<String> merged = PropertiesStudio.mergePreservingCommentsAndOrder(
+                List.of("# hdr", "colonKey:old", "removeMe=bye", "keepMe=stay"),
+                Map.of("colonKey", "updated", "addedKey", "newVal"),
+                java.util.Set.of("removeMe"));
+        assertTrue(merged.contains("colonKey:updated"));
+        assertTrue(merged.contains("addedKey=newVal"));
+        assertFalse(merged.stream().anyMatch(l -> l.startsWith("removeMe=")));
+        assertThrows(IllegalArgumentException.class, () -> new PropertiesStudio(realRepo).updateProperties(Map.of(
+                "file", "src/main/resources/properties/custom.properties",
+                "updates", Map.of("  ", "val"))));
+    }
 }

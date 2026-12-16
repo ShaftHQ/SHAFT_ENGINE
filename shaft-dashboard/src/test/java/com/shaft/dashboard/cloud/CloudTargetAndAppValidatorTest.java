@@ -62,9 +62,54 @@ class CloudTargetAndAppValidatorTest {
         // Mismatched OS and missing file
         assertFalse(PureJavaAppValidator.validate(ipa, "android", true).valid());
         assertFalse(PureJavaAppValidator.validate(dir.resolve("missing.apk"), "android", false).valid());
+        assertFalse(PureJavaAppValidator.validate(null, "android", false).valid());
         Path badZip = dir.resolve("bad.apk");
         Files.writeString(badZip, "not-a-zip", StandardCharsets.UTF_8);
         assertFalse(PureJavaAppValidator.validate(badZip, "android", false).valid());
+
+        // AppInspectionResult.toMap + additional edge cases (APK without manifest, emulator APK local pass,
+        // simulator vs device IPA, and unknown archive)
+        assertEquals("android", okApk.toMap().get("detectedOs"));
+        assertTrue(PureJavaAppValidator.validate(x86Apk, "android", false).valid());
+        assertFalse(PureJavaAppValidator.validate(apk, "ios", false).valid());
+
+        Path noManifestApk = dir.resolve("empty.apk");
+        writeZip(noManifestApk, Map.of("classes.dex", "dex"));
+        assertFalse(PureJavaAppValidator.validate(noManifestApk, "android", false).valid());
+
+        Path noPayloadIpa = dir.resolve("empty.ipa");
+        writeZip(noPayloadIpa, Map.of("Readme.txt", "hi"));
+        assertFalse(PureJavaAppValidator.validate(noPayloadIpa, "ios", false).valid());
+
+        Path simIpa = dir.resolve("Sim.ipa");
+        writeZip(simIpa, Map.of(
+                "Payload/Sim.app/Info.plist", """
+                        <plist><dict>
+                          <key>CFBundleIdentifier</key>
+                          <string>com.acme.Sim</string>
+                          <key>DTPlatformName</key>
+                          <string>iphonesimulator</string>
+                        </dict></plist>
+                        """));
+        assertTrue(PureJavaAppValidator.validate(simIpa, "ios", false).valid());
+        assertFalse(PureJavaAppValidator.validate(simIpa, "ios", true).valid());
+
+        Path devIpa = dir.resolve("Dev.ipa");
+        writeZip(devIpa, Map.of(
+                "Payload/Dev.app/Info.plist", """
+                        <plist><dict>
+                          <key>CFBundleIdentifier</key>
+                          <string>com.acme.Dev</string>
+                          <key>DTPlatformName</key>
+                          <string>iphoneos</string>
+                        </dict></plist>
+                        """));
+        assertFalse(PureJavaAppValidator.validate(devIpa, "ios", false).valid());
+        assertTrue(PureJavaAppValidator.validate(devIpa, "ios", true).valid());
+
+        Path otherZip = dir.resolve("bundle.zip");
+        writeZip(otherZip, Map.of("hello.txt", "world"));
+        assertEquals("unknown", PureJavaAppValidator.validate(otherZip, "android", false).detectedOs());
     }
 
     @Test
@@ -123,6 +168,8 @@ class CloudTargetAndAppValidatorTest {
             assertEquals(false, new LambdaTestProvider().resolveTarget("android", emptySecrets).get("ready"));
             assertEquals(false, new BrowserStackProvider().resolveTarget("android", emptySecrets).get("ready"));
             assertEquals(true, new CloudTargetResolver(emptySecrets).resolveTarget("web", "local").get("ready"));
+            assertTrue(new BrowserStackProvider(HttpClient.newHttpClient(), "http://127.0.0.1:1/recent_apps.json")
+                    .listApps("android", true, secrets).isEmpty());
         } finally {
             mockBs.stop(0);
         }

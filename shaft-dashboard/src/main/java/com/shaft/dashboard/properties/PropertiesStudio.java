@@ -143,8 +143,8 @@ public final class PropertiesStudio {
      */
     public Path resolveSafePropertyFile(@Nullable String rawRelPath) throws IOException {
         String clean = validatePropertyRelPath(rawRelPath);
-        Path candidate = repoRoot.resolve(clean).normalize();
         Path realRepo = repoRoot.toRealPath();
+        Path candidate = realRepo.resolve(clean).normalize();
         if (!candidate.startsWith(realRepo)) {
             throw new SecurityException("Property file path escapes repository root: " + clean);
         }
@@ -176,14 +176,19 @@ public final class PropertiesStudio {
     }
 
     private static void verifyNoSymlinkEscape(Path candidate, Path realRepo, String clean) throws IOException {
-        if (!Files.exists(candidate, LinkOption.NOFOLLOW_LINKS)) {
-            return;
+        Path rel = realRepo.relativize(candidate);
+        Path cursor = realRepo;
+        Path nearestExisting = realRepo;
+        for (Path part : rel) {
+            cursor = cursor.resolve(part);
+            if (Files.isSymbolicLink(cursor)) {
+                throw new SecurityException("Rejected symlinked property path component: " + clean);
+            }
+            if (Files.exists(cursor, LinkOption.NOFOLLOW_LINKS)) {
+                nearestExisting = cursor;
+            }
         }
-        if (Files.isSymbolicLink(candidate)) {
-            throw new SecurityException("Rejected symlinked property file: " + clean);
-        }
-        Path realFile = candidate.toRealPath();
-        if (!realFile.startsWith(realRepo)) {
+        if (!nearestExisting.toRealPath().startsWith(realRepo)) {
             throw new SecurityException("Property file escapes repository root via symlink: " + clean);
         }
     }

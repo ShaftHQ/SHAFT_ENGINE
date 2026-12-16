@@ -75,9 +75,14 @@ final class DefaultExecutionPlanBuilder implements ExecutionPlanBuilder {
         String transientSuiteRel = maybeBuildTransientSuite(
                 repoRoot, buildTool, scope, selectedGroups, cfg, dashConfig, warnings);
 
-        List<String> cmdArgs = buildBuildCommand(
-                repoRoot, osFamily, buildTool, scope, scopeId, transientSuiteRel, selectedGroups,
-                cfg, browser, headless, profile, platform, target, targetProvider, dashConfig, warnings);
+        BuildCommandSpec cmdSpec = new BuildCommandSpec(
+                repoRoot,
+                osFamily,
+                buildTool,
+                new ScopeSpec(scope, scopeId, transientSuiteRel, selectedGroups),
+                new RuntimeSpec(cfg, browser, headless, profile, platform, target, targetProvider),
+                dashConfig);
+        List<String> cmdArgs = buildBuildCommand(cmdSpec, warnings);
         boolean safe = DashboardRunValidator.areCliArgsSafe(cmdArgs);
         if (!safe) {
             warnings.add("Unsafe characters detected in execution parameters.");
@@ -247,45 +252,50 @@ final class DefaultExecutionPlanBuilder implements ExecutionPlanBuilder {
         return true;
     }
 
-    @SuppressWarnings("ParameterNumber")
-    private List<String> buildBuildCommand(
-            Path repoRoot,
-            String osFamily,
-            String buildTool,
-            String scope,
-            String scopeId,
-            @Nullable String transientSuiteRel,
-            List<String> groups,
+    private record ScopeSpec(
+            String scope, String scopeId, @Nullable String transientSuiteRel, List<String> groups) {}
+
+    private record RuntimeSpec(
             Map<String, Object> cfg,
             String browser,
             boolean headless,
             String profile,
             String platform,
             String target,
-            TargetProvider targetProvider,
-            ShaftDashboardConfig dashConfig,
-            List<String> warnings) {
+            TargetProvider targetProvider) {}
+
+    private record BuildCommandSpec(
+            Path repoRoot,
+            String osFamily,
+            String buildTool,
+            ScopeSpec scope,
+            RuntimeSpec runtime,
+            ShaftDashboardConfig dashConfig) {}
+
+    private List<String> buildBuildCommand(BuildCommandSpec spec, List<String> warnings) {
         List<String> args = new ArrayList<>();
-        if ("gradle".equals(buildTool)) {
-            args.add(DashboardRunValidator.resolveGradleExecutable(repoRoot, osFamily));
+        ScopeSpec sc = spec.scope();
+        RuntimeSpec rt = spec.runtime();
+        if ("gradle".equals(spec.buildTool())) {
+            args.add(DashboardRunValidator.resolveGradleExecutable(spec.repoRoot(), spec.osFamily()));
             args.add("test");
             args.add("--no-daemon");
-            appendGradleScopeArgs(args, scope, scopeId, groups, cfg);
+            appendGradleScopeArgs(args, sc.scope(), sc.scopeId(), sc.groups(), rt.cfg());
         } else {
-            args.add(DashboardRunValidator.resolveMavenExecutable(repoRoot, osFamily));
+            args.add(DashboardRunValidator.resolveMavenExecutable(spec.repoRoot(), spec.osFamily()));
             args.add("-B");
             args.add("-ntp");
             args.add("test");
-            appendMavenScopeArgs(args, scope, scopeId, transientSuiteRel, groups, cfg);
+            appendMavenScopeArgs(args, sc.scope(), sc.scopeId(), sc.transientSuiteRel(), sc.groups(), rt.cfg());
         }
-        args.add("-DheadlessExecution=" + headless);
+        args.add("-DheadlessExecution=" + rt.headless());
         args.add("-Dallure.automaticallyOpen=false");
-        if (!browser.isEmpty()) {
-            args.add("-DtargetBrowserName=" + browser);
+        if (!rt.browser().isEmpty()) {
+            args.add("-DtargetBrowserName=" + rt.browser());
         }
-        appendProfileArg(repoRoot, profile, args, warnings);
-        appendYamlParameterArgs(dashConfig, cfg, args, warnings);
-        args.addAll(targetProvider.targetSystemProperties(repoRoot, platform, target, cfg));
+        appendProfileArg(spec.repoRoot(), rt.profile(), args, warnings);
+        appendYamlParameterArgs(spec.dashConfig(), rt.cfg(), args, warnings);
+        args.addAll(rt.targetProvider().targetSystemProperties(spec.repoRoot(), rt.platform(), rt.target(), rt.cfg()));
         return args;
     }
 

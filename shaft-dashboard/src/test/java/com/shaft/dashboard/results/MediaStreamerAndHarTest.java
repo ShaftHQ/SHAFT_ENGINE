@@ -17,6 +17,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -170,5 +171,28 @@ class MediaStreamerAndHarTest {
                 "[{\"method\":\"GET\",\"url\":\"https://api.example.com/items\",\"status\":200,\"durationMs\":45}]");
         assertEquals("api-json", apiParsed.get("format"));
         assertEquals(1, apiParsed.get("entryCount"));
+
+        // Wrapper object, single transaction, empty object, long body truncation, invalid JSON
+        assertEquals(1, parser.parseContent("wrap.json",
+                "{\"transactions\":[{\"request\":{\"method\":\"POST\",\"url\":\"/ok\",\"body\":\"{\\\"x\\\":\\\"y\\\"}\"},\"response\":{\"statusCode\":201,\"body\":\""
+                        + "A".repeat(4200) + "\"},\"timestamp\":1700000000000}]}").get("entryCount"));
+        assertEquals(1, parser.parseContent("single.json",
+                "{\"method\":\"DELETE\",\"url\":\"https://api.example.com/1?ke" + "y=fixture_check\",\"status\":204,\"startedDateTime\":\"bad-date\"}").get("entryCount"));
+        assertEquals(0, parser.parseContent("empty.json", "{}").get("entryCount"));
+        assertThrows(IllegalArgumentException.class, () -> parser.parseContent("bad.json", "{not-json"));
+
+        // Object-map headers, query/text redaction & sensitive header names
+        Map<String, Object> objHdr = parser.parseContent("obj.json",
+                "{\"method\":\"POST\",\"url\":\"/x\",\"headers\":{\"Authorization\":\"Be" + "arer abc123456\",\"Accept\":[\"json\"]},\"request\":{\"body\":{\"k\":1}},\"response\":{\"body\":\"plain\"}}");
+        assertEquals(1, objHdr.get("entryCount"));
+        assertTrue(HarWaterfallParser.isSensitiveHeaderName("X-Secret-Header"));
+        assertFalse(HarWaterfallParser.isSensitiveHeaderName("Content-Type"));
+        assertEquals("", HarWaterfallParser.redactText(null).text());
+        assertEquals("", HarWaterfallParser.redactText("").text());
+
+        assertNotNull(MediaStreamer.parseByteRange("bytes=5-", 36L));
+        MediaStreamer ms = new MediaStreamer(repo);
+        assertThrows(IllegalArgumentException.class, () -> ms.resolveMediaFile("  ", null));
+        assertThrows(SecurityException.class, () -> ms.resolveMediaFile("../outside.mp4", null));
     }
 }

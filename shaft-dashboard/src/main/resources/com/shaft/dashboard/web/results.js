@@ -160,69 +160,70 @@
   }
 
   async function showRowDetail(row) {
-    if (!row) return;
-    const archParam = state.selectedArchive ? `&archive=${encodeURIComponent(state.selectedArchive)}` : '';
-    const atts = row.attachments || [];
-    const images = atts.filter(a => /\.(png|jpe?g|webp)$/i.test(a.source));
-    const videos = atts.filter(a => /\.(mp4|webm)$/i.test(a.source));
-    const hars = atts.filter(a => /\.(har|json)$/i.test(a.source));
-    const others = atts.filter(a => !/\.(png|jpe?g|webp|mp4|webm)$/i.test(a.source));
+    if (row) {
+      const archParam = state.selectedArchive ? `&archive=${encodeURIComponent(state.selectedArchive)}` : '';
+      const atts = row.attachments || [];
+      const images = atts.filter(a => /\.(png|jpe?g|webp)$/i.test(a.source));
+      const videos = atts.filter(a => /\.(mp4|webm)$/i.test(a.source));
+      const hars = atts.filter(a => /\.(har|json)$/i.test(a.source));
+      const others = atts.filter(a => !/\.(png|jpe?g|webp|mp4|webm)$/i.test(a.source));
 
-    const stepsHtml = renderStepTree(row.steps || [], archParam);
-    const mediaHtml = [
-      ...videos.map(v => {
-        const mediaUrl = `/api/results/media?file=${encodeURIComponent(v.source)}${archParam}`;
-        return `<div class="media-card"><strong>${esc(v.name)} (${esc(v.source)})</strong><video class="att-video" controls preload="metadata" src="${mediaUrl}"></video></div>`;
-      }),
-      ...images.map((img, i) => {
-        const imgUrl = `/api/results/attachment?file=${encodeURIComponent(img.source)}${archParam}`;
-        return `<div class="media-card"><strong>${esc(img.name)}</strong><img class="att-img clickable-thumb" data-lb-idx="${i}" src="${imgUrl}" alt="${esc(img.name)}"></div>`;
-      })
-    ].join('') || '<div class="muted">No screenshots or video recordings attached to this test.</div>';
+      const stepsHtml = renderStepTree(row.steps || [], archParam);
+      const mediaHtml = [
+        ...videos.map(v => {
+          const mediaUrl = `/api/results/media?file=${encodeURIComponent(v.source)}${archParam}`;
+          return `<div class="media-card"><strong>${esc(v.name)} (${esc(v.source)})</strong><video class="att-video" controls preload="metadata" src="${mediaUrl}"></video></div>`;
+        }),
+        ...images.map((img, i) => {
+          const imgUrl = `/api/results/attachment?file=${encodeURIComponent(img.source)}${archParam}`;
+          return `<div class="media-card"><strong>${esc(img.name)}</strong><img class="att-img clickable-thumb" data-lb-idx="${i}" src="${imgUrl}" alt="${esc(img.name)}"></div>`;
+        })
+      ].join('') || '<div class="muted">No screenshots or video recordings attached to this test.</div>';
 
-    const otherAttHtml = others.map(att => {
-      const url = `/api/results/attachment?file=${encodeURIComponent(att.source)}${archParam}`;
-      return `<div style="margin-top:6px;"><a href="${url}" target="_blank" rel="noopener">${esc(att.name)} (${esc(att.source)})</a></div>`;
-    }).join('');
+      const otherAttHtml = others.map(att => {
+        const url = `/api/results/attachment?file=${encodeURIComponent(att.source)}${archParam}`;
+        return `<div style="margin-top:6px;"><a href="${url}" target="_blank" rel="noopener">${esc(att.name)} (${esc(att.source)})</a></div>`;
+      }).join('');
 
-    openModal(row.name || 'Test Details', `
-      <div class="btn-group modal-tabs" style="margin-bottom:12px;">
-        <button type="button" class="btn btn-secondary btn-xs active" data-detail-tab="overview">Overview &amp; Steps (${(row.steps || []).length})</button>
-        <button type="button" class="btn btn-secondary btn-xs" data-detail-tab="media">Media &amp; Lightbox (${images.length + videos.length})</button>
-        <button type="button" class="btn btn-secondary btn-xs" data-detail-tab="har">HAR Waterfall (${hars.length})</button>
-      </div>
-      <div id="detail-pane-overview" class="detail-pane">
-        <p><strong>Class:</strong> <code>${esc(row.className || '')}</code> · <strong>Status:</strong> ${esc(row.status)} · <strong>Duration:</strong> ${row.durationMs || 0}ms</p>
-        ${row.message ? `<pre class="code-box">${esc(row.message)}</pre>` : ''}
-        ${row.trace ? `<h4 style="margin-top:12px;">Stacktrace</h4><pre class="code-box">${esc(row.trace)}</pre>` : ''}
-        ${stepsHtml ? `<h4 style="margin-top:12px;">Step Timeline</h4>${stepsHtml}` : ''}
-        ${otherAttHtml ? `<h4 style="margin-top:12px;">Text &amp; Log Attachments</h4>${otherAttHtml}` : ''}
-      </div>
-      <div id="detail-pane-media" class="detail-pane hidden">${mediaHtml}</div>
-      <div id="detail-pane-har" class="detail-pane hidden">
-        ${hars.length ? `
-          <div class="filter-bar"><select id="har-file-select" class="input-sm">${hars.map(h => `<option value="${esc(h.source)}">${esc(h.name)} (${esc(h.source)})</option>`).join('')}</select></div>
-          <div id="har-waterfall-container" class="muted">Select a HAR/API attachment to inspect the redacted waterfall.</div>
-        ` : '<div class="muted">No .har or API .json capture attached to this test.</div>'}
-      </div>
-    `);
+      openModal(row.name || 'Test Details', `
+        <div class="btn-group modal-tabs" style="margin-bottom:12px;">
+          <button type="button" class="btn btn-secondary btn-xs active" data-detail-tab="overview">Overview &amp; Steps (${(row.steps || []).length})</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-detail-tab="media">Media &amp; Lightbox (${images.length + videos.length})</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-detail-tab="har">HAR Waterfall (${hars.length})</button>
+        </div>
+        <div id="detail-pane-overview" class="detail-pane">
+          <p><strong>Class:</strong> <code>${esc(row.className || '')}</code> · <strong>Status:</strong> ${esc(row.status)} · <strong>Duration:</strong> ${row.durationMs || 0}ms</p>
+          ${row.message ? `<pre class="code-box">${esc(row.message)}</pre>` : ''}
+          ${row.trace ? `<h4 style="margin-top:12px;">Stacktrace</h4><pre class="code-box">${esc(row.trace)}</pre>` : ''}
+          ${stepsHtml ? `<h4 style="margin-top:12px;">Step Timeline</h4>${stepsHtml}` : ''}
+          ${otherAttHtml ? `<h4 style="margin-top:12px;">Text &amp; Log Attachments</h4>${otherAttHtml}` : ''}
+        </div>
+        <div id="detail-pane-media" class="detail-pane hidden">${mediaHtml}</div>
+        <div id="detail-pane-har" class="detail-pane hidden">
+          ${hars.length ? `
+            <div class="filter-bar"><select id="har-file-select" class="input-sm">${hars.map(h => `<option value="${esc(h.source)}">${esc(h.name)} (${esc(h.source)})</option>`).join('')}</select></div>
+            <div id="har-waterfall-container" class="muted">Select a HAR/API attachment to inspect the redacted waterfall.</div>
+          ` : '<div class="muted">No .har or API .json capture attached to this test.</div>'}
+        </div>
+      `);
 
-    const bodyEl = document.getElementById('modal-body');
-    bodyEl.querySelectorAll('[data-detail-tab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.detailTab;
-        bodyEl.querySelectorAll('[data-detail-tab]').forEach(b => b.classList.toggle('active', b === btn));
-        bodyEl.querySelectorAll('.detail-pane').forEach(p => p.classList.toggle('hidden', p.id !== `detail-pane-${target}`));
-        if (target === 'har' && hars.length) {
-          loadHarWaterfall(document.getElementById('har-file-select')?.value || hars[0].source, archParam);
-        }
+      const bodyEl = document.getElementById('modal-body');
+      bodyEl.querySelectorAll('[data-detail-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.detailTab;
+          bodyEl.querySelectorAll('[data-detail-tab]').forEach(b => b.classList.toggle('active', b === btn));
+          bodyEl.querySelectorAll('.detail-pane').forEach(p => p.classList.toggle('hidden', p.id !== `detail-pane-${target}`));
+          if (target === 'har' && hars.length) {
+            loadHarWaterfall(document.getElementById('har-file-select')?.value || hars[0].source, archParam);
+          }
+        });
       });
-    });
 
-    bodyEl.querySelectorAll('[data-lb-idx]').forEach(img => {
-      img.addEventListener('click', () => openLightbox(images, Number(img.dataset.lbIdx), archParam));
-    });
-    document.getElementById('har-file-select')?.addEventListener('change', e => loadHarWaterfall(e.target.value, archParam));
+      bodyEl.querySelectorAll('[data-lb-idx]').forEach(img => {
+        img.addEventListener('click', () => openLightbox(images, Number(img.dataset.lbIdx), archParam));
+      });
+      document.getElementById('har-file-select')?.addEventListener('change', e => loadHarWaterfall(e.target.value, archParam));
+    }
   }
 
   function renderStepTree(steps, archParam) {

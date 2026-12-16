@@ -74,11 +74,61 @@ class HostEnvAndStreamerTest {
 
         assertTrue(HostEnvSupport.compareSemverDesc("v22.14.0", "v9.9.0") < 0);
         assertTrue(HostEnvSupport.compareSemverDesc("19.0", "9.0") < 0);
+        assertFalse(SwingControlWindow.shouldShowWindow(Map.of("CI", "1"), false));
         assertFalse(SwingControlWindow.shouldShowWindow(Map.of("CI", "true"), false));
         assertFalse(SwingControlWindow.shouldShowWindow(Map.of(), true));
         assertFalse(SwingControlWindow.shouldShowWindow(Map.of(), false)
                 && System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("linux")
                 && !"true".equalsIgnoreCase(System.getProperty("headlessExecution")));
+        if ("true".equalsIgnoreCase(System.getProperty("headlessExecution")) || java.awt.GraphicsEnvironment.isHeadless()) {
+            assertNull(SwingControlWindow.openIfInteractive("http://127.0.0.1:0", temp, () -> { }, () -> { }));
+        }
+        String prevHeadless = System.getProperty("headlessExecution");
+        try {
+            System.clearProperty("headlessExecution");
+            assertFalse(SwingControlWindow.shouldShowWindow(Map.of("CI", "1"), false));
+            assertFalse(SwingControlWindow.shouldShowWindow(Map.of("CI", "true"), false));
+            SwingControlWindow.shouldShowWindow(Map.of("DISPLAY", ":0"), false);
+            SwingControlWindow.shouldShowWindow(Map.of("WAYLAND_DISPLAY", "wayland-0"), false);
+            SwingControlWindow.shouldShowWindow(Map.of(), false);
+        } finally {
+            if (prevHeadless == null) {
+                System.clearProperty("headlessExecution");
+            } else {
+                System.setProperty("headlessExecution", prevHeadless);
+            }
+        }
+
+        // Cross-OS PATH, binary resolution, SDK/JDK lookup, and owner-only file writes
+        assertFalse(HostEnvSupport.detectArch().isBlank());
+        Path winBin = Files.createDirectories(temp.resolve("win-bin"));
+        Path winTool = winBin.resolve("adb.cmd");
+        Files.writeString(winTool, "@echo ok\r\n", StandardCharsets.UTF_8);
+        assertEquals(winTool.toString(),
+                HostEnvSupport.resolveExecutable("windows", "adb", Map.of("PATH", winBin.toString()), "", ""));
+        assertNull(HostEnvSupport.resolveExecutable("windows", "missing-bin", Map.of("PATH", winBin.toString()), "", ""));
+
+        Path linuxBin = Files.createDirectories(temp.resolve("linux-bin"));
+        Path linuxTool = linuxBin.resolve("mycli");
+        Files.writeString(linuxTool, "#!/bin/sh\necho ok\n", StandardCharsets.UTF_8);
+        assertTrue(linuxTool.toFile().setExecutable(true));
+        assertEquals(linuxTool.toString(),
+                HostEnvSupport.resolveExecutable("linux", "mycli", Map.of("PATH", linuxBin.toString()), "", ""));
+
+        Path winLocalApp = Files.createDirectories(temp.resolve("localappdata"));
+        Path winSdk = Files.createDirectories(winLocalApp.resolve("Android/Sdk"));
+        assertEquals(winSdk, HostEnvSupport.resolveAndroidSdk("windows", Map.of("LOCALAPPDATA", winLocalApp.toString()), ""));
+        Path linuxHome = Files.createDirectories(temp.resolve("linux-home"));
+        Path linuxSdk = Files.createDirectories(linuxHome.resolve("Android/Sdk"));
+        assertEquals(linuxSdk, HostEnvSupport.resolveAndroidSdk("linux", Map.of(), linuxHome.toString()));
+        assertEquals(customJava, HostEnvSupport.resolveJavaHome("linux", Map.of("JAVA_HOME", customJava.toString()), "", ""));
+        Map<String, String> winEnv = HostEnvSupport.buildChildEnv("windows", Map.of(), winLocalApp.toString(), "");
+        assertFalse(winEnv.containsKey("LANG"));
+
+        Path ownerOnly = temp.resolve("nested/secret.txt");
+        HostEnvSupport.writeOwnerOnly(ownerOnly, "masked-value");
+        assertEquals("masked-value", Files.readString(ownerOnly, StandardCharsets.UTF_8));
+        assertNotNull(HostEnvSupport.buildEnhancedPath("linux", "/bin:/usr/bin", linuxHome.toString(), linuxSdk));
     }
 
     @Test

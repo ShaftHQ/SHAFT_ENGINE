@@ -66,7 +66,7 @@ class AllureBranderAndMailerTest {
                         Files.writeString(html, fixtureHtml, StandardCharsets.UTF_8);
                         return html;
                     } catch (IOException e) {
-                        throw new RuntimeException(e);
+                        throw new java.io.UncheckedIOException(e);
                     }
                 });
 
@@ -117,8 +117,27 @@ class AllureBranderAndMailerTest {
         assertThrows(IllegalArgumentException.class, () -> unconfiguredMailer.sendOrPreview(Map.of(
                 "to", "qa@example.com", "subject", "Hi\nBcc: evil@attacker.com", "dryRun", true)));
 
-        // Start loopback mock-SMTP server with real STARTTLS
         SSLContext sslContext = createLoopbackTlsContext(certDir);
+        // Start loopback mock-SMTP server with plain AUTH LOGIN + no attachment branch
+        try (MockSmtpServer plainSmtp = new MockSmtpServer(sslContext, false, "250 AUTH LOGIN")) {
+            secrets.updateSecrets(Map.of(
+                    "SHAFT_SMTP_HOST", "127.0.0.1",
+                    "SHAFT_SMTP_PORT", String.valueOf(plainSmtp.port()),
+                    "SHAFT_SMTP_TLS", "none",
+                    "SHAFT_SMTP_USER", "login-bot@example.com",
+                    "SHAFT_SMTP_PASSWORD", "login-pass-999",
+                    "SHAFT_SMTP_FROM", "login-bot@example.com"));
+            ReportMailer loginMailer = new ReportMailer(repo, secrets, sslContext.getSocketFactory());
+            Map<String, Object> plainSent = loginMailer.sendOrPreview(Map.of(
+                    "to", "qa@example.com",
+                    "subject", "Plain AUTH LOGIN",
+                    "attachAllureZip", false,
+                    "dryRun", false));
+            assertTrue(Boolean.TRUE.equals(plainSent.get("sent")));
+            assertTrue(plainSmtp.commands().contains("AUTH LOGIN"));
+        }
+
+        // Start loopback mock-SMTP server with real STARTTLS
         try (MockSmtpServer smtp = new MockSmtpServer(sslContext, true)) {
             secrets.updateSecrets(Map.of(
                     "SHAFT_SMTP_HOST", "127.0.0.1",
@@ -265,14 +284,20 @@ class AllureBranderAndMailerTest {
         private final ServerSocket serverSocket;
         private final SSLContext sslContext;
         private final boolean advertiseStartTls;
+        private final String authBanner;
         private final ExecutorService executor = Executors.newSingleThreadExecutor();
         private final Future<?> acceptFuture;
         private final List<String> commands = new CopyOnWriteArrayList<>();
         private volatile String receivedData = "";
 
         MockSmtpServer(SSLContext sslContext, boolean advertiseStartTls) throws IOException {
+            this(sslContext, advertiseStartTls, "250 AUTH PLAIN LOGIN");
+        }
+
+        MockSmtpServer(SSLContext sslContext, boolean advertiseStartTls, String authBanner) throws IOException {
             this.sslContext = sslContext;
             this.advertiseStartTls = advertiseStartTls;
+            this.authBanner = authBanner;
             this.serverSocket = new ServerSocket(0, 5, InetAddress.getLoopbackAddress());
             this.acceptFuture = this.executor.submit(this::acceptLoop);
         }
@@ -313,7 +338,13 @@ class AllureBranderAndMailerTest {
                     if (advertiseStartTls && !(socket instanceof SSLSocket)) {
                         writeLine(out, "250-STARTTLS");
                     }
-                    writeLine(out, "250 AUTH PLAIN LOGIN");
+                    writeLine(out, authBanner);
+                } else if ("AUTH LOGIN".equalsIgnoreCase(line)) {
+                    writeLine(out, "334 VXNlcm5hbWU6");
+                    readLine(in);
+                    writeLine(out, "334 UGFzc3dvcmQ6");
+                    readLine(in);
+                    writeLine(out, "235 Authentication successful");
                 } else if ("STARTTLS".equalsIgnoreCase(line)) {
                     writeLine(out, "220 Ready to start TLS");
                     SSLSocketFactory sf = sslContext.getSocketFactory();

@@ -39,7 +39,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class DashboardServer {
 
-    private final Path primaryRepoRoot;
     private final InetAddress bindAddress;
     private final String bindHost;
     private final AuthProvider authProvider;
@@ -117,18 +116,25 @@ public final class DashboardServer {
             ValidatedServerConfig validated,
             AuthProvider authProvider,
             WorkspaceRegistry workspaceRegistry) {
-        this.primaryRepoRoot = repoRoot.toAbsolutePath().normalize();
+        Path normalizedRoot = repoRoot.toAbsolutePath().normalize();
+        try {
+            if (java.nio.file.Files.exists(normalizedRoot)) {
+                normalizedRoot = normalizedRoot.toRealPath();
+            }
+        } catch (IOException ignored) {
+            // Keep normalized path if canonicalization is unavailable.
+        }
         this.bindAddress = validated.resolveInetAddress();
         this.bindHost = validated.bindHost();
         this.authProvider = authProvider;
         this.guard = new SecurityGuard();
         this.workspaceRegistry = workspaceRegistry;
-        this.auditLogger = new AuditLogger(this.primaryRepoRoot);
-        WorkspaceContext initial = new WorkspaceContext(this.primaryRepoRoot);
+        this.auditLogger = new AuditLogger(normalizedRoot);
+        WorkspaceContext initial = new WorkspaceContext(normalizedRoot);
         this.workspaceContexts.put(initial.repoRoot, initial);
         this.activeContext = initial;
         try {
-            this.workspaceRegistry.ensureInitialWorkspace(this.primaryRepoRoot);
+            this.workspaceRegistry.ensureInitialWorkspace(normalizedRoot);
         } catch (IOException ignored) {
             // Best-effort initial registration; explicit workspace APIs surface IO errors.
         }

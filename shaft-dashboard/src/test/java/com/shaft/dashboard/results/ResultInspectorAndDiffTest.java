@@ -134,5 +134,58 @@ class ResultInspectorAndDiffTest {
         assertNotNull(ResultInspector.generateAllureReport(
                 repo, Arrays.asList(null, repo.resolve("empty-dir"), currentAllure), null));
         assertNotNull(scratch);
+
+        // Surefire-only, empty outcome, and Allure HTML fallback paths
+        Path sfOnlyRepo = Files.createDirectories(scratch.resolve("sf-only"));
+        Files.writeString(sfOnlyRepo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        Path sfOnlyDir = Files.createDirectories(sfOnlyRepo.resolve("target/surefire-reports"));
+        Files.writeString(sfOnlyDir.resolve("TEST-SfOnly.xml"), """
+                <testsuite name="SfOnly" tests="1" failures="1" errors="0" skipped="0" time="0.5">
+                  <testcase classname="demo.SfOnly" name="failFast" time="0.5">
+                    <failure message="boom"/>
+                  </testcase>
+                </testsuite>
+                """, StandardCharsets.UTF_8);
+        Files.writeString(sfOnlyDir.resolve("testng-failed.xml"), "<suite/>", StandardCharsets.UTF_8);
+        ResultInspector sfInspector = new ResultInspector(sfOnlyRepo);
+        assertFalse(sfInspector.hasFailedSuite());
+        assertEquals(1, sfInspector.summarizeWorkspaceOutcome().total());
+        assertTrue(sfInspector.exportSummary(null, "md").body().contains("failFast"));
+        assertTrue(sfInspector.exportSummary(null, "csv").body().contains("failFast"));
+        assertEquals(0, new ResultInspector(scratch.resolve("empty-repo")).summarizeWorkspaceOutcome().total());
+
+        Path fallbackHtml = Files.createDirectories(sfOnlyRepo.resolve("allure-report")).resolve("index.html");
+        Files.writeString(fallbackHtml, "<html/>", StandardCharsets.UTF_8);
+        assertEquals(fallbackHtml.normalize(), sfInspector.findExistingAllureHtml());
+
+        // Archived attachment resolution & security checks + target/allure-results fallback
+        Files.writeString(archAllure.resolve("arch-note.txt"), "hi", StandardCharsets.UTF_8);
+        assertEquals("text/plain; charset=utf-8", inspector.resolveAttachment("arch-note.txt", "20261214-010000-000-all-web").contentType());
+        assertThrows(SecurityException.class, () -> inspector.resolveAttachment("arch-note.txt", "../bad"));
+        assertThrows(NoSuchFileException.class, () -> inspector.resolveAttachment("arch-note.txt", "missing-arch"));
+        Path targetAllureOnly = Files.createDirectories(sfOnlyRepo.resolve("target/allure-results"));
+        assertEquals(targetAllureOnly, sfInspector.resolveWorkspaceAllureDir());
+
+        // Attachment content-types, secret-name guards, Surefire/empty archive summaries, and RunArchiver Surefire-only
+        for (String name : List.of("a.jpg", "b.webp", "c.mp4", "d.webm", "e.json", "f.txt")) {
+            Files.writeString(currentAllure.resolve(name), "data", StandardCharsets.UTF_8);
+            assertFalse(inspector.resolveAttachment(name, null).contentType().isBlank());
+        }
+        for (String bad : List.of("   ", "a/b.png", "a\\b.png", "secrets.properties", "custom.properties",
+                ".env", "my_token.txt", "db_password.log", "app_secret.txt", "auth_credential.json")) {
+            assertFalse(ResultInspector.isSafeAttachmentFilename(bad));
+        }
+        Path sfArch = Files.createDirectories(repo.resolve("target/run-archive/20261214-020000-000-sf/surefire-reports"));
+        Files.writeString(sfArch.resolve("TEST-Arch.xml"),
+                "<testsuite tests=\"1\" failures=\"1\" errors=\"0\" skipped=\"0\"><testcase name=\"f\"><failure/></testcase></testsuite>",
+                StandardCharsets.UTF_8);
+        Files.createDirectories(repo.resolve("target/run-archive/20261214-030000-000-empty"));
+        assertTrue(((List<?>) inspector.listArchives().get("archives")).size() >= 3);
+
+        assertTrue(new ResultInspector(scratch.resolve("empty-repo")).exportSummary(null, "md").body().contains("No test cases"));
+        assertNotNull(new RunArchiver().archiveRunResults(sfOnlyRepo, null, "", s -> { }));
+        assertEquals(1, new RunArchiver().pruneArchives(sfOnlyRepo, 1).get("keptCount"));
+        assertNotNull(inspector.diffRuns("20261214-010000-000-all-web", "20261214-020000-000-sf"));
+        assertThrows(IllegalArgumentException.class, () -> inspector.diffRuns(null, "current"));
     }
 }

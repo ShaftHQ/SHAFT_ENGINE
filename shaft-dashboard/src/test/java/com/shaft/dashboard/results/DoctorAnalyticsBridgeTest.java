@@ -1,6 +1,5 @@
 package com.shaft.dashboard.results;
 
-import com.shaft.dashboard.internal.DashboardJson;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -12,6 +11,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -155,6 +155,23 @@ class DoctorAnalyticsBridgeTest {
         assertEquals("", amb.get("reviewDiff"));
         // Verify src/ was never touched
         assertEquals("class Page { String sel = \"#old\"; }", Files.readString(srcFile, StandardCharsets.UTF_8));
+
+        // Archived run analysis, default window/threshold fallback, proposal manifest diff & corrupt label resilience
+        Map<String, Object> archOut = bridge.analyze("20261214-010000-000-run-web", 0, 0);
+        assertEquals("20261214-010000-000-run-web", archOut.get("source"));
+        Path proposals = Files.createDirectories(repo.resolve(".shaft/doctor-proposals"));
+        Files.writeString(proposals.resolve("healing-locator-proposal-att-1.json"),
+                "{\"attemptId\":\"att-1\",\"sourcePath\":\"src/test/java/demo/Page.java\",\"sourceLine\":42,\"originalExpression\":\"#old\",\"proposedExpression\":\"[data-qa=submit]\"}",
+                StandardCharsets.UTF_8);
+        assertNotNull(bridge.analyze(null, 5, 2).get("healInsights"));
+
+        // Existing history.jsonl file path
+        Path targetHist = repo.resolve("target/history.jsonl");
+        Files.writeString(targetHist, "", StandardCharsets.UTF_8);
+        assertNotNull(bridge.analyze(null, 0, 0).get("flakes"));
+
+        Files.writeString(repo.resolve(".shaft/doctor-confirmed-labels.json"), "{corrupt", StandardCharsets.UTF_8);
+        assertNotNull(bridge.analyze(null, 5, 2).get("doctorLabels"));
     }
 
     private static void createArchive(Path repo, String folder, String flakyStatus, String alwaysStatus)

@@ -948,13 +948,6 @@ final class McpMobileToolchainService {
 
     List<Path> additionalDiscoveryBinDirs() {
         List<Path> dirs = new ArrayList<>();
-        if (isMac()) {
-            Path fsRoot = Path.of(java.io.File.separator);
-            dirs.add(fsRoot.resolve("opt").resolve("homebrew").resolve("bin"));
-            dirs.add(fsRoot.resolve("opt").resolve("homebrew").resolve("sbin"));
-            dirs.add(fsRoot.resolve("usr").resolve("local").resolve("bin"));
-            dirs.add(fsRoot.resolve("usr").resolve("local").resolve("sbin"));
-        }
         if (!isWindows() && userHome != null) {
             Path nvmVersions = userHome.resolve(".nvm/versions/node");
             if (Files.isDirectory(nvmVersions)) {
@@ -980,6 +973,13 @@ final class McpMobileToolchainService {
             dirs.add(userHome.resolve(".rbenv/shims"));
             dirs.add(userHome.resolve(".npm-global/bin"));
             dirs.add(userHome.resolve(".local/bin"));
+        }
+        if (isMac()) {
+            Path fsRoot = Path.of(java.io.File.separator);
+            dirs.add(fsRoot.resolve("opt").resolve("homebrew").resolve("bin"));
+            dirs.add(fsRoot.resolve("opt").resolve("homebrew").resolve("sbin"));
+            dirs.add(fsRoot.resolve("usr").resolve("local").resolve("bin"));
+            dirs.add(fsRoot.resolve("usr").resolve("local").resolve("sbin"));
         }
         return List.copyOf(dirs);
     }

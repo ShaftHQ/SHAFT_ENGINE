@@ -32,6 +32,10 @@ class PreflightHooksTest {
             int port = srv.getAddress().getPort();
             HttpPreflightHook okHttp = new HttpPreflightHook("h1", "http://127.0.0.1:" + port + "/ok", 2, "error");
             assertTrue(okHttp.check(repo, Map.of()).ok());
+            assertFalse(new HttpPreflightHook("h-err", "http://127.0.0.1:" + port + "/missing-500", 2, "error")
+                    .check(repo, Map.of()).ok());
+            assertFalse(new HttpPreflightHook("h-conn", "http://127.0.0.1:1/down", 1, "warn")
+                    .check(repo, Map.of()).ok());
 
             HttpPreflightHook badScheme = new HttpPreflightHook("h2", "file:///etc/passwd", 2, "error");
             assertFalse(badScheme.check(repo, Map.of()).ok());

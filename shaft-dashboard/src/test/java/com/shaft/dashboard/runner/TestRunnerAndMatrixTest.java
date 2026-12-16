@@ -107,6 +107,37 @@ class TestRunnerAndMatrixTest {
         assertTrue(String.valueOf(gradlePreview.get("commandPreview")).contains("--tests com.example.ApiTest.checksHealth"));
         assertTrue(String.valueOf(gradleRunner.preview(Map.of("testScope", "group", "scopeId", "smoke")).get("commandPreview"))
                 .contains("-Dgroups=smoke"));
+        assertTrue(Boolean.FALSE.equals(gradleRunner.preview(Map.of("testScope", "suite")).get("suiteValid")));
+        assertTrue(Boolean.FALSE.equals(gradleRunner.preview(Map.of("testScope", "failed")).get("suiteValid")));
+        assertTrue(Boolean.FALSE.equals(gradleRunner.preview(Map.of("testScope", "group", "scopeId", "")).get("suiteValid")));
+        assertTrue(Boolean.FALSE.equals(gradleRunner.preview(Map.of("testScope", "feature", "scopeId", "")).get("suiteValid")));
+
+        // Class + method scope + main properties fallback + invalid profile warning
+        Path mainProps = Files.createDirectories(repo.resolve("src/main/resources/properties/staging"));
+        Files.writeString(mainProps.resolve("custom.properties"), "env=staging\n", StandardCharsets.UTF_8);
+        Map<String, Object> classPlan = desktopLinux.buildPlan(repo, Map.of(
+                "testScope", "class",
+                "customClass", "com.example.LoginTest",
+                "customMethod", "canSignIn",
+                "browser", "chrome",
+                "profile", "staging"), targetProvider);
+        assertEquals(true, classPlan.get("suiteValid"));
+        String classCmd = String.valueOf(classPlan.get("commandPreview"));
+        assertTrue(classCmd.contains("-Dtest=com.example.LoginTest#canSignIn"));
+        assertTrue(classCmd.contains("-DtargetBrowserName=chrome"));
+        assertTrue(classCmd.contains("-DpropertiesFolderPath=src/main/resources/properties/staging"));
+
+        Map<String, Object> badProfilePlan = desktopLinux.buildPlan(repo, Map.of(
+                "testScope", "all",
+                "profile", "../escape",
+                "headless", false), targetProvider);
+        assertFalse(((List<?>) badProfilePlan.get("warnings")).isEmpty());
+
+        Map<String, Object> transientPlan = desktopLinux.buildPlan(repo, Map.of(
+                "testScope", "class",
+                "customClass", "com.example.SmokeTest",
+                "generateTransientSuite", true), targetProvider);
+        assertTrue(String.valueOf(transientPlan.get("transientSuitePath")).contains("target/shaft-dashboard/suites/"));
     }
 
     @Test
@@ -146,6 +177,9 @@ class TestRunnerAndMatrixTest {
         Map<String, Object> matrixPlan = matrixRunner.previewMatrix(Map.of(
                 "browsers", List.of("chrome", "firefox"),
                 "targets", List.of("local"),
+                "platforms", List.of("web"),
+                "devices", List.of("Pixel_8"),
+                "profiles", List.of("qa"),
                 "testScope", "all"));
         assertEquals(2, matrixPlan.get("legCount"));
         assertEquals(true, matrixPlan.get("suiteValid"));
@@ -155,13 +189,26 @@ class TestRunnerAndMatrixTest {
                 "browsers", List.of("chrome", "firefox"),
                 "targets", List.of("local"),
                 "testScope", "all",
-                "autoAllure", false));
+                "autoAllure", true));
         assertEquals(true, matrixStarted.get("accepted"));
         assertTrue(matrixDone.await(15, TimeUnit.SECONDS));
         DashboardProcessStreamer.TaskInfo matrixTask = streamer.getTask(String.valueOf(matrixStarted.get("taskId")));
         assertNotNull(matrixTask);
         assertEquals("succeeded", matrixTask.status);
         assertFalse(matrixTask.snapshotArchivedFolders().isEmpty());
+
+        // Explicit legs preview + fail matrix stopOnFailure
+        Map<String, Object> explicitLegs = matrixRunner.previewMatrix(Map.of(
+                "legs", List.of(Map.of("browser", "chrome"), Map.of("browser", "edge")),
+                "testScope", "all"));
+        assertEquals(2, explicitLegs.get("legCount"));
+
+        assertEquals(false, runner.preview(Map.of("testScope", "failed")).get("suiteValid"));
+        assertEquals(false, runner.preview(Map.of("testScope", "class", "customClass", "bad;class")).get("suiteValid"));
+        assertEquals(false, runner.preview(Map.of("testScope", "class", "customClass", "com.example.Ok", "customMethod", "bad;method")).get("suiteValid"));
+        assertEquals(false, runner.preview(Map.of("testScope", "feature", "scopeId", "missing.feature")).get("suiteValid"));
+        assertEquals(false, runner.preview(Map.of("testScope", "feature", "scopeId", "@bad;tag")).get("suiteValid"));
+        assertEquals(false, runner.preview(Map.of("testScope", "group", "groups", List.of("bad;grp"))).get("suiteValid"));
 
         // Single run
         CountDownLatch singleDone = latchForTaskEnd(streamer);

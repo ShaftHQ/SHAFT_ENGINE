@@ -58,6 +58,7 @@ final class EmulatorSetupAction implements SetupAction {
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.directory(repoRoot.toFile());
         pb.redirectErrorStream(true);
+        pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
         pb.environment().putAll(HostEnvSupport.buildChildEnv(osFamily));
         pb.start();
         return 0;

@@ -122,6 +122,16 @@ class CiExportersTest {
         assertTrue(desktopJenkins.contains("bat './gradlew test -DheadlessExecution=true'"));
         assertTrue(new GitHubActionsExporter().export(desktopReq).content().contains("windows-latest"));
 
+        Path emptyGradleRepo = Files.createDirectories(temp.resolve("empty-gradle-proj"));
+        Files.writeString(emptyGradleRepo.resolve("build.gradle.kts"), "plugins { java }", StandardCharsets.UTF_8);
+        CiExporter.ExportRequest iosReq = new CiExporter.ExportRequest(
+                emptyGradleRepo, "!!!", Map.of("name", "  ", "runConfig", Map.of("targetPlatform", "ios")),
+                Map.of(), List.of(), java.util.Set.of("CUSTOM_SECRET"));
+        assertTrue(new GitHubActionsExporter().export(iosReq).content().contains("macos-latest"));
+        assertEquals("gradle", CiExportSupport.detectBuildTool(iosReq));
+        assertTrue(CiExportSupport.buildCiCommand(iosReq, "maven").contains("./mvnw"));
+        assertTrue(CiExportSupport.buildCiCommand(iosReq, "gradle").contains("./gradlew"));
+
         assertThrows(IllegalStateException.class, () -> JenkinsfileExporter.verifyBalancedDeclarativeBlocks("broken"));
         assertThrows(IllegalStateException.class,
                 () -> JenkinsfileExporter.verifyBalancedDeclarativeBlocks("pipeline { stages { stage('x') { steps { }"));

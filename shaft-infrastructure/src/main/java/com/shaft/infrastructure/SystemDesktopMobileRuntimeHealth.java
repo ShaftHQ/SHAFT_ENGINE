@@ -12,7 +12,7 @@ import java.util.Set;
 final class SystemDesktopMobileRuntimeHealth implements DesktopMobileRuntimeHealth {
     private final SystemAndroidRuntimeHealth appium;
     private final DesktopMobileDeviceController devices;
-    private final AndroidCommandRunner simctlRunner;
+    private final @Nullable AndroidCommandRunner simctlRunner;
 
     SystemDesktopMobileRuntimeHealth(ShaftCachePaths paths, SetupPlan plan,
                                      DesktopMobileDeviceController devices) {
@@ -26,7 +26,7 @@ final class SystemDesktopMobileRuntimeHealth implements DesktopMobileRuntimeHeal
     }
 
     SystemDesktopMobileRuntimeHealth(SystemAndroidRuntimeHealth appium, DesktopMobileDeviceController devices,
-                                     AndroidCommandRunner simctlRunner) {
+                                     @Nullable AndroidCommandRunner simctlRunner) {
         this.appium = java.util.Objects.requireNonNull(appium, "appium");
         this.devices = java.util.Objects.requireNonNull(devices, "devices");
         this.simctlRunner = simctlRunner;

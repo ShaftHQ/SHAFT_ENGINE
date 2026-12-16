@@ -252,6 +252,68 @@ class TeamServerRbacAndAuditTest {
             assertEquals(403, get(http, port, "/api/audit", "Bearer " + ecRunnerJwt).statusCode());
             assertEquals(401, get(http, port, "/api/results", "Bearer " + expiredJwt).statusCode());
             assertEquals(401, get(http, port, "/api/results", "Bearer " + rsaAdminJwt + "tamper").statusCode());
+
+            // Additional OIDC failure & edge paths (malformed, unsigned none, wrong issuer/aud, future nbf, missing roles)
+            assertEquals(401, get(http, port, "/api/results", "Basic abc").statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer bad.jwt").statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer a..c").statusCode());
+            String noneJwt = Base64.getUrlEncoder().withoutPadding().encodeToString("{\"alg\":\"none\"}".getBytes(StandardCharsets.UTF_8))
+                    + "." + Base64.getUrlEncoder().withoutPadding().encodeToString("{\"sub\":\"u\"}".getBytes(StandardCharsets.UTF_8))
+                    + ".sig";
+            assertEquals(401, get(http, port, "/api/results", "Bearer " + noneJwt).statusCode());
+
+            String wrongIss = signJwt("RS256", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://wrong.local", "aud", "shaft-dashboard", "sub", "u", "roles", List.of("qa-lead"), "exp", now + 300));
+            String wrongAud = signJwt("RS256", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local", "aud", "wrong-aud", "sub", "u", "roles", List.of("qa-lead"), "exp", now + 300));
+            String futureNbf = signJwt("RS256", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local", "aud", "shaft-dashboard", "sub", "u", "roles", List.of("qa-lead"), "nbf", now + 600, "exp", now + 900));
+            String noRole = signJwt("RS256", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local", "aud", "shaft-dashboard", "sub", "u", "exp", now + 300));
+            String hs256 = signJwt("HS256", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local", "aud", "shaft-dashboard", "sub", "u", "roles", List.of("VIEWER"), "exp", now + 300));
+            String rs384 = signJwt("RS384", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local", "aud", "shaft-dashboard", "sub", "u384", "roles", List.of("VIEWER"), "exp", now + 300));
+            String rs512 = signJwt("RS512", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local", "aud", "shaft-dashboard", "sub", "u512", "roles", List.of("VIEWER"), "exp", now + 300));
+            assertEquals(200, get(http, port, "/api/results", "Bearer " + rs384).statusCode());
+            assertEquals(200, get(http, port, "/api/results", "Bearer " + rs512).statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer " + wrongIss).statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer " + wrongAud).statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer " + futureNbf).statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer " + noRole).statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer " + hs256).statusCode());
+
+            // Config validation & custom roleClaim fail-closed checks
+            assertThrows(IllegalArgumentException.class, () -> OidcJwtAuthProvider.fromConfig(Map.of()));
+            assertThrows(IllegalArgumentException.class, () -> OidcJwtAuthProvider.fromConfig(Map.of("issuer", "https://a")));
+            OidcJwtAuthProvider inlineProvider = OidcJwtAuthProvider.fromConfig(Map.of(
+                    "issuer", "https://auth.shaft.local",
+                    "jwks", jwksPayload,
+                    "roleClaim", "groups",
+                    "defaultRole", "VIEWER"));
+            assertEquals("oidc", inlineProvider.mode());
+
+            // Team cross-origin/Sec-Fetch-Site/BearerTokenAuthProvider config validation
+            assertEquals(403, http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/results"))
+                    .header("Origin", "https://evil.example")
+                    .header("Authorization", "Bearer " + rsaAdminJwt).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertEquals(403, http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/results"))
+                    .header("Sec-Fetch-Site", "cross-site")
+                    .header("Authorization", "Bearer " + rsaAdminJwt).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertEquals(200, http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/results"))
+                    .header("Origin", "http://127.0.0.1:" + port)
+                    .header("Sec-Fetch-Site", "same-origin")
+                    .header("Authorization", "Bearer " + rsaAdminJwt).GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
+
+            assertThrows(IllegalArgumentException.class, () -> BearerTokenAuthProvider.fromConfig(Map.of()));
+            assertThrows(IllegalArgumentException.class, () -> BearerTokenAuthProvider.fromConfig(
+                    Map.of("tokens", List.of(Map.of("actor", "a", "role", "VIEWER")))));
+            assertEquals("token", BearerTokenAuthProvider.fromConfig(Map.of(
+                    "tokens", Map.of("tok-map-12345678", Map.of("actor", "bot", "role", "RUNNER")))).mode());
         } finally {
             server.stop();
             jwksServer.stop(0);
@@ -264,7 +326,12 @@ class TeamServerRbacAndAuditTest {
                 .getBytes(StandardCharsets.UTF_8));
         String pay = b64.encodeToString(DashboardJson.stringify(claims).getBytes(StandardCharsets.UTF_8));
         byte[] input = (hdr + "." + pay).getBytes(StandardCharsets.US_ASCII);
-        Signature sig = Signature.getInstance("SHA256withRSA");
+        String jcaAlg = switch (alg) {
+            case "RS384" -> "SHA384withRSA";
+            case "RS512" -> "SHA512withRSA";
+            default -> "SHA256withRSA";
+        };
+        Signature sig = Signature.getInstance(jcaAlg);
         sig.initSign(key);
         sig.update(input);
         return hdr + "." + pay + "." + b64.encodeToString(sig.sign());
