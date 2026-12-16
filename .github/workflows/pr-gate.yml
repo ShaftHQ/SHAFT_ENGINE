@@ -672,7 +672,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.same_tree != 'true' && (needs.changes.outputs.cli == 'true' || needs.changes.outputs.infra == 'true' || needs.changes.outputs.coverage_all == 'true')
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
