@@ -325,6 +325,18 @@ class TestRunnerAndMatrixTest {
         assertEquals("local", recWeb.get("target"));
         assertTrue(Boolean.TRUE.equals(runner.preview(Map.of("targetPlatform", "web", "target", "local"))
                 .get("canExecuteLocally")));
+
+        // #8416: Windows OS family resolves mvnw.cmd (including spaces) and passes local execution safety check
+        Path winRepo = Files.createDirectories(temp.resolve("win demo repo"));
+        createFakeMavenWrapper(winRepo, true);
+        DefaultExecutionPlanBuilder winBuilder = new DefaultExecutionPlanBuilder(
+                new ResultInspector(winRepo), Map.of(), "windows");
+        Map<String, Object> winPlan = winBuilder.buildPlan(winRepo, Map.of("testScope", "all"), unreadyTarget);
+        assertEquals(true, winPlan.get("canExecuteLocally"));
+        @SuppressWarnings("unchecked")
+        List<String> winCmd = (List<String>) winPlan.get("cmdArgs");
+        assertNotNull(winCmd);
+        assertTrue(winCmd.get(0).endsWith("mvnw.cmd"));
     }
 
     private static CountDownLatch latchForTaskEnd(DashboardProcessStreamer streamer) {

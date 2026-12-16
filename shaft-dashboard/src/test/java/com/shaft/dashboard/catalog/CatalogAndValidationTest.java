@@ -126,6 +126,26 @@ class CatalogAndValidationTest {
         assertTrue(DashboardRunValidator.areCliArgsSafe(List.of()));
         assertFalse(DashboardRunValidator.formatCommand(List.of("mvn", "test", "-Dmsg=a b")).isEmpty());
 
+        // #8416: Windows wrapper paths (drive colon, backslash, 8.3 ~ short name, spaces) at argv[0]
+        String winRunnerWrapper = "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\demo repo\\mvnw.cmd";
+        assertTrue(DashboardRunValidator.isSafeExecutablePath(winRunnerWrapper));
+        assertTrue(DashboardRunValidator.isSafeExecutablePath("C:\\Program Files (x86)\\Maven\\bin\\mvn.cmd"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath(null));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("   "));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("C:\\repo\\..\\mvnw.cmd"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("mvn&whoami"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("mvn|cat"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("mvn;id"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("mvn$HOME"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("\"mvnw.cmd\""));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("mvnw.cmd\necho"));
+        assertTrue(DashboardRunValidator.areCliArgsSafe(List.of(winRunnerWrapper, "-B", "-ntp", "test")));
+        assertEquals(winRunnerWrapper,
+                DashboardRunValidator.validateCommandArgs(List.of(winRunnerWrapper, "-B", "test")).get(0));
+        assertFalse(DashboardRunValidator.areCliArgsSafe(List.of("mvn", winRunnerWrapper)));
+        assertThrows(IllegalArgumentException.class,
+                () -> DashboardRunValidator.validateCommandArgs(List.of("C:\\repo\\mvnw.cmd&calc", "test")));
+
         // Custom YAML taxonomy scopes (suite-dir, feature-dir, tag-prefix)
         Files.writeString(repo.resolve("shaft-dashboard.yaml"), """
                 version: 1

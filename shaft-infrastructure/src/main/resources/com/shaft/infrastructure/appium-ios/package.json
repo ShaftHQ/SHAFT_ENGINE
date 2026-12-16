@@ -5,7 +5,7 @@
   "dependencies": {
     "appium": "4.1.0",
     "appium-inspector-plugin": "2026.12.1",
-    "appium-xcuitest-driver": "13.9.3"
+    "appium-xcuitest-driver": "13.9.8"
   },
   "overrides": {
     "body-parser": "2.4.0",

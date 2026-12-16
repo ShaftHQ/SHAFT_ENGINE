@@ -570,7 +570,9 @@ class BuildRetryScriptTest(unittest.TestCase):
 
         e2e_workflow = (REPO_ROOT / ".github/workflows/e2eTests.yml").read_text(encoding="utf-8")
         self.assertIn("MAVEN_ARGS: -ntp -Dmaven.artifact.threads=2", e2e_workflow)
-        self.assertIn("bash scripts/ci/build_retry.sh 3 30", e2e_workflow)
+        self.assertIn("bash scripts/ci/build_retry.sh 4 45", e2e_workflow)
+        self.assertIn("Prepare_Maven_Cache:", e2e_workflow)
+        self.assertNotIn("bash scripts/ci/build_retry.sh 3 30", e2e_workflow)
         self.assertNotIn("bash scripts/ci/build_retry.sh 2 60", e2e_workflow)
 
     def test_invalid_pause_fails_fast_and_fractional_pause_passes_through(self) -> None:
