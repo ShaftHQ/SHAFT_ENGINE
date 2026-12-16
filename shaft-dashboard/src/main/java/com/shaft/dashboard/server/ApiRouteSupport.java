@@ -30,7 +30,7 @@ import java.util.function.Consumer;
 
 /**
  * Shared HTTP serialization, static asset, brand asset, attachment, and SSE helpers
- * for {@link DashboardServer}.
+ * for the dashboard HTTP server.
  */
 final class ApiRouteSupport {
 
@@ -81,7 +81,7 @@ final class ApiRouteSupport {
             return;
         }
         String resource = WEB_RESOURCE_ROOT + effectivePath;
-        try (InputStream is = DashboardServer.class.getResourceAsStream(resource)) {
+        try (InputStream is = ApiRouteSupport.class.getResourceAsStream(resource)) {
             if (is == null) {
                 sendText(ex, 404, "text/plain", "Not Found");
                 return;

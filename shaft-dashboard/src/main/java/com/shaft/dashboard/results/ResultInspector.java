@@ -589,31 +589,44 @@ public final class ResultInspector {
                 || lower.endsWith(".p12");
     }
 
+    private static final List<String> FORBIDDEN_ARCHIVE_SUBSTRINGS = List.of("/", "\\", "..", "\0");
+
     private Path resolveSafeArchiveDir(String folder) {
-        if (folder.isBlank() || folder.contains("/") || folder.contains("\\")
-                || folder.contains("..") || folder.indexOf('\0') >= 0 || folder.startsWith(".")
+        validateArchiveFolderName(folder);
+        Path root = repoRoot.resolve("target/run-archive").normalize();
+        Path target = root.resolve(folder).normalize();
+        if (!isStrictChild(root, target)) {
+            throw new SecurityException("Archive folder escapes target/run-archive");
+        }
+        return verifyExistingArchiveDir(root, target, folder);
+    }
+
+    private static void validateArchiveFolderName(String folder) {
+        boolean hasForbidden = FORBIDDEN_ARCHIVE_SUBSTRINGS.stream().anyMatch(folder::contains);
+        if (folder.isBlank() || hasForbidden || folder.startsWith(".")
                 || !SAFE_ATTACHMENT_NAME.matcher(folder).matches()) {
             throw new SecurityException("Invalid archive folder name: " + folder);
         }
-        Path root = repoRoot.resolve("target/run-archive").normalize();
-        Path target = root.resolve(folder).normalize();
-        if (!target.startsWith(root) || target.equals(root)) {
-            throw new SecurityException("Archive folder escapes target/run-archive");
+    }
+
+    private static boolean isStrictChild(Path parent, Path candidate) {
+        return candidate.startsWith(parent) && !candidate.equals(parent);
+    }
+
+    private static Path verifyExistingArchiveDir(Path root, Path target, String folder) {
+        if (!Files.exists(root) || !Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            return target;
         }
-        if (Files.exists(root) && Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            try {
-                Path realRoot = root.toRealPath();
-                Path realTarget = target.toRealPath();
-                if (!realTarget.startsWith(realRoot) || realTarget.equals(realRoot)
-                        || !realRoot.equals(realTarget.getParent())) {
-                    throw new SecurityException("Archive folder escapes target/run-archive");
-                }
-                return realTarget;
-            } catch (IOException e) {
-                throw new SecurityException("Cannot safely resolve archive folder: " + folder, e);
+        try {
+            Path realRoot = root.toRealPath();
+            Path realTarget = target.toRealPath();
+            if (!isStrictChild(realRoot, realTarget) || !realRoot.equals(realTarget.getParent())) {
+                throw new SecurityException("Archive folder escapes target/run-archive");
             }
+            return realTarget;
+        } catch (IOException e) {
+            throw new SecurityException("Cannot safely resolve archive folder: " + folder, e);
         }
-        return target;
     }
 
     private Map<String, Object> summarizeArchive(Path dir) {

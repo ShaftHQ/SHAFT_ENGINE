@@ -47,7 +47,7 @@
 | `perf-weekly.yml` | weekly, manual | Standalone `benchmarks/jmh` hot-path benchmarks (>15% regression opens tracker issue). |
 | `docs-links.yml` | PR (`**.md`), weekly, manual | Checksum-verified `lychee` internal Markdown link check on PRs and external link sweep weekly. |
 | `pr-title-lint.yml` | PR | Advisory conventional `type(scope): subject` title check (never blocks). |
-| `archify-advisory.yml` | PR (`**.java`, `**/pom.xml`), manual | Advisory `archify` static Java analysis via `scripts/ci/archify_ratchet.py` and `.github/archify-baseline.json`. |
+| `archify-advisory.yml` | PR (`**.java`, `**/pom.xml`), manual | Required `archify` static Java analysis ratchet via `scripts/ci/archify_ratchet.py` and `.github/archify-baseline.json` (`#8358`). |
 | `spotbugs-nightly.yml` | nightly, manual | Full-reactor SpotBugs + FindSecBugs (`-Pspotbugs`) SARIF scan ratcheted against `.github/spotbugs-baseline.json`. |
 | `quarantine-nightly.yml` | nightly, manual | Runs `quarantine`-tagged `shaft-engine` tests excluded from PR Gate. |
 

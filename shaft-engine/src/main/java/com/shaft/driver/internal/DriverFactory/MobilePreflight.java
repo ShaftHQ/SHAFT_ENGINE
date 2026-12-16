@@ -7,13 +7,11 @@ import org.apache.logging.log4j.Level;
 import org.openqa.selenium.SessionNotCreatedException;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -21,10 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 /**
@@ -40,8 +34,8 @@ final class MobilePreflight {
     private static final java.util.Map<String, Resolution> PASSED = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Runs a command and returns its combined output, or empty when it cannot run. */
-    interface CommandRunner {
-        Optional<String> run(String... command);
+    @FunctionalInterface
+    interface CommandRunner extends MobilePreflightSupport.CommandRunner {
     }
 
     /** Fetches a URL and returns the status code and body. */
@@ -115,7 +109,7 @@ final class MobilePreflight {
                     + "', which is not a reachable Appium URL. Set executionAddress=http://127.0.0.1:4723 (or 127.0.0.1:4723).");
         }
         URI statusUri = URI.create(endpoint.replaceAll("/+$", "") + "/status");
-        checkAppiumStatus(statusUri, DriverFactoryHelper.redactUriCredentials(endpoint), fetcher);
+        checkAppiumStatus(statusUri, DriverFactoryHelperSupport.redactUriCredentials(endpoint), fetcher);
         if (isLocal(statusUri)) {
             return checkLocalDevice(platformName, udid, deviceName, avdName, platformVersion, appPath, resolveHosts, runner);
         }
@@ -393,9 +387,7 @@ final class MobilePreflight {
     }
 
     static SessionNotCreatedException fail(String reason) {
-        String message = "Preflight: " + reason;
-        ReportManagerHelper.logDiscrete(message, Level.ERROR);
-        return new SessionNotCreatedException(message);
+        return MobilePreflightSupport.fail(reason);
     }
 
     static Response fetchStatus(URI uri) throws IOException {
@@ -410,50 +402,10 @@ final class MobilePreflight {
     }
 
     static Optional<String> runCommand(String... command) {
-        return runCommand(Duration.ofSeconds(15), command);
+        return MobilePreflightSupport.runCommand(command);
     }
 
     static Optional<String> runCommand(Duration timeout, String... command) {
-        Process process = null;
-        CompletableFuture<byte[]> outputFuture = null;
-        try {
-            process = new ProcessBuilder(command).redirectErrorStream(true).start();
-            process.getOutputStream().close();
-            InputStream stdout = process.getInputStream();
-            outputFuture = CompletableFuture.supplyAsync(() -> {
-                try (stdout) {
-                    return stdout.readAllBytes();
-                } catch (IOException e) {
-                    throw new java.io.UncheckedIOException(e);
-                }
-            });
-            long timeoutMillis = Math.max(1L, timeout.toMillis());
-            if (!process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
-                process.destroyForcibly();
-                outputFuture.cancel(true);
-                return Optional.of("");
-            }
-            byte[] outputBytes = outputFuture.get(1L, TimeUnit.SECONDS);
-            return Optional.of(new String(outputBytes, StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            return Optional.empty();
-        } catch (InterruptedException e) {
-            if (process != null) {
-                process.destroyForcibly();
-            }
-            if (outputFuture != null) {
-                outputFuture.cancel(true);
-            }
-            Thread.currentThread().interrupt();
-            return Optional.empty();
-        } catch (ExecutionException | TimeoutException e) {
-            if (process != null) {
-                process.destroyForcibly();
-            }
-            if (outputFuture != null) {
-                outputFuture.cancel(true);
-            }
-            return Optional.of("");
-        }
+        return MobilePreflightSupport.runCommand(timeout, command);
     }
 }

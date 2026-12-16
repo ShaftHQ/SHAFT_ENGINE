@@ -39,7 +39,7 @@ final class AndroidAvdReconciler {
     }
 
     static Optional<String> reconcileSerial(
-            String platformName, String adbDevicesOutput, String requestedAvd, MobilePreflight.CommandRunner runner) {
+            String platformName, String adbDevicesOutput, String requestedAvd, MobilePreflightSupport.CommandRunner runner) {
         if (platformName != null && !platformName.isBlank() && !"android".equalsIgnoreCase(platformName.trim())) {
             return Optional.empty();
         }
@@ -47,7 +47,7 @@ final class AndroidAvdReconciler {
     }
 
     static Optional<String> reconcileSerial(
-            String adbDevicesOutput, String requestedAvd, MobilePreflight.CommandRunner runner) {
+            String adbDevicesOutput, String requestedAvd, MobilePreflightSupport.CommandRunner runner) {
         String target = requestedAvd == null ? "" : requestedAvd.trim();
         if (target.isEmpty() || isGenericEmulatorAlias(target)) {
             return Optional.empty();
@@ -72,7 +72,7 @@ final class AndroidAvdReconciler {
             }
         }
         if (!bootedAvds.isEmpty()) {
-            throw MobilePreflight.fail("requested AVD '" + target
+            throw MobilePreflightSupport.fail("requested AVD '" + target
                     + "' does not match any booted Android emulator (" + formatBootedSummary(bootedAvds)
                     + "). Start the matching AVD or update mobile_deviceName / mobile_udid.");
         }

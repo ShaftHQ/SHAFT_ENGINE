@@ -5,7 +5,7 @@
   "dependencies": {
     "appium": "4.1.0",
     "appium-inspector-plugin": "2026.12.1",
-    "appium-xcuitest-driver": "13.9.8"
+    "appium-xcuitest-driver": "13.11.1"
   },
   "overrides": {
     "body-parser": "2.4.0",
@@ -16,8 +16,8 @@
     "sharp": "0.35.6",
     "shell-quote": "1.12.0",
     "axios": "1.22.0",
-    "minimatch": "11.0.12",
-    "glob": "15.0.3"
+    "minimatch": "11.0.13",
+    "glob": "15.0.5"
   },
   "scripts": {
     "postinstall": "node ./repair-shell-quote.js"

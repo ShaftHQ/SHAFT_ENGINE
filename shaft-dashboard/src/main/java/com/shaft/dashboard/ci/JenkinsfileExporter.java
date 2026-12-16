@@ -81,31 +81,49 @@ public final class JenkinsfileExporter implements CiExporter {
                 Map.of("buildTool", buildTool, "cronExpression", cron));
     }
 
+    private static final List<String> REQUIRED_BLOCK_MARKERS =
+            List.of("pipeline {", "stages {", "stage(", "steps {");
+
     /** Verifies that declarative Jenkinsfile braces and required blocks are balanced. */
     public static void verifyBalancedDeclarativeBlocks(String jenkinsfile) {
-        if (!jenkinsfile.contains("pipeline {") || !jenkinsfile.contains("stages {")
-                || !jenkinsfile.contains("stage(") || !jenkinsfile.contains("steps {")) {
-            throw new IllegalStateException("Jenkinsfile missing required declarative pipeline blocks");
-        }
+        verifyRequiredBlockMarkers(jenkinsfile);
         int depth = 0;
         boolean inSingle = false;
         for (int i = 0; i < jenkinsfile.length(); i++) {
-            char c = jenkinsfile.charAt(i);
-            if (c == '\'' && (i == 0 || jenkinsfile.charAt(i - 1) != '\\')) {
+            if (isUnescapedSingleQuote(jenkinsfile, i)) {
                 inSingle = !inSingle;
             } else if (!inSingle) {
-                if (c == '{') {
-                    depth++;
-                } else if (c == '}') {
-                    depth--;
-                    if (depth < 0) {
-                        throw new IllegalStateException("Unbalanced closing brace in Jenkinsfile");
-                    }
-                }
+                depth = adjustBraceDepth(depth, jenkinsfile.charAt(i));
             }
         }
         if (depth != 0 || inSingle) {
             throw new IllegalStateException("Unbalanced braces or quotes in Jenkinsfile");
         }
+    }
+
+    private static void verifyRequiredBlockMarkers(String jenkinsfile) {
+        for (String marker : REQUIRED_BLOCK_MARKERS) {
+            if (!jenkinsfile.contains(marker)) {
+                throw new IllegalStateException("Jenkinsfile missing required declarative pipeline blocks");
+            }
+        }
+    }
+
+    private static boolean isUnescapedSingleQuote(String jenkinsfile, int index) {
+        return jenkinsfile.charAt(index) == '\'' && (index == 0 || jenkinsfile.charAt(index - 1) != '\\');
+    }
+
+    private static int adjustBraceDepth(int depth, char c) {
+        if (c == '{') {
+            return depth + 1;
+        }
+        if (c == '}') {
+            int next = depth - 1;
+            if (next < 0) {
+                throw new IllegalStateException("Unbalanced closing brace in Jenkinsfile");
+            }
+            return next;
+        }
+        return depth;
     }
 }

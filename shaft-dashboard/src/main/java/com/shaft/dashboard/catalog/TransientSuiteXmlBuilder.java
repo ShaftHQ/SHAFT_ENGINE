@@ -262,51 +262,64 @@ public final class TransientSuiteXmlBuilder {
 
     private static void writeClassesOrPackages(
             XMLStreamWriter xw, List<String> classes, List<String> methods) throws XMLStreamException {
-        if (!classes.isEmpty()) {
-            xw.writeCharacters("    ");
-            xw.writeStartElement("classes");
+        if (classes.isEmpty()) {
+            writeDefaultPackages(xw);
+            return;
+        }
+        xw.writeCharacters("    ");
+        xw.writeStartElement("classes");
+        xw.writeCharacters("\n");
+        for (int idx = 0; idx < classes.size(); idx++) {
+            writeClassEntry(xw, classes.get(idx), idx == 0 ? methods : List.of());
+        }
+        xw.writeCharacters("    ");
+        xw.writeEndElement();
+        xw.writeCharacters("\n");
+    }
+
+    private static void writeDefaultPackages(XMLStreamWriter xw) throws XMLStreamException {
+        xw.writeCharacters("    ");
+        xw.writeStartElement("packages");
+        xw.writeEmptyElement("package");
+        xw.writeAttribute("name", ".*");
+        xw.writeEndElement();
+        xw.writeCharacters("\n");
+    }
+
+    private static void writeClassEntry(
+            XMLStreamWriter xw, String className, List<String> methods) throws XMLStreamException {
+        if (!DashboardRunValidator.SAFE_CLASS.matcher(className).matches()) {
+            throw new IllegalArgumentException("Invalid TestNG class name: " + className);
+        }
+        xw.writeCharacters("      ");
+        if (methods.isEmpty()) {
+            xw.writeEmptyElement("class");
+            xw.writeAttribute("name", className);
             xw.writeCharacters("\n");
-            for (int idx = 0; idx < classes.size(); idx++) {
-                String c = classes.get(idx);
-                if (!DashboardRunValidator.SAFE_CLASS.matcher(c).matches()) {
-                    throw new IllegalArgumentException("Invalid TestNG class name: " + c);
-                }
-                xw.writeCharacters("      ");
-                if (idx == 0 && !methods.isEmpty()) {
-                    xw.writeStartElement("class");
-                    xw.writeAttribute("name", c);
-                    xw.writeCharacters("\n        ");
-                    xw.writeStartElement("methods");
-                    xw.writeCharacters("\n");
-                    for (String m : methods) {
-                        if (!DashboardRunValidator.SAFE_METHOD.matcher(m).matches()) {
-                            throw new IllegalArgumentException("Invalid TestNG method name: " + m);
-                        }
-                        xw.writeCharacters("          ");
-                        xw.writeEmptyElement("include");
-                        xw.writeAttribute("name", m);
-                        xw.writeCharacters("\n");
-                    }
-                    xw.writeCharacters("        ");
-                    xw.writeEndElement();
-                    xw.writeCharacters("\n      ");
-                    xw.writeEndElement();
-                } else {
-                    xw.writeEmptyElement("class");
-                    xw.writeAttribute("name", c);
-                }
-                xw.writeCharacters("\n");
+            return;
+        }
+        xw.writeStartElement("class");
+        xw.writeAttribute("name", className);
+        writeClassMethods(xw, methods);
+        xw.writeCharacters("\n      ");
+        xw.writeEndElement();
+        xw.writeCharacters("\n");
+    }
+
+    private static void writeClassMethods(XMLStreamWriter xw, List<String> methods) throws XMLStreamException {
+        xw.writeCharacters("\n        ");
+        xw.writeStartElement("methods");
+        xw.writeCharacters("\n");
+        for (String m : methods) {
+            if (!DashboardRunValidator.SAFE_METHOD.matcher(m).matches()) {
+                throw new IllegalArgumentException("Invalid TestNG method name: " + m);
             }
-            xw.writeCharacters("    ");
-            xw.writeEndElement();
-            xw.writeCharacters("\n");
-        } else {
-            xw.writeCharacters("    ");
-            xw.writeStartElement("packages");
-            xw.writeEmptyElement("package");
-            xw.writeAttribute("name", ".*");
-            xw.writeEndElement();
+            xw.writeCharacters("          ");
+            xw.writeEmptyElement("include");
+            xw.writeAttribute("name", m);
             xw.writeCharacters("\n");
         }
+        xw.writeCharacters("        ");
+        xw.writeEndElement();
     }
 }

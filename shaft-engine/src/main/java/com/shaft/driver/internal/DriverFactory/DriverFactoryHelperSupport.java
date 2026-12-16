@@ -54,9 +54,11 @@ final class DriverFactoryHelperSupport {
 
     static RuntimeException createSessionInitializationTimeoutFailure(
             String sessionDescription, long timeoutInSeconds, long startTimeInMillis,
-            Throwable primaryCause, List<Throwable> priorFailures, String targetEndpoint) {
+            @javax.annotation.Nullable Throwable primaryCause,
+            @javax.annotation.Nullable List<Throwable> priorFailures,
+            @javax.annotation.Nullable String targetEndpoint) {
         var message = "BS-TIMEOUT. Timed out while " + sessionDescription + ".";
-        var failureCategory = RemoteGridPreflight.classifyRemoteSessionFailure(primaryCause);
+        var failureCategory = primaryCause == null ? "" : RemoteGridPreflight.classifyRemoteSessionFailure(primaryCause);
         if (isActionableRemoteFailureCategory(failureCategory)) {
             message = message + " Category: " + failureCategory + ".";
         }
@@ -81,10 +83,12 @@ final class DriverFactoryHelperSupport {
 
     static RuntimeException createSessionInitializationFailure(
             String sessionDescription, long startTimeInMillis,
-            Throwable primaryCause, List<Throwable> priorFailures, String targetEndpoint) {
+            @javax.annotation.Nullable Throwable primaryCause,
+            @javax.annotation.Nullable List<Throwable> priorFailures,
+            @javax.annotation.Nullable String targetEndpoint) {
         var message = "Failed to initialize " + sessionDescription + " session. Elapsed time: "
                 + (System.currentTimeMillis() - startTimeInMillis) + "ms.";
-        var failureCategory = RemoteGridPreflight.classifyRemoteSessionFailure(primaryCause);
+        var failureCategory = primaryCause == null ? "" : RemoteGridPreflight.classifyRemoteSessionFailure(primaryCause);
         if (isActionableRemoteFailureCategory(failureCategory)) {
             message = message + " Category: " + failureCategory + ".";
         }
@@ -100,7 +104,9 @@ final class DriverFactoryHelperSupport {
     }
 
     private static void addSuppressedFailures(
-            Throwable failureTarget, List<Throwable> candidateFailures, Throwable rootCause) {
+            @javax.annotation.Nullable Throwable failureTarget,
+            @javax.annotation.Nullable List<Throwable> candidateFailures,
+            @javax.annotation.Nullable Throwable rootCause) {
         if (failureTarget == null || candidateFailures == null) {
             return;
         }
@@ -121,13 +127,13 @@ final class DriverFactoryHelperSupport {
         }
     }
 
-    private static boolean isActionableRemoteFailureCategory(String failureCategory) {
+    private static boolean isActionableRemoteFailureCategory(@javax.annotation.Nullable String failureCategory) {
         return failureCategory != null
                 && !failureCategory.isBlank()
                 && !"unclassified remote failure".equals(failureCategory);
     }
 
-    static boolean isCausedBy(Throwable throwable, Class<? extends Throwable> expectedCauseType) {
+    static boolean isCausedBy(@javax.annotation.Nullable Throwable throwable, Class<? extends Throwable> expectedCauseType) {
         var currentThrowable = throwable;
         while (currentThrowable != null) {
             if (expectedCauseType.isInstance(currentThrowable)) {
@@ -138,7 +144,7 @@ final class DriverFactoryHelperSupport {
         return false;
     }
 
-    static String normalizeRemoteServerPingBaseUrl(String remoteServerUrl) throws MalformedURLException {
+    static String normalizeRemoteServerPingBaseUrl(@javax.annotation.Nullable String remoteServerUrl) throws MalformedURLException {
         if (remoteServerUrl == null || remoteServerUrl.isBlank()) {
             throw new MalformedURLException("Remote server URL must not be null or blank.");
         }
@@ -159,7 +165,7 @@ final class DriverFactoryHelperSupport {
         return uri.resolve(normalizedPath).toString();
     }
 
-    static String redactUriCredentials(String url) {
+    static String redactUriCredentials(@javax.annotation.Nullable String url) {
         if (url == null) {
             return "";
         }
@@ -183,7 +189,9 @@ final class DriverFactoryHelperSupport {
                 .readTimeout(timeout);
     }
 
-    static void quitLeakedRemoteDriverBestEffort(WebDriver driver, Throwable originalFailure) {
+    static void quitLeakedRemoteDriverBestEffort(
+            @javax.annotation.Nullable WebDriver driver,
+            @javax.annotation.Nullable Throwable originalFailure) {
         if (driver == null) {
             return;
         }
@@ -233,6 +241,33 @@ final class DriverFactoryHelperSupport {
         }
     }
 
+    // Note: org.openqa.selenium.remote.Augmenter#addDriverAugmentation returns a NEW
+    // Augmenter (immutable builder) rather than mutating `this`; every call below must
+    // reassign `augmenter`, otherwise the added augmentation is silently discarded.
+    //
+    // Do NOT add a custom AddHasCdp augmentation here: `new Augmenter()` already
+    // ServiceLoader-registers the driver-specific concrete AddHasCdp (org.openqa.selenium.chrome.AddHasCdp /
+    // org.openqa.selenium.edge.AddHasCdp, both shipped in the selenium-chrome-driver / selenium-edge-driver
+    // jars) for any chromium (chrome/edge) session. Adding a second AddHasCdp on top makes Augmenter#augment
+    // collect two Augmentation entries for the same HasCdp interface; ByteBuddy's DynamicType.Builder#implement
+    // then throws "IllegalStateException: Already implemented interface ... HasCdp" the moment the second
+    // .implement(HasCdp.class) is requested, killing every chromium remote/grid session (issue #3788).
+    //
+    // Do NOT add a custom AddHasAuthentication augmentation here either, for a different reason (issue
+    // #4037): Augmenter#augment captures the ExecuteMethod used by every augmentation registered in the
+    // SAME .augment() call BEFORE the final, actually-augmented class exists -- AddHasAuthentication's own
+    // register() handler checks `((RemoteExecuteMethod) executeMethod).getWrappedDriver() instanceof
+    // HasDevTools`, and getWrappedDriver() always returns the ORIGINAL, pre-augmentation RemoteWebDriver
+    // that was captured in that closure, which never implements HasDevTools. So a manually pre-registered
+    // AddHasAuthentication's handler is a silent no-op FOREVER, regardless of what the real session
+    // capabilities say (confirmed empirically: DriverFactoryHelperAugmentationUnitTest#
+    // nativeAuthHandlerShouldAttemptCdpConnectionRatherThanSilentlyNoOp). Selenium's own
+    // Augmenter#addDependentAugmentations safety net (which AddHasAuthentication exists specifically to
+    // cover, since it is not ServiceLoader-discoverable) does not have this problem: it runs a SEPARATE,
+    // LATER .augment() pass using the already-partially-augmented driver, so by the time its
+    // RemoteExecuteMethod is built, extractRemoteWebDriver returns an object that already implements
+    // HasDevTools (when the session capabilities actually grant it). Leaving AddHasAuthentication
+    // unregistered here lets that safety net do the (correctly-sequenced) job instead.
     static WebDriver augmentRemoteWebDriver(RemoteWebDriver driver, boolean enableBiDi) {
         var augmenter = new Augmenter();
         if (enableBiDi) {
