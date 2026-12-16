@@ -124,7 +124,7 @@ jobs:
         shell: bash
         run: >-
           bash scripts/ci/build_retry.sh 4 45
-          mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-browserstack,shaft-ocr,shaft-cli -am test-compile dependency:go-offline -DskipTests -Dgpg.skip -DexcludeGroupIds=io.github.shafthq
+          mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli -am test-compile dependency:go-offline -DskipTests -Dgpg.skip -DexcludeGroupIds=io.github.shafthq
 
   Ubuntu_Database:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' || github.event.inputs.jobs == 'all' || contains(format(',{0},', github.event.inputs.jobs), ',Ubuntu_Database,')
