@@ -41,9 +41,9 @@ import java.util.regex.Pattern;
 @Service
 public class GuideService {
     static final URI GUIDE_INDEX_URI = URI.create(
-            "https://shafthq.github.io/search-index-docs-default-current.json");
-    private static final String GUIDE_HOST = "shafthq.github.io";
-    private static final String GUIDE_ROOT = "https://shafthq.github.io";
+            "https://docs.automatest.org/search-index-docs-default-current.json");
+    static final Set<String> ALLOWED_GUIDE_HOSTS = Set.of("docs.automatest.org", "shafthq.github.io");
+    private static final String GUIDE_ROOT = "https://docs.automatest.org";
     private static final int DEFAULT_LIMIT = 5;
     private static final int MAX_LIMIT = 5;
     private static final int EXCERPT_LIMIT = 900;
@@ -143,17 +143,17 @@ public class GuideService {
             }
             if (matches.isEmpty()) {
                 warnings.add("No official guide sections matched the query. Use "
-                        + GUIDE_ROOT + "/docs/start/overview and do not invent missing SHAFT APIs.");
+                        + GUIDE_ROOT + "/shaft/start/overview and do not invent missing SHAFT APIs.");
             }
             return result(effectiveQuery, matches, warnings);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             warnings.add("Could not read the live SHAFT guide search index. Use "
-                    + GUIDE_ROOT + "/docs/start/overview and do not invent missing SHAFT APIs.");
+                    + GUIDE_ROOT + "/shaft/start/overview and do not invent missing SHAFT APIs.");
             return result(effectiveQuery, List.of(), warnings);
         } catch (IOException exception) {
             warnings.add("Could not read the live SHAFT guide search index. Use "
-                    + GUIDE_ROOT + "/docs/start/overview and do not invent missing SHAFT APIs.");
+                    + GUIDE_ROOT + "/shaft/start/overview and do not invent missing SHAFT APIs.");
             return result(effectiveQuery, List.of(), warnings);
         }
     }
@@ -392,8 +392,10 @@ public class GuideService {
         URI uri = route.startsWith("http://") || route.startsWith("https://")
                 ? URI.create(route)
                 : URI.create(GUIDE_ROOT).resolve(route);
+        String host = uri.getHost();
         if (!"https".equalsIgnoreCase(uri.getScheme())
-                || !GUIDE_HOST.equalsIgnoreCase(uri.getHost())
+                || host == null
+                || !ALLOWED_GUIDE_HOSTS.contains(host.toLowerCase(Locale.ROOT))
                 || !isPublicDocsRoute(uri.getPath())) {
             throw new IllegalArgumentException("Unsupported guide route: " + route);
         }
@@ -409,10 +411,17 @@ public class GuideService {
     }
 
     private static boolean isPublicDocsRoute(String route) {
-        return route != null
-                && route.startsWith("/docs/")
+        if (route == null) {
+            return false;
+        }
+        boolean allowedPrefix = route.startsWith("/shaft/")
+                || route.startsWith("/chaos/")
+                || route.startsWith("/docs/");
+        return allowedPrefix
                 && !route.startsWith("/docs/tags")
-                && !route.startsWith("/docs/archive/")
+                && !route.startsWith("/shaft/tags")
+                && !route.startsWith("/chaos/tags")
+                && !route.contains("/archive/")
                 && !route.startsWith("/docs/maintainers/");
     }
 
@@ -486,6 +495,7 @@ public class GuideService {
     private static final class JdkGuideHttpClient implements GuideHttpClient {
         private final HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(HTTP_TIMEOUT)
+                .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
 
         @Override

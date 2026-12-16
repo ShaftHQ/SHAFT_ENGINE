@@ -64,7 +64,7 @@ public class PropertiesHelper {
             var runType = ProjectStructureManager.identifyRunType();
             if (runType.equals(ProjectStructureManager.RunType.CUCUMBER)) {
                 logger.warn("Configure SHAFT's Cucumber plugin to enable the full listener lifecycle:");
-                logger.warn("https://github.com/ShaftHQ/SHAFT_ENGINE?tab=readme-ov-file#23-cucumber");
+                logger.warn("https://docs.automatest.org/shaft/reference/guides/Cucumber_BDD_Steps");
             }
             bootstrapEngine(runType);
         }
@@ -568,7 +568,7 @@ public class PropertiesHelper {
     }
 
     private static void downloadPropertiesFile(String targetFolderPath, String fileName) {
-        var baseURI = "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/refs/heads/main/shaft-engine/src/main/resources/properties/default/";
+        var baseURI = "https://raw.githubusercontent.com/AutomatestHQ/shaft/refs/heads/main/shaft-engine/src/main/resources/properties/default/";
         downloadWithRetry(() -> InternalCliBridge.files().downloadFile(baseURI + fileName,
                         targetFolderPath + File.separator + fileName),
                 DOWNLOAD_MAX_ATTEMPTS, DOWNLOAD_BASE_DELAY, DOWNLOAD_MAX_DELAY);

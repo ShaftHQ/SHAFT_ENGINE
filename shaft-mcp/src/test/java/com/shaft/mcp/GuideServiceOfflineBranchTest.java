@@ -29,7 +29,7 @@ class GuideServiceOfflineBranchTest {
                   "index": {"invertedIndex": [["locator", {"title": {"1": {}, "2": {}}, "tags": {"1": {}}, "sidebarParentCategories": {"1": {}}, "content": {"1": {}}, "other": {"1": {}}}]]}
                 }
                 """);
-        responses.put("https://shafthq.github.io/docs/guides/locators", """
+        responses.put("https://docs.automatest.org/docs/guides/locators", """
                 <html><body><main>
                   <h2 id="builder">Builder</h2>
                   <pre><code>public class LoginPage { }</code></pre>
@@ -67,10 +67,10 @@ class GuideServiceOfflineBranchTest {
                   "index": {"invertedIndex": [["actions", {"content": {"ok": {}, "bad": {}}}]]}
                 }
                 """);
-        responses.put("https://shafthq.github.io/docs/actions/click",
+        responses.put("https://docs.automatest.org/docs/actions/click",
                 "<html><body><p>Click the button.</p></body></html>");
         ScriptedGuideHttp http = new ScriptedGuideHttp(responses);
-        http.failures.put("https://shafthq.github.io/docs/actions/type", new IOException("missing page"));
+        http.failures.put("https://docs.automatest.org/docs/actions/type", new IOException("missing page"));
         GuideService service = new GuideService(http);
 
         McpGuideSearchResult blank = service.search("  ", 1);
@@ -94,7 +94,7 @@ class GuideServiceOfflineBranchTest {
                 }
                 """);
         ScriptedGuideHttp http = new ScriptedGuideHttp(responses);
-        http.failures.put("https://shafthq.github.io/docs/wait/explicit", new InterruptedException("stopped"));
+        http.failures.put("https://docs.automatest.org/docs/wait/explicit", new InterruptedException("stopped"));
         GuideService service = new GuideService(http);
 
         McpGuideSearchResult result = service.search("wait", 5);
