@@ -919,8 +919,9 @@ class InstallShaftMcpTest(unittest.TestCase):
             notes = root / ".agents" / "skills" / "user-notes.md"
             notes.write_text("keep me too", encoding="utf-8")
 
-            first = MODULE.install_shaft_skills(root, root / "bootstrap", None)
-            second = MODULE.install_shaft_skills(root, root / "bootstrap", None)
+            with temporary_environment(CHAOS_ENGINE_SCOPE="project"):
+                first = MODULE.install_shaft_skills(root, root / "bootstrap", None)
+                second = MODULE.install_shaft_skills(root, root / "bootstrap", None)
 
             self.assertEqual(_resolved([
                 root / ".agents" / "skills",
@@ -982,7 +983,8 @@ class InstallShaftMcpTest(unittest.TestCase):
             (legacy / "agents" / "openai.yaml").write_text("interface: {}\n", encoding="utf-8")
             os.symlink(external, root / ".agents", target_is_directory=True)
 
-            with self.assertRaisesRegex(MODULE.InstallError, "linked native skill path"):
+            with temporary_environment(CHAOS_ENGINE_SCOPE="project"), \
+                    self.assertRaisesRegex(MODULE.InstallError, "linked native skill path"):
                 MODULE.install_shaft_skills(root, root / "bootstrap", "codex")
 
             self.assertTrue(legacy.is_dir())
@@ -1010,7 +1012,8 @@ class InstallShaftMcpTest(unittest.TestCase):
             if path_is_junction is not None:
                 delattr(Path, "is_junction")
             try:
-                with self.assertRaisesRegex(MODULE.InstallError, "linked native skill path"):
+                with temporary_environment(CHAOS_ENGINE_SCOPE="project"), \
+                        self.assertRaisesRegex(MODULE.InstallError, "linked native skill path"):
                     MODULE.install_shaft_skills(root, root / "bootstrap", "codex")
             finally:
                 if path_is_junction is not None:
@@ -1058,8 +1061,9 @@ class InstallShaftMcpTest(unittest.TestCase):
             MODULE.download_file = fake_download
             MODULE.remote_shaft_skill_entries = lambda: tuple((relative, "") for relative in remote_files)
             try:
-                installed = MODULE.install_shaft_skills(
-                    root / "project", root / "bootstrap", "claude")
+                with temporary_environment(CHAOS_ENGINE_SCOPE="project"):
+                    installed = MODULE.install_shaft_skills(
+                        root / "project", root / "bootstrap", "claude")
             finally:
                 MODULE.local_shaft_skills_source = original_local_source
                 MODULE.download_file = original_download_file
@@ -1757,10 +1761,12 @@ class InstallShaftMcpTest(unittest.TestCase):
             kept_jar.write_bytes(b"ok")
             receipt = {
                 "components": {
-                    "shaft-skills": {"paths": ["/tmp/deleted-shaft-skills-test", str(kept_skills)]}
+                    "shaft-skills": {"paths": ["", None, "/tmp/deleted-shaft-skills-test", str(kept_skills)]}
                 },
                 "ownedFiles": [
                     {"kind": "directory", "path": "/tmp/deleted-shaft-skills-test"},
+                    {"path": ""},
+                    {"path": None},
                     {"path": str(kept_jar)},
                     {"path": str(root / "new-current.jar")},
                 ],
@@ -1775,6 +1781,36 @@ class InstallShaftMcpTest(unittest.TestCase):
                 [str(kept_jar), str(root / "new-current.jar")],
                 [item["path"] for item in receipt["ownedFiles"]],
             )
+
+            empty_skills = {
+                "components": {"shaft-skills": {"paths": ["/tmp/deleted-shaft-skills-test"]}},
+                "ownedFiles": [],
+            }
+            MODULE._prune_stale_receipt_paths(empty_skills)
+            self.assertNotIn("shaft-skills", empty_skills["components"])
+
+            # Verify file:// rebuild-overwrites-same-version for install_shaft_mcp_jar too.
+            mcp_repo = root / "mcp-repo"
+            mcp_artifact = mcp_repo / "io" / "github" / "shafthq" / "shaft-mcp" / "1.0.0" / "shaft-mcp-1.0.0.jar"
+            mcp_artifact.parent.mkdir(parents=True)
+            mcp_artifact.write_bytes(b"mcp-v1")
+            mcp_artifact.with_name(mcp_artifact.name + ".sha256").write_text(
+                hashlib.sha256(b"mcp-v1").hexdigest() + "\n", encoding="utf-8"
+            )
+            with temporary_environment(
+                    HOME=str(root / "home"),
+                    USERPROFILE=str(root / "home"),
+                    LOCALAPPDATA=str(root / "local-app-data"),
+                    XDG_DATA_HOME=str(root / "xdg-data")), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                first_mcp = MODULE.install_shaft_mcp_jar("1.0.0", mcp_repo.as_uri(), root)
+                mcp_artifact.write_bytes(b"mcp-v2-rebuilt")
+                mcp_artifact.with_name(mcp_artifact.name + ".sha256").write_text(
+                    hashlib.sha256(b"mcp-v2-rebuilt").hexdigest() + "\n", encoding="utf-8"
+                )
+                second_mcp = MODULE.install_shaft_mcp_jar("1.0.0", mcp_repo.as_uri(), root)
+            self.assertEqual(b"mcp-v2-rebuilt", first_mcp.read_bytes())
+            self.assertEqual(first_mcp, second_mcp)
 
     def test_write_shaft_cli_launcher(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -2609,7 +2645,8 @@ class ConsumerInstallerContractTest(unittest.TestCase):
             old_cwd = Path.cwd()
             os.chdir(workspace)
             try:
-                with mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
+                with temporary_environment(CHAOS_ENGINE_SCOPE="project"), \
+                     mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
                      mock.patch.object(MODULE, "doctor_report", return_value=fake_doctor), \
                      mock.patch.object(MODULE, "download_file", side_effect=AssertionError("network must not run")), \
                      mock.patch.object(MODULE, "resolve_shaft_mcp_version", side_effect=AssertionError("network must not run")), \
@@ -2628,7 +2665,8 @@ class ConsumerInstallerContractTest(unittest.TestCase):
             old_cwd = Path.cwd()
             os.chdir(workspace)
             try:
-                with mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
+                with temporary_environment(CHAOS_ENGINE_SCOPE="project"), \
+                     mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
                      mock.patch.object(MODULE, "doctor_report", return_value=fake_doctor):
                     args = MODULE.parse_args(["--ensure-up-to-date", "--client", "codex", "--version", "1.2.4"])
                     is_current, _, _, reason = MODULE._evaluate_up_to_date(args, workspace)

@@ -1760,6 +1760,15 @@ def _merge_receipt_skills_paths(
     return updated
 
 
+def _valid_existing_path(raw: object) -> bool:
+    if not isinstance(raw, str) or not raw.strip():
+        return False
+    try:
+        return Path(raw).exists()
+    except (OSError, ValueError):
+        return False
+
+
 def _prune_stale_receipt_paths(
     receipt: dict[str, Any],
     *,
@@ -1767,21 +1776,28 @@ def _prune_stale_receipt_paths(
     current_owned_paths: set[str] = frozenset(),
 ) -> None:
     """Drop dead missing paths carried over from earlier installs (e.g. deleted temp dirs)."""
-    current_skill_strs = {str(p) for p in current_skills_paths}
+    current_skill_strs = {str(p) for p in current_skills_paths if str(p).strip()}
     components = receipt.get("components")
     if isinstance(components, dict):
         skills = components.get("shaft-skills")
         if isinstance(skills, dict) and isinstance(skills.get("paths"), list):
-            skills["paths"] = [
+            kept_paths = [
                 p for p in skills["paths"]
-                if str(p) in current_skill_strs or Path(str(p)).exists()
+                if isinstance(p, str) and p.strip()
+                and (p in current_skill_strs or _valid_existing_path(p))
             ]
+            if kept_paths or current_skill_strs:
+                skills["paths"] = kept_paths
+            else:
+                components.pop("shaft-skills", None)
     owned = receipt.get("ownedFiles")
     if isinstance(owned, list):
         receipt["ownedFiles"] = [
             item for item in owned
             if isinstance(item, dict)
-            and (str(item.get("path") or "") in current_owned_paths or Path(str(item.get("path") or "")).exists())
+            and isinstance(item.get("path"), str)
+            and item["path"].strip()
+            and (item["path"] in current_owned_paths or _valid_existing_path(item["path"]))
         ]
 
 
@@ -2675,7 +2691,7 @@ def install_shaft_mcp_jar(version: str, repository: str, root: Path) -> Path:
     target_dir = application_data_root() / "versions" / version
     target = target_dir / "shaft-mcp.jar"
     maven_target = maven_local_repository() / version_path / filename
-    local_repo = repository.startswith("file://")
+    local_repo = urllib.parse.urlparse(repository).scheme.lower() == "file"
     expected = (
         expected_sha256(url)
         if local_repo
@@ -2717,7 +2733,7 @@ def install_shaft_cli_jar(version: str, repository: str, root: Path) -> Path:
     url = f"{repository}/{version_path}/{filename}"
     target_dir = shaft_cli_application_data_root() / "versions" / version
     target = target_dir / "shaft-cli.jar"
-    local_repo = repository.startswith("file://")
+    local_repo = urllib.parse.urlparse(repository).scheme.lower() == "file"
     expected = expected_sha256(url) if local_repo else (remembered_sha256(target) or expected_sha256(url))
     if target.is_file() and file_sha256(target) == expected:
         log(f"shaft-cli {version} is already installed and up to date (download skipped).")
@@ -5030,9 +5046,9 @@ def _run_receipt_stage(
         args_file=args_file, host_config=primary_host_config, host_configs=host_configs,
     )
     current_owned = {
-        str(item.get("path") or "")
+        item["path"]
         for item in (base_receipt.get("ownedFiles") or [])
-        if isinstance(item, dict)
+        if isinstance(item, dict) and isinstance(item.get("path"), str) and item["path"].strip()
     }
     merged_receipt = merge_with_previous_receipt(base_receipt)
     _prune_stale_receipt_paths(
