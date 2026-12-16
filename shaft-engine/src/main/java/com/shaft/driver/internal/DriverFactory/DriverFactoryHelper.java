@@ -1404,9 +1404,14 @@ public class DriverFactoryHelper {
      */
     public void initializeDriver(@NonNull DriverType driverType, MutableCapabilities customDriverOptions) {
         initializeSystemProperties();
-        MobilePlatformResolver.synchronize(customDriverOptions);
+        boolean explicitNonMobileType = isExplicitNonMobileDriverType(driverType);
+        if (driverType == DriverType.APPIUM_WINDOWS) {
+            Properties.platform.set().targetPlatform(Platform.WINDOWS.name());
+        } else if (!explicitNonMobileType) {
+            MobilePlatformResolver.synchronize(customDriverOptions);
+        }
         try {
-            boolean isMobileExecution = isMobilePlatformTarget(customDriverOptions);
+            boolean isMobileExecution = !explicitNonMobileType && isMobilePlatformTarget(customDriverOptions);
             if (isMobileExecution) {
                 initializeMobileSession(customDriverOptions);
             } else {
@@ -1431,6 +1436,10 @@ public class DriverFactoryHelper {
             ReportManager.logDiscrete("Wrapping the session with Healenium self-healing driver.");
             setDriver(SelfHealingDriver.create(driver));
         }
+    }
+
+    private static boolean isExplicitNonMobileDriverType(DriverType driverType) {
+        return driverType == DriverType.APPIUM_WINDOWS || driverType == DriverType.SIKULI;
     }
 
     private static boolean isMobilePlatformTarget(Capabilities customDriverOptions) {

@@ -365,16 +365,35 @@ public class PropertiesHelper {
     }
 
     private static String resolveExplicitPlatformTokenFromProperties() {
-        String mobilePlatformName = parseMobilePlatformToken(readEffectiveProperty("mobile_platformName", ""));
-        if (!mobilePlatformName.isEmpty()) {
-            return mobilePlatformName;
-        }
+        String mobilePlatformNameRaw = readEffectiveProperty("mobile_platformName", "");
         String rawPlatformName = readEffectiveProperty("platformName", Properties.mobile.platformName());
+        String mobilePlatformName = parseMobilePlatformToken(mobilePlatformNameRaw);
+        String explicitPlatformName = readNonMirroredPlatformNameToken(rawPlatformName);
+        validateNoExplicitPlatformConflict(mobilePlatformNameRaw, mobilePlatformName, rawPlatformName, explicitPlatformName);
+        return !mobilePlatformName.isEmpty() ? mobilePlatformName : explicitPlatformName;
+    }
+
+    private static String readNonMirroredPlatformNameToken(String rawPlatformName) {
         String mirrored = readEffectiveProperty(MIRRORED_PLATFORM_NAME_KEY, "");
         if (rawPlatformName.isEmpty() || rawPlatformName.equals(mirrored)) {
             return "";
         }
         return parseMobilePlatformToken(rawPlatformName);
+    }
+
+    private static void validateNoExplicitPlatformConflict(
+            String mobilePlatformNameRaw,
+            String mobilePlatformName,
+            String rawPlatformName,
+            String explicitPlatformName) {
+        if (!mobilePlatformName.isEmpty()
+                && !explicitPlatformName.isEmpty()
+                && !mobilePlatformName.equals(explicitPlatformName)) {
+            throw new IllegalArgumentException(
+                    "Preflight: Conflicting mobile_platformName='" + mobilePlatformNameRaw
+                            + "' and platformName='" + rawPlatformName
+                            + "'. Specify one platform consistently.");
+        }
     }
 
     private static String resolvePlatformFromTargetOsAndHints() {

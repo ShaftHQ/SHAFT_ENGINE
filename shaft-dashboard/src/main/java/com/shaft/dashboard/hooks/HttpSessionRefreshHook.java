@@ -184,8 +184,9 @@ final class HttpSessionRefreshHook implements PreflightHook {
         if (relPath.contains("..") || relPath.contains("\\") || relPath.indexOf('\0') >= 0) {
             throw new SecurityException("Unsafe targetJsonFile path: " + relPath);
         }
-        Path target = repoRoot.resolve(relPath).normalize();
-        if (!target.startsWith(repoRoot) || Files.isSymbolicLink(target)) {
+        Path normalizedRoot = repoRoot.toAbsolutePath().normalize();
+        Path target = normalizedRoot.resolve(relPath).normalize();
+        if (!target.startsWith(normalizedRoot) || Files.isSymbolicLink(target)) {
             throw new SecurityException("targetJsonFile escapes repoRoot or is a symlink");
         }
         Path parent = target.getParent();

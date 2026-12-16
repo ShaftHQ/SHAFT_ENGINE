@@ -24,7 +24,9 @@ public final class SetupManager {
     private final Map<String, SetupAction> actions = new LinkedHashMap<>();
     private final Map<String, String> actionAliases = Map.of(
             "appium-start", "start-appium",
-            "appium-stop", "stop-appium");
+            "appium-stop", "stop-appium",
+            "start-emulator", "boot-emulator",
+            "start-ios-sim", "boot-simulator");
 
     /** Creates a setup manager with built-in cross-OS remediation actions. */
     public SetupManager(Path repoRoot, DashboardProcessStreamer streamer, SystemProbe systemProbe) {

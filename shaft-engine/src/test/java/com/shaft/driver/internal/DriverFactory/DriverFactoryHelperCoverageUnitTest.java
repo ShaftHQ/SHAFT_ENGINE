@@ -12,6 +12,7 @@ import io.appium.java_client.flutter.android.FlutterAndroidDriver;
 import io.appium.java_client.ios.IOSDriver;
 import io.appium.java_client.ios.options.XCUITestOptions;
 import io.appium.java_client.remote.AutomationName;
+import io.appium.java_client.windows.WindowsDriver;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import org.openqa.selenium.Capabilities;
@@ -1480,6 +1481,37 @@ public class DriverFactoryHelperCoverageUnitTest {
             if (xmlTest != null && originalXmlTestName != null) {
                 xmlTest.setName(originalXmlTestName);
             }
+        }
+    }
+
+    @Test
+    public void explicitAppiumWindowsIsNotHijackedByStaleMobileProperties() {
+        SHAFT.Properties.platform.set().executionAddress("http://localhost:4723").targetPlatform("Windows");
+        SHAFT.Properties.web.set().targetBrowserName("WindowsApp").headlessExecution(false);
+        SHAFT.Properties.mobile.set()
+                .browserName("")
+                .automationName("Windows")
+                .appPackage("com.example.stale.android")
+                .bundleId("com.example.stale.ios")
+                .app("C:\\Windows\\System32\\notepad.exe");
+        SHAFT.Properties.healenium.set().healEnabled(false);
+        SHAFT.Properties.timeouts.set().waitForRemoteServerToBeUp(false);
+
+        DriverFactoryHelper helper = new DriverFactoryHelper();
+        List<Object> capturedArgs = new ArrayList<>();
+        try (MockedConstruction<WindowsDriver> mockedWindows = Mockito.mockConstruction(WindowsDriver.class,
+                (mock, context) -> capturedArgs.addAll(context.arguments()));
+             MockedConstruction<AndroidDriver> mockedAndroid = Mockito.mockConstruction(AndroidDriver.class);
+             MockedConstruction<IOSDriver> mockedIos = Mockito.mockConstruction(IOSDriver.class)) {
+            helper.initializeDriver(DriverType.APPIUM_WINDOWS, new MutableCapabilities());
+            Assert.assertNotNull(helper.getDriver());
+            Assert.assertEquals(mockedWindows.constructed().size(), 1);
+            Assert.assertEquals(mockedAndroid.constructed().size(), 0);
+            Assert.assertEquals(mockedIos.constructed().size(), 0);
+            Capabilities sentCaps = (Capabilities) capturedArgs.get(1);
+            Assert.assertEquals(sentCaps.getPlatformName(), Platform.WINDOWS);
+            Assert.assertNull(sentCaps.getCapability("appium:appPackage"));
+            Assert.assertNull(sentCaps.getCapability("appium:bundleId"));
         }
     }
 }

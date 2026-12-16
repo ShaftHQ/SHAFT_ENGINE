@@ -49,12 +49,30 @@ public final class MobilePlatformResolver {
      * failing fast when explicit iOS and Android capabilities conflict.
      */
     public static MobilePlatform resolve(@Nullable Capabilities customDriverOptions) {
+        if (isExplicitDesktopCustomOptions(customDriverOptions)) {
+            return MobilePlatform.NONE;
+        }
         return firstResolved(
                 resolveFromCustomOptions(customDriverOptions),
                 resolveFromCustomOptions(PropertyFileManager.getCustomWebDriverDesiredCapabilities()),
                 resolveFromExplicitPropertyPlatforms(),
                 resolveFromAutomationNameProperty(),
                 resolveFromTargetOsAndHints());
+    }
+
+    private static boolean isExplicitDesktopCustomOptions(@Nullable Capabilities customOptions) {
+        if (customOptions == null) {
+            return false;
+        }
+        Object rawPlatform = customOptions.getCapability(CapabilityType.PLATFORM_NAME);
+        if (rawPlatform != null) {
+            String text = String.valueOf(rawPlatform).trim();
+            if (!text.isEmpty() && !"any".equalsIgnoreCase(text) && parsePlatform(rawPlatform) == MobilePlatform.NONE) {
+                return true;
+            }
+        }
+        String automation = firstNonBlankCap(customOptions, "appium:automationName", "automationName");
+        return "windows".equalsIgnoreCase(automation);
     }
 
     private static MobilePlatform firstResolved(MobilePlatform... candidates) {

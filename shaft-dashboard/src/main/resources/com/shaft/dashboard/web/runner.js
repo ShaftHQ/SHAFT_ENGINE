@@ -314,8 +314,8 @@
         let fix = '';
         const low = String(w).toLowerCase();
         if (low.includes('appium')) fix = '<button type="button" class="btn btn-secondary btn-xs" data-runner-fix="start-appium">Start Appium</button>';
-        else if (low.includes('emulator') || low.includes('avd') || low.includes('android')) fix = '<button type="button" class="btn btn-secondary btn-xs" data-runner-fix="start-emulator">Launch Emulator</button>';
-        else if (low.includes('simulator') || low.includes('xcode')) fix = '<button type="button" class="btn btn-secondary btn-xs" data-runner-fix="start-ios-sim">Boot Simulator</button>';
+        else if (low.includes('emulator') || low.includes('avd') || low.includes('android')) fix = '<button type="button" class="btn btn-secondary btn-xs" data-runner-fix="boot-emulator">Launch Emulator</button>';
+        else if (low.includes('simulator') || low.includes('xcode')) fix = '<button type="button" class="btn btn-secondary btn-xs" data-runner-fix="boot-simulator">Boot Simulator</button>';
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;"><span>${esc(w)}</span>${fix}</div>`;
       }).join('');
       warnBox.querySelectorAll('[data-runner-fix]').forEach(btn => {

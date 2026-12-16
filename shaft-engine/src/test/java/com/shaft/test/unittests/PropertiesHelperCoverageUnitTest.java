@@ -187,6 +187,30 @@ public class PropertiesHelperCoverageUnitTest {
     }
 
     @Test
+    public void postProcessingFailsFastOnConflictingMobilePlatformNameAndExplicitPlatformName() throws Exception {
+        Properties.clearForCurrentThread();
+        resetPostProcessingGuard();
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("ANDROID");
+        SHAFT.Properties.mobile.set().platformName("iOS");
+        com.shaft.properties.internal.ThreadLocalPropertiesManager.setProperty("mobile_platformName", "Android");
+
+        IllegalArgumentException conflict = Assert.expectThrows(
+                IllegalArgumentException.class, PropertiesHelper::postProcessing);
+        Assert.assertTrue(String.valueOf(conflict.getMessage()).contains("Conflicting"), conflict.getMessage());
+
+        // Auto-mirrored platformName does not conflict with explicit mobile_platformName
+        Properties.clearForCurrentThread();
+        resetPostProcessingGuard();
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("ANDROID");
+        PropertiesHelper.setMobilePlatform();
+        Assert.assertEquals(SHAFT.Properties.mobile.platformName(), "android");
+        com.shaft.properties.internal.ThreadLocalPropertiesManager.setProperty("mobile_platformName", "iOS");
+        PropertiesHelper.postProcessing();
+        Assert.assertEquals(SHAFT.Properties.platform.targetPlatform(), "IOS");
+        Assert.assertEquals(SHAFT.Properties.mobile.platformName(), "ios");
+    }
+
+    @Test
     public void maximumPerformanceModeTwoShouldEnableHeadlessForNonSafariOnly() throws Exception {
         SHAFT.Properties.flags.set().maximumPerformanceMode(2);
 

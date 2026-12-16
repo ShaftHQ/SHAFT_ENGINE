@@ -159,6 +159,23 @@ class SetupManagerAndAvdResolverTest {
         });
         assertEquals(true, mgr.executeAction(Map.of("action", "appium-start")).get("accepted"));
         assertEquals("appium-start", mgr.executeAction(Map.of("action", "appium-start")).get("action"));
+        for (String id : List.of("boot-emulator", "boot-simulator")) {
+            mgr.register(new SetupAction() {
+                @Override
+                public String actionId() {
+                    return id;
+                }
+
+                @Override
+                public int execute(Path r, Map<String, Object> req, java.util.function.Consumer<String> log) {
+                    return 0;
+                }
+            });
+        }
+        assertEquals(true, mgr.executeAction(Map.of("action", "boot-emulator")).get("accepted"));
+        assertEquals(true, mgr.executeAction(Map.of("action", "start-emulator")).get("accepted"));
+        assertEquals(true, mgr.executeAction(Map.of("action", "boot-simulator")).get("accepted"));
+        assertEquals(true, mgr.executeAction(Map.of("action", "start-ios-sim")).get("accepted"));
         assertTrue(((List<?>) mgr.getSetupGuide().get("availableActions")).containsAll(
                 List.of("install-appium", "install-appium-drivers", "create-default-avd",
                         "xcode-first-launch", "download-ios-runtime", "device-reset")));
