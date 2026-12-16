@@ -27,9 +27,9 @@
         </developer>
     </developers>
     <scm>
-        <connection>scm:git:https://github.com/ShaftHQ/shaft.git</connection>
-        <developerConnection>scm:git:ssh://github.com/ShaftHQ/shaft.git</developerConnection>
-        <url>https://github.com/ShaftHQ/shaft</url>
+        <connection>scm:git:https://github.com/AutomatestHQ/shaft.git</connection>
+        <developerConnection>scm:git:ssh://github.com/AutomatestHQ/shaft.git</developerConnection>
+        <url>https://github.com/AutomatestHQ/shaft</url>
     </scm>
 
     <modules>

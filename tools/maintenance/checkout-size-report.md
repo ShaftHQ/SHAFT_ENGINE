@@ -2,7 +2,7 @@
 
 _Measured 2026-11-02 17:46 EET (Africa/Cairo) on commit `2f8118ad4ca` (post-#7731 main tip)._
 
-Issue: [#7547](https://github.com/ShaftHQ/shaft/issues/7547).
+Issue: [#7547](https://github.com/AutomatestHQ/shaft/issues/7547).
 This report is measurement-only. **No history rewrite** was performed.
 
 ## Working tree and object database

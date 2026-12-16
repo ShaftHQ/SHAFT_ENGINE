@@ -2,7 +2,7 @@
 # #8057 e2c: give CI jobs the ChaosEngine harness source as .chaos-engine/ so
 # protected suites (delete guard, secret guard, client-name scrub, hooks) run
 # against real code instead of being quarantined. Fetches one pinned commit of
-# ShaftHQ/chaos-engine; never runs the installer or provisions tools.
+# AutomatestHQ/chaos-engine; never runs the installer or provisions tools.
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 pin_file="$root/scripts/ci/harness_pin.txt"
@@ -22,7 +22,7 @@ git init -q "$dest"
 GIT_TERMINAL_PROMPT=0 git -C "$dest" \
   -c fetch.fsckObjects=true \
   -c core.hooksPath=/dev/null \
-  fetch -q --depth 1 https://github.com/ShaftHQ/chaos-engine.git "$pin"
+  fetch -q --depth 1 https://github.com/AutomatestHQ/chaos-engine.git "$pin"
 git -C "$dest" -c advice.detachedHead=false -c core.hooksPath=/dev/null checkout -q FETCH_HEAD
 actual="$(git -C "$dest" rev-parse HEAD)"
 if [[ "$actual" != "$pin" ]]; then

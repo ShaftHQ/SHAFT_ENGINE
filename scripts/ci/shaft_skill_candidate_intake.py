@@ -354,7 +354,7 @@ def _validate_tool(candidate: dict, policy: dict, path: str) -> list[dict]:
     return defects
 
 
-PROMOTION_PR_PATTERN = re.compile(r"https://github\.com/ShaftHQ/(?:shaft|SHAFT_ENGINE)/pull/\d+")
+PROMOTION_PR_PATTERN = re.compile(r"https://github\.com/(?:AutomatestHQ|ShaftHQ)/(?:shaft|SHAFT_ENGINE)/pull/\d+")
 
 
 def _validate_candidate_metadata(

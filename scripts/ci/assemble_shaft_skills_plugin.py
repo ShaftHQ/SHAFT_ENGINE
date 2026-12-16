@@ -207,7 +207,7 @@ def assemble(repository_root: Path, package_root: Path, version: str | None = No
         f'{{"$schema":"{SCHEMA_URL}","name":"shaft-skills","version":"{version}",'
         '"description":"User-facing SHAFT test-automation skills.",'
         '"author":{"name":"Automatest","url":"https://www.automatest.org/"},'
-        '"repository":"https://github.com/ShaftHQ/shaft","license":"MIT"}\n',
+        '"repository":"https://github.com/AutomatestHQ/shaft","license":"MIT"}\n',
         encoding="utf-8",
     )
     write_adapters(package_root, version)

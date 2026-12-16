@@ -4,7 +4,7 @@ Use for agent guidance and retrieval/config surfaces. Keep one substantive entry
 
 ## Workflow
 
-1. Put cross-provider behavior in [chaosengine-harness](https://github.com/ShaftHQ/chaos-engine); link new task playbooks from its routing reference instead of copying them.
+1. Put cross-provider behavior in [chaosengine-harness](https://github.com/AutomatestHQ/chaos-engine); link new task playbooks from its routing reference instead of copying them.
 2. Keep `AGENTS.md`, `CLAUDE.md`, and installer-generated Claude skill/agent adapters lean. They may point to canonical files with relative paths but must not restate policy.
 3. Keep one hook implementation under `scripts/agents/` (such as `scripts/agents/guard.py` and `scripts/agents/shaft_retro.py`, covered by `tests/scripts/test_agent_hooks_fastpath.py` and `tests/scripts/test_shaft_retro.py`); provider hook files only register its relative command.
 4. Preserve restricted native Memory access, deterministic MemPalace retrieval, and Graphify routing. Do not save routine diaries.

@@ -16,7 +16,7 @@ from scripts.ci import overlay_pre_push as prepush  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# The chaos-engine/ lesson modules moved to ShaftHQ/chaos-engine (#8057).
+# The chaos-engine/ lesson modules moved to AutomatestHQ/chaos-engine (#8057).
 # Pre-push still runs the chain-budget proof and the skills map.
 GUIDANCE_IDS = {
     "TokenEconomyWave2GuidanceParityTest.test_mandated_chain_budget_holds_on_every_host",

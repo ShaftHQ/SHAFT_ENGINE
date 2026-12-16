@@ -542,7 +542,7 @@
         "status": "retired"
       },
       "vendor_policy_duplication": false,
-      "promotion_pr": "https://github.com/ShaftHQ/shaft/pull/4712",
+      "promotion_pr": "https://github.com/AutomatestHQ/shaft/pull/4712",
       "adopted_files": [],
       "tool": null
     },

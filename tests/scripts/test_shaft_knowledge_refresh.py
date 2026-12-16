@@ -15,7 +15,7 @@ import unittest.mock as mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools/agent-infra/shaft_knowledge_refresh.py"
-ORIGIN = "https://github.com/ShaftHQ/shaft"
+ORIGIN = "https://github.com/AutomatestHQ/shaft"
 SHA = "a" * 40
 TRUST_MODEL = "exclusive-maintenance-home-v1"
 _MEMPALACE_FLAGS = {

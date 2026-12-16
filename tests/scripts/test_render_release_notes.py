@@ -136,7 +136,7 @@ class RenderTest(unittest.TestCase):
         self.assertIn("compare/1.2.2...1.2.3", body)
         self.assertNotIn("@", body)
         self.assertNotIn("$RELEASE", body)
-        self.assertNotIn("https://github.com/ShaftHQ/shaft/pull/", body)
+        self.assertNotIn("https://github.com/AutomatestHQ/shaft/pull/", body)
 
     def test_breaking_changes_come_first_with_upgrade_guide(self):
         body = notes.render_release(
@@ -251,7 +251,7 @@ class CollectTest(unittest.TestCase):
 class SlackAnnouncementTest(unittest.TestCase):
     """#6241: Slack reuses the rendered summary line plus a link."""
 
-    URL = "https://github.com/ShaftHQ/shaft/releases/tag/1.2.3"
+    URL = "https://github.com/AutomatestHQ/shaft/releases/tag/1.2.3"
 
     def test_summary_is_the_text_between_heading_and_snippet(self):
         body = notes.render_release(

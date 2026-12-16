@@ -160,7 +160,7 @@ jobs:
           python scripts/ci/validate_agent_setup.py --skip-external
 
   # #8057: the ChaosEngine cross-platform, live-installer and promotion jobs
-  # moved to ShaftHQ/chaos-engine with the source.
+  # moved to AutomatestHQ/chaos-engine with the source.
 
   harness-platform-contracts:
     name: Harness platform contracts (${{ matrix.os }})

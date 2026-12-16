@@ -135,7 +135,7 @@ class ValidateAgentPluginsTest(unittest.TestCase):
                 "description": "A portable package fixture.",
                 "author": {"name": "ShaftHQ", "email": "maintainers@example.test", "url": "https://example.test"},
                 "homepage": "https://example.test",
-                "repository": "https://github.com/ShaftHQ/shaft",
+                "repository": "https://github.com/AutomatestHQ/shaft",
                 "license": "MIT",
                 "keywords": ["agent", "fixture"],
                 "extensions": {"org.example": {"host-setting": "enabled"}},

@@ -1,6 +1,6 @@
 # ChaosEngine Self-Improve Master Plan
 
-**Owner:** Mohab Mohie / `ShaftHQ/shaft` · **Dated:** 2026-09-08 · **Base tip:** `77a273d2a8` (#5641)
+**Owner:** Mohab Mohie / `AutomatestHQ/shaft` · **Dated:** 2026-09-08 · **Base tip:** `77a273d2a8` (#5641)
 **Supersedes:** prior optimization top-10 (#5619–#5625 under #5618).
 **Constraint:** merge commits only; portable overlay parity across Codex, Claude, Grok CLI, Gemini, Copilot, and Grok Bot; no Cursor Cloud Agents.
 
@@ -19,7 +19,7 @@
 
 ## 1. Current-state assessment (post-#5641)
 
-| Loop | Product (`SHAFT_ENGINE`) | Harness ([chaosengine-harness](https://github.com/ShaftHQ/chaos-engine)) | Token profile |
+| Loop | Product (`SHAFT_ENGINE`) | Harness ([chaosengine-harness](https://github.com/AutomatestHQ/chaos-engine)) | Token profile |
 | --- | --- | --- | --- |
 | Capture | Dual-track Learning Session queue -> GitHub issues | Shared taxonomy + privacy gates | Heavy only at delivery Stop |
 | Enforce learn | Stop hook owes Learning Session even when harness tree is untouched | Portable `scripts/agents/learning_session.py` finalize | 0 tokens unless blocking |
@@ -75,6 +75,6 @@
 
 ## 5. Execution & supersession rules
 
-1. Ship one condensed PR per wave (`Closes #<child>` per completed subtask) with portable parity in [chaosengine-harness](https://github.com/ShaftHQ/chaos-engine).
+1. Ship one condensed PR per wave (`Closes #<child>` per completed subtask) with portable parity in [chaosengine-harness](https://github.com/AutomatestHQ/chaos-engine).
 2. Expand eval-parity and budget gates alongside new checks; never weaken existing fixtures.
 3. Prior 2026-09-07 top-10 items (#5619–#5625, #5641) are complete — do not reopen them.

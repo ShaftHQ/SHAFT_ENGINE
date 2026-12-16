@@ -2,15 +2,15 @@
 
 **Humans:** repository map of coding-agent skills, playbooks, hooks, and validation gates.
 
-**Agents:** do not work from this file. It is a map, not the territory. Load [AGENTS.md](../../AGENTS.md) and follow the canonical [ChaosEngine `chaos-engine/SKILL.md`](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/skills/chaos-engine/SKILL.md) plus [entrypoint.md](../../shaft-skills/ce-pack/entrypoint.md).
+**Agents:** do not work from this file. It is a map, not the territory. Load [AGENTS.md](../../AGENTS.md) and follow the canonical [ChaosEngine `chaos-engine/SKILL.md`](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/skills/chaos-engine/SKILL.md) plus [entrypoint.md](../../shaft-skills/ce-pack/entrypoint.md).
 
 ## Architecture & workflow owners
 
 One always-loaded entrypoint (`AGENTS.md`, imported by `CLAUDE.md` and `GEMINI.md`, plus `.github/copilot-instructions.md`) routes work on demand so small tasks stay cheap:
 
-- Router & conduct: [ChaosEngine](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/skills/chaos-engine/SKILL.md), [router contract](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/router-contract.md), [ethical conduct](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/ethical-conduct.md), [bot entry](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/bot-entry.md).
-- Workflows & delivery: [execution workflows](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/execution-workflows.md), [delivery cycle](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/delivery-cycle.md), [research receipt](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/research-receipt.md), [retrieve-first](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/retrieve-first.md), [mobile-retro-harness.md](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/mobile-retro-harness.md).
-- Optional local runtimes: [local-runtimes](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/skills/local-runtimes/SKILL.md), [local-agency](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/skills/local-agency/SKILL.md), [work-item](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/skills/work-item/SKILL.md).
+- Router & conduct: [ChaosEngine](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/skills/chaos-engine/SKILL.md), [router contract](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/router-contract.md), [ethical conduct](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/ethical-conduct.md), [bot entry](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/bot-entry.md).
+- Workflows & delivery: [execution workflows](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/execution-workflows.md), [delivery cycle](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/delivery-cycle.md), [research receipt](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/research-receipt.md), [retrieve-first](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/retrieve-first.md), [mobile-retro-harness.md](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/mobile-retro-harness.md).
+- Optional local runtimes: [local-runtimes](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/skills/local-runtimes/SKILL.md), [local-agency](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/skills/local-agency/SKILL.md), [work-item](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/skills/work-item/SKILL.md).
 
 ## SHAFT contributor profile (`shaft-skills/ce-pack/`)
 
@@ -56,7 +56,7 @@ Published consumer pack with one discoverable entrypoint [`shaft-developer`](../
 
 ## Host entrypoints & user-harness deployment
 
-Origin-tracked host files: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.github/instructions/framework-source.instructions.md`, and `.github/instructions/java-tests.instructions.md` ([install guide](https://github.com/ShaftHQ/chaos-engine/blob/main/docs/install.md)).
+Origin-tracked host files: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`, `.github/instructions/framework-source.instructions.md`, and `.github/instructions/java-tests.instructions.md` ([install guide](https://github.com/AutomatestHQ/chaos-engine/blob/main/docs/install.md)).
 
 Deploy user-level host templates ([user-harness](../../scripts/agents/user-harness/README.md): `scripts/agents/user-harness/CLAUDE.md`, `scripts/agents/user-harness/settings.json`) via:
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Parse, order and validate ChaosEngine version strings.
 
-ChaosEngine and its VERSION file moved to ShaftHQ/chaos-engine
+ChaosEngine and its VERSION file moved to AutomatestHQ/chaos-engine
 (#8057). SHAFT keeps these stdlib helpers because its tests compare
 version strings; pass an explicit path to read a VERSION file.
 """
@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION_PATH: Path | None = None  # moved to ShaftHQ/chaos-engine (#8057)
+VERSION_PATH: Path | None = None  # moved to AutomatestHQ/chaos-engine (#8057)
 # #7702: current scheme 0.<quarter>.<YYYYMMDD>.<n> (n = merges that Cairo day); legacy YYYY.MM.DD[.N] still parses.
 NEW_VERSION_RE = re.compile(r"^(?P<major>\d+)\.(?P<quarter>[1-4])\.(?P<date>\d{8})\.(?P<n>[1-9]\d*)$")
 LEGACY_VERSION_RE = re.compile(r"^(?P<y>\d{4})\.(?P<m>\d{2})\.(?P<d>\d{2})(?:\.(?P<ln>\d+))?$")
@@ -91,7 +91,7 @@ def read_version(path: Path | None = None) -> str:
     target = VERSION_PATH if path is None else Path(path)
     if target is None:
         raise ValueError(
-            "no VERSION path: ChaosEngine VERSION lives in ShaftHQ/chaos-engine"
+            "no VERSION path: ChaosEngine VERSION lives in AutomatestHQ/chaos-engine"
         )
     if not target.is_file():
         raise ValueError(f"missing VERSION file: {target}")

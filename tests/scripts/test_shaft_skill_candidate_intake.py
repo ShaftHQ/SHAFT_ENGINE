@@ -100,7 +100,7 @@ class ShaftSkillCandidateIntakeTest(unittest.TestCase):
                 }
             ],
         }
-        candidate["promotion_pr"] = "https://github.com/ShaftHQ/shaft/pull/9999"
+        candidate["promotion_pr"] = "https://github.com/AutomatestHQ/shaft/pull/9999"
         candidate["stage_results"] = {
             stage: {"status": "pass", "evidence": f"passed {stage}"}
             for stage in policy["required_stages"]
@@ -129,7 +129,7 @@ class ShaftSkillCandidateIntakeTest(unittest.TestCase):
 
         candidate["promotion_pr"] = None
         self.assertIn("promotion-pr", {defect["code"] for defect in validate_tool_review()})
-        candidate["promotion_pr"] = "https://github.com/ShaftHQ/shaft/pull/9999"
+        candidate["promotion_pr"] = "https://github.com/AutomatestHQ/shaft/pull/9999"
 
         candidate["freshness"]["status"] = "outdated"
         candidate["freshness"]["upstream_head"] = "f" * 40

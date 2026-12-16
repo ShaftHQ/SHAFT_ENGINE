@@ -3,7 +3,7 @@ name: Upstream pin watch
 # Compares this repository's CI and build runtime pins (workflow
 # setup-* versions, .sdkmanrc, pom.xml JDK) with the latest stable upstream.
 # Opens or updates one issue when a pin is behind. ChaosEngine's dependency
-# pins moved to ShaftHQ/chaos-engine (#8057), so there are no linked
+# pins moved to AutomatestHQ/chaos-engine (#8057), so there are no linked
 # installer pins to rewrite here. Does not install tools.
 
 on:

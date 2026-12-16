@@ -780,7 +780,7 @@ class OutputAndWorkflowTest(unittest.TestCase):
 
     def test_local_preflight_documents_full_head_write_generated_command(self) -> None:
         readme = (ROOT / "chaos-engine/README.md").read_text(encoding="utf-8")
-        self.assertIn("ShaftHQ/chaos-engine", readme)
+        self.assertIn("AutomatestHQ/chaos-engine", readme)
         self.assertIn("install.sh", readme)
         self.assertIn("install.ps1", readme)
         preflight = (ROOT / "shaft-skills/ce-pack/references/product-track.md").read_text(encoding="utf-8")

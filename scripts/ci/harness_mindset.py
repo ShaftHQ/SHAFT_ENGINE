@@ -6,7 +6,7 @@ Install and bootstrap keep their own copies of the path check because the
 curl|bash entrypoint runs bootstrap.py before this file exists on disk.
 Everything else in this module is what tests and the PR gate call.
 
-Vendored from chaos-engine/harness_mindset.py (now ShaftHQ/chaos-engine)
+Vendored from chaos-engine/harness_mindset.py (now AutomatestHQ/chaos-engine)
 so the SHAFT PR-body gate keeps its riskiest-assumption check (#8057 e1).
 """
 

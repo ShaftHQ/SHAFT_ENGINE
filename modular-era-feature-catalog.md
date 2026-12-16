@@ -14,7 +14,7 @@ rest of the public documentation.
 | Web, mobile, and API examples | [Testing guides](https://shafthq.github.io/docs/testing/web) |
 | Agent skills and installation routes | [SHAFT agent skills](https://shafthq.github.io/docs/agentic/skills) |
 | MCP, Capture, Doctor, Heal, and CLI tools | [Agentic testing](https://shafthq.github.io/docs/agentic/overview) |
-| Release-by-release history | [GitHub releases](https://github.com/ShaftHQ/shaft/releases) |
+| Release-by-release history | [GitHub releases](https://github.com/AutomatestHQ/shaft/releases) |
 
 Repository images under
 `shaft-engine/src/main/resources/modular-era-feature-catalog/` are test and

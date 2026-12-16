@@ -1488,7 +1488,7 @@ jobs:
         run: echo "review=$(python3 scripts/ci/dependency_review_changes.py "$BASE_SHA" "$HEAD_SHA")" >> "$GITHUB_OUTPUT"
 
   # #8057: the ChaosEngine fresh-installer and installer-contract jobs moved
-  # to ShaftHQ/chaos-engine with the installer source. SHAFT keeps only
+  # to AutomatestHQ/chaos-engine with the installer source. SHAFT keeps only
   # the forwarding shims at chaos-engine/install.sh and install.ps1.
 
   # #7184 / #6990: Codecov poll runs in parallel with the heavy legs so it is

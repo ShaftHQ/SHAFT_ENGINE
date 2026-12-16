@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseTag": "test-fixtures-mobile-apps-v1",
-  "baseUrl": "https://github.com/ShaftHQ/shaft/releases/download/test-fixtures-mobile-apps-v1",
+  "baseUrl": "https://github.com/AutomatestHQ/shaft/releases/download/test-fixtures-mobile-apps-v1",
   "apps": [
     {
       "asset": "Android-NativeDemoApp-0.4.0.apk",

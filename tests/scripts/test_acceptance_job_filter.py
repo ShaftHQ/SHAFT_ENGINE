@@ -71,7 +71,7 @@ class AcceptanceJobFilterTest(unittest.TestCase):
         return Path(handle.name)
 
     def test_dispatch_command_names_only_the_gate(self):
-        command = dispatch_command("ShaftHQ/shaft", "abc", INSTALLER_PART1_GATE)
+        command = dispatch_command("AutomatestHQ/shaft", "abc", INSTALLER_PART1_GATE)
         self.assertEqual(
             [
                 "gh",
@@ -79,7 +79,7 @@ class AcceptanceJobFilterTest(unittest.TestCase):
                 "run",
                 "agent-plugin-acceptance.yml",
                 "--repo",
-                "ShaftHQ/shaft",
+                "AutomatestHQ/shaft",
                 "--ref",
                 "abc",
                 "-f",
