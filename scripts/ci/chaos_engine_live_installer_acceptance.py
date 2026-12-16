@@ -913,7 +913,7 @@ def fetch_exact_base_source(
     environment = download_environment()
     run_checked([git, "init", str(repository)], cwd=root, environment=environment)
     run_checked(
-        [git, "-C", str(repository), "remote", "add", "origin", "https://github.com/ShaftHQ/SHAFT_ENGINE.git"],
+        [git, "-C", str(repository), "remote", "add", "origin", "https://github.com/ShaftHQ/shaft.git"],
         cwd=root,
         environment=environment,
     )
@@ -1104,7 +1104,7 @@ def raw_wrapper_url(commit: str, *, windows: bool) -> str:
         raise ValueError("candidate SHA must be 40 lowercase hexadecimal characters")
     suffix = "install.ps1" if windows else "install.sh"
     return (
-        "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/"
+        "https://raw.githubusercontent.com/ShaftHQ/shaft/"
         f"{commit}/chaos-engine/{suffix}"
     )
 

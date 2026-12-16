@@ -24,7 +24,7 @@ jobs:
       - name: Checkout merged public source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: ShaftHQ/SHAFT_ENGINE
+          repository: ShaftHQ/shaft
           ref: main
           path: public
           fetch-depth: 0

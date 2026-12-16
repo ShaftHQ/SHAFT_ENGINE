@@ -1184,7 +1184,7 @@ def pr_scope_gate_failures(root: Path, paths: list[str], body: str) -> list[str]
 
 
 # #8057: the ChaosEngine ceilings (always-loaded budget, decision-quality
-# baseline) moved with the source to ShaftHQ/chaosengine-harness, which
+# baseline) moved with the source to ShaftHQ/chaos-engine, which
 # enforces them there.
 _CEILING_PATHS = frozenset(
     {

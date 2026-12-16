@@ -8,7 +8,7 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <!-- Make sure you point to the latest release version: https://github.com/ShaftHQ/SHAFT_ENGINE/releases -->
+        <!-- Make sure you point to the latest release version: https://github.com/ShaftHQ/shaft/releases -->
         <shaft.version>10.4.20261213</shaft.version>
         <jdk.version>25</jdk.version>
         <aspectjweaver.version>1.9.27</aspectjweaver.version>

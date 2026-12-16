@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Portable task-scoped reflection state in the existing session ledger.
 
-Vendored from chaos-engine/hooks/reflection.py (now ShaftHQ/chaosengine-harness
+Vendored from chaos-engine/hooks/reflection.py (now ShaftHQ/chaos-engine
 hooks/reflection.py) so SHAFT's repo guard and gates keep importing after the
 move (#8057 e1). Only changes: record_receipt input checks moved to a helper,
 and the session-token local variable renamed `session_key` (the pre-push

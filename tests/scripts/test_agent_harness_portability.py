@@ -1767,7 +1767,7 @@ class AgentHarnessPortabilityTest(unittest.TestCase):
         local = [
             target
             for target in link.findall(readme)
-            if "chaos-engine/" in target and "chaosengine-harness" not in target
+            if "chaos-engine/" in target and "chaosengine-harness" not in target and "https://github.com/ShaftHQ/chaos-engine/" not in target
         ]
         self.assertEqual([], local)
         from scripts.ci.harness_reachability import harness_report, load_config

@@ -254,7 +254,7 @@ function Install-ShaftMcp {
             Save-Url $env:SHAFT_MCP_INSTALLER_PYTHON_URL $target
             return $target
         }
-        $repository = if ([string]::IsNullOrWhiteSpace($env:SHAFT_MCP_REPOSITORY)) { "ShaftHQ/SHAFT_ENGINE" } else { $env:SHAFT_MCP_REPOSITORY }
+        $repository = if ([string]::IsNullOrWhiteSpace($env:SHAFT_MCP_REPOSITORY)) { "ShaftHQ/shaft" } else { $env:SHAFT_MCP_REPOSITORY }
         $ref = $env:SHAFT_MCP_INSTALLER_REF
         $baseOverride = $env:SHAFT_MCP_INSTALLER_BASE_URL
         if ((-not [string]::IsNullOrWhiteSpace($ref)) -and [string]::IsNullOrWhiteSpace($baseOverride)) {

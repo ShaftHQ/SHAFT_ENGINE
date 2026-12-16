@@ -350,8 +350,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--repository",
-        default=os.environ.get("GITHUB_REPOSITORY", "ShaftHQ/SHAFT_ENGINE"),
-        help="owner/name repository slug (default: $GITHUB_REPOSITORY or ShaftHQ/SHAFT_ENGINE)",
+        default=os.environ.get("GITHUB_REPOSITORY", "ShaftHQ/shaft"),
+        help="owner/name repository slug (default: $GITHUB_REPOSITORY or ShaftHQ/shaft)",
     )
     parser.add_argument(
         "--issue",

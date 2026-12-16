@@ -157,7 +157,7 @@ class TimeToMergeTest(unittest.TestCase):
             path = Path(directory) / "prs.json"
             path.write_text(json.dumps(payload), encoding="utf-8")
             with redirect_stdout(io.StringIO()):
-                code = ttm.main(["--repo", "ShaftHQ/SHAFT_ENGINE", "--input", str(path), "--target", "15"])
+                code = ttm.main(["--repo", "ShaftHQ/shaft", "--input", str(path), "--target", "15"])
         self.assertEqual(2, code)
 
 

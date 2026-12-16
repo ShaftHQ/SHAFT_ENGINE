@@ -1,3 +1,3 @@
-# ShaftHQ/chaosengine-harness commit fetched as .chaos-engine/ by scripts/ci/fetch_harness_overlay.sh (#8057 e2c).
+# ShaftHQ/chaos-engine commit fetched as .chaos-engine/ by scripts/ci/fetch_harness_overlay.sh (#8057 e2c).
 # One 40-hex SHA. Bump it in a reviewed PR when the harness changes.
 c8b8938d3db9bcca5933159f7862a17dd5d5743f

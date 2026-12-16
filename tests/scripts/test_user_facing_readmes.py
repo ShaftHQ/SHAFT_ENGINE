@@ -145,7 +145,7 @@ class UserFacingReadmeTest(unittest.TestCase):
         dependency_at = dependency_starts[0]
         pointer = (
             "ChaosEngine harness vulnerabilities: see "
-            "https://github.com/ShaftHQ/chaosengine-harness/blob/main/SECURITY.md"
+            "https://github.com/ShaftHQ/chaos-engine/blob/main/SECURITY.md"
         )
         pointer_at = text.find(pointer)
         self.assertGreaterEqual(scope_at, 0)
@@ -153,7 +153,7 @@ class UserFacingReadmeTest(unittest.TestCase):
         self.assertGreater(dependency_at, pointer_at)
         self.assertIn(pointer, text.splitlines())
         self.assertEqual(text[pointer_at:dependency_at].strip(), pointer)
-        self.assertNotIn("chaos-engine/", text)
+        self.assertNotIn("chaos-engine/", text.replace("https://github.com/ShaftHQ/chaos-engine/", ""))
         shaft_scope = """\
 ## Scope
 

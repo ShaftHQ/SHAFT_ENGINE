@@ -33,7 +33,7 @@ else
   fail "curl or wget is required to download the SHAFT Agentic Tools installer."
 fi
 
-repository="${SHAFT_MCP_REPOSITORY:-ShaftHQ/SHAFT_ENGINE}"
+repository="${SHAFT_MCP_REPOSITORY:-ShaftHQ/shaft}"
 branch="${SHAFT_MCP_INSTALLER_REF:-main}"
 url="https://raw.githubusercontent.com/${repository}/${branch}/scripts/mcp/install-shaft-agentic-tools.sh"
 work="$(mktemp -d "${TMPDIR:-/tmp}/shaft-agentic-tools-shim-XXXXXX")"

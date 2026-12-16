@@ -25,7 +25,7 @@ from typing import Callable, Iterable, Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / ".github" / "RELEASE_BODY_TEMPLATE.md"
-DEFAULT_REPOSITORY = "ShaftHQ/SHAFT_ENGINE"
+DEFAULT_REPOSITORY = "ShaftHQ/shaft"
 UPGRADE_GUIDE = "https://shafthq.github.io/docs/start/upgrade"
 MAX_TITLE_LENGTH = 100
 GRAPHQL_BATCH = 20

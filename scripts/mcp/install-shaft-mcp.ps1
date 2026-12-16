@@ -34,7 +34,7 @@ if ((-not [string]::IsNullOrWhiteSpace($PSScriptRoot)) -and (Test-Path -LiteralP
 
 $repository = [string]$env:SHAFT_MCP_REPOSITORY
 if ([string]::IsNullOrWhiteSpace($repository)) {
-    $repository = "ShaftHQ/SHAFT_ENGINE"
+    $repository = "ShaftHQ/shaft"
 }
 $branch = [string]$env:SHAFT_MCP_INSTALLER_REF
 if ([string]::IsNullOrWhiteSpace($branch)) {
