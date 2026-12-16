@@ -29,11 +29,15 @@ public final class DashboardJson {
      * @return parsed map
      */
     public static Map<String, Object> parseObject(@Nullable String raw) {
-        if (raw == null || raw.isBlank()) {
+        if (raw == null) {
+            return new LinkedHashMap<>();
+        }
+        String clean = raw.startsWith("\uFEFF") ? raw.substring(1) : raw;
+        if (clean.isBlank()) {
             return new LinkedHashMap<>();
         }
         try {
-            Map<String, Object> parsed = MAPPER.readValue(raw, MAP_TYPE);
+            Map<String, Object> parsed = MAPPER.readValue(clean, MAP_TYPE);
             return parsed != null ? parsed : new LinkedHashMap<>();
         } catch (RuntimeException e) {
             throw new IllegalArgumentException("Invalid JSON object: " + e.getMessage(), e);

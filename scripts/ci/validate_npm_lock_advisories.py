@@ -30,6 +30,7 @@ NESTED_FLOORS = {
     "follow-redirects": ((1, 16, 2), ">=1.16.2"),
     "ws": ((8, 23, 0), ">=8.23.0"),
     "fast-xml-parser": ((5, 12, 1), ">=5.12.1"),
+    "semver": ((7, 8, 6), ">=7.8.6"),
 }
 EXACT = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 LOCKS = (
@@ -155,7 +156,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(
         "npm lock advisory check: shell-quote >=1.11.0; "
-        "minimatch >=11.0.10; glob >=14.0.6; dompurify >=3.5.0; follow-redirects >=1.16.2; ws >=8.23.0"
+        "minimatch >=11.0.10; glob >=14.0.6; dompurify >=3.5.0; follow-redirects >=1.16.2; "
+        "ws >=8.23.0; fast-xml-parser >=5.12.1; semver >=7.8.6"
     )
     return 0
 

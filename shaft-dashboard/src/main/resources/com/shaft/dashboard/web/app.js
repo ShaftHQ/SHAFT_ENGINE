@@ -10,7 +10,7 @@
   });
 
   async function loadAll() {
-    const [auth, ws, cfg, sys, cat, res, arch, tasks, sched, sec, guide] = await Promise.all([
+    const [auth, ws, cfg, sys, cat, res, arch, tasks, sched, sec, guide, br] = await Promise.all([
       apiGet('/api/auth/status').catch(() => ({ authMode: state.authMode || 'loopback', teamMode: false, actor: 'unauthenticated', role: 'NONE' })),
       apiGet('/api/workspaces').catch(() => ({ activeId: null, workspaces: [] })),
       apiGet('/api/config').catch(() => null),
@@ -21,7 +21,8 @@
       apiGet('/api/tasks'),
       apiGet('/api/schedules').catch(() => ({ summary: {}, pipelines: [], recentActivity: [] })),
       apiGet('/api/secrets').catch(() => ({ keys: [], sessionTokens: [] })),
-      apiGet('/api/setup/guide').catch(() => ({ availableActions: [], currentGuide: [] }))
+      apiGet('/api/setup/guide').catch(() => ({ availableActions: [], currentGuide: [] })),
+      apiGet('/api/branches').catch(() => ({ branches: [] }))
     ]);
     state.authStatus = auth;
     state.workspaces = ws;
@@ -35,11 +36,13 @@
     state.schedules = sched;
     state.secrets = sec;
     state.setupGuide = guide;
+    state.branches = br.branches || [];
 
     applyBrandConfig(cfg);
     renderWorkspacesHeader();
     renderAuthStatusPill();
     renderHeader();
+    renderHealthBanner();
     renderOverview();
     renderEnvironment();
     renderSecrets();
@@ -58,9 +61,67 @@
     const fullSys = await apiGet('/api/system');
     state.system = fullSys;
     renderHeader();
+    renderHealthBanner();
     renderOverview();
     renderEnvironment();
     document.body.dataset.systemFullReady = 'true';
+  }
+
+  function renderHealthBanner() {
+    const banner = document.getElementById('global-health-banner');
+    if (!banner) return;
+    const diags = (state.system?.diagnostics || []).filter(d => d.severity === 'error' || d.severity === 'warn');
+    const badTokens = (state.secrets?.sessionTokens || []).filter(t => t.expired);
+    const items = [
+      ...diags.map(d => ({
+        title: d.title || d.id,
+        detail: d.detail || '',
+        severity: d.severity || 'warn',
+        fixAction: d.fixAction || '',
+        fixCommand: d.fixCommand || '',
+        fixLabel: d.fixLabel || 'Fix'
+      })),
+      ...badTokens.map(t => ({
+        title: `Session Expired (${t.file})`,
+        detail: `Field "${t.field}" needs a fresh token.`,
+        severity: 'error',
+        tab: 'environment',
+        fixLabel: 'Update Token'
+      }))
+    ];
+    if (items.length === 0) {
+      banner.classList.add('hidden');
+      banner.innerHTML = '';
+      return;
+    }
+    const sig = items.map(i => `${i.title}:${i.severity}`).join('|');
+    if (state.dismissedHealthSignature === sig) {
+      banner.classList.add('hidden');
+      return;
+    }
+    banner.classList.remove('hidden');
+    const summaryHtml = items.slice(0, 4).map(it => {
+      const badgeCls = it.severity === 'error' ? 'badge-err' : 'badge-warn';
+      const btnHtml = it.fixAction
+        ? `<button type="button" class="btn btn-primary btn-xs" data-banner-fix="${esc(it.fixAction)}">${esc(it.fixLabel)}</button>`
+        : (it.fixCommand
+          ? `<button type="button" class="btn btn-secondary btn-xs" data-banner-copy="${esc(it.fixCommand)}">${esc(it.fixLabel)}</button>`
+          : `<button type="button" class="btn btn-secondary btn-xs" data-banner-tab="${esc(it.tab || 'environment')}">${esc(it.fixLabel)}</button>`);
+      return `<div class="health-banner-item"><span class="badge ${badgeCls}">${esc(it.title)}</span> <span class="muted">${esc(it.detail)}</span> ${btnHtml}</div>`;
+    }).join('');
+    banner.innerHTML = `<div class="health-banner-items">${summaryHtml}</div>
+      <div class="btn-group">
+        <button type="button" id="btn-banner-open-env" class="btn btn-secondary btn-xs">Environment (${items.length})</button>
+        <button type="button" id="btn-banner-dismiss" class="btn btn-secondary btn-xs">Dismiss</button>
+      </div>`;
+    banner.querySelectorAll('[data-banner-fix]').forEach(b => b.addEventListener('click', () => runSetupAction(b.dataset.bannerFix)));
+    banner.querySelectorAll('[data-banner-copy]').forEach(b => b.addEventListener('click', () => copyText(b.dataset.bannerCopy, 'Fix command copied')));
+    banner.querySelectorAll('[data-banner-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.bannerTab)));
+    document.getElementById('btn-banner-open-env')?.addEventListener('click', () => switchTab('environment'));
+    document.getElementById('btn-banner-dismiss')?.addEventListener('click', () => {
+      state.dismissedHealthSignature = sig;
+      banner.classList.add('hidden');
+    });
   }
 
   function applyBrandConfig(cfg) {
@@ -237,6 +298,15 @@
       `<strong>${esc(host.osName || 'Host')} (${esc(host.arch || '')}):</strong> JVM ${esc(host.currentJvmVersion || '')} · `
       + `Build: <code>${esc((host.buildTool || 'none').toUpperCase())}</code> · Detected stacks: <code>${esc(stacks)}</code>`;
 
+    const summaryEl = document.getElementById('setup-readiness-summary');
+    const applicableChecks = checks.filter(c => c.applicable !== false);
+    const okCount = applicableChecks.filter(c => c.status === 'ok').length;
+    if (summaryEl) {
+      summaryEl.classList.remove('hidden');
+      summaryEl.innerHTML = `<strong>Toolchain Readiness:</strong> ${okCount}/${applicableChecks.length} applicable checks passing · `
+        + `${missingCount === 0 ? 'All required workstation dependencies ready.' : `${missingCount} item(s) need attention.`}`;
+    }
+
     document.getElementById('runtime-telemetry').innerHTML = `
       <div class="telemetry-box"><div class="t-title">Repository Root</div><div><code>${esc(host.repoRoot || '')}</code></div></div>
       <div class="telemetry-box"><div class="t-title">Appium (:4723)</div><div>${esc(rt.appium?.message || 'Idle')}</div></div>
@@ -246,10 +316,13 @@
 
     renderSetupActions(host.osFamily, sys.detectedStacks || []);
 
-    const visibleChecks = checks.filter(c => c.applicable !== false);
+    const visibleChecks = applicableChecks;
     document.getElementById('setup-checks-list').innerHTML = visibleChecks.map(c => {
       const cls = c.status === 'ok' ? 'badge-ok' : (c.status === 'warn' ? 'badge-warn' : (c.status === 'info' ? 'badge-info' : 'badge-err'));
       const lbl = c.status === 'ok' ? 'Ready' : (c.status === 'warn' ? 'Attention' : (c.status === 'info' ? 'Optional' : 'Missing'));
+      const actionBtn = c.fixAction
+        ? `<button class="btn btn-primary btn-xs" data-fix-action="${esc(c.fixAction)}">${esc(c.fixLabel || 'Fix')}</button>`
+        : '';
       const fixBtn = c.fixCommand
         ? `<button class="btn btn-secondary btn-xs" data-copy-fix="${esc(c.fixCommand)}">Copy Fix</button>`
         : '';
@@ -259,13 +332,32 @@
           <div class="check-item-detail">${esc(c.detail)}</div>
           ${c.hint ? `<div class="check-item-hint">${esc(c.hint)}</div>` : ''}
         </div>
-        <div class="btn-group">${fixBtn}<span class="badge ${cls}">${lbl}</span></div>
+        <div class="btn-group">${actionBtn}${fixBtn}<span class="badge ${cls}">${lbl}</span></div>
       </div>`;
     }).join('');
 
+    document.querySelectorAll('[data-fix-action]').forEach(btn => {
+      btn.addEventListener('click', () => runSetupAction(btn.dataset.fixAction));
+    });
     document.querySelectorAll('[data-copy-fix]').forEach(btn => {
       btn.addEventListener('click', () => copyText(btn.dataset.copyFix, 'Fix command copied'));
     });
+
+    const guideEl = document.getElementById('os-guide-steps');
+    if (guideEl) {
+      const steps = state.setupGuide?.currentGuide || [];
+      guideEl.innerHTML = steps.map(st => `
+        <div class="check-item">
+          <div>
+            <div class="check-item-title">${esc(st.title || st.id)}</div>
+            <code>${esc(st.command || '')}</code>
+          </div>
+          ${st.command ? `<button type="button" class="btn btn-secondary btn-xs" data-copy-fix="${esc(st.command)}">Copy</button>` : ''}
+        </div>`).join('') || '<div class="muted">No OS-specific setup commands needed.</div>';
+      guideEl.querySelectorAll('[data-copy-fix]').forEach(btn => {
+        btn.addEventListener('click', () => copyText(btn.dataset.copyFix, 'Command copied'));
+      });
+    }
 
     const profiles = state.catalog?.profiles || [];
     const propFiles = state.catalog?.propertyFiles || [];
@@ -289,12 +381,18 @@
     const buttons = [
       { action: 'install-playwright', label: 'Install Playwright Browsers' },
       ...(isMobile ? [
+        { action: 'install-appium', label: 'Install Appium' },
+        { action: 'install-appium-drivers', label: 'Install Appium Drivers' },
         { action: 'start-appium', label: 'Start Appium' },
         { action: 'stop-appium', label: 'Stop Appium' },
+        { action: 'create-default-avd', label: 'Create API <= 36 AVD' },
         { action: 'boot-emulator', label: 'Boot Android AVD (API <= 36)' },
-        { action: 'kill-emulator', label: 'Kill Android Emulator' }
+        { action: 'kill-emulator', label: 'Kill Android Emulator' },
+        { action: 'device-reset', label: 'Reset Mobile Runtime' }
       ] : []),
       ...(isMobile && osFamily === 'macos' ? [
+        { action: 'xcode-first-launch', label: 'Xcode First Launch' },
+        { action: 'download-ios-runtime', label: 'Download iOS Runtime' },
         { action: 'boot-simulator', label: 'Boot iOS Simulator' },
         { action: 'shutdown-simulator', label: 'Shutdown Simulators' }
       ] : [])
@@ -309,9 +407,10 @@
 
   async function runSetupAction(action) {
     try {
-      const res = await apiPost('/api/setup/action', { action });
+      const res = await D.withActivity?.(`Running ${action}...`, () => apiPost('/api/setup/action', { action }));
       showToast(res.message || `Started ${action}`);
       D.pollLiveProgress?.();
+      switchTab('monitor');
     } catch (e) {
       showToast('Setup error: ' + e.message);
     }
@@ -362,8 +461,9 @@
   });
   document.getElementById('btn-refresh-sys')?.addEventListener('click', async () => {
     try {
-      state.system = await apiGet('/api/system');
+      state.system = await D.withActivity?.('Refreshing system diagnostics...', () => apiGet('/api/system'));
       renderHeader();
+      renderHealthBanner();
       renderOverview();
       renderEnvironment();
       showToast('Diagnostics refreshed');
@@ -377,6 +477,7 @@
     try {
       state.secrets = await apiGet('/api/secrets');
       renderSecrets();
+      renderHealthBanner();
       showToast('Secrets status refreshed');
     } catch (e) { showToast(e.message); }
   });
@@ -393,9 +494,29 @@
       if (valInput) valInput.value = '';
       state.secrets = await apiGet('/api/secrets');
       renderSecrets();
+      renderHealthBanner();
       showToast(`Updated ${key} safely (0600)`);
     } catch (e) {
       showToast('Secrets error: ' + e.message);
+    }
+  });
+  document.getElementById('btn-save-session')?.addEventListener('click', async () => {
+    const sessionFile = (document.getElementById('session-file-input')?.value || '').trim();
+    const valInput = document.getElementById('session-val-input');
+    const sessionToken = (valInput?.value || '').trim();
+    if (!sessionFile || !sessionToken) {
+      showToast('Enter both a session JSON path and token');
+      return;
+    }
+    try {
+      const res = await apiPost('/api/secrets', { sessionFile, sessionToken });
+      if (valInput) valInput.value = '';
+      state.secrets = await apiGet('/api/secrets');
+      renderSecrets();
+      renderHealthBanner();
+      showToast(`Updated ${res.sessionFile || sessionFile} (0600)`);
+    } catch (e) {
+      showToast('Session update error: ' + e.message);
     }
   });
 
@@ -573,13 +694,61 @@
   document.getElementById('pill-auth')?.addEventListener('click', openAuthModal);
   document.getElementById('btn-refresh-audit')?.addEventListener('click', refreshAuditLog);
 
-  // Visibility-aware periodic background refresh
+  let lastFocusSyncMs = 0;
+
+  async function syncFastState() {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const [sys, tasks, sec] = await Promise.all([
+        apiGet('/api/system?fast=1').catch(() => null),
+        apiGet('/api/runner/progress').catch(() => null),
+        apiGet('/api/secrets').catch(() => null)
+      ]);
+      if (sys) {
+        state.system = sys;
+        renderHeader();
+        renderEnvironment();
+      }
+      if (tasks) D.renderLiveProgress?.(tasks);
+      if (sec) {
+        state.secrets = sec;
+        renderSecrets();
+      }
+      renderHealthBanner();
+      const syncPill = document.getElementById('pill-auto-sync');
+      if (syncPill) {
+        syncPill.textContent = 'Live';
+        syncPill.className = 'status-pill pill-ok';
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    const syncPill = document.getElementById('pill-auto-sync');
+    if (syncPill && document.visibilityState !== 'visible') {
+      syncPill.textContent = 'Paused';
+      syncPill.className = 'status-pill pill-neutral';
+    } else if (document.visibilityState === 'visible') {
+      syncFastState();
+    }
+  });
+
+  window.addEventListener('focus', () => {
+    const now = Date.now();
+    if (now - lastFocusSyncMs >= 3000) {
+      lastFocusSyncMs = now;
+      syncFastState();
+    }
+  });
+
+  // 5s fast state sync + 15s catalog/schedule cadence
+  setInterval(syncFastState, 5000);
   setInterval(() => {
     if (document.visibilityState !== 'visible') return;
-    apiGet('/api/runner/progress').then(lp => D.renderLiveProgress?.(lp)).catch(() => {});
+    D.refreshSchedules?.().catch(() => {});
   }, 15000);
 
-  Object.assign(D, { loadAll, refreshCatalog, renderHeader, renderOverview, renderEnvironment, renderSecrets, copyText, openAuthModal, openWorkspacesModal, refreshAuditLog });
+  Object.assign(D, { loadAll, refreshCatalog, renderHeader, renderHealthBanner, renderOverview, renderEnvironment, renderSecrets, triggerSetupAction: runSetupAction, copyText, openAuthModal, openWorkspacesModal, refreshAuditLog });
   D.startLogStream?.();
   loadAll().catch(e => {
     document.getElementById('host-summary').textContent = 'Error: ' + e.message;

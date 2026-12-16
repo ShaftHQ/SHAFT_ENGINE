@@ -1,6 +1,7 @@
 package com.shaft.driver.internal.DriverFactory;
 
 import com.shaft.cli.TerminalActions;
+import com.shaft.driver.DriverFactory;
 import com.shaft.driver.DriverFactory.DriverType;
 import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
@@ -8,12 +9,16 @@ import com.shaft.driver.internal.DriverFactory.OptionsManager;
 import io.appium.java_client.Setting;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.flutter.android.FlutterAndroidDriver;
+import io.appium.java_client.ios.IOSDriver;
+import io.appium.java_client.ios.options.XCUITestOptions;
 import io.appium.java_client.remote.AutomationName;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
+import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.MutableCapabilities;
 import org.openqa.selenium.ImmutableCapabilities;
 import org.openqa.selenium.OutputType;
+import org.openqa.selenium.Platform;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -49,6 +54,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -1421,6 +1427,59 @@ public class DriverFactoryHelperCoverageUnitTest {
         public void initializeDriver(com.shaft.driver.DriverFactory.DriverType driverType, MutableCapabilities customDriverOptions) {
             this.capturedDriverType = driverType;
             this.capturedCustomDriverOptions = customDriverOptions;
+        }
+    }
+
+    @Test
+    public void xcuiTestOptionsOverAndroidTemplateRoutesToLocalIosDriver() {
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("ANDROID");
+        SHAFT.Properties.mobile.set().browserName("").automationName("UiAutomator2");
+        SHAFT.Properties.healenium.set().healEnabled(false);
+        SHAFT.Properties.timeouts.set().waitForRemoteServerToBeUp(false);
+
+        XCUITestOptions xcuiOptions = new XCUITestOptions().setDeviceName("iPhone 16 Pro");
+        DriverFactoryHelper helper = new DriverFactoryHelper();
+        List<Object> capturedArgs = new ArrayList<>();
+        try (MockedConstruction<IOSDriver> mockedIos = Mockito.mockConstruction(IOSDriver.class,
+                (mock, context) -> capturedArgs.addAll(context.arguments()))) {
+            helper.initializeDriver(DriverType.APPIUM_MOBILE_NATIVE, xcuiOptions);
+            Assert.assertNotNull(helper.getDriver());
+            Assert.assertEquals(mockedIos.constructed().size(), 1);
+            Capabilities sentCaps = (Capabilities) capturedArgs.get(1);
+            Assert.assertEquals(sentCaps.getPlatformName(), Platform.IOS);
+            Assert.assertNull(sentCaps.getCapability("appium:platformName"));
+            Assert.assertEquals(sentCaps.getCapability("appium:automationName"), AutomationName.IOS_XCUI_TEST);
+            Assert.assertEquals(SHAFT.Properties.platform.targetPlatform(), "IOS");
+        }
+    }
+
+    @Test
+    public void mobilePlatformNameIosAndTestNgSafariNamePreserveIosTarget() {
+        ThreadLocalPropertiesManager.setProperty("mobile_platformName", "iOS");
+        SHAFT.Properties.platform.set().targetPlatform("ANDROID");
+        SHAFT.Properties.mobile.set().browserName("");
+        Assert.assertTrue(DriverFactoryHelper.isMobileNativeExecution());
+
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("IOS");
+        SHAFT.Properties.healenium.set().healEnabled(false);
+        SHAFT.Properties.timeouts.set().waitForRemoteServerToBeUp(false);
+        var currentResult = org.testng.Reporter.getCurrentTestResult();
+        var xmlTest = currentResult != null && currentResult.getTestContext() != null
+                ? currentResult.getTestContext().getCurrentXmlTest()
+                : null;
+        String originalXmlTestName = xmlTest != null ? xmlTest.getName() : null;
+        if (xmlTest != null) {
+            xmlTest.setName("iOS Safari Local Run");
+        }
+        try (MockedConstruction<IOSDriver> mockedIos = Mockito.mockConstruction(IOSDriver.class)) {
+            DriverFactoryHelper helper = new DriverFactory().getHelper(DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+            Assert.assertNotNull(helper.getDriver());
+            Assert.assertEquals(mockedIos.constructed().size(), 1);
+            Assert.assertEquals(SHAFT.Properties.platform.targetPlatform(), "IOS");
+        } finally {
+            if (xmlTest != null && originalXmlTestName != null) {
+                xmlTest.setName(originalXmlTestName);
+            }
         }
     }
 }

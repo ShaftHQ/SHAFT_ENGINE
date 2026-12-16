@@ -20,6 +20,8 @@ import java.util.Map;
  */
 public final class BearerTokenAuthProvider implements AuthProvider {
 
+    private final List<TokenEntry> entries;
+
     private static final class TokenEntry {
         private final byte[] sha256Digest;
         private final String actor;
@@ -31,8 +33,6 @@ public final class BearerTokenAuthProvider implements AuthProvider {
             this.role = role;
         }
     }
-
-    private final List<TokenEntry> entries;
 
     private BearerTokenAuthProvider(List<TokenEntry> entries) {
         if (entries.isEmpty()) {

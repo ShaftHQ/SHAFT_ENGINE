@@ -103,7 +103,8 @@ final class AllureResultParser {
             String trace = DashboardJson.str(details, "trace", "");
             String name = DashboardJson.str(res, "name", DashboardJson.fileNameOf(file));
             String fullName = DashboardJson.str(res, "fullName", "");
-            String blob = name + "\n" + fullName + "\n" + msg + "\n" + trace;
+            String labelsText = extractLabelsText(res.get("labels"));
+            String blob = name + "\n" + fullName + "\n" + labelsText + "\n" + msg + "\n" + trace;
             List<String> tags = ResultParseSupport.classifyFailureTags(status, blob, customPatterns);
             boolean classified = "passed".equals(status) || !tags.isEmpty();
             if (classified) {
@@ -289,6 +290,22 @@ final class AllureResultParser {
             entry.put("source", source);
             out.add(entry);
         }
+    }
+
+    private static String extractLabelsText(@Nullable Object rawLabels) {
+        if (!(rawLabels instanceof List<?> list) || list.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Object item : list) {
+            if (item instanceof Map<?, ?> m) {
+                Object val = m.get("value");
+                if (val != null) {
+                    sb.append(val).append('\n');
+                }
+            }
+        }
+        return sb.toString();
     }
 
     private static String deriveClassName(String fullName) {

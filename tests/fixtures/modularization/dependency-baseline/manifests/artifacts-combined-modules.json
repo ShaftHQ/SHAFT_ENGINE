@@ -1238,12 +1238,6 @@
       "sha256": "4ee73e7ff8e2df0d4e3408cf1a1527a59f265dd9fb43fb9b2eb818d87f93759e"
     },
     {
-      "coordinate": "me.tongfei:progressbar:jar:0.10.2",
-      "scope": "compile",
-      "compressedBytes": 38741,
-      "sha256": "9979afcfc1967bacd98b3afc74499501028d294aa65fb3f9139cd79742111e81"
-    },
-    {
       "coordinate": "net.bytebuddy:byte-buddy:jar:1.18.8-jdk5",
       "scope": "compile",
       "compressedBytes": 9229773,
@@ -1614,18 +1608,6 @@
       "scope": "runtime",
       "compressedBytes": 17536,
       "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
-    },
-    {
-      "coordinate": "org.jline:jline-native:jar:3.29.0",
-      "scope": "compile",
-      "compressedBytes": 190157,
-      "sha256": "19cfcc9d3c78a1c6cfe4c6c9599f16a657e4bf8da43940fc4b875373236dc258"
-    },
-    {
-      "coordinate": "org.jline:jline-terminal:jar:3.29.0",
-      "scope": "compile",
-      "compressedBytes": 264973,
-      "sha256": "fd68a98b32b1132035c62102e5df0b0fdc358e7c87a9f876ce7071450b4d10da"
     },
     {
       "coordinate": "org.json:json:jar:20260522",

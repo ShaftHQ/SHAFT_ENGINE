@@ -21,6 +21,8 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -271,9 +273,12 @@ public class PropertiesHelper {
         }
     }
 
+    private static final String MIRRORED_PLATFORM_NAME_KEY = "shaft.internal.mirroredPlatformName";
+    private static final Set<String> IOS_PLATFORM_ALIASES = Set.of(
+            "ios", "iphone", "ipad", "tvos", "ios simulator", "iphonesimulator", "iphone simulator");
+
     private static void overrideForcedFlagsForMobilePlatforms() {
-        if (Arrays.asList(org.openqa.selenium.Platform.ANDROID.toString().toLowerCase(),
-                org.openqa.selenium.Platform.IOS.toString().toLowerCase()).contains(Properties.platform.targetPlatform().toLowerCase())) {
+        if (!resolveMobilePlatformFromProperties().isEmpty()) {
             Properties.visuals.set().screenshotParamsScreenshotType(VIEWPORT_SCREENSHOT_TYPE);
             Properties.flags.set().clearBeforeTypingMode("off");
             Properties.flags.set().clickUsingJavascriptWhenWebDriverClickFails(false);
@@ -306,7 +311,7 @@ public class PropertiesHelper {
 
     private static void overrideTargetOperatingSystemForLocalExecution() {
         var executionAddress = Properties.platform.executionAddress();
-        if (executionAddress.equals("local")) {
+        if ("local".equalsIgnoreCase(executionAddress) && resolveMobilePlatformFromProperties().isEmpty()) {
             if (SystemUtils.IS_OS_WINDOWS) {
                 Properties.platform.set().targetPlatform(org.openqa.selenium.Platform.WINDOWS.toString());
             } else if (SystemUtils.IS_OS_LINUX) {
@@ -324,13 +329,119 @@ public class PropertiesHelper {
     }
 
     /**
-     * Copies the target platform into the mobile {@code platformName} property when the target is Android or iOS.
+     * Copies the resolved mobile target platform into {@code platformName} and synchronizes
+     * {@code targetOperatingSystem} when the target is Android or iOS (including iOS aliases and
+     * mobile capability signals).
      */
     public static void setMobilePlatform() {
-        String targetOperatingSystem = Properties.platform.targetPlatform();
-        if (Arrays.asList("android", "ios").contains(targetOperatingSystem.toLowerCase())) {
-            Properties.mobile.set().platformName(Properties.platform.targetPlatform().toLowerCase());
+        String resolved = resolveMobilePlatformFromProperties();
+        if (resolved.isEmpty()) {
+            return;
         }
+        String canonicalOs = "ios".equals(resolved) ? "IOS" : "ANDROID";
+        if (!canonicalOs.equals(Properties.platform.targetPlatform())) {
+            Properties.platform.set().targetPlatform(canonicalOs);
+        }
+        String existingPlatformName = readEffectiveProperty("platformName", Properties.mobile.platformName());
+        String mirrored = readEffectiveProperty(MIRRORED_PLATFORM_NAME_KEY, "");
+        if (existingPlatformName.isEmpty() || existingPlatformName.equals(mirrored)) {
+            ThreadLocalPropertiesManager.setProperty(MIRRORED_PLATFORM_NAME_KEY, resolved);
+            Properties.mobile.set().platformName(resolved);
+        } else if (!resolved.equalsIgnoreCase(existingPlatformName)) {
+            Properties.mobile.set().platformName(resolved);
+        }
+    }
+
+    private static String resolveMobilePlatformFromProperties() {
+        String explicit = resolveExplicitPlatformTokenFromProperties();
+        if (!explicit.isEmpty()) {
+            return explicit;
+        }
+        String automationName = readEffectiveProperty("mobile_automationName", Properties.mobile.automationName());
+        if ("xcuitest".equalsIgnoreCase(automationName)) {
+            return "ios";
+        }
+        return resolvePlatformFromTargetOsAndHints();
+    }
+
+    private static String resolveExplicitPlatformTokenFromProperties() {
+        String mobilePlatformName = parseMobilePlatformToken(readEffectiveProperty("mobile_platformName", ""));
+        if (!mobilePlatformName.isEmpty()) {
+            return mobilePlatformName;
+        }
+        String rawPlatformName = readEffectiveProperty("platformName", Properties.mobile.platformName());
+        String mirrored = readEffectiveProperty(MIRRORED_PLATFORM_NAME_KEY, "");
+        if (rawPlatformName.isEmpty() || rawPlatformName.equals(mirrored)) {
+            return "";
+        }
+        return parseMobilePlatformToken(rawPlatformName);
+    }
+
+    private static String resolvePlatformFromTargetOsAndHints() {
+        String parsedTargetOs = parseMobilePlatformToken(
+                readEffectiveProperty("targetOperatingSystem", Properties.platform.targetPlatform()));
+        boolean hasIosHint = hasIosPropertyHint();
+        boolean hasAndroidHint = hasAndroidPropertyHint();
+        if ("ios".equals(parsedTargetOs)) {
+            return "ios";
+        }
+        if ("android".equals(parsedTargetOs)) {
+            return (!hasAndroidHint && hasIosHint) ? "ios" : "android";
+        }
+        if (hasIosHint && !hasAndroidHint) {
+            return "ios";
+        }
+        return (hasAndroidHint && !hasIosHint) ? "android" : "";
+    }
+
+    private static String parseMobilePlatformToken(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        String normalized = raw.trim().toLowerCase(Locale.ROOT);
+        if ("android".equals(normalized)) {
+            return "android";
+        }
+        if (IOS_PLATFORM_ALIASES.contains(normalized)
+                || normalized.startsWith("ios ")
+                || normalized.startsWith("ios-")) {
+            return "ios";
+        }
+        return "";
+    }
+
+    private static boolean hasIosPropertyHint() {
+        if (!readEffectiveProperty("mobile_bundleId", Properties.mobile.bundleId()).isEmpty()) {
+            return true;
+        }
+        String leaf = normalizeAppLeaf(readEffectiveProperty("mobile_app", Properties.mobile.app()));
+        return leaf.endsWith(".app") || leaf.endsWith(".ipa");
+    }
+
+    private static boolean hasAndroidPropertyHint() {
+        if (!readEffectiveProperty("mobile_appPackage", Properties.mobile.appPackage()).isEmpty()
+                || !readEffectiveProperty("mobile_appActivity", Properties.mobile.appActivity()).isEmpty()
+                || !readEffectiveProperty("mobile_avd", "").isEmpty()) {
+            return true;
+        }
+        String leaf = normalizeAppLeaf(readEffectiveProperty("mobile_app", Properties.mobile.app()));
+        return leaf.endsWith(".apk") || leaf.endsWith(".aab");
+    }
+
+    private static String normalizeAppLeaf(String app) {
+        if (app == null || app.isBlank()) {
+            return "";
+        }
+        String withoutQuery = app.trim().split("\\?", 2)[0];
+        return withoutQuery.replaceAll("[/\\\\]+$", "").toLowerCase(Locale.ROOT);
+    }
+
+    private static String readEffectiveProperty(String key, String fallback) {
+        String value = ThreadLocalPropertiesManager.getProperty(key);
+        if (value != null && !value.isBlank()) {
+            return value.trim();
+        }
+        return fallback != null && !fallback.isBlank() ? fallback.trim() : "";
     }
 
     private static void downloadDefaultProperties() {

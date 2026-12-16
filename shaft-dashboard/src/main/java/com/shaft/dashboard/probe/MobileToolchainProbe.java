@@ -2,16 +2,19 @@ package com.shaft.dashboard.probe;
 
 import com.shaft.dashboard.internal.DashboardProcessStreamer;
 import com.shaft.dashboard.internal.HostEnvSupport;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Probes local mobile toolchains (Android SDK/ADB, macOS Xcode/iOS Simulators, and Appium)
+ * Probes local mobile toolchains (Android SDK/ADB/Emulator, macOS Xcode/iOS Simulators, and Appium + drivers)
  * with stack-aware applicability so pure Web/API repos hide mobile clutter by default.
  */
 final class MobileToolchainProbe implements ProbePlugin {
@@ -49,22 +52,42 @@ final class MobileToolchainProbe implements ProbePlugin {
                 checkAppium(repoRoot, osFamily, fast, anyMobile));
     }
 
-    private static Map<String, Object> checkAndroidSdk(String osFamily, boolean applicable) {
+    static Map<String, Object> checkAndroidSdk(String osFamily, boolean applicable) {
         Path sdk = HostEnvSupport.resolveAndroidSdk(osFamily);
-        String adb = HostEnvSupport.resolveExecutable(osFamily, "adb");
-        boolean hasAdb = adb != null || (sdk != null && Files.isRegularFile(
-                sdk.resolve("platform-tools").resolve("windows".equals(osFamily) ? "adb.exe" : "adb")));
-        if (sdk != null && hasAdb) {
-            return ProbeSupport.checkItem("android", "Android SDK & ADB", applicable, "ok",
+        boolean hasAdb = hasSdkTool(osFamily, sdk, "adb", "platform-tools");
+        boolean hasEmu = hasSdkTool(osFamily, sdk, "emulator", "emulator");
+        if (sdk != null && hasAdb && hasEmu) {
+            return ProbeSupport.checkItem("android", "Android SDK, ADB & Emulator", applicable, "ok",
                     "SDK: " + sdk, "");
         }
-        String status = applicable ? "warn" : "info";
-        return ProbeSupport.checkItem("android", "Android SDK & ADB", applicable, status,
-                "Android SDK / ADB not detected (only needed for local Android tests)",
-                "Set ANDROID_HOME and add platform-tools/emulator to PATH or use Cloud target.");
+        String detail = androidMissingDetail(sdk, hasAdb);
+        return ProbeSupport.checkItem("android", "Android SDK, ADB & Emulator", applicable,
+                applicable ? "warn" : "info", detail,
+                "Set ANDROID_HOME and install platform-tools + emulator, or run Create Default AVD.",
+                applicable ? "create-default-avd" : null,
+                applicable ? "Create / Repair AVD" : null,
+                null);
     }
 
-    private static Map<String, Object> checkIosXcode(
+    private static boolean hasSdkTool(String osFamily, @Nullable Path sdk, String tool, String subdir) {
+        if (HostEnvSupport.resolveExecutable(osFamily, tool) != null) {
+            return true;
+        }
+        if (sdk == null) {
+            return false;
+        }
+        String binName = "windows".equals(osFamily) ? (tool + ".exe") : tool;
+        return Files.isRegularFile(sdk.resolve(subdir).resolve(binName));
+    }
+
+    private static String androidMissingDetail(@Nullable Path sdk, boolean hasAdb) {
+        if (sdk == null) {
+            return "Android SDK not detected (only needed for local Android tests)";
+        }
+        return "SDK at " + sdk + " missing " + (!hasAdb ? "adb" : "emulator");
+    }
+
+    static Map<String, Object> checkIosXcode(
             Path repoRoot, String osFamily, boolean fast, boolean applicable) {
         if (!"macos".equals(osFamily)) {
             return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", false, "info",
@@ -82,29 +105,100 @@ final class MobileToolchainProbe implements ProbePlugin {
         DashboardProcessStreamer.CommandResult r =
                 DashboardProcessStreamer.execCapture(repoRoot, List.of("xcode-select", "-p"), 4);
         boolean ok = r.exitCode() == 0 && !r.output().contains("CommandLineTools");
-        return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable,
-                ok ? "ok" : (applicable ? "warn" : "info"),
-                ok ? "Active developer dir: " + r.output().trim() : "Full Xcode not selected",
-                ok ? "" : "Run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer");
+        if (!ok) {
+            return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable,
+                    applicable ? "warn" : "info",
+                    "Full Xcode not selected",
+                    "Run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer",
+                    null, null, "sudo xcode-select -s /Applications/Xcode.app/Contents/Developer");
+        }
+        DashboardProcessStreamer.CommandResult fl =
+                DashboardProcessStreamer.execCapture(repoRoot, List.of("xcodebuild", "-checkFirstLaunchStatus"), 5);
+        if (fl.exitCode() != 0) {
+            return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable,
+                    applicable ? "warn" : "info",
+                    "Xcode first-launch components need approval",
+                    "Click Fix or run `xcodebuild -runFirstLaunch`.",
+                    "xcode-first-launch", "Run Xcode First Launch", "xcodebuild -runFirstLaunch");
+        }
+        return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable, "ok",
+                "Active developer dir: " + r.output().trim(), "");
     }
 
-    private static Map<String, Object> checkAppium(
+    static Map<String, Object> checkAppium(
             Path repoRoot, String osFamily, boolean fast, boolean applicable) {
-        String appium = HostEnvSupport.resolveExecutable(osFamily, "appium");
+        String appium = resolveAppiumExecutable(osFamily);
         if (appium == null) {
-            return ProbeSupport.checkItem("appium", "Appium Server", applicable,
+            return ProbeSupport.checkItem("appium", "Appium Server & Drivers", applicable,
                     applicable ? "warn" : "info",
                     "Appium CLI not found (only needed for local mobile execution)",
-                    "Install with: npm install -g appium");
+                    "Install with: npm install -g appium",
+                    applicable ? "install-appium" : null,
+                    applicable ? "Install Appium" : null,
+                    "npm install -g appium");
         }
         if (fast) {
-            return ProbeSupport.checkItem("appium", "Appium Server", applicable, "ok",
+            return ProbeSupport.checkItem("appium", "Appium Server & Drivers", applicable, "ok",
                     "Installed: " + appium, "");
         }
-        DashboardProcessStreamer.CommandResult r =
+        DashboardProcessStreamer.CommandResult ver =
                 DashboardProcessStreamer.execCapture(repoRoot, List.of(appium, "-v"), 5);
-        return ProbeSupport.checkItem("appium", "Appium Server", applicable,
-                r.exitCode() == 0 ? "ok" : "warn",
-                r.exitCode() == 0 ? "Appium " + r.output().trim() : "Appium probe exited " + r.exitCode(), "");
+        if (ver.exitCode() != 0) {
+            return ProbeSupport.checkItem("appium", "Appium Server & Drivers", applicable, "warn",
+                    "Appium probe exited " + ver.exitCode(), "", "install-appium", "Reinstall Appium", null);
+        }
+        return checkAppiumDrivers(repoRoot, osFamily, appium, ver.output().trim(), applicable);
+    }
+
+    static Map<String, Object> checkAppiumDrivers(
+            Path repoRoot, String osFamily, String appium, String version, boolean applicable) {
+        DashboardProcessStreamer.CommandResult drv = DashboardProcessStreamer.execCapture(
+                repoRoot, List.of(appium, "driver", "list", "--installed", "--json"), 8);
+        String lower = drv.output().toLowerCase(Locale.ROOT);
+        boolean hasUi2 = lower.contains("uiautomator2");
+        boolean hasXcui = !"macos".equals(osFamily) || lower.contains("xcuitest");
+        if (drv.exitCode() == 0 && (!hasUi2 || !hasXcui)) {
+            String missing = !hasUi2 && !hasXcui ? "uiautomator2, xcuitest" : (!hasUi2 ? "uiautomator2" : "xcuitest");
+            return ProbeSupport.checkItem("appium", "Appium Server & Drivers", applicable,
+                    applicable ? "warn" : "info",
+                    "Appium " + version + " missing driver(s): " + missing,
+                    "Click Fix to install required Appium drivers.",
+                    applicable ? "install-appium-drivers" : null,
+                    applicable ? "Install Drivers" : null,
+                    "appium driver install uiautomator2");
+        }
+        return ProbeSupport.checkItem("appium", "Appium Server & Drivers", applicable, "ok",
+                "Appium " + version + " (drivers ready)", "");
+    }
+
+    static @Nullable String resolveAppiumExecutable(String osFamily) {
+        String onPath = HostEnvSupport.resolveExecutable(osFamily, "appium");
+        if (onPath != null) {
+            return onPath;
+        }
+        return resolveAppiumFromRoots(
+                osFamily, System.getProperty("user.home", ""), System.getenv("LOCALAPPDATA"));
+    }
+
+    static @Nullable String resolveAppiumFromRoots(
+            String osFamily, String home, @Nullable String localAppData) {
+        List<Path> toolRoots = new ArrayList<>();
+        if (!home.isBlank()) {
+            toolRoots.add(Paths.get(home, ".local", "share", "shafthq", "shaft", "tools", "appium"));
+            toolRoots.add(Paths.get(home, ".local", "share", "shafthq", "shaft-mcp", "tools", "appium"));
+        }
+        if (localAppData != null && !localAppData.isBlank()) {
+            toolRoots.add(Paths.get(localAppData, "ShaftHQ", "SHAFT", "tools", "appium"));
+        }
+        String binName = "windows".equals(osFamily) ? "appium.cmd" : "appium";
+        for (Path root : toolRoots) {
+            for (Path verDir : HostEnvSupport.listSubdirsSortedBySemverDesc(root)) {
+                Path candidate = verDir.resolve("node_modules").resolve(".bin").resolve(binName);
+                if (Files.isRegularFile(candidate)) {
+                    return candidate.toString();
+                }
+            }
+        }
+        return null;
     }
 }

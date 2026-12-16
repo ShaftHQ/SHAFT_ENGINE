@@ -7,6 +7,7 @@ import com.shaft.cli.FileActions;
 import com.shaft.driver.DriverFactory;
 import com.shaft.driver.internal.BrowserStackAppPlatform;
 import com.shaft.driver.internal.CloudAppBinary;
+import com.shaft.driver.internal.CloudAppUploadCache;
 import com.shaft.properties.internal.PropertyFileManager;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import com.shaft.tools.io.ReportManager;
@@ -46,10 +47,10 @@ public class BrowserStackHelper {
     public static DriverFactoryHelper getBrowserStackDriver(MutableCapabilities browserStackOptions) {
         String appUrl = resolveBrowserStackAppUrl();
         var helper = new DriverFactoryHelper();
-        if (appUrl != null && appUrl.isEmpty()) {
+        if (appUrl.isEmpty()) {
             // new native app OR web execution
             String appRelativeFilePath = com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath();
-            if (appRelativeFilePath != null && appRelativeFilePath.isEmpty()) {
+            if (appRelativeFilePath == null || appRelativeFilePath.isBlank()) {
                 // this means it's a web execution (desktop or mobile)
                 if (DriverFactoryHelper.isMobileWebExecution()) {
                     browserStackOptions = mergeCapabilities(setupMobileWebExecution(), browserStackOptions);
@@ -62,11 +63,11 @@ public class BrowserStackHelper {
                 helper.initializeDriver(browserStackOptions);
             } else {
                 // this is the new native app scenario
-                requireNativeAppMatchesTargetOs(com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath());
+                requireNativeAppMatchesTargetOs(appRelativeFilePath);
                 browserStackOptions = withNativeLocal(mergeCapabilities(
                         setupNativeAppExecution(com.shaft.properties.internal.Properties.browserStack.userName(), com.shaft.properties.internal.Properties.browserStack.accessKey(),
                                 com.shaft.properties.internal.Properties.browserStack.deviceName(), com.shaft.properties.internal.Properties.browserStack.platformVersion(),
-                                com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath(), com.shaft.properties.internal.Properties.browserStack.appName()),
+                                appRelativeFilePath, com.shaft.properties.internal.Properties.browserStack.appName()),
                         browserStackOptions));
                 // Generate browserstack.yml after app upload updates app capability property
                 BrowserStackSdkHelper.generateBrowserStackYml();
@@ -88,7 +89,8 @@ public class BrowserStackHelper {
 
     /**
      * Rejects a native app whose binary does not match {@code targetOperatingSystem} before upload
-     * or session creation. A {@code bs://} id is classified from recent apps. Web sessions are not checked.
+     * or session creation. A {@code bs://} id is classified from cached session uploads first,
+     * falling back to recent apps only for uncached ids. Web sessions are not checked.
      *
      * @param appReference local path or remote app URL
      */
@@ -99,8 +101,17 @@ public class BrowserStackHelper {
         }
         String resolvedName = "";
         if (appReference != null && appReference.startsWith("bs://")) {
-            resolvedName = BrowserStackAppPlatform.lookupAppName(appReference,
-                    com.shaft.properties.internal.Properties.browserStack.userName(), com.shaft.properties.internal.Properties.browserStack.accessKey());
+            Optional<CloudAppUploadCache.UploadedApp> cached = CloudAppUploadCache.findByAppUrl(
+                    CloudAppUploadCache.Provider.BROWSERSTACK, appReference);
+            if (cached.isPresent()) {
+                resolvedName = cached.get().resolvedFileName();
+                if (BrowserStackAppPlatform.platformFromName(resolvedName).isEmpty()) {
+                    return;
+                }
+            } else {
+                resolvedName = BrowserStackAppPlatform.lookupAppName(appReference,
+                        com.shaft.properties.internal.Properties.browserStack.userName(), com.shaft.properties.internal.Properties.browserStack.accessKey());
+            }
         }
         BrowserStackAppPlatform.requireMatch(appReference, target, resolvedName);
     }
@@ -110,9 +121,12 @@ public class BrowserStackHelper {
         if (browserStackAppUrl != null && !browserStackAppUrl.isBlank()) {
             return browserStackAppUrl;
         }
-        String mobileApp = com.shaft.properties.internal.Properties.mobile.app();
-        if (mobileApp != null && !mobileApp.isBlank() && isRemoteAppUrl(mobileApp)) {
-            return mobileApp;
+        String appRelativeFilePath = com.shaft.properties.internal.Properties.browserStack.appRelativeFilePath();
+        if (appRelativeFilePath == null || appRelativeFilePath.isBlank()) {
+            String mobileApp = com.shaft.properties.internal.Properties.mobile.app();
+            if (mobileApp != null && !mobileApp.isBlank() && isRemoteAppUrl(mobileApp)) {
+                return mobileApp;
+            }
         }
         return "";
     }
@@ -134,24 +148,41 @@ public class BrowserStackHelper {
      * @return appURL for the newly uploaded app file on BrowserStack to be used for future tests
      */
     private static MutableCapabilities setupNativeAppExecution(String username, String password, String deviceName, String osVersion, String relativePathToAppFile, String appName) {
-        com.shaft.properties.internal.Properties.timeouts.set().apiSocketTimeout(600); //increasing socket timeout to 10 minutes to upload a new app file
         ReportManager.logDiscrete("Configuring BrowserStack native-app execution with a new app upload.");
         String testData = "Username: " + username + ", Access Key: " + maskSecret(password) + ", Device Name: " + deviceName + ", OS Version: " + osVersion + ", Relative Path to App File: " + relativePathToAppFile + ", App Name: " + appName;
 
-        // upload app to browserstack api
+        // Resolve local binary and reject simulator/emulator-only builds before checking or populating the upload cache.
         String appPath = FileActions.getInstance(true).getAbsolutePath(relativePathToAppFile);
         ReportManager.logDiscrete("BrowserStack app upload path: " + appPath);
-        CloudAppBinary.rejectSimulatorBinaryForRealDevice(Path.of(appPath));
+        Path binaryPath = Path.of(appPath);
+        CloudAppBinary.rejectSimulatorBinaryForRealDevice(binaryPath);
 
         String userProvidedCustomID = com.shaft.properties.internal.Properties.browserStack.customID();
-        String custom_id = "".equals(userProvidedCustomID) ? "shaft-engine_" + appName.replaceAll(" ", "_") : userProvidedCustomID;
+        String custom_id = (userProvidedCustomID == null || userProvidedCustomID.isBlank())
+                ? "shaft-engine_" + (appName == null ? "" : appName.replaceAll(" ", "_"))
+                : userProvidedCustomID;
         ReportManager.logDiscrete("BrowserStack app custom ID: " + custom_id);
 
+        CloudAppUploadCache.UploadedApp uploaded = CloudAppUploadCache.getOrUpload(
+                CloudAppUploadCache.Provider.BROWSERSTACK,
+                username,
+                custom_id,
+                binaryPath,
+                () -> uploadBrowserStackApp(username, password, appPath, custom_id, testData));
+
+        String appUrl = uploaded.appUrl();
+        com.shaft.properties.internal.Properties.browserStack.set().appUrl(appUrl);
+        // set properties
+        MutableCapabilities browserStackCapabilities = setBrowserStackProperties(username, password, deviceName, osVersion, appUrl);
+        passAction(testData + ", App URL: " + appUrl);
+        return browserStackCapabilities;
+    }
+
+    private static String uploadBrowserStackApp(String username, String password, String appPath, String customId, String testData) {
+        com.shaft.properties.internal.Properties.timeouts.set().apiSocketTimeout(600); //increasing socket timeout to 10 minutes to upload a new app file
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("file", new File(appPath));
-        parameters.put("custom_id", custom_id);
-        var appUrl = "";
-
+        parameters.put("custom_id", customId);
         try (ProgressBarLogger ignored = new ProgressBarLogger("Uploading app to BrowserStack...")) {
             var api = new RestActions(serviceUri);
             api.buildNewRequest(appUploadServiceName, RestActions.RequestType.POST)
@@ -160,17 +191,13 @@ public class BrowserStackHelper {
                     .performRequest();
             var response = api.getResponse();
             var tempAppUrl = RestActions.getResponseJSONValue(response, "app_url");
-            appUrl = CloudAppBinary.sessionBuildId(Objects.requireNonNull(tempAppUrl), custom_id);
+            String appUrl = CloudAppBinary.sessionBuildId(Objects.requireNonNull(tempAppUrl), customId);
             ReportManager.logDiscrete("BrowserStack uploaded app URL: " + appUrl);
+            return appUrl;
         } catch (NullPointerException exception) {
             failAction(testData, exception);
+            throw new IllegalStateException("BrowserStack app upload failed.", exception);
         }
-        com.shaft.properties.internal.Properties.browserStack.set().appUrl(appUrl);
-        // set properties
-        MutableCapabilities browserStackCapabilities = setBrowserStackProperties(username, password, deviceName, osVersion, appUrl);
-        testData = testData + ", App URL: " + appUrl;
-        passAction(testData);
-        return browserStackCapabilities;
     }
 
     /**

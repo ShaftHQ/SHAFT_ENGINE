@@ -660,6 +660,8 @@ public final class ResultInspector {
         summary.put("classified", classified);
         summary.put("unclassified", Math.max(0, total - classified));
         summary.put("passRatePct", total > 0 ? (int) Math.round((passed * 100.0) / total) : 0);
+        summary.put("hasAllure", hasAllure);
+        summary.put("hasSurefire", hasSurefire);
         summary.put("sourceType", hasAllure ? "allure" : (hasSurefire ? "surefire" : "empty"));
         return summary;
     }

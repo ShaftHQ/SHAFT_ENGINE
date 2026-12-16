@@ -157,6 +157,9 @@ public final class HostEnvSupport {
                 env.put("ANDROID_SDK_ROOT", sdk.toString());
             }
         }
+        if (isBlank(baseEnv.get("PYTHONUTF8"))) {
+            env.put("PYTHONUTF8", "1");
+        }
         if (!"windows".equals(osFamily)) {
             if (isBlank(baseEnv.get("LANG"))) {
                 env.put("LANG", "en_US.UTF-8");
@@ -214,6 +217,12 @@ public final class HostEnvSupport {
                 }
             }
         }
+        if (!"windows".equals(osFamily)) {
+            dirs.add("/usr/bin");
+            dirs.add("/bin");
+            dirs.add("/usr/sbin");
+            dirs.add("/sbin");
+        }
         return String.join(sep, dirs);
     }
 
@@ -221,6 +230,7 @@ public final class HostEnvSupport {
         if ("macos".equals(osFamily)) {
             dirs.add("/opt/homebrew/bin");
             dirs.add("/opt/homebrew/sbin");
+            dirs.add("/opt/homebrew/opt/ruby/bin");
             dirs.add("/usr/local/bin");
             dirs.add("/usr/local/sbin");
         } else if ("linux".equals(osFamily)) {
@@ -270,6 +280,7 @@ public final class HostEnvSupport {
         dirs.add(home.resolve(".asdf/shims").toString());
         dirs.add(home.resolve(".local/share/mise/shims").toString());
         dirs.add(home.resolve(".rbenv/shims").toString());
+        dirs.add(home.resolve(".rbenv/bin").toString());
         dirs.add(home.resolve(".npm-global/bin").toString());
         dirs.add(home.resolve(".local/bin").toString());
     }
@@ -375,6 +386,12 @@ public final class HostEnvSupport {
             candidates.add(Paths.get("/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home"));
         } else if ("linux".equals(osFamily)) {
             addMatchingChildren(Paths.get("/usr/lib/jvm"), "", candidates);
+        } else if ("windows".equals(osFamily)) {
+            String pf = System.getenv("ProgramFiles");
+            if (pf != null && !pf.isBlank()) {
+                addMatchingChildren(Paths.get(pf, "Eclipse Adoptium"), "", candidates);
+                addMatchingChildren(Paths.get(pf, "Java"), "", candidates);
+            }
         }
         if (!userHome.isBlank()) {
             candidates.add(Paths.get(userHome, ".sdkman/candidates/java/current"));

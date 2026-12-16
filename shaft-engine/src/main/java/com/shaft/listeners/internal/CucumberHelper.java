@@ -1,5 +1,6 @@
 package com.shaft.listeners.internal;
 
+import com.shaft.driver.internal.CloudAppUploadCache;
 import com.shaft.properties.internal.Properties;
 import com.shaft.api.internal.OpenApiCoverageReporter;
 import com.shaft.listeners.TestNGListener;
@@ -134,6 +135,7 @@ public class CucumberHelper {
             ReportHelper.attachIssuesLog();
 
             ReportManagerHelper.setDiscreteLogging(true);
+            CloudAppUploadCache.clear();
             AssertionError openApiCoverageFailure = OpenApiCoverageReporter.reportAndGetThresholdFailure();
             JiraHelper.reportExecutionStatusToJira();
             GoogleTink.encrypt();

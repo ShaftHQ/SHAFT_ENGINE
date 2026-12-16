@@ -26,10 +26,6 @@ public final class GenerateAllureMojo extends AbstractMojo {
     @Parameter(property = "shaft.dashboard.json", defaultValue = "false")
     private boolean json;
 
-    /** Creates the {@code generate-allure} Mojo. */
-    public GenerateAllureMojo() {
-    }
-
     /** Generates the single-file Allure report for the configured repository root. */
     @Override
     public void execute() throws MojoFailureException {

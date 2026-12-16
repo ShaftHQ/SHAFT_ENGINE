@@ -73,7 +73,7 @@ final class DefaultExecutionPlanBuilder implements ExecutionPlanBuilder {
         ShaftDashboardConfig dashConfig = YamlConfigLoader.loadOrDefault(repoRoot);
         List<String> selectedGroups = DashboardJson.asStringList(cfg.get("groups"));
         String transientSuiteRel = maybeBuildTransientSuite(
-                repoRoot, buildTool, scope, selectedGroups, cfg, dashConfig, warnings);
+                repoRoot, buildTool, scope, scopeId, selectedGroups, cfg, dashConfig, warnings);
 
         BuildCommandSpec cmdSpec = new BuildCommandSpec(
                 repoRoot,
@@ -144,23 +144,36 @@ final class DefaultExecutionPlanBuilder implements ExecutionPlanBuilder {
             Path repoRoot,
             String buildTool,
             String scope,
+            String scopeId,
             List<String> selectedGroups,
             Map<String, Object> cfg,
             ShaftDashboardConfig dashConfig,
             List<String> warnings) {
-        if ("gradle".equals(buildTool) || !DashboardJson.bool(cfg, "generateTransientSuite", false)) {
+        if ("gradle".equals(buildTool)) {
             return null;
         }
         try {
             Map<String, String> suiteParams = dashConfig.resolveSuiteParameters(
                     DashboardJson.asObjectMap(cfg.get("parameters")));
+            if ("suite".equals(scope) && !scopeId.isEmpty() && !suiteParams.isEmpty()
+                    && resolveSafeRepoPath(repoRoot, scopeId) != null) {
+                return TransientSuiteXmlBuilder.transformExistingSuite(repoRoot, scopeId, suiteParams);
+            }
+            if (!DashboardJson.bool(cfg, "generateTransientSuite", false)) {
+                return null;
+            }
             List<String> classes = new ArrayList<>();
+            List<String> methods = new ArrayList<>();
             String customClass = DashboardJson.str(cfg, "customClass", "").trim();
+            String customMethod = DashboardJson.str(cfg, "customMethod", "").trim();
             if ("class".equals(scope) && !customClass.isEmpty()) {
                 classes.add(customClass);
+                if (!customMethod.isEmpty()) {
+                    methods.add(customMethod);
+                }
             }
             return TransientSuiteXmlBuilder.writeTransientSuite(
-                    repoRoot, "DashboardRun", selectedGroups, classes, suiteParams);
+                    repoRoot, "DashboardRun", selectedGroups, classes, methods, suiteParams);
         } catch (IOException | RuntimeException e) {
             warnings.add("Could not stage transient suite XML: " + e.getMessage());
             return null;
@@ -287,6 +300,10 @@ final class DefaultExecutionPlanBuilder implements ExecutionPlanBuilder {
             args.add("-ntp");
             args.add("test");
             appendMavenScopeArgs(args, sc.scope(), sc.scopeId(), sc.transientSuiteRel(), sc.groups(), rt.cfg());
+            String runType = DashboardRunValidator.normalizeRunType(DashboardJson.str(rt.cfg(), "runType", "immediate"));
+            if ("regression".equals(runType) || "nightly".equals(runType)) {
+                args.add("-Dsurefire.rerunFailingTestsCount=1");
+            }
         }
         args.add("-DheadlessExecution=" + rt.headless());
         args.add("-Dallure.automaticallyOpen=false");

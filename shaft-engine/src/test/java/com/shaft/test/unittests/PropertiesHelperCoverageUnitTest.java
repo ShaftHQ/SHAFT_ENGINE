@@ -131,10 +131,10 @@ public class PropertiesHelperCoverageUnitTest {
     }
 
     @Test
-    public void postProcessingShouldApplyLocalOsAndSkipSecondRunWhenGuardIsSet() throws Exception {
+    public void postProcessingShouldApplyLocalOsForDesktopAndSkipSecondRunWhenGuardIsSet() throws Exception {
         resetPostProcessingGuard();
         SHAFT.Properties.platform.set().executionAddress("local");
-        SHAFT.Properties.platform.set().targetPlatform("android");
+        SHAFT.Properties.platform.set().targetPlatform("customDesktop");
 
         PropertiesHelper.postProcessing();
 
@@ -154,6 +154,36 @@ public class PropertiesHelperCoverageUnitTest {
 
         Assert.assertTrue(SHAFT.Properties.flags.autoMaximizeBrowserWindow(),
                 "Second postProcessing call should not re-apply overrides when guard is set.");
+    }
+
+    @Test
+    public void postProcessingPreservesIosAndAndroidTargetsOnLocalExecution() throws Exception {
+        for (String target : new String[]{"iOS", "IOS", "iPhone", "iPad", "tvOS"}) {
+            Properties.clearForCurrentThread();
+            resetPostProcessingGuard();
+            SHAFT.Properties.platform.set().executionAddress("local").targetPlatform(target);
+
+            PropertiesHelper.postProcessing();
+
+            Assert.assertEquals(SHAFT.Properties.platform.targetPlatform(), "IOS",
+                    "Local execution must not clobber iOS target '" + target + "'");
+            Assert.assertEquals(SHAFT.Properties.mobile.platformName(), "ios");
+        }
+
+        Properties.clearForCurrentThread();
+        resetPostProcessingGuard();
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("ANDROID");
+        PropertiesHelper.postProcessing();
+        Assert.assertEquals(SHAFT.Properties.platform.targetPlatform(), "ANDROID");
+        Assert.assertEquals(SHAFT.Properties.mobile.platformName(), "android");
+
+        Properties.clearForCurrentThread();
+        resetPostProcessingGuard();
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("ANDROID");
+        com.shaft.properties.internal.ThreadLocalPropertiesManager.setProperty("mobile_platformName", "iOS");
+        PropertiesHelper.postProcessing();
+        Assert.assertEquals(SHAFT.Properties.platform.targetPlatform(), "IOS");
+        Assert.assertEquals(SHAFT.Properties.mobile.platformName(), "ios");
     }
 
     @Test

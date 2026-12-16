@@ -570,4 +570,55 @@ public class OptionsManagerCoverageUnitTest {
         Assert.assertEquals(remoteAppManager.getAppiumCapabilities().getCapability("appium:app"), "bs://abcdef123456");
     }
 
+    @Test
+    public void xcuiTestOptionsOverAndroidTemplateRemapsUiAutomator2AndStripsAppiumPlatformName() {
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("ANDROID");
+        SHAFT.Properties.mobile.set()
+                .browserName("")
+                .automationName("UiAutomator2")
+                .deviceName("Pixel_8_API_36");
+        ThreadLocalPropertiesManager.setProperty("mobile_platformName", "iOS");
+        io.appium.java_client.ios.options.XCUITestOptions xcuiOptions =
+                new io.appium.java_client.ios.options.XCUITestOptions()
+                        .setDeviceName("iPhone 16 Pro")
+                        .setApp("/tmp/TestApp.app");
+
+        OptionsManager manager = new OptionsManager();
+        manager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, xcuiOptions);
+        manager.initializeMobileDesiredCapabilities();
+
+        MutableCapabilities caps = manager.getAppiumCapabilities();
+        Assert.assertEquals(caps.getPlatformName(), Platform.IOS);
+        Assert.assertNull(caps.getCapability("appium:platformName"));
+        Assert.assertEquals(caps.getCapability("appium:automationName"), io.appium.java_client.remote.AutomationName.IOS_XCUI_TEST);
+        Assert.assertEquals(caps.getCapability("appium:deviceName"), "iPhone 16 Pro");
+        Assert.assertEquals(SHAFT.Properties.platform.targetPlatform(), "IOS");
+    }
+
+    @Test
+    public void inheritedUiAutomator2AndEspressoRemapToXCUITestOnIosAndExplicitConflictFailsFast() {
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("iOS");
+        SHAFT.Properties.mobile.set().browserName("").automationName("Espresso");
+        ThreadLocalPropertiesManager.setProperty("mobile_platformName", "iOS");
+
+        OptionsManager manager = new OptionsManager();
+        manager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        manager.initializeMobileDesiredCapabilities();
+
+        MutableCapabilities caps = manager.getAppiumCapabilities();
+        Assert.assertEquals(caps.getPlatformName(), Platform.IOS);
+        Assert.assertNull(caps.getCapability("appium:platformName"));
+        Assert.assertEquals(caps.getCapability("appium:automationName"), io.appium.java_client.remote.AutomationName.IOS_XCUI_TEST);
+        Assert.assertEquals(caps.getCapability("appium:wdaLaunchTimeout"), 120000);
+
+        MutableCapabilities conflicting = new MutableCapabilities();
+        conflicting.setCapability("platformName", Platform.IOS);
+        conflicting.setCapability("appium:automationName", "UiAutomator2");
+        OptionsManager conflictManager = new OptionsManager();
+        conflictManager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, conflicting);
+        IllegalArgumentException ex = Assert.expectThrows(
+                IllegalArgumentException.class, conflictManager::initializeMobileDesiredCapabilities);
+        Assert.assertTrue(String.valueOf(ex.getMessage()).contains("Conflicting"), ex.getMessage());
+    }
+
 }

@@ -41,6 +41,16 @@ public final class DashboardProcessStreamer {
     private static final Pattern SUREFIRE_COUNTS = Pattern.compile(
             "Tests run:\\s*(\\d+),\\s*Failures:\\s*(\\d+),\\s*Errors:\\s*(\\d+),\\s*Skipped:\\s*(\\d+)");
 
+    private final Path repoRoot;
+    private final AtomicLong seq = new AtomicLong(1);
+    private final AtomicLong logSeq = new AtomicLong(0);
+    private final Object testRunLock = new Object();
+    private volatile boolean testRunReserved;
+    private final Map<String, TaskInfo> tasks = Collections.synchronizedMap(new LinkedHashMap<>());
+    private final Deque<LogEntry> globalEntries = new ArrayDeque<>();
+    private final List<Consumer<LogEntry>> listeners = new CopyOnWriteArrayList<>();
+    private volatile UnaryOperator<String> redactor = UnaryOperator.identity();
+
     /**
      * Immutable log event emitted to SSE subscribers and retained in the bounded ring buffer.
      */
@@ -115,6 +125,14 @@ public final class DashboardProcessStreamer {
             lines.addLast(line);
         }
 
+        /** Replaces the most recent line in-place (used for {@code \r} progress coalescing). */
+        public synchronized void replaceLastLine(String line) {
+            if (!lines.isEmpty()) {
+                lines.removeLast();
+            }
+            addLine(line);
+        }
+
         /** Returns a snapshot of archived folder names for this task. */
         public synchronized List<String> snapshotArchivedFolders() {
             return List.copyOf(archivedFolders);
@@ -155,21 +173,17 @@ public final class DashboardProcessStreamer {
         }
     }
 
+    /** Callback for log lines with optional in-place replacement for standalone {@code \r} frames. */
+    @FunctionalInterface
+    public interface FrameConsumer {
+        void accept(String line, boolean replaceLast);
+    }
+
     /** Callback interface for Java background tasks receiving task metadata and a logger. */
     @FunctionalInterface
     public interface TaskRunnerBody {
         int run(TaskInfo task, Consumer<String> log) throws Exception;
     }
-
-    private final Path repoRoot;
-    private final AtomicLong seq = new AtomicLong(1);
-    private final AtomicLong logSeq = new AtomicLong(0);
-    private final Object testRunLock = new Object();
-    private volatile boolean testRunReserved;
-    private final Map<String, TaskInfo> tasks = Collections.synchronizedMap(new LinkedHashMap<>());
-    private final Deque<LogEntry> globalEntries = new ArrayDeque<>();
-    private final List<Consumer<LogEntry>> listeners = new CopyOnWriteArrayList<>();
-    private volatile UnaryOperator<String> redactor = UnaryOperator.identity();
 
     /** Creates a streamer bound to {@code repoRoot}. */
     public DashboardProcessStreamer(Path repoRoot) {
@@ -212,9 +226,26 @@ public final class DashboardProcessStreamer {
             @Nullable String taskName,
             @Nullable String taskKind,
             @Nullable String taskStatus) {
+        appendGlobal(line, eventType, taskId, taskName, taskKind, taskStatus, false);
+    }
+
+    private void appendGlobal(
+            String line,
+            @Nullable String eventType,
+            @Nullable String taskId,
+            @Nullable String taskName,
+            @Nullable String taskKind,
+            @Nullable String taskStatus,
+            boolean replaceLast) {
         LogEntry entry = new LogEntry(
                 logSeq.incrementAndGet(), redactLine(line), eventType, taskId, taskName, taskKind, taskStatus);
         synchronized (globalEntries) {
+            if (replaceLast && !globalEntries.isEmpty() && taskId != null) {
+                LogEntry tail = globalEntries.peekLast();
+                if (tail != null && taskId.equals(tail.taskId()) && tail.eventType() == null) {
+                    globalEntries.removeLast();
+                }
+            }
             if (globalEntries.size() >= MAX_LOG_LINES) {
                 globalEntries.removeFirst();
             }
@@ -227,6 +258,69 @@ public final class DashboardProcessStreamer {
                 // Slow or closed SSE listener must not block execution.
             }
         }
+    }
+
+    /** Appends or replaces a task log line and mirrors it to the global SSE stream. */
+    public void emitTaskLine(TaskInfo task, String line, boolean replaceLast) {
+        String safe = redactLine(line);
+        if (replaceLast) {
+            task.replaceLastLine(safe);
+        } else {
+            task.addLine(safe);
+        }
+        appendGlobal("[" + task.id + "] " + safe, null, task.id, null, null, null, replaceLast);
+    }
+
+    /**
+     * Reads UTF-8 subprocess output, coalescing standalone {@code \r} (progress) frames in-place
+     * while committing {@code \n} / {@code \r\n} lines normally.
+     */
+    public static void consumeStreamWithCrCoalescing(
+            java.io.InputStream in,
+            java.util.function.BooleanSupplier stoppedCheck,
+            Runnable onStop,
+            FrameConsumer consumer) throws IOException {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            StringBuilder buf = new StringBuilder();
+            boolean inCrFrame = false;
+            int ch;
+            while ((ch = reader.read()) != -1) {
+                if (ch == '\r') {
+                    inCrFrame = handleCarriageReturn(reader, buf, inCrFrame, consumer);
+                } else if (ch == '\n') {
+                    consumer.accept(buf.toString(), inCrFrame);
+                    buf.setLength(0);
+                    inCrFrame = false;
+                } else {
+                    buf.append((char) ch);
+                }
+                if (stoppedCheck.getAsBoolean()) {
+                    onStop.run();
+                    break;
+                }
+            }
+            if (!buf.isEmpty()) {
+                consumer.accept(buf.toString(), inCrFrame);
+            }
+        }
+    }
+
+    private static boolean handleCarriageReturn(
+            BufferedReader reader, StringBuilder buf, boolean inCrFrame, FrameConsumer consumer)
+            throws IOException {
+        reader.mark(1);
+        int next = reader.read();
+        if (next == '\n') {
+            consumer.accept(buf.toString(), inCrFrame);
+            buf.setLength(0);
+            return false;
+        }
+        if (next != -1) {
+            reader.reset();
+        }
+        consumer.accept(buf.toString(), inCrFrame);
+        buf.setLength(0);
+        return true;
     }
 
     /** Returns recent log lines for initial console hydration. */

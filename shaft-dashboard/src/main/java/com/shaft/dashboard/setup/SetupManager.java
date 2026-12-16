@@ -22,6 +22,9 @@ public final class SetupManager {
     private final Path repoRoot;
     private final DashboardProcessStreamer streamer;
     private final Map<String, SetupAction> actions = new LinkedHashMap<>();
+    private final Map<String, String> actionAliases = Map.of(
+            "appium-start", "start-appium",
+            "appium-stop", "stop-appium");
 
     /** Creates a setup manager with built-in cross-OS remediation actions. */
     public SetupManager(Path repoRoot, DashboardProcessStreamer streamer, SystemProbe systemProbe) {
@@ -35,6 +38,9 @@ public final class SetupManager {
         register(new IosSimulatorSetupAction(true));
         register(new IosSimulatorSetupAction(false));
         register(new PlaywrightSetupAction());
+        for (SetupAction extra : MobileRemediationActions.createAll()) {
+            register(extra);
+        }
     }
 
     /** Registers a {@link SetupAction} SPI implementation. */
@@ -77,7 +83,8 @@ public final class SetupManager {
             throw new IllegalArgumentException("Setup action payload cannot be empty");
         }
         String rawAction = DashboardJson.str(body, "action", "").trim().toLowerCase(Locale.ROOT);
-        SetupAction action = actions.get(rawAction);
+        String resolvedAction = actionAliases.getOrDefault(rawAction, rawAction);
+        SetupAction action = actions.get(resolvedAction);
         if (action == null) {
             throw new IllegalArgumentException("Unsupported setup action: " + rawAction);
         }

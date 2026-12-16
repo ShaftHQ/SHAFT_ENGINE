@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 
 /**
@@ -102,6 +103,11 @@ public final class MobileCommand implements Callable<Integer> {
         this.factory = factory;
     }
 
+    private static final Set<String> PLATFORM_NAME_ACTIONS = Set.of("toolchain", "inspector-start");
+    private static final Set<String> PLATFORM_ACTIONS = Set.of(
+            "emulator-start", "emulator-stop", "install", "uninstall", "reset",
+            "deeplink", "geolocation", "permissions", "biometrics", "logs", "file");
+
     @Override
     public Integer call() {
         String normalized = action == null ? "" : action.trim().toLowerCase(Locale.ROOT);
@@ -109,16 +115,39 @@ public final class MobileCommand implements Callable<Integer> {
             return runInspectorRecord();
         }
         List<String> resolved = new ArrayList<>(keyValues);
-        if ("inspector-start".equals(normalized)) {
-            if (resolved.stream().noneMatch(kv -> kv.startsWith("platformName="))) {
-                resolved.add("platformName=" + platform);
-            }
-            if (!app.isBlank() && resolved.stream().noneMatch(kv -> kv.startsWith("app="))) {
-                resolved.add("app=" + app);
-            }
+        if (PLATFORM_NAME_ACTIONS.contains(normalized)) {
+            forwardPlatformArgument(resolved, "platformName", "platform", platform);
+        } else if (PLATFORM_ACTIONS.contains(normalized)) {
+            forwardPlatformArgument(resolved, "platform", "platformName", platform);
+        }
+        if ("inspector-start".equals(normalized) && !app.isBlank() && !hasKey(resolved, "app")) {
+            resolved.add("app=" + app);
+        } else if ("install".equals(normalized) && !app.isBlank() && !hasKey(resolved, "appPath")) {
+            resolved.add("appPath=" + app);
         }
         boolean stateless = "emulator-list".equals(normalized) || "toolchain".equals(normalized);
         return AliasSupport.invokeAction(ACTIONS, action, "mobile", factory, options, resolved, !stateless, spec);
+    }
+
+    private static void forwardPlatformArgument(
+            List<String> resolved, String targetKey, String aliasKey, String defaultPlatform) {
+        if (hasKey(resolved, targetKey)) {
+            return;
+        }
+        String aliasPrefix = aliasKey + "=";
+        for (int i = 0; i < resolved.size(); i++) {
+            String entry = resolved.get(i);
+            if (entry.startsWith(aliasPrefix)) {
+                resolved.set(i, targetKey + "=" + entry.substring(aliasPrefix.length()));
+                return;
+            }
+        }
+        resolved.add(targetKey + "=" + defaultPlatform);
+    }
+
+    private static boolean hasKey(List<String> resolved, String key) {
+        String prefix = key + "=";
+        return resolved.stream().anyMatch(kv -> kv.startsWith(prefix));
     }
 
     private int runInspectorRecord() {

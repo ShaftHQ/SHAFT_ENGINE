@@ -1,9 +1,13 @@
 package com.shaft.dashboard;
 
+import com.shaft.dashboard.config.BrandPack;
+import com.shaft.dashboard.config.ShaftDashboardConfig;
+import com.shaft.dashboard.config.YamlConfigLoader;
 import com.shaft.dashboard.internal.DashboardJson;
 import com.shaft.dashboard.internal.DashboardProcessStreamer;
 import com.shaft.dashboard.internal.DashboardSelfCheck;
 import com.shaft.dashboard.internal.SwingControlWindow;
+import com.shaft.dashboard.reporting.AllureBrander;
 import com.shaft.dashboard.results.ResultInspector;
 import com.shaft.dashboard.runner.TestRunner;
 import com.shaft.dashboard.scheduler.ScheduleManager;
@@ -41,19 +45,44 @@ public final class DashboardFacade {
      * @return resolved repository root path
      */
     public static Path resolveRepoRoot(@Nullable String rawRepo) {
-        Path requested = Path.of(rawRepo == null || rawRepo.isBlank() ? "." : rawRepo)
-                .toAbsolutePath().normalize();
-        if (hasBuildDescriptor(requested)) {
-            return requested;
+        boolean explicit = rawRepo != null && !rawRepo.isBlank();
+        Path requested = Path.of(explicit ? rawRepo : ".").toAbsolutePath().normalize();
+        Path fromRequested = walkUpForBuildDescriptor(requested, 6);
+        if (fromRequested != null) {
+            return fromRequested;
         }
-        Path cur = requested;
-        for (int i = 0; i < 6 && cur != null; i++) {
+        if (!explicit) {
+            Path fromCodeSource = resolveFromCodeSource();
+            if (fromCodeSource != null) {
+                return fromCodeSource;
+            }
+        }
+        return requested;
+    }
+
+    private static @Nullable Path walkUpForBuildDescriptor(Path start, int maxLevels) {
+        Path cur = start;
+        for (int i = 0; i <= maxLevels && cur != null; i++) {
             if (hasBuildDescriptor(cur)) {
                 return cur;
             }
             cur = cur.getParent();
         }
-        return requested;
+        return null;
+    }
+
+    private static @Nullable Path resolveFromCodeSource() {
+        try {
+            var codeSource = DashboardFacade.class.getProtectionDomain().getCodeSource();
+            if (codeSource == null || codeSource.getLocation() == null) {
+                return null;
+            }
+            Path loc = Path.of(codeSource.getLocation().toURI()).toAbsolutePath().normalize();
+            Path start = Files.isRegularFile(loc) ? loc.getParent() : loc;
+            return start != null ? walkUpForBuildDescriptor(start, 8) : null;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private static boolean hasBuildDescriptor(Path dir) {
@@ -168,9 +197,11 @@ public final class DashboardFacade {
                 }
                 return 1;
             }
+            boolean branded = applyCliAllureBranding(repoRoot, report, err);
             if (json) {
                 out.println(DashboardJson.stringify(Map.of(
                         "status", "ok",
+                        "branded", branded,
                         "reportPath", report.toAbsolutePath().normalize().toString())));
             } else {
                 out.println(report.toAbsolutePath().normalize());
@@ -179,6 +210,18 @@ public final class DashboardFacade {
         } catch (RuntimeException e) {
             err.println("Failed to generate Allure report: " + e.getMessage());
             return 1;
+        }
+    }
+
+    private static boolean applyCliAllureBranding(Path repoRoot, Path report, PrintWriter err) {
+        try {
+            ShaftDashboardConfig cfg = YamlConfigLoader.loadOrDefault(repoRoot);
+            BrandPack brand = cfg.brand();
+            return new AllureBrander(repoRoot).applyBranding(
+                    report, brand, cfg.projectName() + " — Allure Report");
+        } catch (IOException e) {
+            err.println("Allure branding warning: " + e.getMessage());
+            return false;
         }
     }
 

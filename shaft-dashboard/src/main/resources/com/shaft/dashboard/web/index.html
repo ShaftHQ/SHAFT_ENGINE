@@ -39,12 +39,21 @@
           <select id="workspace-select" class="input-sm workspace-select" aria-label="Active workspace"></select>
           <button type="button" id="btn-manage-workspaces" class="btn btn-secondary btn-xs">Workspaces</button>
         </div>
+        <button type="button" id="btn-open-progress-win" class="status-pill pill-neutral pill-btn hidden">Run: 00:00</button>
+        <span id="pill-auto-sync" class="status-pill pill-neutral">Live</span>
         <button type="button" id="pill-auth" class="status-pill pill-neutral pill-btn">Auth: loopback</button>
         <span id="pill-build" class="status-pill pill-neutral">Build: checking</span>
         <span id="pill-appium" class="status-pill pill-neutral">Appium: checking</span>
       </div>
     </div>
   </header>
+
+  <div id="global-activity-bar" class="global-activity-bar hidden" role="status" aria-live="polite">
+    <span class="activity-beam" aria-hidden="true"></span>
+    <span id="global-activity-text">Working...</span>
+  </div>
+
+  <div id="global-health-banner" class="global-health-banner hidden" role="alert"></div>
 
   <div id="toast-banner" class="toast hidden" role="status" aria-live="polite"></div>
 
@@ -145,6 +154,7 @@
     <!-- ==================== TAB 2: ENVIRONMENT ==================== -->
     <section id="tab-environment" class="tab-panel" role="tabpanel">
       <div id="env-host-banner" class="info-banner"></div>
+      <div id="setup-readiness-summary" class="info-banner hidden"></div>
 
       <div class="card">
         <div class="card-header">
@@ -161,6 +171,10 @@
         <div id="runtime-telemetry" class="telemetry-grid"></div>
         <div id="setup-remediation-actions" class="btn-group" style="margin-bottom:12px;"></div>
         <div id="setup-checks-list" class="check-list"></div>
+        <details id="os-guide-details" style="margin-top:12px;">
+          <summary style="cursor:pointer;font-weight:600;">OS Setup Commands &amp; Guide</summary>
+          <div id="os-guide-steps" class="check-list" style="margin-top:8px;"></div>
+        </details>
       </div>
 
       <div class="split-2">
@@ -223,6 +237,13 @@
             <button type="button" id="btn-save-secret" class="btn btn-primary btn-sm">Save Secret (0600)</button>
           </div>
         </div>
+        <div class="form-row-3" style="margin-top:8px;">
+          <label class="field"><span>Session JSON Path</span><input id="session-file-input" type="text" placeholder="src/test/resources/testDataFiles/session.json"></label>
+          <label class="field"><span>Session Token (Write-Only, 0600)</span><input id="session-val-input" type="password" autocomplete="off" placeholder="Paste token / JWT..."></label>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="button" id="btn-save-session" class="btn btn-secondary btn-sm">Update Session JSON (0600)</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -238,6 +259,13 @@
             <button type="button" id="btn-refresh-catalog" class="btn btn-secondary btn-sm">Refresh Catalog</button>
           </div>
 
+          <div id="runner-preset-bar" class="preset-bar">
+            <button type="button" class="preset-chip" data-run-preset="all-headed">All Tests (Headed)</button>
+            <button type="button" class="preset-chip" data-run-preset="failed">Re-Run Failed</button>
+            <button type="button" class="preset-chip" data-run-preset="nightly-headless">Nightly Headless</button>
+            <button type="button" class="preset-chip" data-run-preset="cloud-mobile">Cloud Mobile</button>
+          </div>
+
           <div class="form-row-3">
             <label class="field">
               <span>Target Platform</span>
@@ -249,8 +277,12 @@
                 <option value="desktop">Desktop</option>
               </select>
             </label>
-            <label class="field">
-              <span>Execution Target</span>
+            <div class="field">
+              <span>Execution Mode &amp; Target</span>
+              <div class="exec-mode-switch" style="margin-bottom:6px;">
+                <button type="button" id="mode-local-btn" class="exec-mode-btn active">Local</button>
+                <button type="button" id="mode-cloud-btn" class="exec-mode-btn">Cloud / Grid</button>
+              </div>
               <select id="run-target">
                 <option value="local">Local Workstation</option>
                 <option value="browserstack">BrowserStack Cloud</option>
@@ -258,7 +290,7 @@
                 <option value="lambdatest">LambdaTest Cloud</option>
                 <option value="grid">Selenium Grid</option>
               </select>
-            </label>
+            </div>
             <label class="field">
               <span>Run Type</span>
               <select id="run-type">
@@ -345,10 +377,15 @@
             </label>
             <div id="batch-picker-wrap" class="hidden">
               <div class="batch-controls">
+                <input id="batch-search" type="search" class="input-sm" placeholder="Filter suites or classes...">
                 <label class="checkbox-inline"><input id="batch-stop-on-fail" type="checkbox"> Stop queue on first failure</label>
-                <button type="button" id="btn-batch-clear" class="btn btn-secondary btn-xs">Clear</button>
+                <div class="btn-group">
+                  <button type="button" id="btn-batch-select-all" class="btn btn-secondary btn-xs">Select Visible</button>
+                  <button type="button" id="btn-batch-clear" class="btn btn-secondary btn-xs">Clear</button>
+                </div>
               </div>
               <div id="batch-items-grid" class="batch-grid"></div>
+              <div id="batch-queue-order" class="queue-order-row"></div>
             </div>
           </div>
 
@@ -384,6 +421,10 @@
           </div>
           <div id="pre-run-readiness" class="readiness-strip"></div>
           <pre id="preview-command" class="code-box">Loading preview...</pre>
+          <details id="preview-xml-drawer" style="margin-top:10px;">
+            <summary style="cursor:pointer;font-weight:600;">Target &amp; Branch Metadata</summary>
+            <div id="preview-meta-box" class="muted" style="margin-top:6px;"></div>
+          </details>
         </div>
       </div>
     </section>
@@ -406,6 +447,7 @@
         </div>
 
         <div id="pipelines-warning-banner" class="warn-box hidden"></div>
+        <div id="bo-maintenance-banner" class="warn-box hidden">Global Scheduler Maintenance Mode is active — automatic cron triggers are paused while manual Run Now remains enabled.</div>
         <div id="pipelines-summary-kpis" class="kpi-grid"></div>
         <div id="pipelines-queue-bar" class="queue-bar hidden"></div>
 
@@ -417,6 +459,13 @@
             <option value="paused">Paused Only</option>
             <option value="failing">Failing</option>
           </select>
+          <div id="pipeline-platform-pills" class="btn-group">
+            <button type="button" class="filter-pill active" data-pipe-plat="all">All Platforms</button>
+            <button type="button" class="filter-pill" data-pipe-plat="web">Web</button>
+            <button type="button" class="filter-pill" data-pipe-plat="api">API</button>
+            <button type="button" class="filter-pill" data-pipe-plat="android">Android</button>
+            <button type="button" class="filter-pill" data-pipe-plat="ios">iOS</button>
+          </div>
         </div>
       </div>
 
@@ -424,12 +473,18 @@
         <div class="card-header">
           <div>
             <h2 id="editor-title">Create Scheduled Pipeline</h2>
-            <p class="muted">Configure cadence and test scope, or import settings from Run Tests</p>
+            <p class="muted">Configure cadence and test scope, pick a quick template, or import settings from Run Tests</p>
           </div>
           <div class="btn-group">
             <button type="button" id="btn-import-from-runner" class="btn btn-secondary btn-sm">Import From Run Tests</button>
             <button type="button" id="btn-close-editor" class="btn btn-secondary btn-sm">Cancel</button>
           </div>
+        </div>
+        <div class="preset-bar">
+          <button type="button" class="preset-chip" data-sched-preset="nightly-smoke">Nightly Smoke 02:00</button>
+          <button type="button" class="preset-chip" data-sched-preset="nightly-regression">Nightly Regression 01:00</button>
+          <button type="button" class="preset-chip" data-sched-preset="weekly-sun-wed">Weekly Sun+Wed 03:00</button>
+          <button type="button" class="preset-chip" data-sched-preset="every-6h">Every 6h Health Pulse</button>
         </div>
         <input id="ed-id" type="hidden">
         <div class="form-row-2">
@@ -453,30 +508,57 @@
         </div>
         <div id="ed-days-wrap" class="days-row hidden">
           <span>Days of Week:</span>
-          <label><input type="checkbox" name="ed-day" value="MON"> Mon</label>
-          <label><input type="checkbox" name="ed-day" value="TUE"> Tue</label>
-          <label><input type="checkbox" name="ed-day" value="WED"> Wed</label>
-          <label><input type="checkbox" name="ed-day" value="THU"> Thu</label>
-          <label><input type="checkbox" name="ed-day" value="FRI"> Fri</label>
-          <label><input type="checkbox" name="ed-day" value="SAT"> Sat</label>
-          <label><input type="checkbox" name="ed-day" value="SUN" checked> Sun</label>
+          <div id="ed-day-pills" class="btn-group">
+            <button type="button" class="day-pill" data-ed-day="MON">MON</button>
+            <button type="button" class="day-pill" data-ed-day="TUE">TUE</button>
+            <button type="button" class="day-pill" data-ed-day="WED">WED</button>
+            <button type="button" class="day-pill" data-ed-day="THU">THU</button>
+            <button type="button" class="day-pill" data-ed-day="FRI">FRI</button>
+            <button type="button" class="day-pill" data-ed-day="SAT">SAT</button>
+            <button type="button" class="day-pill active" data-ed-day="SUN">SUN</button>
+          </div>
+          <span class="hidden">
+            <input type="checkbox" name="ed-day" value="MON">
+            <input type="checkbox" name="ed-day" value="TUE">
+            <input type="checkbox" name="ed-day" value="WED">
+            <input type="checkbox" name="ed-day" value="THU">
+            <input type="checkbox" name="ed-day" value="FRI">
+            <input type="checkbox" name="ed-day" value="SAT">
+            <input type="checkbox" name="ed-day" value="SUN" checked>
+          </span>
         </div>
         <div class="form-row-3">
           <label class="field"><span>Platform</span><select id="ed-platform"><option value="web">Web</option><option value="api">API</option><option value="android">Android</option><option value="ios">iOS</option><option value="desktop">Desktop</option></select></label>
+          <label class="field"><span>Execution Target</span><select id="ed-target"><option value="local">Local</option><option value="browserstack">BrowserStack</option><option value="saucelabs">Sauce Labs</option><option value="lambdatest">LambdaTest</option><option value="grid">Selenium Grid</option></select></label>
           <label class="field"><span>Scope</span><select id="ed-scope"><option value="all">All Tests</option><option value="suite">TestNG Suite XML</option><option value="feature">Cucumber Feature</option><option value="class">Single Class</option><option value="group">Group / Tag</option></select></label>
-          <label class="field"><span>Scope Target (Suite Path / Class / Group)</span><input id="ed-scope-id" type="text" placeholder="Optional suite path, FQCN, or group"></label>
         </div>
-        <div class="form-row-2">
+        <div class="form-row-3">
+          <label class="field" id="ed-scope-picker-wrap"><span>Scope Target (Discovered)</span><select id="ed-scope-id-select"></select></label>
+          <label class="field"><span>Scope Target Override</span><input id="ed-scope-id" type="text" placeholder="Optional suite path, FQCN, or group"></label>
+          <label class="field"><span>Browser</span><select id="ed-browser"><option value="chrome">Chrome</option><option value="firefox">Firefox</option><option value="edge">Edge</option><option value="safari">Safari</option><option value="">Default</option></select></label>
+        </div>
+        <div id="ed-custom-wrap" class="form-row-2 hidden">
+          <label class="field"><span>Class</span><select id="ed-custom-class"></select></label>
+          <label class="field"><span>Method (Optional)</span><select id="ed-custom-method"></select></label>
+        </div>
+        <div class="form-row-3">
           <label class="checkbox-inline"><input id="ed-enabled" type="checkbox" checked> Pipeline Enabled</label>
           <label class="checkbox-inline"><input id="ed-auto-allure" type="checkbox" checked> Auto-generate single-file Allure report</label>
+          <label class="checkbox-inline"><input id="ed-auto-prepare" type="checkbox"> Auto-prepare local device / Appium</label>
+        </div>
+        <div class="form-row-2" style="margin-top:8px;">
+          <label class="checkbox-inline"><input id="ed-headless" type="checkbox" checked> Run Headless (recommended for schedules)</label>
+          <div></div>
         </div>
         <div id="ed-cron-preview" class="info-banner"></div>
-        <div class="right-actions">
+        <div id="bo-cron-next-list" class="bo-cron-chips"></div>
+        <div class="right-actions" style="margin-top:10px;">
           <button type="button" id="btn-save-pipeline" class="btn btn-primary">Save Scheduled Pipeline</button>
         </div>
       </div>
 
       <div id="pipelines-list" class="pipelines-list"></div>
+      <div id="bo-activity-feed" class="card" style="margin-top:16px;"></div>
     </section>
 
     <!-- ==================== TAB 5: LIVE CONSOLE & REPORTS ==================== -->
@@ -486,7 +568,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Live Console Stream</h2>
+            <h2>Live Console Stream <span id="sse-status-pill" class="badge badge-info">Connecting...</span></h2>
             <p class="muted">Real-time redacted SSE log stream with automatic reconnection via <code>Last-Event-ID</code></p>
           </div>
           <div class="btn-group">
@@ -497,7 +579,19 @@
             <button type="button" id="btn-clear-console" class="btn btn-secondary btn-sm">Clear View</button>
           </div>
         </div>
+        <div id="task-pills" class="preset-bar"></div>
         <pre id="console-output" class="console-box"></pre>
+      </div>
+
+      <div id="archive-comparison-card" class="card">
+        <div class="card-header">
+          <div>
+            <h2>Run Archives &amp; Pass-Rate Trend</h2>
+            <p id="archive-trend-summary" class="muted">Inspect historical runs and pass-rate deltas</p>
+          </div>
+          <button type="button" id="btn-view-live-results" class="btn btn-secondary btn-xs">View Current Workspace</button>
+        </div>
+        <div id="archive-comparison-body" class="table-wrap"></div>
       </div>
 
       <div class="card">
@@ -597,9 +691,14 @@
       </div>
     </div>
     <div id="hud-body" class="hud-body">
+      <div id="hud-progress-track" class="pw-progress-track hidden"><div class="pw-progress-beam"></div></div>
       <div id="hud-metrics" class="hud-metrics"></div>
+      <div id="hud-phase" class="muted" style="color:#94A3B8;font-size:11.5px;margin-top:6px;"></div>
+      <pre id="hud-log-tail" class="hud-log-tail hidden"></pre>
       <div class="btn-group" style="margin-top:8px;">
         <button type="button" id="hud-open-console" class="btn btn-primary btn-xs">View Console</button>
+        <button type="button" id="hud-build-allure" class="btn btn-secondary btn-xs">Allure</button>
+        <button type="button" id="hud-email-report" class="btn btn-secondary btn-xs">Email</button>
         <button type="button" id="hud-stop-run" class="btn btn-danger btn-xs hidden">Stop</button>
       </div>
     </div>
@@ -619,6 +718,7 @@
   <script src="/hud.js"></script>
   <script src="/app.js"></script>
   <script src="/runner.js"></script>
+  <script src="/pipelines-editor.js"></script>
   <script src="/pipelines.js"></script>
   <script src="/results.js"></script>
   <script src="/intelligence.js"></script>

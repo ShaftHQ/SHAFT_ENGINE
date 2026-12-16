@@ -67,6 +67,8 @@ public class OptionsManager {
     private EdgeOptions edOptions;
     private InternetExplorerOptions ieOptions;
     private DesiredCapabilities appiumCapabilities;
+    private MutableCapabilities customMobileOptions;
+    private DriverFactory.DriverType currentDriverType;
 
     private PageLoadStrategy pageLoadStrategy;
 
@@ -78,9 +80,18 @@ public class OptionsManager {
             case IE -> configureIeOptions(customDriverOptions, proxyServerSettings);
             case CHROME, EDGE, CHROMIUM -> configureChromiumDriverOptions(driverType, customDriverOptions);
             case SAFARI, WEBKIT -> configureSafariOptions(customDriverOptions, proxyServerSettings);
-            case APPIUM_FLUTTER -> configureAppiumFlutterOptions(customDriverOptions);
-            case APPIUM_MOBILE_NATIVE, APPIUM_SAMSUNG_BROWSER, APPIUM_CHROME, APPIUM_CHROMIUM, APPIUM_WINDOWS ->
-                    appiumCapabilities = new DesiredCapabilities(PropertyFileManager.getCustomWebDriverDesiredCapabilities().merge(customDriverOptions));
+            case APPIUM_FLUTTER -> {
+                this.currentDriverType = driverType;
+                this.customMobileOptions = customDriverOptions;
+                configureAppiumFlutterOptions(customDriverOptions);
+            }
+            case APPIUM_MOBILE_NATIVE, APPIUM_SAMSUNG_BROWSER, APPIUM_CHROME, APPIUM_CHROMIUM, APPIUM_WINDOWS -> {
+                this.currentDriverType = driverType;
+                this.customMobileOptions = customDriverOptions;
+                appiumCapabilities = MobilePlatformResolver.normalizeAppiumCapabilities(
+                        new DesiredCapabilities(PropertyFileManager.getCustomWebDriverDesiredCapabilities().merge(customDriverOptions)),
+                        MobilePlatformResolver.MobilePlatform.NONE);
+            }
             default ->
                     DriverFactoryHelper.failAction("Unsupported Driver Type \"" + JavaHelper.convertToSentenceCase(driverType.getValue()) + "\".");
         }
@@ -282,17 +293,37 @@ public class OptionsManager {
 
     @SuppressWarnings("SpellCheckingInspection")
     protected void initializeMobileDesiredCapabilities() {
-        setMobilePlatformCapability(Properties.platform.targetPlatform().toLowerCase());
+        MobilePlatformResolver.MobilePlatform resolvedPlatform = resolveEffectiveMobilePlatform();
+        String targetPlatform = resolvedPlatform == MobilePlatformResolver.MobilePlatform.IOS
+                ? "ios"
+                : resolvedPlatform == MobilePlatformResolver.MobilePlatform.ANDROID
+                        ? "android"
+                        : Properties.platform.targetPlatform().toLowerCase(Locale.ROOT);
+        appiumCapabilities = MobilePlatformResolver.normalizeAppiumCapabilities(appiumCapabilities, resolvedPlatform);
+        setMobilePlatformCapability(targetPlatform);
         if (DriverFactoryHelper.isMobileWebExecution()) {
             //https://chromedriver.chromium.org/capabilities
             appiumCapabilities.setBrowserName(Properties.mobile.browserName());
             appiumCapabilities.setCapability("pageLoadStrategy", this.pageLoadStrategy);
         } else {
-            applyAppiumDesiredCapabilities();
-            applyAndroidSessionDefaults();
-            applyIosSessionDefaults();
+            applyAppiumDesiredCapabilities(resolvedPlatform, targetPlatform);
+            ensureEffectiveAutomationName(resolvedPlatform);
+            applyAndroidSessionDefaults(resolvedPlatform);
+            applyIosSessionDefaults(resolvedPlatform);
         }
         ReportManager.log(appiumCapabilities.toString());
+    }
+
+    private MobilePlatformResolver.MobilePlatform resolveEffectiveMobilePlatform() {
+        if (this.currentDriverType == DriverFactory.DriverType.APPIUM_WINDOWS) {
+            return MobilePlatformResolver.MobilePlatform.NONE;
+        }
+        MobilePlatformResolver.MobilePlatform resolvedPlatform =
+                MobilePlatformResolver.synchronize(this.customMobileOptions);
+        if (resolvedPlatform == MobilePlatformResolver.MobilePlatform.NONE) {
+            return MobilePlatformResolver.resolve(appiumCapabilities);
+        }
+        return resolvedPlatform;
     }
 
     private void setMobilePlatformCapability(String targetPlatform) {
@@ -307,43 +338,128 @@ public class OptionsManager {
         }
     }
 
-    private void applyAppiumDesiredCapabilities() {
-        String targetPlatform = Properties.platform.targetPlatform();
+    private void applyAppiumDesiredCapabilities(
+            MobilePlatformResolver.MobilePlatform resolvedPlatform, String targetPlatform) {
         boolean isManagedCloud = isManagedCloudMobileExecution(Properties.platform.executionAddress());
         Map<String, String> desired = PropertyFileManager.getAppiumDesiredCapabilities();
         for (Map.Entry<String, String> entry : desired.entrySet()) {
-            applySingleDesiredCapability(entry.getKey(), entry.getValue(), targetPlatform, isManagedCloud, desired);
+            applySingleDesiredCapability(
+                    entry.getKey(), entry.getValue(), resolvedPlatform, targetPlatform, isManagedCloud, desired);
         }
     }
 
     private void applySingleDesiredCapability(
             String capabilityName,
             String value,
+            MobilePlatformResolver.MobilePlatform resolvedPlatform,
+            String targetPlatform,
+            boolean isManagedCloud,
+            Map<String, String> desired) {
+        if (shouldSkipDesiredCapability(capabilityName, value, resolvedPlatform, targetPlatform, isManagedCloud, desired)) {
+            return;
+        }
+        String appiumCapabilityName = capabilityName.replace("mobile_", "appium:");
+        if (hasExplicitCustomMobileCapability(appiumCapabilityName, capabilityName.replace("mobile_", ""))) {
+            return;
+        }
+        String effectiveValue = resolveEffectiveCapabilityValue(capabilityName, value, resolvedPlatform, targetPlatform);
+        if (isFlutterTimeoutMillisCapability(capabilityName)) {
+            setFlutterTimeoutMillisCapability(appiumCapabilityName, effectiveValue);
+            return;
+        }
+        appiumCapabilities.setCapability(appiumCapabilityName, coerceAppiumCapabilityValue(appiumCapabilityName, effectiveValue));
+    }
+
+    private boolean shouldSkipDesiredCapability(
+            String capabilityName,
+            String value,
+            MobilePlatformResolver.MobilePlatform resolvedPlatform,
             String targetPlatform,
             boolean isManagedCloud,
             Map<String, String> desired) {
         if (value.isBlank() || isStrippedAppiumCapability(capabilityName, targetPlatform, isManagedCloud)) {
-            return;
+            return true;
         }
-        boolean isIosTarget = "ios".equalsIgnoreCase(targetPlatform);
-        boolean isAndroidTarget = "android".equalsIgnoreCase(targetPlatform);
-        if ("mobile_app".equals(capabilityName)
-                && shouldDropMismatchedMobileApp(value, isIosTarget, isAndroidTarget, desired)) {
-            return;
+        if (!"mobile_app".equals(capabilityName)) {
+            return false;
         }
-        String appiumCapabilityName = capabilityName.replace("mobile_", "appium:");
+        boolean isIosTarget = isIosTarget(resolvedPlatform, targetPlatform);
+        boolean isAndroidTarget = isAndroidTarget(resolvedPlatform, targetPlatform);
+        return shouldDropMismatchedMobileApp(value, isIosTarget, isAndroidTarget, desired);
+    }
+
+    private String resolveEffectiveCapabilityValue(
+            String capabilityName,
+            String value,
+            MobilePlatformResolver.MobilePlatform resolvedPlatform,
+            String targetPlatform) {
+        if ("mobile_automationName".equals(capabilityName)
+                && isIosTarget(resolvedPlatform, targetPlatform)
+                && !isFlutterMobileSession()
+                && isAndroidAutomationName(value)) {
+            ReportManager.logDiscrete("Remapping inherited mobile_automationName='" + value.trim()
+                    + "' to '" + AutomationName.IOS_XCUI_TEST + "' for iOS target.",
+                    org.apache.logging.log4j.Level.INFO);
+            return AutomationName.IOS_XCUI_TEST;
+        }
+        return value;
+    }
+
+    private void setFlutterTimeoutMillisCapability(String appiumCapabilityName, String effectiveValue) {
         // SHAFT stores these Flutter timeouts in seconds; Appium/FlutterDriverOptions expect millis.
-        if (isFlutterTimeoutMillisCapability(capabilityName)) {
-            if (StringUtils.isStrictlyNumeric(value.trim())) {
-                appiumCapabilities.setCapability(appiumCapabilityName, Integer.parseInt(value.trim()) * 1000);
-            }
+        String trimmed = effectiveValue.trim();
+        if (StringUtils.isStrictlyNumeric(trimmed)) {
+            appiumCapabilities.setCapability(appiumCapabilityName, Integer.parseInt(trimmed) * 1000);
+        }
+    }
+
+    private static boolean isIosTarget(MobilePlatformResolver.MobilePlatform resolvedPlatform, String targetPlatform) {
+        return resolvedPlatform == MobilePlatformResolver.MobilePlatform.IOS
+                || "ios".equalsIgnoreCase(targetPlatform);
+    }
+
+    private static boolean isAndroidTarget(MobilePlatformResolver.MobilePlatform resolvedPlatform, String targetPlatform) {
+        return resolvedPlatform == MobilePlatformResolver.MobilePlatform.ANDROID
+                || "android".equalsIgnoreCase(targetPlatform);
+    }
+
+    private boolean hasExplicitCustomMobileCapability(String appiumKey, String bareKey) {
+        if (customMobileOptions == null) {
+            return false;
+        }
+        Object prefixed = customMobileOptions.getCapability(appiumKey);
+        if (prefixed != null && !String.valueOf(prefixed).isBlank()) {
+            return true;
+        }
+        Object bare = customMobileOptions.getCapability(bareKey);
+        return bare != null && !String.valueOf(bare).isBlank();
+    }
+
+    private void ensureEffectiveAutomationName(MobilePlatformResolver.MobilePlatform resolvedPlatform) {
+        if (resolvedPlatform != MobilePlatformResolver.MobilePlatform.IOS || isFlutterMobileSession()) {
             return;
         }
-        appiumCapabilities.setCapability(appiumCapabilityName, coerceAppiumCapabilityValue(appiumCapabilityName, value));
+        Object current = appiumCapabilities.getCapability("appium:automationName");
+        if (current == null) {
+            current = appiumCapabilities.getCapability("automationName");
+        }
+        String currentText = current == null ? "" : String.valueOf(current).trim();
+        if (currentText.isEmpty() || isAndroidAutomationName(currentText)) {
+            appiumCapabilities.setCapability("appium:automationName", AutomationName.IOS_XCUI_TEST);
+        }
+    }
+
+    private static boolean isAndroidAutomationName(String value) {
+        String trimmed = value.trim();
+        return AutomationName.ANDROID_UIAUTOMATOR2.equalsIgnoreCase(trimmed)
+                || AutomationName.ESPRESSO.equalsIgnoreCase(trimmed);
     }
 
     private static boolean isStrippedAppiumCapability(
             String capabilityName, String targetPlatform, boolean isManagedCloud) {
+        if ("mobile_platformName".equals(capabilityName)) {
+            return true;
+        }
         boolean isIosTarget = "ios".equalsIgnoreCase(targetPlatform);
         boolean isAndroidTarget = "android".equalsIgnoreCase(targetPlatform);
         boolean isWindowsTarget = "windows".equalsIgnoreCase(targetPlatform);
@@ -444,8 +560,8 @@ public class OptionsManager {
         return second != null && !second.isBlank() ? second.trim() : "";
     }
 
-    private void applyIosSessionDefaults() {
-        if (!"ios".equalsIgnoreCase(Properties.platform.targetPlatform())
+    private void applyIosSessionDefaults(MobilePlatformResolver.MobilePlatform resolvedPlatform) {
+        if (resolvedPlatform != MobilePlatformResolver.MobilePlatform.IOS
                 || isFlutterMobileSession()
                 || !isLocalMobileExecutionAddress(Properties.platform.executionAddress())) {
             return;
@@ -465,8 +581,8 @@ public class OptionsManager {
         }
     }
 
-    private void applyAndroidSessionDefaults() {
-        if (!"android".equalsIgnoreCase(Properties.platform.targetPlatform())) {
+    private void applyAndroidSessionDefaults(MobilePlatformResolver.MobilePlatform resolvedPlatform) {
+        if (resolvedPlatform != MobilePlatformResolver.MobilePlatform.ANDROID) {
             return;
         }
         // Avoid UiAutomator2 stalling when the first resumed activity is not the declared appActivity (splash, etc.)

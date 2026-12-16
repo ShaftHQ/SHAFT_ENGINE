@@ -16,6 +16,8 @@ import java.util.Map;
  */
 public final class BasicAuthProvider implements AuthProvider {
 
+    private final List<UserEntry> users;
+
     private static final class UserEntry {
         private final String username;
         private final byte[] passwordSha256;
@@ -27,8 +29,6 @@ public final class BasicAuthProvider implements AuthProvider {
             this.role = role;
         }
     }
-
-    private final List<UserEntry> users;
 
     private BasicAuthProvider(List<UserEntry> users) {
         if (users.isEmpty()) {

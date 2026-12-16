@@ -4953,6 +4953,55 @@
     },
     {
       "category": "reporting",
+      "defaultValue": "1500",
+      "description": "Startup debounce in milliseconds before the progress bar spawns or emits output. Default: 1500. Possible values: Integer milliseconds.",
+      "enumValues": [],
+      "key": "shaft.progressBar.debounceMs",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "76",
+      "description": "Maximum rendered width in columns for tty progress bars. Default: 76. Possible values: Integer columns.",
+      "enumValues": [],
+      "key": "shaft.progressBar.maxWidth",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "auto",
+      "description": "Controls how the progress bar renders during synchronous waits and validations. Default: auto. Possible values: auto, tty, milestone, off.",
+      "enumValues": [
+        "auto",
+        "tty",
+        "milestone",
+        "off"
+      ],
+      "key": "shaft.progressBar.mode",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
+      "defaultValue": "modern",
+      "description": "Selects the glyph style used when rendering in tty mode. Default: modern. Possible values: modern, block, ascii.",
+      "enumValues": [
+        "modern",
+        "block",
+        "ascii"
+      ],
+      "key": "shaft.progressBar.style",
+      "ownerInterface": "Reporting",
+      "secret": false,
+      "type": "String"
+    },
+    {
+      "category": "reporting",
       "defaultValue": "true",
       "description": "Attach the SHAFT failure trace viewer archive to Allure. Default: true. Possible values: true, false.",
       "enumValues": [
@@ -5473,6 +5522,6 @@
       "type": "String"
     }
   ],
-  "propertyCount": 476,
+  "propertyCount": 480,
   "schemaVersion": "1.0"
 }

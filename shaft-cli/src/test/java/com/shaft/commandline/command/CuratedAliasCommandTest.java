@@ -74,6 +74,38 @@ class CuratedAliasCommandTest {
         assertUnknown(new DesignCommand(connector), "design", "ship");
     }
 
+    @Test
+    void mobileCommandForwardsPlatformIosAcrossAllPlatformActions() {
+        assertDispatchesContaining(new MobileCommand(connector), "\"platformName\":\"iOS\"", "toolchain", "mobile_toolchain_status", "--platform", "iOS");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "emulator-start", "mobile_emulator_start", "--platform", "iOS", "target=SIM-1");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "emulator-stop", "mobile_emulator_stop", "--platform", "iOS", "target=SIM-1");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "install", "mobile_install_app", "--platform", "iOS", "--app", "Demo.app");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "uninstall", "mobile_uninstall_app", "--platform", "iOS", "appId=com.example.ios");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "reset", "mobile_reset_app", "--platform", "iOS", "appId=com.example.ios");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "deeplink", "mobile_open_deep_link", "--platform", "iOS", "url=myapp://home");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "geolocation", "mobile_set_geolocation", "--platform", "iOS", "latitude=30.0", "longitude=31.0");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "permissions", "mobile_set_permissions", "--platform", "iOS", "appId=com.example.ios", "permission=camera");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "biometrics", "mobile_biometric_match", "--platform", "iOS");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "logs", "mobile_log_stream", "--platform", "iOS");
+        assertDispatchesContaining(new MobileCommand(connector), "\"platform\":\"iOS\"", "file", "mobile_file_push_pull", "--platform", "iOS", "localPath=a.txt", "remotePath=b.txt");
+    }
+
+    private void assertDispatchesContaining(
+            Callable<Integer> command, String expectedJsonFragment, String action, String tool, String... extra) {
+        StringWriter out = new StringWriter();
+        StringWriter err = new StringWriter();
+        String[] args = new String[extra.length + 1];
+        args[0] = action;
+        System.arraycopy(extra, 0, args, 1, extra.length);
+        int exit = new CommandLine(command)
+                .setOut(new PrintWriter(out, true))
+                .setErr(new PrintWriter(err, true))
+                .execute(args);
+        assertEquals(0, exit, action + " stderr: " + err);
+        assertTrue(out.toString().contains("called " + tool), out.toString());
+        assertTrue(out.toString().contains(expectedJsonFragment), out.toString());
+    }
+
     private void assertDispatches(Callable<Integer> command, String action, String tool, String... extra) {
         StringWriter out = new StringWriter();
         StringWriter err = new StringWriter();
@@ -87,7 +119,9 @@ class CuratedAliasCommandTest {
         assertEquals(0, exit, action + " stderr: " + err);
         assertTrue(out.toString().contains("called " + tool), out.toString());
         for (String argument : extra) {
-            assertTrue(out.toString().contains(argument.substring(argument.indexOf('=') + 1)), out.toString());
+            if (!argument.startsWith("--")) {
+                assertTrue(out.toString().contains(argument.substring(argument.indexOf('=') + 1)), out.toString());
+            }
         }
     }
 

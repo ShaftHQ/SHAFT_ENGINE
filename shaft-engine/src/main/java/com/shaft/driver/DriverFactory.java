@@ -8,6 +8,7 @@ import com.shaft.db.DatabaseActions.DatabaseType;
 import com.shaft.driver.internal.DriverFactory.BrowserStackHelper;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.LambdaTestHelper;
+import com.shaft.driver.internal.DriverFactory.MobilePlatformResolver;
 import com.shaft.properties.internal.PropertiesHelper;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import com.shaft.tools.io.internal.ProjectStructureManager;
@@ -62,8 +63,8 @@ public class DriverFactory {
             allParameters.forEach(ThreadLocalPropertiesManager::setProperty);
             // getXmlTest() is static and can be set while this thread's test name is still null (#8170).
             String testName = TestFrameworkBridge.getTestNgTestName();
-            if (testName != null) {
-                String normalizedTestName = testName.toLowerCase();
+            if (testName != null && !MobilePlatformResolver.isMobileTargetConfigured()) {
+                String normalizedTestName = testName.toLowerCase(java.util.Locale.ROOT);
                 if (normalizedTestName.contains("firefox")
                         || normalizedTestName.contains("chrome")
                         || normalizedTestName.contains("safari")) {

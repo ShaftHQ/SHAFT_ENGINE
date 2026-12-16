@@ -485,4 +485,48 @@ public class MobilePreflightUnitTest {
             Files.deleteIfExists(tmp);
         }
     }
+
+    @Test(description = "#8414: iOS aliases and .app/.ipa bundles never invoke adb even when adb is on PATH")
+    public void iosAliasesAndAppBundleNeverInvokeAdbEvenWhenAdbExists() {
+        List<String> invokedCommands = new ArrayList<>();
+        String simctlJson = """
+                {"devices":{
+                  "com.apple.CoreSimulator.SimRuntime.iOS-18-5":[
+                    {"udid":"SIM-1234","name":"iPhone 16 Pro","state":"Booted","isAvailable":true}
+                  ]
+                }}""";
+        MobilePreflight.CommandRunner fakeRunner = cmd -> {
+            String joined = String.join(" ", cmd);
+            invokedCommands.add(joined);
+            if ("adb".equals(cmd[0])) {
+                throw new AssertionError("adb must NEVER be invoked for iOS targets, got: " + joined);
+            }
+            return switch (cmd[0]) {
+                case "xcode-select" -> Optional.of("/Applications/Xcode.app/Contents/Developer");
+                case "xcodebuild" -> Optional.of("");
+                case "xcrun" -> Optional.of(simctlJson);
+                default -> Optional.empty();
+            };
+        };
+
+        for (String iosPlatform : List.of("iOS", "IOS", "iPhone", "iPad", "tvOS", "iOS Simulator")) {
+            MobilePreflight.Resolution res = MobilePreflight.check(
+                    "http://127.0.0.1:4723", iosPlatform, "", "iPhone 16 Pro", "iPhone 16 Pro", "18.5", "", "",
+                    READY, fakeRunner);
+            Assert.assertEquals(res.udid(), "SIM-1234");
+        }
+
+        MobilePreflight.Resolution appPathRes = MobilePreflight.check(
+                "http://127.0.0.1:4723", "", "", "iPhone 16 Pro", "", "", "/tmp/Demo.app", "",
+                READY, fakeRunner);
+        Assert.assertEquals(appPathRes.udid(), "SIM-1234");
+        Assert.assertTrue(invokedCommands.stream().noneMatch(cmd -> cmd.startsWith("adb")));
+
+        MobilePreflight.Resolution macRes = MobilePreflight.check(
+                "http://127.0.0.1:4723", "MAC", "", "", "", "", "", "", READY, fakeRunner);
+        Assert.assertEquals(macRes, MobilePreflight.Resolution.EMPTY);
+
+        Assert.assertTrue(AndroidAvdReconciler.reconcileSerial(
+                "iOS", "List of devices attached\nemulator-5554\tdevice\n", "iPhone 16 Pro", fakeRunner).isEmpty());
+    }
 }

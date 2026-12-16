@@ -11,10 +11,6 @@ public final class LoopbackAuthProvider implements AuthProvider {
     private static final AuthPrincipal LOCAL_ADMIN =
             new AuthPrincipal("local-operator", Role.ADMIN, "loopback");
 
-    /** Creates the default loopback auth provider. */
-    public LoopbackAuthProvider() {
-    }
-
     @Override
     public String mode() {
         return "loopback";

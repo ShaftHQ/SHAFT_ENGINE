@@ -146,21 +146,64 @@
     }
   }
 
+  function getBatchItemsCatalog() {
+    const cat = state.catalog || {};
+    return [
+      ...(cat.suites || []).map(s => ({ id: s.suitePath, label: `Suite: ${s.name}` })),
+      ...(cat.classes || []).slice(0, 60).map(c => ({ id: c.className, label: `Class: ${c.simpleName}` }))
+    ];
+  }
+
+  function renderBatchQueueOrder() {
+    const row = document.getElementById('batch-queue-order');
+    if (!row) return;
+    const selected = state.selectedBatchItems || [];
+    if (selected.length === 0) {
+      row.innerHTML = '<span class="muted">Queue is empty — check items above or click Select Visible.</span>';
+      return;
+    }
+    row.innerHTML = `<span class="muted">Order (${selected.length}):</span>` + selected.map((id, i) => `
+      <span class="queue-pill">
+        <span>#${i + 1} ${esc(id.split(/[./]/).pop() || id)}</span>
+        <button type="button" data-q-move="-1" data-q-idx="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">◀</button>
+        <button type="button" data-q-move="1" data-q-idx="${i}" ${i === selected.length - 1 ? 'disabled' : ''} title="Move down">▶</button>
+        <button type="button" data-q-rem="${i}" title="Remove">×</button>
+      </span>`).join('');
+    row.querySelectorAll('[data-q-move]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.qIdx);
+        const delta = Number(btn.dataset.qMove);
+        const next = idx + delta;
+        if (next < 0 || next >= state.selectedBatchItems.length) return;
+        const arr = [...state.selectedBatchItems];
+        [arr[idx], arr[next]] = [arr[next], arr[idx]];
+        state.selectedBatchItems = arr;
+        renderBatchPicker();
+        updatePreview().catch(() => {});
+      });
+    });
+    row.querySelectorAll('[data-q-rem]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.qRem);
+        state.selectedBatchItems = state.selectedBatchItems.filter((_, i) => i !== idx);
+        renderBatchPicker();
+        updatePreview().catch(() => {});
+      });
+    });
+  }
+
   function renderBatchPicker() {
     const wrap = document.getElementById('batch-picker-wrap');
     const grid = document.getElementById('batch-items-grid');
     wrap.classList.toggle('hidden', !state.batchMode);
     if (!grid) return;
 
-    const cat = state.catalog || {};
-    const items = [
-      ...(cat.suites || []).map(s => ({ id: s.suitePath, label: `Suite: ${s.name}` })),
-      ...(cat.classes || []).slice(0, 60).map(c => ({ id: c.className, label: `Class: ${c.simpleName}` }))
-    ];
+    const query = (document.getElementById('batch-search')?.value || '').trim().toLowerCase();
+    const items = getBatchItemsCatalog().filter(it => !query || it.label.toLowerCase().includes(query) || it.id.toLowerCase().includes(query));
     grid.innerHTML = items.map(it => {
       const checked = state.selectedBatchItems.includes(it.id) ? 'checked' : '';
       return `<label class="checkbox-inline"><input type="checkbox" class="batch-item-cb" value="${esc(it.id)}" ${checked}> <span>${esc(it.label)}</span></label>`;
-    }).join('') || '<span class="muted">No suites or classes discovered.</span>';
+    }).join('') || '<span class="muted">No suites or classes match your filter.</span>';
 
     grid.querySelectorAll('.batch-item-cb').forEach(cb => {
       cb.addEventListener('change', () => {
@@ -169,14 +212,29 @@
         } else if (!cb.checked) {
           state.selectedBatchItems = state.selectedBatchItems.filter(v => v !== cb.value);
         }
+        renderBatchQueueOrder();
         updatePreview().catch(() => {});
       });
     });
+    renderBatchQueueOrder();
   }
 
   function syncTargetUiVisibility() {
     const target = document.getElementById('run-target')?.value || 'local';
     const platform = document.getElementById('run-platform')?.value || 'web';
+    const isLocal = target === 'local';
+    const hostOs = (state.system?.host?.osFamily || '').toLowerCase();
+    const localBtn = document.getElementById('mode-local-btn');
+    const cloudBtn = document.getElementById('mode-cloud-btn');
+    const iosUnavailable = platform === 'ios' && hostOs !== '' && hostOs !== 'macos';
+    if (localBtn) {
+      localBtn.classList.toggle('active', isLocal);
+      localBtn.classList.toggle('mode-unavailable', iosUnavailable);
+      localBtn.title = iosUnavailable ? 'Local iOS simulators require a macOS host; use Cloud / Grid.' : '';
+    }
+    if (cloudBtn) {
+      cloudBtn.classList.toggle('active', !isLocal);
+    }
     const showCloudApps = (target === 'browserstack' || target === 'saucelabs' || target === 'lambdatest')
       && (platform === 'android' || platform === 'ios');
     document.getElementById('cloud-apps-wrap')?.classList.toggle('hidden', !showCloudApps);
@@ -252,15 +310,36 @@
       const warnings = data.warnings || [];
       const warnBox = document.getElementById('runner-warnings');
       warnBox.classList.toggle('hidden', warnings.length === 0);
-      warnBox.innerHTML = warnings.map(w => `<div>${esc(w)}</div>`).join('');
+      warnBox.innerHTML = warnings.map(w => {
+        let fix = '';
+        const low = String(w).toLowerCase();
+        if (low.includes('appium')) fix = '<button type="button" class="btn btn-secondary btn-xs" data-runner-fix="start-appium">Start Appium</button>';
+        else if (low.includes('emulator') || low.includes('avd') || low.includes('android')) fix = '<button type="button" class="btn btn-secondary btn-xs" data-runner-fix="start-emulator">Launch Emulator</button>';
+        else if (low.includes('simulator') || low.includes('xcode')) fix = '<button type="button" class="btn btn-secondary btn-xs" data-runner-fix="start-ios-sim">Boot Simulator</button>';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;"><span>${esc(w)}</span>${fix}</div>`;
+      }).join('');
+      warnBox.querySelectorAll('[data-runner-fix]').forEach(btn => {
+        btn.addEventListener('click', () => D.triggerSetupAction?.(btn.dataset.runnerFix));
+      });
 
       const effectiveHeadless = typeof data.headless === 'boolean' ? data.headless : payload.headless;
+      const effTarget = data.effectiveTarget || data.recommendedTarget || payload.target;
       document.getElementById('pre-run-readiness').innerHTML = `
         <span class="badge badge-info">Build: ${esc((data.buildTool || state.catalog?.buildTool || 'auto').toUpperCase())}</span>
         <span class="badge badge-info">Platform: ${esc(payload.targetPlatform.toUpperCase())}</span>
-        <span class="badge badge-info">Target: ${esc(payload.target.toUpperCase())}</span>
+        <span class="badge badge-info">Target: ${esc(effTarget.toUpperCase())}</span>
         <span class="badge ${effectiveHeadless ? 'badge-info' : 'badge-ok'}">${effectiveHeadless ? 'Headless' : 'Headed'}</span>
       `;
+      const metaBox = document.getElementById('preview-meta-box');
+      if (metaBox) {
+        const metaLines = [
+          `Scope: ${payload.testScope}${payload.scopeId ? ` (${payload.scopeId})` : ''}`,
+          data.resolvedDevice ? `Device: ${data.resolvedDevice}` : null,
+          data.suitePath ? `Suite XML: ${data.suitePath}` : null,
+          data.cloudAppUrl ? `Cloud App: ${data.cloudAppUrl}` : null
+        ].filter(Boolean);
+        metaBox.innerHTML = metaLines.map(line => `<div><code>${esc(line)}</code></div>`).join('');
+      }
     } catch (e) {
       document.getElementById('preview-command').textContent = e.message;
       const badge = document.getElementById('preview-validity-badge');
@@ -341,6 +420,64 @@
     }
     updatePreview();
   });
+  document.getElementById('mode-local-btn')?.addEventListener('click', () => {
+    const sel = document.getElementById('run-target');
+    if (sel) sel.value = 'local';
+    updatePreview();
+  });
+  document.getElementById('mode-cloud-btn')?.addEventListener('click', () => {
+    const sel = document.getElementById('run-target');
+    if (sel && sel.value === 'local') sel.value = 'browserstack';
+    refreshCloudApps(false);
+    updatePreview();
+  });
+
+  document.querySelectorAll('#runner-preset-bar [data-run-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.runPreset;
+      document.querySelectorAll('#runner-preset-bar .preset-chip').forEach(c => c.classList.toggle('active', c === btn));
+      if (k === 'all-headed') {
+        document.getElementById('run-platform').value = 'web';
+        document.getElementById('run-target').value = 'local';
+        document.getElementById('run-type').value = 'immediate';
+        document.getElementById('run-scope').value = 'all';
+        document.getElementById('run-headless').checked = false;
+        headlessUserTouched = true;
+        populateScopeOptions();
+        updatePreview();
+      } else if (k === 'failed') {
+        document.getElementById('btn-rerun-failed')?.click();
+      } else if (k === 'nightly-headless') {
+        document.getElementById('run-type').value = 'nightly';
+        document.getElementById('run-scope').value = 'all';
+        document.getElementById('run-headless').checked = true;
+        headlessUserTouched = true;
+        populateScopeOptions();
+        updatePreview();
+      } else if (k === 'cloud-mobile') {
+        document.getElementById('run-platform').value = 'android';
+        document.getElementById('run-target').value = 'browserstack';
+        document.getElementById('run-scope').value = 'all';
+        refreshCloudApps(false);
+        populateScopeOptions();
+        updatePreview();
+      }
+    });
+  });
+
+  document.getElementById('batch-search')?.addEventListener('input', renderBatchPicker);
+  document.getElementById('btn-batch-select-all')?.addEventListener('click', () => {
+    const query = (document.getElementById('batch-search')?.value || '').trim().toLowerCase();
+    getBatchItemsCatalog().forEach(it => {
+      if ((!query || it.label.toLowerCase().includes(query) || it.id.toLowerCase().includes(query))
+          && !state.selectedBatchItems.includes(it.id)) {
+        state.selectedBatchItems.push(it.id);
+      }
+    });
+    renderBatchPicker();
+    updatePreview();
+  });
+
   document.getElementById('btn-batch-clear')?.addEventListener('click', () => {
     state.selectedBatchItems = [];
     renderBatchPicker();
@@ -349,16 +486,19 @@
 
   document.getElementById('btn-start-run')?.addEventListener('click', async () => {
     const payload = collectRunPayload();
+    const btn = document.getElementById('btn-start-run');
+    D.setButtonBusy?.(btn, true, 'Starting...');
     try {
       const endpoint = payload.matrixMode
         ? '/api/runner/matrix/start'
         : (payload.batchMode ? '/api/runner/batch/start' : '/api/runner/start');
-      const res = await apiPost(endpoint, payload);
+      const res = await D.withActivity?.('Starting test run...', () => apiPost(endpoint, payload));
       state.hudDismissed = false;
       showToast(res.message || 'Test run started');
       switchTab('monitor');
       D.pollLiveProgress?.();
     } catch (e) { showToast('Run error: ' + e.message); }
+    finally { D.setButtonBusy?.(btn, false); }
   });
 
   document.getElementById('btn-copy-cli')?.addEventListener('click', () => {

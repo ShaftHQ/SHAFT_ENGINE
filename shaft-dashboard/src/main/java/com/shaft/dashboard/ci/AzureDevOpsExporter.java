@@ -9,10 +9,6 @@ import java.util.Map;
  */
 public final class AzureDevOpsExporter implements CiExporter {
 
-    /** Creates an Azure DevOps pipeline exporter. */
-    public AzureDevOpsExporter() {
-    }
-
     @Override
     public String id() {
         return "azure";

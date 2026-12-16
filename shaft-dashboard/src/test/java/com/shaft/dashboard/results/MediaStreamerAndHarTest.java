@@ -191,6 +191,12 @@ class MediaStreamerAndHarTest {
         assertEquals("", HarWaterfallParser.redactText("").text());
 
         assertNotNull(MediaStreamer.parseByteRange("bytes=5-", 36L));
+        MediaStreamer.ByteRange suffixRange = MediaStreamer.parseByteRange("bytes=-10", 36L);
+        assertNotNull(suffixRange);
+        assertEquals(26L, suffixRange.start());
+        assertEquals(35L, suffixRange.end());
+        assertNull(MediaStreamer.parseByteRange("bytes=-abc", 36L));
+        assertNull(MediaStreamer.parseByteRange("bytes=-0", 36L));
         MediaStreamer ms = new MediaStreamer(repo);
         assertThrows(IllegalArgumentException.class, () -> ms.resolveMediaFile("  ", null));
         assertThrows(SecurityException.class, () -> ms.resolveMediaFile("../outside.mp4", null));

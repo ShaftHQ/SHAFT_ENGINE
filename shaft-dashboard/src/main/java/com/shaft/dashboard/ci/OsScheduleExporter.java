@@ -1,6 +1,7 @@
 package com.shaft.dashboard.ci;
 
 import com.shaft.dashboard.internal.DashboardJson;
+import com.shaft.dashboard.internal.HostEnvSupport;
 import com.shaft.dashboard.runner.TestRunner;
 
 import java.nio.file.Path;
@@ -15,10 +16,6 @@ import java.util.Set;
  * headless {@code shaft-cli dashboard} commands) behind the {@link CiExporter} SPI.
  */
 public final class OsScheduleExporter implements CiExporter {
-
-    /** Creates an OS schedule exporter instance. */
-    public OsScheduleExporter() {
-    }
 
     @Override
     public String id() {
@@ -181,9 +178,10 @@ public final class OsScheduleExporter implements CiExporter {
         String scheduleXml;
         if ("interval".equals(mode)) {
             scheduleXml = "  <key>StartInterval</key><integer>" + (intervalMin * 60) + "</integer>\n";
-        } else if ("weekly".equals(mode) && !days.isEmpty()) {
+        } else if ("weekly".equals(mode)) {
+            List<String> effectiveDays = days.isEmpty() ? List.of("SUN") : days;
             StringBuilder arr = new StringBuilder("  <key>StartCalendarInterval</key><array>\n");
-            for (String day : days) {
+            for (String day : effectiveDays) {
                 arr.append("    <dict><key>Weekday</key><integer>").append(launchdWeekday(day))
                         .append("</integer><key>Hour</key><integer>").append(hr)
                         .append("</integer><key>Minute</key><integer>").append(mn).append("</integer></dict>\n");
@@ -194,12 +192,18 @@ public final class OsScheduleExporter implements CiExporter {
             scheduleXml = "  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>" + hr
                     + "</integer><key>Minute</key><integer>" + mn + "</integer></dict>\n";
         }
+        String childPath = HostEnvSupport.buildEnhancedPath(
+                "macos", System.getenv("PATH"), System.getProperty("user.home", ""),
+                HostEnvSupport.resolveAndroidSdk("macos"), null);
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                 + "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" "
                 + "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
                 + "<plist version=\"1.0\"><dict>\n"
                 + "  <key>Label</key><string>io.github.shafthq.dashboard." + escapeXmlAttr(cleanId) + "</string>\n"
                 + "  <key>WorkingDirectory</key><string>" + escapeXmlAttr(repoRoot.toString()) + "</string>\n"
+                + "  <key>EnvironmentVariables</key><dict>\n"
+                + "    <key>PATH</key><string>" + escapeXmlAttr(childPath) + "</string>\n"
+                + "  </dict>\n"
                 + "  <key>ProgramArguments</key><array>\n"
                 + "    <string>shaft-cli</string><string>dashboard</string>"
                 + "<string>--run-schedule</string><string>" + escapeXmlAttr(cleanId) + "</string>\n"

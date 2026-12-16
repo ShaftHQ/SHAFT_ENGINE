@@ -365,7 +365,7 @@ public class DriverFactoryHelper {
      * @return true if it's a mobile mobile-native execution
      */
     public static boolean isMobileNativeExecution() {
-        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
+        var isMobileExecution = MobilePlatformResolver.isMobileTargetConfigured();
         var isNativeExecution = Properties.mobile.browserName().isBlank();
         return isMobileExecution && isNativeExecution;
     }
@@ -376,7 +376,7 @@ public class DriverFactoryHelper {
      * @return true if it's a mobile mobile-web execution
      */
     public static boolean isMobileWebExecution() {
-        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
+        var isMobileExecution = MobilePlatformResolver.isMobileTargetConfigured();
         var isNativeExecution = Properties.mobile.browserName().isBlank();
         return isMobileExecution && !isNativeExecution;
     }
@@ -387,8 +387,7 @@ public class DriverFactoryHelper {
      * @return true if it's a web-based execution
      */
     public static boolean isNotMobileExecution() {
-        var isMobileExecution = Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform()) || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
-        return !isMobileExecution;
+        return !MobilePlatformResolver.isMobileTargetConfigured();
     }
 
     /**
@@ -590,14 +589,14 @@ public class DriverFactoryHelper {
         var targetLambdaTestHubURL = targetHubUrl.startsWith("https://")
                 ? targetHubUrl
                 : targetHubUrl.replaceFirst("^http://", "https://");
-        var targetPlatform = Properties.platform.targetPlatform();
         var targetMobileHubUrl = targetHubUrl.replace("@", "@mobile-");
         if (targetMobileHubUrl.startsWith("http://")) {
             targetMobileHubUrl = targetMobileHubUrl.replaceFirst("^http://", "https://");
         }
 
-        var isAndroidExecution = targetPlatform.equalsIgnoreCase(Platform.ANDROID.toString());
-        var isIosExecution = targetPlatform.equalsIgnoreCase(Platform.IOS.toString());
+        var resolvedPlatform = MobilePlatformResolver.resolve(capabilities);
+        var isAndroidExecution = resolvedPlatform == MobilePlatformResolver.MobilePlatform.ANDROID;
+        var isIosExecution = resolvedPlatform == MobilePlatformResolver.MobilePlatform.IOS;
         var isLambdaTestExecution = Properties.platform.executionAddress().contains("lambdatest");
 
         var targetExecutionUrl = "";
@@ -1151,7 +1150,7 @@ public class DriverFactoryHelper {
             if (driver instanceof RemoteWebDriver remoteWebDriver)
                 remoteWebDriver.setFileDetector(new LocalFileDetector());
             if (!isNotMobileExecution()
-                    && Properties.platform.targetPlatform().equalsIgnoreCase("Android")
+                    && MobilePlatformResolver.resolve(capabilities) == MobilePlatformResolver.MobilePlatform.ANDROID
                     && (driver instanceof AppiumDriver appiumDriver)) {
                 DriverFactoryHelperSupport.applyAndroidUiAutomatorSettings(appiumDriver);
             }
@@ -1187,15 +1186,31 @@ public class DriverFactoryHelper {
 
     private void runMobilePreflight() {
         if (isMobileNativeExecution() && Properties.mobile.preflight()) {
-            String avd = resolveConfiguredAvdName();
+            var caps = optionsManager.getAppiumCapabilities();
+            MobilePlatformResolver.MobilePlatform resolvedPlatform = MobilePlatformResolver.resolve(caps);
+            if (resolvedPlatform == MobilePlatformResolver.MobilePlatform.NONE) {
+                return;
+            }
+            String platformName = resolvedPlatform == MobilePlatformResolver.MobilePlatform.IOS ? "iOS" : "Android";
+            String udid = DriverFactoryHelperSupport.firstCapabilityValue(
+                    caps, "appium:udid", "udid", Properties.mobile.udid());
+            String deviceName = DriverFactoryHelperSupport.firstCapabilityValue(
+                    caps, "appium:deviceName", "deviceName", Properties.mobile.deviceName());
+            String platformVersion = DriverFactoryHelperSupport.firstCapabilityValue(
+                    caps, "appium:platformVersion", "platformVersion", Properties.mobile.platformVersion());
+            String appPath = DriverFactoryHelperSupport.firstCapabilityValue(
+                    caps, "appium:app", "app", Properties.mobile.app());
+            String avd = resolvedPlatform == MobilePlatformResolver.MobilePlatform.ANDROID
+                    ? resolveConfiguredAvdName()
+                    : "";
             MobilePreflight.Resolution resolution = MobilePreflight.beforeSession(
                     getTargetHubUrl(),
-                    Properties.platform.targetPlatform(),
-                    Properties.mobile.udid(),
-                    Properties.mobile.deviceName(),
+                    platformName,
+                    udid,
+                    deviceName,
                     avd,
-                    Properties.mobile.platformVersion(),
-                    Properties.mobile.app(),
+                    platformVersion,
+                    appPath,
                     Properties.mobile.preflightResolveHosts());
             applyResolvedMobileCapabilities(resolution);
         }
@@ -1259,7 +1274,7 @@ public class DriverFactoryHelper {
             case CHROME, CHROMIUM -> setRemoteDriverInstance(optionsManager.getChOptions());
             case EDGE -> setRemoteDriverInstance(optionsManager.getEdOptions());
             case SAFARI, WEBKIT -> {
-                if (!Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform()) && !Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform())) {
+                if (MobilePlatformResolver.resolve(appiumDesiredCapabilities) == MobilePlatformResolver.MobilePlatform.NONE) {
                     setRemoteDriverInstance(optionsManager.getSfOptions());
                 } else {
                     setRemoteDriverInstance(appiumDesiredCapabilities);
@@ -1389,8 +1404,9 @@ public class DriverFactoryHelper {
      */
     public void initializeDriver(@NonNull DriverType driverType, MutableCapabilities customDriverOptions) {
         initializeSystemProperties();
+        MobilePlatformResolver.synchronize(customDriverOptions);
         try {
-            boolean isMobileExecution = isMobilePlatformTarget();
+            boolean isMobileExecution = isMobilePlatformTarget(customDriverOptions);
             if (isMobileExecution) {
                 initializeMobileSession(customDriverOptions);
             } else {
@@ -1417,9 +1433,8 @@ public class DriverFactoryHelper {
         }
     }
 
-    private static boolean isMobilePlatformTarget() {
-        return Platform.ANDROID.toString().equalsIgnoreCase(Properties.platform.targetPlatform())
-                || Platform.IOS.toString().equalsIgnoreCase(Properties.platform.targetPlatform());
+    private static boolean isMobilePlatformTarget(Capabilities customDriverOptions) {
+        return MobilePlatformResolver.resolve(customDriverOptions) != MobilePlatformResolver.MobilePlatform.NONE;
     }
 
     private void initializeMobileSession(MutableCapabilities customDriverOptions) {

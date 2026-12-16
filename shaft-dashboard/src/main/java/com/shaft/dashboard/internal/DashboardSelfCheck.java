@@ -227,12 +227,26 @@ public final class DashboardSelfCheck {
         checks.add(check("result_diff_fixed", fixed != null && fixed.size() == 1));
     }
 
-    private static void runCatalogChecks(Path repoRoot, Path tempDir, List<Map<String, Object>> checks) {
+    private static void runCatalogChecks(Path repoRoot, Path tempDir, List<Map<String, Object>> checks)
+            throws IOException {
         Map<String, Object> cat = new SuiteCatalog(tempDir).buildCatalog();
         int suites = DashboardJson.intVal(cat.get("totalSuites"), 0);
         int classes = DashboardJson.intVal(cat.get("totalTestClasses"), 0);
         checks.add(check("catalog_dynamic_scan", suites >= 1 && classes >= 1));
         checks.add(check("repo_root_accessible", Files.isDirectory(repoRoot)));
+        checks.add(check("json_utf8_bom_parse",
+                "ok".equals(DashboardJson.parseObject("\uFEFF{\"v\":\"ok\"}").get("v"))));
+        checks.add(check("ios_platform_normalize",
+                "ios".equals(DashboardRunValidator.normalizePlatform("iPhone"))));
+
+        DashboardProcessStreamer crStreamer = new DashboardProcessStreamer(tempDir);
+        DashboardProcessStreamer.TaskInfo crTask = new DashboardProcessStreamer.TaskInfo("self-cr", "CR", "setup");
+        DashboardProcessStreamer.consumeStreamWithCrCoalescing(
+                new java.io.ByteArrayInputStream("10%\r100%\nOK\n".getBytes(StandardCharsets.UTF_8)),
+                () -> false,
+                () -> { },
+                (line, replace) -> crStreamer.emitTaskLine(crTask, line, replace));
+        checks.add(check("stream_cr_coalesce", List.of("100%", "OK").equals(crTask.snapshotLines())));
     }
 
     private static Map<String, Object> check(String name, boolean passed) {

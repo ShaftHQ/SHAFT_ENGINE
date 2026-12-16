@@ -156,6 +156,46 @@ class CloudTargetAndAppValidatorTest {
             assertEquals(1, ((List<?>) apps.get("apps")).size());
             assertThrows(IllegalArgumentException.class, () -> resolver.listApps("unknown", "ios", false));
 
+            // BrowserStackProvider TTL cache, filename/.aab normalization, listAppsWithStatus & findNewestApp
+            java.util.concurrent.atomic.AtomicInteger hits = new java.util.concurrent.atomic.AtomicInteger();
+            HttpServer cachedServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            cachedServer.createContext("/recent_apps.json", ex -> {
+                hits.incrementAndGet();
+                byte[] b = ("["
+                        + "{\"filename\":\"StoreRelease.aab\",\"app_version\":\"3.1\",\"app_url\":\"bs://aab1\"},"
+                        + "{\"app_name\":\"RealIosApp.ipa\",\"app_version\":\"4.1\",\"app_url\":\"bs://ipa4\"},"
+                        + "{\"app_name\":\"SimBundle.app\",\"app_version\":\"4.0\",\"app_url\":\"bs://app4\"}"
+                        + "]").getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200, b.length);
+                ex.getResponseBody().write(b);
+                ex.close();
+            });
+            cachedServer.start();
+            try {
+                String cachedUrl = "http://127.0.0.1:" + cachedServer.getAddress().getPort() + "/recent_apps.json";
+                BrowserStackProvider cachedProvider = new BrowserStackProvider(HttpClient.newHttpClient(), cachedUrl);
+                assertFalse(cachedProvider.listApps("android", false, secrets).isEmpty());
+                assertFalse(cachedProvider.listApps("android", false, secrets).isEmpty());
+                assertEquals(1, hits.get());
+                cachedProvider.clearCache();
+                Map<String, Object> statusMap = cachedProvider.listAppsWithStatus("ios", false, secrets);
+                assertEquals(2, hits.get());
+                assertEquals(true, statusMap.get("configured"));
+                assertEquals(true, statusMap.get("reachable"));
+                assertEquals("bs://ipa4", cachedProvider.findNewestApp("ios", secrets));
+                assertTrue(cachedProvider.buildExecutionProperties(
+                                "android", Map.of("cloudAppUrl", "bs://aab1"), secrets)
+                        .stream().anyMatch(s -> s.contains("bs://aab1")));
+                SecretsStore dotSecrets = new SecretsStore(repo.resolve("bs-dot"));
+                dotSecrets.updateSecrets(Map.of(
+                        "browserStack.userName", "dotuser",
+                        "browserStack.accessKey", "dotkey123"));
+                assertEquals(true, cachedProvider.resolveTarget("android", dotSecrets).get("ready"));
+                resolver.clearCache();
+            } finally {
+                cachedServer.stop(0);
+            }
+
             // Execution properties & unconfigured fallback branches
             assertFalse(new BrowserStackProvider().buildExecutionProperties(
                     "ios", Map.of("cloudAppUrl", "bs://123", "cloudDevice", "iPhone_16", "cloudOsVersion", "18"), secrets).isEmpty());

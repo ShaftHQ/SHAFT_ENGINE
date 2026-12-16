@@ -2,8 +2,11 @@ package com.shaft.dashboard.setup;
 
 import com.shaft.dashboard.internal.DashboardProcessStreamer;
 import com.shaft.dashboard.probe.SystemProbe;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import java.net.InetSocketAddress;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -140,6 +143,101 @@ class SetupManagerAndAvdResolverTest {
         if (com.shaft.dashboard.internal.HostEnvSupport.resolveExecutable(os, "appium") == null
                 && !Boolean.TRUE.equals(probe.probeAppiumStatus().get("ready"))) {
             assertEquals(1, new AppiumSetupAction(true, probe).execute(repo, Map.of(), logs::add));
+        }
+
+        // Action aliases, MobileRemediationActions.tuneAvdConfigIni (target=android-0 heal + RAM/CPU), and iOS Simulator UDID resolver
+        mgr.register(new SetupAction() {
+            @Override
+            public String actionId() {
+                return "start-appium";
+            }
+
+            @Override
+            public int execute(Path r, Map<String, Object> req, java.util.function.Consumer<String> log) {
+                return 0;
+            }
+        });
+        assertEquals(true, mgr.executeAction(Map.of("action", "appium-start")).get("accepted"));
+        assertEquals("appium-start", mgr.executeAction(Map.of("action", "appium-start")).get("action"));
+        assertTrue(((List<?>) mgr.getSetupGuide().get("availableActions")).containsAll(
+                List.of("install-appium", "install-appium-drivers", "create-default-avd",
+                        "xcode-first-launch", "download-ios-runtime", "device-reset")));
+        Path avdHome = Files.createDirectories(repo.resolve(".android/avd"));
+        Path avdDir = Files.createDirectories(avdHome.resolve("Pixel.avd"));
+        Files.writeString(avdHome.resolve("Pixel.ini"), "target=android-0\n", StandardCharsets.UTF_8);
+        Files.writeString(avdDir.resolve("config.ini"),
+                "image.sysdir.1=system-images/android-34/google_apis/arm64-v8a/\nhw.ramSize=1536\n",
+                StandardCharsets.UTF_8);
+        MobileRemediationActions.tuneAvdConfigIni(avdHome, "Pixel", logs::add);
+        String tunedIni = Files.readString(avdDir.resolve("config.ini"), StandardCharsets.UTF_8);
+        assertTrue(tunedIni.contains("hw.keyboard=yes"));
+        assertTrue(tunedIni.contains("hw.ramSize=3072"));
+        assertTrue(tunedIni.contains("disk.dataPartition.size=6144M"));
+        AndroidAvdResolver.AvdCandidate healed = AndroidAvdResolver.selectBestCompatibleAvd(avdHome, "Pixel");
+        assertNotNull(healed);
+        assertFalse(Files.readString(avdHome.resolve("Pixel.ini"), StandardCharsets.UTF_8).contains("target=android-0"));
+
+        assertNull(IosSimulatorSetupAction.resolveBootTarget(repo, "", ""));
+        assertEquals("CUSTOM_UDID", IosSimulatorSetupAction.resolveBootTarget(repo, "CUSTOM_UDID", ""));
+
+        // IosSimulatorSetupAction simulator picker, shutdown, non-macOS executeForOs, and Appium/Emulator helpers
+        Map<String, Object> simDevices = Map.of(
+                "com.apple.CoreSimulator.SimRuntime.iOS-17-5", List.of(
+                        Map.of("name", "iPad Pro", "udid", "IPAD1", "state", "Booted", "isAvailable", true),
+                        Map.of("name", "iPhone 15", "udid", "IPH15", "state", "Shutdown", "isAvailable", true)),
+                "com.apple.CoreSimulator.SimRuntime.iOS-18-2", List.of(
+                        Map.of("name", "iPhone 16", "udid", "IPH16-UNAVAIL", "state", "Shutdown", "isAvailable", false),
+                        Map.of("name", "iPhone 16 Pro", "udid", "IPH16-BOOTED", "state", "Booted", "isAvailable", true)));
+        assertEquals("IPH16-BOOTED", IosSimulatorSetupAction.pickBestIphoneSimulatorUdid(simDevices, ""));
+        assertEquals("IPH15", IosSimulatorSetupAction.pickBestIphoneSimulatorUdid(simDevices, "17.5"));
+        assertEquals(1, new IosSimulatorSetupAction(true).executeForOs(repo, "linux", Map.of(), logs::add));
+        assertEquals(1, new IosSimulatorSetupAction(false).executeForOs(repo, "macos", Map.of(), logs::add));
+        assertEquals(1, IosSimulatorSetupAction.bootSimulator(repo, "NONEXISTENT", logs::add));
+
+        // MobileRemediationActions & AppiumSetupAction & EmulatorSetupAction coverage
+        assertEquals(1, MobileRemediationActions.installAppiumWith(repo, "linux", null, logs::add));
+        assertEquals(1, MobileRemediationActions.installAppiumDriversWith(repo, "linux", null, logs::add));
+        assertEquals(1, MobileRemediationActions.createDefaultAvdWith(repo, null, null, avdHome, Map.of(), logs::add));
+        assertEquals(1, MobileRemediationActions.xcodeFirstLaunchWith(repo, "linux", logs::add));
+        assertEquals(1, MobileRemediationActions.downloadIosRuntimeWith(repo, "linux", logs::add));
+        assertEquals(1, MobileRemediationActions.deviceResetWith(repo, null, logs::add));
+        assertEquals(1, EmulatorSetupAction.killEmulatorWith(repo, null, logs::add));
+        assertEquals("Pixel", EmulatorSetupAction.resolveAvdNameForBoot(avdHome, "", logs::add));
+        assertNull(EmulatorSetupAction.resolveAvdNameForBoot(repo.resolve("empty-avd-home"), "", logs::add));
+        assertTrue(AppiumSetupAction.buildStartCommand("linux", "/opt/appium/main.js").contains("--base-path"));
+        assertEquals(0, AppiumSetupAction.stopAppium(repo, "linux", logs::add));
+
+        if (!"windows".equals(os)) {
+            Path okBin = repo.resolve("fake-ok.sh");
+            Files.writeString(okBin, "#!/bin/sh\necho 'already installed'\nexit 0\n", StandardCharsets.UTF_8);
+            okBin.toFile().setExecutable(true);
+            assertEquals(0, MobileRemediationActions.installAppiumWith(repo, "linux", okBin.toString(), logs::add));
+            assertEquals(0, MobileRemediationActions.installAppiumDriversWith(repo, "linux", okBin.toString(), logs::add));
+            assertEquals(0, MobileRemediationActions.createDefaultAvdWith(
+                    repo, okBin.toString(), okBin.toString(), avdHome, Map.of("avdName", "  "), logs::add));
+            assertEquals(0, MobileRemediationActions.deviceResetWith(repo, okBin.toString(), logs::add));
+            assertEquals(0, EmulatorSetupAction.killEmulatorWith(repo, okBin.toString(), logs::add));
+
+            HttpServer appiumMock = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            appiumMock.createContext("/status", ex -> {
+                byte[] b = "{\"value\":{\"ready\":true}}".getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200, b.length);
+                ex.getResponseBody().write(b);
+                ex.close();
+            });
+            appiumMock.start();
+            try {
+                String url = "http://127.0.0.1:" + appiumMock.getAddress().getPort();
+                AppiumSetupAction act = new AppiumSetupAction(true, probe);
+                assertEquals(0, act.startAppiumWithUrl(repo, "linux", url, null, logs::add));
+                Path exitFailBin = repo.resolve("fake-exit1.sh");
+                Files.writeString(exitFailBin, "#!/bin/sh\nexit 1\n", StandardCharsets.UTF_8);
+                exitFailBin.toFile().setExecutable(true);
+                assertEquals(1, act.startAppiumWithUrl(repo, "linux", "http://127.0.0.1:1",
+                        exitFailBin.toString(), logs::add));
+            } finally {
+                appiumMock.stop(0);
+            }
         }
     }
 }

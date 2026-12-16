@@ -5,6 +5,7 @@ import com.shaft.api.RestActions;
 import com.shaft.cli.FileActions;
 import com.shaft.driver.DriverFactory;
 import com.shaft.driver.SHAFT;
+import com.shaft.driver.internal.CloudAppUploadCache;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
 import com.shaft.driver.internal.DriverFactory.LambdaTestHelper;
 import com.shaft.properties.internal.Properties;
@@ -15,6 +16,7 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.lang.reflect.InvocationTargetException;
@@ -23,8 +25,14 @@ import java.util.HashMap;
 
 @Test(singleThreaded = true)
 public class LambdaTestHelperUnitTest {
+    @BeforeMethod(alwaysRun = true)
+    public void resetCacheBeforeTest() {
+        CloudAppUploadCache.clear();
+    }
+
     @AfterMethod(alwaysRun = true)
     public void cleanup() {
+        CloudAppUploadCache.clear();
         Properties.clearForCurrentThread();
     }
 
@@ -193,8 +201,83 @@ public class LambdaTestHelperUnitTest {
             Assert.assertEquals(nativeCaptor.getValue().getCapability("custom"), "new");
             HashMap<?, ?> options = (HashMap<?, ?>) nativeCaptor.getValue().getCapability("lt:options");
             Assert.assertEquals(options.get("app"), "lt://uploaded");
+            Assert.assertEquals(SHAFT.Properties.lambdaTest.appUrl(), "lt://uploaded");
+            Assert.assertEquals(SHAFT.Properties.mobile.app(), "lt://uploaded");
             Assert.assertEquals(options.get("platformName").toString(), "IOS");
             Assert.assertEquals(options.get("geoLocation"), "US");
+        }
+    }
+
+    @Test(description = "#8415: sequential calls upload once across thread-local and appUrl resets, write back LambdaTest.appUrl, and fall back to data.app_url")
+    public void sequentialNativeAppCallsUploadOnceAndSupportDataAppUrlFallback() {
+        SHAFT.Properties.lambdaTest.set().username("user").accessKey("key").deviceName("device")
+                .platformVersion("16").appName("Sample App").appUrl("").appRelativeFilePath("apps/my.apk")
+                .customID("").geoLocation("EG");
+        SHAFT.Properties.platform.set().targetPlatform("ANDROID");
+
+        RequestBuilder requestBuilder = Mockito.mock(RequestBuilder.class);
+        io.restassured.response.Response response = Mockito.mock(io.restassured.response.Response.class);
+        FileActions fileActions = Mockito.mock(FileActions.class);
+
+        Mockito.when(requestBuilder.setContentType(Mockito.anyString())).thenReturn(requestBuilder);
+        Mockito.when(requestBuilder.setParameters(Mockito.anyMap(), Mockito.eq(RestActions.ParametersType.FORM))).thenReturn(requestBuilder);
+        Mockito.when(requestBuilder.setAuthentication(Mockito.anyString(), Mockito.anyString(), Mockito.eq(RequestBuilder.AuthenticationType.BASIC))).thenReturn(requestBuilder);
+        Mockito.when(requestBuilder.executeRequest()).thenReturn(response);
+        Mockito.when(fileActions.getAbsolutePath("apps/my.apk")).thenReturn("/tmp/apps/my.apk");
+
+        try (MockedConstruction<RestActions> apiConstruction = Mockito.mockConstruction(RestActions.class,
+                (mock, context) -> Mockito.when(mock.buildNewRequest("app/upload/realDevice", RestActions.RequestType.POST))
+                        .thenReturn(requestBuilder));
+             MockedStatic<FileActions> fileActionsMock = Mockito.mockStatic(FileActions.class);
+             MockedStatic<RestActions> restActionsMock = Mockito.mockStatic(RestActions.class);
+             MockedConstruction<DriverFactoryHelper> helperConstruction = Mockito.mockConstruction(DriverFactoryHelper.class)) {
+
+            fileActionsMock.when(() -> FileActions.getInstance(true)).thenReturn(fileActions);
+            restActionsMock.when(() -> RestActions.getResponseJSONValue(Mockito.eq(response), Mockito.eq("app_url"))).thenReturn(null);
+            restActionsMock.when(() -> RestActions.getResponseJSONValue(Mockito.eq(response), Mockito.eq("data.app_url"))).thenReturn("lt://nested-uploaded");
+
+            // Call 1: uploads once via data.app_url fallback and writes back LambdaTest.appUrl.
+            LambdaTestHelper.getLambdaTestDriver(new MutableCapabilities());
+            Assert.assertEquals(SHAFT.Properties.lambdaTest.appUrl(), "lt://nested-uploaded");
+            Assert.assertEquals(SHAFT.Properties.mobile.app(), "lt://nested-uploaded");
+
+            // Call 2: after Properties.clearForCurrentThread().
+            Properties.clearForCurrentThread();
+            SHAFT.Properties.lambdaTest.set().username("user").accessKey("key").deviceName("device")
+                    .platformVersion("16").appName("Sample App").appUrl("").appRelativeFilePath("apps/my.apk")
+                    .customID("").geoLocation("EG");
+            SHAFT.Properties.platform.set().targetPlatform("ANDROID");
+            LambdaTestHelper.getLambdaTestDriver(new MutableCapabilities());
+            Assert.assertEquals(SHAFT.Properties.lambdaTest.appUrl(), "lt://nested-uploaded");
+
+            // Call 3: after .appUrl("") reset (while mobile.app still holds lt://nested-uploaded).
+            SHAFT.Properties.lambdaTest.set().appUrl("");
+            LambdaTestHelper.getLambdaTestDriver(new MutableCapabilities());
+            Assert.assertEquals(SHAFT.Properties.lambdaTest.appUrl(), "lt://nested-uploaded");
+
+            Assert.assertEquals(apiConstruction.constructed().size(), 1);
+            Assert.assertEquals(helperConstruction.constructed().size(), 3);
+        }
+    }
+
+    @Test(description = "#8415: explicit LambdaTest.appUrl wins over appRelativeFilePath and preserves geoLocation parity")
+    public void explicitAppUrlWinsAndPreservesGeoLocationParity() {
+        SHAFT.Properties.lambdaTest.set().username("user").accessKey("key").deviceName("device")
+                .platformVersion("16").appUrl("lt://explicit-app").appRelativeFilePath("apps/my.apk")
+                .geoLocation("DE");
+        SHAFT.Properties.platform.set().targetPlatform("android");
+
+        try (MockedConstruction<DriverFactoryHelper> helperConstruction = Mockito.mockConstruction(DriverFactoryHelper.class);
+             MockedConstruction<RestActions> apiConstruction = Mockito.mockConstruction(RestActions.class)) {
+            LambdaTestHelper.getLambdaTestDriver(new MutableCapabilities());
+
+            Assert.assertEquals(apiConstruction.constructed().size(), 0);
+            DriverFactoryHelper constructedHelper = helperConstruction.constructed().getFirst();
+            ArgumentCaptor<MutableCapabilities> nativeCaptor = ArgumentCaptor.forClass(MutableCapabilities.class);
+            Mockito.verify(constructedHelper).initializeDriver(Mockito.eq(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE), nativeCaptor.capture());
+            HashMap<?, ?> options = (HashMap<?, ?>) nativeCaptor.getValue().getCapability("lt:options");
+            Assert.assertEquals(options.get("app"), "lt://explicit-app");
+            Assert.assertEquals(options.get("geoLocation"), "DE");
         }
     }
 

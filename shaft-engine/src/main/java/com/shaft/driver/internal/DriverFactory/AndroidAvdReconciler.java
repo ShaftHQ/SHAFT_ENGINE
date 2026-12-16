@@ -39,6 +39,14 @@ final class AndroidAvdReconciler {
     }
 
     static Optional<String> reconcileSerial(
+            String platformName, String adbDevicesOutput, String requestedAvd, MobilePreflight.CommandRunner runner) {
+        if (platformName != null && !platformName.isBlank() && !"android".equalsIgnoreCase(platformName.trim())) {
+            return Optional.empty();
+        }
+        return reconcileSerial(adbDevicesOutput, requestedAvd, runner);
+    }
+
+    static Optional<String> reconcileSerial(
             String adbDevicesOutput, String requestedAvd, MobilePreflight.CommandRunner runner) {
         String target = requestedAvd == null ? "" : requestedAvd.trim();
         if (target.isEmpty() || isGenericEmulatorAlias(target)) {

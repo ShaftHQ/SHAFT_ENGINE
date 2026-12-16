@@ -3,6 +3,7 @@ package com.shaft.test.unittests;
 import com.shaft.driver.DriverFactory;
 import com.shaft.driver.SHAFT;
 import com.shaft.driver.internal.BrowserStackAppPlatform;
+import com.shaft.driver.internal.CloudAppUploadCache;
 import com.shaft.driver.internal.DriverFactory.BrowserStackHelper;
 import com.shaft.driver.internal.DriverFactory.BrowserStackSdkHelper;
 import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
@@ -19,6 +20,7 @@ import org.mockito.Mockito;
 import org.openqa.selenium.MutableCapabilities;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import com.shaft.properties.internal.PropertyFileManager;
@@ -28,8 +30,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class BrowserStackHelperUnitTest {
+    @BeforeMethod(alwaysRun = true)
+    public void resetCacheBeforeTest() {
+        CloudAppUploadCache.clear();
+    }
+
     @AfterMethod(alwaysRun = true)
     public void cleanup() {
+        CloudAppUploadCache.clear();
         Properties.clearForCurrentThread();
     }
 
@@ -373,6 +381,89 @@ public class BrowserStackHelperUnitTest {
         Assert.assertThrows(Exception.class, () -> invokePrivate("failAction",
                 new Class[]{String.class, Throwable[].class},
                 "test-data", new Throwable[]{new RuntimeException("boom")}));
+    }
+
+    @Test(description = "#8415: sequential calls reuse cached appUrl across thread-local resets with 0 recent_apps lookups")
+    public void sequentialNativeAppCallsUploadOnceAndSkipRecentAppsLookup() {
+        SHAFT.Properties.browserStack.set().userName("user").accessKey("key").platformVersion("13.0")
+                .deviceName("Google Pixel 7").appName("ApiDemos").appRelativeFilePath("apps/ApiDemos.apk")
+                .appUrl("").customID("").appiumVersion("2.0.0");
+        SHAFT.Properties.platform.set().targetPlatform("ANDROID");
+
+        FileActions mockedFileActions = Mockito.mock(FileActions.class);
+        Mockito.when(mockedFileActions.getAbsolutePath(Mockito.anyString())).thenReturn("/tmp/ApiDemos.apk");
+
+        RequestBuilder mockedRequestBuilder = Mockito.mock(RequestBuilder.class, Mockito.RETURNS_SELF);
+        SHAFT.API mockedApi = Mockito.mock(SHAFT.API.class);
+        Response mockedResponse = Mockito.mock(Response.class);
+
+        try (MockedStatic<FileActions> fileActionsMock = Mockito.mockStatic(FileActions.class);
+             MockedStatic<RestActions> restActionsMock = Mockito.mockStatic(RestActions.class);
+             MockedStatic<BrowserStackSdkHelper> sdkHelperMock = Mockito.mockStatic(BrowserStackSdkHelper.class);
+             MockedStatic<BrowserStackAppPlatform> appPlatform = Mockito.mockStatic(
+                     BrowserStackAppPlatform.class, Mockito.CALLS_REAL_METHODS);
+             MockedConstruction<DriverFactoryHelper> helperConstruction = Mockito.mockConstruction(DriverFactoryHelper.class);
+             MockedConstruction<com.shaft.tools.io.internal.ProgressBarLogger> ignoredProgressBar =
+                     Mockito.mockConstruction(com.shaft.tools.io.internal.ProgressBarLogger.class);
+             MockedConstruction<RestActions> restActionsConstruction = Mockito.mockConstruction(RestActions.class, (mock, context) -> {
+                 Mockito.when(mock.buildNewRequest(Mockito.anyString(), Mockito.eq(RestActions.RequestType.POST))).thenReturn(mockedRequestBuilder);
+                 Mockito.when(mockedRequestBuilder.performRequest()).thenReturn(mockedApi);
+                 Mockito.when(mock.getResponse()).thenReturn(mockedResponse);
+             })) {
+            fileActionsMock.when(() -> FileActions.getInstance(true)).thenReturn(mockedFileActions);
+            restActionsMock.when(() -> RestActions.getResponseJSONValue(mockedResponse, "app_url")).thenReturn("bs://cached-app-1");
+            sdkHelperMock.when(BrowserStackSdkHelper::generateBrowserStackYml).thenReturn("browserstack.yml");
+
+            // Call 1: performs the single multipart upload.
+            BrowserStackHelper.getBrowserStackDriver(new MutableCapabilities());
+            Assert.assertEquals(SHAFT.Properties.browserStack.appUrl(), "bs://cached-app-1");
+
+            // Call 2: same thread with appUrl still populated hits cache without recent_apps HTTP lookup.
+            BrowserStackHelper.getBrowserStackDriver(new MutableCapabilities());
+
+            // Call 3: after Properties.clearForCurrentThread() + re-configuring appRelativeFilePath with blank appUrl.
+            Properties.clearForCurrentThread();
+            SHAFT.Properties.browserStack.set().userName("user").accessKey("key").platformVersion("13.0")
+                    .deviceName("Google Pixel 7").appName("ApiDemos").appRelativeFilePath("apps/ApiDemos.apk")
+                    .appUrl("").customID("").appiumVersion("2.0.0");
+            SHAFT.Properties.platform.set().targetPlatform("ANDROID");
+            BrowserStackHelper.getBrowserStackDriver(new MutableCapabilities());
+            Assert.assertEquals(SHAFT.Properties.browserStack.appUrl(), "bs://cached-app-1");
+
+            // Call 4: after explicit .appUrl("") reset (leaving mobile.app from previous run).
+            SHAFT.Properties.browserStack.set().appUrl("");
+            BrowserStackHelper.getBrowserStackDriver(new MutableCapabilities());
+            Assert.assertEquals(SHAFT.Properties.browserStack.appUrl(), "bs://cached-app-1");
+
+            Assert.assertEquals(restActionsConstruction.constructed().size(), 1);
+            Assert.assertEquals(helperConstruction.constructed().size(), 4);
+            appPlatform.verify(() -> BrowserStackAppPlatform.lookupAppName(
+                    Mockito.anyString(), Mockito.anyString(), Mockito.anyString()), Mockito.never());
+        }
+    }
+
+    @Test(description = "#8415: explicit browserStack.appUrl wins over appRelativeFilePath without uploading")
+    public void explicitAppUrlWinsOverAppRelativeFilePathWithoutUploading() {
+        SHAFT.Properties.browserStack.set().userName("user").accessKey("key").platformVersion("13.0")
+                .deviceName("Google Pixel 7").appName("ApiDemos").appRelativeFilePath("apps/ApiDemos.apk")
+                .appUrl("bs://explicit-user-app").customID("").appiumVersion("2.0.0");
+        SHAFT.Properties.platform.set().targetPlatform("ANDROID");
+
+        try (MockedStatic<BrowserStackSdkHelper> sdkHelperMock = Mockito.mockStatic(BrowserStackSdkHelper.class);
+             MockedStatic<BrowserStackAppPlatform> appPlatform = Mockito.mockStatic(
+                     BrowserStackAppPlatform.class, Mockito.CALLS_REAL_METHODS);
+             MockedConstruction<DriverFactoryHelper> helperConstruction = Mockito.mockConstruction(DriverFactoryHelper.class);
+             MockedConstruction<RestActions> restActionsConstruction = Mockito.mockConstruction(RestActions.class)) {
+            sdkHelperMock.when(BrowserStackSdkHelper::generateBrowserStackYml).thenReturn("browserstack.yml");
+            appPlatform.when(() -> BrowserStackAppPlatform.lookupAppName(
+                    "bs://explicit-user-app", "user", "key")).thenReturn("ApiDemos.apk");
+
+            BrowserStackHelper.getBrowserStackDriver(new MutableCapabilities());
+
+            Assert.assertEquals(restActionsConstruction.constructed().size(), 0);
+            Assert.assertEquals(helperConstruction.constructed().size(), 1);
+            Assert.assertEquals(SHAFT.Properties.mobile.app(), "bs://explicit-user-app");
+        }
     }
 
     private Object invokePrivate(String methodName, Class<?>[] parameterTypes, Object... args) throws Exception {

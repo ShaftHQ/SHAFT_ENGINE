@@ -167,6 +167,37 @@ class McpMobileToolchainServiceTest {
     }
 
     @Test
+    void statusIosGatesOutAdbAndEmulatorProbesEvenWhenAndroidSdkIsOnPath() throws Exception {
+        Path toolRoot = Files.createDirectories(temp.resolve("ios-tools"));
+        Path sdk = Files.createDirectories(temp.resolve("ios-android-sdk"));
+        create(sdk.resolve("platform-tools"), "adb");
+        create(sdk.resolve("emulator"), "emulator");
+        create(sdk.resolve("cmdline-tools/latest/bin"), "sdkmanager");
+        create(sdk.resolve("cmdline-tools/latest/bin"), "avdmanager");
+
+        FakeRunner runner = new FakeRunner();
+        runner.adbOutput = "List of devices attached\nemulator-5554 device\n";
+        runner.emulatorOutput = "Pixel_8_API_36\n";
+
+        McpMobileToolchainService service = new McpMobileToolchainService(runner,
+                Map.of("ANDROID_SDK_ROOT", sdk.toString(), "PATH", ""),
+                toolRoot, "Mac OS X", "aarch64");
+
+        McpMobileToolchainStatus status = service.status("iOS");
+
+        assertEquals("iOS", status.platformName());
+        assertFalse(status.adbAvailable());
+        assertFalse(status.emulatorAvailable());
+        assertFalse(status.sdkManagerAvailable());
+        assertFalse(status.avdManagerAvailable());
+        assertTrue(status.androidDevices().isEmpty());
+        assertTrue(status.cachedAndroidEmulators().isEmpty());
+        assertTrue(status.warnings().stream().noneMatch(w -> w.contains("adb")));
+        assertTrue(runner.commands.stream().noneMatch(cmd -> cmd.stream().anyMatch(arg -> arg.endsWith("adb") || arg.endsWith("emulator"))));
+        assertTrue(diagnostic(status, "ios-host").available());
+    }
+
+    @Test
     void defaultAndroidProposalUsesPortableCacheAndHostAbi() {
         Path toolRoot = temp.resolve("tools");
         McpMobileToolchainService service = new McpMobileToolchainService(new FakeRunner(),

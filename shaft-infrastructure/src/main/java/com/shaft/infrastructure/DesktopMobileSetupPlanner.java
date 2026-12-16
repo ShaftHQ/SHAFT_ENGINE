@@ -22,7 +22,7 @@ final class DesktopMobileSetupPlanner {
     static final String IOS_LOCK_SHA256 =
             "sha256:bce97576066a43b01f3c6887accddfba5e0d6a3bc5d475a3a4c25bb7c2cfe280";
     static final String WINDOWS_LOCK_SHA256 =
-            "sha256:30c053aa113a2b381c1dc598f27a2c413214fd148e30eb54ca05d0a5d621473b";
+            "sha256:62dc837dc0e0ea5e04d96abfab67393e0e91fd305258e8340f44fc3078e1266e";
 
     private static final String APPIUM_SHA256 =
             "98119ec34582ecc17fd3f139f643f392b2401300949fbc4e6d8baca0b6096aa4";

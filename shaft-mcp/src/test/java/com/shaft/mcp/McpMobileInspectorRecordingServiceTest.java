@@ -159,6 +159,54 @@ class McpMobileInspectorRecordingServiceTest {
         assertFalse(plan.readyToStart());
         assertTrue(plan.warnings().stream().anyMatch(warning -> warning.contains("ios-host")
                 && warning.contains("requires macOS")));
+        assertEquals("", plan.selectedDeviceId());
+    }
+
+    @Test
+    void prepareIosOnMacResolvesBootedSimctlSimulatorWithoutAndroidSerialLeakage() {
+        String simctlJson = """
+                {"devices":{
+                  "com.apple.CoreSimulator.SimRuntime.iOS-18-5":[
+                    {"udid":"SIM-BOOTED-16","name":"iPhone 16 Pro","state":"Booted","isAvailable":true},
+                    {"udid":"SIM-SHUTDOWN-15","name":"iPhone 15","state":"Shutdown","isAvailable":true}
+                  ]
+                }}""";
+        McpProcessRunner macRunner = new McpProcessRunner() {
+            @Override
+            public ProcessResult run(List<String> command, Path workingDirectory,
+                                     Map<String, String> environment, Duration timeout) {
+                String joined = String.join(" ", command);
+                if (joined.contains("adb")) {
+                    return new ProcessResult(0, "List of devices attached\nemulator-5554\tdevice\n", "", false);
+                }
+                if (joined.contains("xcrun simctl list devices available --json")) {
+                    return new ProcessResult(0, simctlJson, "", false);
+                }
+                return new ProcessResult(0, "", "", false);
+            }
+
+            @Override
+            public Process start(List<String> command, Path workingDirectory, Map<String, String> environment) {
+                throw new UnsupportedOperationException("No process starts in unit tests.");
+            }
+        };
+        McpMobileRecordingService recorder = new McpMobileRecordingService(McpWorkspacePolicy.of(temp));
+        McpMobileToolchainService toolchain = new McpMobileToolchainService(macRunner,
+                Map.of("PATH", ""), temp.resolve("mac-tools"), "Mac OS X", "aarch64",
+                new ManagedRuntimeOwner(temp, URI.create("http://127.0.0.1:9/")));
+        McpMobileInspectorRecordingService service =
+                new McpMobileInspectorRecordingService(McpWorkspacePolicy.of(temp), recorder, toolchain);
+
+        McpMobileInspectorPlan plan = service.prepare(
+                "iOS", "recordings/ios.json", false, "", "", "", "com.example.ios",
+                "", "", "", "", 0, "", "", "", 0, 0, false);
+
+        assertTrue(plan.readyToStart());
+        assertEquals("SIM-BOOTED-16", plan.selectedDeviceId());
+        assertEquals("SIM-BOOTED-16", plan.appiumCapabilities().get("appium:udid"));
+        assertEquals("iPhone 16 Pro", plan.appiumCapabilities().get("appium:deviceName"));
+        assertEquals("18.5", plan.appiumCapabilities().get("appium:platformVersion"));
+        assertFalse(plan.selectedDeviceId().startsWith("emulator-"));
     }
 
     @Test

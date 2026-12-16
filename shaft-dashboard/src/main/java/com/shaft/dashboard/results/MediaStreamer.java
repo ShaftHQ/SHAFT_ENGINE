@@ -130,12 +130,16 @@ public final class MediaStreamer {
         if (endPart.isEmpty()) {
             return null;
         }
-        long suffix = Long.parseLong(endPart);
-        if (suffix <= 0L) {
+        try {
+            long suffix = Long.parseLong(endPart);
+            if (suffix <= 0L) {
+                return null;
+            }
+            long start = Math.max(0L, totalSize - suffix);
+            return new ByteRange(start, totalSize - 1L, totalSize);
+        } catch (NumberFormatException e) {
             return null;
         }
-        long start = Math.max(0L, totalSize - suffix);
-        return new ByteRange(start, totalSize - 1L, totalSize);
     }
 
     private static void streamRange(Path file, long start, long length, OutputStream responseBody)

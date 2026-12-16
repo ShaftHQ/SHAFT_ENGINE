@@ -461,6 +461,50 @@ public interface Reporting extends EngineProperties<Reporting> {
     int flakeProfilerSlowActionThresholdMs();
 
     /**
+     * Controls how the progress bar renders during synchronous waits and validations.
+     *
+     * <p>Default: {@code auto}. Possible values: {@code auto}, {@code tty}, {@code milestone}, {@code off}.
+     *
+     * @return the configured value of {@code shaft.progressBar.mode}
+     */
+    @Key("shaft.progressBar.mode")
+    @DefaultValue("auto")
+    String progressBarMode();
+
+    /**
+     * Selects the glyph style used when rendering in {@code tty} mode.
+     *
+     * <p>Default: {@code modern}. Possible values: {@code modern}, {@code block}, {@code ascii}.
+     *
+     * @return the configured value of {@code shaft.progressBar.style}
+     */
+    @Key("shaft.progressBar.style")
+    @DefaultValue("modern")
+    String progressBarStyle();
+
+    /**
+     * Startup debounce in milliseconds before the progress bar spawns or emits output.
+     *
+     * <p>Default: {@code 1500}. Possible values: Integer milliseconds.
+     *
+     * @return the configured value of {@code shaft.progressBar.debounceMs}
+     */
+    @Key("shaft.progressBar.debounceMs")
+    @DefaultValue("1500")
+    int progressBarDebounceMs();
+
+    /**
+     * Maximum rendered width in columns for {@code tty} progress bars.
+     *
+     * <p>Default: {@code 76}. Possible values: Integer columns.
+     *
+     * @return the configured value of {@code shaft.progressBar.maxWidth}
+     */
+    @Key("shaft.progressBar.maxWidth")
+    @DefaultValue("76")
+    int progressBarMaxWidth();
+
+    /**
      * Starts a fluent, thread-local override of these properties for the current test thread.
      *
      * @return a new {@link SetProperty} builder
@@ -933,6 +977,54 @@ public interface Reporting extends EngineProperties<Reporting> {
          */
         public SetProperty flakeProfilerSlowActionThresholdMs(int value) {
             setProperty("shaft.flakeProfiler.slowActionThresholdMs", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code shaft.progressBar.mode} property at runtime. Controls how the
+         * progress bar renders during synchronous waits and validations.
+         *
+         * @param value auto, tty, milestone, or off
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty progressBarMode(String value) {
+            setProperty("shaft.progressBar.mode", value);
+            return this;
+        }
+
+        /**
+         * Overrides the {@code shaft.progressBar.style} property at runtime. Selects the glyph style
+         * used when rendering in {@code tty} mode.
+         *
+         * @param value modern, block, or ascii
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty progressBarStyle(String value) {
+            setProperty("shaft.progressBar.style", value);
+            return this;
+        }
+
+        /**
+         * Overrides the {@code shaft.progressBar.debounceMs} property at runtime. Startup debounce in
+         * milliseconds before the progress bar spawns or emits output.
+         *
+         * @param value the new value of {@code shaft.progressBar.debounceMs}
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty progressBarDebounceMs(int value) {
+            setProperty("shaft.progressBar.debounceMs", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code shaft.progressBar.maxWidth} property at runtime. Maximum rendered
+         * width in columns for {@code tty} progress bars.
+         *
+         * @param value the new value of {@code shaft.progressBar.maxWidth}
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty progressBarMaxWidth(int value) {
+            setProperty("shaft.progressBar.maxWidth", String.valueOf(value));
             return this;
         }
 
