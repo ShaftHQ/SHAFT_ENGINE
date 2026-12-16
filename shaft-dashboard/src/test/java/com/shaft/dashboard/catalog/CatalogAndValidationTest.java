@@ -133,6 +133,11 @@ class CatalogAndValidationTest {
         assertFalse(DashboardRunValidator.isSafeExecutablePath(null));
         assertFalse(DashboardRunValidator.isSafeExecutablePath("   "));
         assertFalse(DashboardRunValidator.isSafeExecutablePath("C:\\repo\\..\\mvnw.cmd"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("\\\\server\\share\\mvnw.cmd"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("//server/share/mvnw"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("mvn:bad"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("C:mvnw.cmd"));
+        assertFalse(DashboardRunValidator.isSafeExecutablePath("C:\\repo\\a:b\\mvnw.cmd"));
         assertFalse(DashboardRunValidator.isSafeExecutablePath("mvn&whoami"));
         assertFalse(DashboardRunValidator.isSafeExecutablePath("mvn|cat"));
         assertFalse(DashboardRunValidator.isSafeExecutablePath("mvn;id"));
@@ -142,6 +147,7 @@ class CatalogAndValidationTest {
         assertTrue(DashboardRunValidator.areCliArgsSafe(List.of(winRunnerWrapper, "-B", "-ntp", "test")));
         assertEquals(winRunnerWrapper,
                 DashboardRunValidator.validateCommandArgs(List.of(winRunnerWrapper, "-B", "test")).get(0));
+        assertFalse(DashboardRunValidator.areCliArgsSafe(List.of("mvn&whoami", "test")));
         assertFalse(DashboardRunValidator.areCliArgsSafe(List.of("mvn", winRunnerWrapper)));
         assertThrows(IllegalArgumentException.class,
                 () -> DashboardRunValidator.validateCommandArgs(List.of("C:\\repo\\mvnw.cmd&calc", "test")));

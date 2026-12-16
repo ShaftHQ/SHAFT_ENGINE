@@ -65,8 +65,17 @@ public final class DashboardRunValidator {
      * @return {@code true} when safe to pass at {@code argv[0]}
      */
     public static boolean isSafeExecutablePath(@Nullable String path) {
-        if (path == null || path.isBlank() || path.contains("..")) {
+        if (path == null || path.isBlank() || path.contains("..")
+                || path.startsWith("\\\\") || path.startsWith("//")) {
             return false;
+        }
+        int firstColon = path.indexOf(':');
+        if (firstColon >= 0) {
+            if (firstColon != 1 || !Character.isLetter(path.charAt(0))
+                    || path.length() < 3 || (path.charAt(2) != '\\' && path.charAt(2) != '/')
+                    || path.indexOf(':', firstColon + 1) >= 0) {
+                return false;
+            }
         }
         return SAFE_EXEC_PATH.matcher(path).matches();
     }
