@@ -270,10 +270,10 @@ public final class ReportingSetupService {
         return command;
     }
 
-    static ProcessResult runProcess(List<String> command, Path log, Duration timeout,
+    static ProcessResult runProcess(List<String> command, @Nullable Path log, Duration timeout,
                                     Path cacheRoot, Path nodeRoot, Path workingDirectory,
                                     Map<String, String> environment,
-                                    Set<String> removedEnvironment, String standardInput) throws IOException {
+                                    Set<String> removedEnvironment, @Nullable String standardInput) throws IOException {
         boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
         ProcessBuilder builder = new ProcessBuilder(normalizeProcessCommand(windows, command))
                 .redirectErrorStream(true);

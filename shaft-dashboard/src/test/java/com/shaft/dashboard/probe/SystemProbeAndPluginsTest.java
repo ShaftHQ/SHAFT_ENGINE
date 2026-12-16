@@ -150,5 +150,32 @@ class SystemProbeAndPluginsTest {
         assertEquals(1, SystemProbe.summarizeChecks(sampleChecks).get("ready"));
         assertEquals("hello", SystemProbe.firstNonEmptyLine("\n  hello \nworld"));
         assertEquals(List.of(), SystemProbe.listPlaywrightBrowsers(null));
+        assertFalse(HostEnvSupport.detectArch().isBlank());
+        assertEquals(null, HostEnvSupport.resolveExecutable(HostEnvSupport.detectOsFamily(), "nonexistent_tool_xyz_12345"));
+
+        // Explicit shaft-dashboard.yaml project.platforms override heuristic stack scan
+        Path yamlRepo = Files.createDirectories(temp.resolve("yaml-platforms-repo"));
+        Files.writeString(yamlRepo.resolve("shaft-dashboard.yaml"),
+                "version: 1\nproject:\n  platforms:\n    - Android\n    - API\n", StandardCharsets.UTF_8);
+        assertEquals(Set.of("android", "api"), SystemProbe.detectRepoStacks(yamlRepo));
+
+        // pom.xml cucumber + rest-assured + AndroidDriver/SHAFT.API java scan
+        Path mavenStackRepo = Files.createDirectories(temp.resolve("maven-stack-repo"));
+        Files.writeString(mavenStackRepo.resolve("pom.xml"), """
+                <project>
+                  <dependencies>
+                    <dependency>
+                      <artifactId>cucumber-testng</artifactId>
+                    </dependency>
+                    <dependency>
+                      <artifactId>rest-assured</artifactId>
+                    </dependency>
+                  </dependencies>
+                </project>
+                """, StandardCharsets.UTF_8);
+        Path mJava = Files.createDirectories(mavenStackRepo.resolve("src/test/java/demo"));
+        Files.writeString(mJava.resolve("AndroidApiTest.java"),
+                "class AndroidApiTest { AndroidDriver d; SHAFT.API api; }", StandardCharsets.UTF_8);
+        assertTrue(SystemProbe.detectRepoStacks(mavenStackRepo).containsAll(Set.of("cucumber", "api", "android")));
     }
 }

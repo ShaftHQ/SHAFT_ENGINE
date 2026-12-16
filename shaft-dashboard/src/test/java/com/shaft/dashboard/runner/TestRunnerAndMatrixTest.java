@@ -260,6 +260,48 @@ class TestRunnerAndMatrixTest {
         Map<String, Object> pruned = archiver.pruneArchives(repo, 1);
         assertEquals(1, pruned.get("keptCount"));
         assertThrows(IllegalArgumentException.class, () -> archiver.pruneArchives(repo, 0));
+
+        // Single run with autoAllure=true + expired session JSON triggers warn-level preflight + Allure report generation
+        String expJwt = java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"alg\":\"HS256\"}".getBytes(StandardCharsets.UTF_8))
+                + "." + java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"exp\":1000}".getBytes(StandardCharsets.UTF_8)) + ".sig";
+        Files.writeString(repo.resolve("auth-session.json"),
+                "{\"token\":\"" + expJwt + "\"}", StandardCharsets.UTF_8);
+        CountDownLatch autoAllureDone = latchForTaskEnd(streamer);
+        Map<String, Object> startedWithAllure = runner.startRun(Map.of(
+                "testScope", "all",
+                "autoAllure", true));
+        assertTrue(autoAllureDone.await(15, TimeUnit.SECONDS));
+        assertNotNull(streamer.getTask(String.valueOf(startedWithAllure.get("taskId"))));
+
+        // MatrixRunner fail-fast stopOnFailure, lock contention, invalid leg, macOS headless & empty buildTool
+        MatrixRunner failMatrix = new MatrixRunner(failRepo, failStreamer, failRunner, new ResultInspector(failRepo));
+        assertTrue(failStreamer.tryReserveTestRun());
+        try {
+            assertThrows(IllegalStateException.class, () -> failMatrix.startMatrix(Map.of("testScope", "all")));
+        } finally {
+            failStreamer.releaseTestRunReservation();
+        }
+        assertThrows(IllegalArgumentException.class, () -> failMatrix.startMatrix(Map.of(
+                "testScope", "suite", "scopeId", "missing.xml")));
+        CountDownLatch failMatrixDone = latchForTaskEnd(failStreamer);
+        Map<String, Object> fmRes = failMatrix.startMatrix(Map.of(
+                "browsers", List.of("chrome", "firefox"),
+                "testScope", "all",
+                "stopOnFailure", true,
+                "autoAllure", false));
+        assertTrue(failMatrixDone.await(15, TimeUnit.SECONDS));
+        assertEquals("failed", failStreamer.getTask(String.valueOf(fmRes.get("taskId"))).status);
+
+        DefaultExecutionPlanBuilder macBuilder = new DefaultExecutionPlanBuilder(inspector, Map.of(), "macos");
+        SecretsStore emptySecrets = new SecretsStore(repo);
+        TargetProvider unreadyTarget = new DefaultTargetProvider(
+                new CloudTargetResolver(emptySecrets), emptySecrets);
+        assertEquals(false, macBuilder.buildPlan(repo, Map.of("runType", "immediate"), unreadyTarget).get("headless"));
+        Path emptyRepo = Files.createDirectories(temp.resolve("no-build-repo"));
+        assertEquals("none", macBuilder.buildPlan(
+                emptyRepo, Map.of("testScope", "all", "target", "browserstack"), unreadyTarget).get("buildTool"));
     }
 
     private static CountDownLatch latchForTaskEnd(DashboardProcessStreamer streamer) {

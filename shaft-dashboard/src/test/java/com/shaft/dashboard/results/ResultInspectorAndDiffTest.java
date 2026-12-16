@@ -184,8 +184,59 @@ class ResultInspectorAndDiffTest {
 
         assertTrue(new ResultInspector(scratch.resolve("empty-repo")).exportSummary(null, "md").body().contains("No test cases"));
         assertNotNull(new RunArchiver().archiveRunResults(sfOnlyRepo, null, "", s -> { }));
+        assertNotNull(new RunArchiver().archiveRunResults(sfOnlyRepo, "!!!", "???", s -> { }));
         assertEquals(1, new RunArchiver().pruneArchives(sfOnlyRepo, 1).get("keptCount"));
         assertNotNull(inspector.diffRuns("20261214-010000-000-all-web", "20261214-020000-000-sf"));
         assertThrows(IllegalArgumentException.class, () -> inspector.diffRuns(null, "current"));
+
+        // Subdirectory & symlink inside allure-results skipped cleanly during archiving
+        Path nestedDir = Files.createDirectories(currentAllure.resolve("nested"));
+        Files.writeString(nestedDir.resolve("extra.txt"), "ok", StandardCharsets.UTF_8);
+        try {
+            Files.createSymbolicLink(currentAllure.resolve("sym-link.txt"), scratch.resolve("empty-repo"));
+        } catch (UnsupportedOperationException | java.io.IOException ignored) {
+            // Symlinks may be restricted.
+        }
+        assertNotNull(new RunArchiver().archiveRunResults(repo, "all", "web", s -> { }));
+
+        // Allure container & nested step parser edge cases + JSON summary export
+        Files.writeString(currentAllure.resolve("empty-children-container.json"),
+                "{\"children\":[]}", StandardCharsets.UTF_8);
+        Files.writeString(currentAllure.resolve("no-att-container.json"),
+                "{\"children\":[\"c-1\",\"  \"],\"befores\":[],\"afters\":[]}", StandardCharsets.UTF_8);
+        Files.writeString(currentAllure.resolve("corrupt-container.json"), "{bad", StandardCharsets.UTF_8);
+        Files.writeString(currentAllure.resolve("att-container.json"),
+                "{\"children\":[\"ns\",\"  \"],\"befores\":[\"skip\",{\"attachments\":[\"bad\",{\"source\":\"../evil\"},{\"source\":\"a.jpg\",\"name\":\"\"},{\"source\":\"a.jpg\"}],\"steps\":[]}]}",
+                StandardCharsets.UTF_8);
+        Files.writeString(currentAllure.resolve("nested-steps-result.json"),
+                "{\"uuid\":\"ns\",\"name\":\"ns\",\"fullName\":\"NoDotName\",\"status\":\"passed\",\"attachments\":[{\"source\":\"a.jpg\",\"name\":\"dup\"}],\"steps\":[\"skip\",{\"name\":\"s1\",\"start\":10,\"stop\":5,\"steps\":[{\"name\":\"s2\",\"steps\":[{\"name\":\"s3\",\"steps\":[{\"name\":\"s4\",\"steps\":[{\"name\":\"s5\",\"steps\":[{\"name\":\"s6\",\"steps\":[{\"name\":\"s7\",\"steps\":[{\"name\":\"s8\"}]}]}]}]}]}]}]}]}]}",
+                StandardCharsets.UTF_8);
+        assertFalse(inspector.inspect().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> inspector.exportSummary(null, "json"));
+        assertTrue(inspector.exportSummary(null, "md").contentType().contains("markdown"));
+        assertTrue(inspector.exportSummary(null, "csv").contentType().contains("csv"));
+
+        // ResultDiffEngine stillFailing, skipped->passed, unchanged, and new-in-head paths
+        Path dBase = Files.createDirectories(repo.resolve("target/run-archive/20261214-040000-000-dbase/allure-results"));
+        Path dHead = Files.createDirectories(repo.resolve("target/run-archive/20261214-050000-000-dhead/allure-results"));
+        Files.writeString(dBase.resolve("1-result.json"), "{\"uuid\":\"1\",\"name\":\"stillFail\",\"status\":\"failed\"}", StandardCharsets.UTF_8);
+        Files.writeString(dBase.resolve("2-result.json"), "{\"uuid\":\"2\",\"name\":\"skipPass\",\"status\":\"skipped\"}", StandardCharsets.UTF_8);
+        Files.writeString(dBase.resolve("3-result.json"), "{\"uuid\":\"3\",\"name\":\"sameOk\",\"status\":\"passed\"}", StandardCharsets.UTF_8);
+        Files.writeString(dHead.resolve("1-result.json"), "{\"uuid\":\"1\",\"name\":\"stillFail\",\"status\":\"broken\"}", StandardCharsets.UTF_8);
+        Files.writeString(dHead.resolve("2-result.json"), "{\"uuid\":\"2\",\"name\":\"skipPass\",\"status\":\"passed\"}", StandardCharsets.UTF_8);
+        Files.writeString(dHead.resolve("3-result.json"), "{\"uuid\":\"3\",\"name\":\"sameOk\",\"status\":\"passed\"}", StandardCharsets.UTF_8);
+        Files.writeString(dHead.resolve("4-result.json"), "{\"uuid\":\"4\",\"name\":\"brandNew\",\"status\":\"passed\"}", StandardCharsets.UTF_8);
+        Map<String, Object> richDiff = inspector.diffRuns("20261214-040000-000-dbase", "20261214-050000-000-dhead");
+        assertEquals(1, ((List<?>) richDiff.get("stillFailing")).size());
+
+        // Diff falling back to Surefire cases when Allure results are absent
+        Path sfBase = Files.createDirectories(repo.resolve("target/run-archive/20261214-060000-000-sfbase/surefire-reports"));
+        Path sfHead = Files.createDirectories(repo.resolve("target/run-archive/20261214-070000-000-sfhead/surefire-reports"));
+        Files.writeString(sfBase.resolve("TEST-S1.xml"),
+                "<testsuite tests=\"1\" failures=\"1\"><testcase name=\"sfCase\" classname=\"demo.S1\"><failure/></testcase></testsuite>", StandardCharsets.UTF_8);
+        Files.writeString(sfHead.resolve("TEST-S1.xml"),
+                "<testsuite tests=\"1\" failures=\"0\"><testcase name=\"sfCase\" classname=\"demo.S1\"/></testsuite>", StandardCharsets.UTF_8);
+        Map<String, Object> sfDiff = inspector.diffRuns("20261214-060000-000-sfbase", "20261214-070000-000-sfhead");
+        assertEquals(1, ((List<?>) sfDiff.get("fixed")).size());
     }
 }

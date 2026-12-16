@@ -144,6 +144,28 @@ class DashboardServerPhase3RoutesTest {
             assertTrue(genRes.body().contains("\"accepted\":true"));
             String buildTaskId = String.valueOf(DashboardJson.parseObject(genRes.body()).get("taskId"));
             assertEquals(200, get(http, port, "/api/tasks/" + buildTaskId).statusCode());
+
+            // Existing generated Allure report HTML served with 200 and open-allure returns 200
+            Path allureReportDir = Files.createDirectories(repo.resolve("target/allure-report"));
+            Files.writeString(allureReportDir.resolve("index.html"), "<html><body>OK</body></html>", StandardCharsets.UTF_8);
+            HttpResponse<String> servedHtml = get(http, port, "/api/results/allure-report");
+            assertEquals(200, servedHtml.statusCode());
+            assertTrue(servedHtml.body().contains("OK"));
+            assertEquals(200, post(http, port, token, "/api/results/open-allure", "{}").statusCode());
+
+            // Workspace register -> switch -> switch back -> remove routes
+            Path ws2 = Files.createDirectories(repo.getParent().resolve("ws2-repo"));
+            Files.writeString(ws2.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+            HttpResponse<String> regRes = post(http, port, token, "/api/workspaces/register",
+                    DashboardJson.stringify(Map.of("path", ws2.toString(), "name", "WS2", "confirmed", true)));
+            assertEquals(200, regRes.statusCode());
+            assertEquals(200, post(http, port, token, "/api/workspaces/switch",
+                    DashboardJson.stringify(Map.of("path", ws2.toString()))).statusCode());
+            assertEquals(200, post(http, port, token, "/api/workspaces/switch",
+                    DashboardJson.stringify(Map.of("path", repo.toString()))).statusCode());
+            assertEquals(200, post(http, port, token, "/api/workspaces/remove",
+                    DashboardJson.stringify(Map.of("path", ws2.toString()))).statusCode());
+            assertEquals(200, get(http, port, "/api/workspaces").statusCode());
         } finally {
             server.stop();
         }

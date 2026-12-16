@@ -552,7 +552,7 @@ class AndroidSetupServiceTest {
         @Override
         public ReportingSetupService.ProcessResult run(List<String> command, Path workingDirectory,
                                                        Map<String, String> environment, Set<String> removed,
-                                                       String input, Path log, Duration timeout) throws IOException {
+                                                       @Nullable String input, @Nullable Path log, Duration timeout) throws IOException {
             commands.add(List.copyOf(command));
             recordExtensionManifest(command, workingDirectory);
             createInstalledFixtures(command, workingDirectory, input);

@@ -5,8 +5,12 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.net.ConnectException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class MobilePreflightUnitTest {
@@ -395,8 +399,8 @@ public class MobilePreflightUnitTest {
 
     @Test(description = "#8398: rejects iphoneos .ipa archives, fails closed via plutil, and enforces lipo -archs on Intel Macs")
     public void iosHardenedPreflightChecksIpaPlutilAndLipoArchs() throws Exception {
-        java.nio.file.Path deviceIpa = java.nio.file.Files.createTempFile("device-", ".ipa");
-        try (var zip = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(deviceIpa))) {
+        Path deviceIpa = Files.createTempFile("device-", ".ipa");
+        try (var zip = new java.util.zip.ZipOutputStream(Files.newOutputStream(deviceIpa))) {
             zip.putNextEntry(new java.util.zip.ZipEntry("Payload/Demo.app/Info.plist"));
             String plistContent = """
                     <plist>
@@ -419,9 +423,9 @@ public class MobilePreflightUnitTest {
                 cmd -> Optional.empty(), "Mac OS X", "x86_64");
 
         // Binary/neutral plist resolved via plutil fallback
-        java.nio.file.Path binApp = java.nio.file.Files.createTempDirectory("BinarySim.app");
-        java.nio.file.Files.writeString(binApp.resolve("Info.plist"), "bplist00");
-        java.nio.file.Files.writeString(binApp.resolve("BinarySim"), "macho");
+        Path binApp = Files.createTempDirectory("BinarySim.app");
+        Files.writeString(binApp.resolve("Info.plist"), "bplist00");
+        Files.writeString(binApp.resolve("BinarySim"), "macho");
         Assert.assertTrue(IosMobilePreflight.isIosSimulatorAppBundle(binApp, cmd -> Optional.of("iphonesimulator\n")));
         Assert.assertFalse(IosMobilePreflight.isIosSimulatorAppBundle(binApp, cmd -> Optional.of("iphoneos\n")));
         Assert.assertFalse(IosMobilePreflight.isIosSimulatorAppBundle(binApp, cmd -> Optional.empty()));
@@ -453,5 +457,32 @@ public class MobilePreflightUnitTest {
         };
         IosMobilePreflight.validateAppBundlePath(binApp.toString(), "", universalRunner, "Mac OS X", "x86_64");
         IosMobilePreflight.validateAppBundlePath(binApp.toString(), "", universalRunner, "Mac OS X", "aarch64");
+    }
+
+    @Test
+    public void runCommandTimeoutKillsHungStdoutProcessWithoutDeadlock() throws Exception {
+        Path tmp = Files.createTempDirectory("mobile-preflight-timeout-test");
+        try {
+            Path helper = tmp.resolve("HungChild.java");
+            Files.writeString(helper, """
+                    public class HungChild {
+                        public static void main(String[] args) throws Exception {
+                            System.out.println("open");
+                            System.out.flush();
+                            Thread.sleep(15_000);
+                        }
+                    }
+                    """);
+            boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+            String javaExe = Path.of(System.getProperty("java.home"), "bin", windows ? "java.exe" : "java").toString();
+            long startNanos = System.nanoTime();
+            Optional<String> out = MobilePreflight.runCommand(Duration.ofSeconds(1), javaExe, helper.toString());
+            long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000L;
+            Assert.assertEquals(out, Optional.of(""));
+            Assert.assertTrue(elapsedMillis < 8_000L, "Expected timeout instead of blocking on open stdout; took " + elapsedMillis + " ms");
+        } finally {
+            Files.deleteIfExists(tmp.resolve("HungChild.java"));
+            Files.deleteIfExists(tmp);
+        }
     }
 }

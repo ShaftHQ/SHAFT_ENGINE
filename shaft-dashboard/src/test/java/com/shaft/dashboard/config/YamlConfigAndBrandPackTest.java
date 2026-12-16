@@ -235,5 +235,19 @@ class YamlConfigAndBrandPackTest {
                 """);
         assertEquals(2, strictFull.taxonomy().size());
         assertEquals(60, strictFull.hooks().getFirst().timeoutSeconds());
+
+        // Empty YAML -> defaults; scalar root & invalid strict entries throw
+        assertFalse(YamlConfigLoader.parseStrict(repo, "").presentOnDisk());
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo, "just-a-string"));
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo,
+                "brand:\n  accentColor: not-hex\n"));
+        assertThrows(SecurityException.class, () -> YamlConfigLoader.parseStrict(repo,
+                "brand:\n  logo: ../../etc/passwd\n"));
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo,
+                "taxonomy:\n  - id: bad\n    source: nope\n"));
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo,
+                "parameters:\n  - key: bad\n    type: invalid\n"));
+        assertThrows(IllegalArgumentException.class, () -> YamlConfigLoader.parseStrict(repo,
+                "classification:\n  customTagPatterns:\n    - \"[unclosed\"\n"));
     }
 }

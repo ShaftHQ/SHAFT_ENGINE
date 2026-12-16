@@ -170,6 +170,27 @@ class AllureBranderAndMailerTest {
             assertTrue(smtp.receivedData().contains("Subject: Branded Allure Summary"));
             assertEquals(20_000, ReportMailer.SOCKET_TIMEOUT_MS);
         }
+
+        // Recipient & SMTP config validation edge cases (invalid email, blank/comma-only, bad port, ssl fallback)
+        assertThrows(IllegalArgumentException.class, () -> ReportMailer.parseAndValidateRecipients("   "));
+        assertThrows(IllegalArgumentException.class, () -> ReportMailer.parseAndValidateRecipients(" , , "));
+        assertThrows(IllegalArgumentException.class, () -> ReportMailer.parseAndValidateRecipients("bad-email"));
+        assertThrows(IllegalArgumentException.class, () -> ReportMailer.parseAndValidateRecipients("a@@b.com"));
+        assertThrows(IllegalArgumentException.class, () -> ReportMailer.parseAndValidateRecipients("a <a@b.com>"));
+        secrets.updateSecrets(Map.of(
+                "SHAFT_SMTP_HOST", "127.0.0.1",
+                "SHAFT_SMTP_PORT", "bad-port",
+                "SHAFT_SMTP_FROM", ""));
+        assertThrows(IllegalArgumentException.class, () -> new ReportMailer(repo, secrets).getSmtpStatus());
+        secrets.updateSecrets(Map.of(
+                "SHAFT_SMTP_PORT", "465",
+                "SHAFT_SMTP_TLS", "",
+                "SHAFT_SMTP_USER", "bot@example.com"));
+        Map<String, Object> ssl465 = new ReportMailer(repo, secrets).getSmtpStatus();
+        assertEquals("ssl", ssl465.get("tlsMode"));
+        assertEquals("bot@example.com", ssl465.get("from"));
+        secrets.updateSecrets(Map.of("SHAFT_SMTP_PORT", "25", "SHAFT_SMTP_TLS", ""));
+        assertEquals("plain", new ReportMailer(repo, secrets).getSmtpStatus().get("tlsMode"));
     }
 
     @Test

@@ -66,7 +66,7 @@ class SystemAndroidRuntimeHealthTest {
         @Override
         public ReportingSetupService.ProcessResult run(List<String> command, Path workingDirectory,
                                                        Map<String, String> environment, java.util.Set<String> removed,
-                                                       String input, Path log, Duration timeout) {
+                                                       @Nullable String input, @Nullable Path log, Duration timeout) {
             commands.add(List.copyOf(command));
             String output = command.contains("get-state") ? "device"
                     : command.contains("sys.boot_completed") ? "1"

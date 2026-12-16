@@ -140,8 +140,10 @@ class DashboardServerApiRoutesTest {
             assertEquals(200, post(http, port, token, "/api/schedules/clone", "{\"id\":\"api-pipe\"}").statusCode());
             assertEquals(200, post(http, port, token, "/api/schedules/preflight", "{\"id\":\"api-pipe\"}").statusCode());
             assertEquals(200, post(http, port, token, "/api/schedules/scheduler-state", "{\"paused\":true}").statusCode());
+            assertEquals(200, post(http, port, token, "/api/schedules/trigger", "{\"id\":\"api-pipe\"}").statusCode());
             assertEquals(200, post(http, port, token, "/api/schedules/dequeue", "{\"id\":\"api-pipe\",\"clearAll\":true}").statusCode());
             assertEquals(200, post(http, port, token, "/api/schedules/clear-history", "{\"id\":\"api-pipe\"}").statusCode());
+            assertEquals(400, post(http, port, token, "/api/runner/rerun-failed", "{}").statusCode());
             Path schedReport = Files.createDirectories(repo.resolve("target/scheduled-reports"));
             Files.writeString(schedReport.resolve("api-pipe-latest.md"), "# Digest\nPASSED\n", StandardCharsets.UTF_8);
             assertEquals(200, get(http, port, "/api/schedules/digest?id=api-pipe").statusCode());
@@ -164,6 +166,27 @@ class DashboardServerApiRoutesTest {
                 fallback.stop();
             }
             assertTrue(server.getBoundPort() > 0);
+
+            // Static assets, Allure report HTML 404, and ApiRouteSupport query/param helpers
+            assertEquals(200, get(http, port, "/").statusCode());
+            assertEquals(200, get(http, port, "/app.js").statusCode());
+            assertEquals(200, get(http, port, "/styles.css").statusCode());
+            assertEquals(404, get(http, port, "/does-not-exist.svg").statusCode());
+            assertEquals(404, get(http, port, "/api/reports/allure/latest").statusCode());
+            assertTrue(ApiRouteSupport.parseQueryParams(null).isEmpty());
+            assertTrue(ApiRouteSupport.parseQueryParams("&&k=").containsKey("k"));
+            assertEquals(42, ApiRouteSupport.parseIntParam("not-int", 42));
+            assertEquals(99L, ApiRouteSupport.parseLongParam("", 99L));
+            assertEquals(77L, ApiRouteSupport.parseLongParam("bad", 77L));
+
+            // Static handler security/method/path checks + openBrowser fail-closed non-http
+            assertEquals(405, post(http, port, token, "/index.html", "{}").statusCode());
+            assertEquals(400, get(http, port, "/..%2Fetc/passwd").statusCode());
+            assertEquals(403, http.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/index.html"))
+                            .header("Origin", "https://evil.example").GET().build(),
+                    HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertFalse(server.openBrowser("ftp://127.0.0.1:" + port));
         } finally {
             server.stop();
         }

@@ -127,7 +127,8 @@ public final class PropertiesStudio {
         String content = merged.isEmpty() ? "" : String.join("\n", merged) + "\n";
         atomicWrite(target, content);
 
-        String relPath = repoRoot.relativize(target).toString().replace('\\', '/');
+        Path realRepo = repoRoot.toRealPath();
+        String relPath = realRepo.relativize(target).toString().replace('\\', '/');
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("saved", true);
         out.put("file", relPath);

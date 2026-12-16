@@ -86,6 +86,10 @@ class DashboardFacadeAndMainTest {
                 new String[]{"--run-schedule=main-smoke", "--json", "--repo", repo.toString()},
                 new PrintWriter(runOut, true), new PrintWriter(new StringWriter(), true), false));
         assertTrue(runOut.toString().contains("\"passed\""));
+        assertEquals(0, DashboardFacade.executeRunSchedule(
+                repo, "main-smoke", false, new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        assertEquals(2, DashboardFacade.executeRunSchedule(
+                repo, "does-not-exist", false, new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
 
         assertEquals(2, DashboardMain.run(
                 new String[]{"--run-schedule", "does-not-exist", "--repo", repo.toString()},
@@ -153,5 +157,25 @@ class DashboardFacadeAndMainTest {
         assertEquals(2, DashboardMain.run(
                 new String[]{"--help", "--bind"},
                 new PrintWriter(new StringWriter()), new PrintWriter(new StringWriter()), false));
+
+        // Unsupported auth mode fails closed before bind, and headlessExecution=true suppresses SwingControlWindow
+        StringWriter authErrOut = new StringWriter();
+        int badAuthCode = DashboardMain.run(
+                new String[]{"--bind=0.0.0.0", "--auth-mode=bogus", "--repo", repo.toString()},
+                new PrintWriter(new StringWriter()), new PrintWriter(authErrOut, true), false);
+        assertEquals(2, badAuthCode);
+        assertTrue(!authErrOut.toString().isBlank());
+        String prevHeadless = System.getProperty("headlessExecution");
+        System.setProperty("headlessExecution", "true");
+        try {
+            org.junit.jupiter.api.Assertions.assertNull(com.shaft.dashboard.internal.SwingControlWindow.openIfInteractive(
+                    "http://127.0.0.1:0", repo, () -> { }, () -> { }));
+        } finally {
+            if (prevHeadless == null) {
+                System.clearProperty("headlessExecution");
+            } else {
+                System.setProperty("headlessExecution", prevHeadless);
+            }
+        }
     }
 }

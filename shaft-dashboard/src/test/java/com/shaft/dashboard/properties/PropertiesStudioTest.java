@@ -116,6 +116,11 @@ class PropertiesStudioTest {
             Path resolved = symlinkStudio.resolveSafePropertyFile("src/main/resources/properties/custom.properties");
             assertEquals(propsDir.resolve("custom.properties").toRealPath(), resolved);
 
+            Map<String, Object> symlinkUpdate = symlinkStudio.updateProperties(Map.of(
+                    "file", "src/main/resources/properties/custom.properties",
+                    "updates", Map.of("headlessExecution", "true")));
+            assertEquals("src/main/resources/properties/custom.properties", symlinkUpdate.get("file"));
+
             Path escapingProfile = propsDir.resolve("escape-profile");
             Files.createSymbolicLink(escapingProfile, outsideDir);
             assertThrows(SecurityException.class, () -> symlinkStudio.resolveSafePropertyFile(
@@ -135,5 +140,20 @@ class PropertiesStudioTest {
         assertThrows(IllegalArgumentException.class, () -> new PropertiesStudio(realRepo).updateProperties(Map.of(
                 "file", "src/main/resources/properties/custom.properties",
                 "updates", Map.of("  ", "val"))));
+        assertThrows(IllegalArgumentException.class, () -> new PropertiesStudio(realRepo).updateProperties(Map.of(
+                "file", "src/main/resources/properties/custom.properties")));
+        assertThrows(IllegalArgumentException.class, () -> new PropertiesStudio(realRepo).updateProperties(Map.of(
+                "file", "src/main/resources/properties/custom.properties",
+                "updates", Map.of("bad key!", "v"))));
+
+        // Malformed lines, values containing both '=' and ':', and removal-only update
+        Path weirdProps = realRepo.resolve("src/main/resources/properties/Allure.properties");
+        Files.writeString(weirdProps, "no_separator_line\na=1:2\nb:2=3\nremoveKey=gone\n", StandardCharsets.UTF_8);
+        Map<String, Object> weirdListed = new PropertiesStudio(realRepo).listProperties();
+        assertTrue(!weirdListed.isEmpty());
+        Map<String, Object> remOnly = new PropertiesStudio(realRepo).updateProperties(Map.of(
+                "file", "src/main/resources/properties/Allure.properties",
+                "removals", List.of("removeKey")));
+        assertTrue(Boolean.TRUE.equals(remOnly.get("saved")));
     }
 }

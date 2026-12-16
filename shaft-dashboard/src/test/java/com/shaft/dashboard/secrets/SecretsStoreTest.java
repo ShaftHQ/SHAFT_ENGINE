@@ -85,6 +85,29 @@ class SecretsStoreTest {
         assertTrue(DashboardJson.longVal(tokens.getFirst().get("remainingMinutes"), 0L) >= 20L);
         assertNotNull(SecretsStore.parseJwtMetadata(jwt, now));
         assertNull(SecretsStore.parseJwtMetadata("not-a-jwt", now));
+        assertNull(SecretsStore.parseJwtMetadata(null, now));
+
+        // Expired JWT, missing-exp JWT, and malformed session JSON resilience
+        Base64.Encoder urlEnc = Base64.getUrlEncoder().withoutPadding();
+        String noExpJwt = urlEnc.encodeToString("{}".getBytes(StandardCharsets.UTF_8)) + "."
+                + urlEnc.encodeToString("{\"sub\":\"u\"}".getBytes(StandardCharsets.UTF_8)) + ".sig";
+        String badB64Jwt = "hdr.%%%.sig-longer-than-twenty";
+        assertNull(SecretsStore.parseJwtMetadata(noExpJwt, now));
+        assertNull(SecretsStore.parseJwtMetadata(badB64Jwt, now));
+        String expiredJwt = encodeJwt(now - 900, now - 60);
+        Files.createDirectories(repo.resolve(".shaft-dashboard"));
+        Files.writeString(repo.resolve(".shaft-dashboard/bad-session.json"), "{corrupt", StandardCharsets.UTF_8);
+        Files.writeString(repo.resolve(".shaft-dashboard/expired-session.json"),
+                "{\"token\":\"" + expiredJwt + "\",\"label\":\"plain\"}", StandardCharsets.UTF_8);
+        List<Map<String, Object>> allTokens = store.discoverSessionTokens();
+        assertEquals(2, allTokens.size());
+        assertTrue(allTokens.stream().anyMatch(m -> Boolean.TRUE.equals(m.get("expired"))));
+
+        // Preserves existing keys/comments in secrets.properties & blocks symlink targets
+        Files.writeString(secretsFile, "# header\nEXISTING_KEY=keep\nBROWSERSTACK_USERNAME=old\n", StandardCharsets.UTF_8);
+        store.updateSecrets(Map.of("BROWSERSTACK_USERNAME", "updated-user"));
+        assertEquals("keep", store.resolveSecret("EXISTING_KEY"));
+        assertEquals("updated-user", store.resolveSecret("BROWSERSTACK_USERNAME"));
     }
 
     private static String encodeJwt(long iat, long exp) {

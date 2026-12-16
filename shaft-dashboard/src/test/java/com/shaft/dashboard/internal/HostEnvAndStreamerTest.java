@@ -225,5 +225,9 @@ class HostEnvAndStreamerTest {
             assertTrue(timedOut.timedOut());
         }
         assertEquals(-1, DashboardProcessStreamer.execCapture(temp, List.of("no-such-binary-xyz-9999"), 2).exitCode());
+        assertTrue(HostEnvSupport.listSubdirsSortedBySemverDesc(temp.resolve("no-such-dir")).isEmpty());
+        assertEquals(0, HostEnvSupport.compareSemverDesc("v1.2.3", "v1.2.3"));
+        assertTrue(HostEnvSupport.compareSemverDesc("99999999999999999999", "1") < 0);
+        assertFalse(HostEnvSupport.buildChildEnv("windows", Map.of(), temp.toString(), "").isEmpty());
     }
 }

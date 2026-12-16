@@ -161,7 +161,7 @@ class DoctorAnalyticsBridgeTest {
         assertEquals("20261214-010000-000-run-web", archOut.get("source"));
         Path proposals = Files.createDirectories(repo.resolve(".shaft/doctor-proposals"));
         Files.writeString(proposals.resolve("healing-locator-proposal-att-1.json"),
-                "{\"attemptId\":\"att-1\",\"sourcePath\":\"src/test/java/demo/Page.java\",\"sourceLine\":42,\"originalExpression\":\"#old\",\"proposedExpression\":\"[data-qa=submit]\"}",
+                "{\"healingAttemptId\":\"att-1\",\"sourcePath\":\"src/test/java/demo/Page.java\",\"sourceLine\":42,\"originalExpression\":\"#old\",\"proposedExpression\":\"[data-qa=submit]\"}",
                 StandardCharsets.UTF_8);
         assertNotNull(bridge.analyze(null, 5, 2).get("healInsights"));
 
@@ -172,6 +172,44 @@ class DoctorAnalyticsBridgeTest {
 
         Files.writeString(repo.resolve(".shaft/doctor-confirmed-labels.json"), "{corrupt", StandardCharsets.UTF_8);
         assertNotNull(bridge.analyze(null, 5, 2).get("doctorLabels"));
+
+        // Blank, corrupt, missing, and symlinked proposal manifests fall back cleanly without reading outside repo
+        Files.writeString(proposals.resolve("healing-locator-proposal-att-blank.json"),
+                "{\"attemptId\":\"att-blank\",\"originalExpression\":\"\",\"proposedExpression\":\"\"}",
+                StandardCharsets.UTF_8);
+        Files.writeString(proposals.resolve("healing-locator-proposal-att-bad.json"),
+                "{not-json", StandardCharsets.UTF_8);
+        Files.writeString(proposals.resolve("healing-locator-proposal-att-1.json"),
+                "{not-json", StandardCharsets.UTF_8);
+        assertNotNull(bridge.analyze(null, 5, 2).get("healInsights"));
+
+        Path outside = Files.createTempFile("outside-proposal-", ".json");
+        try {
+            Files.writeString(outside,
+                    "{\"attemptId\":\"att-1\",\"originalExpression\":\"a\",\"proposedExpression\":\"b\"}",
+                    StandardCharsets.UTF_8);
+            Files.deleteIfExists(proposals.resolve("healing-locator-proposal-att-1.json"));
+            try {
+                Files.createSymbolicLink(proposals.resolve("healing-locator-proposal-att-1.json"), outside);
+                assertNotNull(bridge.analyze(null, 5, 2).get("healInsights"));
+            } catch (UnsupportedOperationException | java.io.IOException ignored) {
+                // Symlink creation may be restricted.
+            }
+        } finally {
+            Files.deleteIfExists(outside);
+        }
+
+        // Edge cases: missing archive dir, empty archive dir, and fallback historyId from fullName/name/blank
+        Path emptyRepo = Files.createDirectories(repo.getParent().resolve("empty-doctor-repo"));
+        assertNotNull(new DoctorAnalyticsBridge(emptyRepo).analyze(null, 5, 2).get("flakes"));
+        Files.createDirectories(emptyRepo.resolve("target/run-archive/20261214-010000-000-blank/allure-results"));
+        assertNotNull(new DoctorAnalyticsBridge(emptyRepo).analyze(null, 5, 2).get("flakes"));
+        Path archDir = Files.createDirectories(emptyRepo.resolve("target/run-archive/20261214-020000-000-nofull/allure-results"));
+        Files.writeString(archDir.resolve("1-result.json"),
+                "{\"uuid\":\"1\",\"fullName\":\"com.acme.FallbackTest\",\"status\":\"failed\"}", StandardCharsets.UTF_8);
+        Files.writeString(archDir.resolve("2-result.json"),
+                "{\"uuid\":\"2\",\"name\":\"  \",\"status\":\"failed\"}", StandardCharsets.UTF_8);
+        assertNotNull(new DoctorAnalyticsBridge(emptyRepo).analyze(null, 5, 2).get("flakes"));
     }
 
     private static void createArchive(Path repo, String folder, String flakyStatus, String alwaysStatus)

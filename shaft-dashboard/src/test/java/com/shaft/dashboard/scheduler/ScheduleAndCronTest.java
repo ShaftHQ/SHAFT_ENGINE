@@ -238,5 +238,37 @@ class ScheduleAndCronTest {
                 "cronExpression", "* * * * *", "enabled", true,
                 "runConfig", Map.of("testScope", "all", "autoAllure", true)));
         mgr.tickNow(ZonedDateTime.of(2026, 12, 16, 4, 5, 0, 0, ZoneId.of("UTC")));
+
+        // Interval schedule first tick seeds baseline without firing, second tick after interval launches
+        mgr.upsertSchedule(Map.of(
+                "id", "int-tick", "name", "Interval Tick", "scheduleType", "interval",
+                "intervalMinutes", 30, "enabled", true,
+                "runConfig", Map.of("testScope", "all", "autoAllure", false)));
+        mgr.upsertSchedule(Map.of(
+                "id", "disabled-tick", "name", "Disabled", "scheduleType", "cron",
+                "cronExpression", "* * * * *", "enabled", false,
+                "runConfig", Map.of("testScope", "all", "autoAllure", false)));
+        ZonedDateTime t0 = ZonedDateTime.of(2026, 12, 16, 5, 0, 0, 0, ZoneId.of("UTC"));
+        mgr.tickNow(t0);
+        mgr.tickNow(t0.plusMinutes(35));
+        assertEquals(0, mgr.enqueuePending("every-min", "manual"));
+
+        // Batch pipeline + autoAllure + autoPruneKeep on isolated repo exercises ScheduleEngine batch allure & prune paths
+        Path batchRepo = Files.createDirectories(temp.resolve("batch-repo"));
+        createFakeWrapper(batchRepo, true);
+        DashboardProcessStreamer batchStreamer = new DashboardProcessStreamer(batchRepo);
+        ScheduleManager batchMgr = new ScheduleManager(
+                batchRepo, new TestRunner(batchRepo, batchStreamer), batchStreamer, new ResultInspector(batchRepo));
+        Files.createDirectories(batchRepo.resolve("target/run-archive/20260101-010101-000-old-web"));
+        Files.createDirectories(batchRepo.resolve("target/run-archive/20260102-010101-000-old2-web"));
+        batchMgr.upsertSchedule(Map.of(
+                "id", "batch-pipe", "name", "Batch Pipe", "scheduleType", "cron",
+                "cronExpression", "0 6 * * *",
+                "autoPruneKeep", 1,
+                "runConfig", Map.of(
+                        "batchMode", true,
+                        "batchItems", List.of("com.example.SmokeA", "com.example.SmokeB"),
+                        "autoAllure", true)));
+        assertEquals(0, batchMgr.runScheduleBlocking("batch-pipe"));
     }
 }

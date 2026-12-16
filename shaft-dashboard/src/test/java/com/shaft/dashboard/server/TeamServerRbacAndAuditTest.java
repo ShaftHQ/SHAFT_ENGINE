@@ -314,10 +314,67 @@ class TeamServerRbacAndAuditTest {
                     Map.of("tokens", List.of(Map.of("actor", "a", "role", "VIEWER")))));
             assertEquals("token", BearerTokenAuthProvider.fromConfig(Map.of(
                     "tokens", Map.of("tok-map-12345678", Map.of("actor", "bot", "role", "RUNNER")))).mode());
+
+            // ECDSA DER conversion edge cases (ES384 + ES512 seqLen >= 128 long-form ASN.1 + invalid coord length)
+            assertThrows(IllegalArgumentException.class, () -> OidcJwtAuthProvider.jwsConcatToDer(new byte[10], 32));
+            byte[] p521Input = new byte[132];
+            java.util.Arrays.fill(p521Input, (byte) 0x01);
+            byte[] p521Der = OidcJwtAuthProvider.jwsConcatToDer(p521Input, 66);
+            assertEquals(0x30, p521Der[0] & 0xFF);
+            assertEquals(0x81, p521Der[1] & 0xFF);
+
+            KeyPairGenerator ec384Gen = KeyPairGenerator.getInstance("EC");
+            ec384Gen.initialize(new java.security.spec.ECGenParameterSpec("secp384r1"));
+            KeyPair ec384Pair = ec384Gen.generateKeyPair();
+            ECPublicKey ec384Pub = (ECPublicKey) ec384Pair.getPublic();
+            KeyPairGenerator ec521Gen = KeyPairGenerator.getInstance("EC");
+            ec521Gen.initialize(new java.security.spec.ECGenParameterSpec("secp521r1"));
+            KeyPair ec521Pair = ec521Gen.generateKeyPair();
+            ECPublicKey ec521Pub = (ECPublicKey) ec521Pair.getPublic();
+
+            Path inlineCfg = temp.resolve("auth-oidc-inline.json");
+            Files.writeString(inlineCfg, DashboardJson.pretty(Map.of(
+                    "issuer", "https://auth.shaft.local",
+                    "jwks", Map.of("keys", List.of(
+                            Map.of("kty", "EC", "kid", "ec-384", "crv", "P-384",
+                                    "x", b64UrlFixed(ec384Pub.getW().getAffineX(), 48),
+                                    "y", b64UrlFixed(ec384Pub.getW().getAffineY(), 48)),
+                            Map.of("kty", "EC", "kid", "ec-521", "crv", "P-521",
+                                    "x", b64UrlFixed(ec521Pub.getW().getAffineX(), 66),
+                                    "y", b64UrlFixed(ec521Pub.getW().getAffineY(), 66)))),
+                    "roleClaim", "roles")), StandardCharsets.UTF_8);
+            DashboardServer ecServer = new DashboardServer(
+                    repo, "127.0.0.1", "oidc", inlineCfg, new WorkspaceRegistry(temp.resolve("ws-ec.json")));
+            int ecPort = ecServer.start(0);
+            try {
+                String es384Token = signEcJwtWithAlg("ES384", "SHA384withECDSA", 48, "ec-384", ec384Pair.getPrivate(),
+                        Map.of("iss", "https://auth.shaft.local", "sub", "u384", "roles", List.of("ADMIN"), "exp", now + 300));
+                String es512Token = signEcJwtWithAlg("ES512", "SHA512withECDSA", 66, "ec-521", ec521Pair.getPrivate(),
+                        Map.of("iss", "https://auth.shaft.local", "sub", "u521", "roles", List.of("ADMIN"), "exp", now + 300));
+                assertEquals(200, get(http, ecPort, "/api/audit", "Bearer " + es384Token).statusCode());
+                assertEquals(200, get(http, ecPort, "/api/audit", "Bearer " + es512Token).statusCode());
+            } finally {
+                ecServer.stop();
+            }
         } finally {
             server.stop();
             jwksServer.stop(0);
         }
+    }
+
+    private static String signEcJwtWithAlg(
+            String alg, String jcaAlg, int coordSize, String kid, PrivateKey key, Map<String, Object> claims)
+            throws Exception {
+        Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
+        String hdr = b64.encodeToString(DashboardJson.stringify(Map.of("alg", alg, "kid", kid))
+                .getBytes(StandardCharsets.UTF_8));
+        String pay = b64.encodeToString(DashboardJson.stringify(claims).getBytes(StandardCharsets.UTF_8));
+        byte[] input = (hdr + "." + pay).getBytes(StandardCharsets.US_ASCII);
+        Signature sig = Signature.getInstance(jcaAlg);
+        sig.initSign(key);
+        sig.update(input);
+        byte[] concat = derToJwsConcat(sig.sign(), coordSize);
+        return hdr + "." + pay + "." + b64.encodeToString(concat);
     }
 
     private static String signJwt(String alg, String kid, PrivateKey key, Map<String, Object> claims) throws Exception {
@@ -352,8 +409,9 @@ class TeamServerRbacAndAuditTest {
     }
 
     private static byte[] derToJwsConcat(byte[] der, int coordSize) {
-        int rLen = der[3] & 0xFF;
-        int rOff = 4;
+        int seqHdr = (der[1] & 0xFF) == 0x81 ? 3 : 2;
+        int rLen = der[seqHdr + 1] & 0xFF;
+        int rOff = seqHdr + 2;
         int sLenIdx = rOff + rLen + 1;
         int sLen = der[sLenIdx] & 0xFF;
         int sOff = sLenIdx + 1;

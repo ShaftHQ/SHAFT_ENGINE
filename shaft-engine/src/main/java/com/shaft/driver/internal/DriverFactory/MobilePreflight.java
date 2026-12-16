@@ -7,6 +7,7 @@ import org.apache.logging.log4j.Level;
 import org.openqa.selenium.SessionNotCreatedException;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,7 +21,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 /**
@@ -388,19 +392,50 @@ final class MobilePreflight {
     }
 
     static Optional<String> runCommand(String... command) {
+        return runCommand(Duration.ofSeconds(15), command);
+    }
+
+    static Optional<String> runCommand(Duration timeout, String... command) {
+        Process process = null;
+        CompletableFuture<byte[]> outputFuture = null;
         try {
-            Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-            byte[] outputBytes = process.getInputStream().readAllBytes();
-            if (!process.waitFor(15, TimeUnit.SECONDS)) {
+            process = new ProcessBuilder(command).redirectErrorStream(true).start();
+            process.getOutputStream().close();
+            InputStream stdout = process.getInputStream();
+            outputFuture = CompletableFuture.supplyAsync(() -> {
+                try (stdout) {
+                    return stdout.readAllBytes();
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            });
+            long timeoutMillis = Math.max(1L, timeout.toMillis());
+            if (!process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
                 process.destroyForcibly();
+                outputFuture.cancel(true);
                 return Optional.of("");
             }
+            byte[] outputBytes = outputFuture.get(1L, TimeUnit.SECONDS);
             return Optional.of(new String(outputBytes, StandardCharsets.UTF_8));
         } catch (IOException e) {
             return Optional.empty();
         } catch (InterruptedException e) {
+            if (process != null) {
+                process.destroyForcibly();
+            }
+            if (outputFuture != null) {
+                outputFuture.cancel(true);
+            }
             Thread.currentThread().interrupt();
             return Optional.empty();
+        } catch (ExecutionException | TimeoutException e) {
+            if (process != null) {
+                process.destroyForcibly();
+            }
+            if (outputFuture != null) {
+                outputFuture.cancel(true);
+            }
+            return Optional.of("");
         }
     }
 }
