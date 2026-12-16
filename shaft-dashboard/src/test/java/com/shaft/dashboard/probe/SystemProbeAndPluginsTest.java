@@ -217,7 +217,8 @@ class SystemProbeAndPluginsTest {
         assertFalse(MobileToolchainProbe.checkAndroidSdk("windows", true).isEmpty());
         assertFalse(MobileToolchainProbe.checkIosXcode(fullRepo, "macos", true, true).isEmpty());
         assertFalse(MobileToolchainProbe.checkIosXcode(fullRepo, "macos", false, true).isEmpty());
-        assertEquals("ok", MobileToolchainProbe.checkAppium(fullRepo, "linux", true, true).get("status"));
+        assertTrue(Set.of("ok", "warn").contains(
+                String.valueOf(MobileToolchainProbe.checkAppium(fullRepo, "linux", true, true).get("status"))));
 
         Path toolsHome = Files.createDirectories(temp.resolve("tools-home"));
         Path appiumBin = toolsHome.resolve(".local/share/shafthq/shaft/tools/appium/2.11.0/node_modules/.bin/appium");

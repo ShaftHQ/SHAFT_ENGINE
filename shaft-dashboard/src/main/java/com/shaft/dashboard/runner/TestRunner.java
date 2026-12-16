@@ -13,6 +13,7 @@ import com.shaft.dashboard.results.RunArchiver;
 import com.shaft.dashboard.secrets.SecretsStore;
 import org.jspecify.annotations.Nullable;
 
+import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -440,9 +441,9 @@ public final class TestRunner {
             Process proc,
             String prefix,
             Consumer<String> log) throws IOException {
-        try {
+        try (BufferedInputStream processOutput = new BufferedInputStream(proc.getInputStream())) {
             DashboardProcessStreamer.consumeStreamWithCrCoalescing(
-                    new java.io.BufferedInputStream(proc.getInputStream()),
+                    processOutput,
                     () -> isStopped(taskInfo),
                     () -> DashboardProcessStreamer.destroyProcessTree(proc),
                     (line, replaceLast) -> {

@@ -409,7 +409,12 @@ public class OptionsManager {
         // SHAFT stores these Flutter timeouts in seconds; Appium/FlutterDriverOptions expect millis.
         String trimmed = effectiveValue.trim();
         if (StringUtils.isStrictlyNumeric(trimmed)) {
-            appiumCapabilities.setCapability(appiumCapabilityName, Integer.parseInt(trimmed) * 1000);
+            try {
+                appiumCapabilities.setCapability(appiumCapabilityName, Integer.parseInt(trimmed) * 1000);
+            } catch (NumberFormatException ignored) {
+                ReportManager.logDiscrete("Ignoring out-of-range numeric Flutter timeout '"
+                        + appiumCapabilityName + "'='" + trimmed + "'.");
+            }
         }
     }
 

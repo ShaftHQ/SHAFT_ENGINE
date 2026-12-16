@@ -192,6 +192,7 @@ public class ProgressBarLoggerTest {
         Assert.assertTrue(ttyText.contains("[TIMEOUT after 10s]"), ttyText);
         Assert.assertFalse(ttyText.contains("100%"), ttyText);
         Assert.assertFalse(ttyText.endsWith(AdaptiveProgressRenderer.CLEAR_LINE));
+        Assert.assertTrue(ttyMilestones.isEmpty(), ttyMilestones.toString());
 
         List<String> milestoneLogs = new ArrayList<>();
         List<Level> milestoneLevels = new ArrayList<>();
