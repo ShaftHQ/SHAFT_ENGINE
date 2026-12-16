@@ -77,6 +77,11 @@
 <li><a href="#flutterServerLaunchTimeout(int)" tabindex="0">flutterServerLaunchTimeout(int)</a></li>
 <li><a href="#flutterSystemPort(int)" tabindex="0">flutterSystemPort(int)</a></li>
 <li><a href="#flutterEnableMockCamera(boolean)" tabindex="0">flutterEnableMockCamera(boolean)</a></li>
+<li><a href="#wdaLaunchTimeout(int)" tabindex="0">wdaLaunchTimeout(int)</a></li>
+<li><a href="#wdaStartupRetries(int)" tabindex="0">wdaStartupRetries(int)</a></li>
+<li><a href="#wdaStartupRetryInterval(int)" tabindex="0">wdaStartupRetryInterval(int)</a></li>
+<li><a href="#wdaLocalPort(int)" tabindex="0">wdaLocalPort(int)</a></li>
+<li><a href="#simulatorStartupTimeout(int)" tabindex="0">simulatorStartupTimeout(int)</a></li>
 </ol>
 </li>
 </ol>
@@ -233,14 +238,39 @@ capability.</div>
 <div class="block">Overrides the <code>selfManagedAndroidSDKVersion</code> property at runtime.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#udid(java.lang.String)" class="member-name-link">udid</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#simulatorStartupTimeout(int)" class="member-name-link">simulatorStartupTimeout</a><wbr>(int&nbsp;value)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Overrides the <code>mobile_udid</code> property at runtime.</div>
+<div class="block">Overrides the <code>mobile_simulatorStartupTimeout</code> property at runtime.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifyRunningLocale(boolean)" class="member-name-link">verifyRunningLocale</a><wbr>(boolean&nbsp;value)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#udid(java.lang.String)" class="member-name-link">udid</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>mobile_udid</code> property at runtime.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifyRunningLocale(boolean)" class="member-name-link">verifyRunningLocale</a><wbr>(boolean&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Overrides the <code>mobile_verifyRunningLocale</code> property at runtime.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#wdaLaunchTimeout(int)" class="member-name-link">wdaLaunchTimeout</a><wbr>(int&nbsp;value)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>mobile_wdaLaunchTimeout</code> property at runtime.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#wdaLocalPort(int)" class="member-name-link">wdaLocalPort</a><wbr>(int&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>mobile_wdaLocalPort</code> property at runtime.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#wdaStartupRetries(int)" class="member-name-link">wdaStartupRetries</a><wbr>(int&nbsp;value)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>mobile_wdaStartupRetries</code> property at runtime.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#wdaStartupRetryInterval(int)" class="member-name-link">wdaStartupRetryInterval</a><wbr>(int&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>mobile_wdaStartupRetryInterval</code> property at runtime.</div>
 </div>
 </div>
 </div>
@@ -619,6 +649,81 @@ mock camera.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>value</code> - the new value of <code>mobile_flutterEnableMockCamera</code></dd>
+<dt>Returns:</dt>
+<dd>this <a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal"><code>Mobile.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="wdaLaunchTimeout(int)">
+<h3>wdaLaunchTimeout</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></span>&nbsp;<span class="element-name">wdaLaunchTimeout</span><wbr><span class="parameters">(int&nbsp;value)</span></div>
+<div class="block">Overrides the <code>mobile_wdaLaunchTimeout</code> property at runtime.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - timeout in milliseconds</dd>
+<dt>Returns:</dt>
+<dd>this <a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal"><code>Mobile.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="wdaStartupRetries(int)">
+<h3>wdaStartupRetries</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></span>&nbsp;<span class="element-name">wdaStartupRetries</span><wbr><span class="parameters">(int&nbsp;value)</span></div>
+<div class="block">Overrides the <code>mobile_wdaStartupRetries</code> property at runtime.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - number of startup retries</dd>
+<dt>Returns:</dt>
+<dd>this <a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal"><code>Mobile.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="wdaStartupRetryInterval(int)">
+<h3>wdaStartupRetryInterval</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></span>&nbsp;<span class="element-name">wdaStartupRetryInterval</span><wbr><span class="parameters">(int&nbsp;value)</span></div>
+<div class="block">Overrides the <code>mobile_wdaStartupRetryInterval</code> property at runtime.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - retry interval in milliseconds</dd>
+<dt>Returns:</dt>
+<dd>this <a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal"><code>Mobile.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="wdaLocalPort(int)">
+<h3>wdaLocalPort</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></span>&nbsp;<span class="element-name">wdaLocalPort</span><wbr><span class="parameters">(int&nbsp;value)</span></div>
+<div class="block">Overrides the <code>mobile_wdaLocalPort</code> property at runtime.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - local WDA port</dd>
+<dt>Returns:</dt>
+<dd>this <a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal"><code>Mobile.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="simulatorStartupTimeout(int)">
+<h3>simulatorStartupTimeout</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal">Mobile.SetProperty</a></span>&nbsp;<span class="element-name">simulatorStartupTimeout</span><wbr><span class="parameters">(int&nbsp;value)</span></div>
+<div class="block">Overrides the <code>mobile_simulatorStartupTimeout</code> property at runtime.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - timeout in milliseconds</dd>
 <dt>Returns:</dt>
 <dd>this <a href="Mobile.SetProperty.html" title="class in com.shaft.properties.internal"><code>Mobile.SetProperty</code></a> instance for chaining</dd>
 </dl>

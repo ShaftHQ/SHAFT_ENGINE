@@ -57,6 +57,7 @@
 <li><a href="#snapshotOrRendererWedge(java.lang.String)" tabindex="0">snapshotOrRendererWedge(String)</a></li>
 <li><a href="#coldBootAfterCapKill(boolean,boolean)" tabindex="0">coldBootAfterCapKill(boolean, boolean)</a></li>
 <li><a href="#emulatorCommand(java.lang.String,java.lang.String,int,int,int,boolean)" tabindex="0">emulatorCommand(String, String, int, int, int, boolean)</a></li>
+<li><a href="#emulatorCommand(java.lang.String,java.lang.String,int,int,int,boolean,boolean)" tabindex="0">emulatorCommand(String, String, int, int, int, boolean, boolean)</a></li>
 </ol>
 </li>
 </ol>
@@ -127,9 +128,20 @@ when this cut was chosen, so a timer would be an unmeasured number.</div>
  int&nbsp;cores,
  boolean&nbsp;coldBoot)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#snapshotOrRendererWedge(java.lang.String)" class="member-name-link">snapshotOrRendererWedge</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;evidence)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#emulatorCommand(java.lang.String,java.lang.String,int,int,int,boolean,boolean)" class="member-name-link">emulatorCommand</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emulatorExecutable,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;avdName,
+ int&nbsp;port,
+ int&nbsp;ramMb,
+ int&nbsp;cores,
+ boolean&nbsp;coldBoot,
+ boolean&nbsp;headless)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Builds the emulator argv with explicit headless/headed selection and host-safe GPU mode.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#snapshotOrRendererWedge(java.lang.String)" class="member-name-link">snapshotOrRendererWedge</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;evidence)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -216,6 +228,33 @@ An emulator that is still alive while Appium is gone is not killed here.</div>
 <dd><code>ramMb</code> - memory megabytes</dd>
 <dd><code>cores</code> - CPU cores</dd>
 <dd><code>coldBoot</code> - when true, add <code>-no-snapshot-load</code></dd>
+<dt>Returns:</dt>
+<dd>the emulator argv, without a memory-cap prefix</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="emulatorCommand(java.lang.String,java.lang.String,int,int,int,boolean,boolean)">
+<h3>emulatorCommand</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">emulatorCommand</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emulatorExecutable,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;avdName,
+ int&nbsp;port,
+ int&nbsp;ramMb,
+ int&nbsp;cores,
+ boolean&nbsp;coldBoot,
+ boolean&nbsp;headless)</span></div>
+<div class="block">Builds the emulator argv with explicit headless/headed selection and host-safe GPU mode.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>emulatorExecutable</code> - emulator binary</dd>
+<dd><code>avdName</code> - AVD name</dd>
+<dd><code>port</code> - console port</dd>
+<dd><code>ramMb</code> - memory megabytes</dd>
+<dd><code>cores</code> - CPU cores</dd>
+<dd><code>coldBoot</code> - when true, add <code>-no-snapshot-load</code></dd>
+<dd><code>headless</code> - when true, add <code>-no-window</code>; headed falls back to headless on Linux without a display</dd>
 <dt>Returns:</dt>
 <dd>the emulator argv, without a memory-cap prefix</dd>
 </dl>

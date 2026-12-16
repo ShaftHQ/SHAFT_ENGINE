@@ -69,6 +69,11 @@
 <li><a href="#flutterServerLaunchTimeout()" tabindex="0">flutterServerLaunchTimeout()</a></li>
 <li><a href="#flutterSystemPort()" tabindex="0">flutterSystemPort()</a></li>
 <li><a href="#flutterEnableMockCamera()" tabindex="0">flutterEnableMockCamera()</a></li>
+<li><a href="#wdaLaunchTimeout()" tabindex="0">wdaLaunchTimeout()</a></li>
+<li><a href="#wdaStartupRetries()" tabindex="0">wdaStartupRetries()</a></li>
+<li><a href="#wdaStartupRetryInterval()" tabindex="0">wdaStartupRetryInterval()</a></li>
+<li><a href="#wdaLocalPort()" tabindex="0">wdaLocalPort()</a></li>
+<li><a href="#simulatorStartupTimeout()" tabindex="0">simulatorStartupTimeout()</a></li>
 <li><a href="#set()" tabindex="0">set()</a></li>
 </ol>
 </li>
@@ -235,16 +240,41 @@ host in <a href="#preflightResolveHosts()"><code>preflightResolveHosts()</code><
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Starts a fluent, thread-local override of these properties for the current test thread.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#udid()" class="member-name-link">udid</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#simulatorStartupTimeout()" class="member-name-link">simulatorStartupTimeout</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Maximum time in milliseconds to wait for iOS Simulator startup.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#udid()" class="member-name-link">udid</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Unique device identifier of the connected physical device (leave empty if not applicable).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#verifyRunningLocale()" class="member-name-link">verifyRunningLocale</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#verifyRunningLocale()" class="member-name-link">verifyRunningLocale</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">After an Android session starts with <a href="#language()"><code>language()</code></a> set, reads the running locale from
 <code>mobile: deviceInfo</code> and fails fast when the device still runs another language.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#wdaLaunchTimeout()" class="member-name-link">wdaLaunchTimeout</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Maximum time in milliseconds to wait for WebDriverAgent to launch on iOS.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#wdaLocalPort()" class="member-name-link">wdaLocalPort</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Local forwarded port for WebDriverAgent on iOS; zero lets Appium pick the default port.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#wdaStartupRetries()" class="member-name-link">wdaStartupRetries</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Number of retries when starting WebDriverAgent on iOS.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#wdaStartupRetryInterval()" class="member-name-link">wdaStartupRetryInterval</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Delay in milliseconds between WebDriverAgent startup retries on iOS.</div>
 </div>
 </div>
 </div>
@@ -592,6 +622,61 @@ host in <a href="#preflightResolveHosts()"><code>preflightResolveHosts()</code><
 @DefaultValue("false")
 </span><span class="return-type">boolean</span>&nbsp;<span class="element-name">flutterEnableMockCamera</span>()</div>
 <div class="block">Whether Flutter tests use a mocked camera instead of the device camera.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="wdaLaunchTimeout()">
+<h3>wdaLaunchTimeout</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("mobile_wdaLaunchTimeout")
+@DefaultValue("120000")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">wdaLaunchTimeout</span>()</div>
+<div class="block">Maximum time in milliseconds to wait for WebDriverAgent to launch on iOS.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="wdaStartupRetries()">
+<h3>wdaStartupRetries</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("mobile_wdaStartupRetries")
+@DefaultValue("4")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">wdaStartupRetries</span>()</div>
+<div class="block">Number of retries when starting WebDriverAgent on iOS.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="wdaStartupRetryInterval()">
+<h3>wdaStartupRetryInterval</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("mobile_wdaStartupRetryInterval")
+@DefaultValue("15000")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">wdaStartupRetryInterval</span>()</div>
+<div class="block">Delay in milliseconds between WebDriverAgent startup retries on iOS.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="wdaLocalPort()">
+<h3>wdaLocalPort</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("mobile_wdaLocalPort")
+@DefaultValue("0")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">wdaLocalPort</span>()</div>
+<div class="block">Local forwarded port for WebDriverAgent on iOS; zero lets Appium pick the default port.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="simulatorStartupTimeout()">
+<h3>simulatorStartupTimeout</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("mobile_simulatorStartupTimeout")
+@DefaultValue("180000")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">simulatorStartupTimeout</span>()</div>
+<div class="block">Maximum time in milliseconds to wait for iOS Simulator startup.</div>
 </div>
 </section>
 </li>
