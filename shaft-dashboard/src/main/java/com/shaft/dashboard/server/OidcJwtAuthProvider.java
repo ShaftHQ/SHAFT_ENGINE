@@ -250,37 +250,47 @@ public final class OidcJwtAuthProvider implements AuthProvider {
 
     private List<JwkEntry> ensureKeys(@Nullable String kid) {
         List<JwkEntry> current = cachedKeys;
-        boolean needFetch = jwksUri != null && (current.isEmpty()
-                || (kid != null && current.stream().noneMatch(k -> kid.equals(k.kid()))));
-        if (!needFetch || jwksUri == null) {
+        String uri = jwksUri;
+        if (uri == null || hasMatchingKey(current, kid)) {
             return current;
         }
         synchronized (jwksLock) {
             long now = Instant.now().getEpochSecond();
-            if (!cachedKeys.isEmpty() && now - lastFetchedEpochSec < 30L
-                    && (kid == null || cachedKeys.stream().anyMatch(k -> kid.equals(k.kid())))) {
+            if (now - lastFetchedEpochSec < 30L && hasMatchingKey(cachedKeys, kid)) {
                 return cachedKeys;
             }
-            try {
-                HttpRequest req = HttpRequest.newBuilder(URI.create(jwksUri))
-                        .timeout(Duration.ofSeconds(10))
-                        .GET()
-                        .build();
-                HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                if (res.statusCode() >= 200 && res.statusCode() < 300) {
-                    List<JwkEntry> fetched = parseJwksMap(DashboardJson.parseObject(res.body()));
-                    if (!fetched.isEmpty()) {
-                        cachedKeys = fetched;
-                        lastFetchedEpochSec = now;
-                    }
-                }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            } catch (IOException | RuntimeException ignored) {
-                // Keep existing keys if JWKS refresh fails.
+            List<JwkEntry> fetched = fetchJwks(uri);
+            if (!fetched.isEmpty()) {
+                cachedKeys = fetched;
+                lastFetchedEpochSec = now;
             }
             return cachedKeys;
         }
+    }
+
+    private static boolean hasMatchingKey(List<JwkEntry> keys, @Nullable String kid) {
+        if (keys.isEmpty()) {
+            return false;
+        }
+        return kid == null || keys.stream().anyMatch(k -> kid.equals(k.kid()));
+    }
+
+    private List<JwkEntry> fetchJwks(String uri) {
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(uri))
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build();
+            HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (res.statusCode() >= 200 && res.statusCode() < 300) {
+                return parseJwksMap(DashboardJson.parseObject(res.body()));
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (IOException | RuntimeException ignored) {
+            // Keep existing keys if JWKS refresh fails.
+        }
+        return List.of();
     }
 
     private static boolean verifySignature(String alg, JwkEntry key, byte[] input, byte[] sigBytes) {

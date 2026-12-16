@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /** Release-coupled plans for existing iOS Simulator and Windows desktop hosts. */
 final class DesktopMobileSetupPlanner {
-    static final String XCUITEST_VERSION = "13.9.8";
+    static final String XCUITEST_VERSION = "13.11.1";
     static final String WINDOWS_DRIVER_VERSION = "6.3.1";
     static final String WINAPPDRIVER_VERSION = "1.2.1";
     private static final Pattern IOS_SPEC = Pattern.compile(
@@ -20,19 +20,19 @@ final class DesktopMobileSetupPlanner {
     private static final Pattern WINDOWS_SPEC = Pattern.compile(
             "wad=" + Pattern.quote(WINAPPDRIVER_VERSION) + ",appiumPort=([0-9]+)");
     static final String IOS_LOCK_SHA256 =
-            "sha256:ed24a7f167915b6f464f27128befb3a1546be666dffc62e6ef98a5038244721b";
+            "sha256:e61b47890840bc59bb9a789ca56f159ead66b1e375a9420634c8f4d216c78aba";
     static final String WINDOWS_LOCK_SHA256 =
-            "sha256:62dc837dc0e0ea5e04d96abfab67393e0e91fd305258e8340f44fc3078e1266e";
+            "sha256:983cdc9fb83515d29153885849ae666bf2a02f17d48e30d9a510d99533ae0066";
 
     private static final String APPIUM_SHA256 =
             "98119ec34582ecc17fd3f139f643f392b2401300949fbc4e6d8baca0b6096aa4";
     private static final String INSPECTOR_SHA256 =
             "f949aadbe1845a99742875850d349f19e7da1cf5d70e20d5ed2780beb96c80b3";
     private static final String XCUITEST_SHA256 =
-            "b15fe1f084328273bc9710642454da88485260b8f4a00dc8aac3eca6eb2639ae";
+            "e64d8b39f60962f520822e82f771d7fa5f6b641386d9696ad33c91c3e48bf030";
     private static final String WINDOWS_DRIVER_SHA256 =
             "2bbb3056635601b73a03d9337ec18cee6d03ed1aed980bb4611bde8e3b1c2812";
-    private static final long XCUITEST_ARTIFACT_BYTES = 21289662L;
+    private static final long XCUITEST_ARTIFACT_BYTES = 21029063L;
     private static final long WINDOWS_DRIVER_ARTIFACT_BYTES = 1408788L;
     private static final String WINAPPDRIVER_SHA256 =
             "a76a8f4e44b29bad331acf6b6c248fcc65324f502f28826ad2acd5f3c80857fe";

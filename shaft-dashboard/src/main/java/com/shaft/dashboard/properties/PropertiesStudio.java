@@ -194,27 +194,29 @@ public final class PropertiesStudio {
         }
     }
 
+    private static final List<String> SECRET_KEY_TOKENS = List.of(
+            "password",
+            "passwd",
+            "secret",
+            "token",
+            "accesskey",
+            "access_key",
+            "apikey",
+            "api_key",
+            "privatekey",
+            "private_key",
+            "credential",
+            "passphrase",
+            "authkey",
+            "auth_key");
+
     /** Checks whether a property key name represents a secret or credential that must live in SecretsStore. */
     public static boolean isSecretKeyName(String key) {
-        String trimmed = key.trim();
-        String lower = trimmed.toLowerCase(Locale.ROOT);
+        String lower = key.trim().toLowerCase(Locale.ROOT);
         if (NON_SECRET_BOOLEAN_FLAGS.contains(lower)) {
             return false;
         }
-        return lower.contains("password")
-                || lower.contains("passwd")
-                || lower.contains("secret")
-                || lower.contains("token")
-                || lower.contains("accesskey")
-                || lower.contains("access_key")
-                || lower.contains("apikey")
-                || lower.contains("api_key")
-                || lower.contains("privatekey")
-                || lower.contains("private_key")
-                || lower.contains("credential")
-                || lower.contains("passphrase")
-                || lower.contains("authkey")
-                || lower.contains("auth_key");
+        return SECRET_KEY_TOKENS.stream().anyMatch(lower::contains);
     }
 
     private void collectDir(

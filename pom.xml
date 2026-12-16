@@ -82,10 +82,10 @@
         <allure.cli.maven.groupId>io.github.shafthq</allure.cli.maven.groupId>
         <allure.cli.maven.artifactId>allure-cli</allure.cli.maven.artifactId>
         <cucumber.bom.version>8.1.0</cucumber.bom.version>
-        <jackson.version>3.3.0</jackson.version>
+        <jackson.version>3.3.1</jackson.version>
         <jackson.legacy.version>2.23.1</jackson.legacy.version>
         <jackson.annotations.version>2.23</jackson.annotations.version>
-        <tools.jackson.core.version>3.3.0</tools.jackson.core.version>
+        <tools.jackson.core.version>3.3.1</tools.jackson.core.version>
         <selenium.version>4.55.0</selenium.version>
         <!-- Selenium 4.51.0 resolves org.jetbrains:annotations 26.1.0. Kotlin stdlib
              (ReportPortal -> OkHttp) still requests 13.0. One managed version keeps
@@ -130,7 +130,7 @@
         <snakeyaml.version>2.7</snakeyaml.version>
         <gson.version>2.15.0</gson.version>
         <httpclient.version>4.5.14</httpclient.version>
-        <httpclient5.version>5.6.6</httpclient5.version>
+        <httpclient5.version>5.7</httpclient5.version>
         <httpcore5.version>5.5.1</httpcore5.version>
         <rest.assured.version>6.3.0</rest.assured.version>
         <!-- REST Assured 6.3.0 and openapi-request-validator-core 3.0.0 still call
@@ -145,16 +145,16 @@
         <google.api.client.version>2.9.4</google.api.client.version>
         <google.http.client.version>2.2.1</google.http.client.version>
         <proto.google.common.protos.version>2.84.0</proto.google.common.protos.version>
-        <proto.google.cloud.kms.v1.version>2.107.0</proto.google.cloud.kms.v1.version>
+        <proto.google.cloud.kms.v1.version>2.108.0</proto.google.cloud.kms.v1.version>
         <error.prone.annotations.version>2.53.0</error.prone.annotations.version>
         <checker.qual.version>4.5.0</checker.qual.version>
         <jspecify.version>1.0.1</jspecify.version>
-        <animal.sniffer.annotations.version>1.29.2</animal.sniffer.annotations.version>
+        <animal.sniffer.annotations.version>1.30.0</animal.sniffer.annotations.version>
         <httpcore.version>4.4.16</httpcore.version>
         <owner.version>1.0.12</owner.version>
         <picocli.version>4.7.7</picocli.version>
         <jsoup.version>1.24.1</jsoup.version>
-        <json.version>20260814</json.version>
+        <json.version>20261213</json.version>
         <rhino.version>1.9.3</rhino.version>
         <tink.version>1.24.0</tink.version>
         <brotli.dec.version>0.1.2</brotli.dec.version>
@@ -1097,7 +1097,7 @@
                     <plugin>
                         <groupId>org.pitest</groupId>
                         <artifactId>pitest-maven</artifactId>
-                        <version>1.30.2</version>
+                        <version>1.31.0</version>
                         <dependencies>
                             <dependency>
                                 <groupId>org.pitest</groupId>

@@ -216,4 +216,22 @@ class CatalogAndValidationTest {
         assertTrue(txXml.contains("value=\"firefox\""));
         assertTrue(txXml.contains("name=\"env\" value=\"staging\""));
     }
+
+    @Test
+    void rendersTransientSuiteWithClassesMethodsAndValidationErrors() {
+        String xml = TransientSuiteXmlBuilder.renderXml(
+                "ClassesAndMethods",
+                List.of(),
+                List.of("com.example.LoginTest", "com.example.OtherTest"),
+                List.of("loginWorks"),
+                Map.of());
+        assertTrue(xml.contains("<class name=\"com.example.LoginTest\">"));
+        assertTrue(xml.contains("<include name=\"loginWorks\"/>"));
+        assertTrue(xml.contains("<class name=\"com.example.OtherTest\"/>"));
+
+        assertThrows(IllegalArgumentException.class, () -> TransientSuiteXmlBuilder.renderXml(
+                "BadClass", List.of(), List.of("bad class!"), List.of(), Map.of()));
+        assertThrows(IllegalArgumentException.class, () -> TransientSuiteXmlBuilder.renderXml(
+                "BadMethod", List.of(), List.of("com.example.LoginTest"), List.of("bad method!"), Map.of()));
+    }
 }

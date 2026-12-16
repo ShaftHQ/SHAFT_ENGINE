@@ -216,7 +216,9 @@ class SystemProbeAndPluginsTest {
         assertFalse(mobileProbe.probe(fullRepo, "windows", true).isEmpty());
         assertFalse(MobileToolchainProbe.checkAndroidSdk("windows", true).isEmpty());
         assertFalse(MobileToolchainProbe.checkIosXcode(fullRepo, "macos", true, true).isEmpty());
+        assertFalse(MobileToolchainProbe.checkIosXcode(fullRepo, "macos", true, false).isEmpty());
         assertFalse(MobileToolchainProbe.checkIosXcode(fullRepo, "macos", false, true).isEmpty());
+        assertFalse(MobileToolchainProbe.checkIosXcode(fullRepo, "macos", false, false).isEmpty());
         assertTrue(Set.of("ok", "warn").contains(
                 String.valueOf(MobileToolchainProbe.checkAppium(fullRepo, "linux", true, true).get("status"))));
 

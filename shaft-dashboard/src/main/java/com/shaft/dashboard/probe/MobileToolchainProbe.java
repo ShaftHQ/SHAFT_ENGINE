@@ -93,21 +93,32 @@ final class MobileToolchainProbe implements ProbePlugin {
             return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", false, "info",
                     "Local iOS Simulator requires macOS + Xcode (Cloud iOS remains available)", "");
         }
-        if (fast) {
-            String devDir = System.getenv("DEVELOPER_DIR");
-            Path fsRoot = repoRoot.toAbsolutePath().getRoot();
-            boolean hasXcode = (devDir != null && !devDir.isBlank() && Files.isDirectory(Paths.get(devDir)))
-                    || (fsRoot != null && Files.isDirectory(fsRoot.resolve("Applications").resolve("Xcode.app")));
-            return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable,
-                    hasXcode ? "ok" : (applicable ? "warn" : "info"),
-                    hasXcode ? "Xcode app present" : "Xcode check deferred", "");
+        return fast ? checkIosXcodeFast(repoRoot, applicable) : checkIosXcodeFull(repoRoot, applicable);
+    }
+
+    private static Map<String, Object> checkIosXcodeFast(Path repoRoot, boolean applicable) {
+        boolean hasXcode = hasXcodeInstallation(repoRoot);
+        String status = hasXcode ? "ok" : iosSeverity(applicable);
+        String detail = hasXcode ? "Xcode app present" : "Xcode check deferred";
+        return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable, status, detail, "");
+    }
+
+    private static boolean hasXcodeInstallation(Path repoRoot) {
+        String devDir = System.getenv("DEVELOPER_DIR");
+        if (devDir != null && !devDir.isBlank() && Files.isDirectory(Paths.get(devDir))) {
+            return true;
         }
+        Path fsRoot = repoRoot.toAbsolutePath().getRoot();
+        return fsRoot != null && Files.isDirectory(fsRoot.resolve("Applications").resolve("Xcode.app"));
+    }
+
+    private static Map<String, Object> checkIosXcodeFull(Path repoRoot, boolean applicable) {
         DashboardProcessStreamer.CommandResult r =
                 DashboardProcessStreamer.execCapture(repoRoot, List.of("xcode-select", "-p"), 4);
         boolean ok = r.exitCode() == 0 && !r.output().contains("CommandLineTools");
         if (!ok) {
             return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable,
-                    applicable ? "warn" : "info",
+                    iosSeverity(applicable),
                     "Full Xcode not selected",
                     "Run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer",
                     null, null, "sudo xcode-select -s /Applications/Xcode.app/Contents/Developer");
@@ -116,13 +127,17 @@ final class MobileToolchainProbe implements ProbePlugin {
                 DashboardProcessStreamer.execCapture(repoRoot, List.of("xcodebuild", "-checkFirstLaunchStatus"), 5);
         if (fl.exitCode() != 0) {
             return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable,
-                    applicable ? "warn" : "info",
+                    iosSeverity(applicable),
                     "Xcode first-launch components need approval",
                     "Click Fix or run `xcodebuild -runFirstLaunch`.",
                     "xcode-first-launch", "Run Xcode First Launch", "xcodebuild -runFirstLaunch");
         }
         return ProbeSupport.checkItem("ios", "Xcode & iOS Simulators", applicable, "ok",
                 "Active developer dir: " + r.output().trim(), "");
+    }
+
+    private static String iosSeverity(boolean applicable) {
+        return applicable ? "warn" : "info";
     }
 
     static Map<String, Object> checkAppium(

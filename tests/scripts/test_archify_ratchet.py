@@ -258,7 +258,12 @@ class ArchifyRatchetTest(unittest.TestCase):
 
         workflow_text = (ROOT / ".github/workflows/archify-advisory.yml").read_text(encoding="utf-8")
         workflow = yaml.safe_load(workflow_text)
-        steps_text = str(workflow["jobs"]["archify"]["steps"])
+        steps = workflow["jobs"]["archify"]["steps"]
+        steps_text = str(steps)
+        by_id = {step.get("id"): step for step in steps if step.get("id")}
+        for step_id in ("archify", "check", "ratchet"):
+            self.assertFalse(by_id[step_id].get("continue-on-error", False))
+        self.assertIn("--fail-on never", by_id["check"]["run"])
         self.assertIn("--config .github/archify-config.json", steps_text)
         self.assertIn("archify_ratchet.py", steps_text)
         self.assertIn("Files over 1,500 lines", workflow_text)

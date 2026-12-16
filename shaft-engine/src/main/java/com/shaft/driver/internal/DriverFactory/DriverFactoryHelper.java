@@ -3,47 +3,31 @@ package com.shaft.driver.internal.DriverFactory;
 import com.shaft.tools.io.internal.CheckpointStatus;
 import com.epam.healenium.SelfHealingDriver;
 import com.shaft.driver.DriverFactory.DriverType;
-import com.shaft.gui.browser.internal.BidiNetworkActivitySource;
-import com.shaft.gui.browser.internal.CdpWebSocketTraceSource;
 import com.shaft.gui.browser.internal.BidiConsoleLogSource;
-import com.shaft.gui.browser.internal.LegacyConsoleLogSource;
-import com.shaft.gui.browser.internal.BidiPermissionState;
-import com.shaft.gui.mobile.internal.MobileLogSource;
-import com.shaft.gui.mobile.internal.MobilePerformanceState;
-import com.shaft.gui.mobile.internal.MobileRecordingState;
-import com.shaft.gui.mobile.internal.MobileEvidenceState;
-import com.shaft.gui.browser.internal.BrowserEmulationManager;
+import com.shaft.gui.browser.internal.CdpWebSocketTraceSource;
 import com.shaft.gui.browser.internal.BrowserNetworkInterceptionRule;
 import com.shaft.gui.browser.internal.BrowserNetworkInterceptor;
 import com.shaft.gui.browser.internal.BrowserStorageStateManager;
-import com.shaft.gui.internal.healing.HealingManager;
 import com.shaft.gui.internal.healing.HealingStrategy;
 import com.shaft.gui.internal.video.RecordManager;
+import com.shaft.gui.mobile.internal.MobileEvidenceState;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.PropertiesHelper;
 import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import com.shaft.tools.internal.support.JavaHelper;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
-import com.shaft.tools.io.internal.FailureTraceReporter;
 import com.shaft.tools.io.internal.ProgressBarLogger;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import com.shaft.tools.io.internal.RuntimeGuiBridge;
 import io.appium.java_client.AppiumDriver;
-import io.appium.java_client.Setting;
-import io.appium.java_client.android.AndroidDriver;
-import io.appium.java_client.flutter.android.FlutterAndroidDriver;
-import io.appium.java_client.flutter.ios.FlutterIOSDriver;
-import io.appium.java_client.ios.IOSDriver;
 import io.appium.java_client.remote.AutomationName;
-import io.appium.java_client.windows.WindowsDriver;
 import io.github.bonigarcia.wdm.WebDriverManager;
 import io.github.bonigarcia.wdm.config.WebDriverManagerException;
 import io.qameta.allure.Step;
 import lombok.*;
 import org.apache.logging.log4j.Level;
 import org.openqa.selenium.*;
-import org.openqa.selenium.bidi.BiDiProvider;
 import org.openqa.selenium.bidi.HasBiDi;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.devtools.Command;
@@ -54,19 +38,12 @@ import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.ie.InternetExplorerDriver;
 import org.openqa.selenium.remote.*;
-import org.openqa.selenium.remote.http.ClientConfig;
-import org.openqa.selenium.remote.http.ConnectionFailedException;
 import org.openqa.selenium.safari.SafariDriver;
 import org.testng.Reporter;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.io.ByteArrayInputStream;
 import java.net.MalformedURLException;
-import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.URL;
-import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -129,8 +106,6 @@ public class DriverFactoryHelper {
     // .remoteServerInstanceCreationTimeout(...) override had no effect (issue #3826). Both are now read
     // live at each use site instead -- see the local variables of the same name in
     // attemptRemoteServerPing(), attemptRemoteServerConnection(), and setRemoteDriverInstance().
-    private static final int appiumServerInitializationPollingInterval = 1; // seconds
-    private static final int appiumServerPreparationPollingInterval = 1; // seconds
     private static final long localDriverInitializationRetryDelayMs = TimeUnit.SECONDS.toMillis(1);
     private static final long localDriverBiDiTimeoutGraceMs = TimeUnit.SECONDS.toMillis(5);
     private static final ThreadLocal<String> TARGET_HUB_URL = new ThreadLocal<>();
@@ -440,44 +415,8 @@ public class DriverFactoryHelper {
         return DriverType.CHROME;
     }
 
-    @SneakyThrows({InterruptedException.class, MalformedURLException.class})
     static int attemptRemoteServerPing() {
-        // Read live (not cached in a static field, issue #3826) so
-        // SHAFT.Properties.timeouts.set().timeoutForRemoteServerToBeUp(...) actually takes effect.
-        long appiumServerInitializationTimeout = TimeUnit.MINUTES.toSeconds(Properties.timeouts.timeoutForRemoteServerToBeUp());
-        boolean serverReady = false;
-        var session = new com.shaft.api.RestActions(normalizeRemoteServerPingBaseUrl(getTargetHubUrl()));
-        var statusCode = 500;
-        var pingFailures = new ArrayList<Throwable>();
-        var startTime = System.currentTimeMillis();
-        do {
-            try {
-                statusCode = session.buildNewRequest("status/", com.shaft.api.RestActions.RequestType.GET)
-                        .perform().getResponse().andReturn().statusCode();
-                if (statusCode >= 200 && statusCode < 300) {
-                    serverReady = true;
-                }
-            } catch (Throwable throwable1) {
-                pingFailures.add(throwable1);
-                // do nothing
-                ReportManagerHelper.logDiscrete(throwable1, Level.DEBUG);
-            }
-            if (!serverReady) {
-                //noinspection BusyWait
-                Thread.sleep(TimeUnit.SECONDS.toMillis(appiumServerInitializationPollingInterval));
-            }
-        } while (!serverReady && (System.currentTimeMillis() - startTime < TimeUnit.SECONDS.toMillis(appiumServerInitializationTimeout)));
-        if (!serverReady) {
-            var primaryFailure = pingFailures.isEmpty() ? null : pingFailures.get(pingFailures.size() - 1);
-            throw createSessionInitializationTimeoutFailure(
-                    "checking the remote server status endpoint",
-                    appiumServerInitializationTimeout,
-                    startTime,
-                    primaryFailure,
-                    pingFailures,
-                    getTargetHubUrl());
-        }
-        return statusCode;
+        return RemoteSessionConnector.attemptRemoteServerPing(getTargetHubUrl());
     }
 
     /**
@@ -502,182 +441,26 @@ public class DriverFactoryHelper {
         return DriverFactoryHelperSupport.redactUriCredentials(url);
     }
 
-    private static ClientConfig createRemoteWebDriverClientConfig(URL targetExecutionUrl) {
-        return DriverFactoryHelperSupport.createRemoteWebDriverClientConfig(targetExecutionUrl);
-    }
-
     private static void quitLeakedRemoteDriverBestEffort(WebDriver driver, Throwable originalFailure) {
         DriverFactoryHelperSupport.quitLeakedRemoteDriverBestEffort(driver, originalFailure);
     }
 
-    @SneakyThrows({InterruptedException.class, MalformedURLException.class})
     static WebDriver attemptRemoteServerConnection(Capabilities capabilities) {
-        // Read live (not cached in a static field, issue #3826) so
-        // SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(...) actually takes effect.
-        long remoteServerInstanceCreationTimeout = TimeUnit.MINUTES.toSeconds(Properties.timeouts.remoteServerInstanceCreationTimeout());
-        WebDriver driver = null;
-        boolean isRemoteConnectionEstablished = false;
-        var startTime = System.currentTimeMillis();
-        Throwable primaryFailure = null;
-        var connectionFailures = new ArrayList<Throwable>();
-        do {
-            try {
-                driver = connectToRemoteServer(capabilities);
-                isRemoteConnectionEstablished = true;
-            } catch (URISyntaxException uriSyntaxException) {
-                // URL is malformed — retrying will not help; break immediately
-                primaryFailure = uriSyntaxException;
-                connectionFailures.add(uriSyntaxException);
-                ReportManagerHelper.logDiscrete(uriSyntaxException, Level.DEBUG);
-                break;
-            } catch (SessionNotCreatedException |
-                     ConnectionFailedException sessionNotCreatedException) {
-                primaryFailure = sessionNotCreatedException;
-                connectionFailures.add(sessionNotCreatedException);
-                String message = sessionNotCreatedException.getMessage();
-                if (message != null &&
-                        (message.contains("missing in the capabilities")
-                        || message.contains("not allowed on your current plan")
-                        || message.contains("has been exhausted"))) {
-                    break;
-                } else {
-                    ReportManagerHelper.logDiscrete(sessionNotCreatedException, Level.DEBUG);
-                }
-            } catch (TimeoutException timeoutException) {
-                primaryFailure = timeoutException;
-                connectionFailures.add(timeoutException);
-                ReportManagerHelper.logDiscrete(timeoutException, Level.DEBUG);
-            } catch (WebDriverException webDriverException) {
-                if (!isCausedBy(webDriverException, java.util.concurrent.TimeoutException.class)) {
-                    throw webDriverException;
-                }
-                primaryFailure = webDriverException;
-                connectionFailures.add(webDriverException);
-                ReportManagerHelper.logDiscrete(webDriverException, Level.DEBUG);
-            }
-            if (!isRemoteConnectionEstablished) {
-                //noinspection BusyWait
-                Thread.sleep(TimeUnit.SECONDS.toMillis(appiumServerPreparationPollingInterval));
-            }
-        } while (!isRemoteConnectionEstablished && (System.currentTimeMillis() - startTime < TimeUnit.SECONDS.toMillis(remoteServerInstanceCreationTimeout)));
-        if (!isRemoteConnectionEstablished) {
-            long timeoutLimitInMillis = TimeUnit.SECONDS.toMillis(remoteServerInstanceCreationTimeout);
-            if (System.currentTimeMillis() - startTime >= timeoutLimitInMillis) {
-                throw createSessionInitializationTimeoutFailure(
-                        "creating a remote WebDriver session",
-                        remoteServerInstanceCreationTimeout,
-                        startTime,
-                        primaryFailure,
-                        connectionFailures,
-                        getTargetHubUrl());
-            }
-            throw createSessionInitializationFailure(
-                    "creating a remote WebDriver session",
-                    startTime,
-                    primaryFailure,
-                    connectionFailures,
-                    getTargetHubUrl());
-        }
-        return driver;
+        return RemoteSessionConnector.attemptRemoteServerConnection(
+                capabilities, getTargetHubUrl(), isMobileWebExecution());
     }
 
     private static WebDriver connectToRemoteServer(Capabilities capabilities) throws URISyntaxException, MalformedURLException {
-        var targetHubUrl = getTargetHubUrl();
-        if (targetHubUrl == null || targetHubUrl.isBlank()) {
-            throw new MalformedURLException("Remote server URL must not be null or blank.");
-        }
-        var targetLambdaTestHubURL = targetHubUrl.startsWith("https://")
-                ? targetHubUrl
-                : targetHubUrl.replaceFirst("^http://", "https://");
-        var targetMobileHubUrl = targetHubUrl.replace("@", "@mobile-");
-        if (targetMobileHubUrl.startsWith("http://")) {
-            targetMobileHubUrl = targetMobileHubUrl.replaceFirst("^http://", "https://");
-        }
-
-        var resolvedPlatform = MobilePlatformResolver.resolve(capabilities);
-        var isAndroidExecution = resolvedPlatform == MobilePlatformResolver.MobilePlatform.ANDROID;
-        var isIosExecution = resolvedPlatform == MobilePlatformResolver.MobilePlatform.IOS;
-        var isLambdaTestExecution = Properties.platform.executionAddress().contains("lambdatest");
-
-        var targetExecutionUrl = "";
-
-        if (isLambdaTestExecution && !isMobileWebExecution()) targetExecutionUrl = targetMobileHubUrl;
-        else if (isLambdaTestExecution) targetExecutionUrl = targetLambdaTestHubURL;
-        else targetExecutionUrl = targetHubUrl;
-
-        ReportManagerHelper.logDiscrete("Target Execution URI used for remote connection: `" + redactUriCredentials(targetExecutionUrl) + "`.", Level.DEBUG);
-        ReportManagerHelper.logDiscrete("Capabilities after processing: `" + capabilities.toString() + "`.", Level.DEBUG);
-        try {
-            var targetExecutionUrlObject = URI.create(targetExecutionUrl).toURL();
-            //builder code block, has issues in many cases, test it locally via grid before using it
-//            if (isAndroidExecution) return AndroidDriver.builder().address(targetExecutionUrl).oneOf(capabilities).build();
-//            else if (isIosExecution) return IOSDriver.builder().address(targetExecutionUrl).oneOf(capabilities).build();
-//            else return RemoteWebDriver.builder().address(targetExecutionUrl).oneOf(capabilities).build();
-            // legacy constructor-based code block
-            if (isAndroidExecution)
-                return isFlutterAppiumExecution(capabilities)
-                        ? new FlutterAndroidDriver(targetExecutionUrlObject, capabilities)
-                        : new AndroidDriver(targetExecutionUrlObject, capabilities);
-            else if (isIosExecution)
-                return isFlutterAppiumExecution(capabilities)
-                        ? new FlutterIOSDriver(targetExecutionUrlObject, capabilities)
-                        : new IOSDriver(targetExecutionUrlObject, capabilities);
-            else if (isWindowsAppiumExecution(capabilities)) return new WindowsDriver(targetExecutionUrlObject, capabilities);
-            else {
-                var driver = new RemoteWebDriver(targetExecutionUrlObject, capabilities, createRemoteWebDriverClientConfig(targetExecutionUrlObject));
-                try {
-                    driver.setFileDetector(new LocalFileDetector());
-                    return augmentRemoteWebDriver(driver, Properties.platform.enableBiDi());
-                } catch (Throwable postCreationFailure) {
-                    // the live RemoteWebDriver session was already created against the grid; quit it
-                    // before rethrowing so a post-creation failure doesn't leak a pinned grid slot (#3811)
-                    quitLeakedRemoteDriverBestEffort(driver, postCreationFailure);
-                    throw postCreationFailure;
-                }
-            }
-        } catch (Throwable throwable) {
-            ReportManagerHelper.logDiscrete(throwable, Level.DEBUG);
-            throw throwable;
-        }
+        return RemoteSessionConnector.connectToRemoteServer(
+                capabilities, getTargetHubUrl(), isMobileWebExecution());
     }
 
-    // Note: org.openqa.selenium.remote.Augmenter#addDriverAugmentation returns a NEW
-    // Augmenter (immutable builder) rather than mutating `this`; every call below must
-    // reassign `augmenter`, otherwise the added augmentation is silently discarded.
-    //
-    // Do NOT add a custom AddHasCdp augmentation here: `new Augmenter()` already
-    // ServiceLoader-registers the driver-specific concrete AddHasCdp (org.openqa.selenium.chrome.AddHasCdp /
-    // org.openqa.selenium.edge.AddHasCdp, both shipped in the selenium-chrome-driver / selenium-edge-driver
-    // jars) for any chromium (chrome/edge) session. Adding a second AddHasCdp on top makes Augmenter#augment
-    // collect two Augmentation entries for the same HasCdp interface; ByteBuddy's DynamicType.Builder#implement
-    // then throws "IllegalStateException: Already implemented interface ... HasCdp" the moment the second
-    // .implement(HasCdp.class) is requested, killing every chromium remote/grid session (issue #3788).
-    //
-    // Do NOT add a custom AddHasAuthentication augmentation here either, for a different reason (issue
-    // #4037): Augmenter#augment captures the ExecuteMethod used by every augmentation registered in the
-    // SAME .augment() call BEFORE the final, actually-augmented class exists -- AddHasAuthentication's own
-    // register() handler checks `((RemoteExecuteMethod) executeMethod).getWrappedDriver() instanceof
-    // HasDevTools`, and getWrappedDriver() always returns the ORIGINAL, pre-augmentation RemoteWebDriver
-    // that was captured in that closure, which never implements HasDevTools. So a manually pre-registered
-    // AddHasAuthentication's handler is a silent no-op FOREVER, regardless of what the real session
-    // capabilities say (confirmed empirically: DriverFactoryHelperAugmentationUnitTest#
-    // nativeAuthHandlerShouldAttemptCdpConnectionRatherThanSilentlyNoOp). Selenium's own
-    // Augmenter#addDependentAugmentations safety net (which AddHasAuthentication exists specifically to
-    // cover, since it is not ServiceLoader-discoverable) does not have this problem: it runs a SEPARATE,
-    // LATER .augment() pass using the already-partially-augmented driver, so by the time its
-    // RemoteExecuteMethod is built, extractRemoteWebDriver returns an object that already implements
-    // HasDevTools (when the session capabilities actually grant it). Leaving AddHasAuthentication
-    // unregistered here lets that safety net do the (correctly-sequenced) job instead.
     static WebDriver augmentRemoteWebDriver(RemoteWebDriver driver, boolean enableBiDi) {
         return DriverFactoryHelperSupport.augmentRemoteWebDriver(driver, enableBiDi);
     }
 
     private static boolean isWindowsPlatform() {
         return DriverFactoryHelperSupport.isWindowsPlatform();
-    }
-
-    private static boolean isWindowsAppiumExecution(Capabilities capabilities) {
-        return DriverFactoryHelperSupport.isWindowsAppiumExecution(capabilities);
     }
 
     private static boolean isFlutterAppiumExecution(Capabilities capabilities) {
@@ -1258,12 +1041,6 @@ public class DriverFactoryHelper {
         Object existing = caps.getCapability(key);
         if (existing == null || String.valueOf(existing).isBlank()) {
             caps.setCapability(key, value);
-        }
-    }
-
-    private static void verifyRunningLocale(AppiumDriver appiumDriver) {
-        if (Properties.mobile.verifyRunningLocale()) {
-            RunningLocaleCheck.verify(appiumDriver, Properties.mobile.language(), Properties.mobile.locale());
         }
     }
 

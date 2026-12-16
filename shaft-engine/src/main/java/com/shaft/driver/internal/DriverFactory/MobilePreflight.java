@@ -7,13 +7,11 @@ import org.apache.logging.log4j.Level;
 import org.openqa.selenium.SessionNotCreatedException;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -21,10 +19,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 /**
@@ -38,11 +32,6 @@ final class MobilePreflight {
     private static final Pattern READY_FALSE = Pattern.compile("\"ready\"\\s*:\\s*false");
     private static final Pattern SAFE_HOST = Pattern.compile("[A-Za-z0-9.-]{1,253}");
     private static final java.util.Map<String, Resolution> PASSED = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** Runs a command and returns its combined output, or empty when it cannot run. */
-    interface CommandRunner {
-        Optional<String> run(String... command);
-    }
 
     /** Fetches a URL and returns the status code and body. */
     interface StatusFetcher {
@@ -88,7 +77,7 @@ final class MobilePreflight {
         return resolved;
     }
 
-    static void check(String appiumUrl, String udid, String resolveHosts, StatusFetcher fetcher, CommandRunner runner) {
+    static void check(String appiumUrl, String udid, String resolveHosts, StatusFetcher fetcher, MobilePreflightSupport.CommandRunner runner) {
         check(appiumUrl, "", udid, "", "", "", "", resolveHosts, fetcher, runner);
     }
 
@@ -103,7 +92,7 @@ final class MobilePreflight {
             String appPath,
             String resolveHosts,
             StatusFetcher fetcher,
-            CommandRunner runner) {
+            MobilePreflightSupport.CommandRunner runner) {
         String endpoint = appiumUrl == null ? "" : appiumUrl.trim();
         if (endpoint.isEmpty()) {
             return Resolution.EMPTY;
@@ -115,7 +104,7 @@ final class MobilePreflight {
                     + "', which is not a reachable Appium URL. Set executionAddress=http://127.0.0.1:4723 (or 127.0.0.1:4723).");
         }
         URI statusUri = URI.create(endpoint.replaceAll("/+$", "") + "/status");
-        checkAppiumStatus(statusUri, DriverFactoryHelper.redactUriCredentials(endpoint), fetcher);
+        checkAppiumStatus(statusUri, DriverFactoryHelperSupport.redactUriCredentials(endpoint), fetcher);
         if (isLocal(statusUri)) {
             return checkLocalDevice(platformName, udid, deviceName, avdName, platformVersion, appPath, resolveHosts, runner);
         }
@@ -148,7 +137,7 @@ final class MobilePreflight {
             String platformVersion,
             String appPath,
             String resolveHosts,
-            CommandRunner runner) {
+            MobilePreflightSupport.CommandRunner runner) {
         if (isIosTarget(platformName, appPath)) {
             return checkLocalIosDevice(udid, deviceName, platformVersion, appPath, runner);
         }
@@ -245,7 +234,7 @@ final class MobilePreflight {
     }
 
     private static String resolveEffectiveAndroidUdid(
-            String trimmedUdid, String avdName, String deviceName, String devicesOutput, CommandRunner runner) {
+            String trimmedUdid, String avdName, String deviceName, String devicesOutput, MobilePreflightSupport.CommandRunner runner) {
         if (!trimmedUdid.isEmpty()) {
             return trimmedUdid;
         }
@@ -257,7 +246,7 @@ final class MobilePreflight {
     }
 
     private static void verifyAndroidBootAndDns(
-            List<String> adb, String effectiveUdid, String resolveHosts, CommandRunner runner) {
+            List<String> adb, String effectiveUdid, String resolveHosts, MobilePreflightSupport.CommandRunner runner) {
         String label = effectiveUdid.isEmpty() ? "(default)" : effectiveUdid;
         Optional<String> bootOutput = runner.run(with(adb, "shell", "getprop", "sys.boot_completed"));
         if (bootOutput.isEmpty()) {
@@ -272,7 +261,7 @@ final class MobilePreflight {
         verifyResolveHosts(adb, resolveHosts, runner);
     }
 
-    private static void verifyPackageManagerReady(List<String> adb, String label, CommandRunner runner) {
+    private static void verifyPackageManagerReady(List<String> adb, String label, MobilePreflightSupport.CommandRunner runner) {
         Optional<String> pmOutput = runner.run(with(adb, "shell", "pm", "path", "android"));
         if (pmOutput.isEmpty() || !pmOutput.get().contains("package:")) {
             String detail = pmOutput.map(String::trim).orElse("");
@@ -281,7 +270,7 @@ final class MobilePreflight {
         }
     }
 
-    private static void verifyDeviceProvisioned(List<String> adb, String label, CommandRunner runner) {
+    private static void verifyDeviceProvisioned(List<String> adb, String label, MobilePreflightSupport.CommandRunner runner) {
         Optional<String> provisionedOutput = runner.run(with(adb, "shell", "settings", "get", "global",
                 "device_provisioned"));
         if (provisionedOutput.isEmpty()) {
@@ -298,7 +287,7 @@ final class MobilePreflight {
         }
     }
 
-    private static void verifyResolveHosts(List<String> adb, String resolveHosts, CommandRunner runner) {
+    private static void verifyResolveHosts(List<String> adb, String resolveHosts, MobilePreflightSupport.CommandRunner runner) {
         for (String host : hosts(resolveHosts)) {
             checkResolves(adb, host, runner);
         }
@@ -316,7 +305,7 @@ final class MobilePreflight {
     }
 
     private static Resolution checkLocalIosDevice(
-            String udid, String deviceName, String platformVersion, String appPath, CommandRunner runner) {
+            String udid, String deviceName, String platformVersion, String appPath, MobilePreflightSupport.CommandRunner runner) {
         IosMobilePreflight.verifyXcodeReady(runner);
         IosMobilePreflight.validateAppBundlePath(appPath, udid, runner);
         Optional<IosMobilePreflight.SimulatorSelection> resolved =
@@ -328,7 +317,7 @@ final class MobilePreflight {
         return new Resolution(sel.udid(), sel.name(), sel.platformVersion());
     }
 
-    private static void checkResolves(List<String> adb, String host, CommandRunner runner) {
+    private static void checkResolves(List<String> adb, String host, MobilePreflightSupport.CommandRunner runner) {
         Optional<String> ping = runner.run(with(adb, "shell", "ping -c1 -W1 " + host));
         // #7284: the PING header proves DNS resolution; the exit code does not (ICMP replies can drop).
         if (ping.isEmpty() || !resolved(ping.get(), host)) {
@@ -393,9 +382,7 @@ final class MobilePreflight {
     }
 
     static SessionNotCreatedException fail(String reason) {
-        String message = "Preflight: " + reason;
-        ReportManagerHelper.logDiscrete(message, Level.ERROR);
-        return new SessionNotCreatedException(message);
+        return MobilePreflightSupport.fail(reason);
     }
 
     static Response fetchStatus(URI uri) throws IOException {
@@ -410,50 +397,10 @@ final class MobilePreflight {
     }
 
     static Optional<String> runCommand(String... command) {
-        return runCommand(Duration.ofSeconds(15), command);
+        return MobilePreflightSupport.runCommand(command);
     }
 
     static Optional<String> runCommand(Duration timeout, String... command) {
-        Process process = null;
-        CompletableFuture<byte[]> outputFuture = null;
-        try {
-            process = new ProcessBuilder(command).redirectErrorStream(true).start();
-            process.getOutputStream().close();
-            InputStream stdout = process.getInputStream();
-            outputFuture = CompletableFuture.supplyAsync(() -> {
-                try (stdout) {
-                    return stdout.readAllBytes();
-                } catch (IOException e) {
-                    throw new java.io.UncheckedIOException(e);
-                }
-            });
-            long timeoutMillis = Math.max(1L, timeout.toMillis());
-            if (!process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)) {
-                process.destroyForcibly();
-                outputFuture.cancel(true);
-                return Optional.of("");
-            }
-            byte[] outputBytes = outputFuture.get(1L, TimeUnit.SECONDS);
-            return Optional.of(new String(outputBytes, StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            return Optional.empty();
-        } catch (InterruptedException e) {
-            if (process != null) {
-                process.destroyForcibly();
-            }
-            if (outputFuture != null) {
-                outputFuture.cancel(true);
-            }
-            Thread.currentThread().interrupt();
-            return Optional.empty();
-        } catch (ExecutionException | TimeoutException e) {
-            if (process != null) {
-                process.destroyForcibly();
-            }
-            if (outputFuture != null) {
-                outputFuture.cancel(true);
-            }
-            return Optional.of("");
-        }
+        return MobilePreflightSupport.runCommand(timeout, command);
     }
 }

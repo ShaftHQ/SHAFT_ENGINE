@@ -310,33 +310,42 @@ public final class WorkspaceRegistry {
         try {
             Map<String, Object> root = DashboardJson.parseObject(Files.readString(registryFile, StandardCharsets.UTF_8));
             entries.clear();
-            Object rawList = root.get("workspaces");
-            if (rawList instanceof List<?> list) {
+            if (root.get("workspaces") instanceof List<?> list) {
                 for (Object item : list) {
-                    if (item instanceof Map<?, ?> m) {
-                        Map<String, Object> row = DashboardJson.asObjectMap(m);
-                        String id = DashboardJson.str(row, "id", "").trim();
-                        String path = DashboardJson.str(row, "path", "").trim();
-                        if (id.isEmpty() || path.isEmpty()) {
-                            continue;
-                        }
-                        entries.put(id, new WorkspaceEntry(
-                                id,
-                                DashboardJson.str(row, "name", id),
-                                path,
-                                DashboardJson.bool(row, "confirmed", false),
-                                DashboardJson.str(row, "registeredAt", ""),
-                                DashboardJson.str(row, "lastUsedAt", "")));
-                    }
+                    loadEntry(item);
                 }
             }
-            String storedActive = DashboardJson.str(root, "activeId", "").trim();
-            this.activeId = (!storedActive.isEmpty() && entries.containsKey(storedActive))
-                    ? storedActive
-                    : (entries.isEmpty() ? null : entries.keySet().iterator().next());
+            this.activeId = resolveActiveId(root);
         } catch (IOException | RuntimeException ignored) {
             // Corrupt registry starts clean without crashing dashboard startup.
         }
+    }
+
+    private void loadEntry(Object item) {
+        if (!(item instanceof Map<?, ?> m)) {
+            return;
+        }
+        Map<String, Object> row = DashboardJson.asObjectMap(m);
+        String id = DashboardJson.str(row, "id", "").trim();
+        String path = DashboardJson.str(row, "path", "").trim();
+        if (id.isEmpty() || path.isEmpty()) {
+            return;
+        }
+        entries.put(id, new WorkspaceEntry(
+                id,
+                DashboardJson.str(row, "name", id),
+                path,
+                DashboardJson.bool(row, "confirmed", false),
+                DashboardJson.str(row, "registeredAt", ""),
+                DashboardJson.str(row, "lastUsedAt", "")));
+    }
+
+    private @Nullable String resolveActiveId(Map<String, Object> root) {
+        String storedActive = DashboardJson.str(root, "activeId", "").trim();
+        if (!storedActive.isEmpty() && entries.containsKey(storedActive)) {
+            return storedActive;
+        }
+        return entries.isEmpty() ? null : entries.keySet().iterator().next();
     }
 
     private void save() throws IOException {

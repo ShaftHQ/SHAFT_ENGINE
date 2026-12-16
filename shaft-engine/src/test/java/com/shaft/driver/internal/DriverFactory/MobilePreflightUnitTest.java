@@ -381,7 +381,7 @@ public class MobilePreflightUnitTest {
                 mockBootRunner("package:/system/framework/framework-res.apk", "null"));
     }
 
-    private static MobilePreflight.CommandRunner mockBootRunner(String pmPathOutput, String deviceProvisionedOutput) {
+    private static MobilePreflightSupport.CommandRunner mockBootRunner(String pmPathOutput, String deviceProvisionedOutput) {
         return cmd -> {
             String joined = String.join(" ", cmd);
             if (joined.endsWith("devices")) {
@@ -436,7 +436,7 @@ public class MobilePreflightUnitTest {
         Assert.assertTrue(String.valueOf(binaryFail.getMessage()).contains("Preflight:"), binaryFail.getMessage());
 
         // arm64-only simulator .app rejected on x86_64 Intel macOS host
-        MobilePreflight.CommandRunner arm64OnlyOnIntel = cmd -> switch (cmd[0]) {
+        MobilePreflightSupport.CommandRunner arm64OnlyOnIntel = cmd -> switch (cmd[0]) {
             case "plutil" -> cmd[2].equals("DTPlatformName")
                     ? Optional.of("iphonesimulator") : Optional.of("BinarySim");
             case "lipo" -> Optional.of("arm64\n");
@@ -449,7 +449,7 @@ public class MobilePreflightUnitTest {
         Assert.assertTrue(String.valueOf(archFail.getMessage()).contains("arm64"), archFail.getMessage());
 
         // Universal x86_64 arm64 passes on both Intel and Apple Silicon
-        MobilePreflight.CommandRunner universalRunner = cmd -> switch (cmd[0]) {
+        MobilePreflightSupport.CommandRunner universalRunner = cmd -> switch (cmd[0]) {
             case "plutil" -> cmd[2].equals("DTPlatformName")
                     ? Optional.of("iphonesimulator") : Optional.of("BinarySim");
             case "lipo" -> Optional.of("x86_64 arm64\n");
@@ -495,7 +495,7 @@ public class MobilePreflightUnitTest {
                     {"udid":"SIM-1234","name":"iPhone 16 Pro","state":"Booted","isAvailable":true}
                   ]
                 }}""";
-        MobilePreflight.CommandRunner fakeRunner = cmd -> {
+        MobilePreflightSupport.CommandRunner fakeRunner = cmd -> {
             String joined = String.join(" ", cmd);
             invokedCommands.add(joined);
             if ("adb".equals(cmd[0])) {
@@ -528,5 +528,51 @@ public class MobilePreflightUnitTest {
 
         Assert.assertTrue(AndroidAvdReconciler.reconcileSerial(
                 "iOS", "List of devices attached\nemulator-5554\tdevice\n", "iPhone 16 Pro", fakeRunner).isEmpty());
+    }
+
+    @Test(description = "Covers corrupt .ipa, missing Payload Info.plist, and unsupported Mach-O slice errors")
+    public void iosPreflightRejectsCorruptIpaMissingPlistAndUnsupportedMachOSlice() throws Exception {
+        Path corruptIpa = Files.createTempFile("corrupt-", ".ipa");
+        Files.writeString(corruptIpa, "not-a-zip");
+        try {
+            var corruptFail = Assert.expectThrows(SessionNotCreatedException.class,
+                    () -> IosMobilePreflight.validateAppBundlePath(corruptIpa.toString(), "", cmd -> Optional.empty()));
+            Assert.assertTrue(String.valueOf(corruptFail.getMessage()).contains("cannot inspect .ipa archive"));
+        } finally {
+            Files.deleteIfExists(corruptIpa);
+        }
+
+        Path missingPlistIpa = Files.createTempFile("missing-plist-", ".ipa");
+        try (var zip = new java.util.zip.ZipOutputStream(Files.newOutputStream(missingPlistIpa))) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("Payload/Demo.app/README.txt"));
+            zip.write("hello".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        try {
+            var missingFail = Assert.expectThrows(SessionNotCreatedException.class,
+                    () -> IosMobilePreflight.validateAppBundlePath(missingPlistIpa.toString(), "", cmd -> Optional.empty()));
+            Assert.assertTrue(String.valueOf(missingFail.getMessage()).contains("missing Payload/*.app/Info.plist"));
+        } finally {
+            Files.deleteIfExists(missingPlistIpa);
+        }
+
+        Path sliceApp = Files.createTempDirectory("SliceSim.app");
+        try {
+            Files.writeString(sliceApp.resolve("Info.plist"), "<plist><string>iPhoneSimulator</string></plist>");
+            Files.writeString(sliceApp.resolve("SliceSim"), "macho");
+            MobilePreflightSupport.CommandRunner unsupportedSliceRunner = cmd -> switch (cmd[0]) {
+                case "plutil" -> Optional.of("SliceSim");
+                case "lipo" -> Optional.of("armv7\n");
+                default -> Optional.empty();
+            };
+            var sliceFail = Assert.expectThrows(SessionNotCreatedException.class,
+                    () -> IosMobilePreflight.validateAppBundlePath(
+                            sliceApp.toString(), "", unsupportedSliceRunner, "Mac OS X", "arm64"));
+            Assert.assertTrue(String.valueOf(sliceFail.getMessage()).contains("unsupported Mach-O slices"));
+        } finally {
+            Files.deleteIfExists(sliceApp.resolve("SliceSim"));
+            Files.deleteIfExists(sliceApp.resolve("Info.plist"));
+            Files.deleteIfExists(sliceApp);
+        }
     }
 }

@@ -1,8 +1,10 @@
-name: Archify advisory
+name: Archify ratchet
 
-# Trial: archify (https://github.com/tt-a1i/archify) static code analysis on the
-# Java sources. Advisory only: every step that can fail is continue-on-error, and
-# the check runs with --fail-on never, so this job never blocks a pull request.
+# Enforced archify (https://github.com/tt-a1i/archify) static code analysis and
+# count/diff-scoped ratchet (#8358). archify runs with --fail-on never so it
+# does not fail on accepted baseline findings, while scripts/ci/archify_ratchet.py
+# is hard-required and fails on any count regression, un-lowered shrink, or
+# changed Java method with cyclomatic complexity > 15.
 # archify is checked out at one pinned commit (supply chain) and its update
 # check, which fetches archify.si, is disabled.
 
@@ -31,7 +33,7 @@ env:
 
 jobs:
   archify:
-    name: Archify code analysis (advisory)
+    name: Archify code analysis (ratchet)
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
@@ -48,7 +50,6 @@ jobs:
 
       - name: Fetch archify at the pinned commit
         id: archify
-        continue-on-error: true
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/archify"
@@ -59,14 +60,13 @@ jobs:
           git -C "$dir" checkout --quiet --detach FETCH_HEAD
           actual=$(git -C "$dir" rev-parse HEAD)
           if [ "$actual" != "$ARCHIFY_SHA" ]; then
-            echo "::warning::archify checkout is $actual, expected $ARCHIFY_SHA"
+            echo "::error::archify checkout is $actual, expected $ARCHIFY_SHA"
             exit 1
           fi
           echo "archify pinned at $actual"
 
-      - name: Run archify code-analysis check (advisory)
+      - name: Run archify code-analysis check
         id: check
-        continue-on-error: true
         if: steps.archify.outcome == 'success'
         run: |
           set +e
@@ -83,13 +83,13 @@ jobs:
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           echo "archify exit code: $code"
           if [ "$code" -ne 0 ]; then
-            echo "::warning::archify exited with $code (advisory, not blocking)"
+            echo "::error::archify exited with $code"
             head -c 4000 "$out/check.err" || true
+            exit "$code"
           fi
 
-      - name: Run archify ratchet (advisory)
+      - name: Run archify ratchet
         id: ratchet
-        continue-on-error: true
         if: steps.archify.outcome == 'success' && steps.check.outputs.exit_code == '0'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -118,9 +118,9 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json, os
           out = os.path.join(os.environ["RUNNER_TEMP"], "archify-report")
-          print("## Archify code analysis (advisory trial)")
+          print("## Archify code analysis (ratchet required)")
           print()
-          print(f"Pinned archify commit: `{os.environ['ARCHIFY_SHA']}`. Advisory only; this job never blocks a merge.")
+          print(f"Pinned archify commit: `{os.environ['ARCHIFY_SHA']}`. Ratchet step is required (#8358).")
           print()
           if os.environ.get("FETCH_OUTCOME") != "success":
               print("archify could not be fetched at the pinned commit; no analysis ran.")
@@ -167,7 +167,7 @@ jobs:
               ("Errors / warnings / info", f"{totals.get('error', 'n/a')} / {totals.get('warning', 'n/a')} / {totals.get('info', 'n/a')}"),
               ("Parse errors", len(files.get("parseErrors", []) or [])),
               ("archify exit code", os.environ.get("CHECK_EXIT") or "n/a"),
-              ("Ratchet status (advisory)", ratchet_label),
+              ("Ratchet status", ratchet_label),
           ]
           print("| Metric | Value |")
           print("| --- | --- |")

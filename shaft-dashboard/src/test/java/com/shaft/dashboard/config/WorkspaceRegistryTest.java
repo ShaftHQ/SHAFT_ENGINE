@@ -169,4 +169,34 @@ class WorkspaceRegistryTest {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
     }
+
+    @Test
+    void loadsRegistryEdgeCasesNonListInvalidItemsBlankIdsAndActiveFallback(@TempDir Path temp) throws Exception {
+        Path repo = Files.createDirectories(temp.resolve("ws-repo"));
+        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+
+        Path nonListFile = temp.resolve("non-list.json");
+        Files.writeString(nonListFile, "{\"workspaces\":\"bad\",\"activeId\":\"missing\"}", StandardCharsets.UTF_8);
+        WorkspaceRegistry nonListReg = new WorkspaceRegistry(nonListFile);
+        assertEquals(List.of(), nonListReg.listWorkspaces().get("workspaces"));
+        assertEquals(null, nonListReg.listWorkspaces().get("activeId"));
+
+        Path mixedFile = temp.resolve("mixed.json");
+        Files.writeString(mixedFile, DashboardJson.pretty(Map.of(
+                "activeId", "unknown-id",
+                "workspaces", List.of(
+                        "not-a-map",
+                        Map.of("id", "", "path", repo.toString()),
+                        Map.of("id", "no-path", "path", ""),
+                        Map.of("id", "ws-1", "path", repo.toString())))), StandardCharsets.UTF_8);
+        WorkspaceRegistry mixedReg = new WorkspaceRegistry(mixedFile);
+        assertEquals("ws-1", mixedReg.listWorkspaces().get("activeId"));
+
+        Path blankActiveFile = temp.resolve("blank-active.json");
+        Files.writeString(blankActiveFile, DashboardJson.pretty(Map.of(
+                "activeId", "",
+                "workspaces", List.of(Map.of("id", "ws-2", "path", repo.toString())))), StandardCharsets.UTF_8);
+        WorkspaceRegistry blankReg = new WorkspaceRegistry(blankActiveFile);
+        assertEquals("ws-2", blankReg.listWorkspaces().get("activeId"));
+    }
 }

@@ -6,7 +6,10 @@ import org.jspecify.annotations.Nullable;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Standalone executable entry point for the SHAFT Execution Dashboard JAR
@@ -86,53 +89,49 @@ public final class DashboardMain {
                 parsed.bind, parsed.authMode, authConfigPath, out, err);
     }
 
+    private static final Map<String, Consumer<ParsedArgs>> BOOLEAN_FLAGS = Map.of(
+            "-h", opts -> opts.help = true,
+            "--help", opts -> opts.help = true,
+            "-V", opts -> opts.version = true,
+            "--version", opts -> opts.version = true,
+            "--no-open", opts -> opts.noOpen = true,
+            "--self-test", opts -> opts.selfTest = true,
+            "--list-schedules", opts -> opts.listSchedules = true,
+            "--generate-allure", opts -> opts.generateAllure = true,
+            "--json", opts -> opts.json = true);
+
+    private static final Map<String, BiConsumer<ParsedArgs, String>> VALUE_FLAGS = Map.of(
+            "--port", (opts, val) -> opts.port = parseIntArg(val, "--port"),
+            "--repo", (opts, val) -> opts.repo = val,
+            "--run-schedule", (opts, val) -> opts.runScheduleId = val,
+            "--bind", (opts, val) -> opts.bind = val,
+            "--auth-mode", (opts, val) -> opts.authMode = val,
+            "--auth-config", (opts, val) -> opts.authConfig = val);
+
     private static ParsedArgs parseArgs(String[] args) {
         ParsedArgs opts = new ParsedArgs();
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
-            if ("-h".equals(arg) || "--help".equals(arg)) {
-                opts.help = true;
-            } else if ("-V".equals(arg) || "--version".equals(arg)) {
-                opts.version = true;
-            } else if ("--no-open".equals(arg)) {
-                opts.noOpen = true;
-            } else if ("--self-test".equals(arg)) {
-                opts.selfTest = true;
-            } else if ("--list-schedules".equals(arg)) {
-                opts.listSchedules = true;
-            } else if ("--generate-allure".equals(arg)) {
-                opts.generateAllure = true;
-            } else if ("--json".equals(arg)) {
-                opts.json = true;
-            } else if ("--port".equals(arg)) {
-                opts.port = parseIntArg(nextArgValue(args, ++i, "--port"), "--port");
-            } else if (arg.startsWith("--port=")) {
-                opts.port = parseIntArg(arg.substring("--port=".length()), "--port");
-            } else if ("--repo".equals(arg)) {
-                opts.repo = nextArgValue(args, ++i, "--repo");
-            } else if (arg.startsWith("--repo=")) {
-                opts.repo = arg.substring("--repo=".length());
-            } else if ("--run-schedule".equals(arg)) {
-                opts.runScheduleId = nextArgValue(args, ++i, "--run-schedule");
-            } else if (arg.startsWith("--run-schedule=")) {
-                opts.runScheduleId = arg.substring("--run-schedule=".length());
-            } else if ("--bind".equals(arg)) {
-                opts.bind = nextArgValue(args, ++i, "--bind");
-            } else if (arg.startsWith("--bind=")) {
-                opts.bind = arg.substring("--bind=".length());
-            } else if ("--auth-mode".equals(arg)) {
-                opts.authMode = nextArgValue(args, ++i, "--auth-mode");
-            } else if (arg.startsWith("--auth-mode=")) {
-                opts.authMode = arg.substring("--auth-mode=".length());
-            } else if ("--auth-config".equals(arg)) {
-                opts.authConfig = nextArgValue(args, ++i, "--auth-config");
-            } else if (arg.startsWith("--auth-config=")) {
-                opts.authConfig = arg.substring("--auth-config=".length());
-            } else {
-                throw new IllegalArgumentException("Unknown option: " + arg);
+            Consumer<ParsedArgs> boolFlag = BOOLEAN_FLAGS.get(arg);
+            if (boolFlag != null) {
+                boolFlag.accept(opts);
+                continue;
             }
+            i = applyValueFlag(opts, args, i, arg);
         }
         return opts;
+    }
+
+    private static int applyValueFlag(ParsedArgs opts, String[] args, int index, String arg) {
+        int eq = arg.indexOf('=');
+        String flag = eq > 0 ? arg.substring(0, eq) : arg;
+        BiConsumer<ParsedArgs, String> valueFlag = VALUE_FLAGS.get(flag);
+        if (valueFlag == null) {
+            throw new IllegalArgumentException("Unknown option: " + arg);
+        }
+        String value = eq > 0 ? arg.substring(eq + 1) : nextArgValue(args, ++index, flag);
+        valueFlag.accept(opts, value);
+        return index;
     }
 
     private static String nextArgValue(String[] args, int index, String flag) {

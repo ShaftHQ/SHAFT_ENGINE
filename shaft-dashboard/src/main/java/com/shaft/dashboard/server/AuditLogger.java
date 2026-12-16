@@ -93,34 +93,52 @@ public final class AuditLogger {
      */
     public Map<String, Object> readRecent(int requestedLimit) {
         int limit = requestedLimit <= 0 ? DEFAULT_LIMIT : Math.min(requestedLimit, MAX_LIMIT);
-        List<Map<String, Object>> parsed = new ArrayList<>();
-        synchronized (writeLock) {
-            if (Files.isRegularFile(auditFile) && !Files.isSymbolicLink(auditFile)) {
-                try {
-                    List<String> lines = Files.readAllLines(auditFile, StandardCharsets.UTF_8);
-                    int start = Math.max(0, lines.size() - limit);
-                    for (int i = lines.size() - 1; i >= start; i--) {
-                        String line = lines.get(i).trim();
-                        if (line.isEmpty()) {
-                            continue;
-                        }
-                        try {
-                            parsed.add(DashboardJson.parseObject(line));
-                        } catch (IllegalArgumentException ignored) {
-                            // Skip malformed audit line without breaking query.
-                        }
-                    }
-                } catch (IOException ignored) {
-                    // Unreadable log returns empty list.
-                }
-            }
-        }
+        List<Map<String, Object>> parsed = parseRecentEntries(readAllAuditLines(), limit);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("auditFile", ".shaft-dashboard/audit.jsonl");
         out.put("limit", limit);
         out.put("count", parsed.size());
         out.put("entries", Collections.unmodifiableList(parsed));
         return out;
+    }
+
+    private List<String> readAllAuditLines() {
+        synchronized (writeLock) {
+            if (!Files.isRegularFile(auditFile) || Files.isSymbolicLink(auditFile)) {
+                return List.of();
+            }
+            try {
+                return Files.readAllLines(auditFile, StandardCharsets.UTF_8);
+            } catch (IOException ignored) {
+                // Unreadable log returns empty list.
+                return List.of();
+            }
+        }
+    }
+
+    private static List<Map<String, Object>> parseRecentEntries(List<String> lines, int limit) {
+        List<Map<String, Object>> parsed = new ArrayList<>();
+        int start = Math.max(0, lines.size() - limit);
+        for (int i = lines.size() - 1; i >= start; i--) {
+            Map<String, Object> entry = parseAuditLine(lines.get(i));
+            if (entry != null) {
+                parsed.add(entry);
+            }
+        }
+        return parsed;
+    }
+
+    private static @Nullable Map<String, Object> parseAuditLine(String raw) {
+        String line = raw.trim();
+        if (line.isEmpty()) {
+            return null;
+        }
+        try {
+            return DashboardJson.parseObject(line);
+        } catch (IllegalArgumentException ignored) {
+            // Skip malformed audit line without breaking query.
+            return null;
+        }
     }
 
     private static String sanitizeField(@Nullable String raw, String fallback, int maxLen) {
