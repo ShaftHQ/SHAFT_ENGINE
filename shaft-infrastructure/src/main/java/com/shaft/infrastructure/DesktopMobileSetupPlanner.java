@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /** Release-coupled plans for existing iOS Simulator and Windows desktop hosts. */
 final class DesktopMobileSetupPlanner {
-    static final String XCUITEST_VERSION = "13.9.3";
+    static final String XCUITEST_VERSION = "13.9.8";
     static final String WINDOWS_DRIVER_VERSION = "6.3.1";
     static final String WINAPPDRIVER_VERSION = "1.2.1";
     private static final Pattern IOS_SPEC = Pattern.compile(
@@ -20,7 +20,7 @@ final class DesktopMobileSetupPlanner {
     private static final Pattern WINDOWS_SPEC = Pattern.compile(
             "wad=" + Pattern.quote(WINAPPDRIVER_VERSION) + ",appiumPort=([0-9]+)");
     static final String IOS_LOCK_SHA256 =
-            "sha256:bce97576066a43b01f3c6887accddfba5e0d6a3bc5d475a3a4c25bb7c2cfe280";
+            "sha256:ed24a7f167915b6f464f27128befb3a1546be666dffc62e6ef98a5038244721b";
     static final String WINDOWS_LOCK_SHA256 =
             "sha256:30c053aa113a2b381c1dc598f27a2c413214fd148e30eb54ca05d0a5d621473b";
 
@@ -29,10 +29,10 @@ final class DesktopMobileSetupPlanner {
     private static final String INSPECTOR_SHA256 =
             "f949aadbe1845a99742875850d349f19e7da1cf5d70e20d5ed2780beb96c80b3";
     private static final String XCUITEST_SHA256 =
-            "2901da66573822f450b03dd87a56fff7400d362a35eac1c0d91e0a48543f64a8";
+            "b15fe1f084328273bc9710642454da88485260b8f4a00dc8aac3eca6eb2639ae";
     private static final String WINDOWS_DRIVER_SHA256 =
             "2bbb3056635601b73a03d9337ec18cee6d03ed1aed980bb4611bde8e3b1c2812";
-    private static final long XCUITEST_ARTIFACT_BYTES = 21282799L;
+    private static final long XCUITEST_ARTIFACT_BYTES = 21289662L;
     private static final long WINDOWS_DRIVER_ARTIFACT_BYTES = 1408788L;
     private static final String WINAPPDRIVER_SHA256 =
             "a76a8f4e44b29bad331acf6b6c248fcc65324f502f28826ad2acd5f3c80857fe";
