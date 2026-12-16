@@ -82,6 +82,9 @@
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">LogRedirector</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/OutputStream.html" title="class or interface in java.io" class="external-link">OutputStream</a></span></div>
+<div class="block">Redirects an <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/OutputStream.html" title="class or interface in java.io" class="external-link"><code>OutputStream</code></a> (such as <code>System.out</code> / <code>System.err</code>) into a
+Log4j2 <code>Logger</code>, buffering partial lines per thread and coalescing carriage-return
+(<code>\r</code>) overwrites in place until <code>\n</code> or stream close.</div>
 </div>
 </section>
 <section class="summary">

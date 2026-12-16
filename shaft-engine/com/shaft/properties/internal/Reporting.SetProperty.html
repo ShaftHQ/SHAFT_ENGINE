@@ -94,6 +94,10 @@
 <li><a href="#flakeProfilerAttachPerTest(boolean)" tabindex="0">flakeProfilerAttachPerTest(boolean)</a></li>
 <li><a href="#flakeProfilerFailOnSevereFlakeRisk(boolean)" tabindex="0">flakeProfilerFailOnSevereFlakeRisk(boolean)</a></li>
 <li><a href="#flakeProfilerSlowActionThresholdMs(int)" tabindex="0">flakeProfilerSlowActionThresholdMs(int)</a></li>
+<li><a href="#progressBarMode(java.lang.String)" tabindex="0">progressBarMode(String)</a></li>
+<li><a href="#progressBarStyle(java.lang.String)" tabindex="0">progressBarStyle(String)</a></li>
+<li><a href="#progressBarDebounceMs(int)" tabindex="0">progressBarDebounceMs(int)</a></li>
+<li><a href="#progressBarMaxWidth(int)" tabindex="0">progressBarMaxWidth(int)</a></li>
 </ol>
 </li>
 </ol>
@@ -273,6 +277,26 @@ implements <a href="EngineProperties.SetProperty.html" title="interface in com.s
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#openLighthouseReportWhileExecution(boolean)" class="member-name-link">openLighthouseReportWhileExecution</a><wbr>(boolean&nbsp;value)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Overrides the <code>openLighthouseReportWhileExecution</code> property at runtime.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#progressBarDebounceMs(int)" class="member-name-link">progressBarDebounceMs</a><wbr>(int&nbsp;value)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>shaft.progressBar.debounceMs</code> property at runtime.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#progressBarMaxWidth(int)" class="member-name-link">progressBarMaxWidth</a><wbr>(int&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>shaft.progressBar.maxWidth</code> property at runtime.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#progressBarMode(java.lang.String)" class="member-name-link">progressBarMode</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>shaft.progressBar.mode</code> property at runtime.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#progressBarStyle(java.lang.String)" class="member-name-link">progressBarStyle</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Overrides the <code>shaft.progressBar.style</code> property at runtime.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#slowLocatorThresholdMillis(int)" class="member-name-link">slowLocatorThresholdMillis</a><wbr>(int&nbsp;value)</code></div>
@@ -994,6 +1018,70 @@ threshold used to flag slow and severe-risk actions.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>value</code> - the new value of <code>shaft.flakeProfiler.slowActionThresholdMs</code></dd>
+<dt>Returns:</dt>
+<dd>this <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal"><code>Reporting.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="progressBarMode(java.lang.String)">
+<h3>progressBarMode</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></span>&nbsp;<span class="element-name">progressBarMode</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</span></div>
+<div class="block">Overrides the <code>shaft.progressBar.mode</code> property at runtime. Controls how the
+progress bar renders during synchronous waits and validations.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - auto, tty, milestone, or off</dd>
+<dt>Returns:</dt>
+<dd>this <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal"><code>Reporting.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="progressBarStyle(java.lang.String)">
+<h3>progressBarStyle</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></span>&nbsp;<span class="element-name">progressBarStyle</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;value)</span></div>
+<div class="block">Overrides the <code>shaft.progressBar.style</code> property at runtime. Selects the glyph style
+used when rendering in <code>tty</code> mode.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - modern, block, or ascii</dd>
+<dt>Returns:</dt>
+<dd>this <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal"><code>Reporting.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="progressBarDebounceMs(int)">
+<h3>progressBarDebounceMs</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></span>&nbsp;<span class="element-name">progressBarDebounceMs</span><wbr><span class="parameters">(int&nbsp;value)</span></div>
+<div class="block">Overrides the <code>shaft.progressBar.debounceMs</code> property at runtime. Startup debounce in
+milliseconds before the progress bar spawns or emits output.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - the new value of <code>shaft.progressBar.debounceMs</code></dd>
+<dt>Returns:</dt>
+<dd>this <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal"><code>Reporting.SetProperty</code></a> instance for chaining</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="progressBarMaxWidth(int)">
+<h3>progressBarMaxWidth</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></span>&nbsp;<span class="element-name">progressBarMaxWidth</span><wbr><span class="parameters">(int&nbsp;value)</span></div>
+<div class="block">Overrides the <code>shaft.progressBar.maxWidth</code> property at runtime. Maximum rendered
+width in columns for <code>tty</code> progress bars.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>value</code> - the new value of <code>shaft.progressBar.maxWidth</code></dd>
 <dt>Returns:</dt>
 <dd>this <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal"><code>Reporting.SetProperty</code></a> instance for chaining</dd>
 </dl>

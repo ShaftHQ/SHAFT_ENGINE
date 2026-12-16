@@ -78,11 +78,12 @@
 <div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">ProgressBarLogger</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/AutoCloseable.html" title="class or interface in java.lang" class="external-link">AutoCloseable</a></span></div>
-<div class="block">Logs a lightweight terminal progress bar for long-running synchronous operations.
+<div class="block">Logs an adaptive terminal progress indicator for long-running synchronous operations.
 
-<p>The progress bar runs on a virtual thread and is automatically closed when the operation
-completes via try-with-resources. ANSI styling is disabled in non-interactive runs and when
-<code>cucumber.ansi-colors.disabled=true</code> to keep CI logs readable.</p></div>
+<p>Short operations that finish within the configured startup debounce
+(<code>shaft.progressBar.debounceMs</code>, default 1500 ms) never spawn a background virtual thread
+or emit progress output. Longer operations render either an in-place single-line <code>tty</code> bar
+or discrete <code>milestone</code> heartbeats depending on runtime mode and environment.</p></div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -129,7 +130,8 @@ completes via try-with-resources. ANSI styling is disabled in non-interactive ru
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#close()" class="member-name-link">close</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Stops the background progress task and closes the progress bar stream.</div>
+<div class="block">Cancels any pending debounced render, interrupts and briefly joins the virtual thread if
+started, and clears or summarizes the progress output cleanly.</div>
 </div>
 </div>
 </div>
@@ -189,7 +191,8 @@ completes via try-with-resources. ANSI styling is disabled in non-interactive ru
 <h3>close</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">close</span>()</div>
-<div class="block">Stops the background progress task and closes the progress bar stream.</div>
+<div class="block">Cancels any pending debounced render, interrupts and briefly joins the virtual thread if
+started, and clears or summarizes the progress output cleanly.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/AutoCloseable.html#close()" title="class or interface in java.lang" class="external-link">close</a></code>&nbsp;in interface&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/AutoCloseable.html" title="class or interface in java.lang" class="external-link">AutoCloseable</a></code></dd>

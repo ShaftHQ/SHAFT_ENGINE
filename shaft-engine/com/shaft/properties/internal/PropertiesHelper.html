@@ -146,7 +146,9 @@ startup before parallel execution begins.</p></div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#setMobilePlatform()" class="member-name-link">setMobilePlatform</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Copies the target platform into the mobile <code>platformName</code> property when the target is Android or iOS.</div>
+<div class="block">Copies the resolved mobile target platform into <code>platformName</code> and synchronizes
+<code>targetOperatingSystem</code> when the target is Android or iOS (including iOS aliases and
+mobile capability signals).</div>
 </div>
 </div>
 </div>
@@ -248,7 +250,9 @@ startup before parallel execution begins.</p></div>
 <h3>setMobilePlatform</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setMobilePlatform</span>()</div>
-<div class="block">Copies the target platform into the mobile <code>platformName</code> property when the target is Android or iOS.</div>
+<div class="block">Copies the resolved mobile target platform into <code>platformName</code> and synchronizes
+<code>targetOperatingSystem</code> when the target is Android or iOS (including iOS aliases and
+mobile capability signals).</div>
 </div>
 </section>
 </li>

@@ -88,6 +88,10 @@
 <li><a href="#flakeProfilerAttachPerTest()" tabindex="0">flakeProfilerAttachPerTest()</a></li>
 <li><a href="#flakeProfilerFailOnSevereFlakeRisk()" tabindex="0">flakeProfilerFailOnSevereFlakeRisk()</a></li>
 <li><a href="#flakeProfilerSlowActionThresholdMs()" tabindex="0">flakeProfilerSlowActionThresholdMs()</a></li>
+<li><a href="#progressBarMode()" tabindex="0">progressBarMode()</a></li>
+<li><a href="#progressBarStyle()" tabindex="0">progressBarStyle()</a></li>
+<li><a href="#progressBarDebounceMs()" tabindex="0">progressBarDebounceMs()</a></li>
+<li><a href="#progressBarMaxWidth()" tabindex="0">progressBarMaxWidth()</a></li>
 <li><a href="#set()" tabindex="0">set()</a></li>
 </ol>
 </li>
@@ -273,6 +277,26 @@ execution without deleting the live log file.</div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#openLighthouseReportWhileExecution()" class="member-name-link">openLighthouseReportWhileExecution</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Open Lighthouse performance report during execution.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#progressBarDebounceMs()" class="member-name-link">progressBarDebounceMs</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Startup debounce in milliseconds before the progress bar spawns or emits output.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#progressBarMaxWidth()" class="member-name-link">progressBarMaxWidth</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Maximum rendered width in columns for <code>tty</code> progress bars.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#progressBarMode()" class="member-name-link">progressBarMode</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Controls how the progress bar renders during synchronous waits and validations.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#progressBarStyle()" class="member-name-link">progressBarStyle</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Selects the glyph style used when rendering in <code>tty</code> mode.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="Reporting.SetProperty.html" title="class in com.shaft.properties.internal">Reporting.SetProperty</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#set()" class="member-name-link">set</a>()</code></div>
@@ -1032,6 +1056,74 @@ retryMaximumNumberOfAttempts &gt; 0, otherwise failure).
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the configured value of <code>shaft.flakeProfiler.slowActionThresholdMs</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="progressBarMode()">
+<h3>progressBarMode</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("shaft.progressBar.mode")
+@DefaultValue("auto")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">progressBarMode</span>()</div>
+<div class="block">Controls how the progress bar renders during synchronous waits and validations.
+
+<p>Default: <code>auto</code>. Possible values: <code>auto</code>, <code>tty</code>, <code>milestone</code>, <code>off</code>.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the configured value of <code>shaft.progressBar.mode</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="progressBarStyle()">
+<h3>progressBarStyle</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("shaft.progressBar.style")
+@DefaultValue("modern")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">progressBarStyle</span>()</div>
+<div class="block">Selects the glyph style used when rendering in <code>tty</code> mode.
+
+<p>Default: <code>modern</code>. Possible values: <code>modern</code>, <code>block</code>, <code>ascii</code>.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the configured value of <code>shaft.progressBar.style</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="progressBarDebounceMs()">
+<h3>progressBarDebounceMs</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("shaft.progressBar.debounceMs")
+@DefaultValue("1500")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">progressBarDebounceMs</span>()</div>
+<div class="block">Startup debounce in milliseconds before the progress bar spawns or emits output.
+
+<p>Default: <code>1500</code>. Possible values: Integer milliseconds.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the configured value of <code>shaft.progressBar.debounceMs</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="progressBarMaxWidth()">
+<h3>progressBarMaxWidth</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Key("shaft.progressBar.maxWidth")
+@DefaultValue("76")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">progressBarMaxWidth</span>()</div>
+<div class="block">Maximum rendered width in columns for <code>tty</code> progress bars.
+
+<p>Default: <code>76</code>. Possible values: Integer columns.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the configured value of <code>shaft.progressBar.maxWidth</code></dd>
 </dl>
 </div>
 </section>
