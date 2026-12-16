@@ -1,5 +1,7 @@
 package com.shaft.driver.internal.DriverFactory;
 
+import com.shaft.infrastructure.AndroidAvdMetadata;
+import com.shaft.infrastructure.ShaftCachePaths;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import org.apache.logging.log4j.Level;
 import org.openqa.selenium.SessionNotCreatedException;
@@ -11,6 +13,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -154,8 +158,60 @@ final class MobilePreflight {
             throw fail("Appium /status is ready but no Android device is connected"
                     + deviceLabelSuffix(effectiveUdid) + ".");
         }
+        diagnoseAndHealAvdTargetZero(avdName, deviceName);
         verifyAndroidBootAndDns(adbPrefix(effectiveUdid), effectiveUdid, resolveHosts, runner);
         return new Resolution(effectiveUdid, "", "");
+    }
+
+    private static void diagnoseAndHealAvdTargetZero(String avdName, String deviceName) {
+        String candidate = resolveCandidateAvdName(avdName, deviceName);
+        if (candidate.isEmpty() || candidate.startsWith("emulator-")) {
+            return;
+        }
+        for (Path avdHome : collectAvdHomes()) {
+            healAvdHomeTargetZero(avdHome, candidate);
+        }
+    }
+
+    private static String resolveCandidateAvdName(String avdName, String deviceName) {
+        if (avdName != null && !avdName.isBlank()) {
+            return avdName.trim();
+        }
+        return deviceName != null ? deviceName.trim() : "";
+    }
+
+    private static List<Path> collectAvdHomes() {
+        List<Path> avdHomes = new ArrayList<>();
+        String envAvdHome = System.getenv("ANDROID_AVD_HOME");
+        if (envAvdHome != null && !envAvdHome.isBlank()) {
+            avdHomes.add(Path.of(envAvdHome));
+        }
+        String userHome = System.getProperty("user.home", "");
+        if (!userHome.isBlank()) {
+            avdHomes.add(Path.of(userHome).resolve(".android").resolve("avd"));
+        }
+        avdHomes.add(ShaftCachePaths.current().tools().resolve("android-avd"));
+        return avdHomes;
+    }
+
+    private static void healAvdHomeTargetZero(Path avdHome, String candidate) {
+        if (!Files.isDirectory(avdHome)) {
+            return;
+        }
+        try {
+            AndroidAvdMetadata.AvdTargetHealResult result = AndroidAvdMetadata.healTargetZero(avdHome, candidate);
+            if (result.healed()) {
+                ReportManagerHelper.logDiscrete(
+                        "Preflight warning: AVD '" + candidate + "' had target=android-0 in " + avdHome
+                                + "; self-healed to target=" + result.resolvedTarget() + ".",
+                        Level.WARN);
+            } else if (!result.warning().isBlank()) {
+                ReportManagerHelper.logDiscrete("Preflight warning: " + result.warning(), Level.WARN);
+            }
+        } catch (IOException e) {
+            ReportManagerHelper.logDiscrete(
+                    "Could not inspect AVD metadata for '" + candidate + "': " + e.getMessage(), Level.DEBUG);
+        }
     }
 
     private static List<String> adbPrefix(String udid) {
@@ -180,24 +236,67 @@ final class MobilePreflight {
 
     private static void verifyAndroidBootAndDns(
             List<String> adb, String effectiveUdid, String resolveHosts, CommandRunner runner) {
+        String label = effectiveUdid.isEmpty() ? "(default)" : effectiveUdid;
         Optional<String> bootOutput = runner.run(with(adb, "shell", "getprop", "sys.boot_completed"));
         if (bootOutput.isEmpty()) {
             return;
         }
         String boot = bootOutput.get().trim();
         if (!"1".equals(boot)) {
-            String label = effectiveUdid.isEmpty() ? "(default)" : effectiveUdid;
             throw fail("device " + label + " has not finished booting (sys.boot_completed=" + boot + ").");
         }
+        verifyPackageManagerReady(adb, label, runner);
+        verifyDeviceProvisioned(adb, label, runner);
+        verifyResolveHosts(adb, resolveHosts, runner);
+    }
+
+    private static void verifyPackageManagerReady(List<String> adb, String label, CommandRunner runner) {
+        Optional<String> pmOutput = runner.run(with(adb, "shell", "pm", "path", "android"));
+        if (pmOutput.isEmpty() || !pmOutput.get().contains("package:")) {
+            String detail = pmOutput.map(String::trim).orElse("");
+            throw fail("device " + label + " PackageManager is not ready yet (pm path android returned '"
+                    + detail + "').");
+        }
+    }
+
+    private static void verifyDeviceProvisioned(List<String> adb, String label, CommandRunner runner) {
+        Optional<String> provisionedOutput = runner.run(with(adb, "shell", "settings", "get", "global",
+                "device_provisioned"));
+        if (provisionedOutput.isEmpty()) {
+            return;
+        }
+        String provisioned = provisionedOutput.get().trim();
+        if ("0".equals(provisioned)) {
+            throw fail("device " + label
+                    + " has not finished provisioning (settings get global device_provisioned=0).");
+        }
+        if (!"1".equals(provisioned) && !isUnsupportedSettingsOutput(provisioned)) {
+            throw fail("device " + label
+                    + " is not ready yet (settings get global device_provisioned=" + provisioned + ").");
+        }
+    }
+
+    private static void verifyResolveHosts(List<String> adb, String resolveHosts, CommandRunner runner) {
         for (String host : hosts(resolveHosts)) {
             checkResolves(adb, host, runner);
         }
     }
 
+    private static boolean isUnsupportedSettingsOutput(String provisioned) {
+        if (provisioned.equalsIgnoreCase("null")) {
+            return true;
+        }
+        String lower = provisioned.toLowerCase(Locale.ROOT);
+        return lower.contains("not found")
+                || lower.contains("can't find service")
+                || lower.contains("unknown command")
+                || lower.contains("usage:");
+    }
+
     private static Resolution checkLocalIosDevice(
             String udid, String deviceName, String platformVersion, String appPath, CommandRunner runner) {
         IosMobilePreflight.verifyXcodeReady(runner);
-        IosMobilePreflight.validateAppBundlePath(appPath, udid);
+        IosMobilePreflight.validateAppBundlePath(appPath, udid, runner);
         Optional<IosMobilePreflight.SimulatorSelection> resolved =
                 IosMobilePreflight.resolveAvailableSimulator(deviceName, platformVersion, udid, runner);
         if (resolved.isEmpty()) {

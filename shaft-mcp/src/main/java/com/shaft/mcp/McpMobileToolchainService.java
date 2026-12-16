@@ -12,6 +12,7 @@ import com.shaft.infrastructure.SetupPlan;
 import com.shaft.infrastructure.SetupProfile;
 import com.shaft.infrastructure.ShaftCachePaths;
 import com.shaft.properties.PropertyCatalog;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.net.URI;
@@ -44,9 +45,12 @@ import java.util.zip.ZipInputStream;
  * Discovers and bootstraps the local Appium and Android toolchain for MCP sessions.
  */
 final class McpMobileToolchainService {
+    static final int MAX_APPIUM_COMPAT_API = 36;
     private static final Duration QUICK_TIMEOUT = Duration.ofSeconds(12);
     private static final Duration INSTALL_TIMEOUT = Duration.ofMinutes(20);
     private static final Pattern DEVICE_NAME = Pattern.compile("\\bmodel:([^\\s]+)");
+    private static final Pattern SYSTEM_IMAGE_PACKAGE =
+            Pattern.compile("^(system-images;android-(\\d+)(?:\\.(\\d+))?;([^;\\s|]+);([^;\\s|]+))$");
 
     // Cached property values to avoid repeated null checks in bare MCP processes
     private static volatile boolean propertiesInitialized = false;
@@ -69,30 +73,54 @@ final class McpMobileToolchainService {
     private final String osArch;
     private final HttpClient httpClient;
     private final AndroidSetupOwner androidSetupOwner;
+    private final @Nullable Path userHome;
 
     McpMobileToolchainService() {
         this(McpProcessRunner.system(), System.getenv(), McpRuntimePaths.applicationDataRoot().resolve("tools"),
                 System.getProperty("os.name", ""), System.getProperty("os.arch", ""),
-                new InfrastructureAndroidSetupOwner(ShaftCachePaths.current()));
+                new InfrastructureAndroidSetupOwner(ShaftCachePaths.current()),
+                Path.of(System.getProperty("user.home", ".")));
     }
 
     McpMobileToolchainService(
             McpProcessRunner runner,
-            Map<String, String> environment,
+            @Nullable Map<String, String> environment,
             Path toolRoot,
-            String osName,
-            String osArch) {
+            @Nullable String osName,
+            @Nullable String osArch) {
         this(runner, environment, toolRoot, osName, osArch,
                 new InfrastructureAndroidSetupOwner(setupPaths(toolRoot)));
     }
 
     McpMobileToolchainService(
             McpProcessRunner runner,
-            Map<String, String> environment,
+            @Nullable Map<String, String> environment,
             Path toolRoot,
-            String osName,
-            String osArch,
+            @Nullable String osName,
+            @Nullable String osArch,
+            @Nullable Path userHome) {
+        this(runner, environment, toolRoot, osName, osArch,
+                new InfrastructureAndroidSetupOwner(setupPaths(toolRoot)), userHome);
+    }
+
+    McpMobileToolchainService(
+            McpProcessRunner runner,
+            @Nullable Map<String, String> environment,
+            Path toolRoot,
+            @Nullable String osName,
+            @Nullable String osArch,
             AndroidSetupOwner androidSetupOwner) {
+        this(runner, environment, toolRoot, osName, osArch, androidSetupOwner, resolveUserHome(environment));
+    }
+
+    McpMobileToolchainService(
+            McpProcessRunner runner,
+            @Nullable Map<String, String> environment,
+            Path toolRoot,
+            @Nullable String osName,
+            @Nullable String osArch,
+            AndroidSetupOwner androidSetupOwner,
+            @Nullable Path userHome) {
         ensurePropertiesInitialized();
         this.runner = runner;
         this.environment = environment == null ? Map.of() : Map.copyOf(environment);
@@ -100,6 +128,7 @@ final class McpMobileToolchainService {
         this.osName = osName == null ? "" : osName;
         this.osArch = osArch == null ? "" : osArch;
         this.androidSetupOwner = java.util.Objects.requireNonNull(androidSetupOwner, "androidSetupOwner");
+        this.userHome = userHome;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(30))
                 .followRedirects(HttpClient.Redirect.NORMAL)
@@ -146,13 +175,14 @@ final class McpMobileToolchainService {
         Path legacyAppiumRoot = appiumRoot();
         Path appiumRoot = sharedAndroid ? managedAppiumRoot : legacyAppiumRoot;
         List<Path> nodeBins = sharedAndroid ? List.of(managedNodeBin(), nodeBin()) : List.of(nodeBin());
+        List<Path> discoveryBins = additionalDiscoveryBinDirs();
         List<String> warnings = initialWarnings(sharedAndroid);
 
-        Optional<Path> node = resolveExecutable("node", nodeBins);
-        Optional<Path> npm = resolveExecutable("npm", nodeBins);
+        Optional<Path> node = resolveExecutable("node", nodeBins, discoveryBins);
+        Optional<Path> npm = resolveExecutable("npm", nodeBins, discoveryBins);
         List<Path> appiumBins = sharedAndroid
                 ? List.of(managedAppiumRoot.resolve("node_modules/.bin"), appiumBin()) : List.of(appiumBin());
-        Optional<Path> appium = resolveExecutable("appium", appiumBins);
+        Optional<Path> appium = resolveExecutable("appium", appiumBins, discoveryBins);
         if (sharedAndroid && appium.isPresent()
                 && !appium.orElseThrow().startsWith(managedAppiumRoot.toAbsolutePath().normalize())
                 && appium.orElseThrow().startsWith(legacyAppiumRoot.toAbsolutePath().normalize())) {
@@ -161,10 +191,9 @@ final class McpMobileToolchainService {
         Path statusAppiumRoot = appiumRoot;
         Optional<Path> adb = resolveExecutable("adb", List.of(androidSdkRoot.resolve("platform-tools")));
         Optional<Path> emulator = resolveExecutable("emulator", List.of(androidSdkRoot.resolve("emulator")));
-        Optional<Path> sdkManager = resolveExecutable("sdkmanager", List.of(androidSdkRoot.resolve("cmdline-tools")
-                .resolve("latest").resolve("bin")));
-        Optional<Path> avdManager = resolveExecutable("avdmanager", List.of(androidSdkRoot.resolve("cmdline-tools")
-                .resolve("latest").resolve("bin")));
+        List<Path> cmdlineBins = McpMobileLifecycleHelper.cmdlineToolsBinDirs(androidSdkRoot);
+        Optional<Path> sdkManager = resolveExecutable("sdkmanager", cmdlineBins);
+        Optional<Path> avdManager = resolveExecutable("avdmanager", cmdlineBins);
         Path inspectorPluginPath = statusAppiumRoot.resolve("node_modules").resolve("appium-inspector-plugin");
 
         List<McpMobileDevice> devices = adb.map(value -> androidDevices(value, androidSdkRoot, androidAvdHome))
@@ -304,9 +333,13 @@ final class McpMobileToolchainService {
             String abi,
             int ramMb,
             int cores) {
-        int resolvedApiLevel = apiLevel > 0 ? apiLevel : androidEmulatorApiLevel();
+        int requestedApiLevel = apiLevel > 0 ? apiLevel : androidEmulatorApiLevel();
+        int resolvedApiLevel = Math.min(requestedApiLevel, MAX_APPIUM_COMPAT_API);
         String resolvedDevice = defaultText(deviceProfile, androidEmulatorDeviceProfile());
-        String resolvedTag = defaultText(imageTag, androidEmulatorImageTag());
+        String defaultTag = "google_apis_ps16k".equalsIgnoreCase(androidEmulatorImageTag())
+                ? "google_apis"
+                : androidEmulatorImageTag();
+        String resolvedTag = defaultText(imageTag, defaultTag);
         String resolvedAbi = defaultText(abi, hostAndroidAbi());
         String resolvedName = defaultText(avdName, "shaft_pixel_8_api_" + resolvedApiLevel + "_"
                 + resolvedAbi.replace('-', '_'));
@@ -346,6 +379,69 @@ final class McpMobileToolchainService {
                 List.of(
                         "The Android SDK and AVD are installed under the current user's SHAFT MCP cache.",
                         "Confirming this proposal lets SHAFT pass Android SDK package license prompts for these packages."));
+    }
+
+    private record CandidateImage(String pkg, int major, int minor, int tagRank) {
+    }
+
+    /**
+     * Selects the highest Appium-compatible Android system image ({@code API <= 36}) from
+     * {@code sdkmanager --list} output for {@code hostAbi}, preferring standard 4 KB
+     * {@code google_apis} images over {@code google_apis_ps16k}.
+     */
+    static Optional<String> selectRecommendedSystemImage(String sdkManagerListOutput, String hostAbi) {
+        if (sdkManagerListOutput == null || sdkManagerListOutput.isBlank()) {
+            return Optional.empty();
+        }
+        String wantedAbi = hostAbi == null ? "" : hostAbi.trim();
+        return sdkManagerListOutput.lines()
+                .map(line -> parseCandidateImage(line, wantedAbi))
+                .flatMap(Optional::stream)
+                .min(java.util.Comparator.comparingInt(CandidateImage::major).reversed()
+                        .thenComparing(java.util.Comparator.comparingInt(CandidateImage::minor).reversed())
+                        .thenComparingInt(CandidateImage::tagRank))
+                .map(CandidateImage::pkg);
+    }
+
+    private static Optional<CandidateImage> parseCandidateImage(String line, String wantedAbi) {
+        String trimmed = line.trim();
+        if (!trimmed.startsWith("system-images;")) {
+            return Optional.empty();
+        }
+        int pipe = trimmed.indexOf('|');
+        String token = (pipe >= 0 ? trimmed.substring(0, pipe) : trimmed).trim();
+        String pkg = token.split("\\s+", 2)[0];
+        Matcher matcher = SYSTEM_IMAGE_PACKAGE.matcher(pkg);
+        if (!matcher.matches()) {
+            return Optional.empty();
+        }
+        int major = Integer.parseInt(matcher.group(2));
+        if (major > MAX_APPIUM_COMPAT_API) {
+            return Optional.empty();
+        }
+        String abi = matcher.group(5);
+        if (!wantedAbi.isEmpty() && !abi.equalsIgnoreCase(wantedAbi)) {
+            return Optional.empty();
+        }
+        int minor = matcher.group(3) == null ? 0 : Integer.parseInt(matcher.group(3));
+        return Optional.of(new CandidateImage(pkg, major, minor, systemImageTagRank(matcher.group(4))));
+    }
+
+    private static int systemImageTagRank(String tag) {
+        String lower = tag == null ? "" : tag.toLowerCase(Locale.ROOT);
+        if ("google_apis".equals(lower)) {
+            return 0;
+        }
+        if ("google_apis_playstore".equals(lower)) {
+            return 1;
+        }
+        if ("default".equals(lower)) {
+            return 2;
+        }
+        if (lower.endsWith("_ps16k") || lower.contains("ps16k")) {
+            return 4;
+        }
+        return 3;
     }
 
     void ensureAppium(String platformName) {
@@ -654,35 +750,57 @@ final class McpMobileToolchainService {
     }
 
     private Optional<Path> resolveExecutable(String name, List<Path> additionalDirectories) {
+        return resolveExecutable(name, additionalDirectories, List.of());
+    }
+
+    private Optional<Path> resolveExecutable(
+            String name, List<Path> primaryDirectories, List<Path> fallbackDirectories) {
         List<Path> candidates = new ArrayList<>();
-        if (additionalDirectories != null) {
-            for (Path directory : additionalDirectories) {
-                if (directory != null) {
-                    candidates.addAll(executableCandidates(directory, name));
-                }
-            }
-        }
-        String path = environment.getOrDefault("PATH", System.getenv("PATH"));
-        String pathSeparator = isWindows() ? ";" : ":";
-        if (path != null) {
-            for (String entry : path.split(Pattern.quote(pathSeparator), -1)) {
-                String trimmed = entry.trim();
-                if (trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
-                    trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
-                }
-                if (!trimmed.isEmpty()) {
-                    try {
-                        candidates.addAll(executableCandidates(Path.of(trimmed), name));
-                    } catch (java.nio.file.InvalidPathException ignored) {
-                        // Ignore malformed PATH entries when probing binaries.
-                    }
-                }
-            }
-        }
+        addDirectoryExecutableCandidates(candidates, name, primaryDirectories);
+        addPathExecutableCandidates(candidates, name);
+        addDirectoryExecutableCandidates(candidates, name, fallbackDirectories);
         return candidates.stream()
                 .filter(Files::isRegularFile)
                 .findFirst()
                 .map(pathValue -> pathValue.toAbsolutePath().normalize());
+    }
+
+    private void addDirectoryExecutableCandidates(
+            List<Path> candidates, String name, @Nullable List<Path> directories) {
+        if (directories == null) {
+            return;
+        }
+        for (Path directory : directories) {
+            if (directory != null) {
+                candidates.addAll(executableCandidates(directory, name));
+            }
+        }
+    }
+
+    private void addPathExecutableCandidates(List<Path> candidates, String name) {
+        String path = environment.getOrDefault("PATH", System.getenv("PATH"));
+        if (path == null) {
+            return;
+        }
+        String pathSeparator = isWindows() ? ";" : ":";
+        for (String entry : path.split(Pattern.quote(pathSeparator), -1)) {
+            String trimmed = stripWrappingQuotes(entry.trim());
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            try {
+                candidates.addAll(executableCandidates(Path.of(trimmed), name));
+            } catch (java.nio.file.InvalidPathException ignored) {
+                // Ignore malformed PATH entries when probing binaries.
+            }
+        }
+    }
+
+    private static String stripWrappingQuotes(String value) {
+        if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+            return value.substring(1, value.length() - 1).trim();
+        }
+        return value;
     }
 
     private List<Path> executableCandidates(Path directory, String name) {
@@ -724,31 +842,158 @@ final class McpMobileToolchainService {
                 "ANDROID_SDK_ROOT", sdkRoot.toString(), "ANDROID_AVD_HOME", avdHome.toString()));
     }
 
-    private Map<String, String> mergedEnvironment(Map<String, String> additions) {
+    Map<String, String> mergedEnvironment(Map<String, String> additions) {
         java.util.HashMap<String, String> merged = new java.util.HashMap<>(environment);
-        merged.putAll(additions);
-        String path = environment.getOrDefault("PATH", System.getenv("PATH"));
+        if (additions != null) {
+            merged.putAll(additions);
+        }
+        applyAndroidHomeDefaults(merged);
+        applyPosixLocaleDefaults(merged);
+        String path = merged.getOrDefault("PATH", System.getenv("PATH"));
         String pathSeparator = isWindows() ? ";" : ":";
-        String extraPath = String.join(pathSeparator,
-                nodeBin().toString(),
-                appiumBin().toString(),
-                androidSdkRoot().resolve("platform-tools").toString(),
-                androidSdkRoot().resolve("emulator").toString(),
-                androidSdkRoot().resolve("cmdline-tools").resolve("latest").resolve("bin").toString());
-        merged.put("PATH", path == null || path.isBlank() ? extraPath : extraPath + pathSeparator + path);
+        String extraPath = buildAugmentedPath(pathSeparator, androidSdkRoot());
+        merged.put("PATH", isBlank(path) ? extraPath : extraPath + pathSeparator + path);
         return Map.copyOf(merged);
+    }
+
+    private void applyAndroidHomeDefaults(Map<String, String> merged) {
+        String existingHome = firstNonBlank(merged.get("ANDROID_HOME"), merged.get("ANDROID_SDK_ROOT"));
+        if (existingHome == null) {
+            defaultOsSdkRoot().ifPresent(fallback -> {
+                merged.put("ANDROID_HOME", fallback.toString());
+                merged.put("ANDROID_SDK_ROOT", fallback.toString());
+            });
+            return;
+        }
+        if (isBlank(merged.get("ANDROID_HOME"))) {
+            merged.put("ANDROID_HOME", existingHome);
+        }
+        if (isBlank(merged.get("ANDROID_SDK_ROOT"))) {
+            merged.put("ANDROID_SDK_ROOT", existingHome);
+        }
+    }
+
+    private void applyPosixLocaleDefaults(Map<String, String> merged) {
+        if (isWindows()) {
+            return;
+        }
+        if (isBlank(merged.get("LANG"))) {
+            merged.put("LANG", "en_US.UTF-8");
+        }
+        if (isBlank(merged.get("LC_ALL"))) {
+            merged.put("LC_ALL", "en_US.UTF-8");
+        }
+    }
+
+    private String buildAugmentedPath(String pathSeparator, Path sdkRoot) {
+        List<String> extraEntries = new ArrayList<>();
+        extraEntries.add(nodeBin().toString());
+        extraEntries.add(appiumBin().toString());
+        extraEntries.add(sdkRoot.resolve("platform-tools").toString());
+        extraEntries.add(sdkRoot.resolve("emulator").toString());
+        for (Path bin : McpMobileLifecycleHelper.cmdlineToolsBinDirs(sdkRoot)) {
+            extraEntries.add(bin.toString());
+        }
+        for (Path bin : additionalDiscoveryBinDirs()) {
+            extraEntries.add(bin.toString());
+        }
+        return String.join(pathSeparator, extraEntries);
     }
 
     private Path androidSdkRoot() {
         String configured = firstNonBlank(environment.get("ANDROID_SDK_ROOT"), environment.get("ANDROID_HOME"));
-        return configured == null ? toolRoot.resolve("android-sdk") : Path.of(configured);
+        if (configured != null) {
+            return Path.of(configured);
+        }
+        return defaultOsSdkRoot().orElseGet(() -> toolRoot.resolve("android-sdk"));
     }
 
     private Path statusAndroidSdkRoot(boolean sharedAndroid) {
         String configured = firstNonBlank(environment.get("ANDROID_SDK_ROOT"), environment.get("ANDROID_HOME"));
-        if (configured != null) return Path.of(configured);
-        return sharedAndroid ? androidSetupOwner.sdkRoot(androidEmulatorApiLevel(), hostAndroidAbi())
-                : toolRoot.resolve("android-sdk");
+        if (configured != null) {
+            return Path.of(configured);
+        }
+        if (sharedAndroid) {
+            Path ownerSdk = androidSetupOwner.sdkRoot(androidEmulatorApiLevel(), hostAndroidAbi());
+            if (Files.isDirectory(ownerSdk)) {
+                return ownerSdk;
+            }
+            return defaultOsSdkRoot().orElse(ownerSdk);
+        }
+        return defaultOsSdkRoot().orElseGet(() -> toolRoot.resolve("android-sdk"));
+    }
+
+    private Optional<Path> defaultOsSdkRoot() {
+        if (isWindows()) {
+            return existingDirectoryOptional(defaultWindowsSdkCandidate());
+        }
+        if (userHome == null) {
+            return Optional.empty();
+        }
+        return existingDirectoryOptional(
+                isMac() ? userHome.resolve("Library/Android/sdk") : userHome.resolve("Android/Sdk"));
+    }
+
+    private @Nullable Path defaultWindowsSdkCandidate() {
+        String localAppData = environment.get("LOCALAPPDATA");
+        if (!isBlank(localAppData)) {
+            return Path.of(localAppData).resolve("Android").resolve("Sdk");
+        }
+        return userHome != null ? userHome.resolve("AppData/Local/Android/Sdk") : null;
+    }
+
+    private static Optional<Path> existingDirectoryOptional(@Nullable Path candidate) {
+        return candidate != null && Files.isDirectory(candidate) ? Optional.of(candidate) : Optional.empty();
+    }
+
+    List<Path> additionalDiscoveryBinDirs() {
+        List<Path> dirs = new ArrayList<>();
+        if (isMac()) {
+            Path fsRoot = Path.of(java.io.File.separator);
+            dirs.add(fsRoot.resolve("opt").resolve("homebrew").resolve("bin"));
+            dirs.add(fsRoot.resolve("opt").resolve("homebrew").resolve("sbin"));
+            dirs.add(fsRoot.resolve("usr").resolve("local").resolve("bin"));
+            dirs.add(fsRoot.resolve("usr").resolve("local").resolve("sbin"));
+        }
+        if (!isWindows() && userHome != null) {
+            Path nvmVersions = userHome.resolve(".nvm/versions/node");
+            if (Files.isDirectory(nvmVersions)) {
+                try (var stream = Files.list(nvmVersions)) {
+                    stream.filter(Files::isDirectory)
+                            .sorted(java.util.Comparator.<Path, int[]>comparing(
+                                    dir -> {
+                                        Path fileName = dir.getFileName();
+                                        return McpMobileLifecycleHelper.parseSemverTokens(
+                                                fileName == null ? "" : fileName.toString());
+                                    },
+                                    McpMobileLifecycleHelper::compareSemverDesc))
+                            .map(dir -> dir.resolve("bin"))
+                            .filter(Files::isDirectory)
+                            .forEach(dirs::add);
+                } catch (IOException ignored) {
+                    // Best-effort NVM discovery.
+                }
+            }
+            dirs.add(userHome.resolve(".volta/bin"));
+            dirs.add(userHome.resolve(".asdf/shims"));
+            dirs.add(userHome.resolve(".local/share/mise/shims"));
+            dirs.add(userHome.resolve(".rbenv/shims"));
+            dirs.add(userHome.resolve(".npm-global/bin"));
+            dirs.add(userHome.resolve(".local/bin"));
+        }
+        return List.copyOf(dirs);
+    }
+
+    private static @Nullable Path resolveUserHome(@Nullable Map<String, String> environment) {
+        if (environment == null) {
+            return Path.of(System.getProperty("user.home", "."));
+        }
+        String home = firstNonBlank(environment.get("HOME"), environment.get("USERPROFILE"));
+        return home != null ? Path.of(home) : null;
+    }
+
+    private static boolean isBlank(@Nullable String value) {
+        return value == null || value.isBlank();
     }
 
     private Path androidAvdHome() {
@@ -915,11 +1160,11 @@ final class McpMobileToolchainService {
         return cachedAndroidEmulatorCores;
     }
 
-    private static String firstNonBlank(String first, String second) {
+    private static @Nullable String firstNonBlank(@Nullable String first, @Nullable String second) {
         if (first != null && !first.isBlank()) {
-            return first;
+            return first.trim();
         }
-        return second == null || second.isBlank() ? null : second;
+        return second == null || second.isBlank() ? null : second.trim();
     }
 
     private static String defaultText(String value, String fallback) {

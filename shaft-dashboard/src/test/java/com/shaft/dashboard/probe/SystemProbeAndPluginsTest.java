@@ -1,0 +1,104 @@
+package com.shaft.dashboard.probe;
+
+import com.shaft.dashboard.internal.HostEnvSupport;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class SystemProbeAndPluginsTest {
+
+    @Test
+    void probesWorkspaceHidesMobileClutterForWebOnlyRepoAndProbesAppiumAndGridHttp(@TempDir Path temp)
+            throws Exception {
+        Path webRepo = Files.createDirectories(temp.resolve("web-only-repo"));
+        Files.writeString(webRepo.resolve("pom.xml"), """
+                <project>
+                  <dependencies>
+                    <dependency>
+                      <artifactId>playwright</artifactId>
+                    </dependency>
+                  </dependencies>
+                </project>
+                """, StandardCharsets.UTF_8);
+        Files.writeString(webRepo.resolve("mvnw"), "#!/bin/sh\necho Apache Maven 3.9\n", StandardCharsets.UTF_8);
+        Files.writeString(webRepo.resolve("mvnw.cmd"), "@echo Apache Maven 3.9\r\n", StandardCharsets.UTF_8);
+
+        SystemProbe probe = new SystemProbe(webRepo);
+        Map<String, Object> fast = probe.probe(true);
+        assertNotNull(fast.get("host"));
+        assertNotNull(fast.get("checks"));
+        assertNotNull(fast.get("runtime"));
+        assertNotNull(fast.get("summary"));
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> fastChecks = (List<Map<String, Object>>) fast.get("checks");
+        assertTrue(fastChecks.stream()
+                .filter(c -> "android".equals(c.get("id")))
+                .allMatch(c -> Boolean.FALSE.equals(c.get("applicable"))));
+
+        // Slow probe + grid + docker plugins
+        Map<String, Object> slow = probe.probe(false);
+        assertNotNull(slow.get("summary"));
+        assertFalse(new DockerProbe().probe(webRepo, "linux", true).isEmpty());
+        assertFalse(new WebBrowserProbe().probe(webRepo, "linux", false).isEmpty());
+
+        SeleniumGridProbe gridProbe = new SeleniumGridProbe(java.net.http.HttpClient.newHttpClient());
+        assertFalse(gridProbe.probe(webRepo, "linux", false).isEmpty());
+        assertTrue(gridProbe.isApplicable(webRepo, Set.of("grid")));
+
+        // Mobile repo marks mobile probes applicable=true
+        Path mobileRepo = Files.createDirectories(temp.resolve("mobile-repo"));
+        Files.writeString(mobileRepo.resolve("pom.xml"),
+                "<project>\n  <description>Android Appium</description>\n</project>", StandardCharsets.UTF_8);
+        Path propsDir = Files.createDirectories(mobileRepo.resolve("src/test/resources/properties"));
+        Files.writeString(propsDir.resolve("MobileCapabilities.properties"),
+                "mobile_platformName=Android\n", StandardCharsets.UTF_8);
+        Map<String, Object> mobileFast = new SystemProbe(mobileRepo).probe(true);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> mobileChecks = (List<Map<String, Object>>) mobileFast.get("checks");
+        assertTrue(mobileChecks.stream()
+                .anyMatch(c -> "android".equals(c.get("id")) && Boolean.TRUE.equals(c.get("applicable"))));
+
+        // Appium HTTP probe (200 vs closed port)
+        HttpServer okServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        okServer.createContext("/status", ex -> {
+            byte[] b = "{\"value\":{\"ready\":true}}".getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        okServer.start();
+        int closedPort = okServer.getAddress().getPort();
+        try {
+            assertEquals(true, probe.probeAppiumStatus("http://127.0.0.1:" + closedPort + "/").get("ready"));
+        } finally {
+            okServer.stop(0);
+        }
+        assertEquals(false, probe.probeAppiumStatus("http://127.0.0.1:" + closedPort).get("ready"));
+
+        List<Map<String, Object>> sims = new ArrayList<>();
+        ProbeSupport.collectSimulators("iOS-26", List.of("bad",
+                Map.of("name", "iPhone 17", "udid", "U1", "state", "Booted", "isAvailable", true)), sims);
+        assertEquals(1, sims.size());
+
+        Path pwCache = Files.createDirectories(temp.resolve("ms-playwright"));
+        Files.createDirectories(pwCache.resolve("chromium-1140"));
+        Files.createDirectories(pwCache.resolve("ffmpeg-1000"));
+        assertEquals(List.of("chromium-1140"), ProbeSupport.listPlaywrightBrowsers(pwCache));
+        assertFalse(HostEnvSupport.detectOsFamily().isBlank());
+    }
+}

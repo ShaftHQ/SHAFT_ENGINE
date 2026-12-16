@@ -456,10 +456,118 @@ public class OptionsManagerCoverageUnitTest {
     private static String expectedDownloadsDirectory() {
         String configured = SHAFT.Properties.paths.downloads().replace("/", File.separator);
         String directory = System.getProperty("user.dir") + File.separatorChar + configured;
+        // assert-justified: removing accidental line pasted into helper method
         while (directory.endsWith(File.separator) && directory.length() > 1) {
             directory = directory.substring(0, directory.length() - 1);
         }
         return directory;
+    }
+
+    @Test
+    public void localIosSessionPopulatesWdaTimeoutDefaultsAndHonorsOverridesWithoutLeakingToRemote() {
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("ios");
+        SHAFT.Properties.mobile.set().browserName("").automationName("XCUITest");
+
+        OptionsManager localManager = new OptionsManager();
+        localManager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        localManager.initializeMobileDesiredCapabilities();
+        MutableCapabilities localCaps = localManager.getAppiumCapabilities();
+        Assert.assertEquals(localCaps.getCapability("appium:wdaLaunchTimeout"), 120000);
+        Assert.assertEquals(localCaps.getCapability("appium:wdaStartupRetries"), 4);
+        Assert.assertEquals(localCaps.getCapability("appium:wdaStartupRetryInterval"), 15000);
+        Assert.assertEquals(localCaps.getCapability("appium:simulatorStartupTimeout"), 180000);
+
+        SHAFT.Properties.mobile.set().wdaLaunchTimeout(90000);
+        OptionsManager overrideManager = new OptionsManager();
+        overrideManager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        overrideManager.initializeMobileDesiredCapabilities();
+        Assert.assertEquals(overrideManager.getAppiumCapabilities().getCapability("appium:wdaLaunchTimeout"), 90000);
+
+        Properties.clearForCurrentThread();
+        SHAFT.Properties.platform.set()
+                .executionAddress("https://user:key@hub-cloud.browserstack.com/wd/hub")
+                .targetPlatform("ios");
+        SHAFT.Properties.mobile.set().browserName("").automationName("XCUITest");
+        OptionsManager cloudManager = new OptionsManager();
+        cloudManager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        cloudManager.initializeMobileDesiredCapabilities();
+        MutableCapabilities cloudCaps = cloudManager.getAppiumCapabilities();
+        Assert.assertNull(cloudCaps.getCapability("appium:wdaLaunchTimeout"));
+        Assert.assertNull(cloudCaps.getCapability("appium:wdaStartupRetries"));
+        Assert.assertNull(cloudCaps.getCapability("appium:wdaStartupRetryInterval"));
+        Assert.assertNull(cloudCaps.getCapability("appium:simulatorStartupTimeout"));
+    }
+
+    @Test
+    public void crossPlatformAndCloudCapabilityPollutionArePrevented() {
+        // 1. iOS -> Android strips all iOS-only keys
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("ANDROID");
+        SHAFT.Properties.mobile.set().browserName("").appPackage("com.example.android");
+        ThreadLocalPropertiesManager.setProperty("mobile_bundleId", "com.example.ios");
+        ThreadLocalPropertiesManager.setProperty("mobile_xcodeOrgId", "TEAM123");
+        ThreadLocalPropertiesManager.setProperty("mobile_wdaLaunchTimeout", "90000");
+        ThreadLocalPropertiesManager.setProperty("mobile_wdaLocalPort", "8105");
+        ThreadLocalPropertiesManager.setProperty("mobile_simulatorStartupTimeout", "180000");
+
+        OptionsManager androidManager = new OptionsManager();
+        androidManager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        androidManager.initializeMobileDesiredCapabilities();
+        MutableCapabilities androidCaps = androidManager.getAppiumCapabilities();
+        Assert.assertEquals(androidCaps.getCapability("appium:appPackage"), "com.example.android");
+        Assert.assertNull(androidCaps.getCapability("appium:bundleId"));
+        Assert.assertNull(androidCaps.getCapability("appium:xcodeOrgId"));
+        Assert.assertNull(androidCaps.getCapability("appium:wdaLaunchTimeout"));
+        Assert.assertNull(androidCaps.getCapability("appium:wdaLocalPort"));
+        Assert.assertNull(androidCaps.getCapability("appium:simulatorStartupTimeout"));
+
+        // 2. Windows strips both Android-only and iOS-only keys
+        SHAFT.Properties.platform.set().targetPlatform("WINDOWS");
+        OptionsManager windowsManager = new OptionsManager();
+        windowsManager.setDriverOptions(DriverFactory.DriverType.APPIUM_WINDOWS, new MutableCapabilities());
+        windowsManager.initializeMobileDesiredCapabilities();
+        Assert.assertNull(windowsManager.getAppiumCapabilities().getCapability("appium:appPackage"));
+        Assert.assertNull(windowsManager.getAppiumCapabilities().getCapability("appium:bundleId"));
+
+        // 3. BrowserStack strips local-only keys while private self-hosted hub keeps udid
+        Properties.clearForCurrentThread();
+        SHAFT.Properties.platform.set().executionAddress("browserstack").targetPlatform("ANDROID");
+        SHAFT.Properties.mobile.set().browserName("").udid("emulator-5554");
+        ThreadLocalPropertiesManager.setProperty("mobile_avd", "Pixel_8_API_36");
+        ThreadLocalPropertiesManager.setProperty("mobile_chromedriverExecutable", "/tmp/chromedriver");
+        OptionsManager bstackManager = new OptionsManager();
+        bstackManager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        bstackManager.initializeMobileDesiredCapabilities();
+        Assert.assertNull(bstackManager.getAppiumCapabilities().getCapability("appium:udid"));
+        Assert.assertNull(bstackManager.getAppiumCapabilities().getCapability("appium:avd"));
+        Assert.assertNull(bstackManager.getAppiumCapabilities().getCapability("appium:chromedriverExecutable"));
+
+        SHAFT.Properties.platform.set().executionAddress("https://my-device-farm.internal:4723/wd/hub");
+        OptionsManager privateGridManager = new OptionsManager();
+        privateGridManager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        privateGridManager.initializeMobileDesiredCapabilities();
+        Assert.assertEquals(privateGridManager.getAppiumCapabilities().getCapability("appium:udid"), "emulator-5554");
+
+        // 4. Cross-platform mobile_app guard
+        Properties.clearForCurrentThread();
+        SHAFT.Properties.platform.set().executionAddress("local").targetPlatform("IOS");
+        SHAFT.Properties.mobile.set().browserName("").bundleId("com.example.ios").app("target/apk/app.apk");
+        OptionsManager iosDropApk = new OptionsManager();
+        iosDropApk.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        iosDropApk.initializeMobileDesiredCapabilities();
+        Assert.assertNull(iosDropApk.getAppiumCapabilities().getCapability("appium:app"));
+        Assert.assertEquals(iosDropApk.getAppiumCapabilities().getCapability("appium:bundleId"), "com.example.ios");
+
+        SHAFT.Properties.mobile.set().bundleId("");
+        OptionsManager iosMissingBundle = new OptionsManager();
+        iosMissingBundle.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        Assert.expectThrows(IllegalArgumentException.class, iosMissingBundle::initializeMobileDesiredCapabilities);
+
+        // Remote bs:// URL without extension is never stripped
+        SHAFT.Properties.mobile.set().app("bs://abcdef123456");
+        OptionsManager remoteAppManager = new OptionsManager();
+        remoteAppManager.setDriverOptions(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, new MutableCapabilities());
+        remoteAppManager.initializeMobileDesiredCapabilities();
+        Assert.assertEquals(remoteAppManager.getAppiumCapabilities().getCapability("appium:app"), "bs://abcdef123456");
     }
 
 }

@@ -12,11 +12,15 @@ One canonical rule for emulator cold-boot, memory pressure, and the one-device A
 - An emulator that is still alive while Appium is gone is not killed.
 - Do not cold-boot or wipe between language cohorts when the emulator is healthy. Cold-boot belongs to the pressure-or-wedge cadence when the emulator is wedged.
 
-## Memory pressure
+## Memory pressure & AVD sizing matrix
 
-- The 8 GiB cap (#6825) stays. `shaft-cli setup start` on Linux runs the managed Android emulator under a `systemd-run --user` cgroup capped at 8 GiB (`-Dshaft.android.emulator.memoryMaxGb=<n>`, `0` disables).
-- Headless qemu host RSS can grow far beyond guest RAM and OOM the desktop. On systemd user systems a manual scope is `systemd-run --user --scope -p MemoryMax=10G -p MemorySwapMax=0` around the emulator start. Non-systemd hosts: document an equivalent cgroup or ulimit and refuse unbounded qemu.
-- `mobile_toolchain_status` warns when an emulator host process exceeds `-Dshaft.android.emulator.memoryWarnGb` (default 6) so the agent can plan a cold restart. Managed emulators already start under an 8 GiB memory cap on Linux.
+- Managed Linux emulators run under `systemd-run --user --scope` with `MemorySwapMax=0` (`-Dshaft.android.emulator.memoryMaxGb=<n>`, `0` disables). Non-systemd hosts should enforce an equivalent cgroup or `ulimit` and refuse unbounded `qemu`.
+- `mobile_toolchain_status` warns when an emulator host process exceeds `-Dshaft.android.emulator.memoryWarnGb` (default `6` GiB) so the agent can plan a cold restart.
+
+| AVD Profile | Guest RAM & Storage (`config.ini`) | Launch Flags | Linux `MemoryMax` |
+| --- | --- | --- | --- |
+| Compact headless (`<= 1080x2340`, `< 3072 MB` RAM) | `hw.ramSize >= 2048`, `disk.dataPartition.size=6144M`, `hw.keyboard=yes` | `-no-window -no-audio -no-boot-anim -gpu swiftshader_indirect` (Linux) / `-gpu auto` (macOS) | `8G` (manual bounded runs: `4G–8G`) |
+| Headed or high-DPI Android 16+ / large APK (`> 1080px` or `>= 3072 MB` RAM) | `hw.ramSize >= 3072`, `disk.dataPartition.size=6144M`, `hw.keyboard=yes` | Omit `-no-window` when display is present (`DISPLAY`/`WAYLAND_DISPLAY`); keep `-no-audio -no-boot-anim -gpu swiftshader_indirect` on Linux (`-gpu auto` on macOS) | `10G` (`MemorySwapMax=0`) |
 
 ## One device, one Appium
 
@@ -28,9 +32,9 @@ One canonical rule for emulator cold-boot, memory pressure, and the one-device A
 - Before reusing a session, probe it (page source) and replace a dead one. Teardown tolerates a session that setup never created (#7085).
 - Never skip `mobile: clearApp` (or iOS reinstall) when transitioning into or out of a `@MockScenario` / local mock proxy run or after a failed test attempt: `terminateApp` + `activateApp` alone preserves OkHttp HTTP disk `Cache` and Jetpack DataStore across runs (#8282).
 
-## Local Emulator Setup & Hardware/Thermal Monitoring (#8337)
+## Local Emulator Setup & Hardware/Thermal Monitoring (#8337, #8397)
 
-- Prefer `<= 1080x2340` phone AVDs (e.g. `Pixel_5`) under `-gpu swiftshader_indirect` and bound qemu with `-cores 4 -memory 2048`, `nice -n 10`, `taskset`, and cgroup `MemoryMax=4G` (`MemorySwapMax=0`).
-- Prefer Quickboot snapshots (`-no-snapshot-save` after one clean seed) over `-no-snapshot` cold boots unless wedged; preserve `-gpu swiftshader_indirect` when discrete VRAM holds resident workloads (never switch blindly to `-gpu host`).
+- Follow the AVD sizing matrix above: prefer `<= 1080x2340` phone AVDs under `MemoryMax=8G` for compact headless runs, and scale to `MemoryMax=10G` with `disk.dataPartition.size=6144M` and `hw.keyboard=yes` for headed or high-DPI / `>= 3072 MB` guest RAM Android 16+ AVDs; bound CPU with `-cores 2..4`, `nice -n 10`, and `taskset` when running multi-hour local suites.
+- Prefer Quickboot snapshots (`-no-snapshot-save` after one clean seed) over `-no-snapshot` cold boots unless wedged; preserve `-gpu swiftshader_indirect` on Linux (even when headed) when discrete VRAM holds resident workloads (never switch blindly to `-gpu host`).
 - Enforce a single running emulator (`pgrep '^qemu-system'`) and mandatory `EXIT` cleanup (`adb -s emulator-5554 emu kill`, no relaunch loops).
 - Thermal guard: poll `sensors` (`Tctl` / thermal zones) pre-boot and every 30s; `SIGSTOP` the test runner above `88 C`, kill the emulator at `>= 92 C`, and wait for `< 75 C`.

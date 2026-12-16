@@ -1,0 +1,198 @@
+package com.shaft.dashboard.scheduler;
+
+import com.shaft.dashboard.internal.DashboardJson;
+import com.shaft.dashboard.internal.DashboardProcessStreamer;
+import com.shaft.dashboard.internal.DashboardRunValidator;
+import com.shaft.dashboard.results.ResultInspector;
+import com.shaft.dashboard.runner.TestRunner;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ScheduleAndCronTest {
+
+    private static void createFakeWrapper(Path repo, boolean pass) throws Exception {
+        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        String st = pass ? "passed" : "failed";
+        String sh = "#!/bin/sh\nmkdir -p allure-results\n"
+                + "printf '{\"uuid\":\"r1\",\"name\":\"sample\",\"status\":\"" + st + "\"}' > allure-results/r1-result.json\n"
+                + "echo 'Tests run: 1, Failures: " + (pass ? "0" : "1") + ", Errors: 0, Skipped: 0'\n"
+                + "exit " + (pass ? "0" : "1") + "\n";
+        Path mvnw = repo.resolve("mvnw");
+        Files.writeString(mvnw, sh, StandardCharsets.UTF_8);
+        mvnw.toFile().setExecutable(true);
+        Files.writeString(repo.resolve("mvnw.cmd"), "@echo off\r\nexit /b " + (pass ? "0" : "1") + "\r\n",
+                StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void parsesCronExpressionsAndEvaluatesNextRuns() {
+        CronExpression expr = CronExpression.parse("30 14 * * MON,WED,7");
+        assertTrue(expr.matches(ZonedDateTime.of(2026, 12, 14, 14, 30, 0, 0, ZoneId.of("UTC"))));
+        assertTrue(expr.matches(ZonedDateTime.of(2026, 12, 13, 14, 30, 0, 0, ZoneId.of("UTC"))));
+        assertFalse(expr.matches(ZonedDateTime.of(2026, 12, 15, 14, 30, 0, 0, ZoneId.of("UTC"))));
+
+        List<ZonedDateTime> upcoming = expr.nextN(
+                ZonedDateTime.of(2026, 12, 14, 0, 0, 0, 0, ZoneId.of("UTC")), 2);
+        assertEquals(2, upcoming.size());
+        assertEquals(14, upcoming.get(0).getDayOfMonth());
+        assertEquals(16, upcoming.get(1).getDayOfMonth());
+        assertEquals("Every day at 02:00", CronExpression.describe("0 2 * * *"));
+
+        CronExpression stepExpr = CronExpression.parse("5-45/15 10 15 1-12/3 MON-FRI");
+        assertFalse(stepExpr.nextN(ZonedDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneId.of("UTC")), 3).isEmpty());
+        assertTrue(CronExpression.describe("*/15 * * * *").contains("15"));
+        assertTrue(CronExpression.describe("0 9 * * MON,WED").contains("09:00"));
+        assertFalse(CronExpression.describe("0 9 1 6 *").isBlank());
+        assertTrue(CronExpression.describe("0 9 * * 0,1,7").contains("09:00"));
+        assertFalse(CronExpression.describe("*/5 9 * * 1").isBlank());
+
+        CronExpression domOnly = CronExpression.parse("0 9 15 6 *");
+        assertTrue(domOnly.matches(ZonedDateTime.of(2026, 6, 15, 9, 0, 0, 0, ZoneId.of("UTC"))));
+        assertEquals(6, domOnly.nextN(ZonedDateTime.of(2026, 1, 1, 0, 0, 0, 0, ZoneId.of("UTC")), 1).getFirst().getMonthValue());
+
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse("   "));
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse(null));
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse("invalid cron"));
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse("99 2 * * *"));
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse("*/0 * * * *"));
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse("*/bad * * * *"));
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse("10-5 * * * *"));
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse("1,,2 * * * *"));
+        assertThrows(IllegalArgumentException.class, () -> CronExpression.parse("abc * * * *"));
+    }
+
+    @Test
+    void managesSchedulesBlockingExecutionQueueAndValidation(@TempDir Path temp) throws Exception {
+        Path repo = Files.createDirectories(temp.resolve("sched-repo"));
+        createFakeWrapper(repo, true);
+        DashboardProcessStreamer streamer = new DashboardProcessStreamer(repo);
+        TestRunner runner = new TestRunner(repo, streamer);
+        ScheduleManager mgr = new ScheduleManager(repo, runner, streamer, new ResultInspector(repo));
+
+        Map<String, Object> saved = mgr.upsertSchedule(Map.of(
+                "name", "Nightly Web Regression",
+                "scheduleType", "weekly",
+                "timeOfDay", "03:15",
+                "daysOfWeek", List.of("MON", "THU"),
+                "autoPruneKeep", 5,
+                "runConfig", Map.of("testScope", "all", "targetPlatform", "web", "autoAllure", false)));
+        assertTrue(Boolean.TRUE.equals(saved.get("saved")));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> pipe = (Map<String, Object>) saved.get("pipeline");
+        String id = String.valueOf(pipe.get("id"));
+        assertEquals("15 3 * * MON,THU", pipe.get("effectiveCron"));
+
+        // Blocking run + digest generation
+        assertEquals(0, mgr.runScheduleBlocking(id));
+        Map<String, Object> digest = mgr.getRunDigest(id);
+        assertEquals(true, digest.get("exists"));
+        assertTrue(String.valueOf(digest.get("content")).contains("PASSED"));
+
+        // Export OS schedulers
+        Map<String, Object> osExport = mgr.exportOsSchedule(id);
+        assertTrue(String.valueOf(osExport.get("unixCrontabLine")).contains("shaft-cli dashboard"));
+        assertTrue(String.valueOf(osExport.get("systemdUserUnit")).contains("shaft-dashboard-" + id));
+        assertTrue(String.valueOf(osExport.get("macLaunchdPlist")).contains("io.github.shafthq.dashboard." + id));
+        assertTrue(String.valueOf(osExport.get("windowsSchtasksCmd")).contains("SHAFT_Nightly_Web_Regression"));
+
+        assertTrue(Boolean.TRUE.equals(mgr.cloneSchedule(id).get("cloned")));
+        assertTrue(Boolean.TRUE.equals(mgr.preflightPipeline(id).get("ok")));
+        assertTrue(Boolean.TRUE.equals(mgr.setSchedulerPaused(true).get("schedulerPaused")));
+
+        // Queueing & drainNextFromQueue
+        assertTrue(streamer.tryReserveTestRun());
+        try {
+            assertEquals(true, mgr.triggerNow(id).get("queued"));
+        } finally {
+            streamer.releaseTestRunReservation();
+        }
+        CountDownLatch drained = new CountDownLatch(1);
+        streamer.addListener(e -> {
+            if ("end".equals(e.eventType()) && "test-run".equals(e.taskKind())) {
+                drained.countDown();
+            }
+        });
+        mgr.drainNextFromQueue();
+        assertTrue(drained.await(15, TimeUnit.SECONDS));
+
+        // Interval, cron, toggle, tickNow, export/import, clearHistory, delete
+        mgr.upsertSchedule(Map.of("id", "int-1", "name", "Every 2h", "scheduleType", "interval",
+                "intervalMinutes", 120, "runConfig", Map.of("testScope", "all", "autoAllure", false)));
+        mgr.upsertSchedule(Map.of("id", "long-int", "name", "Long Interval", "scheduleType", "interval",
+                "intervalMinutes", 2880));
+        assertTrue(String.valueOf(mgr.exportOsSchedule("int-1").get("systemdUserUnit")).contains("OnUnitActiveSec=120m"));
+        assertTrue(String.valueOf(mgr.exportOsSchedule("long-int").get("windowsSchtasksCmd")).contains("/SC HOURLY /MO 23"));
+        assertEquals(false, ((Map<?, ?>) mgr.toggleSchedule("int-1", false).get("pipeline")).get("enabled"));
+        assertTrue(mgr.previewSchedule(Map.of("scheduleType", "interval", "intervalMinutes", 30)).containsKey("nextRuns"));
+        assertTrue(mgr.previewSchedule(Map.of("scheduleType", "cron", "cronExpression", "0 3 * * *")).containsKey("nextRuns"));
+        mgr.tickNow(ZonedDateTime.of(2026, 12, 16, 1, 30, 0, 0, ZoneId.of("UTC")));
+        assertEquals(true, mgr.clearHistory(id).get("cleared"));
+
+        Map<String, Object> bundle = mgr.exportBundle();
+        assertTrue(Boolean.TRUE.equals(mgr.importBundle(bundle).get("imported")));
+        assertTrue(Boolean.TRUE.equals(mgr.deleteSchedule(id).get("deleted")));
+
+        // Failing schedule execution
+        Path failRepo = Files.createDirectories(temp.resolve("fail-sched"));
+        createFakeWrapper(failRepo, false);
+        DashboardProcessStreamer failStreamer = new DashboardProcessStreamer(failRepo);
+        ScheduleManager failMgr = new ScheduleManager(
+                failRepo, new TestRunner(failRepo, failStreamer), failStreamer, new ResultInspector(failRepo));
+        failMgr.upsertSchedule(Map.of("id", "fail-pipe", "name", "Fail Pipe", "scheduleType", "cron",
+                "cronExpression", "0 5 * * *", "runConfig", Map.of("testScope", "all", "autoAllure", false)));
+        assertEquals(1, failMgr.runScheduleBlocking("fail-pipe"));
+        assertTrue(String.valueOf(failMgr.getRunDigest("fail-pipe").get("content")).contains("FAILED"));
+
+        // Corrupt store quarantine & validation exceptions
+        Files.writeString(repo.resolve(".shaft-dashboard/schedules.json"), "{corrupt json", StandardCharsets.UTF_8);
+        ScheduleManager reloaded = new ScheduleManager(repo, runner, streamer, new ResultInspector(repo));
+        assertTrue(String.valueOf(((Map<?, ?>) reloaded.listSchedules().get("summary")).get("storeWarning"))
+                .contains("quarantined"));
+
+        assertThrows(IllegalArgumentException.class, () -> reloaded.upsertSchedule(null));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.upsertSchedule(Map.of("name", " ")));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.upsertSchedule(Map.of("name", "a".repeat(85))));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.upsertSchedule(Map.of("name", "X", "scheduleType", "bad")));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.upsertSchedule(Map.of("name", "X", "scheduleType", "weekly", "daysOfWeek", List.of())));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.upsertSchedule(Map.of("name", "X", "scheduleType", "interval", "intervalMinutes", 1)));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.upsertSchedule(Map.of("name", "X", "id", "../evil")));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.toggleSchedule("missing", true));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.deleteSchedule("missing"));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.cloneSchedule("missing"));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.clearHistory("missing"));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.preflightPipeline("missing"));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.exportOsSchedule("missing"));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.triggerNow("missing"));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.importBundle(null));
+        assertThrows(IllegalArgumentException.class, () -> reloaded.previewSchedule(null));
+        assertThrows(IllegalArgumentException.class, () -> ScheduleStore.readRunDigest(repo, "../bad"));
+
+        List<Map<String, Object>> fiftyOne = new ArrayList<>();
+        for (int i = 0; i < 51; i++) {
+            fiftyOne.add(Map.of("name", "P" + i));
+        }
+        assertThrows(IllegalArgumentException.class, () -> mgr.importBundle(Map.of("pipelines", fiftyOne)));
+        assertNull(ScheduleStore.writeRunDigest(repo, "", null, Map.of()));
+        assertNotNull(ScheduleStore.writeRunDigest(repo, "!!!", null, Map.of()));
+        assertEquals(0, DashboardJson.intVal(DashboardRunValidator.normalizeAutoPruneKeep(null), -1));
+    }
+}

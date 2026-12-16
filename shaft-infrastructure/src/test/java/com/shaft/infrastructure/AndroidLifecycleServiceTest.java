@@ -43,6 +43,35 @@ class AndroidLifecycleServiceTest {
     }
 
     @Test
+    void memoryCapAndEmulatorFlagsScaleForHeadedAndHighDpiAvds() {
+        assertEquals("MemoryMax=8G", AndroidLifecycleService.memoryCapPrefix(
+                "Linux", null, Optional.of("systemd-run"), true, false).get(5));
+        assertEquals("MemoryMax=10G", AndroidLifecycleService.memoryCapPrefix(
+                "Linux", null, Optional.of("systemd-run"), false, false).get(5));
+        assertEquals("MemoryMax=10G", AndroidLifecycleService.memoryCapPrefix(
+                "Linux", null, Optional.of("systemd-run"), true, true).get(5));
+        assertEquals("MemoryMax=12G", AndroidLifecycleService.memoryCapPrefix(
+                "Linux", "12", Optional.of("systemd-run"), false, true).get(5));
+
+        List<String> linuxHeaded = EmulatorBoot.emulatorCommand("emulator", "Pixel", 5554, 4096, 2,
+                false, false, "Linux", Map.of("DISPLAY", ":0"));
+        assertFalse(linuxHeaded.contains("-no-window"));
+        assertTrue(linuxHeaded.contains("-no-audio"));
+        assertTrue(linuxHeaded.contains("-no-boot-anim"));
+        assertEquals("swiftshader_indirect", linuxHeaded.get(linuxHeaded.indexOf("-gpu") + 1));
+
+        List<String> linuxNoDisplay = EmulatorBoot.emulatorCommand("emulator", "Pixel", 5554, 4096, 2,
+                false, false, "Linux", Map.of());
+        assertTrue(linuxNoDisplay.contains("-no-window"));
+        assertEquals("swiftshader_indirect", linuxNoDisplay.get(linuxNoDisplay.indexOf("-gpu") + 1));
+
+        List<String> macHeaded = EmulatorBoot.emulatorCommand("emulator", "Pixel", 5554, 4096, 2,
+                false, false, "Mac OS X", Map.of());
+        assertFalse(macHeaded.contains("-no-window"));
+        assertEquals("auto", macHeaded.get(macHeaded.indexOf("-gpu") + 1));
+    }
+
+    @Test
     void coldBootFlagsFollowACapKillOrASnapshotWedge() {
         assertFalse(EmulatorBoot.coldBootAfterCapKill(true, false));
         assertFalse(EmulatorBoot.coldBootAfterCapKill(true, true));

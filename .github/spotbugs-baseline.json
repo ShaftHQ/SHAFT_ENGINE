@@ -5,6 +5,8 @@
   "shaft-capture": 104,
   "shaft-capture-proxy": 12,
   "shaft-cli": 18,
+  "shaft-dashboard": 0,
+  "shaft-dashboard-maven-plugin": 0,
   "shaft-doctor": 99,
   "shaft-engine": 469,
   "shaft-heal": 3,

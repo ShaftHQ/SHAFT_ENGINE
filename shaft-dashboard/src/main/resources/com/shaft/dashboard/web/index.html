@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="shaft-token" content="{{SHAFT_TOKEN}}">
+  <meta name="shaft-auth-mode" content="{{SHAFT_AUTH_MODE}}">
+  <title>SHAFT Local Execution Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-cluster">
+        <div class="brand-logo-wrap" aria-hidden="true">
+          <img id="brand-logo-img" class="brand-logo-custom hidden" alt="Project Brand Logo">
+          <svg id="brand-logo-default" viewBox="0 0 36 36" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="32" height="32" rx="8" fill="#0B1B2B" stroke="#22D3EE" stroke-width="2"/>
+            <path d="M20 7L11 19H18L16 29L25 17H18L20 7Z" fill="#22D3EE"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div id="brand-eyebrow" class="brand-eyebrow">SHAFT Engine · by Automatest</div>
+          <div id="brand-project-name" class="brand-title">Local Execution Dashboard</div>
+          <div id="host-summary" class="brand-sub">Detecting workstation environment...</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Dashboard sections">
+        <button class="nav-tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+        <button class="nav-tab" data-tab="environment" role="tab" aria-selected="false">Environment <span id="nav-env-badge" class="nav-badge hidden">0</span></button>
+        <button class="nav-tab" data-tab="runner" role="tab" aria-selected="false">Run Tests</button>
+        <button class="nav-tab" data-tab="pipelines" role="tab" aria-selected="false">Pipelines &amp; Schedules <span id="nav-pipelines-badge" class="nav-badge hidden">0</span></button>
+        <button class="nav-tab" data-tab="monitor" role="tab" aria-selected="false">Live Console &amp; Reports</button>
+      </nav>
+
+      <div class="header-status">
+        <div class="workspace-switcher-wrap">
+          <select id="workspace-select" class="input-sm workspace-select" aria-label="Active workspace"></select>
+          <button type="button" id="btn-manage-workspaces" class="btn btn-secondary btn-xs">Workspaces</button>
+        </div>
+        <button type="button" id="pill-auth" class="status-pill pill-neutral pill-btn">Auth: loopback</button>
+        <span id="pill-build" class="status-pill pill-neutral">Build: checking</span>
+        <span id="pill-appium" class="status-pill pill-neutral">Appium: checking</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast-banner" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <main class="main-shell">
+    <!-- ==================== TAB 1: OVERVIEW ==================== -->
+    <section id="tab-overview" class="tab-panel active" role="tabpanel">
+      <div class="hero-card">
+        <div class="hero-copy">
+          <span class="eyebrow">SHAFT CLI · Local-First Execution Workspace</span>
+          <h1>Discover, run, schedule, matrix-test, and diff any SHAFT suite</h1>
+          <p>
+            Zero-config repository discovery for TestNG, JUnit 5, Cucumber features, Maven &amp; Gradle wrappers,
+            cloud mobile/browser labs, scheduled CI/CD pipelines, live SSE logs, and Allure reports.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button id="cta-open-runner" class="btn btn-primary">Configure &amp; Run Tests</button>
+          <button id="cta-check-env" class="btn btn-secondary">Inspect Environment</button>
+        </div>
+      </div>
+
+      <div id="overview-kpis" class="kpi-grid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>How a Safe Local &amp; Cloud Run Works</h2>
+            <p class="muted">Four guided stages from repository discovery to single-file Allure reporting</p>
+          </div>
+        </div>
+        <div class="stepper-grid">
+          <div class="step-item">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Dynamic Discovery</strong>
+              <p id="step-discovery-desc">Scans TestNG suites, JUnit 5/TestNG classes, Cucumber features, groups, and property profiles.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Validated Execution</strong>
+              <p>Builds strict non-shell argv commands for Maven or Gradle with preflight hooks and atomic locking.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Live Telemetry &amp; Archive</strong>
+              <p>Streams redacted SSE logs with sequence IDs and archives every run under <code>target/run-archive/</code>.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">4</span>
+            <div>
+              <strong>Diff &amp; Allure Report</strong>
+              <p>Compare runs side-by-side, inspect screenshots, and generate single-file Allure HTML reports.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Discovered Suites &amp; Features</h2>
+              <p class="muted">Live scan of TestNG XMLs and Cucumber <code>.feature</code> specs</p>
+            </div>
+            <input id="overview-suite-search" type="search" class="input-sm" placeholder="Filter suites..." aria-label="Filter suites">
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Suite / Feature</th><th>Path</th><th>Est. Tests</th><th>Action</th></tr></thead>
+              <tbody id="overview-suites-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Discovered Test Classes</h2>
+              <p class="muted">Live scan of <code>src/test/java/**/*Test*.java</code></p>
+            </div>
+            <input id="overview-class-search" type="search" class="input-sm" placeholder="Filter classes..." aria-label="Filter classes">
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Class</th><th>Framework</th><th>Methods</th><th>Action</th></tr></thead>
+              <tbody id="overview-classes-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ENVIRONMENT ==================== -->
+    <section id="tab-environment" class="tab-panel" role="tabpanel">
+      <div id="env-host-banner" class="info-banner"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Workstation Toolchain Readiness &amp; Remediation</h2>
+            <p class="muted">Stack-aware probes for JDK, Maven/Gradle, Allure, Playwright, Android SDK/ADB (API &le; 36), iOS Simulators (macOS), Grid, Docker &amp; Appium</p>
+          </div>
+          <div class="btn-group">
+            <button id="btn-auto-prepare" class="btn btn-primary btn-sm">Auto-Prepare Stack</button>
+            <button id="btn-copy-setup-prompt" class="btn btn-secondary btn-sm">Copy AI Setup Prompt</button>
+            <button id="btn-refresh-sys" class="btn btn-secondary btn-sm">Refresh Diagnostics</button>
+          </div>
+        </div>
+        <div id="runtime-telemetry" class="telemetry-grid"></div>
+        <div id="setup-remediation-actions" class="btn-group" style="margin-bottom:12px;"></div>
+        <div id="setup-checks-list" class="check-list"></div>
+      </div>
+
+      <div class="split-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>SHAFT Property Profiles &amp; Files</h2>
+              <p class="muted">Metadata only — property values and credentials are never exposed</p>
+            </div>
+          </div>
+          <div id="env-profiles-list" class="check-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Connected Devices &amp; Simulators</h2>
+              <p class="muted">Live ADB devices, API &le; 36 AVDs, and macOS iOS Simulators</p>
+            </div>
+          </div>
+          <div id="env-devices-list" class="check-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Properties &amp; Profile Studio</h2>
+            <p class="muted">Comment- and order-preserving editor for tracked SHAFT property files (secret keys blocked with HTTP 400 — use Secrets Hygiene below)</p>
+          </div>
+          <div class="btn-group">
+            <select id="prop-studio-file" class="input-sm" aria-label="Select SHAFT property file"></select>
+            <input id="prop-studio-search" type="search" class="input-sm" placeholder="Filter properties...">
+          </div>
+        </div>
+        <div id="prop-studio-rows" style="margin-bottom:12px;"></div>
+        <div class="form-row-3">
+          <label class="field"><span>Add / Update Property Key</span><input id="prop-new-key" type="text" placeholder="headlessExecution"></label>
+          <label class="field"><span>Property Value</span><input id="prop-new-val" type="text" placeholder="true"></label>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="button" id="btn-prop-add" class="btn btn-primary btn-sm">Add / Update Property</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Secrets Hygiene &amp; Session Token Status</h2>
+            <p class="muted">Write-only masked management for <code>secrets.properties</code> (POSIX <code>0600</code>) and session JWT expiry</p>
+          </div>
+          <button id="btn-refresh-secrets" class="btn btn-secondary btn-sm">Refresh Status</button>
+        </div>
+        <div id="secrets-status-list" class="check-list" style="margin-bottom:12px;"></div>
+        <div id="session-tokens-list" class="check-list" style="margin-bottom:12px;"></div>
+        <div class="form-row-3">
+          <label class="field"><span>Secret Key Name</span><input id="secret-key-input" type="text" placeholder="BROWSERSTACK_ACCESS_KEY"></label>
+          <label class="field"><span>New Value (Write-Only, blank to clear)</span><input id="secret-val-input" type="password" autocomplete="off" placeholder="Enter secret value..."></label>
+          <div class="field" style="justify-content:flex-end;">
+            <button type="button" id="btn-save-secret" class="btn btn-primary btn-sm">Save Secret (0600)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RUN TESTS ==================== -->
+    <section id="tab-runner" class="tab-panel" role="tabpanel">
+      <div class="runner-layout">
+        <div class="card runner-config">
+          <div class="card-header">
+            <div>
+              <h2>Run Tests</h2>
+              <p class="muted">Context-aware defaults: interactive local runs open headed unless headless/CI is set</p>
+            </div>
+            <button type="button" id="btn-refresh-catalog" class="btn btn-secondary btn-sm">Refresh Catalog</button>
+          </div>
+
+          <div class="form-row-3">
+            <label class="field">
+              <span>Target Platform</span>
+              <select id="run-platform">
+                <option value="web">Web (Selenium / Playwright)</option>
+                <option value="api">API</option>
+                <option value="android">Android</option>
+                <option value="ios">iOS</option>
+                <option value="desktop">Desktop</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Execution Target</span>
+              <select id="run-target">
+                <option value="local">Local Workstation</option>
+                <option value="browserstack">BrowserStack Cloud</option>
+                <option value="saucelabs">Sauce Labs Cloud</option>
+                <option value="lambdatest">LambdaTest Cloud</option>
+                <option value="grid">Selenium Grid</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Run Type</span>
+              <select id="run-type">
+                <option value="immediate">Immediate (Default)</option>
+                <option value="regression">Regression</option>
+                <option value="nightly">Nightly (Headless + Allure)</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="cloud-apps-wrap" class="form-row-2 hidden">
+            <label class="field">
+              <span>Cloud Uploaded App (BrowserStack / Sauce / LT)</span>
+              <select id="run-cloud-app">
+                <option value="">Use configured/default app</option>
+              </select>
+            </label>
+            <div class="field" style="justify-content:flex-end;">
+              <button type="button" id="btn-refresh-cloud-apps" class="btn btn-secondary btn-sm">Fetch Cloud Apps</button>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <label class="field">
+              <span>Execution Scope</span>
+              <select id="run-scope"></select>
+            </label>
+            <label class="field">
+              <span>SHAFT Properties Profile</span>
+              <select id="run-profile">
+                <option value="">Default properties</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="scope-picker-wrap" class="field hidden">
+            <span id="scope-picker-label">Select Item</span>
+            <input id="scope-search" type="search" class="input-sm" placeholder="Search suites, features, or groups...">
+            <select id="run-scope-id"></select>
+          </div>
+
+          <div id="group-multi-wrap" class="field hidden">
+            <span>Multi-Select Groups / @Tags (builds transient suite XML)</span>
+            <div id="group-multi-grid" class="batch-grid"></div>
+          </div>
+
+          <div id="custom-picker-wrap" class="form-row-2 hidden">
+            <label class="field">
+              <span>Test Class</span>
+              <select id="run-custom-class"></select>
+            </label>
+            <label class="field">
+              <span>Test Method (Optional)</span>
+              <select id="run-custom-method"></select>
+            </label>
+          </div>
+
+          <div id="yaml-params-wrap" class="hidden"></div>
+
+          <div class="form-row-2">
+            <label class="field">
+              <span>Browser (Web Runs)</span>
+              <select id="run-browser">
+                <option value="chrome">Chrome</option>
+                <option value="firefox">Firefox</option>
+                <option value="edge">Edge</option>
+                <option value="safari">Safari</option>
+                <option value="">Project Default</option>
+              </select>
+            </label>
+            <label class="field checkbox-field">
+              <span>Browser Execution Mode</span>
+              <label class="checkbox-inline">
+                <input id="run-headless" type="checkbox">
+                <span>Headless execution (<code>-DheadlessExecution=true</code>)</span>
+              </label>
+            </label>
+          </div>
+
+          <div class="batch-toggle-card">
+            <label class="checkbox-inline">
+              <input id="run-batch-mode" type="checkbox">
+              <span><strong>Multi-Item Batch Queue</strong> — execute multiple suites or classes sequentially</span>
+            </label>
+            <div id="batch-picker-wrap" class="hidden">
+              <div class="batch-controls">
+                <label class="checkbox-inline"><input id="batch-stop-on-fail" type="checkbox"> Stop queue on first failure</label>
+                <button type="button" id="btn-batch-clear" class="btn btn-secondary btn-xs">Clear</button>
+              </div>
+              <div id="batch-items-grid" class="batch-grid"></div>
+            </div>
+          </div>
+
+          <div class="batch-toggle-card">
+            <label class="checkbox-inline">
+              <input id="run-matrix-mode" type="checkbox">
+              <span><strong>Matrix Execution</strong> — run cross-browser / cross-target legs with merged Allure</span>
+            </label>
+            <div id="matrix-picker-wrap" class="hidden">
+              <div class="form-row-2" style="margin-top:8px;">
+                <label class="field"><span>Matrix Browsers (comma-separated)</span><input id="matrix-browsers" type="text" value="chrome,firefox"></label>
+                <label class="field"><span>Matrix Targets (comma-separated)</span><input id="matrix-targets" type="text" value="local"></label>
+              </div>
+            </div>
+          </div>
+
+          <div id="runner-warnings" class="warn-box hidden"></div>
+
+          <div class="runner-actions">
+            <button type="button" id="btn-start-run" class="btn btn-primary">Run Tests Now</button>
+            <button type="button" id="btn-schedule-this-run" class="btn btn-secondary">Schedule This Run...</button>
+            <button type="button" id="btn-copy-cli" class="btn btn-secondary">Copy CLI Command</button>
+          </div>
+        </div>
+
+        <div class="card runner-preview">
+          <div class="card-header">
+            <div>
+              <h2>Execution Plan Preview</h2>
+              <p class="muted">Exact validated command argv executed by <code>TestRunner</code></p>
+            </div>
+            <span id="preview-validity-badge" class="badge badge-ok">Valid</span>
+          </div>
+          <div id="pre-run-readiness" class="readiness-strip"></div>
+          <pre id="preview-command" class="code-box">Loading preview...</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PIPELINES & SCHEDULES ==================== -->
+    <section id="tab-pipelines" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Scheduled CI/CD Pipelines</h2>
+            <p class="muted">Persisted in <code>.shaft-dashboard/schedules.json</code> with 5-field POSIX cron, 4-stage Blue Ocean graph, and OS export</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="btn-new-pipeline" class="btn btn-primary btn-sm">+ New Pipeline</button>
+            <button type="button" id="btn-pause-all-sched" class="btn btn-secondary btn-sm">Pause All</button>
+            <button type="button" id="btn-export-bundle" class="btn btn-secondary btn-sm">Export Templates</button>
+            <button type="button" id="btn-import-bundle" class="btn btn-secondary btn-sm">Import Templates</button>
+            <input id="import-bundle-file" type="file" accept=".json,application/json" class="hidden">
+          </div>
+        </div>
+
+        <div id="pipelines-warning-banner" class="warn-box hidden"></div>
+        <div id="pipelines-summary-kpis" class="kpi-grid"></div>
+        <div id="pipelines-queue-bar" class="queue-bar hidden"></div>
+
+        <div class="filter-bar">
+          <input id="pipeline-search" type="search" class="input-sm" placeholder="Filter pipelines..." aria-label="Filter pipelines">
+          <select id="pipeline-filter" class="input-sm" aria-label="Filter pipeline status">
+            <option value="all">All Pipelines</option>
+            <option value="enabled">Enabled Only</option>
+            <option value="paused">Paused Only</option>
+            <option value="failing">Failing</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="pipeline-editor-card" class="card hidden">
+        <div class="card-header">
+          <div>
+            <h2 id="editor-title">Create Scheduled Pipeline</h2>
+            <p class="muted">Configure cadence and test scope, or import settings from Run Tests</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="btn-import-from-runner" class="btn btn-secondary btn-sm">Import From Run Tests</button>
+            <button type="button" id="btn-close-editor" class="btn btn-secondary btn-sm">Cancel</button>
+          </div>
+        </div>
+        <input id="ed-id" type="hidden">
+        <div class="form-row-2">
+          <label class="field"><span>Pipeline Name</span><input id="ed-name" type="text" maxlength="80" placeholder="Nightly Web Smoke"></label>
+          <label class="field"><span>Description</span><input id="ed-desc" type="text" placeholder="Automated overnight smoke gate"></label>
+        </div>
+        <div class="form-row-3">
+          <label class="field">
+            <span>Schedule Mode</span>
+            <select id="ed-mode">
+              <option value="nightly">Nightly (Daily)</option>
+              <option value="weekly">Weekly</option>
+              <option value="interval">Interval (Minutes)</option>
+              <option value="cron">Custom 5-Field Cron</option>
+            </select>
+          </label>
+          <label class="field" id="ed-time-wrap"><span>Time (HH:mm)</span><input id="ed-time" type="time" value="02:00"></label>
+          <label class="field hidden" id="ed-interval-wrap"><span>Interval (5..10080 min)</span><input id="ed-interval" type="number" min="5" max="10080" value="360"></label>
+          <label class="field hidden" id="ed-cron-wrap"><span>Cron (min hour dom mon dow)</span><input id="ed-cron" type="text" placeholder="0 2 * * *"></label>
+          <label class="field"><span>Auto-Prune Archives (0=keep all)</span><input id="ed-prune" type="number" min="0" max="100" value="10"></label>
+        </div>
+        <div id="ed-days-wrap" class="days-row hidden">
+          <span>Days of Week:</span>
+          <label><input type="checkbox" name="ed-day" value="MON"> Mon</label>
+          <label><input type="checkbox" name="ed-day" value="TUE"> Tue</label>
+          <label><input type="checkbox" name="ed-day" value="WED"> Wed</label>
+          <label><input type="checkbox" name="ed-day" value="THU"> Thu</label>
+          <label><input type="checkbox" name="ed-day" value="FRI"> Fri</label>
+          <label><input type="checkbox" name="ed-day" value="SAT"> Sat</label>
+          <label><input type="checkbox" name="ed-day" value="SUN" checked> Sun</label>
+        </div>
+        <div class="form-row-3">
+          <label class="field"><span>Platform</span><select id="ed-platform"><option value="web">Web</option><option value="api">API</option><option value="android">Android</option><option value="ios">iOS</option><option value="desktop">Desktop</option></select></label>
+          <label class="field"><span>Scope</span><select id="ed-scope"><option value="all">All Tests</option><option value="suite">TestNG Suite XML</option><option value="feature">Cucumber Feature</option><option value="class">Single Class</option><option value="group">Group / Tag</option></select></label>
+          <label class="field"><span>Scope Target (Suite Path / Class / Group)</span><input id="ed-scope-id" type="text" placeholder="Optional suite path, FQCN, or group"></label>
+        </div>
+        <div class="form-row-2">
+          <label class="checkbox-inline"><input id="ed-enabled" type="checkbox" checked> Pipeline Enabled</label>
+          <label class="checkbox-inline"><input id="ed-auto-allure" type="checkbox" checked> Auto-generate single-file Allure report</label>
+        </div>
+        <div id="ed-cron-preview" class="info-banner"></div>
+        <div class="right-actions">
+          <button type="button" id="btn-save-pipeline" class="btn btn-primary">Save Scheduled Pipeline</button>
+        </div>
+      </div>
+
+      <div id="pipelines-list" class="pipelines-list"></div>
+    </section>
+
+    <!-- ==================== TAB 5: LIVE CONSOLE & REPORTS ==================== -->
+    <section id="tab-monitor" class="tab-panel" role="tabpanel">
+      <div id="live-progress-banner" class="progress-banner hidden"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Live Console Stream</h2>
+            <p class="muted">Real-time redacted SSE log stream with automatic reconnection via <code>Last-Event-ID</code></p>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="btn-stop-run" class="btn btn-danger btn-sm hidden">Stop Active Run</button>
+            <button type="button" id="btn-rerun-failed" class="btn btn-secondary btn-sm">Re-Run Failed</button>
+            <button type="button" id="btn-build-allure" class="btn btn-primary btn-sm">Generate Allure Report</button>
+            <button type="button" id="btn-open-allure" class="btn btn-secondary btn-sm">Open Allure HTML</button>
+            <button type="button" id="btn-clear-console" class="btn btn-secondary btn-sm">Clear View</button>
+          </div>
+        </div>
+        <pre id="console-output" class="console-box"></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Results Inspector, Archives &amp; Diff</h2>
+            <p class="muted">Inspect current or archived runs, compare regressions/fixes, and preview attachments</p>
+          </div>
+          <div class="btn-group">
+            <select id="results-archive-select" class="input-sm" aria-label="Select run archive"></select>
+            <button type="button" id="btn-open-email-modal" class="btn btn-secondary btn-sm">Email Report</button>
+            <button type="button" id="btn-open-webhook-modal" class="btn btn-secondary btn-sm">Webhook Test</button>
+            <button type="button" id="btn-export-md" class="btn btn-secondary btn-sm">Export MD</button>
+            <button type="button" id="btn-export-csv" class="btn btn-secondary btn-sm">Export CSV</button>
+            <button type="button" id="btn-prune-archives" class="btn btn-secondary btn-sm">Prune Old (Keep 10)</button>
+            <button type="button" id="btn-refresh-results" class="btn btn-primary btn-sm">Refresh</button>
+          </div>
+        </div>
+
+        <div id="results-summary-bar" class="kpi-grid"></div>
+
+        <div class="diff-bar">
+          <span>Compare Runs:</span>
+          <select id="diff-base-select" class="input-sm" aria-label="Base run"></select>
+          <span>vs</span>
+          <select id="diff-head-select" class="input-sm" aria-label="Head run"></select>
+          <button type="button" id="btn-run-diff" class="btn btn-secondary btn-sm">Compare Diff</button>
+        </div>
+        <div id="diff-output" class="hidden"></div>
+
+        <div class="filter-bar">
+          <input id="results-search" type="search" class="input-sm" placeholder="Filter test cases, classes, tags, errors...">
+          <select id="results-status-filter" class="input-sm" aria-label="Filter status">
+            <option value="all">All Statuses</option>
+            <option value="passed">Passed</option>
+            <option value="failed">Failed</option>
+            <option value="broken">Broken</option>
+            <option value="skipped">Skipped</option>
+            <option value="unclassified">Unclassified</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Status</th><th>Test Case</th><th>Class</th><th>Tags</th><th>Duration</th><th>Detail</th></tr></thead>
+            <tbody id="results-table-body"></tbody>
+          </table>
+        </div>
+        <div id="results-pagination" class="pagination-bar"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Failure Intelligence (SHAFT Doctor &amp; Heal)</h2>
+            <p class="muted">Offline deterministic flake analytics, unique error clusters, confirmed cause labels, local mutes, and read-only healing diff review</p>
+          </div>
+          <div class="btn-group">
+            <label class="muted">Window: <input id="intel-window" type="number" class="input-sm" min="2" max="50" value="10" style="width:64px;"></label>
+            <label class="muted">Threshold: <input id="intel-threshold" type="number" class="input-sm" min="1" max="20" value="3" style="width:64px;"></label>
+            <button type="button" id="btn-refresh-intel" class="btn btn-primary btn-sm">Refresh Intelligence</button>
+          </div>
+        </div>
+        <div id="intel-kpis" class="kpi-grid"></div>
+        <div class="btn-group modal-tabs" style="margin-bottom:12px;">
+          <button type="button" class="btn btn-secondary btn-xs active" data-intel-tab="flakes">Flake Analytics &amp; Smart Tags</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-intel-tab="clusters">Error Clusters &amp; Cause Labels</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-intel-tab="mutes">Local Mutes</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-intel-tab="heal">Self-Healing Review (Read-Only)</button>
+        </div>
+        <div id="intel-content"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Security Audit Log (JSONL)</h2>
+            <p class="muted">Append-only API authorization and RBAC audit stream from <code>.shaft-dashboard/audit.jsonl</code> (ADMIN role required in team mode)</p>
+          </div>
+          <button type="button" id="btn-refresh-audit" class="btn btn-secondary btn-sm">Refresh Audit Log</button>
+        </div>
+        <div id="audit-log-content" class="table-wrap"><div class="muted">Click Refresh Audit Log to inspect recent security events.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="floating-run-hud" class="floating-hud hidden" aria-live="polite">
+    <div class="hud-head">
+      <div class="hud-title-wrap">
+        <span id="hud-dot" class="hud-dot"></span>
+        <strong id="hud-title">Run Progress</strong>
+        <span id="hud-status-badge" class="badge badge-info">idle</span>
+      </div>
+      <div class="btn-group">
+        <button type="button" id="hud-toggle-min" class="btn btn-secondary btn-xs" title="Minimize/Expand HUD">_</button>
+        <button type="button" id="hud-dismiss" class="btn btn-secondary btn-xs" title="Hide HUD">×</button>
+      </div>
+    </div>
+    <div id="hud-body" class="hud-body">
+      <div id="hud-metrics" class="hud-metrics"></div>
+      <div class="btn-group" style="margin-top:8px;">
+        <button type="button" id="hud-open-console" class="btn btn-primary btn-xs">View Console</button>
+        <button type="button" id="hud-stop-run" class="btn btn-danger btn-xs hidden">Stop</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Details</h3>
+        <button type="button" id="modal-close" class="btn btn-secondary btn-xs">Close</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/api.js"></script>
+  <script src="/hud.js"></script>
+  <script src="/app.js"></script>
+  <script src="/runner.js"></script>
+  <script src="/pipelines.js"></script>
+  <script src="/results.js"></script>
+  <script src="/intelligence.js"></script>
+  <script src="/studio.js"></script>
+</body>
+</html>

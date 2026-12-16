@@ -20,7 +20,7 @@ DEFAULT_REPOSITORY = "https://repo.maven.apache.org/maven2"
 JAR_ARTIFACTS = (
     "shaft-engine", "shaft-infrastructure", "shaft-pilot-core", "shaft-capture", "shaft-capture-proxy", "shaft-doctor",
     "shaft-ai", "shaft-heal", "shaft-browserstack", "shaft-video", "shaft-visual", "shaft-ui-match", "shaft-ocr", "shaft-sikulix",
-    "shaft-mcp", "shaft-cli",
+    "shaft-mcp", "shaft-dashboard", "shaft-dashboard-maven-plugin", "shaft-cli",
 )
 POM_ARTIFACTS = ("shaft-parent", "shaft-bom", "SHAFT_ENGINE")
 # Standalone zip module versioned with Allure 3, not shaftEngineVersion (#5833).

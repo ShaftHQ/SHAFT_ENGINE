@@ -36,6 +36,7 @@ import java.time.Duration;
 import java.util.Set;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Getter
@@ -47,6 +48,18 @@ public class OptionsManager {
             "mobile_appPackage", "mobile_appActivity", "mobile_appWaitActivity", "mobile_appWaitPackage",
             "mobile_avd", "mobile_avdLaunchTimeout", "mobile_avdReadyTimeout",
             "mobile_autoGrantPermissions", "mobile_androidInstallTimeout", "mobile_chromedriverExecutable");
+    private static final Set<String> IOS_ONLY_MOBILE_PROPERTIES = Set.of(
+            "mobile_bundleId", "mobile_xcodeOrgId", "mobile_xcodeSigningId", "mobile_updatedWDABundleId",
+            "mobile_wdaLaunchTimeout", "mobile_wdaLocalPort", "mobile_wdaStartupRetries",
+            "mobile_wdaStartupRetryInterval", "mobile_simulatorStartupTimeout",
+            "mobile_useNewWDA", "mobile_usePrebuiltWDA", "mobile_showXcodeLog", "mobile_derivedDataPath");
+    private static final Set<String> LOCAL_ONLY_MOBILE_PROPERTIES = Set.of(
+            "mobile_udid", "mobile_avd", "mobile_avdLaunchTimeout", "mobile_avdReadyTimeout",
+            "mobile_wdaLocalPort", "mobile_chromedriverExecutable");
+    private static final int DEFAULT_WDA_LAUNCH_TIMEOUT_MS = 120_000;
+    private static final int DEFAULT_WDA_STARTUP_RETRIES = 4;
+    private static final int DEFAULT_WDA_STARTUP_RETRY_INTERVAL_MS = 15_000;
+    private static final int DEFAULT_SIMULATOR_STARTUP_TIMEOUT_MS = 180_000;
 
     private ChromeOptions chOptions;
     private FirefoxOptions ffOptions;
@@ -277,6 +290,7 @@ public class OptionsManager {
         } else {
             applyAppiumDesiredCapabilities();
             applyAndroidSessionDefaults();
+            applyIosSessionDefaults();
         }
         ReportManager.log(appiumCapabilities.toString());
     }
@@ -294,22 +308,161 @@ public class OptionsManager {
     }
 
     private void applyAppiumDesiredCapabilities() {
-        boolean isIosTarget = "ios".equalsIgnoreCase(Properties.platform.targetPlatform());
-        PropertyFileManager.getAppiumDesiredCapabilities().forEach((capabilityName, value) -> {
-            if (value.isBlank() || (isIosTarget && ANDROID_ONLY_MOBILE_PROPERTIES.contains(capabilityName))) {
-                return;
+        String targetPlatform = Properties.platform.targetPlatform();
+        boolean isManagedCloud = isManagedCloudMobileExecution(Properties.platform.executionAddress());
+        Map<String, String> desired = PropertyFileManager.getAppiumDesiredCapabilities();
+        for (Map.Entry<String, String> entry : desired.entrySet()) {
+            applySingleDesiredCapability(entry.getKey(), entry.getValue(), targetPlatform, isManagedCloud, desired);
+        }
+    }
+
+    private void applySingleDesiredCapability(
+            String capabilityName,
+            String value,
+            String targetPlatform,
+            boolean isManagedCloud,
+            Map<String, String> desired) {
+        if (value.isBlank() || isStrippedAppiumCapability(capabilityName, targetPlatform, isManagedCloud)) {
+            return;
+        }
+        boolean isIosTarget = "ios".equalsIgnoreCase(targetPlatform);
+        boolean isAndroidTarget = "android".equalsIgnoreCase(targetPlatform);
+        if ("mobile_app".equals(capabilityName)
+                && shouldDropMismatchedMobileApp(value, isIosTarget, isAndroidTarget, desired)) {
+            return;
+        }
+        String appiumCapabilityName = capabilityName.replace("mobile_", "appium:");
+        // SHAFT stores these Flutter timeouts in seconds; Appium/FlutterDriverOptions expect millis.
+        if (isFlutterTimeoutMillisCapability(capabilityName)) {
+            if (StringUtils.isStrictlyNumeric(value.trim())) {
+                appiumCapabilities.setCapability(appiumCapabilityName, Integer.parseInt(value.trim()) * 1000);
             }
-            String appiumCapabilityName = capabilityName.replace("mobile_", "appium:");
-            // SHAFT stores these Flutter timeouts in seconds; Appium/FlutterDriverOptions expect millis.
-            if ("mobile_flutterServerLaunchTimeout".equals(capabilityName)
-                    || "mobile_flutterElementWaitTimeout".equals(capabilityName)) {
-                if (StringUtils.isStrictlyNumeric(value.trim())) {
-                    appiumCapabilities.setCapability(appiumCapabilityName, Integer.parseInt(value.trim()) * 1000);
-                }
-                return;
+            return;
+        }
+        appiumCapabilities.setCapability(appiumCapabilityName, coerceAppiumCapabilityValue(appiumCapabilityName, value));
+    }
+
+    private static boolean isStrippedAppiumCapability(
+            String capabilityName, String targetPlatform, boolean isManagedCloud) {
+        boolean isIosTarget = "ios".equalsIgnoreCase(targetPlatform);
+        boolean isAndroidTarget = "android".equalsIgnoreCase(targetPlatform);
+        boolean isWindowsTarget = "windows".equalsIgnoreCase(targetPlatform);
+        if ((isIosTarget || isWindowsTarget) && ANDROID_ONLY_MOBILE_PROPERTIES.contains(capabilityName)) {
+            ReportManager.logDiscrete("Stripping Android-only capability '" + capabilityName
+                    + "' for targetOperatingSystem=" + targetPlatform + ".", org.apache.logging.log4j.Level.INFO);
+            return true;
+        }
+        if ((isAndroidTarget || isWindowsTarget) && IOS_ONLY_MOBILE_PROPERTIES.contains(capabilityName)) {
+            ReportManager.logDiscrete("Stripping iOS-only capability '" + capabilityName
+                    + "' for targetOperatingSystem=" + targetPlatform + ".", org.apache.logging.log4j.Level.INFO);
+            return true;
+        }
+        if (isManagedCloud && LOCAL_ONLY_MOBILE_PROPERTIES.contains(capabilityName)) {
+            ReportManager.logDiscrete("Stripping local-only capability '" + capabilityName
+                    + "' for managed cloud executionAddress.", org.apache.logging.log4j.Level.INFO);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isFlutterTimeoutMillisCapability(String capabilityName) {
+        return "mobile_flutterServerLaunchTimeout".equals(capabilityName)
+                || "mobile_flutterElementWaitTimeout".equals(capabilityName);
+    }
+
+    private static boolean shouldDropMismatchedMobileApp(
+            String appValue, boolean isIosTarget, boolean isAndroidTarget, Map<String, String> desired) {
+        String trimmed = appValue.trim();
+        if (isRemoteAppUrl(trimmed)) {
+            return false;
+        }
+        String normalized = trimmed.replaceAll("[/\\\\]+$", "").toLowerCase(Locale.ROOT);
+        if (isIosTarget && (normalized.endsWith(".apk") || normalized.endsWith(".aab"))) {
+            String bundleId = firstNonBlank(desired.get("mobile_bundleId"), Properties.mobile.bundleId());
+            if (!bundleId.isEmpty()) {
+                ReportManager.logDiscrete("Dropping Android mobile_app '" + trimmed
+                        + "' for iOS session because mobile_bundleId='" + bundleId + "' is configured.",
+                        org.apache.logging.log4j.Level.WARN);
+                return true;
             }
-            appiumCapabilities.setCapability(appiumCapabilityName, coerceAppiumCapabilityValue(appiumCapabilityName, value));
-        });
+            throw new IllegalArgumentException("Preflight: mobile_app '" + trimmed
+                    + "' is an Android package and cannot be used on iOS. Set an .app/.ipa or set mobile_bundleId.");
+        }
+        if (isAndroidTarget && (normalized.endsWith(".app") || normalized.endsWith(".ipa"))) {
+            String appPackage = firstNonBlank(desired.get("mobile_appPackage"), Properties.mobile.appPackage());
+            if (!appPackage.isEmpty()) {
+                ReportManager.logDiscrete("Dropping iOS mobile_app '" + trimmed
+                        + "' for Android session because mobile_appPackage='" + appPackage + "' is configured.",
+                        org.apache.logging.log4j.Level.WARN);
+                return true;
+            }
+            throw new IllegalArgumentException("Preflight: mobile_app '" + trimmed
+                    + "' is an iOS bundle/IPA and cannot be used on Android. Set an .apk/.aab or set mobile_appPackage.");
+        }
+        return false;
+    }
+
+    private static boolean isRemoteAppUrl(String value) {
+        String lower = value.toLowerCase(Locale.ROOT);
+        return lower.startsWith("bs://") || lower.startsWith("lt://")
+                || lower.startsWith("http://") || lower.startsWith("https://");
+    }
+
+    static boolean isManagedCloudMobileExecution(String executionAddress) {
+        if (executionAddress == null || executionAddress.isBlank()) {
+            return false;
+        }
+        String lower = executionAddress.trim().toLowerCase(Locale.ROOT);
+        return lower.equals("browserstack")
+                || lower.contains("hub-cloud.browserstack.com")
+                || lower.contains(".browserstack.com")
+                || lower.equals("lambdatest")
+                || lower.contains("hub.lambdatest.com")
+                || lower.contains(".lambdatest.com");
+    }
+
+    static boolean isLocalMobileExecutionAddress(String executionAddress) {
+        if (executionAddress == null || executionAddress.isBlank()) {
+            return true;
+        }
+        String lower = executionAddress.trim().toLowerCase(Locale.ROOT);
+        if (lower.equals("local")) {
+            return true;
+        }
+        return lower.startsWith("http://127.0.0.1") || lower.startsWith("https://127.0.0.1")
+                || lower.startsWith("http://localhost") || lower.startsWith("https://localhost")
+                || lower.startsWith("http://[::1]") || lower.startsWith("https://[::1]")
+                || lower.startsWith("127.0.0.1:") || lower.startsWith("localhost:");
+    }
+
+    private static String firstNonBlank(
+            @javax.annotation.Nullable String first,
+            @javax.annotation.Nullable String second) {
+        if (first != null && !first.isBlank()) {
+            return first.trim();
+        }
+        return second != null && !second.isBlank() ? second.trim() : "";
+    }
+
+    private void applyIosSessionDefaults() {
+        if (!"ios".equalsIgnoreCase(Properties.platform.targetPlatform())
+                || isFlutterMobileSession()
+                || !isLocalMobileExecutionAddress(Properties.platform.executionAddress())) {
+            return;
+        }
+        setDefaultIosCapability("appium:wdaLaunchTimeout", "wdaLaunchTimeout", DEFAULT_WDA_LAUNCH_TIMEOUT_MS);
+        setDefaultIosCapability("appium:wdaStartupRetries", "wdaStartupRetries", DEFAULT_WDA_STARTUP_RETRIES);
+        setDefaultIosCapability("appium:wdaStartupRetryInterval", "wdaStartupRetryInterval",
+                DEFAULT_WDA_STARTUP_RETRY_INTERVAL_MS);
+        setDefaultIosCapability("appium:simulatorStartupTimeout", "simulatorStartupTimeout",
+                DEFAULT_SIMULATOR_STARTUP_TIMEOUT_MS);
+    }
+
+    private void setDefaultIosCapability(String appiumKey, String bareKey, int defaultValue) {
+        if (appiumCapabilities.getCapability(appiumKey) == null
+                && appiumCapabilities.getCapability(bareKey) == null) {
+            appiumCapabilities.setCapability(appiumKey, defaultValue);
+        }
     }
 
     private void applyAndroidSessionDefaults() {

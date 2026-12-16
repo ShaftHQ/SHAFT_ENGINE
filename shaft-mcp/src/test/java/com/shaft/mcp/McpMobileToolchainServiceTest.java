@@ -371,6 +371,91 @@ class McpMobileToolchainServiceTest {
         assertTrue(iosMacRunner.commands.stream().anyMatch(cmd -> cmd.contains("appium-xcuitest-driver@" + INTERNAL.appiumXcuitestDriverVersion())));
     }
 
+    @Test
+    void systemImageSelectionEnforcesApi36CeilingAndPrefers4KbGoogleApis() {
+        String catalog = """
+                Installed packages:
+                  Path | Version | Description
+                Available Packages:
+                  system-images;android-37;google_apis;x86_64 | 1 | Android 17 Preview
+                  system-images;android-36.1;google_apis_ps16k;x86_64 | 2 | Google APIs 16KB
+                  system-images;android-36.1;google_apis;x86_64 | 3 | Google APIs
+                  system-images;android-36;google_apis;arm64-v8a | 7 | ARM64 Google APIs
+                """;
+        assertEquals(Optional.of("system-images;android-36.1;google_apis;x86_64"),
+                McpMobileToolchainService.selectRecommendedSystemImage(catalog, "x86_64"));
+
+        McpMobileToolchainService service = new McpMobileToolchainService(new FakeRunner(),
+                Map.of(), temp.resolve("cap-tools"), "Linux", "amd64");
+        McpAndroidEmulatorProposal capped = service.defaultAndroidProposal("", 37, "", "", "", 0, 0);
+        assertEquals(36, capped.apiLevel());
+        assertTrue(capped.sdkPackages().contains("platforms;android-36"));
+        assertFalse(capped.sdkPackages().contains("platforms;android-37"));
+    }
+
+    @Test
+    void macosFinderDiscoveryFindsSemverCmdlineToolsNvmAndPopulatesUtf8WithoutOverwritingExplicitEnv()
+            throws Exception {
+        Path fakeHome = Files.createDirectories(temp.resolve("mac-home"));
+        Path sdk = Files.createDirectories(fakeHome.resolve("Library/Android/sdk"));
+        create(sdk.resolve("platform-tools"), "adb");
+        create(sdk.resolve("emulator"), "emulator");
+        Path cmd9 = createAndReturn(sdk.resolve("cmdline-tools/9.0/bin"), "sdkmanager");
+        Path cmd19 = createAndReturn(sdk.resolve("cmdline-tools/19.0/bin"), "sdkmanager");
+        create(sdk.resolve("cmdline-tools/19.0/bin"), "avdmanager");
+
+        Path nvm18 = createAndReturn(fakeHome.resolve(".nvm/versions/node/v18.20.0/bin"), "node");
+        Path nvm22 = createAndReturn(fakeHome.resolve(".nvm/versions/node/v22.14.0/bin"), "node");
+        create(fakeHome.resolve(".nvm/versions/node/v22.14.0/bin"), "npm");
+        create(fakeHome.resolve(".nvm/versions/node/v22.14.0/bin"), "appium");
+
+        FakeRunner runner = new FakeRunner();
+        runner.appiumPluginOutput = "inspector\n";
+        runner.appiumVersionOutput = INTERNAL.appiumServerVersion() + "\n";
+
+        Path emptyPath = Files.createDirectories(temp.resolve("stripped-bin"));
+        McpMobileToolchainService macService = new McpMobileToolchainService(
+                runner, Map.of("PATH", emptyPath.toString(), "HOME", fakeHome.toString()),
+                temp.resolve("mac-tools"), "Mac OS X", "aarch64", fakeHome);
+        McpMobileToolchainStatus status = macService.status("Android");
+
+        assertEquals(sdk, status.androidSdkRoot());
+        assertEquals(cmd19.toAbsolutePath().normalize().toString(),
+                diagnostic(status, "android-sdkmanager").detectedPath());
+        assertFalse(diagnostic(status, "android-sdkmanager").detectedPath().equals(cmd9.toString()));
+        assertEquals(nvm22.toAbsolutePath().normalize().toString(), diagnostic(status, "node").detectedPath());
+        assertFalse(diagnostic(status, "node").detectedPath().equals(nvm18.toString()));
+
+        Map<String, String> env = macService.mergedEnvironment(Map.of());
+        assertEquals(sdk.toString(), env.get("ANDROID_HOME"));
+        assertEquals(sdk.toString(), env.get("ANDROID_SDK_ROOT"));
+        assertEquals("en_US.UTF-8", env.get("LANG"));
+        assertEquals("en_US.UTF-8", env.get("LC_ALL"));
+
+        // cmdline-tools/latest/bin takes priority over 19.0/bin when present
+        Path latestSdkMgr = createAndReturn(sdk.resolve("cmdline-tools/latest/bin"), "sdkmanager");
+        McpMobileToolchainStatus latestStatus = macService.status("Android");
+        assertEquals(latestSdkMgr.toAbsolutePath().normalize().toString(),
+                diagnostic(latestStatus, "android-sdkmanager").detectedPath());
+
+        // Explicit user env vars are never overwritten
+        McpMobileToolchainService explicitService = new McpMobileToolchainService(
+                runner,
+                Map.of("PATH", "/usr/bin:/bin", "ANDROID_HOME", "/custom/sdk",
+                        "LANG", "C.UTF-8", "LC_ALL", "C.UTF-8"),
+                temp.resolve("explicit-tools"), "Mac OS X", "aarch64", fakeHome);
+        Map<String, String> explicitEnv = explicitService.mergedEnvironment(Map.of());
+        assertEquals("/custom/sdk", explicitEnv.get("ANDROID_HOME"));
+        assertEquals("/custom/sdk", explicitEnv.get("ANDROID_SDK_ROOT"));
+        assertEquals("C.UTF-8", explicitEnv.get("LANG"));
+        assertEquals("C.UTF-8", explicitEnv.get("LC_ALL"));
+    }
+
+    private static Path createAndReturn(Path directory, String fileName) throws Exception {
+        Files.createDirectories(directory);
+        return Files.writeString(directory.resolve(fileName), "");
+    }
+
     private static String windowsNodeArchive() {
         return "node/node-v" + INTERNAL.nodeLtsVersion() + "-win-x64";
     }

@@ -69,7 +69,7 @@ class VerifyMavenCentralReleaseTest(unittest.TestCase):
         # published module (e.g. shaft-cli) silently stops being verified/reconciled.
         expected_jars = {
             name for name, (_, packaging) in validate_publication.PUBLIC_ARTIFACTS.items()
-            if packaging == "jar"
+            if packaging in ("jar", "maven-plugin")
         }
         expected_poms = {
             name for name, (_, packaging) in validate_publication.PUBLIC_ARTIFACTS.items()

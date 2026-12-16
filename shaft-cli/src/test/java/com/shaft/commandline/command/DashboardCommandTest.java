@@ -1,6 +1,6 @@
 package com.shaft.commandline.command;
 
-import com.shaft.commandline.dashboard.DashboardServer;
+import com.shaft.dashboard.DashboardFacade;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
@@ -33,6 +33,9 @@ class DashboardCommandTest {
         assertEquals(0, exit);
         String help = out.toString();
         assertTrue(help.contains("--port"));
+        assertTrue(help.contains("--bind"));
+        assertTrue(help.contains("--auth-mode"));
+        assertTrue(help.contains("--auth-config"));
         assertTrue(help.contains("--no-open"));
         assertTrue(help.contains("--repo"));
         assertTrue(help.contains("--self-test"));
@@ -74,7 +77,7 @@ class DashboardCommandTest {
         assertEquals(0, emptyExit);
         assertTrue(emptyOut.toString().contains("No scheduled pipelines"));
 
-        DashboardServer.upsertSchedule(tempRepo, Map.of(
+        DashboardFacade.upsertSchedule(tempRepo, Map.of(
                 "id", "nightly-smoke",
                 "name", "Nightly Smoke",
                 "scheduleType", "nightly",
@@ -141,7 +144,7 @@ class DashboardCommandTest {
                 "@echo off\r\necho Tests run: 1, Failures: 0, Errors: 0, Skipped: 0\r\nexit /b 0\r\n",
                 StandardCharsets.UTF_8);
 
-        DashboardServer.upsertSchedule(repo, Map.of(
+        DashboardFacade.upsertSchedule(repo, Map.of(
                 "id", "cli-smoke",
                 "name", "CLI Smoke",
                 "scheduleType", "nightly",
@@ -175,6 +178,9 @@ class DashboardCommandTest {
         assertEquals(2, new CommandLine(new DashboardCommand())
                 .setErr(new PrintWriter(new StringWriter(), true))
                 .execute("--port", "-1"));
+        assertEquals(2, new CommandLine(new DashboardCommand())
+                .setErr(new PrintWriter(new StringWriter(), true))
+                .execute("--bind", "0.0.0.0", "--repo", repo.toString()));
 
         StringWriter missingRepoOut = new StringWriter();
         assertEquals(0, new CommandLine(new DashboardCommand())
@@ -189,10 +195,10 @@ class DashboardCommandTest {
                 .execute("--run-schedule", "missing-id", "--json", "--repo", repo.toString()));
         assertTrue(runMissingJson.toString().contains("not found"));
 
-        assertNull(DashboardServer.generateAllureReport(repo, msg -> {}));
-        assertNotNull(DashboardServer.listSchedules(repo));
-        assertEquals(0, DashboardServer.runScheduleBlocking(repo, "cli-smoke", null));
-        assertEquals(0, DashboardServer.runSelfCheck(
+        assertNull(DashboardFacade.generateAllureReport(repo, msg -> {}));
+        assertNotNull(DashboardFacade.listSchedules(repo));
+        assertEquals(0, DashboardFacade.runScheduleBlocking(repo, "cli-smoke", null));
+        assertEquals(0, DashboardFacade.runSelfCheck(
                 repo, true, new PrintWriter(new StringWriter()), new PrintWriter(new StringWriter())));
 
         // Interactive runServerLoop interrupted cleanly via CountDownLatch + resolveRepoRoot Gradle branches

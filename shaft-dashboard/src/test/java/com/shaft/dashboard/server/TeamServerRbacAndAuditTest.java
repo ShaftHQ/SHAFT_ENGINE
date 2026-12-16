@@ -1,0 +1,342 @@
+package com.shaft.dashboard.server;
+
+import com.shaft.dashboard.DashboardFacade;
+import com.shaft.dashboard.config.WorkspaceRegistry;
+import com.shaft.dashboard.internal.DashboardJson;
+import com.sun.net.httpserver.HttpServer;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.math.BigInteger;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.MessageDigest;
+import java.security.PrivateKey;
+import java.security.Signature;
+import java.security.interfaces.ECPublicKey;
+import java.security.interfaces.RSAPublicKey;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TeamServerRbacAndAuditTest {
+
+    @Test
+    void nonLoopbackBindWithoutValidTeamAuthFailsClosedWithExitCodeTwo(@TempDir Path temp) throws Exception {
+        Path repo = Files.createDirectories(temp.resolve("repo"));
+        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+
+        StringWriter out = new StringWriter();
+        StringWriter err = new StringWriter();
+        int exitDefaultAuth = DashboardFacade.startServerAndBlock(
+                repo, 0, true, false, "0.0.0.0", "loopback", null,
+                new PrintWriter(out, true), new PrintWriter(err, true));
+        assertEquals(2, exitDefaultAuth);
+        assertTrue(err.toString().contains("FAIL-CLOSED"));
+
+        assertEquals(2, DashboardFacade.startServerAndBlock(
+                repo, 0, true, false, "192.0.2.10", "loopback", null,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        assertEquals(2, DashboardFacade.startServerAndBlock(
+                repo, 0, true, false, "0.0.0.0", "token", null,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        assertEquals(2, DashboardFacade.startServerAndBlock(
+                repo, 0, true, false, "0.0.0.0", "basic", temp.resolve("missing.json"),
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+        assertEquals(2, DashboardFacade.startServerAndBlock(
+                repo, 0, true, false, "127.0.0.1", "bogus", null,
+                new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true)));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new DashboardServer(repo, "0.0.0.0", "loopback", null,
+                        new WorkspaceRegistry(temp.resolve("ws.json"))));
+    }
+
+    @Test
+    void enforcesBearerTokenRbacAndRecordsAuditJsonl(@TempDir Path temp) throws Exception {
+        Path repo = Files.createDirectories(temp.resolve("team-repo"));
+        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        Path allureDir = Files.createDirectories(repo.resolve("allure-results"));
+        Files.writeString(allureDir.resolve("1-result.json"),
+                "{\"uuid\":\"1\",\"name\":\"loginTest\",\"status\":\"passed\"}", StandardCharsets.UTF_8);
+
+        String viewerTok = "viewer-secret-token-111";
+        String runnerTok = "runner-secret-token-222";
+        String adminTok = "admin-secret-token-333";
+        String adminHash = "sha256:" + HexFormat.of().formatHex(
+                MessageDigest.getInstance("SHA-256").digest(adminTok.getBytes(StandardCharsets.UTF_8)));
+
+        Path authCfg = temp.resolve("auth-tokens.json");
+        Files.writeString(authCfg, DashboardJson.pretty(Map.of("tokens", List.of(
+                Map.of("token", viewerTok, "actor", "alice-viewer", "role", "VIEWER"),
+                Map.of("token", runnerTok, "actor", "bob-runner", "role", "RUNNER"),
+                Map.of("tokenHash", adminHash, "actor", "carol-admin", "role", "ADMIN")))), StandardCharsets.UTF_8);
+
+        DashboardServer server = new DashboardServer(
+                repo, "127.0.0.1", "token", authCfg, new WorkspaceRegistry(temp.resolve("ws.json")));
+        int port = server.start(0);
+        HttpClient http = HttpClient.newHttpClient();
+        try {
+            // Unauthenticated requests -> 401
+            assertEquals(401, get(http, port, "/api/results", null).statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer wrong-token").statusCode());
+            assertEquals(401, post(http, port, "/api/runner/start", "{}", null).statusCode());
+
+            // VIEWER role: read-only 200, mutations and /api/audit -> 403
+            assertEquals(200, get(http, port, "/api/results", "Bearer " + viewerTok).statusCode());
+            assertEquals(200, get(http, port, "/api/auth/status", "Bearer " + viewerTok).statusCode());
+            assertEquals(403, get(http, port, "/api/audit?limit=10", "Bearer " + viewerTok).statusCode());
+            assertEquals(403, post(http, port, "/api/runner/start", "{}", "Bearer " + viewerTok).statusCode());
+            assertEquals(403, post(http, port, "/api/secrets", "{\"K\":\"V\"}", "Bearer " + viewerTok).statusCode());
+            assertEquals(403, post(http, port, "/api/schedules", "{}", "Bearer " + viewerTok).statusCode());
+
+            // RUNNER role: runner & schedule previews/triggers allowed, ADMIN routes -> 403
+            assertEquals(200, post(http, port, "/api/runner/preview", "{\"testScope\":\"all\"}",
+                    "Bearer " + runnerTok).statusCode());
+            assertEquals(200, post(http, port, "/api/schedules/preview",
+                    "{\"scheduleType\":\"nightly\",\"timeOfDay\":\"02:00\"}", "Bearer " + runnerTok).statusCode());
+            assertEquals(403, post(http, port, "/api/secrets", "{\"K\":\"V\"}", "Bearer " + runnerTok).statusCode());
+            assertEquals(403, post(http, port, "/api/properties", "{}", "Bearer " + runnerTok).statusCode());
+            assertEquals(403, post(http, port, "/api/workspaces/register", "{}", "Bearer " + runnerTok).statusCode());
+            assertEquals(403, post(http, port, "/api/schedules/delete", "{\"id\":\"x\"}",
+                    "Bearer " + runnerTok).statusCode());
+            assertEquals(403, get(http, port, "/api/audit", "Bearer " + runnerTok).statusCode());
+
+            // ADMIN role: secrets, schedules, and /api/audit allowed
+            assertEquals(200, post(http, port, "/api/secrets", "{\"CI_KEY\":\"val1\"}",
+                    "Bearer " + adminTok).statusCode());
+            HttpResponse<String> auditResp = get(http, port, "/api/audit?limit=100", "Bearer " + adminTok);
+            assertEquals(200, auditResp.statusCode());
+            Map<String, Object> auditJson = DashboardJson.parseObject(auditResp.body());
+            assertTrue(DashboardJson.intVal(auditJson.get("count"), 0) >= 8);
+
+            // Verify audit.jsonl recorded allowed & denied attempts with zero leaked tokens
+            Path auditFile = repo.resolve(".shaft-dashboard/audit.jsonl");
+            assertTrue(Files.isRegularFile(auditFile));
+            String auditRaw = Files.readString(auditFile, StandardCharsets.UTF_8);
+            assertTrue(auditRaw.contains("alice-viewer"));
+            assertTrue(auditRaw.contains("bob-runner"));
+            assertTrue(auditRaw.contains("\"DENY\""));
+            assertTrue(auditRaw.contains("\"ALLOW\""));
+            assertFalse(auditRaw.contains(viewerTok));
+            assertFalse(auditRaw.contains(runnerTok));
+            assertFalse(auditRaw.contains(adminTok));
+        } finally {
+            server.stop();
+        }
+    }
+
+    @Test
+    void enforcesBasicAuthAndRbac(@TempDir Path temp) throws Exception {
+        Path repo = Files.createDirectories(temp.resolve("basic-repo"));
+        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        Path authCfg = temp.resolve("auth-basic.json");
+        Files.writeString(authCfg, DashboardJson.pretty(Map.of("users", List.of(
+                Map.of("username", "viewer1", "password", "pw-view", "role", "VIEWER"),
+                Map.of("username", "admin1", "password", "pw-admin", "role", "ADMIN")))), StandardCharsets.UTF_8);
+
+        DashboardServer server = new DashboardServer(
+                repo, "127.0.0.1", "basic", authCfg, new WorkspaceRegistry(temp.resolve("ws.json")));
+        int port = server.start(0);
+        HttpClient http = HttpClient.newHttpClient();
+        try {
+            HttpResponse<String> unauth = get(http, port, "/api/health", null);
+            assertEquals(401, unauth.statusCode());
+            assertTrue(unauth.headers().firstValue("WWW-Authenticate").orElse("").startsWith("Basic"));
+
+            String viewerAuth = "Basic " + Base64.getEncoder()
+                    .encodeToString("viewer1:pw-view".getBytes(StandardCharsets.UTF_8));
+            String adminAuth = "Basic " + Base64.getEncoder()
+                    .encodeToString("admin1:pw-admin".getBytes(StandardCharsets.UTF_8));
+
+            assertEquals(200, get(http, port, "/api/health", viewerAuth).statusCode());
+            assertEquals(403, post(http, port, "/api/runner/preview", "{}", viewerAuth).statusCode());
+            assertEquals(200, get(http, port, "/api/audit", adminAuth).statusCode());
+        } finally {
+            server.stop();
+        }
+    }
+
+    @Test
+    void enforcesOidcJwksRsaAndEcJwtValidation(@TempDir Path temp) throws Exception {
+        KeyPairGenerator rsaGen = KeyPairGenerator.getInstance("RSA");
+        rsaGen.initialize(2048);
+        KeyPair rsaPair = rsaGen.generateKeyPair();
+        RSAPublicKey rsaPub = (RSAPublicKey) rsaPair.getPublic();
+
+        KeyPairGenerator ecGen = KeyPairGenerator.getInstance("EC");
+        ecGen.initialize(256);
+        KeyPair ecPair = ecGen.generateKeyPair();
+        ECPublicKey ecPub = (ECPublicKey) ecPair.getPublic();
+
+        Map<String, Object> jwksPayload = Map.of("keys", List.of(
+                Map.of(
+                        "kty", "RSA",
+                        "kid", "rsa-1",
+                        "n", b64UrlUnsigned(rsaPub.getModulus()),
+                        "e", b64UrlUnsigned(rsaPub.getPublicExponent())),
+                Map.of(
+                        "kty", "EC",
+                        "kid", "ec-1",
+                        "crv", "P-256",
+                        "x", b64UrlFixed(ecPub.getW().getAffineX(), 32),
+                        "y", b64UrlFixed(ecPub.getW().getAffineY(), 32))));
+
+        HttpServer jwksServer = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        jwksServer.createContext("/jwks.json", ex -> {
+            byte[] body = DashboardJson.stringify(jwksPayload).getBytes(StandardCharsets.UTF_8);
+            ex.getResponseHeaders().set("Content-Type", "application/json");
+            ex.sendResponseHeaders(200, body.length);
+            try (OutputStream os = ex.getResponseBody()) {
+                os.write(body);
+            }
+        });
+        jwksServer.start();
+
+        Path repo = Files.createDirectories(temp.resolve("oidc-repo"));
+        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+        Path authCfg = temp.resolve("auth-oidc.json");
+        Files.writeString(authCfg, DashboardJson.pretty(Map.of(
+                "issuer", "https://auth.shaft.local",
+                "audience", "shaft-dashboard",
+                "jwksUri", "http://127.0.0.1:" + jwksServer.getAddress().getPort() + "/jwks.json",
+                "roleMapping", Map.of("qa-lead", "ADMIN", "qa-runner", "RUNNER"))), StandardCharsets.UTF_8);
+
+        DashboardServer server = new DashboardServer(
+                repo, "127.0.0.1", "oidc", authCfg, new WorkspaceRegistry(temp.resolve("ws.json")));
+        int port = server.start(0);
+        HttpClient http = HttpClient.newHttpClient();
+        try {
+            long now = Instant.now().getEpochSecond();
+            String rsaAdminJwt = signJwt("RS256", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local",
+                    "aud", "shaft-dashboard",
+                    "sub", "mohab",
+                    "roles", List.of("qa-lead"),
+                    "exp", now + 300));
+            String ecRunnerJwt = signEcJwt("ec-1", ecPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local",
+                    "aud", List.of("other", "shaft-dashboard"),
+                    "sub", "ci-bot",
+                    "roles", "qa-runner",
+                    "exp", now + 300));
+            String expiredJwt = signJwt("RS256", "rsa-1", rsaPair.getPrivate(), Map.of(
+                    "iss", "https://auth.shaft.local",
+                    "aud", "shaft-dashboard",
+                    "sub", "mohab",
+                    "roles", List.of("qa-lead"),
+                    "exp", now - 600));
+
+            assertEquals(200, get(http, port, "/api/audit", "Bearer " + rsaAdminJwt).statusCode());
+            assertEquals(200, post(http, port, "/api/runner/preview", "{}", "Bearer " + ecRunnerJwt).statusCode());
+            assertEquals(403, get(http, port, "/api/audit", "Bearer " + ecRunnerJwt).statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer " + expiredJwt).statusCode());
+            assertEquals(401, get(http, port, "/api/results", "Bearer " + rsaAdminJwt + "tamper").statusCode());
+        } finally {
+            server.stop();
+            jwksServer.stop(0);
+        }
+    }
+
+    private static String signJwt(String alg, String kid, PrivateKey key, Map<String, Object> claims) throws Exception {
+        Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
+        String hdr = b64.encodeToString(DashboardJson.stringify(Map.of("alg", alg, "kid", kid))
+                .getBytes(StandardCharsets.UTF_8));
+        String pay = b64.encodeToString(DashboardJson.stringify(claims).getBytes(StandardCharsets.UTF_8));
+        byte[] input = (hdr + "." + pay).getBytes(StandardCharsets.US_ASCII);
+        Signature sig = Signature.getInstance("SHA256withRSA");
+        sig.initSign(key);
+        sig.update(input);
+        return hdr + "." + pay + "." + b64.encodeToString(sig.sign());
+    }
+
+    private static String signEcJwt(String kid, PrivateKey key, Map<String, Object> claims) throws Exception {
+        Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
+        String hdr = b64.encodeToString(DashboardJson.stringify(Map.of("alg", "ES256", "kid", kid))
+                .getBytes(StandardCharsets.UTF_8));
+        String pay = b64.encodeToString(DashboardJson.stringify(claims).getBytes(StandardCharsets.UTF_8));
+        byte[] input = (hdr + "." + pay).getBytes(StandardCharsets.US_ASCII);
+        Signature sig = Signature.getInstance("SHA256withECDSA");
+        sig.initSign(key);
+        sig.update(input);
+        byte[] der = sig.sign();
+        byte[] concat = derToJwsConcat(der, 32);
+        return hdr + "." + pay + "." + b64.encodeToString(concat);
+    }
+
+    private static byte[] derToJwsConcat(byte[] der, int coordSize) {
+        int rLen = der[3] & 0xFF;
+        int rOff = 4;
+        int sLenIdx = rOff + rLen + 1;
+        int sLen = der[sLenIdx] & 0xFF;
+        int sOff = sLenIdx + 1;
+        byte[] out = new byte[coordSize * 2];
+        copyIntToFixed(der, rOff, rLen, out, 0, coordSize);
+        copyIntToFixed(der, sOff, sLen, out, coordSize, coordSize);
+        return out;
+    }
+
+    private static void copyIntToFixed(byte[] src, int off, int len, byte[] dst, int dstOff, int size) {
+        int skip = len > size ? len - size : 0;
+        int copyLen = Math.min(len, size);
+        System.arraycopy(src, off + skip, dst, dstOff + (size - copyLen), copyLen);
+    }
+
+    private static String b64UrlUnsigned(BigInteger n) {
+        byte[] raw = n.toByteArray();
+        if (raw.length > 1 && raw[0] == 0) {
+            byte[] trimmed = new byte[raw.length - 1];
+            System.arraycopy(raw, 1, trimmed, 0, trimmed.length);
+            raw = trimmed;
+        }
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+    }
+
+    private static String b64UrlFixed(BigInteger n, int size) {
+        byte[] raw = n.toByteArray();
+        byte[] out = new byte[size];
+        int copy = Math.min(raw.length, size);
+        int srcOff = Math.max(0, raw.length - size);
+        System.arraycopy(raw, srcOff, out, size - copy, copy);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(out);
+    }
+
+    private static HttpResponse<String> get(HttpClient http, int port, String path, @Nullable String auth)
+            throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).GET();
+        if (auth != null) {
+            b.header("Authorization", auth);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static HttpResponse<String> post(
+            HttpClient http, int port, String path, String body, @Nullable String auth) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .POST(HttpRequest.BodyPublishers.ofString(body));
+        if (auth != null) {
+            b.header("Authorization", auth);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+}

@@ -242,6 +242,31 @@ public interface Mobile extends EngineProperties<Mobile> {
     @DefaultValue("false")
     boolean flutterEnableMockCamera();
 
+    /** Maximum time in milliseconds to wait for WebDriverAgent to launch on iOS. */
+    @Key("mobile_wdaLaunchTimeout")
+    @DefaultValue("120000")
+    int wdaLaunchTimeout();
+
+    /** Number of retries when starting WebDriverAgent on iOS. */
+    @Key("mobile_wdaStartupRetries")
+    @DefaultValue("4")
+    int wdaStartupRetries();
+
+    /** Delay in milliseconds between WebDriverAgent startup retries on iOS. */
+    @Key("mobile_wdaStartupRetryInterval")
+    @DefaultValue("15000")
+    int wdaStartupRetryInterval();
+
+    /** Local forwarded port for WebDriverAgent on iOS; zero lets Appium pick the default port. */
+    @Key("mobile_wdaLocalPort")
+    @DefaultValue("0")
+    int wdaLocalPort();
+
+    /** Maximum time in milliseconds to wait for iOS Simulator startup. */
+    @Key("mobile_simulatorStartupTimeout")
+    @DefaultValue("180000")
+    int simulatorStartupTimeout();
+
     /**
      * Starts a fluent, thread-local override of these properties for the current test thread.
      *
@@ -509,6 +534,61 @@ public interface Mobile extends EngineProperties<Mobile> {
          */
         public SetProperty flutterEnableMockCamera(boolean value) {
             setProperty("mobile_flutterEnableMockCamera", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code mobile_wdaLaunchTimeout} property at runtime.
+         *
+         * @param value timeout in milliseconds
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty wdaLaunchTimeout(int value) {
+            setProperty("mobile_wdaLaunchTimeout", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code mobile_wdaStartupRetries} property at runtime.
+         *
+         * @param value number of startup retries
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty wdaStartupRetries(int value) {
+            setProperty("mobile_wdaStartupRetries", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code mobile_wdaStartupRetryInterval} property at runtime.
+         *
+         * @param value retry interval in milliseconds
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty wdaStartupRetryInterval(int value) {
+            setProperty("mobile_wdaStartupRetryInterval", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code mobile_wdaLocalPort} property at runtime.
+         *
+         * @param value local WDA port
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty wdaLocalPort(int value) {
+            setProperty("mobile_wdaLocalPort", String.valueOf(value));
+            return this;
+        }
+
+        /**
+         * Overrides the {@code mobile_simulatorStartupTimeout} property at runtime.
+         *
+         * @param value timeout in milliseconds
+         * @return this {@link SetProperty} instance for chaining
+         */
+        public SetProperty simulatorStartupTimeout(int value) {
+            setProperty("mobile_simulatorStartupTimeout", String.valueOf(value));
             return this;
         }
     }

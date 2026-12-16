@@ -27,6 +27,8 @@ coverage:
           - shaft-capture
           - shaft-capture-proxy
           - shaft-cli
+          - shaft-dashboard
+          - shaft-dashboard-maven-plugin
           - shaft-doctor
           - shaft-engine-shard-1
           - shaft-engine-shard-2
@@ -66,6 +68,10 @@ flag_management:
     - name: shaft-capture-e2e
       carryforward: true
     - name: shaft-cli
+      carryforward: true
+    - name: shaft-dashboard
+      carryforward: true
+    - name: shaft-dashboard-maven-plugin
       carryforward: true
     - name: shaft-doctor
       carryforward: true

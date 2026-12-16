@@ -158,6 +158,10 @@ class AndroidSetupServiceTest {
 
         assertTrue(Files.isRegularFile(pointer));
         assertEquals(SetupReadiness.READY, operations.status(avdAction).readiness());
+        String tunedConfig = Files.readString(avdHome.resolve(request.avdName() + ".avd/config.ini"));
+        assertTrue(tunedConfig.contains("hw.keyboard=yes"));
+        assertTrue(tunedConfig.contains("disk.dataPartition.size=6144M"));
+        assertTrue(tunedConfig.contains("hw.ramSize=" + request.ramMb()));
     }
 
     @Test

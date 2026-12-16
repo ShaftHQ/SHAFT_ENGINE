@@ -3,6 +3,7 @@ package com.shaft.infrastructure;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Cold-boot flags and the recycle cadence for a managed Android emulator.
@@ -16,6 +17,7 @@ import java.util.Locale;
 public final class EmulatorBoot {
     /** Recycle only when the emulator is wedged or the memory cap has killed it. */
     public static final String RECYCLE_CADENCE = "pressure-or-wedge";
+    private static final System.Logger LOGGER = System.getLogger(EmulatorBoot.class.getName());
 
     private EmulatorBoot() {
     }
@@ -56,6 +58,38 @@ public final class EmulatorBoot {
      */
     public static List<String> emulatorCommand(String emulatorExecutable, String avdName, int port,
                                                int ramMb, int cores, boolean coldBoot) {
+        return emulatorCommand(emulatorExecutable, avdName, port, ramMb, cores, coldBoot, true);
+    }
+
+    /**
+     * Builds the emulator argv with explicit headless/headed selection and host-safe GPU mode.
+     *
+     * @param emulatorExecutable emulator binary
+     * @param avdName            AVD name
+     * @param port               console port
+     * @param ramMb              memory megabytes
+     * @param cores              CPU cores
+     * @param coldBoot           when true, add {@code -no-snapshot-load}
+     * @param headless           when true, add {@code -no-window}; headed falls back to headless on Linux without a display
+     * @return the emulator argv, without a memory-cap prefix
+     */
+    public static List<String> emulatorCommand(String emulatorExecutable, String avdName, int port,
+                                               int ramMb, int cores, boolean coldBoot, boolean headless) {
+        return emulatorCommand(emulatorExecutable, avdName, port, ramMb, cores, coldBoot, headless,
+                System.getProperty("os.name", ""), System.getenv());
+    }
+
+    static List<String> emulatorCommand(String emulatorExecutable, String avdName, int port,
+                                        int ramMb, int cores, boolean coldBoot, boolean headless,
+                                        String osName, Map<String, String> environment) {
+        String lowerOs = osName == null ? "" : osName.toLowerCase(Locale.ROOT);
+        boolean isLinux = lowerOs.contains("linux");
+        boolean effectiveHeadless = headless;
+        if (!effectiveHeadless && isLinux && !hasLinuxDisplay(environment)) {
+            LOGGER.log(System.Logger.Level.INFO,
+                    "Headed Android emulator requested on Linux without DISPLAY or WAYLAND_DISPLAY; falling back to -no-window.");
+            effectiveHeadless = true;
+        }
         List<String> command = new ArrayList<>();
         command.add(emulatorExecutable);
         command.add("-avd");
@@ -68,11 +102,24 @@ public final class EmulatorBoot {
         }
         command.add("-no-boot-anim");
         command.add("-no-audio");
-        command.add("-no-window");
+        if (effectiveHeadless) {
+            command.add("-no-window");
+        }
+        command.add("-gpu");
+        command.add(isLinux ? "swiftshader_indirect" : "auto");
         command.add("-memory");
         command.add(Integer.toString(ramMb));
         command.add("-cores");
         command.add(Integer.toString(cores));
         return List.copyOf(command);
+    }
+
+    static boolean hasLinuxDisplay(Map<String, String> environment) {
+        if (environment == null) {
+            return false;
+        }
+        String display = environment.get("DISPLAY");
+        String wayland = environment.get("WAYLAND_DISPLAY");
+        return (display != null && !display.isBlank()) || (wayland != null && !wayland.isBlank());
     }
 }

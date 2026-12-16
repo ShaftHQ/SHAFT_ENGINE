@@ -6,10 +6,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
@@ -18,15 +20,21 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
- * macOS XCUITest preflight helpers (#8381): validates full Xcode (not CommandLineTools), resolves
- * available CoreSimulator devices from {@code xcrun simctl list devices available --json}, and rejects
- * {@code iPhoneOS} device bundles when targeting an iOS Simulator.
+ * macOS XCUITest preflight helpers (#8381, #8398): validates full Xcode (not CommandLineTools),
+ * resolves available CoreSimulator devices from {@code xcrun simctl list devices available --json},
+ * rejects {@code iPhoneOS} device {@code .app}/{@code .ipa} bundles fail-closed, and checks Mach-O
+ * slices with {@code lipo -archs}.
  */
 final class IosMobilePreflight {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern IOS_RUNTIME_PATTERN = Pattern.compile("SimRuntime\\.iOS-([0-9-]+)$");
+    private static final Pattern CF_BUNDLE_EXECUTABLE_XML =
+            Pattern.compile("<key>CFBundleExecutable</key>\\s*<string>([^<]+)</string>");
+    private static final int MAX_PLIST_BYTES = 2_000_000;
 
     record SimulatorSelection(String udid, String name, String platformVersion) {
     }
@@ -60,6 +68,11 @@ final class IosMobilePreflight {
     }
 
     static boolean isIosSimulatorAppBundle(Path appDir) {
+        return isIosSimulatorAppBundle(appDir, null);
+    }
+
+    static boolean isIosSimulatorAppBundle(
+            Path appDir, @javax.annotation.Nullable MobilePreflight.CommandRunner runner) {
         if (appDir == null || !Files.isDirectory(appDir)) {
             return false;
         }
@@ -68,11 +81,8 @@ final class IosMobilePreflight {
             return false;
         }
         try {
-            String ascii = Files.readString(plist, StandardCharsets.ISO_8859_1);
-            if (ascii.contains("iPhoneSimulator") || ascii.contains("iphonesimulator")) {
-                return true;
-            }
-            return !(ascii.contains("iPhoneOS") && !ascii.contains("iPhoneSimulator"));
+            byte[] bytes = Files.readAllBytes(plist);
+            return isSimulatorPlistBytes(bytes, plist, runner);
         } catch (IOException e) {
             return false;
         }
@@ -83,17 +93,238 @@ final class IosMobilePreflight {
     }
 
     static void validateAppBundlePath(String appPath, String udid) {
+        validateAppBundlePath(appPath, udid, MobilePreflight::runCommand);
+    }
+
+    static void validateAppBundlePath(String appPath, String udid, MobilePreflight.CommandRunner runner) {
+        validateAppBundlePath(appPath, udid, runner,
+                System.getProperty("os.name", ""), System.getProperty("os.arch", ""));
+    }
+
+    static void validateAppBundlePath(
+            String appPath,
+            String udid,
+            @javax.annotation.Nullable MobilePreflight.CommandRunner runner,
+            String hostOsName,
+            String hostOsArch) {
         if (appPath == null || appPath.isBlank() || isLikelyPhysicalDeviceUdid(udid)) {
             return;
         }
-        Path bundle = Path.of(appPath.trim());
+        String trimmedPath = appPath.trim();
+        Path bundle = Path.of(trimmedPath);
+        if (Files.isRegularFile(bundle) && trimmedPath.toLowerCase(Locale.ROOT).endsWith(".ipa")) {
+            validateIpaForSimulator(bundle, trimmedPath, runner);
+            return;
+        }
         if (!Files.isDirectory(bundle) || !Files.isRegularFile(bundle.resolve("Info.plist"))) {
             return;
         }
-        if (!isIosSimulatorAppBundle(bundle)) {
-            throw MobilePreflight.fail("iOS Simulator session cannot install iPhoneOS device bundle '" + appPath
-                    + "' (Info.plist lacks iPhoneSimulator platform). Build an iphonesimulator .app bundle instead.");
+        if (!isIosSimulatorAppBundle(bundle, runner)) {
+            throw MobilePreflight.fail("iOS Simulator session cannot install device bundle '" + appPath
+                    + "' (Info.plist lacks confirmed iPhoneSimulator platform). Build an iphonesimulator .app bundle instead.");
         }
+        validateBundleExecutableArchitectures(bundle, runner, hostOsName, hostOsArch);
+    }
+
+    private static void validateIpaForSimulator(
+            Path ipaFile, String appPath, @javax.annotation.Nullable MobilePreflight.CommandRunner runner) {
+        byte[] plistBytes = readIpaInfoPlist(ipaFile, appPath);
+        if (!isSimulatorPlistBytes(plistBytes, null, runner)) {
+            throw MobilePreflight.fail("iOS Simulator session cannot install .ipa archive '" + appPath
+                    + "' (CoreSimulator requires an iphonesimulator .app bundle, not an iphoneos .ipa).");
+        }
+    }
+
+    private static byte[] readIpaInfoPlist(Path ipaFile, String appPath) {
+        try (ZipFile zip = new ZipFile(ipaFile.toFile())) {
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                String name = entry.getName();
+                if (!entry.isDirectory() && name != null && isPayloadAppInfoPlist(name)
+                        && entry.getSize() <= MAX_PLIST_BYTES) {
+                    try (InputStream input = zip.getInputStream(entry)) {
+                        return input.readNBytes(MAX_PLIST_BYTES);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw MobilePreflight.fail("iOS Simulator session cannot inspect .ipa archive '" + appPath
+                    + "' (CoreSimulator requires an iphonesimulator .app bundle): " + e.getMessage());
+        }
+        throw MobilePreflight.fail("iOS Simulator session cannot install .ipa archive '" + appPath
+                + "' (missing Payload/*.app/Info.plist; CoreSimulator requires an iphonesimulator .app bundle).");
+    }
+
+    private static boolean isPayloadAppInfoPlist(String entryName) {
+        String normalized = entryName.replace('\\', '/');
+        if (!normalized.startsWith("Payload/") || !normalized.endsWith(".app/Info.plist")) {
+            return false;
+        }
+        String withoutPrefix = normalized.substring("Payload/".length());
+        int slash = withoutPrefix.indexOf('/');
+        return slash > 0 && withoutPrefix.substring(slash + 1).equals("Info.plist");
+    }
+
+    private static boolean isSimulatorPlistBytes(
+            byte[] bytes,
+            @javax.annotation.Nullable Path existingPlistPath,
+            @javax.annotation.Nullable MobilePreflight.CommandRunner runner) {
+        String ascii = new String(bytes, StandardCharsets.ISO_8859_1);
+        String lower = ascii.toLowerCase(Locale.ROOT);
+        boolean hasSim = lower.contains("iphonesimulator");
+        boolean hasDevice = lower.contains("iphoneos");
+        if (hasDevice && !hasSim) {
+            return false;
+        }
+        if (hasSim) {
+            return true;
+        }
+        if (runner == null) {
+            return false;
+        }
+        String plutilPlatform = extractPlistKeyWithPlutil(bytes, existingPlistPath, "DTPlatformName", runner);
+        return "iphonesimulator".equalsIgnoreCase(plutilPlatform);
+    }
+
+    private static String extractPlistKeyWithPlutil(
+            byte[] bytes,
+            @javax.annotation.Nullable Path existingPlistPath,
+            String key,
+            MobilePreflight.CommandRunner runner) {
+        Path tempPlist = null;
+        try {
+            Path target = existingPlistPath;
+            if (target == null) {
+                tempPlist = Files.createTempFile("shaft-ios-plist-", ".plist");
+                Files.write(tempPlist, bytes);
+                target = tempPlist;
+            }
+            Optional<String> out = runner.run("plutil", "-extract", key, "raw", target.toString());
+            if (out.isEmpty()) {
+                return "";
+            }
+            String trimmed = out.get().trim();
+            if (trimmed.isEmpty() || trimmed.toLowerCase(Locale.ROOT).contains("no value at")) {
+                return "";
+            }
+            return trimmed;
+        } catch (IOException ignored) {
+            return "";
+        } finally {
+            if (tempPlist != null) {
+                try {
+                    Files.deleteIfExists(tempPlist);
+                } catch (IOException ignored) {
+                    // Best-effort cleanup of temp plist copy.
+                }
+            }
+        }
+    }
+
+    private static void validateBundleExecutableArchitectures(
+            Path bundleDir,
+            @javax.annotation.Nullable MobilePreflight.CommandRunner runner,
+            String hostOsName,
+            String hostOsArch) {
+        if (runner == null || !isMacOs(hostOsName)) {
+            return;
+        }
+        String execName = resolveExecutableName(bundleDir, runner);
+        if (execName.isBlank()) {
+            return;
+        }
+        Optional<String> lipoOut = readLipoArchitectures(bundleDir.resolve(execName), runner);
+        lipoOut.ifPresent(rawArchs -> verifyArchitectureSlices(execName, rawArchs, hostOsArch));
+    }
+
+    private static Optional<String> readLipoArchitectures(Path executable, MobilePreflight.CommandRunner runner) {
+        if (!Files.isRegularFile(executable)) {
+            return Optional.empty();
+        }
+        Optional<String> lipoOut = runner.run("lipo", "-archs", executable.toString());
+        if (lipoOut.isEmpty() || lipoOut.get().isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(lipoOut.get().trim());
+    }
+
+    private static void verifyArchitectureSlices(String execName, String rawArchs, String hostOsArch) {
+        List<String> archs = Arrays.stream(rawArchs.split("\\s+"))
+                .filter(token -> !token.isBlank())
+                .map(token -> token.toLowerCase(Locale.ROOT))
+                .toList();
+        if (archs.isEmpty()) {
+            return;
+        }
+        if (!archs.contains("x86_64") && !archs.contains("arm64")) {
+            throw MobilePreflight.fail("iOS Simulator executable '" + execName + "' has unsupported Mach-O slices ["
+                    + rawArchs + "] for host arch '" + hostOsArch
+                    + "'. Rebuild for iphonesimulator.");
+        }
+        if (isIntelArch(hostOsArch) && !archs.contains("x86_64")) {
+            throw MobilePreflight.fail("iOS Simulator executable '" + execName + "' only contains [" + rawArchs
+                    + "] slices, which cannot run on Intel host '" + hostOsArch
+                    + "'. Rebuild for iphonesimulator with x86_64/universal slices (avoid ARCHS=arm64 EXCLUDED_ARCHS=x86_64).");
+        }
+        if (isArm64Arch(hostOsArch) && !archs.contains("arm64") && archs.contains("x86_64")) {
+            ReportManagerHelper.logDiscrete("iOS Simulator executable '" + execName
+                    + "' contains x86_64-only slices on Apple Silicon (" + hostOsArch
+                    + "); CoreSimulator will run under Rosetta if available.", Level.WARN);
+        }
+    }
+
+    private static String resolveExecutableName(Path bundleDir, MobilePreflight.CommandRunner runner) {
+        Path plist = bundleDir.resolve("Info.plist");
+        Optional<String> plutilOut = runner.run("plutil", "-extract", "CFBundleExecutable", "raw", plist.toString());
+        if (plutilOut.isPresent()) {
+            String candidate = plutilOut.get().trim();
+            if (!candidate.isEmpty() && !candidate.toLowerCase(Locale.ROOT).contains("no value at")
+                    && !candidate.toLowerCase(Locale.ROOT).contains("error:")) {
+                return candidate;
+            }
+        }
+        try {
+            String text = Files.readString(plist, StandardCharsets.ISO_8859_1);
+            Matcher matcher = CF_BUNDLE_EXECUTABLE_XML.matcher(text);
+            if (matcher.find()) {
+                return matcher.group(1).trim();
+            }
+        } catch (IOException ignored) {
+            // Fall through to bundle stem fallback.
+        }
+        Path fileName = bundleDir.getFileName();
+        if (fileName != null) {
+            String stem = fileName.toString();
+            if (stem.endsWith(".app") && stem.length() > 4) {
+                return stem.substring(0, stem.length() - 4);
+            }
+        }
+        return "";
+    }
+
+    private static boolean isMacOs(String osName) {
+        if (osName == null) {
+            return false;
+        }
+        String lower = osName.toLowerCase(Locale.ROOT);
+        return lower.contains("mac") || lower.contains("darwin");
+    }
+
+    private static boolean isIntelArch(String osArch) {
+        if (osArch == null) {
+            return false;
+        }
+        String lower = osArch.toLowerCase(Locale.ROOT);
+        return lower.equals("x86_64") || lower.equals("amd64");
+    }
+
+    private static boolean isArm64Arch(String osArch) {
+        if (osArch == null) {
+            return false;
+        }
+        String lower = osArch.toLowerCase(Locale.ROOT);
+        return lower.equals("arm64") || lower.equals("aarch64");
     }
 
     private static boolean isLikelyPhysicalDeviceUdid(String udid) {
