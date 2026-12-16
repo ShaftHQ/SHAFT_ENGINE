@@ -535,74 +535,76 @@ class TeamServerRbacAndAuditTest {
             }
         });
         jwksServer.start();
-
-        Path repo = Files.createDirectories(temp.resolve("oidc-edge-repo"));
-        Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
-        Path authCfg = temp.resolve("auth-oidc-edge.json");
-        Files.writeString(authCfg, DashboardJson.pretty(Map.of(
-                "issuer", "https://auth.shaft.local",
-                "audience", "shaft-dashboard",
-                "jwksUri", "http://127.0.0.1:" + jwksServer.getAddress().getPort() + "/jwks.json",
-                "roleMapping", Map.of("qa-lead", "ADMIN"))), StandardCharsets.UTF_8);
-
-        DashboardServer server = new DashboardServer(
-                repo, "127.0.0.1", "oidc", authCfg, new WorkspaceRegistry(temp.resolve("ws-edge.json")));
-        int port = server.start(0);
-        HttpClient http = HttpClient.newHttpClient();
         try {
-            long now = Instant.now().getEpochSecond();
-            String rsaJwt = signJwt("RS256", "rsa-1", rsaPair.getPrivate(), Map.of(
-                    "iss", "https://auth.shaft.local", "aud", "shaft-dashboard",
-                    "sub", "u", "roles", List.of("qa-lead"), "exp", now + 300));
-            String unknownKidJwt = signJwt("RS256", "missing-kid", rsaPair.getPrivate(), Map.of(
-                    "iss", "https://auth.shaft.local", "aud", "shaft-dashboard",
-                    "sub", "u", "roles", List.of("qa-lead"), "exp", now + 300));
-
-            // Hit 1: HTTP 500; Hit 2: empty keys {}; Hit 3: valid JWKS; Hit 4: unknown kid within 30s
-            assertEquals(401, get(http, port, "/api/results", "Bearer " + rsaJwt).statusCode());
-            assertEquals(401, get(http, port, "/api/results", "Bearer " + rsaJwt).statusCode());
-            assertEquals(200, get(http, port, "/api/results", "Bearer " + rsaJwt).statusCode());
-            assertEquals(401, get(http, port, "/api/results", "Bearer " + unknownKidJwt).statusCode());
-            assertEquals(200, get(http, port, "/api/results", "Bearer " + rsaJwt).statusCode());
-
-            // Token without kid header against inline JWKS provider (covers kid == null branch)
-            Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
-            String hdrNoKid = b64.encodeToString("{\"alg\":\"RS256\"}".getBytes(StandardCharsets.UTF_8));
-            String payNoKid = b64.encodeToString(DashboardJson.stringify(Map.of(
-                    "iss", "https://auth.shaft.local", "aud", "shaft-dashboard",
-                    "sub", "u", "roles", List.of("qa-lead"), "exp", now + 300)).getBytes(StandardCharsets.UTF_8));
-            Signature sig = Signature.getInstance("SHA256withRSA");
-            sig.initSign(rsaPair.getPrivate());
-            sig.update((hdrNoKid + "." + payNoKid).getBytes(StandardCharsets.US_ASCII));
-            String noKidJwt = hdrNoKid + "." + payNoKid + "." + b64.encodeToString(sig.sign());
-
-            Path inlineCfg = temp.resolve("auth-oidc-nokid.json");
-            Files.writeString(inlineCfg, DashboardJson.pretty(Map.of(
+            Path repo = Files.createDirectories(temp.resolve("oidc-edge-repo"));
+            Files.writeString(repo.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+            Path authCfg = temp.resolve("auth-oidc-edge.json");
+            Files.writeString(authCfg, DashboardJson.pretty(Map.of(
                     "issuer", "https://auth.shaft.local",
                     "audience", "shaft-dashboard",
-                    "jwks", validJwks,
+                    "jwksUri", "http://127.0.0.1:" + jwksServer.getAddress().getPort() + "/jwks.json",
                     "roleMapping", Map.of("qa-lead", "ADMIN"))), StandardCharsets.UTF_8);
-            DashboardServer noKidServer = new DashboardServer(
-                    repo, "127.0.0.1", "oidc", inlineCfg, new WorkspaceRegistry(temp.resolve("ws-nokid.json")));
-            int noKidPort = noKidServer.start(0);
-            try {
-                assertEquals(200, get(http, noKidPort, "/api/results", "Bearer " + noKidJwt).statusCode());
-            } finally {
-                noKidServer.stop();
-            }
 
-            // Closed port triggers IOException in fetchJwks
-            jwksServer.stop(0);
-            DashboardServer closedServer = new DashboardServer(
-                    repo, "127.0.0.1", "oidc", authCfg, new WorkspaceRegistry(temp.resolve("ws-closed.json")));
-            int closedPort = closedServer.start(0);
+            DashboardServer server = new DashboardServer(
+                    repo, "127.0.0.1", "oidc", authCfg, new WorkspaceRegistry(temp.resolve("ws-edge.json")));
+            int port = server.start(0);
+            HttpClient http = HttpClient.newHttpClient();
             try {
-                assertEquals(401, get(http, closedPort, "/api/results", "Bearer " + rsaJwt).statusCode());
+                long now = Instant.now().getEpochSecond();
+                String rsaJwt = signJwt("RS256", "rsa-1", rsaPair.getPrivate(), Map.of(
+                        "iss", "https://auth.shaft.local", "aud", "shaft-dashboard",
+                        "sub", "u", "roles", List.of("qa-lead"), "exp", now + 300));
+                String unknownKidJwt = signJwt("RS256", "missing-kid", rsaPair.getPrivate(), Map.of(
+                        "iss", "https://auth.shaft.local", "aud", "shaft-dashboard",
+                        "sub", "u", "roles", List.of("qa-lead"), "exp", now + 300));
+
+                // Hit 1: HTTP 500; Hit 2: empty keys {}; Hit 3: valid JWKS; Hit 4: unknown kid within 30s
+                assertEquals(401, get(http, port, "/api/results", "Bearer " + rsaJwt).statusCode());
+                assertEquals(401, get(http, port, "/api/results", "Bearer " + rsaJwt).statusCode());
+                assertEquals(200, get(http, port, "/api/results", "Bearer " + rsaJwt).statusCode());
+                assertEquals(401, get(http, port, "/api/results", "Bearer " + unknownKidJwt).statusCode());
+                assertEquals(200, get(http, port, "/api/results", "Bearer " + rsaJwt).statusCode());
+
+                // Token without kid header against inline JWKS provider (covers kid == null branch)
+                Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
+                String hdrNoKid = b64.encodeToString("{\"alg\":\"RS256\"}".getBytes(StandardCharsets.UTF_8));
+                String payNoKid = b64.encodeToString(DashboardJson.stringify(Map.of(
+                        "iss", "https://auth.shaft.local", "aud", "shaft-dashboard",
+                        "sub", "u", "roles", List.of("qa-lead"), "exp", now + 300)).getBytes(StandardCharsets.UTF_8));
+                Signature sig = Signature.getInstance("SHA256withRSA");
+                sig.initSign(rsaPair.getPrivate());
+                sig.update((hdrNoKid + "." + payNoKid).getBytes(StandardCharsets.US_ASCII));
+                String noKidJwt = hdrNoKid + "." + payNoKid + "." + b64.encodeToString(sig.sign());
+
+                Path inlineCfg = temp.resolve("auth-oidc-nokid.json");
+                Files.writeString(inlineCfg, DashboardJson.pretty(Map.of(
+                        "issuer", "https://auth.shaft.local",
+                        "audience", "shaft-dashboard",
+                        "jwks", validJwks,
+                        "roleMapping", Map.of("qa-lead", "ADMIN"))), StandardCharsets.UTF_8);
+                DashboardServer noKidServer = new DashboardServer(
+                        repo, "127.0.0.1", "oidc", inlineCfg, new WorkspaceRegistry(temp.resolve("ws-nokid.json")));
+                int noKidPort = noKidServer.start(0);
+                try {
+                    assertEquals(200, get(http, noKidPort, "/api/results", "Bearer " + noKidJwt).statusCode());
+                } finally {
+                    noKidServer.stop();
+                }
+
+                // Closed port triggers IOException in fetchJwks
+                jwksServer.stop(0);
+                DashboardServer closedServer = new DashboardServer(
+                        repo, "127.0.0.1", "oidc", authCfg, new WorkspaceRegistry(temp.resolve("ws-closed.json")));
+                int closedPort = closedServer.start(0);
+                try {
+                    assertEquals(401, get(http, closedPort, "/api/results", "Bearer " + rsaJwt).statusCode());
+                } finally {
+                    closedServer.stop();
+                }
             } finally {
-                closedServer.stop();
+                server.stop();
             }
         } finally {
-            server.stop();
             jwksServer.stop(0);
         }
     }

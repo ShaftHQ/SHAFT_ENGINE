@@ -557,16 +557,22 @@ public class MobilePreflightUnitTest {
         }
 
         Path sliceApp = Files.createTempDirectory("SliceSim.app");
-        Files.writeString(sliceApp.resolve("Info.plist"), "<plist><string>iPhoneSimulator</string></plist>");
-        Files.writeString(sliceApp.resolve("SliceSim"), "macho");
-        MobilePreflightSupport.CommandRunner unsupportedSliceRunner = cmd -> switch (cmd[0]) {
-            case "plutil" -> Optional.of("SliceSim");
-            case "lipo" -> Optional.of("armv7\n");
-            default -> Optional.empty();
-        };
-        var sliceFail = Assert.expectThrows(SessionNotCreatedException.class,
-                () -> IosMobilePreflight.validateAppBundlePath(
-                        sliceApp.toString(), "", unsupportedSliceRunner, "Mac OS X", "arm64"));
-        Assert.assertTrue(String.valueOf(sliceFail.getMessage()).contains("unsupported Mach-O slices"));
+        try {
+            Files.writeString(sliceApp.resolve("Info.plist"), "<plist><string>iPhoneSimulator</string></plist>");
+            Files.writeString(sliceApp.resolve("SliceSim"), "macho");
+            MobilePreflightSupport.CommandRunner unsupportedSliceRunner = cmd -> switch (cmd[0]) {
+                case "plutil" -> Optional.of("SliceSim");
+                case "lipo" -> Optional.of("armv7\n");
+                default -> Optional.empty();
+            };
+            var sliceFail = Assert.expectThrows(SessionNotCreatedException.class,
+                    () -> IosMobilePreflight.validateAppBundlePath(
+                            sliceApp.toString(), "", unsupportedSliceRunner, "Mac OS X", "arm64"));
+            Assert.assertTrue(String.valueOf(sliceFail.getMessage()).contains("unsupported Mach-O slices"));
+        } finally {
+            Files.deleteIfExists(sliceApp.resolve("SliceSim"));
+            Files.deleteIfExists(sliceApp.resolve("Info.plist"));
+            Files.deleteIfExists(sliceApp);
+        }
     }
 }

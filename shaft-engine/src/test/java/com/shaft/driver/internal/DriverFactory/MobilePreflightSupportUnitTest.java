@@ -1,12 +1,18 @@
 package com.shaft.driver.internal.DriverFactory;
 
+import org.mockito.MockedConstruction;
+import org.mockito.Mockito;
 import org.openqa.selenium.SessionNotCreatedException;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.time.Duration;
-import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 public class MobilePreflightSupportUnitTest {
 
@@ -30,13 +36,39 @@ public class MobilePreflightSupportUnitTest {
     }
 
     @Test
-    public void runCommandHandlesOutputReadTimeoutAndNullCleanupInputs() {
-        boolean isWindows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
-        if (!isWindows) {
-            Optional<String> result = MobilePreflightSupport.runCommand(
-                    Duration.ofSeconds(2), "sh", "-c", "sleep 2 &");
+    public void runCommandHandlesOutputReadFailureAndCleanupCancelsAndDestroys() throws Exception {
+        Process failingProcess = Mockito.mock(Process.class);
+        Mockito.when(failingProcess.getOutputStream()).thenReturn(OutputStream.nullOutputStream());
+        Mockito.when(failingProcess.getInputStream()).thenReturn(new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new IOException("stream broken");
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                throw new IOException("stream broken");
+            }
+        });
+        Mockito.when(failingProcess.waitFor(Mockito.anyLong(), Mockito.any(TimeUnit.class))).thenReturn(true);
+
+        try (MockedConstruction<ProcessBuilder> ignored = Mockito.mockConstruction(
+                ProcessBuilder.class,
+                (mock, context) -> {
+                    Mockito.when(mock.redirectErrorStream(true)).thenReturn(mock);
+                    Mockito.when(mock.start()).thenReturn(failingProcess);
+                })) {
+            Optional<String> result = MobilePreflightSupport.runCommand(Duration.ofSeconds(1), "mocked");
             Assert.assertEquals(result, Optional.of(""));
         }
+
+        CompletableFuture<byte[]> incompleteFuture = new CompletableFuture<>();
+        MobilePreflightSupport.cleanupTimedOutCommand(null, incompleteFuture);
+        Assert.assertTrue(incompleteFuture.isCancelled());
+
+        Process mockProcess = Mockito.mock(Process.class);
+        MobilePreflightSupport.cleanupTimedOutCommand(mockProcess, null);
+        Mockito.verify(mockProcess).destroyForcibly();
 
         MobilePreflightSupport.cleanupTimedOutCommand(null, null);
     }
