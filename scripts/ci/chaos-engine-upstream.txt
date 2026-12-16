@@ -1,1 +1,1 @@
-ShaftHQ/chaosengine-harness
+ShaftHQ/chaos-engine

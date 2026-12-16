@@ -25,7 +25,7 @@ jobs:
 
       - name: Download Docker Compose
         run: |
-          curl -o docker-compose.yml https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/refs/heads/main/shaft-engine/src/main/resources/docker-compose/selenium4.yml
+          curl -o docker-compose.yml https://raw.githubusercontent.com/ShaftHQ/shaft/refs/heads/main/shaft-engine/src/main/resources/docker-compose/selenium4.yml
 
       - name: Start Selenium Grid
         run: |

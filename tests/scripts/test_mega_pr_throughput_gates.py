@@ -153,7 +153,7 @@ class GraphqlOwnerNameVariablesTest(unittest.TestCase):
             out.stderr = ""
             return out
 
-        with unittest.mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "ShaftHQ/SHAFT_ENGINE"}, clear=False), unittest.mock.patch.object(
+        with unittest.mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "ShaftHQ/shaft"}, clear=False), unittest.mock.patch.object(
             validate.subprocess, "run", side_effect=fake_run
         ):
             labels = validate._fetch_issue_labels_graphql(["1"])

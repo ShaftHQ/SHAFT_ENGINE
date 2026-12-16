@@ -67,7 +67,7 @@ jobs:
           retention-days: 4
 
   # #8057: the ChaosEngine Maven Tools install job (#7217) moved to
-  # ShaftHQ/chaosengine-harness with the installer source.
+  # ShaftHQ/chaos-engine with the installer source.
 
   notify:
     name: Notify on nightly failure

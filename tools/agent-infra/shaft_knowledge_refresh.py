@@ -16,7 +16,7 @@ import subprocess  # nosec B404 - fixed list-form maintenance commands.
 import sys
 from typing import Iterator
 
-ORIGIN = "https://github.com/ShaftHQ/SHAFT_ENGINE"
+ORIGIN = "https://github.com/ShaftHQ/shaft"
 TRUST_MODEL = "exclusive-maintenance-home-v1"
 GIT_ROUTING_VARIABLES = (
     "GIT_DIR",

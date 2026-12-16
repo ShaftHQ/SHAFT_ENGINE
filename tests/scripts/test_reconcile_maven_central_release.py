@@ -23,7 +23,7 @@ class MissingModuleDirsTest(unittest.TestCase):
     def test_maps_root_and_legacy_pom_artifacts_to_their_real_directories(self):
         missing_paths = [
             "io/github/shafthq/shaft-parent/1.2.3/shaft-parent-1.2.3.pom",
-            "io/github/shafthq/SHAFT_ENGINE/1.2.3/SHAFT_ENGINE-1.2.3.pom",
+            "io/github/ShaftHQ/shaft/1.2.3/SHAFT_ENGINE-1.2.3.pom",
         ]
 
         self.assertEqual(reconcile.missing_module_dirs(missing_paths), [".", "legacy-shaft-engine"])

@@ -35,7 +35,7 @@ ZERO_TAG_FILES = (
 )
 PLACEHOLDER_ROUTE = "Open the file."
 DUPLICATE_THRESHOLD = 0.25
-ORIGIN_SLUG = "ShaftHQ/SHAFT_ENGINE"
+ORIGIN_SLUG = "ShaftHQ/shaft"
 
 
 def _resolve_core_dir(root: Path) -> Path | None:

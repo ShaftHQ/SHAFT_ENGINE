@@ -23,7 +23,7 @@
       "mcps": {"owner": "project", "scope": "project", "lifecycle": "receipt-owned", "taskImpact": "required"}
     }
   },
-  "repository": "ShaftHQ/SHAFT_ENGINE",
+  "repository": "ShaftHQ/shaft",
   "defaultBranch": "main",
   "taskBranchPrefix": "ChaosEngine/",
   "mcpServers": ["maven-tools-mcp"],

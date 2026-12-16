@@ -46,7 +46,7 @@ FALLBACK_WORKSPACE_SYSTEM_PROPERTY = "shaft.mcp.fallbackWorkspaceRoot"
 USER_GUIDE_URL = "https://shafthq.github.io/docs/agentic/mcp"
 BOOTSTRAP_BANNER_SHOWN = "SHAFT_MCP_BOOTSTRAP_BANNER_SHOWN"
 ADOPTIUM_ASSETS_API = "https://api.adoptium.net/v3/assets/latest/25/hotspot"
-GITHUB_LATEST_RELEASE_URL = "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest"
+GITHUB_LATEST_RELEASE_URL = "https://github.com/ShaftHQ/shaft/releases/latest"
 DEFAULT_INSTALLER_REF = ""
 _LATEST_RELEASE_TAG_CACHE: str | None = None
 _OVERALL_TTY = [False]
@@ -673,7 +673,7 @@ def render_brand_lockup(
     dim = "\x1b[2m" if color else ""
     reset = _ANSI_RESET if color else ""
     ws_text = _shorten_home(workspace or Path.cwd())
-    src_text = source or "ShaftHQ/SHAFT_ENGINE"
+    src_text = source or "ShaftHQ/shaft"
     rt_text = runtimes or "Temurin JDK 25/27 · Python 3.14 (uv) · AppCDS"
     host_text = hosts or f"{len(TARGETS)} MCP hosts"
     meta = [
@@ -3014,7 +3014,7 @@ def remote_shaft_skill_entries() -> tuple[tuple[str, str], ...]:
     """Discover the portable pack and each file's Git blob id. No file bodies."""
     ref = resolve_installer_ref()
     quoted_ref = urllib.parse.quote(ref, safe="")
-    url = f"https://api.github.com/repos/ShaftHQ/SHAFT_ENGINE/git/trees/{quoted_ref}?recursive=1"
+    url = f"https://api.github.com/repos/ShaftHQ/shaft/git/trees/{quoted_ref}?recursive=1"
     try:
         payload = json.loads(download_bytes(url).decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -3192,14 +3192,14 @@ def shaft_skills_raw_file_url(relative: str) -> str:
     ref = resolve_installer_ref()
     quoted_ref = urllib.parse.quote(ref, safe="/")
     quoted_relative = urllib.parse.quote(relative, safe="/")
-    return f"https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/{quoted_ref}/{SHAFT_SKILLS_DIRECTORY}/{quoted_relative}"
+    return f"https://raw.githubusercontent.com/ShaftHQ/shaft/{quoted_ref}/{SHAFT_SKILLS_DIRECTORY}/{quoted_relative}"
 
 
 def shaft_agent_validation_raw_file_url(relative: str) -> str:
     ref = resolve_installer_ref()
     quoted_ref = urllib.parse.quote(ref, safe="/")
     quoted_relative = urllib.parse.quote(relative, safe="/")
-    return f"https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/{quoted_ref}/{quoted_relative}"
+    return f"https://raw.githubusercontent.com/ShaftHQ/shaft/{quoted_ref}/{quoted_relative}"
 
 
 def download_shaft_skills_files(target: Path) -> Path:

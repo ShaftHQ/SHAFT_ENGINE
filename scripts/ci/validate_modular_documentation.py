@@ -192,7 +192,7 @@ def main() -> None:
         for link in required_links:
             if link not in contents:
                 fail(f"{path}: missing canonical documentation link {link}")
-        if "github.com/ShaftHQ/SHAFT_ENGINE/blob/main/docs/" in contents:
+        if "github.com/ShaftHQ/shaft/blob/main/docs/" in contents:
             fail(f"{path}: contains a deleted local documentation link")
 
     for fixture in (
@@ -229,7 +229,7 @@ def main() -> None:
     readme_errors = validate_readme_contract(readme)
     if readme_errors:
         fail(readme_errors[0])
-    if "maven-central/v/io.github.shafthq/SHAFT_ENGINE" in readme:
+    if "maven-central/v/io.github.ShaftHQ/shaft" in readme:
         fail("README Maven Central badge still targets the legacy coordinate")
 
     properties_helper = (

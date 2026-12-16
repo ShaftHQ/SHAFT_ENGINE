@@ -520,7 +520,7 @@ CHEAP_CI_CONTRACTS = (
     (lambda p: p.startswith(".github/workflows/"),
      "tests.scripts.test_validate_quality_configuration",
      "ValidateQualityConfigurationTest.test_repository_configuration_is_valid"),
-    # The harness-tree lesson tests moved to ShaftHQ/chaosengine-harness (#8057).
+    # The harness-tree lesson tests moved to ShaftHQ/chaos-engine (#8057).
     # These rows are the SHAFT contracts that still execute.
     (lambda p: p in {".agents/skills/README.md", "chaos-engine/references/ce-upgrade-on-release.md"}
      or p.startswith("chaos-engine/references/"),
@@ -891,7 +891,7 @@ def _ce_primary_checkout(root: Path) -> Path | None:
 
 
 def _ce_module_path(root: Path, relative: str) -> Path | None:
-    """#8057: ChaosEngine moved to ShaftHQ/chaosengine-harness.
+    """#8057: ChaosEngine moved to ShaftHQ/chaos-engine.
 
     Prefer a legacy ``chaos-engine/`` source tree, else the installed overlay
     ``.chaos-engine/`` (the harness installer ships these gate modules). When
@@ -933,7 +933,7 @@ def _ce_moved(root: Path) -> bool:
 
 
 _CE_MISSING = (
-    "{gate} unavailable: ChaosEngine moved to ShaftHQ/chaosengine-harness; install it "
+    "{gate} unavailable: ChaosEngine moved to ShaftHQ/chaos-engine; install it "
     "(.chaos-engine/) with the one-liner in chaos-engine/README.md, then push"
 )
 
@@ -1031,7 +1031,7 @@ def _overlay_markdown_failures(root: Path, changed: list[str]) -> list[str]:
         return []
     failures: list[str] = []
     # #8057 e1: the ChaosEngine source (playbook, references) moved to
-    # ShaftHQ/chaosengine-harness, which checks it there. e2 rewires this.
+    # ShaftHQ/chaos-engine, which checks it there. e2 rewires this.
     moved = not _safe_is_dir(root / "chaos-engine" / "references")
     playbook = root / PLAYBOOK
     if _safe_is_file(playbook):

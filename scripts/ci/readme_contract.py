@@ -13,10 +13,10 @@ USER_GUIDE_ROOT = "https://shafthq.github.io/"
 USER_GUIDE_HOST = "shafthq.github.io"
 BUILD_BADGE_SOURCE = (
     "https://img.shields.io/github/actions/workflow/status/"
-    "ShaftHQ/SHAFT_ENGINE/pr-gate.yml"
+    "ShaftHQ/shaft/pr-gate.yml"
 )
 BUILD_WORKFLOW_URL = (
-    "https://github.com/ShaftHQ/SHAFT_ENGINE/actions/workflows/pr-gate.yml"
+    "https://github.com/ShaftHQ/shaft/actions/workflows/pr-gate.yml"
 )
 
 _HTML_COMMENT = re.compile(r"<!--.*?-->", flags=re.DOTALL)
@@ -49,11 +49,11 @@ _BUILD_BADGE = re.compile(
     flags=re.IGNORECASE,
 )
 HERO_LOOP = ".github/assets/readme/shaft-hero-loop.gif"
-HERO_RELEASE_PREFIX = "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/download/"
+HERO_RELEASE_PREFIX = "https://github.com/ShaftHQ/shaft/releases/download/"
 UPGRADE_CTA = "Upgrade to SHAFT Engine"
 STAR_DESTINATIONS = (
-    "https://github.com/ShaftHQ/SHAFT_ENGINE",
-    "https://github.com/ShaftHQ/SHAFT_ENGINE/stargazers",
+    "https://github.com/ShaftHQ/shaft",
+    "https://github.com/ShaftHQ/shaft/stargazers",
 )
 STATUS_BADGE_BUDGET = 5
 ALT_TEXT_LIMIT = 160

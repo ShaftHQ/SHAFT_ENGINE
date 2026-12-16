@@ -4261,7 +4261,7 @@ def _standalone_issue_created_event(
         token in {"-h", "--help", "--dry-run"} for token in lowered[2:]
     ):
         return None
-    if repository and repository.strip().strip("\"'").lower() != "shafthq/shaft_engine":
+    if repository and repository.strip().strip("\"'").lower() not in {"shafthq/shaft", "shafthq/shaft_engine"}:
         return None
     if not _tool_result_explicitly_successful(tool_result):
         return None
@@ -4269,7 +4269,7 @@ def _standalone_issue_created_event(
     if not isinstance(stdout, str):
         return None
     match = re.fullmatch(
-        r"https://github\.com/ShaftHQ/SHAFT_ENGINE/issues/([1-9][0-9]*)",
+        r"https://github\.com/ShaftHQ/(?:shaft|SHAFT_ENGINE)/issues/([1-9][0-9]*)",
         stdout.strip(),
         re.IGNORECASE,
     )

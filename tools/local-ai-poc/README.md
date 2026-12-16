@@ -4,7 +4,7 @@
 
 **Agents:** load [AGENTS.md](../../AGENTS.md) and follow ChaosEngine. This README is research notes, not policy; skip it unless working on `tools/local-ai-poc/`.
 
-Supports [#4852](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4852) under [#4851](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4851) to validate managed local-model lifecycle mechanics and SHAFT Doctor advisory quality. Generated files stay under gitignored `target/local-ai-poc/`; normal builds never download models or runtimes.
+Supports [#4852](https://github.com/ShaftHQ/shaft/issues/4852) under [#4851](https://github.com/ShaftHQ/shaft/issues/4851) to validate managed local-model lifecycle mechanics and SHAFT Doctor advisory quality. Generated files stay under gitignored `target/local-ai-poc/`; normal builds never download models or runtimes.
 
 ## Result in one sentence
 
@@ -84,6 +84,6 @@ py -3 -m unittest tests.scripts.test_local_ai_poc -v
 
 ## Production decomposition & limitations
 
-Follow-up issues under [#4851](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4851): [#4858](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4858) runtime/cache foundation, [#4859](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4859) hardware tiers/manifest governance, [#4860](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4860) opt-in provisioning/diagnostics, [#4861](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4861) Doctor integration, [#4862](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4862) Heal reranking, [#4863](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4863) Capture/API enrichment, [#4864](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4864) natural actions/MCP, [#4865](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4865) multimodal experiments, and [#4866](https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4866) docs/privacy/release ops.
+Follow-up issues under [#4851](https://github.com/ShaftHQ/shaft/issues/4851): [#4858](https://github.com/ShaftHQ/shaft/issues/4858) runtime/cache foundation, [#4859](https://github.com/ShaftHQ/shaft/issues/4859) hardware tiers/manifest governance, [#4860](https://github.com/ShaftHQ/shaft/issues/4860) opt-in provisioning/diagnostics, [#4861](https://github.com/ShaftHQ/shaft/issues/4861) Doctor integration, [#4862](https://github.com/ShaftHQ/shaft/issues/4862) Heal reranking, [#4863](https://github.com/ShaftHQ/shaft/issues/4863) Capture/API enrichment, [#4864](https://github.com/ShaftHQ/shaft/issues/4864) natural actions/MCP, [#4865](https://github.com/ShaftHQ/shaft/issues/4865) multimodal experiments, and [#4866](https://github.com/ShaftHQ/shaft/issues/4866) docs/privacy/release ops.
 
 Limitations: CPU baseline only; conservative Linux glibc `2.31+` floor; strict safe-action templates undercount novel benign prose; SHA-256 pins complement rather than replace upstream release signatures/SBOMs; single-laptop timings require multi-host validation before enabling defaults.

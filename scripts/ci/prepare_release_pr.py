@@ -143,7 +143,7 @@ def _is_stable_semver(version: object) -> bool:
 
 
 def _json_url(url: str) -> object:
-    request = Request(url, headers={"User-Agent": "ShaftHQ/SHAFT_ENGINE release-pr"})
+    request = Request(url, headers={"User-Agent": "ShaftHQ/shaft release-pr"})
     with urlopen(request, timeout=30) as response:
         return json.loads(response.read().decode("utf-8"))
 
@@ -187,7 +187,7 @@ def _local_name(element: ET.Element) -> str:
 def latest_android_command_line_tools_version() -> str:
     request = Request(
         "https://dl.google.com/android/repository/repository2-1.xml",
-        headers={"User-Agent": "ShaftHQ/SHAFT_ENGINE release-pr"},
+        headers={"User-Agent": "ShaftHQ/shaft release-pr"},
     )
     with urlopen(request, timeout=30) as response:
         repository = ET.fromstring(response.read())

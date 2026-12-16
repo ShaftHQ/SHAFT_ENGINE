@@ -50,7 +50,7 @@ from scripts.agents.repository_context import (  # noqa: E402
     parse_git_remote,
 )
 
-# #8057: ChaosEngine moved to ShaftHQ/chaosengine-harness. Prefer a legacy
+# #8057: ChaosEngine moved to ShaftHQ/chaos-engine. Prefer a legacy
 # chaos-engine/ source tree, else the installed overlay .chaos-engine/ (the
 # harness installer ships delete_guard.py there). The file is loaded by path
 # (no sys.path change), and it must refuse a known never-touch canary; on any

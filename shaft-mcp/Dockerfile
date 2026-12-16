@@ -39,7 +39,7 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 LABEL io.modelcontextprotocol.server.name="io.github.ShaftHQ/shaft-mcp" \
-      org.opencontainers.image.source="https://github.com/ShaftHQ/SHAFT_ENGINE" \
+      org.opencontainers.image.source="https://github.com/ShaftHQ/shaft" \
       org.opencontainers.image.description="shaft-mcp server for browser and test automation" \
       org.opencontainers.image.licenses="MIT"
 

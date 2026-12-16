@@ -467,7 +467,7 @@ def validate_review(  # noqa: MC0001  # Ordered fail-closed schema gate is inten
                 defects.append(_defect("adopt-code-gates", "code adoption requires every gate to pass", path))
             promotion = candidate.get("promotion_pr")
             if not isinstance(promotion, str) or not re.fullmatch(
-                r"https://github\.com/ShaftHQ/SHAFT_ENGINE/pull/\d+", promotion
+                r"https://github\.com/ShaftHQ/shaft/pull/\d+", promotion
             ):
                 defects.append(_defect("promotion-pr", "code adoption requires a separate SHAFT promotion PR", path))
         if decision == "adopt-tool":
@@ -475,7 +475,7 @@ def validate_review(  # noqa: MC0001  # Ordered fail-closed schema gate is inten
                 defects.append(_defect("adopt-tool-gates", "tool adoption requires every gate to pass", path))
             promotion = candidate.get("promotion_pr")
             if not isinstance(promotion, str) or not re.fullmatch(
-                r"https://github\.com/ShaftHQ/SHAFT_ENGINE/pull/\d+", promotion
+                r"https://github\.com/ShaftHQ/shaft/pull/\d+", promotion
             ):
                 defects.append(_defect("promotion-pr", "tool adoption requires a separate SHAFT promotion PR", path))
         defects.extend(_validate_tool(candidate, policy, path))

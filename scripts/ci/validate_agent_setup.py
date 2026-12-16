@@ -1088,6 +1088,7 @@ RETIRED_LEAN_SENTENCES = frozenset({
     "SHAFT_ENGINE is a Maven Java automation framework: core `shaft-engine/`, optional `shaft-*`, IntelliJ plugin `shaft-intellij/`, and CI tooling under `scripts/ci/`.",
     # Brand unification: parent banner Automatest owns SHAFT & ChaosEngine attribution.
     "ChaosEngine by Mohab Mohie.",
+    "- `ShaftHQ/SHAFT_ENGINE` (`main`); Task branches use `ChaosEngine/*` off fetched `origin/main`; done = merged.",
     # #8340 Swimlane 1: slimmed always-loaded entrypoints and ce-pack profile.
     "# SHAFT_ENGINE Copilot Instructions",
     "- After a chunk's PR is merged, destroy that writer and start the next from a fresh `ChaosEngine/*` branch off fetched `origin/main`.",

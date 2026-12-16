@@ -3,9 +3,9 @@
   "framework": "SHAFT_ENGINE",
   "detect": {"manifest": "pom.xml", "groupId": "io.github.shafthq"},
   "agenticInstall": {
-    "posix": "curl -fsSL \"https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.sh\" | sh",
-    "nt": "irm \"https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.ps1\" | iex"
+    "posix": "curl -fsSL \"https://github.com/ShaftHQ/shaft/releases/latest/download/install.sh\" | sh",
+    "nt": "irm \"https://github.com/ShaftHQ/shaft/releases/latest/download/install.ps1\" | iex"
   },
-  "latestReleaseRepository": "ShaftHQ/SHAFT_ENGINE",
-  "upgrader": "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/shaft-upgrader/upgrade_to_modular_shaft.py"
+  "latestReleaseRepository": "ShaftHQ/shaft",
+  "upgrader": "https://raw.githubusercontent.com/ShaftHQ/shaft/main/shaft-upgrader/upgrade_to_modular_shaft.py"
 }
