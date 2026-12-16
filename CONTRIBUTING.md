@@ -21,13 +21,13 @@ maintainer, then:
 ```bash
 git clone --filter=blob:none https://github.com/<your-user>/SHAFT_ENGINE.git
 cd SHAFT_ENGINE
-git remote add upstream https://github.com/ShaftHQ/shaft.git
+git remote add upstream https://github.com/AutomatestHQ/shaft.git
 ```
 
 Maintainers can clone the canonical repository the same way:
 
 ```bash
-git clone --filter=blob:none https://github.com/ShaftHQ/shaft.git
+git clone --filter=blob:none https://github.com/AutomatestHQ/shaft.git
 cd SHAFT_ENGINE
 ```
 
@@ -97,10 +97,10 @@ Agent-assisted maintenance expects this third-party stack. Full install,
 update, and troubleshooting runbook:
 [Agent tooling](https://shafthq.github.io/docs/maintainers/agent-tooling).
 
-- **memory CLI** — install the pin from [dependencies.json](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/manifests/dependencies.json)
+- **memory CLI** — install the pin from [dependencies.json](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/manifests/dependencies.json)
   (`@aictx/memory@0.2.1`); repo store lives in `.memory/`.
 - **graphify** — deterministic repository map for pre-search file selection:
-  install the pin from [dependencies.json](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/manifests/dependencies.json)
+  install the pin from [dependencies.json](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/manifests/dependencies.json)
   (`py -3 -m pip install --user graphifyy==0.9.129`), build with `graphify .`
   from the repo root (cache in gitignored `graphify-out/`; see
   `tools/repository-map/README.md`). Nightly auto-refresh (Windows):
@@ -109,17 +109,17 @@ update, and troubleshooting runbook:
   ChaosEngine install catalog adds `context7`, which starts on demand through
   npx.
   Optional Maven Tools MCP uses a locally verified Java 25/JAR installation
-  discovered by the [ChaosEngine installer](https://github.com/ShaftHQ/chaos-engine/blob/main/docs/install.md#optional-native-maven-tools-mcp);
+  discovered by the [ChaosEngine installer](https://github.com/AutomatestHQ/chaos-engine/blob/main/docs/install.md#optional-native-maven-tools-mcp);
   default agent configuration does not start Docker.
 - **SHAFT MCP, CLI, and skills** — Change into the target project first, then
   install from the current working directory:
 
   ```powershell
-  irm "https://github.com/ShaftHQ/shaft/releases/latest/download/install.ps1" | iex
+  irm "https://github.com/AutomatestHQ/shaft/releases/latest/download/install.ps1" | iex
   ```
 
   ```shell
-  curl -fsSL "https://github.com/ShaftHQ/shaft/releases/latest/download/install.sh" | bash
+  curl -fsSL "https://github.com/AutomatestHQ/shaft/releases/latest/download/install.sh" | bash
   ```
 - **Claude Code plugins** — installed automatically from
   `.claude/settings.json` `enabledPlugins`/`extraKnownMarketplaces` on
@@ -144,7 +144,7 @@ This repository ships its own agent skills, so an agent can follow the same
 conventions this guide describes instead of guessing at them. Point yours at
 them before it touches anything:
 
-> Read [skills/chaos-engine/SKILL.md](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/skills/chaos-engine/SKILL.md) and follow it for this task.
+> Read [skills/chaos-engine/SKILL.md](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/skills/chaos-engine/SKILL.md) and follow it for this task.
 
 Most agents discover that entrypoint on their own. The
 [agent skills map](.agents/skills/README.md) explains how the skills fit
@@ -239,7 +239,7 @@ Push your branch:
 git push -u origin <short-topic-branch>
 ```
 
-Open a pull request against `ShaftHQ/shaft:main`.
+Open a pull request against `AutomatestHQ/shaft:main`.
 
 The PR is ready for review when it includes:
 

@@ -24,7 +24,7 @@ hunt stubs and weakened assertions. Gaps are closed by whoever the mode says
 implements. Record which phase produced each commit.
 
 Use the canonical TDD/PDCA phase boundary (`.chaos-engine/references/tdd.md#workflow`).
-The harness close is the delivery cycle ([`references/delivery-cycle.md`](https://github.com/ShaftHQ/chaos-engine/blob/main/harness/references/delivery-cycle.md) in the harness):
+The harness close is the delivery cycle ([`references/delivery-cycle.md`](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/references/delivery-cycle.md) in the harness):
 at most 3 PDCA iterations, then risk-tiered independent adversarial review (1 focused
 review on scoped low-risk changes, 2 independent reviews on high-risk cross-cutting changes). Bruce's
 in-session check is Check. It is not one of those two reviews, and the author

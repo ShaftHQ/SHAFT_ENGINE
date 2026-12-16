@@ -151,7 +151,7 @@ class PlanningContractTest(unittest.TestCase):
                 "status": "degraded",
                 "operation": "graphify query callers of delivery receipts",
                 "reason": "Cache revision marker is stale.",
-                "issue": "https://github.com/ShaftHQ/shaft/issues/4995",
+                "issue": "https://github.com/AutomatestHQ/shaft/issues/4995",
             },
         }
         self.assertEqual([], validate_plan(plan))

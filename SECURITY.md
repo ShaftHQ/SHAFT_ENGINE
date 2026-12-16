@@ -28,7 +28,7 @@ release first:
 disclosure before a fix is available puts every user at risk.
 
 **Preferred —
-[report a vulnerability privately](https://github.com/ShaftHQ/shaft/security/advisories/new).**
+[report a vulnerability privately](https://github.com/AutomatestHQ/shaft/security/advisories/new).**
 This opens a private discussion with the maintainers and stays confidential
 until a fix ships.
 
@@ -71,7 +71,7 @@ You will be credited in the release notes unless you prefer to stay anonymous.
   those upstream.
 - Social engineering or phishing.
 
-ChaosEngine harness vulnerabilities: see https://github.com/ShaftHQ/chaos-engine/blob/main/SECURITY.md
+ChaosEngine harness vulnerabilities: see https://github.com/AutomatestHQ/chaos-engine/blob/main/SECURITY.md
 
 ## Dependency Security
 
@@ -81,7 +81,7 @@ CVEs in transitive dependencies.
 
 Security-related dependency updates land as Dependabot pull requests and appear
 in the relevant
-[release changelog](https://github.com/ShaftHQ/shaft/releases).
+[release changelog](https://github.com/AutomatestHQ/shaft/releases).
 
 ## Secret Scanning
 

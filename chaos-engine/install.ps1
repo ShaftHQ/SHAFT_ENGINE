@@ -1,12 +1,12 @@
-# ChaosEngine moved to https://github.com/ShaftHQ/chaos-engine.
+# ChaosEngine moved to https://github.com/AutomatestHQ/chaos-engine.
 # This shim keeps the old one-liner working. The harness installer runs in a
 # child process so this process command line is not read as a source URL.
-[Console]::Error.WriteLine("ChaosEngine moved to ShaftHQ/chaos-engine; forwarding.")
+[Console]::Error.WriteLine("ChaosEngine moved to AutomatestHQ/chaos-engine; forwarding.")
 $savedErrorAction = $ErrorActionPreference
 $ErrorActionPreference = "Stop"
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("chaosengine-install-" + [guid]::NewGuid().ToString("n") + ".ps1")
 try {
-    Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/ShaftHQ/chaos-engine/main/install.ps1" -OutFile $temp
+    Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/AutomatestHQ/chaos-engine/main/install.ps1" -OutFile $temp
     $exe = (Get-Process -Id $PID).Path
     & $exe -NoProfile -ExecutionPolicy Bypass -File $temp @args
     $code = $LASTEXITCODE

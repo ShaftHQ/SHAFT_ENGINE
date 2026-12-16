@@ -11,7 +11,7 @@ assignees: ''
 
 Please confirm the following before submitting:
 
-- [ ] I have searched [existing issues](https://github.com/ShaftHQ/shaft/issues) and this feature has not been requested before.
+- [ ] I have searched [existing issues](https://github.com/AutomatestHQ/shaft/issues) and this feature has not been requested before.
 - [ ] I have checked the [documentation](https://shafthq.github.io/docs/start/overview) and this capability does not already exist.
 - [ ] I am using the **latest release** of SHAFT Engine.
 

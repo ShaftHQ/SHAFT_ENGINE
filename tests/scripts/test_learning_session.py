@@ -70,7 +70,7 @@ class LearningWriteOutcomeTest(unittest.TestCase):
             f"--baseline-ref {'e' * 40} --allowed-path scripts/agents/guard.py "
             "--red-command red --success-predicate fixed --invariant portable "
             "--risk-tier ordinary "
-            "--tracking-issue-url https://github.com/ShaftHQ/shaft/issues/4731"
+            "--tracking-issue-url https://github.com/AutomatestHQ/shaft/issues/4731"
         )
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)
@@ -118,7 +118,7 @@ class LearningWriteOutcomeTest(unittest.TestCase):
                         success_predicates=["fixed"],
                         invariants=["portable"],
                         risk_tier="ordinary",
-                        tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4731"],
+                        tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4731"],
                     )
                     learning_session.record_completion(
                         state,
@@ -243,7 +243,7 @@ class LearningWriteOutcomeTest(unittest.TestCase):
                 success_predicates=["fixed"],
                 invariants=["safe"],
                 risk_tier="ordinary",
-                tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4731"],
+                tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4731"],
             )
             payload = {
                 "session_id": "help-bypass",
@@ -343,7 +343,7 @@ class LearningWriteOutcomeTest(unittest.TestCase):
                 owner="scripts/agents/guard.py", baseline_ref="e" * 40,
                 allowed_paths=["scripts/agents/guard.py"], red_command="red; then green",
                 success_predicates=["fixed"], invariants=["safe"], risk_tier="ordinary",
-                tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4731"],
+                tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4731"],
             )
             learning_session.record_completion(
                 state, "quoted-separator", "quoted-op", "assess",
@@ -446,7 +446,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 success_predicates=["failed writes do not satisfy R16"],
                 invariants=["successful writes still satisfy R16"],
                 risk_tier="ordinary",
-                tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4731"],
+                tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4731"],
             )
 
         self.assertEqual(len(candidates), 1)
@@ -638,7 +638,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                     red_command="RAW_COMMAND_SECRET",
                     success_predicates=["RAW_PREDICATE_SECRET"],
                     invariants=["RAW_INVARIANT_SECRET"], risk_tier=risk_tier,
-                    tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4731"],
+                    tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4731"],
                 )[0])
         ordinary, kernel = candidates
         self.assertNotEqual(ordinary["candidate_id"], kernel["candidate_id"])
@@ -699,7 +699,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 invariants=["safe"],
                 risk_tier="ordinary",
             )
-            issue = "https://github.com/ShaftHQ/shaft/issues/4731"
+            issue = "https://github.com/AutomatestHQ/shaft/issues/4731"
             with self.assertRaisesRegex(ValueError, "distinct tracking issue"):
                 learning_session.assess(state, tracking_issue_urls=[issue, issue], **common)
             with self.assertRaisesRegex(ValueError, "tracking issue URLs"):
@@ -712,7 +712,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 state,
                 tracking_issue_urls=[
                     issue,
-                    "https://github.com/ShaftHQ/shaft/issues/4732",
+                    "https://github.com/AutomatestHQ/shaft/issues/4732",
                 ],
                 **common,
             )
@@ -720,12 +720,12 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 {candidate["tracking_issue_url"] for candidate in candidates},
                 {
                     issue,
-                    "https://github.com/ShaftHQ/shaft/issues/4732",
+                    "https://github.com/AutomatestHQ/shaft/issues/4732",
                 },
             )
             candidate_path = next((state / "candidates").glob("*.json"))
             tampered = json.loads(candidate_path.read_text(encoding="utf-8"))
-            tampered["tracking_issue_url"] = "https://github.com/ShaftHQ/shaft/issues/9999"
+            tampered["tracking_issue_url"] = "https://github.com/AutomatestHQ/shaft/issues/9999"
             candidate_path.write_text(json.dumps(tampered), encoding="utf-8")
             self.assertEqual(len(learning_session.load_candidates(state)), 1)
 
@@ -745,7 +745,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                     evidence_root=state,
                 )
                 receipt_ids.append(receipt["receipt_id"])
-            issue = "https://github.com/ShaftHQ/shaft/issues/6319"
+            issue = "https://github.com/AutomatestHQ/shaft/issues/6319"
             common = dict(
                 hypothesis="One lesson.",
                 owner="scripts/agents/learning_session.py",
@@ -797,7 +797,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 evidence=self.evidence(state, "ub.txt", "ub"),
                 evidence_root=state,
             )
-            repeated = "https://github.com/ShaftHQ/shaft/issues/6320"
+            repeated = "https://github.com/AutomatestHQ/shaft/issues/6320"
             with self.assertRaisesRegex(ValueError, "distinct tracking issue"):
                 learning_session.assess(
                     state,
@@ -825,7 +825,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                     origin="reviewer", evidence=self.evidence(state, filename, incident),
                     evidence_root=state,
                 )
-            first_issue = "https://github.com/ShaftHQ/shaft/issues/4731"
+            first_issue = "https://github.com/AutomatestHQ/shaft/issues/4731"
             learning_session.assess(
                 state, session_id="first-session", tracking_issue_urls=[first_issue], **common
             )
@@ -837,7 +837,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 learning_session.assess(
                     state,
                     session_id="first-session",
-                    tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4732"],
+                    tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4732"],
                     **common,
                 )
 
@@ -863,7 +863,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 "owner='scripts/agents/guard.py', baseline_ref='e'*40, "
                 "allowed_paths=['scripts/agents/guard.py'], red_command='red', "
                 "success_predicates=['fixed'], invariants=['safe'], risk_tier='ordinary', "
-                "tracking_issue_urls=['https://github.com/ShaftHQ/shaft/issues/4731'])"
+                "tracking_issue_urls=['https://github.com/AutomatestHQ/shaft/issues/4731'])"
             )
             holder_code = (
                 "from pathlib import Path; from contextlib import contextmanager; "
@@ -940,7 +940,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 baseline_ref="e" * 40, allowed_paths=["scripts/agents/guard.py"],
                 red_command="red", success_predicates=["fixed"], invariants=["safe"],
                 risk_tier="ordinary",
-                tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4731"],
+                tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4731"],
             )
             candidate_path = next((state / "candidates").glob("*.json"))
             candidate = json.loads(candidate_path.read_text(encoding="utf-8"))
@@ -962,7 +962,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 owner="scripts/agents/guard.py", baseline_ref="e" * 40,
                 allowed_paths=["scripts/agents/guard.py"], red_command="red",
                 success_predicates=["fixed"], invariants=["safe"], risk_tier="ordinary",
-                tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4731"],
+                tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4731"],
             )[0]
             candidate.update(
                 owner="", baseline_ref="not-a-ref", allowed_paths=["../escape"],
@@ -1122,7 +1122,7 @@ class StructuredLearningReceiptTest(unittest.TestCase):
                 success_predicates=["fixed"],
                 invariants=["safe"],
                 risk_tier="ordinary",
-                tracking_issue_urls=["https://github.com/ShaftHQ/shaft/issues/4731"],
+                tracking_issue_urls=["https://github.com/AutomatestHQ/shaft/issues/4731"],
             )
         self.assertEqual(len(candidates), 1)
 
@@ -1338,7 +1338,7 @@ class TerminalLearningSessionTest(unittest.TestCase):
                 origin="tool",
                 evidence=self.evidence(state),
                 evidence_root=state,
-                task_ref="https://github.com/ShaftHQ/shaft/issues/5296",
+                task_ref="https://github.com/AutomatestHQ/shaft/issues/5296",
             )
             with self.assertRaisesRegex(ValueError, "assessed"):
                 controller.finalize_session(state, "assessed")
@@ -1354,7 +1354,7 @@ class TerminalLearningSessionTest(unittest.TestCase):
                 invariants=["one terminal learning session"],
                 risk_tier="ordinary",
                 tracking_issue_urls=[
-                    "https://github.com/ShaftHQ/shaft/issues/5296"
+                    "https://github.com/AutomatestHQ/shaft/issues/5296"
                 ],
             )
 
@@ -1406,7 +1406,7 @@ class TerminalLearningSessionTest(unittest.TestCase):
                 incident_id="token-waste",
                 disposition="existing",
                 evidence={
-                    "tracking_issue_url": "https://github.com/ShaftHQ/shaft/issues/5296"
+                    "tracking_issue_url": "https://github.com/AutomatestHQ/shaft/issues/5296"
                 },
             )
             dispositions = {
@@ -1777,7 +1777,7 @@ class DispositionReceiptLearningSessionTest(unittest.TestCase):
                 incident_id="token-waste",
                 disposition="existing",
                 evidence={
-                    "tracking_issue_url": "https://github.com/ShaftHQ/shaft/issues/5296"
+                    "tracking_issue_url": "https://github.com/AutomatestHQ/shaft/issues/5296"
                 },
             )
 
@@ -1954,7 +1954,7 @@ class DispositionReceiptLearningSessionTest(unittest.TestCase):
                     incident_id=f"ledger:{recorded['failureId']}",
                     disposition="existing",
                     evidence={
-                        "tracking_issue_url": "https://github.com/ShaftHQ/shaft/issues/5296"
+                        "tracking_issue_url": "https://github.com/AutomatestHQ/shaft/issues/5296"
                     },
                 )
                 completed = controller.finalize_runtime_session(

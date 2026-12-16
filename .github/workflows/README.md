@@ -24,7 +24,7 @@
 | `chaos-gauge-public-canary.yml` | manual | Runs one excluded two-arm ChaosGauge canary with private draft evidence retention. |
 | `security.yml` | Java/POM PR, push to `main`, weekly, manual | CodeQL Java static security analysis. |
 | `shaft-pilot-release.yml` | release PR, nightly, manual | Rehearses release contract, consumer fixtures, Capture, MCP transports, container, and dry-run prep. |
-| `mavenCentral_cd.yml` | release push to `main`, manual | Signs, publishes, attaches SBOM + SLSA provenance (verify via `gh attestation verify <jar> --repo ShaftHQ/shaft`), releases, and dispatches docs. |
+| `mavenCentral_cd.yml` | release push to `main`, manual | Signs, publishes, attaches SBOM + SLSA provenance (verify via `gh attestation verify <jar> --repo AutomatestHQ/shaft`), releases, and dispatches docs. |
 | `maven-central-reconcile.yml` | manual only | Completes a partially published immutable Maven Central version (dry-run default). |
 | `prepare-release-pr.yml` | manual only | Updates dated reactor/tool versions and opens the release PR. |
 | `publishJavaDocs.yml` | successful Maven Central CD, manual | Publishes aggregate JavaDocs to the `javadoc` branch. |
@@ -60,7 +60,7 @@
 - Agent Guidance Gate runs concurrently via `harness_pr_gate.py --jobs 6` and `scripts/ci/unittest_shard.py`.
 - `merge_group` runs PR-tier checks on `pr-gate.yml` and `release-note-governance.yml` (skipping label checks already verified on the PR).
 - Post-merge opt-in labels resolved by `scripts/ci/chaos_installer_tier.py`: `ci:capture-e2e` (Capture Browser E2E), `ci:cli-windows` (`shaft-cli` on `windows-2025`), and `ci:full` (all post-merge legs).
-- ChaosEngine installer source moved to `ShaftHQ/chaos-engine` (#8057); this repo retains forwarding shims `chaos-engine/install.sh` and `chaos-engine/install.ps1`.
+- ChaosEngine installer source moved to `AutomatestHQ/chaos-engine` (#8057); this repo retains forwarding shims `chaos-engine/install.sh` and `chaos-engine/install.ps1`.
 - Agent-plugin native evidence has a 900-second execution budget; routing stops after 600 seconds, setup reserves 120 seconds for cleanup, and cleanup keeps 60 seconds for artifact writing.
 - The agnix job validates staged plugin copies in a no-network, read-only, nonroot container and fails closed on new errors.
 

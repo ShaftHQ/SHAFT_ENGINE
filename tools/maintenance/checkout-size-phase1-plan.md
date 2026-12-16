@@ -3,7 +3,7 @@
 Status: **DRAFT FOR DUAL ADVERSARIAL REVIEW**. Do not force-push `main` until
 both independent reviewers approve this plan (Mohab t612u, 2026-11-02).
 
-Issue: [#7547](https://github.com/ShaftHQ/shaft/issues/7547).
+Issue: [#7547](https://github.com/AutomatestHQ/shaft/issues/7547).
 Phase 0 (partial clones, worktree sharing, apk/ipa externalize + fail-closed
 gate) is already on `main`. This plan is the destructive follow-up.
 
@@ -55,7 +55,7 @@ CUT_SHA=$(git rev-parse origin/main)
 ARCHIVE_REMOTE=git@github.com:ShaftHQ/shaft-history.git   # or agreed mirror
 
 # Create empty private mirror repo in org (gh), then:
-git clone --mirror git@github.com:ShaftHQ/shaft.git /tmp/shaft-history-mirror
+git clone --mirror git@github.com:AutomatestHQ/shaft.git /tmp/shaft-history-mirror
 cd /tmp/shaft-history-mirror
 git remote set-url --push origin "$ARCHIVE_REMOTE"
 git push --mirror
@@ -93,7 +93,7 @@ git push --force-with-lease origin slim-main:main
 At cut time snapshot:
 
 ```bash
-gh pr list --repo ShaftHQ/shaft --state open --json number,title,headRefName,baseRefName > /tmp/open-prs.json
+gh pr list --repo AutomatestHQ/shaft --state open --json number,title,headRefName,baseRefName > /tmp/open-prs.json
 ```
 
 For each open PR whose base is `main`:

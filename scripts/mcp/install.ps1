@@ -1,6 +1,6 @@
 # Install SHAFT Agentic Tools (MCP, CLI, and skills) into the current directory.
 # Change into the target project first:
-#   irm "https://github.com/ShaftHQ/shaft/releases/latest/download/install.ps1" | iex
+#   irm "https://github.com/AutomatestHQ/shaft/releases/latest/download/install.ps1" | iex
 # Set $env:SHAFT_MCP_INSTALLER_REF = "main" to test unreleased installer scripts from main.
 [CmdletBinding()]
 param()
@@ -45,7 +45,7 @@ function Verify-ReleaseChecksum([string] $SumsPath, [string] $TargetPath, [strin
 
 $repository = [string]$env:SHAFT_MCP_REPOSITORY
 if ([string]::IsNullOrWhiteSpace($repository)) {
-    $repository = "ShaftHQ/shaft"
+    $repository = "AutomatestHQ/shaft"
 }
 $branch = [string]$env:SHAFT_MCP_INSTALLER_REF
 $baseOverride = [string]$env:SHAFT_MCP_INSTALLER_BASE_URL

@@ -15,14 +15,14 @@ class UnattendedDeliveryResumeTest(unittest.TestCase):
             {
                 "watchTaskId": "task-6153",
                 "pullRequest": 6153,
-                "repository": "ShaftHQ/shaft",
+                "repository": "AutomatestHQ/shaft",
                 "headSha": "abc123",
             }
         )
         compact = re.sub(r"\s+", " ", prompt)
         self.assertIn("task-6153", compact)
         self.assertIn("6153", compact)
-        self.assertIn("ShaftHQ/shaft", compact)
+        self.assertIn("AutomatestHQ/shaft", compact)
         self.assertIn("abc123", compact)
         self.assertIn("not done until merged", compact)
         self.assertIn("not-done-until-merged", compact)

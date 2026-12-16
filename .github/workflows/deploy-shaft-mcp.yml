@@ -85,4 +85,4 @@ jobs:
       - name: Record optional Smithery deployment handoff
         run: |
           echo "This job does not deploy to Smithery."
-          echo "Connect ShaftHQ/shaft in Smithery, then verify the resulting /mcp endpoint."
+          echo "Connect AutomatestHQ/shaft in Smithery, then verify the resulting /mcp endpoint."

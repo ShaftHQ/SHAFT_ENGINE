@@ -11,7 +11,7 @@ assignees: ''
 
 Please confirm the following before submitting:
 
-- [ ] I have searched [existing issues](https://github.com/ShaftHQ/shaft/issues) and this bug has not been reported before.
+- [ ] I have searched [existing issues](https://github.com/AutomatestHQ/shaft/issues) and this bug has not been reported before.
 - [ ] I am using the **latest release** of SHAFT Engine (we only support the latest version).
 - [ ] I have read the [documentation](https://shafthq.github.io/docs/start/overview) and this is not a configuration mistake.
 

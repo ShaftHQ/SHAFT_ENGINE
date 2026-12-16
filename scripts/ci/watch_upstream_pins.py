@@ -141,9 +141,9 @@ _COMMIT_KINDS = frozenset({"git", "release"})
 # Held only while the pin is exactly the allowed current and upstream is exactly the
 # held latest; a regressed pin or any newer upstream release reports drift again.
 HELD_BACK: dict[str, tuple[str, str, str]] = {
-    "python": ("3.14", "3.15", "https://github.com/ShaftHQ/shaft/issues/7751"),
-    "ci-python@3.14": ("3.14", "3.15", "https://github.com/ShaftHQ/shaft/issues/7751"),
-    "ci-node@24 (.github/workflows/e2eLocalTests.yml)": ("24", "26", "https://github.com/ShaftHQ/shaft/issues/8184"),
+    "python": ("3.14", "3.15", "https://github.com/AutomatestHQ/shaft/issues/7751"),
+    "ci-python@3.14": ("3.14", "3.15", "https://github.com/AutomatestHQ/shaft/issues/7751"),
+    "ci-node@24 (.github/workflows/e2eLocalTests.yml)": ("24", "26", "https://github.com/AutomatestHQ/shaft/issues/8184"),
 }
 
 
@@ -191,7 +191,7 @@ def _compare_pin(pin: Pin, stable: Stable) -> Verdict:
 def load_pins(root: Path) -> tuple[Pin, ...]:
     """Repository pins only. Does not read ``.chaos-engine-dependencies.json``.
 
-    ChaosEngine moved to ShaftHQ/chaos-engine (#8057). A checkout
+    ChaosEngine moved to AutomatestHQ/chaos-engine (#8057). A checkout
     without ``chaos-engine/dependencies.json`` watches only its own CI and
     build runtime pins; the harness watches its own dependency spec.
     """
@@ -1119,7 +1119,7 @@ def main(
         action="store_true",
         help="Move every linked consumer of a published stable release together.",
     )
-    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "ShaftHQ/shaft"))
+    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "AutomatestHQ/shaft"))
     args = parser.parse_args(argv)
     try:
         pins = load_pins(args.root)

@@ -50,10 +50,10 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 GIT_REF_RE = re.compile(r"^[0-9a-f]{40}$")
 OPERATION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 TRACKING_ISSUE_URL_RE = re.compile(
-    r"^https://github\.com/ShaftHQ/shaft/issues/[1-9][0-9]*$"
+    r"^https://github\.com/(?:AutomatestHQ|ShaftHQ)/(?:shaft|SHAFT_ENGINE)/issues/[1-9][0-9]*$"
 )
 UNSAFE_PROOF_COMMAND = re.compile(r"[;|&`$<>]")
-DEFAULT_LEARNING_UPSTREAM = "ShaftHQ/shaft"
+DEFAULT_LEARNING_UPSTREAM = "AutomatestHQ/shaft"
 RECEIPT_KEYS = frozenset(
     {
         "schema_version",
@@ -510,7 +510,7 @@ def _validate_candidate_spec(
         isinstance(url, str) and TRACKING_ISSUE_URL_RE.fullmatch(url)
         for url in tracking_issue_urls
     ):
-        raise ValueError("tracking issue URLs must identify standalone ShaftHQ/shaft issues")
+        raise ValueError("tracking issue URLs must identify standalone AutomatestHQ/shaft issues")
     if len(set(tracking_issue_urls)) != len(tracking_issue_urls):
         raise ValueError("each actionable incident requires a distinct tracking issue")
 

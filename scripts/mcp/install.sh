@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Install SHAFT Agentic Tools (MCP, CLI, and skills) into the current directory.
 # Change into the target project first:
-#   curl -fsSL "https://github.com/ShaftHQ/shaft/releases/latest/download/install.sh" | bash
+#   curl -fsSL "https://github.com/AutomatestHQ/shaft/releases/latest/download/install.sh" | bash
 # Set SHAFT_MCP_INSTALLER_REF=main to test unreleased installer scripts from main.
 set -eu
 

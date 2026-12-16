@@ -586,7 +586,7 @@ class WorktreeHygieneTest(unittest.TestCase):
             stdout=json.dumps([{"state": "MERGED", "mergedAt": "now", "headRefOid": "a" * 40}]),
             stderr="",
         )
-        with patch("scripts.ci.worktree_hygiene._git", return_value="https://github.com/ShaftHQ/shaft.git"), patch(
+        with patch("scripts.ci.worktree_hygiene._git", return_value="https://github.com/AutomatestHQ/shaft.git"), patch(
             "scripts.ci.worktree_hygiene.shutil.which", return_value="gh"
         ), patch(
             "scripts.ci.worktree_hygiene.subprocess.run", return_value=completed
@@ -595,7 +595,7 @@ class WorktreeHygieneTest(unittest.TestCase):
         self.assertEqual("MERGED", state)
         self.assertEqual(self.main, run.call_args.kwargs["cwd"])
         self.assertIn("headRefOid", " ".join(run.call_args.args[0]))
-        with patch("scripts.ci.worktree_hygiene._git", return_value="https://github.com/ShaftHQ/shaft.git"), patch(
+        with patch("scripts.ci.worktree_hygiene._git", return_value="https://github.com/AutomatestHQ/shaft.git"), patch(
             "scripts.ci.worktree_hygiene.shutil.which", return_value="gh"
         ), patch(
             "scripts.ci.worktree_hygiene.subprocess.run", return_value=completed
@@ -612,7 +612,7 @@ class WorktreeHygieneTest(unittest.TestCase):
             stderr="",
         )
         with patch.dict(os.environ, {"GH_REPO": "attacker/fork", "GH_HOST": "attacker.invalid"}), patch(
-            "scripts.ci.worktree_hygiene._git", return_value="https://github.com/ShaftHQ/shaft.git"
+            "scripts.ci.worktree_hygiene._git", return_value="https://github.com/AutomatestHQ/shaft.git"
         ), patch(
             "scripts.ci.worktree_hygiene.shutil.which", return_value="gh"
         ), patch("scripts.ci.worktree_hygiene.subprocess.run", return_value=completed) as run:
@@ -623,7 +623,7 @@ class WorktreeHygieneTest(unittest.TestCase):
 
         command = run.call_args.args[0]
         self.assertIn("--repo", command)
-        self.assertEqual("ShaftHQ/shaft", command[command.index("--repo") + 1])
+        self.assertEqual("AutomatestHQ/shaft", command[command.index("--repo") + 1])
         self.assertNotIn("GH_REPO", run.call_args.kwargs["env"])
         self.assertNotIn("GH_HOST", run.call_args.kwargs["env"])
 

@@ -5,7 +5,7 @@
   "description": "SHAFT browser automation, capture, and offline deterministic failure diagnosis",
   "version": "@project.version@",
   "repository": {
-    "url": "https://github.com/ShaftHQ/shaft",
+    "url": "https://github.com/AutomatestHQ/shaft",
     "source": "github"
   },
   "websiteUrl": "https://ShaftHQ.github.io/",

@@ -3,8 +3,8 @@
   "kind": "addon",
   "name": "shaft-core-developers",
   "title": "SHAFT core developers",
-  "description": "Repository facts, playbooks, and mastery chapters for contributors to ShaftHQ/shaft.",
-  "useWhen": "changing ShaftHQ/shaft itself (engine source, tests, CI, releases, agent guidance)",
+  "description": "Repository facts, playbooks, and mastery chapters for contributors to AutomatestHQ/shaft.",
+  "useWhen": "changing AutomatestHQ/shaft itself (engine source, tests, CI, releases, agent guidance)",
   "requires": ["shaft-engine-users"],
   "distribution": "repository",
   "router": "entrypoint.md"
