@@ -381,7 +381,7 @@ public class MobilePreflightUnitTest {
                 mockBootRunner("package:/system/framework/framework-res.apk", "null"));
     }
 
-    private static MobilePreflight.CommandRunner mockBootRunner(String pmPathOutput, String deviceProvisionedOutput) {
+    private static MobilePreflightSupport.CommandRunner mockBootRunner(String pmPathOutput, String deviceProvisionedOutput) {
         return cmd -> {
             String joined = String.join(" ", cmd);
             if (joined.endsWith("devices")) {
@@ -436,7 +436,7 @@ public class MobilePreflightUnitTest {
         Assert.assertTrue(String.valueOf(binaryFail.getMessage()).contains("Preflight:"), binaryFail.getMessage());
 
         // arm64-only simulator .app rejected on x86_64 Intel macOS host
-        MobilePreflight.CommandRunner arm64OnlyOnIntel = cmd -> switch (cmd[0]) {
+        MobilePreflightSupport.CommandRunner arm64OnlyOnIntel = cmd -> switch (cmd[0]) {
             case "plutil" -> cmd[2].equals("DTPlatformName")
                     ? Optional.of("iphonesimulator") : Optional.of("BinarySim");
             case "lipo" -> Optional.of("arm64\n");
@@ -449,7 +449,7 @@ public class MobilePreflightUnitTest {
         Assert.assertTrue(String.valueOf(archFail.getMessage()).contains("arm64"), archFail.getMessage());
 
         // Universal x86_64 arm64 passes on both Intel and Apple Silicon
-        MobilePreflight.CommandRunner universalRunner = cmd -> switch (cmd[0]) {
+        MobilePreflightSupport.CommandRunner universalRunner = cmd -> switch (cmd[0]) {
             case "plutil" -> cmd[2].equals("DTPlatformName")
                     ? Optional.of("iphonesimulator") : Optional.of("BinarySim");
             case "lipo" -> Optional.of("x86_64 arm64\n");
@@ -495,7 +495,7 @@ public class MobilePreflightUnitTest {
                     {"udid":"SIM-1234","name":"iPhone 16 Pro","state":"Booted","isAvailable":true}
                   ]
                 }}""";
-        MobilePreflight.CommandRunner fakeRunner = cmd -> {
+        MobilePreflightSupport.CommandRunner fakeRunner = cmd -> {
             String joined = String.join(" ", cmd);
             invokedCommands.add(joined);
             if ("adb".equals(cmd[0])) {
