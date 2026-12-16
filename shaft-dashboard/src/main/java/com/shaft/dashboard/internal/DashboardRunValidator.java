@@ -21,6 +21,12 @@ public final class DashboardRunValidator {
 
     /** Strict allowlist for CLI arguments passed to {@link ProcessBuilder}. */
     public static final Pattern SAFE_CLI_ARG = Pattern.compile("^[A-Za-z0-9_./:=,@+# ()-]+$");
+    /**
+     * Strict non-shell allowlist for executable paths and command names at {@code argv[0]},
+     * permitting Windows drive colons, backslashes, and 8.3 short-path tildes ({@code ~}) while
+     * rejecting shell metacharacters, quotes, and control characters.
+     */
+    private static final Pattern SAFE_EXEC_PATH = Pattern.compile("^[A-Za-z0-9_./:\\\\~@+ ()-]+$");
 
     /** Strict allowlist for SHAFT properties profile names, tags, and identifiers. */
     public static final Pattern SAFE_TOKEN = Pattern.compile("^[A-Za-z0-9_.-]+$");
@@ -51,13 +57,46 @@ public final class DashboardRunValidator {
     }
 
     /**
-     * Checks that every CLI argument conforms to the strict non-shell allowlist.
+     * Checks that an executable path or command name at {@code argv[0]} contains only safe path
+     * characters across POSIX and Windows (including {@code \}, drive {@code :}, and 8.3 {@code ~})
+     * without parent-directory traversal or shell metacharacters.
+     *
+     * @param path candidate executable path or command name
+     * @return {@code true} when safe to pass at {@code argv[0]}
+     */
+    public static boolean isSafeExecutablePath(@Nullable String path) {
+        if (path == null || path.isBlank() || path.contains("..")
+                || path.startsWith("\\\\") || path.startsWith("//")) {
+            return false;
+        }
+        int firstColon = path.indexOf(':');
+        if (firstColon >= 0) {
+            if (firstColon != 1 || !Character.isLetter(path.charAt(0))
+                    || path.length() < 3 || (path.charAt(2) != '\\' && path.charAt(2) != '/')
+                    || path.indexOf(':', firstColon + 1) >= 0) {
+                return false;
+            }
+        }
+        return SAFE_EXEC_PATH.matcher(path).matches();
+    }
+
+    /**
+     * Checks that every CLI argument conforms to the strict non-shell allowlist, validating
+     * executable index {@code 0} with {@link #isSafeExecutablePath(String)} and remaining arguments
+     * with {@link #SAFE_CLI_ARG}.
      *
      * @param args candidate command-line arguments
      * @return {@code true} when all arguments are safe
      */
     public static boolean areCliArgsSafe(List<String> args) {
-        for (String arg : args) {
+        if (args.isEmpty()) {
+            return true;
+        }
+        if (!isSafeExecutablePath(args.get(0))) {
+            return false;
+        }
+        for (int i = 1; i < args.size(); i++) {
+            String arg = args.get(i);
             if (arg == null || !SAFE_CLI_ARG.matcher(arg).matches()) {
                 return false;
             }
@@ -296,7 +335,8 @@ public final class DashboardRunValidator {
     }
 
     /**
-     * Validates a command argument list against {@link #SAFE_CLI_ARG} (excluding executable index 0).
+     * Validates a command argument list: executable index {@code 0} against
+     * {@link #isSafeExecutablePath(String)} and remaining arguments against {@link #SAFE_CLI_ARG}.
      *
      * @param rawArgs full command list including executable
      * @return validated copy of the command list
@@ -305,8 +345,12 @@ public final class DashboardRunValidator {
         if (rawArgs.isEmpty()) {
             throw new IllegalArgumentException("Empty command argument list");
         }
+        String exe = rawArgs.get(0);
+        if (!isSafeExecutablePath(exe)) {
+            throw new IllegalArgumentException("Rejected unsafe executable path: " + exe);
+        }
         List<String> out = new ArrayList<>(rawArgs.size());
-        out.add(rawArgs.get(0));
+        out.add(exe);
         for (int i = 1; i < rawArgs.size(); i++) {
             String arg = rawArgs.get(i);
             if (arg == null || !SAFE_CLI_ARG.matcher(arg).matches()) {

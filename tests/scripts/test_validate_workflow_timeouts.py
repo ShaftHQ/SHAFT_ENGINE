@@ -346,8 +346,8 @@ class MobileRecordingAcceptanceWorkflowContractTest(unittest.TestCase):
             lexer.whitespace_split = True
             lexer.commenters = "#"
             arguments = list(lexer)
-            # Central 429s on this resolve retry (#8108, #8351). The Maven argv itself stays exact.
-            self.assertEqual(["bash", "scripts/ci/build_retry.sh", "3", "30", "mvn"], arguments[:5])
+            # Central 429s on this resolve retry (#8108, #8351, #8425). The Maven argv itself stays exact.
+            self.assertEqual(["bash", "scripts/ci/build_retry.sh", "4", "45", "mvn"], arguments[:5])
             self.assertEqual(1, arguments.count("mvn"))
             version_arguments = [
                 argument for argument in arguments if argument.startswith("-DbrowserStack.appiumVersion=")
@@ -378,7 +378,7 @@ class MobileRecordingAcceptanceWorkflowContractTest(unittest.TestCase):
         broad_lexer.whitespace_split = True
         broad_lexer.commenters = "#"
         broad_arguments = list(broad_lexer)
-        self.assertEqual(["bash", "scripts/ci/build_retry.sh", "3", "30", "mvn"], broad_arguments[:5])
+        self.assertEqual(["bash", "scripts/ci/build_retry.sh", "4", "45", "mvn"], broad_arguments[:5])
         self.assertEqual(1, broad_arguments.count("mvn"))
         self.assertFalse(
             any(all(character in ";&|" for character in argument) for argument in broad_arguments)
@@ -511,7 +511,7 @@ class MobileEvidenceAcceptanceWorkflowContractTest(unittest.TestCase):
             lexer.commenters = "#"
             arguments = list(lexer)
             expected_arguments = [
-                "bash", "scripts/ci/build_retry.sh", "3", "30",
+                "bash", "scripts/ci/build_retry.sh", "4", "45",
                 "mvn", "-pl", "shaft-browserstack", "-am", "-e", "test",
                 "-Dallure.automaticallyOpen=false",
                 "-DdefaultElementIdentificationTimeout=60",

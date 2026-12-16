@@ -92,7 +92,7 @@ class VisualOcrWorkflowTest(unittest.TestCase):
         self.assertNotIn("enableFlutterEmulatorE2E", workflow.get("on", {}).get("workflow_dispatch", {}).get("inputs", {}))
         native = workflow["jobs"]["Android_Native_BrowserStack"]
         flutter = workflow["jobs"]["Android_Flutter_BrowserStack"]
-        self.assertEqual("Flutter_Demo_App_Build", flutter["needs"])
+        self.assertEqual(["Prepare_Maven_Cache", "Flutter_Demo_App_Build"], flutter["needs"])
         build_if = workflow["jobs"]["Flutter_Demo_App_Build"]["if"]
         self.assertIn(",Android_Flutter_BrowserStack,", build_if)
         self.assertIn(",Android_Native_BrowserStack,", build_if)
