@@ -1760,6 +1760,31 @@ def _merge_receipt_skills_paths(
     return updated
 
 
+def _prune_stale_receipt_paths(
+    receipt: dict[str, Any],
+    *,
+    current_skills_paths: list[Path] | tuple[Path, ...] = (),
+    current_owned_paths: set[str] = frozenset(),
+) -> None:
+    """Drop dead missing paths carried over from earlier installs (e.g. deleted temp dirs)."""
+    current_skill_strs = {str(p) for p in current_skills_paths}
+    components = receipt.get("components")
+    if isinstance(components, dict):
+        skills = components.get("shaft-skills")
+        if isinstance(skills, dict) and isinstance(skills.get("paths"), list):
+            skills["paths"] = [
+                p for p in skills["paths"]
+                if str(p) in current_skill_strs or Path(str(p)).exists()
+            ]
+    owned = receipt.get("ownedFiles")
+    if isinstance(owned, list):
+        receipt["ownedFiles"] = [
+            item for item in owned
+            if isinstance(item, dict)
+            and (str(item.get("path") or "") in current_owned_paths or Path(str(item.get("path") or "")).exists())
+        ]
+
+
 def merge_with_previous_receipt(receipt: dict[str, Any]) -> dict[str, Any]:
     """Accumulate multi-client host registrations & keep components not touched by scoped installs."""
     current = read_receipt()
@@ -2650,7 +2675,12 @@ def install_shaft_mcp_jar(version: str, repository: str, root: Path) -> Path:
     target_dir = application_data_root() / "versions" / version
     target = target_dir / "shaft-mcp.jar"
     maven_target = maven_local_repository() / version_path / filename
-    expected = remembered_sha256(target) or remembered_sha256(maven_target) or expected_sha256(url)
+    local_repo = repository.startswith("file://")
+    expected = (
+        expected_sha256(url)
+        if local_repo
+        else (remembered_sha256(target) or remembered_sha256(maven_target) or expected_sha256(url))
+    )
     target_current = target.is_file() and file_sha256(target) == expected
     maven_current = maven_target.is_file() and file_sha256(maven_target) == expected
     if target_current and maven_current:
@@ -2687,7 +2717,8 @@ def install_shaft_cli_jar(version: str, repository: str, root: Path) -> Path:
     url = f"{repository}/{version_path}/{filename}"
     target_dir = shaft_cli_application_data_root() / "versions" / version
     target = target_dir / "shaft-cli.jar"
-    expected = remembered_sha256(target) or expected_sha256(url)
+    local_repo = repository.startswith("file://")
+    expected = expected_sha256(url) if local_repo else (remembered_sha256(target) or expected_sha256(url))
     if target.is_file() and file_sha256(target) == expected:
         log(f"shaft-cli {version} is already installed and up to date (download skipped).")
         return target.resolve()
@@ -4993,12 +5024,21 @@ def _run_receipt_stage(
     )
     if selected_clients:
         result["clients"] = selected_clients
-    merged_receipt = merge_with_previous_receipt(
-        build_install_receipt(
-            version=version, client=args.client, java=java, mcp_jar=jar, cli_jar=shaft_cli_jar,
-            cli_launcher=shaft_cli_launcher, skills_paths=list(skills_paths) if skills_installed else [],
-            args_file=args_file, host_config=primary_host_config, host_configs=host_configs,
-        )
+    base_receipt = build_install_receipt(
+        version=version, client=args.client, java=java, mcp_jar=jar, cli_jar=shaft_cli_jar,
+        cli_launcher=shaft_cli_launcher, skills_paths=list(skills_paths) if skills_installed else [],
+        args_file=args_file, host_config=primary_host_config, host_configs=host_configs,
+    )
+    current_owned = {
+        str(item.get("path") or "")
+        for item in (base_receipt.get("ownedFiles") or [])
+        if isinstance(item, dict)
+    }
+    merged_receipt = merge_with_previous_receipt(base_receipt)
+    _prune_stale_receipt_paths(
+        merged_receipt,
+        current_skills_paths=skills_paths if skills_installed else (),
+        current_owned_paths=current_owned,
     )
     if appcds_archives:
         merged_receipt["appcds"] = appcds_archives

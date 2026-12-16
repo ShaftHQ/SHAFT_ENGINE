@@ -696,90 +696,103 @@ class InstallShaftMcpTest(unittest.TestCase):
 
     def test_skills_only_install_avoids_runtime_version_and_mcp_configuration(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            project = Path(temp_dir)
-            args = MODULE.parse_args(["--install-shaft-skills", "--json"])
-            installed = project / MODULE.SHAFT_SKILLS_DIRECTORY
-            calls = []
-            originals = {
-                "install_shaft_skills": MODULE.install_shaft_skills,
-                "get_java25": MODULE.get_java25,
-                "resolve_shaft_mcp_version": MODULE.resolve_shaft_mcp_version,
-                "configure_client": MODULE.configure_client,
-            }
+            root = Path(temp_dir)
+            with isolated_client_home(root) as (_fake_home, project), mock.patch.object(
+                MODULE, "application_data_root", return_value=root / "app-data"
+            ):
+                args = MODULE.parse_args(["--install-shaft-skills", "--json"])
+                installed = project / MODULE.SHAFT_SKILLS_DIRECTORY
+                calls = []
+                originals = {
+                    "install_shaft_skills": MODULE.install_shaft_skills,
+                    "get_java25": MODULE.get_java25,
+                    "resolve_shaft_mcp_version": MODULE.resolve_shaft_mcp_version,
+                    "configure_client": MODULE.configure_client,
+                }
 
-            def install_skills(current_directory, _root, client):
-                calls.append(("skills", current_directory, client))
-                installed.mkdir()
-                return [installed]
+                def install_skills(current_directory, _root, client):
+                    calls.append(("skills", current_directory, client))
+                    installed.mkdir()
+                    return [installed]
 
-            def unexpected(name):
-                def fail_if_called(*_args, **_kwargs):
-                    self.fail(f"{name} must not run for a skills-only install")
-                return fail_if_called
+                def unexpected(name):
+                    def fail_if_called(*_args, **_kwargs):
+                        self.fail(f"{name} must not run for a skills-only install")
+                    return fail_if_called
 
-            MODULE.install_shaft_skills = install_skills
-            MODULE.get_java25 = unexpected("Java setup")
-            MODULE.resolve_shaft_mcp_version = unexpected("MCP version resolution")
-            MODULE.configure_client = unexpected("MCP client configuration")
-            stdout = io.StringIO()
-            try:
-                with temporary_current_directory(project), contextlib.redirect_stdout(stdout), \
-                        contextlib.redirect_stderr(io.StringIO()):
-                    MODULE.install(args)
-            finally:
-                for name, original in originals.items():
-                    setattr(MODULE, name, original)
+                MODULE.install_shaft_skills = install_skills
+                MODULE.get_java25 = unexpected("Java setup")
+                MODULE.resolve_shaft_mcp_version = unexpected("MCP version resolution")
+                MODULE.configure_client = unexpected("MCP client configuration")
+                stdout = io.StringIO()
+                try:
+                    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+                        MODULE.install(args)
+                finally:
+                    for name, original in originals.items():
+                        setattr(MODULE, name, original)
 
-        self.assertEqual([("skills", project.resolve(), None)], calls)
-        result = json.loads(stdout.getvalue())
-        self.assertEqual({"shaftSkills": {
-            "installed": True,
-            "path": str(installed),
-            "paths": [str(installed)],
-        }}, result["components"])
-        self.assertNotIn("client", result)
-        self.assertNotIn("server", result)
+            self.assertEqual([("skills", project.resolve(), None)], calls)
+            result = json.loads(stdout.getvalue())
+            self.assertEqual({"shaftSkills": {
+                "installed": True,
+                "path": str(installed),
+                "paths": [str(installed)],
+            }}, result["components"])
+            self.assertNotIn("client", result)
+            self.assertNotIn("server", result)
+            self.assertTrue((root / "app-data" / MODULE.RECEIPT_NAME).is_file())
 
     def test_cli_only_install_uses_runtime_without_mcp_client_configuration(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            args = MODULE.parse_args(["--install-shaft-cli"])
-            java = root / "java"
-            jar = root / "shaft-mcp.jar"
-            cli_jar = root / "shaft-cli.jar"
-            args_file = root / "shaft-mcp.args"
-            launcher = root / "shaft-cli"
-            calls = []
-            originals = {
-                name: getattr(MODULE, name)
-                for name in (
-                    "bootstrap_root", "get_java25", "java_home_for", "resolve_shaft_mcp_version",
-                    "install_shaft_mcp_jar", "install_runtime_dependencies", "write_launcher_args",
-                    "probe_stdio", "install_shaft_cli_jar", "write_shaft_cli_launcher",
-                    "configure_client", "install_shaft_skills",
-                )
-            }
+            with isolated_client_home(root) as (fake_home, _cwd), mock.patch.object(
+                MODULE, "application_data_root", return_value=root / "app-data"
+            ), mock.patch.object(
+                MODULE, "shaft_cli_application_data_root", return_value=root / "cli-app-data"
+            ):
+                args = MODULE.parse_args(["--install-shaft-cli"])
+                java = root / "java"
+                jar = root / "shaft-mcp.jar"
+                cli_jar = root / "shaft-cli.jar"
+                args_file = root / "shaft-mcp.args"
+                launcher = root / "shaft-cli"
+                launcher.write_text("#!/bin/sh\n", encoding="utf-8")
+                calls = []
+                originals = {
+                    name: getattr(MODULE, name)
+                    for name in (
+                        "bootstrap_root", "get_java25", "java_home_for", "resolve_shaft_mcp_version",
+                        "install_shaft_mcp_jar", "install_runtime_dependencies", "write_launcher_args",
+                        "probe_stdio", "install_shaft_cli_jar", "write_shaft_cli_launcher",
+                        "configure_client", "install_shaft_skills",
+                    )
+                }
 
-            MODULE.bootstrap_root = lambda: root / "bootstrap"
-            MODULE.get_java25 = lambda _root: java
-            MODULE.java_home_for = lambda _java: root
-            MODULE.resolve_shaft_mcp_version = lambda *_args: "1.0.0"
-            MODULE.install_shaft_mcp_jar = lambda *_args: jar
-            MODULE.install_runtime_dependencies = lambda *_args: []
-            MODULE.write_launcher_args = lambda *_args: args_file
-            MODULE.probe_stdio = lambda *_args: calls.append("probe")
-            MODULE.install_shaft_cli_jar = lambda *_args: cli_jar
-            MODULE.write_shaft_cli_launcher = lambda *_args: launcher
-            MODULE.configure_client = lambda *_args: self.fail("CLI-only must not configure an MCP client")
-            MODULE.install_shaft_skills = lambda *_args: self.fail("CLI-only must not install skills")
-            try:
-                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-                    MODULE.install(args)
-            finally:
-                for name, original in originals.items():
-                    setattr(MODULE, name, original)
+                MODULE.bootstrap_root = lambda: root / "bootstrap"
+                MODULE.get_java25 = lambda _root: java
+                MODULE.java_home_for = lambda _java: root
+                MODULE.resolve_shaft_mcp_version = lambda *_args: "1.0.0"
+                MODULE.install_shaft_mcp_jar = lambda *_args: jar
+                MODULE.install_runtime_dependencies = lambda *_args: []
+                MODULE.write_launcher_args = lambda *_args: args_file
+                MODULE.probe_stdio = lambda *_args: calls.append("probe")
+                MODULE.install_shaft_cli_jar = lambda *_args: cli_jar
+                MODULE.write_shaft_cli_launcher = lambda *_args: launcher
+                MODULE.configure_client = lambda *_args: self.fail("CLI-only must not configure an MCP client")
+                MODULE.install_shaft_skills = lambda *_args: self.fail("CLI-only must not install skills")
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                        MODULE.install(args)
+                finally:
+                    for name, original in originals.items():
+                        setattr(MODULE, name, original)
 
-        self.assertEqual(["probe"], calls)
+            self.assertEqual(["probe"], calls)
+            self.assertTrue((root / "app-data" / MODULE.RECEIPT_NAME).is_file())
+            if MODULE.system_name() != "Windows":
+                self.assertIn(str(launcher), (fake_home / ".local" / "bin" / "shaft").read_text(encoding="utf-8"))
+                self.assertIn(str(launcher), (fake_home / ".local" / "bin" / "shaft-cli").read_text(encoding="utf-8"))
 
     def test_wrappers_forward_arguments_without_implicit_skills_selection(self):
         shell = (MODULE_PATH.parent / "install-shaft-agentic-tools.sh").read_text(encoding="utf-8")
@@ -793,7 +806,7 @@ class InstallShaftMcpTest(unittest.TestCase):
     def test_install_shaft_skills_copies_package_to_native_codex_directory(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-            with temporary_current_directory(root):
+            with temporary_environment(CHAOS_ENGINE_SCOPE="project"), temporary_current_directory(root):
                 installed = MODULE.install_shaft_skills(Path.cwd(), root / "bootstrap", "codex")
 
             self.assertEqual(_resolved([root / ".agents" / "skills"]), _resolved(installed))
@@ -804,8 +817,8 @@ class InstallShaftMcpTest(unittest.TestCase):
     def test_install_shaft_skills_without_client_covers_all_native_roots(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
-
-            installed = MODULE.install_shaft_skills(root, root / "bootstrap", None)
+            with temporary_environment(CHAOS_ENGINE_SCOPE="project"):
+                installed = MODULE.install_shaft_skills(root, root / "bootstrap", None)
 
             self.assertEqual(_resolved([
                 root / ".agents" / "skills",
@@ -819,7 +832,7 @@ class InstallShaftMcpTest(unittest.TestCase):
 
     def test_install_shaft_skills_prunes_identical_github_copies_but_keeps_user_skills(self):
         # #6817: one canonical copy; stale `.github/skills` pack copies go, edited/user skills stay.
-        with tempfile.TemporaryDirectory() as temp_dir:
+        with tempfile.TemporaryDirectory() as temp_dir, temporary_environment(CHAOS_ENGINE_SCOPE="project"):
             root = Path(temp_dir)
             first = MODULE.install_shaft_skills(root, root / "bootstrap", None)
             legacy = root / ".github" / "skills"
@@ -1720,6 +1733,49 @@ class InstallShaftMcpTest(unittest.TestCase):
             self.assertEqual(expected, jar)
             self.assertEqual(jar, reinstalled)
 
+            # Rebuilding the same version in a file:// repository must overwrite the installed copy.
+            artifact.write_bytes(b"rebuilt-shaft-cli-jar-bytes")
+            artifact.with_name(artifact.name + ".sha256").write_text(
+                hashlib.sha256(b"rebuilt-shaft-cli-jar-bytes").hexdigest() + "\n",
+                encoding="utf-8",
+            )
+            with temporary_environment(
+                    HOME=str(root / "home"),
+                    USERPROFILE=str(root / "home"),
+                    LOCALAPPDATA=str(root / "local-app-data"),
+                    XDG_DATA_HOME=str(root / "xdg-data")), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                refreshed = MODULE.install_shaft_cli_jar(version, repository.as_uri(), root)
+            self.assertEqual(b"rebuilt-shaft-cli-jar-bytes", refreshed.read_bytes())
+
+    def test_prune_stale_receipt_paths_drops_deleted_prior_temp_entries(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            kept_skills = root / "kept-skills"
+            kept_skills.mkdir()
+            kept_jar = root / "kept.jar"
+            kept_jar.write_bytes(b"ok")
+            receipt = {
+                "components": {
+                    "shaft-skills": {"paths": ["/tmp/deleted-shaft-skills-test", str(kept_skills)]}
+                },
+                "ownedFiles": [
+                    {"kind": "directory", "path": "/tmp/deleted-shaft-skills-test"},
+                    {"path": str(kept_jar)},
+                    {"path": str(root / "new-current.jar")},
+                ],
+            }
+            MODULE._prune_stale_receipt_paths(
+                receipt,
+                current_skills_paths=(),
+                current_owned_paths={str(root / "new-current.jar")},
+            )
+            self.assertEqual([str(kept_skills)], receipt["components"]["shaft-skills"]["paths"])
+            self.assertEqual(
+                [str(kept_jar), str(root / "new-current.jar")],
+                [item["path"] for item in receipt["ownedFiles"]],
+            )
+
     def test_write_shaft_cli_launcher(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -2241,7 +2297,12 @@ def isolated_client_home(root: Path):
         "CODEX_HOME": str(fake_home / ".codex"),
         "GROK_HOME": str(fake_home / ".grok"),
         "COPILOT_HOME": str(fake_home / ".copilot"),
+        "GEMINI_HOME": str(fake_home / ".gemini"),
         "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "XDG_DATA_HOME": str(fake_home / ".local" / "share"),
+        "XDG_CACHE_HOME": str(fake_home / ".cache"),
+        "SHAFT_MCP_BOOTSTRAP_HOME": str(fake_home / ".cache" / "shaft-mcp-bootstrap"),
+        "CHAOS_ENGINE_SCOPE": "project",
         "APPDATA": str(fake_home / "AppData" / "Roaming"),
         "LOCALAPPDATA": str(fake_home / "AppData" / "Local"),
     }

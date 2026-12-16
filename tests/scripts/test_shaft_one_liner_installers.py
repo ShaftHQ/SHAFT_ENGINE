@@ -42,6 +42,16 @@ class ShaftOneLinerInstallerTest(TestCase):
             self.assertNotIn("install-shaft-mcp.ps1", body)
             self.assertNotIn("install-shaft-mcp.sh", body)
 
+    def test_shell_installers_default_repository_to_automatest_org(self):
+        for rel in (
+            "scripts/mcp/install.sh",
+            "scripts/mcp/install-shaft-mcp.sh",
+            "scripts/mcp/install-shaft-agentic-tools.sh",
+        ):
+            body = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn("AutomatestHQ/shaft", body, rel)
+            self.assertNotIn(":-ShaftHQ/shaft", body, rel)
+
 
 if __name__ == "__main__":
     main()
