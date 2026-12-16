@@ -34,4 +34,4 @@ allow-dependencies-licenses:
   - pkg:maven/io.github.shafthq/shaft-sikulix
   - pkg:maven/io.github.shafthq/report-aggregate
   - pkg:maven/io.github.shafthq/shaft-bom
-  - pkg:maven/io.github.ShaftHQ/shaft
+  - pkg:maven/io.github.shafthq/SHAFT_ENGINE

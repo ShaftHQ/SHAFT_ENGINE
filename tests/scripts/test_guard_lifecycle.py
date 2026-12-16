@@ -4777,7 +4777,7 @@ class RunStateStopGateTest(unittest.TestCase):
                 "gh --repo=ShaftHQ/shaft issue edit 4536 --body x",
                 # A fork's own `origin` is `someone/SHAFT_ENGINE`; the name
                 # after the slash is what carries the signal.
-                "gh -R someone/SHAFT_ENGINE pr comment 4554 --body x",
+                "gh -R someone/shaft pr comment 4554 --body x",
             ):
                 with self.subTest(command=command):
                     self.assertTrue(guard._updates_a_tracked_issue(command))

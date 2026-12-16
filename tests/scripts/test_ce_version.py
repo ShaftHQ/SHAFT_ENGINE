@@ -26,7 +26,7 @@ class CeVersionTest(unittest.TestCase):
 
     def test_default_path_names_the_harness(self) -> None:
         # #8057: VERSION moved to ShaftHQ/chaos-engine; no silent default.
-        with self.assertRaisesRegex(ValueError, "chaosengine-harness"):
+        with self.assertRaisesRegex(ValueError, "chaos-engine"):
             self.mod.read_version()
 
     def test_scheme_keys_and_next(self) -> None:

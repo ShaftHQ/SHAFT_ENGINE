@@ -161,7 +161,7 @@ class GraphqlOwnerNameVariablesTest(unittest.TestCase):
         cmd = captured["cmd"]
         self.assertIn("query($owner: String!, $name: String!)", " ".join(cmd))
         self.assertIn("owner=ShaftHQ", cmd)
-        self.assertIn("name=SHAFT_ENGINE", cmd)
+        self.assertIn("name=shaft", cmd)
         joined = " ".join(cmd)
         self.assertNotIn('owner: "ShaftHQ"', joined)
         self.assertNotIn('name: "SHAFT_ENGINE"', joined)
