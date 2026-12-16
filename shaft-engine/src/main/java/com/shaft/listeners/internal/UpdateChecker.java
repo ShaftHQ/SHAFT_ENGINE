@@ -90,7 +90,7 @@ public class UpdateChecker {
         return Optional.of(parts);
     }
 
-    private static String getLatestVersionFromGitHub() {
+    static String getLatestVersionFromGitHub() {
         return RestAssured.given().baseUri("https://api.github.com/").and().basePath("repos/AutomatestHQ/shaft/releases/")
                 .when().get("latest")
                 .thenReturn().body().jsonPath().getString("name");

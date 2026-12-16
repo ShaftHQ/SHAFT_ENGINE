@@ -461,6 +461,7 @@ public class ReportManagerHelperUnitTests {
         ReportManagerHelper.logScenarioInformation("Scenario", "Scenario Name", "Given step");
         ReportManagerHelper.logConfigurationMethodInformation("ClassX", "beforeMethod", "beforeMethod");
         ReportManagerHelper.logExecutionSummary("4", "3", "1", "0");
+        ReportManagerHelper.logExecutionSummary("0", "0", "0", "0");
         SHAFT.Properties.reporting.set().disableLogging(true);
         ReportManagerHelper.logFinishedTestInformation("ClassX", "methodX", "description", "FAILED");
         ReportManagerHelper.logFinishedTestInformation("ClassX", "methodX", "", "SKIPPED");

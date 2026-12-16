@@ -11,6 +11,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GuideServiceTest {
@@ -34,6 +35,45 @@ class GuideServiceTest {
         assertTrue(result.guidanceRules().stream().anyMatch(rule -> rule.contains("request builders")));
         assertTrue(http.requested().stream()
                 .allMatch(uri -> "docs.automatest.org".equalsIgnoreCase(uri.getHost())));
+    }
+
+    @Test
+    void searchSupportsShaftChaosAndLegacyRoutesAndBlocksTagArchiveAndInvalidRoutes() throws IOException {
+        Map<String, String> responses = new HashMap<>();
+        responses.put(GuideService.GUIDE_INDEX_URI.toString(), """
+                {
+                  "documents": [
+                    {"id": 1, "pageTitle": "SHAFT Start", "sectionTitle": "Overview", "sectionRoute": "/shaft/start/overview"},
+                    {"id": 2, "pageTitle": "Chaos Start", "sectionTitle": "Quickstart", "sectionRoute": "/chaos/install/quickstart"},
+                    {"id": 3, "pageTitle": "Legacy Docs", "sectionTitle": "Legacy", "sectionRoute": "https://shafthq.github.io/docs/start/legacy"},
+                    {"id": 4, "pageTitle": "SHAFT Tag", "sectionTitle": "Tag", "sectionRoute": "/shaft/tags/web"},
+                    {"id": 5, "pageTitle": "Chaos Tag", "sectionTitle": "Tag", "sectionRoute": "/chaos/tags/cli"},
+                    {"id": 6, "pageTitle": "Archived", "sectionTitle": "Old", "sectionRoute": "/shaft/archive/v9"},
+                    {"id": 7, "pageTitle": "Insecure", "sectionTitle": "Http", "sectionRoute": "http://docs.automatest.org/shaft/start/overview"},
+                    {"id": 8, "pageTitle": "NoHost", "sectionTitle": "Opaque", "sectionRoute": "https:///shaft/start/overview"}
+                  ],
+                  "index": {"invertedIndex": [["portal", {"title": {"1": {}, "2": {}, "3": {}, "4": {}, "5": {}, "6": {}, "7": {}, "8": {}}}]]}
+                }
+                """);
+        responses.put("https://docs.automatest.org/shaft/start/overview",
+                "<html><body><main><p>Canonical SHAFT overview.</p></main></body></html>");
+        responses.put("https://docs.automatest.org/chaos/install/quickstart",
+                "<html><body><main><p>Canonical Chaos quickstart.</p></main></body></html>");
+        responses.put("https://shafthq.github.io/docs/start/legacy",
+                "<html><body><main><p>Legacy compatible SHAFT route.</p></main></body></html>");
+
+        FakeGuideHttpClient http = new FakeGuideHttpClient(responses);
+        McpGuideSearchResult result = new GuideService(http).search("portal", 5);
+
+        assertEquals(3, result.matches().size());
+        assertFalse(GuideService.isPublicDocsRoute(null));
+
+        java.nio.file.Path tempWorkspace = java.nio.file.Files.createTempDirectory("shaft-guide-ctor");
+        try {
+            assertNotNull(new GuideService(tempWorkspace));
+        } finally {
+            java.nio.file.Files.deleteIfExists(tempWorkspace);
+        }
     }
 
     @Test

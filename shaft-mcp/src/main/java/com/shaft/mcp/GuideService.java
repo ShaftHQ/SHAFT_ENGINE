@@ -410,7 +410,7 @@ public class GuideService {
         }
     }
 
-    private static boolean isPublicDocsRoute(String route) {
+    static boolean isPublicDocsRoute(@Nullable String route) {
         if (route == null) {
             return false;
         }

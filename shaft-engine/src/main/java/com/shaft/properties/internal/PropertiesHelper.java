@@ -567,7 +567,7 @@ public class PropertiesHelper {
         downloadPropertiesFile(Properties.paths.properties(), fileName);
     }
 
-    private static void downloadPropertiesFile(String targetFolderPath, String fileName) {
+    static void downloadPropertiesFile(String targetFolderPath, String fileName) {
         var baseURI = "https://raw.githubusercontent.com/AutomatestHQ/shaft/refs/heads/main/shaft-engine/src/main/resources/properties/default/";
         downloadWithRetry(() -> InternalCliBridge.files().downloadFile(baseURI + fileName,
                         targetFolderPath + File.separator + fileName),
