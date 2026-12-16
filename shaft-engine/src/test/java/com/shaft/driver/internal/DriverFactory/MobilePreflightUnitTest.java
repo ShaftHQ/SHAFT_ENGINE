@@ -529,4 +529,44 @@ public class MobilePreflightUnitTest {
         Assert.assertTrue(AndroidAvdReconciler.reconcileSerial(
                 "iOS", "List of devices attached\nemulator-5554\tdevice\n", "iPhone 16 Pro", fakeRunner).isEmpty());
     }
+
+    @Test(description = "Covers corrupt .ipa, missing Payload Info.plist, and unsupported Mach-O slice errors")
+    public void iosPreflightRejectsCorruptIpaMissingPlistAndUnsupportedMachOSlice() throws Exception {
+        Path corruptIpa = Files.createTempFile("corrupt-", ".ipa");
+        Files.writeString(corruptIpa, "not-a-zip");
+        try {
+            var corruptFail = Assert.expectThrows(SessionNotCreatedException.class,
+                    () -> IosMobilePreflight.validateAppBundlePath(corruptIpa.toString(), "", cmd -> Optional.empty()));
+            Assert.assertTrue(String.valueOf(corruptFail.getMessage()).contains("cannot inspect .ipa archive"));
+        } finally {
+            Files.deleteIfExists(corruptIpa);
+        }
+
+        Path missingPlistIpa = Files.createTempFile("missing-plist-", ".ipa");
+        try (var zip = new java.util.zip.ZipOutputStream(Files.newOutputStream(missingPlistIpa))) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("Payload/Demo.app/README.txt"));
+            zip.write("hello".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        try {
+            var missingFail = Assert.expectThrows(SessionNotCreatedException.class,
+                    () -> IosMobilePreflight.validateAppBundlePath(missingPlistIpa.toString(), "", cmd -> Optional.empty()));
+            Assert.assertTrue(String.valueOf(missingFail.getMessage()).contains("missing Payload/*.app/Info.plist"));
+        } finally {
+            Files.deleteIfExists(missingPlistIpa);
+        }
+
+        Path sliceApp = Files.createTempDirectory("SliceSim.app");
+        Files.writeString(sliceApp.resolve("Info.plist"), "<plist><string>iPhoneSimulator</string></plist>");
+        Files.writeString(sliceApp.resolve("SliceSim"), "macho");
+        MobilePreflightSupport.CommandRunner unsupportedSliceRunner = cmd -> switch (cmd[0]) {
+            case "plutil" -> Optional.of("SliceSim");
+            case "lipo" -> Optional.of("armv7\n");
+            default -> Optional.empty();
+        };
+        var sliceFail = Assert.expectThrows(SessionNotCreatedException.class,
+                () -> IosMobilePreflight.validateAppBundlePath(
+                        sliceApp.toString(), "", unsupportedSliceRunner, "Mac OS X", "arm64"));
+        Assert.assertTrue(String.valueOf(sliceFail.getMessage()).contains("unsupported Mach-O slices"));
+    }
 }

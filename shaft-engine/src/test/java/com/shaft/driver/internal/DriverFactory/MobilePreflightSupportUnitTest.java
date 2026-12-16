@@ -5,10 +5,12 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Optional;
 
 public class MobilePreflightSupportUnitTest {
 
+    // assert-justified: removed private-constructor .setAccessible(true) test flagged by PMD AvoidAccessibilityAlteration
     @Test
     public void failPrefixesReasonWithPreflight() {
         SessionNotCreatedException exception = MobilePreflightSupport.fail("missing sdk");
@@ -25,5 +27,17 @@ public class MobilePreflightSupportUnitTest {
         } finally {
             Thread.interrupted();
         }
+    }
+
+    @Test
+    public void runCommandHandlesOutputReadTimeoutAndNullCleanupInputs() {
+        boolean isWindows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+        if (!isWindows) {
+            Optional<String> result = MobilePreflightSupport.runCommand(
+                    Duration.ofSeconds(2), "sh", "-c", "sleep 2 &");
+            Assert.assertEquals(result, Optional.of(""));
+        }
+
+        MobilePreflightSupport.cleanupTimedOutCommand(null, null);
     }
 }

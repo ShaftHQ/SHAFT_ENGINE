@@ -33,11 +33,15 @@ class DashboardFacadeAndMainTest {
         StringWriter helpOut = new StringWriter();
         assertEquals(0, DashboardMain.run(
                 new String[]{"--help"}, new PrintWriter(helpOut, true), new PrintWriter(new StringWriter(), true), false));
+        assertEquals(0, DashboardMain.run(
+                new String[]{"-h"}, new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true), false));
         assertTrue(helpOut.toString().contains("--self-test"));
 
         StringWriter verOut = new StringWriter();
         assertEquals(0, DashboardMain.run(
                 new String[]{"--version"}, new PrintWriter(verOut, true), new PrintWriter(new StringWriter(), true), false));
+        assertEquals(0, DashboardMain.run(
+                new String[]{"-V"}, new PrintWriter(new StringWriter(), true), new PrintWriter(new StringWriter(), true), false));
         assertTrue(verOut.toString().contains("shaft-dashboard"));
 
         assertEquals(2, DashboardMain.run(

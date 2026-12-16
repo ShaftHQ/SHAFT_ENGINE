@@ -256,4 +256,25 @@ class ResultInspectorAndDiffTest {
         assertTrue(archList.stream().anyMatch(a -> Boolean.TRUE.equals(a.get("hasSurefire"))));
         assertTrue(archList.stream().anyMatch(a -> Boolean.TRUE.equals(a.get("hasAllure"))));
     }
+
+    @Test
+    void rejectsInvalidArchiveFolderNamesSymlinkEscapesAndBrokenLinks(@TempDir Path temp) throws Exception {
+        Path emptyRepo = Files.createDirectories(temp.resolve("empty-arch-repo"));
+        ResultInspector emptyInspector = new ResultInspector(emptyRepo);
+        assertThrows(NoSuchFileException.class, () -> emptyInspector.resolveAttachment("a.txt", "missing-arch"));
+        assertThrows(SecurityException.class, () -> emptyInspector.resolveAttachment("a.txt", "bad folder!"));
+
+        Path runArchive = Files.createDirectories(emptyRepo.resolve("target/run-archive"));
+        Path outside = Files.createDirectories(temp.resolve("outside-archive"));
+        Files.writeString(outside.resolve("a.txt"), "secret", StandardCharsets.UTF_8);
+        try {
+            Files.createSymbolicLink(runArchive.resolve("escape-link"), outside);
+            assertThrows(SecurityException.class, () -> emptyInspector.resolveAttachment("a.txt", "escape-link"));
+
+            Files.createSymbolicLink(runArchive.resolve("broken-link"), temp.resolve("nonexistent-target"));
+            assertThrows(SecurityException.class, () -> emptyInspector.resolveAttachment("a.txt", "broken-link"));
+        } catch (UnsupportedOperationException | SecurityException ignored) {
+            // Symlink creation may be restricted on some filesystems.
+        }
+    }
 }

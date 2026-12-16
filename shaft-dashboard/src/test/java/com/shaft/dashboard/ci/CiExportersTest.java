@@ -135,6 +135,9 @@ class CiExportersTest {
         assertThrows(IllegalStateException.class, () -> JenkinsfileExporter.verifyBalancedDeclarativeBlocks("broken"));
         assertThrows(IllegalStateException.class,
                 () -> JenkinsfileExporter.verifyBalancedDeclarativeBlocks("pipeline { stages { stage('x') { steps { }"));
+        assertThrows(IllegalStateException.class,
+                () -> JenkinsfileExporter.verifyBalancedDeclarativeBlocks(
+                        "pipeline { stages { stage('x\\'y') { steps { } } } } }"));
         assertNotNull(DashboardJson.stringify(gh));
     }
 }

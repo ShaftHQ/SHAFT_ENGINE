@@ -1,12 +1,14 @@
 package com.shaft.driver.internal.DriverFactory;
 
 import com.shaft.driver.SHAFT;
+import com.sun.net.httpserver.HttpServer;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.flutter.ios.FlutterIOSDriver;
 import io.appium.java_client.ios.IOSDriver;
 import io.appium.java_client.remote.AutomationName;
 import io.appium.java_client.windows.WindowsDriver;
 import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.openqa.selenium.ImmutableCapabilities;
 import org.openqa.selenium.MutableCapabilities;
@@ -19,13 +21,52 @@ import org.openqa.selenium.remote.RemoteWebDriver;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.MalformedURLException;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class RemoteSessionConnectorUnitTest {
 
     @Test
-    public void nonRetryableSessionFailureBreaksImmediatelyBeforeTimeout() {
+    public void pingCoversReadyNon2xxAndEmptyFailureTimeoutBranches() throws Exception {
+        int originalPingTimeout = SHAFT.Properties.timeouts.timeoutForRemoteServerToBeUp();
+        AtomicInteger responseStatus = new AtomicInteger(200);
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/wd/hub/status/", exchange -> {
+            byte[] payload = "{\"value\":{\"ready\":true}}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(responseStatus.get(), payload.length);
+            exchange.getResponseBody().write(payload);
+            exchange.close();
+        });
+        server.start();
+        String hubUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/wd/hub";
+        try {
+            SHAFT.Properties.timeouts.set().timeoutForRemoteServerToBeUp(1);
+            Assert.assertEquals(RemoteSessionConnector.attemptRemoteServerPing(hubUrl), 200);
+
+            responseStatus.set(503);
+            SHAFT.Properties.timeouts.set().timeoutForRemoteServerToBeUp(0);
+            RuntimeException err = Assert.expectThrows(RuntimeException.class,
+                    () -> RemoteSessionConnector.attemptRemoteServerPing(hubUrl));
+            Assert.assertTrue(String.valueOf(err.getMessage()).contains("BS-TIMEOUT"));
+
+            // Also cover null cause on DriverFactoryHelperSupport failure builders directly.
+            RuntimeException initFailure = DriverFactoryHelperSupport.createSessionInitializationFailure(
+                    "remote ping", 0L, null, null, null);
+            Assert.assertTrue(String.valueOf(initFailure.getMessage()).contains("Failed to initialize"));
+        } finally {
+            SHAFT.Properties.timeouts.set().timeoutForRemoteServerToBeUp(originalPingTimeout);
+            server.stop(0);
+        }
+    }
+
+    @Test
+    public void nonRetryableAndNullMessageSessionFailuresAreHandled() {
         String originalPlatform = SHAFT.Properties.platform.targetPlatform();
         String originalAddress = SHAFT.Properties.platform.executionAddress();
         int originalTimeout = SHAFT.Properties.timeouts.remoteServerInstanceCreationTimeout();
@@ -49,6 +90,38 @@ public class RemoteSessionConnectorUnitTest {
                     Assert.assertTrue(String.valueOf(failure.getMessage()).contains("Failed to initialize"));
                 }
             }
+
+            // Null message branch in isNonRetryableSessionFailure plus Thread interrupt during retry sleep.
+            SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(0);
+            SessionNotCreatedException nullMessageFailure = new SessionNotCreatedException("ignored") {
+                @Override
+                @javax.annotation.Nullable
+                public String getMessage() {
+                    return null;
+                }
+            };
+            try (MockedConstruction<RemoteWebDriver> ignored = Mockito.mockConstruction(
+                    RemoteWebDriver.class,
+                    (mock, context) -> Mockito.doThrow(nullMessageFailure)
+                            .when(mock).setFileDetector(Mockito.any(LocalFileDetector.class)))) {
+                RuntimeException failure = Assert.expectThrows(RuntimeException.class,
+                        () -> RemoteSessionConnector.attemptRemoteServerConnection(
+                                new ImmutableCapabilities(), "http://127.0.0.1:4444/wd/hub", false));
+                Assert.assertTrue(String.valueOf(failure.getMessage()).contains("BS-TIMEOUT"));
+            }
+
+            // URISyntaxException immediate break branch + non-timeout buildRemoteConnectionFailure.
+            try (MockedStatic<RemoteSessionConnector> mocked = Mockito.mockStatic(
+                    RemoteSessionConnector.class, Mockito.CALLS_REAL_METHODS)) {
+                mocked.when(() -> RemoteSessionConnector.connectToRemoteServer(
+                                Mockito.any(), Mockito.anyString(), Mockito.anyBoolean()))
+                        .thenThrow(new URISyntaxException("bad://uri", "invalid"));
+                SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(1);
+                RuntimeException uriFailure = Assert.expectThrows(RuntimeException.class,
+                        () -> RemoteSessionConnector.attemptRemoteServerConnection(
+                                new ImmutableCapabilities(), "http://127.0.0.1:4444/wd/hub", false));
+                Assert.assertTrue(String.valueOf(uriFailure.getMessage()).contains("Failed to initialize"));
+            }
         } finally {
             SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(originalTimeout);
             SHAFT.Properties.platform.set().targetPlatform(originalPlatform).executionAddress(originalAddress);
@@ -56,7 +129,7 @@ public class RemoteSessionConnectorUnitTest {
     }
 
     @Test
-    public void handlesTimeoutAndDirectWebDriverExceptionBranches() {
+    public void handlesTimeoutInterruptedAndDirectWebDriverExceptionBranches() {
         String originalPlatform = SHAFT.Properties.platform.targetPlatform();
         String originalAddress = SHAFT.Properties.platform.executionAddress();
         int originalTimeout = SHAFT.Properties.timeouts.remoteServerInstanceCreationTimeout();
@@ -94,6 +167,22 @@ public class RemoteSessionConnectorUnitTest {
                                 new ImmutableCapabilities(), "http://127.0.0.1:4444/wd/hub", false));
                 Assert.assertTrue(String.valueOf(err.getMessage()).contains("non-timeout failure"));
             }
+
+            // Cover @SneakyThrows InterruptedException propagation during retry sleep.
+            try (MockedConstruction<RemoteWebDriver> ignored = Mockito.mockConstruction(
+                    RemoteWebDriver.class,
+                    (mock, context) -> Mockito.doThrow(new TimeoutException("retryable"))
+                            .when(mock).setFileDetector(Mockito.any(LocalFileDetector.class)))) {
+                Thread.currentThread().interrupt();
+                try {
+                    Throwable thrown = Assert.expectThrows(Throwable.class,
+                            () -> RemoteSessionConnector.attemptRemoteServerConnection(
+                                    new ImmutableCapabilities(), "http://127.0.0.1:4444/wd/hub", false));
+                    Assert.assertTrue(thrown instanceof InterruptedException);
+                } finally {
+                    Thread.interrupted();
+                }
+            }
         } finally {
             SHAFT.Properties.timeouts.set().remoteServerInstanceCreationTimeout(originalTimeout);
             SHAFT.Properties.platform.set().targetPlatform(originalPlatform).executionAddress(originalAddress);
@@ -101,10 +190,15 @@ public class RemoteSessionConnectorUnitTest {
     }
 
     @Test
-    public void rewritesLambdaTestUrlsAndQuitsLeakedDriverOnPostCreationFailure() throws Exception {
+    public void validatesNullBlankUrlsRewritesLambdaTestAndQuitsLeakedDriver() throws Exception {
         String originalPlatform = SHAFT.Properties.platform.targetPlatform();
         String originalAddress = SHAFT.Properties.platform.executionAddress();
         try {
+            Assert.expectThrows(MalformedURLException.class,
+                    () -> RemoteSessionConnector.connectToRemoteServer(new ImmutableCapabilities(), null, false));
+            Assert.expectThrows(MalformedURLException.class,
+                    () -> RemoteSessionConnector.connectToRemoteServer(new ImmutableCapabilities(), "   ", false));
+
             SHAFT.Properties.platform.set().targetPlatform("Linux").executionAddress("hub.lambdatest.com");
             try (MockedConstruction<RemoteWebDriver> mocked = Mockito.mockConstruction(
                     RemoteWebDriver.class,

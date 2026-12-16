@@ -102,7 +102,7 @@ final class MobilePreflightSupport {
         }
     }
 
-    private static void cleanupTimedOutCommand(
+    static void cleanupTimedOutCommand(
             @javax.annotation.Nullable Process process,
             @javax.annotation.Nullable CompletableFuture<byte[]> outputFuture) {
         if (process != null) {
