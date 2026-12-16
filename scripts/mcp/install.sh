@@ -12,7 +12,7 @@ fail() {
   exit 1
 }
 
-repository="${SHAFT_MCP_REPOSITORY:-ShaftHQ/shaft}"
+repository="${SHAFT_MCP_REPOSITORY:-AutomatestHQ/shaft}"
 branch="${SHAFT_MCP_INSTALLER_REF:-}"
 
 if command -v curl >/dev/null 2>&1; then
