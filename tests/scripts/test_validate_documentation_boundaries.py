@@ -8,7 +8,7 @@ from scripts.ci.validate_documentation_boundaries import validate_repository
 
 HERO_LOOP = ".github/assets/readme/shaft-hero-loop.gif"
 HERO_MP4 = (
-    "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/download/"
+    "https://github.com/ShaftHQ/shaft/releases/download/"
     "shaft-hero-video-20261017/shaft-hero-16x9.mp4"
 )
 
@@ -21,10 +21,10 @@ class ValidateDocumentationBoundariesTest(unittest.TestCase):
   <img src="shaft-engine/src/main/resources/images/shaft_standard.png" alt="SHAFT S logo" width="260">
 </picture>
 
-[![Build](https://img.shields.io/github/actions/workflow/status/ShaftHQ/SHAFT_ENGINE/pr-gate.yml?branch=main&style=for-the-badge)](https://github.com/ShaftHQ/SHAFT_ENGINE/actions/workflows/pr-gate.yml)
-[![Codecov](https://img.shields.io/codecov/c/github/ShaftHQ/SHAFT_ENGINE)](https://app.codecov.io/gh/ShaftHQ/SHAFT_ENGINE)
+[![Build](https://img.shields.io/github/actions/workflow/status/ShaftHQ/shaft/pr-gate.yml?branch=main&style=for-the-badge)](https://github.com/ShaftHQ/shaft/actions/workflows/pr-gate.yml)
+[![Codecov](https://img.shields.io/codecov/c/github/ShaftHQ/shaft)](https://app.codecov.io/gh/ShaftHQ/shaft)
 [User guide]({USER_GUIDE_ROOT})
-[![Star SHAFT on GitHub](https://img.shields.io/badge/Star_on_GitHub-9a6700)](https://github.com/ShaftHQ/SHAFT_ENGINE)
+[![Star SHAFT on GitHub](https://img.shields.io/badge/Star_on_GitHub-9a6700)](https://github.com/ShaftHQ/shaft)
 
 <a href="{HERO_MP4}">
   <img src="{HERO_LOOP}" alt="SHAFT in action: a 3-line test and its green Allure report." width="820">
@@ -59,7 +59,7 @@ flowchart LR
         self.write("README.md", self.valid_readme)
         self.write(
             "modular-era-feature-catalog.md",
-            "[Release history](https://github.com/ShaftHQ/SHAFT_ENGINE/releases)",
+            "[Release history](https://github.com/ShaftHQ/shaft/releases)",
         )
 
     def tearDown(self):
@@ -135,7 +135,7 @@ flowchart LR
         self.assertEqual(validate_repository(self.root), [])
 
     def test_rejects_markdown_from_the_moved_chaos_engine_tree(self):
-        # #8057: ChaosEngine lives in ShaftHQ/chaosengine-harness; SHAFT keeps
+        # #8057: ChaosEngine lives in ShaftHQ/chaos-engine; SHAFT keeps
         # only the forwarding README beside the old installer shims.
         self.write("chaos-engine/INSTALL.md", "# Install\n")
         self.write("chaos-engine/skills/chaos-engine/SKILL.md", "# ChaosEngine\n")
@@ -512,13 +512,13 @@ flowchart LR
 
     def test_build_workflow_url_outside_badge_does_not_satisfy_badge_contract(self):
         correct_workflow = (
-            "https://github.com/ShaftHQ/SHAFT_ENGINE/actions/workflows/pr-gate.yml"
+            "https://github.com/ShaftHQ/shaft/actions/workflows/pr-gate.yml"
         )
         self.write(
             "README.md",
             self.valid_readme.replace(
                 f"]({correct_workflow})",
-                "](https://github.com/ShaftHQ/SHAFT_ENGINE/actions/workflows/build.yml)",
+                "](https://github.com/ShaftHQ/shaft/actions/workflows/build.yml)",
                 1,
             )
             + f"\n[Workflow]({correct_workflow})\n",
@@ -547,7 +547,7 @@ flowchart LR
     def test_requires_catalog_release_history_link(self):
         self.write(
             "modular-era-feature-catalog.md",
-            "plain text: https://github.com/ShaftHQ/SHAFT_ENGINE/releases",
+            "plain text: https://github.com/ShaftHQ/shaft/releases",
         )
 
         self.assertIn(
@@ -597,7 +597,7 @@ flowchart LR
     def test_requires_star_call_to_action_before_first_section(self):
         star = (
             "[![Star SHAFT on GitHub](https://img.shields.io/badge/Star_on_GitHub-9a6700)]"
-            "(https://github.com/ShaftHQ/SHAFT_ENGINE)\n"
+            "(https://github.com/ShaftHQ/shaft)\n"
         )
         self.write(
             "README.md",
@@ -627,13 +627,13 @@ flowchart LR
 
     def test_rejects_more_than_four_status_badges_before_first_section(self):
         extra = (
-            "[![License](https://img.shields.io/github/license/ShaftHQ/SHAFT_ENGINE)](LICENSE)\n"
-            "[![Stars](https://img.shields.io/github/stars/ShaftHQ/SHAFT_ENGINE)]"
-            "(https://github.com/ShaftHQ/SHAFT_ENGINE/stargazers)\n"
+            "[![License](https://img.shields.io/github/license/ShaftHQ/shaft)](LICENSE)\n"
+            "[![Stars](https://img.shields.io/github/stars/ShaftHQ/shaft)]"
+            "(https://github.com/ShaftHQ/shaft/stargazers)\n"
             "[![Maven](https://img.shields.io/maven-central/v/io.github.shafthq/shaft-engine)]"
             "(https://central.sonatype.com/artifact/io.github.shafthq/shaft-engine)\n"
-            "[![Issues](https://img.shields.io/github/issues/ShaftHQ/SHAFT_ENGINE)]"
-            "(https://github.com/ShaftHQ/SHAFT_ENGINE/issues)\n"
+            "[![Issues](https://img.shields.io/github/issues/ShaftHQ/shaft)]"
+            "(https://github.com/ShaftHQ/shaft/issues)\n"
         )
         self.write("README.md", extra + self.valid_readme)
 

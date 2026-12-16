@@ -713,7 +713,7 @@ class QuietUnattendedWatchTest(unittest.TestCase):
         self.assertEqual("blocked-merge-state", blocked_rows[0]["name"])
 
     def test_unattended_command_is_one_blocking_watch(self):
-        command = watch_pr_checks.unattended_watch_command(9, repo="ShaftHQ/SHAFT_ENGINE")
+        command = watch_pr_checks.unattended_watch_command(9, repo="ShaftHQ/shaft")
         self.assertIn("scripts/agents/watch_pr_checks.py", command)
         self.assertIn("--until-merged", command)
         self.assertNotIn("--poll-once", command)
@@ -896,7 +896,7 @@ class QuietUnattendedWatchTest(unittest.TestCase):
             return subprocess.CompletedProcess(argv, 0, stdout=sha + "\n", stderr="")
 
         with unittest.mock.patch.object(watch_pr_checks, "run_gh", side_effect=fake_run):
-            resolved = watch_pr_checks.resolve_merge_commit_sha("gh", Path("."), "ShaftHQ/SHAFT_ENGINE", 123)
+            resolved = watch_pr_checks.resolve_merge_commit_sha("gh", Path("."), "ShaftHQ/shaft", 123)
         self.assertEqual(sha, resolved)
         self.assertIn("--json", calls[0])
         self.assertIn("mergeCommit", calls[0])
@@ -908,7 +908,7 @@ class QuietUnattendedWatchTest(unittest.TestCase):
                 return_value=subprocess.CompletedProcess(["gh"], 0, stdout=bad, stderr=""),
             ):
                 with self.assertRaises(watch_pr_checks.CheckWatchError):
-                    watch_pr_checks.resolve_merge_commit_sha("gh", Path("."), "ShaftHQ/SHAFT_ENGINE", 123)
+                    watch_pr_checks.resolve_merge_commit_sha("gh", Path("."), "ShaftHQ/shaft", 123)
 
 
 

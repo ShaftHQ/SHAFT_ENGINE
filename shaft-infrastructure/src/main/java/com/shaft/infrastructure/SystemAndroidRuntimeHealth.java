@@ -40,6 +40,8 @@ final class SystemAndroidRuntimeHealth implements AndroidRuntimeHealth {
                 requireOutput(layout, environment, serial, List.of("shell", "getprop", "sys.boot_completed"), "1");
                 requireContains(layout, environment, serial, List.of("shell", "pm", "path", "android"),
                         "package:");
+                requireOutput(layout, environment, serial,
+                        List.of("shell", "settings", "get", "global", "device_provisioned"), "1");
                 requireAvdIdentity(layout, environment, serial);
                 return;
             } catch (IOException notReady) {
@@ -48,7 +50,8 @@ final class SystemAndroidRuntimeHealth implements AndroidRuntimeHealth {
             }
         }
         throw new IOException("Android emulator readiness timed out for " + serial
-                + "; device, boot completion, package manager, and AVD identity are required.", last);
+                + "; device, boot completion, package manager, device provisioning, and AVD identity are required.",
+                last);
     }
 
     @Override

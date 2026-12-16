@@ -47,7 +47,7 @@ class PublicCanaryWorkflowTest(unittest.TestCase):
 
     def test_pins_public_source_runtime_and_docker_preflight(self) -> None:
         public = self._step("Checkout merged public source")
-        self.assertEqual("ShaftHQ/SHAFT_ENGINE", public["with"]["repository"])
+        self.assertEqual("ShaftHQ/shaft", public["with"]["repository"])
         self.assertEqual("main", public["with"]["ref"])
         self.assertFalse(public["with"]["persist-credentials"])
         capture = str(self._step("Record exact public main revision")["run"])

@@ -737,13 +737,13 @@ class ReflectionReceiptPrivacyTest(unittest.TestCase):
                 "issue-url",
                 self._receipt(
                     checkpoint,
-                    issue="https://github.com/ShaftHQ/SHAFT_ENGINE/issues/5296",
+                    issue="https://github.com/ShaftHQ/shaft/issues/5296",
                     failedAssumption="The session token label implied shared recovery state.",
                 ),
                 token,
             )
             self.assertEqual(
-                "https://github.com/ShaftHQ/SHAFT_ENGINE/issues/5296",
+                "https://github.com/ShaftHQ/shaft/issues/5296",
                 recorded["issue"],
             )
 
@@ -754,7 +754,7 @@ class ReflectionReceiptPrivacyTest(unittest.TestCase):
                     "issue-near-miss",
                     self._receipt(
                         near_miss,
-                        issue="https://github.com/ShaftHQ/SHAFT_ENGINE/pull/5296",
+                        issue="https://github.com/ShaftHQ/shaft/pull/5296",
                     ),
                     near_miss_token,
                 )
@@ -948,11 +948,11 @@ class TerminalReflectionContractTest(unittest.TestCase):
             tracked = self._receipt()
             tracked.pop("noDeferredOrRiskWork", None)
             tracked["trackingIssues"] = [
-                "https://github.com/ShaftHQ/SHAFT_ENGINE/issues/5780"
+                "https://github.com/ShaftHQ/shaft/issues/5780"
             ]
             recorded = reflection.record_receipt("track", tracked, token)
             self.assertEqual(
-                ["https://github.com/ShaftHQ/SHAFT_ENGINE/issues/5780"],
+                ["https://github.com/ShaftHQ/shaft/issues/5780"],
                 recorded["trackingIssues"],
             )
 
@@ -1609,12 +1609,12 @@ class GuardLifecycleTest(unittest.TestCase):
         self.assertTrue(context.unresolved)
 
     def test_generate_notes_preview_is_the_only_read_only_gh_post(self):
-        preview = "gh api --method POST repos/ShaftHQ/SHAFT_ENGINE/releases/generate-notes -f tag_name=x"
-        release = "gh api --method POST repos/ShaftHQ/SHAFT_ENGINE/releases -f tag_name=x"
+        preview = "gh api --method POST repos/ShaftHQ/shaft/releases/generate-notes -f tag_name=x"
+        release = "gh api --method POST repos/ShaftHQ/shaft/releases -f tag_name=x"
 
         self.assertFalse(guard._shell_is_mutation(preview))
         self.assertTrue(guard._shell_is_mutation(release))
-        self.assertTrue(guard._shell_is_mutation("gh api --method PATCH repos/ShaftHQ/SHAFT_ENGINE/releases/1"))
+        self.assertTrue(guard._shell_is_mutation("gh api --method PATCH repos/ShaftHQ/shaft/releases/1"))
 
     def test_one_successful_forwarded_wrapped_web_result_certifies_research(self):
         source = (
@@ -3002,7 +3002,7 @@ class MergeModeGateTest(unittest.TestCase):
     def test_merge_commit_arming_is_allowed(self):
         for command in (
             "gh pr merge 4539 --auto --merge",
-            "gh --repo ShaftHQ/SHAFT_ENGINE pr merge 4539 --merge",
+            "gh --repo ShaftHQ/shaft pr merge 4539 --merge",
             "gh pr merge 4539 --auto=false --merge",
         ):
             with self.subTest(command=command):
@@ -3340,7 +3340,7 @@ class LearningWriteObservationTest(unittest.TestCase):
                 "tool_input": {"command": "gh issue create --title fix --body receipt"},
                 "tool_response": {
                     "exit_code": 0,
-                    "stdout": "https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4731",
+                    "stdout": "https://github.com/ShaftHQ/shaft/issues/4731",
                 },
             }
             with patch.dict(guard.os.environ, {"TMPDIR": directory, "TEMP": directory}):
@@ -3358,7 +3358,7 @@ class LearningWriteObservationTest(unittest.TestCase):
                     any(event.startswith("issue-created:") for event in guard.ledger_events(failed))
                 )
 
-                url = "https://github.com/ShaftHQ/SHAFT_ENGINE/issues/4731"
+                url = "https://github.com/ShaftHQ/shaft/issues/4731"
                 rejected = (
                     ("stderr-url", "gh issue create --title fix --body receipt", {"exit_code": 0, "stderr": f"request failed; prior {url}"}),
                     ("cancelled", "gh issue create --title fix --body receipt", {"status": "cancelled", "stdout": url}),
@@ -3387,7 +3387,7 @@ class LearningWriteObservationTest(unittest.TestCase):
 
     @patch(
         "scripts.agents.guard._git_output",
-        return_value="https://github.com/ShaftHQ/SHAFT_ENGINE.git",
+        return_value="https://github.com/ShaftHQ/shaft.git",
     )
     def test_existing_issue_reference_is_bound_to_number_and_success(self, _git_output):
         repository = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -3399,7 +3399,7 @@ class LearningWriteObservationTest(unittest.TestCase):
                 "cwd": repository,
                 "tool_name": "PowerShell",
                 "tool_input": {
-                    "command": "gh issue comment 4995 --repo ShaftHQ/SHAFT_ENGINE --body evidence"
+                    "command": "gh issue comment 4995 --repo ShaftHQ/shaft --body evidence"
                 },
                 "tool_response": {"exit_code": 0},
             }
@@ -3410,7 +3410,7 @@ class LearningWriteObservationTest(unittest.TestCase):
                 **payload,
                 "session_id": "same-repo-environment",
                 "tool_input": {
-                    "command": "GH_REPO=ShaftHQ/SHAFT_ENGINE gh issue edit 4995 --add-label ready"
+                    "command": "GH_REPO=ShaftHQ/shaft gh issue edit 4995 --add-label ready"
                 },
             }
             guard.run_posttooluse(scoped)
@@ -3442,7 +3442,7 @@ class LearningWriteObservationTest(unittest.TestCase):
                 **payload,
                 "session_id": "ambient-repository-spoof",
                 "tool_input": {
-                    "command": "gh issue comment 4995 --body GH_REPO=ShaftHQ/SHAFT_ENGINE"
+                    "command": "gh issue comment 4995 --body GH_REPO=ShaftHQ/shaft"
                 },
             }
             with patch.dict(guard.os.environ, {"GH_REPO": "evil/other"}):
@@ -3465,8 +3465,8 @@ class LearningWriteObservationTest(unittest.TestCase):
                 ("environment-other-repo", "GH_REPO=ShaftHQ/other gh issue comment 4995 --body evidence", {"exit_code": 0}),
                 ("same-name-other-owner", "gh issue comment 4995 --repo evil/SHAFT_ENGINE --body evidence", {"exit_code": 0}),
                 ("environment-same-name-other-owner", "GH_REPO=evil/SHAFT_ENGINE gh issue edit 4995 --add-label ready", {"exit_code": 0}),
-                ("other-host", "gh issue comment 4995 --repo evil.example/ShaftHQ/SHAFT_ENGINE --body evidence", {"exit_code": 0}),
-                ("environment-other-host", "GH_REPO=evil.example/ShaftHQ/SHAFT_ENGINE gh issue edit 4995 --add-label ready", {"exit_code": 0}),
+                ("other-host", "gh issue comment 4995 --repo evil.example/ShaftHQ/shaft --body evidence", {"exit_code": 0}),
+                ("environment-other-host", "GH_REPO=evil.example/ShaftHQ/shaft gh issue edit 4995 --add-label ready", {"exit_code": 0}),
                 ("web", "gh issue comment 4995 --web", {"exit_code": 0}),
                 ("delete", "gh issue comment 4995 --delete-last --yes", {"exit_code": 0}),
                 ("help-value", "gh issue comment 4995 --help=true", {"exit_code": 0}),
@@ -4768,16 +4768,16 @@ class RunStateStopGateTest(unittest.TestCase):
         """
         with patch(
             "scripts.agents.guard._git_output",
-            return_value="git@github.com:ShaftHQ/SHAFT_ENGINE.git\n",
+            return_value="git@github.com:ShaftHQ/shaft.git\n",
         ):
             for command in (
-                "gh -R ShaftHQ/SHAFT_ENGINE issue comment 4536 --body x",
-                "gh -RShaftHQ/SHAFT_ENGINE issue comment 4536 --body x",
-                "gh --repo ShaftHQ/SHAFT_ENGINE pr edit 4554 --body x",
-                "gh --repo=ShaftHQ/SHAFT_ENGINE issue edit 4536 --body x",
+                "gh -R ShaftHQ/shaft issue comment 4536 --body x",
+                "gh -RShaftHQ/shaft issue comment 4536 --body x",
+                "gh --repo ShaftHQ/shaft pr edit 4554 --body x",
+                "gh --repo=ShaftHQ/shaft issue edit 4536 --body x",
                 # A fork's own `origin` is `someone/SHAFT_ENGINE`; the name
                 # after the slash is what carries the signal.
-                "gh -R someone/SHAFT_ENGINE pr comment 4554 --body x",
+                "gh -R someone/shaft pr comment 4554 --body x",
             ):
                 with self.subTest(command=command):
                     self.assertTrue(guard._updates_a_tracked_issue(command))
@@ -4800,7 +4800,7 @@ class RunStateStopGateTest(unittest.TestCase):
         """
         with patch(
             "scripts.agents.guard._git_output",
-            return_value="https://github.com/ShaftHQ/SHAFT_ENGINE.git\n",
+            return_value="https://github.com/ShaftHQ/shaft.git\n",
         ):
             for command in (
                 "gh -R ShaftHQ/shafthq.github.io pr create --title docs --body x",
@@ -4819,7 +4819,7 @@ class RunStateStopGateTest(unittest.TestCase):
             if command_cwd == companion_root:
                 return "git@github.com:ShaftHQ/shafthq.github.io.git\n"
             if command_cwd == session_root:
-                return "git@github.com:ShaftHQ/SHAFT_ENGINE.git\n"
+                return "git@github.com:ShaftHQ/shaft.git\n"
             self.fail(f"unexpected repository lookup: {command_cwd!r}")
 
         with patch("scripts.agents.guard._git_output", side_effect=remote):
@@ -4838,7 +4838,7 @@ class RunStateStopGateTest(unittest.TestCase):
             if command_cwd == companion_root:
                 return "git@github.com:ShaftHQ/shafthq.github.io.git\n"
             if command_cwd == session_root:
-                return "git@github.com:ShaftHQ/SHAFT_ENGINE.git\n"
+                return "git@github.com:ShaftHQ/shaft.git\n"
             self.fail(f"unexpected repository lookup: {command_cwd!r}")
 
         with patch("scripts.agents.guard._git_output", side_effect=remote):
@@ -4861,7 +4861,7 @@ class RunStateStopGateTest(unittest.TestCase):
             if command_cwd == companion_root:
                 return "git@github.com:ShaftHQ/shafthq.github.io.git\n"
             if command_cwd == session_root:
-                return "git@github.com:ShaftHQ/SHAFT_ENGINE.git\n"
+                return "git@github.com:ShaftHQ/shaft.git\n"
             self.fail(f"unexpected repository lookup: {command_cwd!r}")
 
         with patch("scripts.agents.guard._git_output", side_effect=remote):
@@ -4877,7 +4877,7 @@ class RunStateStopGateTest(unittest.TestCase):
         """#4566: `gh` accepts `--repo` after the subcommand too."""
         with patch(
             "scripts.agents.guard._git_output",
-            return_value="https://github.com/ShaftHQ/SHAFT_ENGINE.git\n",
+            return_value="https://github.com/ShaftHQ/shaft.git\n",
         ):
             for command in (
                 "gh pr create --repo ShaftHQ/shafthq.github.io --title docs --body x",

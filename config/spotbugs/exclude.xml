@@ -35,23 +35,33 @@
     </Match>
     <!-- Dashboard local CLI/server helpers invoke pre-validated argv lists and loopback URLs only. -->
     <Match>
-        <Class name="com.shaft.commandline.dashboard.DashboardProcessStreamer"/>
+        <Class name="com.shaft.dashboard.internal.DashboardProcessStreamer"/>
         <Method name="execCapture"/>
         <Bug pattern="COMMAND_INJECTION"/>
     </Match>
     <Match>
-        <Class name="com.shaft.commandline.dashboard.DashboardServer"/>
-        <Method name="launchBrowserBestEffort"/>
+        <Class name="com.shaft.dashboard.server.DashboardServer"/>
+        <Method name="openBrowser"/>
         <Bug pattern="COMMAND_INJECTION"/>
     </Match>
     <Match>
-        <Class name="com.shaft.commandline.dashboard.DashboardTestRunner"/>
+        <Class name="com.shaft.dashboard.runner.TestRunner"/>
         <Method name="runStreamingProcess"/>
         <Bug pattern="COMMAND_INJECTION"/>
     </Match>
-    <!-- Local OS PATH / SDK / Maven toolchain discovery from standard environment variables. -->
     <Match>
-        <Class name="com.shaft.commandline.dashboard.DashboardRunValidator"/>
+        <Or>
+            <Class name="com.shaft.dashboard.setup.AppiumSetupAction"/>
+            <Class name="com.shaft.dashboard.setup.EmulatorSetupAction"/>
+            <Class name="com.shaft.dashboard.setup.IosSimulatorSetupAction"/>
+            <Class name="com.shaft.dashboard.setup.PlaywrightSetupAction"/>
+            <Class name="com.shaft.dashboard.hooks.CommandPreflightHook"/>
+        </Or>
+        <Bug pattern="COMMAND_INJECTION"/>
+    </Match>
+    <!-- Local OS PATH / SDK / Maven / Gradle toolchain discovery from standard environment variables. -->
+    <Match>
+        <Class name="com.shaft.dashboard.internal.DashboardRunValidator"/>
         <Or>
             <Method name="resolveWindowsMaven"/>
             <Method name="searchBinNames"/>
@@ -59,14 +69,28 @@
         <Bug pattern="PATH_TRAVERSAL_IN"/>
     </Match>
     <Match>
-        <Class name="com.shaft.commandline.dashboard.DashboardSystemProbe"/>
+        <Class name="com.shaft.dashboard.internal.HostEnvSupport"/>
         <Or>
-            <Method name="resolveExecutable"/>
-            <Method name="resolveAndroidSdk"/>
-            <Method name="resolvePlaywrightCache"/>
-            <Method name="buildEnhancedPath"/>
-            <Method name="checkIosXcode"/>
+            <Bug pattern="PATH_TRAVERSAL_IN"/>
+            <Bug pattern="DMI_HARDCODED_ABSOLUTE_FILENAME"/>
         </Or>
+    </Match>
+    <!-- Dashboard service wiring intentionally shares injected coordinator components across collaborators. -->
+    <Match>
+        <Or>
+            <Class name="com.shaft.dashboard.runner.MatrixRunner"/>
+            <Class name="com.shaft.dashboard.runner.TestRunner"/>
+            <Class name="com.shaft.dashboard.scheduler.ScheduleManager"/>
+            <Class name="com.shaft.dashboard.setup.SetupManager"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.dashboard.probe.ProbeSupport"/>
+        <Bug pattern="PATH_TRAVERSAL_IN"/>
+    </Match>
+    <Match>
+        <Class name="com.shaft.dashboard.setup.AndroidAvdResolver"/>
         <Bug pattern="PATH_TRAVERSAL_IN"/>
     </Match>
 </FindBugsFilter>

@@ -5,8 +5,12 @@ import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.net.ConnectException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class MobilePreflightUnitTest {
@@ -59,8 +63,15 @@ public class MobilePreflightUnitTest {
     public void unresolvedHostFailsByPingHeaderNotExitCode() {
         var e = Assert.expectThrows(SessionNotCreatedException.class, () -> MobilePreflight.check(LOCAL, "", "api.example.gov", READY,
                 cmd -> {
+                    String joined = String.join(" ", cmd);
                     if ("devices".equals(cmd[cmd.length - 1])) {
                         return Optional.of("List of devices attached\nemulator-5554\tdevice\n");
+                    }
+                    if (joined.contains("pm path android")) {
+                        return Optional.of("package:/system/framework/framework-res.apk");
+                    }
+                    if (joined.contains("device_provisioned")) {
+                        return Optional.of("1");
                     }
                     return Optional.of(cmd[cmd.length - 1].startsWith("ping") ? "ping: unknown host api.example.gov" : "1");
                 }));
@@ -72,14 +83,23 @@ public class MobilePreflightUnitTest {
         List<String> commands = new ArrayList<>();
         MobilePreflight.check(LOCAL, "emulator-5554", "api.example.gov", READY, cmd -> {
             commands.add(String.join(" ", cmd));
+            String joined = String.join(" ", cmd);
             if ("devices".equals(cmd[cmd.length - 1])) {
                 return Optional.of("List of devices attached\nemulator-5554\tdevice\n");
+            }
+            if (joined.contains("pm path android")) {
+                return Optional.of("package:/system/framework/framework-res.apk\n");
+            }
+            if (joined.contains("device_provisioned")) {
+                return Optional.of("1\n");
             }
             return Optional.of(cmd[cmd.length - 1].startsWith("ping")
                     ? "PING api.example.gov (10.0.0.5) 56(84) bytes of data.\n1 packets transmitted, 0 received" : "1");
         });
         Assert.assertEquals(commands.get(0), "adb -s emulator-5554 devices");
         Assert.assertEquals(commands.get(1), "adb -s emulator-5554 shell getprop sys.boot_completed");
+        Assert.assertEquals(commands.get(2), "adb -s emulator-5554 shell pm path android");
+        Assert.assertEquals(commands.get(3), "adb -s emulator-5554 shell settings get global device_provisioned");
     }
 
     @Test
@@ -129,8 +149,15 @@ public class MobilePreflightUnitTest {
     }
 
     private static Optional<String> localAdb(String[] cmd, String boot) {
+        String joined = String.join(" ", cmd);
         if ("devices".equals(cmd[cmd.length - 1])) {
             return Optional.of("List of devices attached\nemulator-5554\tdevice\nemulator-5556\tdevice\n");
+        }
+        if (joined.contains("pm path android")) {
+            return Optional.of("package:/system/framework/framework-res.apk");
+        }
+        if (joined.contains("device_provisioned")) {
+            return Optional.of("1");
         }
         return Optional.of(boot);
     }
@@ -153,8 +180,15 @@ public class MobilePreflightUnitTest {
         var e = Assert.expectThrows(SessionNotCreatedException.class, () -> MobilePreflight.check(LOCAL, "emulator-5556 ", " , api.example.gov,", uri -> new MobilePreflight.Response(200, "{}"),
                 cmd -> {
                     commands.add(List.of(cmd));
+                    String joined = String.join(" ", cmd);
                     if ("devices".equals(cmd[cmd.length - 1])) {
                         return Optional.of("List of devices attached\nemulator-5556\tdevice\n");
+                    }
+                    if (joined.contains("pm path android")) {
+                        return Optional.of("package:/system/framework/framework-res.apk");
+                    }
+                    if (joined.contains("device_provisioned")) {
+                        return Optional.of("1");
                     }
                     return cmd[cmd.length - 1].startsWith("ping") ? Optional.empty() : Optional.of("1");
                 }));
@@ -191,6 +225,7 @@ public class MobilePreflightUnitTest {
                     if (joined.endsWith("devices")) return Optional.of(multiDevices);
                     if (joined.contains("emulator-5554 emu avd name")) return Optional.of("Pixel_5_API_35\nOK\n");
                     if (joined.contains("emulator-5556 emu avd name")) return Optional.of("Pixel_6_API_36\nOK\n");
+                    if (joined.contains("pm path android")) return Optional.of("package:/system/framework/framework-res.apk");
                     return Optional.of("1");
                 });
         Assert.assertEquals(matched.udid(), "emulator-5556");
@@ -280,7 +315,7 @@ public class MobilePreflightUnitTest {
         java.nio.file.Path neutralPlistDir = java.nio.file.Files.createTempDirectory("neutral-plist");
         java.nio.file.Files.writeString(neutralPlistDir.resolve("Info.plist"), "<plist><dict/></plist>");
         Assert.assertFalse(IosMobilePreflight.isIosSimulatorAppBundle(missingPlistDir));
-        Assert.assertTrue(IosMobilePreflight.isIosSimulatorAppBundle(neutralPlistDir));
+        Assert.assertFalse(IosMobilePreflight.isIosSimulatorAppBundle(neutralPlistDir));
         IosMobilePreflight.validateAppBundlePath(" ", "");
         IosMobilePreflight.validateAppBundlePath(missingPlistDir.toString(), "");
 
@@ -327,5 +362,127 @@ public class MobilePreflightUnitTest {
         Assert.assertTrue(AndroidAvdReconciler.reconcileSerial(
                 "List of devices attached\nR5CT123456\tdevice\n", "Pixel_6", cmd -> Optional.empty()).isEmpty());
         Assert.assertEquals(AndroidAvdReconciler.parseAvdName(null), "");
+    }
+
+    @Test(description = "#8396: requires PackageManager and device_provisioned=1 while tolerating unsupported null on older devices")
+    public void androidBootGateChecksPackageManagerAndDeviceProvisioned() {
+        var pmFail = Assert.expectThrows(SessionNotCreatedException.class,
+                () -> MobilePreflight.check(LOCAL, "emulator-5554", "", READY, mockBootRunner("", "1")));
+        Assert.assertTrue(String.valueOf(pmFail.getMessage()).contains("Preflight:"), pmFail.getMessage());
+        Assert.assertTrue(String.valueOf(pmFail.getMessage()).contains("PackageManager"), pmFail.getMessage());
+
+        var provZeroFail = Assert.expectThrows(SessionNotCreatedException.class,
+                () -> MobilePreflight.check(LOCAL, "emulator-5554", "", READY,
+                        mockBootRunner("package:/system/framework/framework-res.apk", "0")));
+        Assert.assertTrue(String.valueOf(provZeroFail.getMessage()).contains("Preflight:"), provZeroFail.getMessage());
+        Assert.assertTrue(String.valueOf(provZeroFail.getMessage()).contains("device_provisioned"), provZeroFail.getMessage());
+
+        MobilePreflight.check(LOCAL, "emulator-5554", "", READY,
+                mockBootRunner("package:/system/framework/framework-res.apk", "null"));
+    }
+
+    private static MobilePreflight.CommandRunner mockBootRunner(String pmPathOutput, String deviceProvisionedOutput) {
+        return cmd -> {
+            String joined = String.join(" ", cmd);
+            if (joined.endsWith("devices")) {
+                return Optional.of("List of devices attached\nemulator-5554\tdevice\n");
+            }
+            if (joined.contains("pm path android")) {
+                return Optional.of(pmPathOutput);
+            }
+            if (joined.contains("device_provisioned")) {
+                return Optional.of(deviceProvisionedOutput);
+            }
+            return Optional.of("1");
+        };
+    }
+
+    @Test(description = "#8398: rejects iphoneos .ipa archives, fails closed via plutil, and enforces lipo -archs on Intel Macs")
+    public void iosHardenedPreflightChecksIpaPlutilAndLipoArchs() throws Exception {
+        Path deviceIpa = Files.createTempFile("device-", ".ipa");
+        try (var zip = new java.util.zip.ZipOutputStream(Files.newOutputStream(deviceIpa))) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("Payload/Demo.app/Info.plist"));
+            String plistContent = """
+                    <plist>
+                      <dict>
+                        <key>DTPlatformName</key>
+                        <string>iphoneos</string>
+                      </dict>
+                    </plist>""";
+            zip.write(plistContent.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        var ipaFail = Assert.expectThrows(SessionNotCreatedException.class,
+                () -> IosMobilePreflight.validateAppBundlePath(deviceIpa.toString(),
+                        "11111111-2222-3333-4444-555555555555", cmd -> Optional.empty(), "Mac OS X", "x86_64"));
+        Assert.assertTrue(String.valueOf(ipaFail.getMessage()).contains("Preflight:"), ipaFail.getMessage());
+        Assert.assertTrue(String.valueOf(ipaFail.getMessage()).contains("iphonesimulator"), ipaFail.getMessage());
+
+        // Physical device UDID skips simulator-only .ipa checks
+        IosMobilePreflight.validateAppBundlePath(deviceIpa.toString(), "00008110-001234567890001E",
+                cmd -> Optional.empty(), "Mac OS X", "x86_64");
+
+        // Binary/neutral plist resolved via plutil fallback
+        Path binApp = Files.createTempDirectory("BinarySim.app");
+        Files.writeString(binApp.resolve("Info.plist"), "bplist00");
+        Files.writeString(binApp.resolve("BinarySim"), "macho");
+        Assert.assertTrue(IosMobilePreflight.isIosSimulatorAppBundle(binApp, cmd -> Optional.of("iphonesimulator\n")));
+        Assert.assertFalse(IosMobilePreflight.isIosSimulatorAppBundle(binApp, cmd -> Optional.of("iphoneos\n")));
+        Assert.assertFalse(IosMobilePreflight.isIosSimulatorAppBundle(binApp, cmd -> Optional.empty()));
+
+        var binaryFail = Assert.expectThrows(SessionNotCreatedException.class,
+                () -> IosMobilePreflight.validateAppBundlePath(binApp.toString(), "", cmd -> Optional.empty(),
+                        "Mac OS X", "x86_64"));
+        Assert.assertTrue(String.valueOf(binaryFail.getMessage()).contains("Preflight:"), binaryFail.getMessage());
+
+        // arm64-only simulator .app rejected on x86_64 Intel macOS host
+        MobilePreflight.CommandRunner arm64OnlyOnIntel = cmd -> switch (cmd[0]) {
+            case "plutil" -> cmd[2].equals("DTPlatformName")
+                    ? Optional.of("iphonesimulator") : Optional.of("BinarySim");
+            case "lipo" -> Optional.of("arm64\n");
+            default -> Optional.empty();
+        };
+        var archFail = Assert.expectThrows(SessionNotCreatedException.class,
+                () -> IosMobilePreflight.validateAppBundlePath(binApp.toString(), "", arm64OnlyOnIntel,
+                        "Mac OS X", "x86_64"));
+        Assert.assertTrue(String.valueOf(archFail.getMessage()).contains("x86_64"), archFail.getMessage());
+        Assert.assertTrue(String.valueOf(archFail.getMessage()).contains("arm64"), archFail.getMessage());
+
+        // Universal x86_64 arm64 passes on both Intel and Apple Silicon
+        MobilePreflight.CommandRunner universalRunner = cmd -> switch (cmd[0]) {
+            case "plutil" -> cmd[2].equals("DTPlatformName")
+                    ? Optional.of("iphonesimulator") : Optional.of("BinarySim");
+            case "lipo" -> Optional.of("x86_64 arm64\n");
+            default -> Optional.empty();
+        };
+        IosMobilePreflight.validateAppBundlePath(binApp.toString(), "", universalRunner, "Mac OS X", "x86_64");
+        IosMobilePreflight.validateAppBundlePath(binApp.toString(), "", universalRunner, "Mac OS X", "aarch64");
+    }
+
+    @Test
+    public void runCommandTimeoutKillsHungStdoutProcessWithoutDeadlock() throws Exception {
+        Path tmp = Files.createTempDirectory("mobile-preflight-timeout-test");
+        try {
+            Path helper = tmp.resolve("HungChild.java");
+            Files.writeString(helper, """
+                    public class HungChild {
+                        public static void main(String[] args) throws Exception {
+                            System.out.println("open");
+                            System.out.flush();
+                            Thread.sleep(15_000);
+                        }
+                    }
+                    """);
+            boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
+            String javaExe = Path.of(System.getProperty("java.home"), "bin", windows ? "java.exe" : "java").toString();
+            long startNanos = System.nanoTime();
+            Optional<String> out = MobilePreflight.runCommand(Duration.ofSeconds(1), javaExe, helper.toString());
+            long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000L;
+            Assert.assertEquals(out, Optional.of(""));
+            Assert.assertTrue(elapsedMillis < 8_000L, "Expected timeout instead of blocking on open stdout; took " + elapsedMillis + " ms");
+        } finally {
+            Files.deleteIfExists(tmp.resolve("HungChild.java"));
+            Files.deleteIfExists(tmp);
+        }
     }
 }

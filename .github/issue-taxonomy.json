@@ -7,7 +7,7 @@
     "subsystem:agent-harness", "subsystem:intellij", "subsystem:documentation",
     "subsystem:repository-tooling", "subsystem:unclassified", "cross-cutting", "module:shaft-engine", "module:shaft-ai",
     "module:shaft-capture", "module:shaft-doctor", "module:shaft-heal", "module:shaft-mcp",
-    "module:shaft-pilot-core", "module:shaft-cli"
+    "module:shaft-pilot-core", "module:shaft-dashboard", "module:shaft-cli"
   ],
   "templates": {"bug": "bug_report.md", "enhancement": "feature_request.md"},
   "aliases": {"markdown": "documentation", "deferred": "blocked"},

@@ -116,7 +116,7 @@ if ($AclPredicateSelfTest) {
     exit 0
 }
 
-$origin = 'https://github.com/ShaftHQ/SHAFT_ENGINE'
+$origin = 'https://github.com/ShaftHQ/shaft'
 $trustModel = 'exclusive-maintenance-home-v1'
 $taskName = 'SHAFT-Nightly-Knowledge-Refresh'
 $sourceController = Join-Path $PSScriptRoot 'shaft_knowledge_refresh.py'

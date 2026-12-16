@@ -160,7 +160,7 @@ class MavenPublicationValidationTest(unittest.TestCase):
                 names,
             )
             self.assertIn(f"io/github/shafthq/shaft-ai/{version}/shaft-ai-{version}.jar", names)
-            self.assertIn(f"io/github/shafthq/SHAFT_ENGINE/{version}/SHAFT_ENGINE-{version}.pom", names)
+            self.assertIn(f"io/github/ShaftHQ/shaft/{version}/SHAFT_ENGINE-{version}.pom", names)
             sbom = f"io/github/shafthq/shaft-parent/{version}/shaft-parent-{version}-cyclonedx.json"
             self.assertIn(sbom, names)
             self.assertIn(f"{sbom}.asc", names)
@@ -216,7 +216,7 @@ class MavenPublicationValidationTest(unittest.TestCase):
             target.mkdir(exist_ok=True)
             if include_signatures:
                 (target / f"{artifact}-{version}.pom.asc").write_bytes(b"signature")
-            if packaging == "jar":
+            if packaging in ("jar", "maven-plugin"):
                 for suffix in ("", "-sources", "-javadoc"):
                     output = target / f"{artifact}-{version}{suffix}.jar"
                     with zipfile.ZipFile(output, "w") as archive:

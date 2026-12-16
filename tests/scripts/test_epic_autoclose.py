@@ -121,7 +121,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual((1,), tuple(item.number for item in parsed))
 
     def test_split_repository(self):
-        self.assertEqual(("ShaftHQ", "SHAFT_ENGINE"), split_repository("ShaftHQ/SHAFT_ENGINE"))
+        self.assertEqual(("ShaftHQ", "shaft"), split_repository("ShaftHQ/shaft"))
         with self.assertRaises(ValueError):
             split_repository("not-a-slug")
 
@@ -228,7 +228,7 @@ class EvaluateIntegrationTests(unittest.TestCase):
             "scripts.ci.epic_autoclose.evaluate_closed_issue", return_value=decision_payload
         ), unittest.mock.patch("scripts.ci.epic_autoclose.close_issue") as close_mock:
             code = main(
-                ["--repository", "ShaftHQ/SHAFT_ENGINE", "--issue", "5585", "--dry-run"]
+                ["--repository", "ShaftHQ/shaft", "--issue", "5585", "--dry-run"]
             )
         self.assertEqual(0, code)
         close_mock.assert_not_called()

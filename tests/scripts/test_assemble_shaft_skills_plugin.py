@@ -68,7 +68,7 @@ class AssembleShaftSkillsPluginTest(unittest.TestCase):
                 "version": ENGINE_VERSION,
                 "description": "User-facing SHAFT test-automation skills.",
                 "author": {"name": "Automatest", "url": "https://www.automatest.org/"},
-                "repository": "https://github.com/ShaftHQ/SHAFT_ENGINE",
+                "repository": "https://github.com/ShaftHQ/shaft",
                 "license": "MIT",
             },
         )

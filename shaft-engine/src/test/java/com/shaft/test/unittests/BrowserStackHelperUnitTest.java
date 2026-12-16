@@ -350,6 +350,24 @@ public class BrowserStackHelperUnitTest {
         }
     }
 
+    @Test(description = "#8399: setBrowserStackProperties clears local-only mobile_* keys so udid/avd/wdaLocalPort do not leak to BrowserStack")
+    public void setBrowserStackPropertiesSuppressesLocalOnlyMobileKeys() throws Exception {
+        SHAFT.Properties.mobile.set().udid("emulator-5554").wdaLocalPort(8105);
+        ThreadLocalPropertiesManager.setProperty("mobile_avd", "Pixel_8_API_36");
+        ThreadLocalPropertiesManager.setProperty("mobile_chromedriverExecutable", "/tmp/chromedriver");
+
+        invokePrivate("setBrowserStackProperties",
+                new Class[]{String.class, String.class, String.class, String.class, String.class},
+                "user", "key", "Google Pixel 8", "14.0", "bs://app-123");
+
+        Assert.assertEquals(SHAFT.Properties.mobile.udid(), "");
+        Map<String, String> caps = PropertyFileManager.getAppiumDesiredCapabilities();
+        Assert.assertEquals(caps.getOrDefault("mobile_udid", ""), "");
+        Assert.assertEquals(caps.getOrDefault("mobile_avd", ""), "");
+        Assert.assertEquals(caps.getOrDefault("mobile_wdaLocalPort", ""), "");
+        Assert.assertEquals(caps.getOrDefault("mobile_chromedriverExecutable", ""), "");
+    }
+
     @Test
     public void failActionShouldThrowFailureReporterException() {
         Assert.assertThrows(Exception.class, () -> invokePrivate("failAction",

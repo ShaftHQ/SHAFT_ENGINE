@@ -231,7 +231,7 @@ resolve_python_script() {
     printf '%s\n' "$target"
     return 0
   fi
-  repo="${SHAFT_MCP_REPOSITORY:-ShaftHQ/SHAFT_ENGINE}"
+  repo="${SHAFT_MCP_REPOSITORY:-ShaftHQ/shaft}"
   ref="${SHAFT_MCP_INSTALLER_REF:-}"
   if [ -n "$ref" ] && [ -z "${SHAFT_MCP_INSTALLER_BASE_URL:-}" ]; then
     url="https://raw.githubusercontent.com/${repo}/$ref/scripts/mcp/install_shaft_agentic_tools.py"

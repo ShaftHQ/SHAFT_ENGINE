@@ -26,7 +26,7 @@
       ],
       "license": "MIT",
       "name": "shaft-skills",
-      "repository": "https://github.com/ShaftHQ/SHAFT_ENGINE",
+      "repository": "https://github.com/ShaftHQ/shaft",
       "skills": [
         "./shaft-developer"
       ],

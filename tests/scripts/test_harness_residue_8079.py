@@ -26,9 +26,9 @@ class HarnessResidueTest(unittest.TestCase):
         self.assertIn("PSCommandPath", text)
         self.assertIn("$savedErrorAction = $ErrorActionPreference", text)
         self.assertIn("$ErrorActionPreference = $savedErrorAction", text)
-        self.assertNotIn("ShaftHQ/SHAFT_ENGINE", text.split("-File", 1)[-1])
+        self.assertNotIn("ShaftHQ/shaft", text.split("-File", 1)[-1])
         self.assertIn(
-            "https://raw.githubusercontent.com/ShaftHQ/chaosengine-harness/main/install.ps1",
+            "https://raw.githubusercontent.com/ShaftHQ/chaos-engine/main/install.ps1",
             text,
         )
 

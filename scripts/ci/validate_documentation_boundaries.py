@@ -16,7 +16,7 @@ from scripts.ci.readme_contract import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-RELEASES_URL = "https://github.com/ShaftHQ/SHAFT_ENGINE/releases"
+RELEASES_URL = "https://github.com/ShaftHQ/shaft/releases"
 
 ALLOWED_EXACT = {
     "README.md",
@@ -47,7 +47,7 @@ ALLOWED_EXACT = {
     "tools/local-ai-poc/README.md",
     "tools/repository-map/README.md",
     "GEMINI.md",
-    # ChaosEngine moved to ShaftHQ/chaosengine-harness (#8057); only the
+    # ChaosEngine moved to ShaftHQ/chaos-engine (#8057); only the
     # forwarding README beside the old installer shims stays here.
     "chaos-engine/README.md",
     # Short in-repo orientation only. Product guides stay on the user-guide site.
@@ -60,6 +60,8 @@ ALLOWED_EXACT = {
     "shaft-ai/README.md",
     "shaft-heal/README.md",
     "shaft-mcp/README.md",
+    "shaft-dashboard/README.md",
+    "shaft-dashboard-maven-plugin/README.md",
     "shaft-cli/README.md",
     "shaft-browserstack/README.md",
     "shaft-video/README.md",
@@ -112,8 +114,8 @@ ALLOWED_GLOBS = (
     "*/src/test/resources/fixtures/**/*.md",
 )
 FORBIDDEN_LINK_FRAGMENTS = (
-    "github.com/ShaftHQ/SHAFT_ENGINE/blob/main/docs/",
-    "github.com/ShaftHQ/SHAFT_ENGINE/tree/main/docs/",
+    "github.com/ShaftHQ/shaft/blob/main/docs/",
+    "github.com/ShaftHQ/shaft/tree/main/docs/",
 )
 IGNORED_DIRECTORIES = {
     # Gitignored install and backup trees. They mirror the portable overlay and

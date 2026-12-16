@@ -42,7 +42,7 @@ class VerifyMavenCentralReleaseTest(unittest.TestCase):
         self.assertIn("io/github/shafthq/shaft-visual/1.2.3/shaft-visual-1.2.3-javadoc.jar.asc", paths)
         self.assertIn("io/github/shafthq/shaft-sikulix/1.2.3/shaft-sikulix-1.2.3-javadoc.jar.asc", paths)
         self.assertIn("io/github/shafthq/shaft-bom/1.2.3/shaft-bom-1.2.3.pom.asc", paths)
-        self.assertIn("io/github/shafthq/SHAFT_ENGINE/1.2.3/SHAFT_ENGINE-1.2.3.pom", paths)
+        self.assertIn("io/github/ShaftHQ/shaft/1.2.3/SHAFT_ENGINE-1.2.3.pom", paths)
 
     def test_fixture_commands_use_isolated_repositories_and_release_version(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -69,7 +69,7 @@ class VerifyMavenCentralReleaseTest(unittest.TestCase):
         # published module (e.g. shaft-cli) silently stops being verified/reconciled.
         expected_jars = {
             name for name, (_, packaging) in validate_publication.PUBLIC_ARTIFACTS.items()
-            if packaging == "jar"
+            if packaging in ("jar", "maven-plugin")
         }
         expected_poms = {
             name for name, (_, packaging) in validate_publication.PUBLIC_ARTIFACTS.items()

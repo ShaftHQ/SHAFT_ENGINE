@@ -6,10 +6,10 @@ from unittest import TestCase, main
 
 ROOT = Path(__file__).resolve().parents[2]
 WINDOWS = (
-    'irm "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.ps1" | iex'
+    'irm "https://github.com/ShaftHQ/shaft/releases/latest/download/install.ps1" | iex'
 )
 POSIX = (
-    'curl -fsSL "https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest/download/install.sh" | bash'
+    'curl -fsSL "https://github.com/ShaftHQ/shaft/releases/latest/download/install.sh" | bash'
 )
 
 

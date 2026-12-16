@@ -24,14 +24,16 @@ Source lessons from a client mobile project (abstracted). No secrets or hostname
 ## Android SDK / AVD (FR-3)
 
 - Set both `ANDROID_HOME` and `ANDROID_SDK_ROOT` to the same root.
-- Put `platform-tools`, `emulator`, and `cmdline-tools/latest/bin` on `PATH`.
+- Put `platform-tools`, `emulator`, and `cmdline-tools/latest/bin` (or the newest semver `cmdline-tools/*/bin`) on `PATH`.
 - Prefer `shaft-cli setup doctor|plan|install --profile MOBILE_ANDROID` before manual SDK work.
+- **Appium API ceiling (`<= 36`) & 4 KB images (#8396):** Cap auto-selected/default AVD system images at `API <= 36` (`MAX_APPIUM_COMPAT_API = 36`; skip API 37+ previews until upstream `appium-uiautomator2-driver` / `io.appium.settings` compatibility is verified) and prefer standard 4 KB `google_apis` images over `google_apis_ps16k`.
+- **Dotted minor-API `target=android-0` self-heal (#8396):** Older `avdmanager` builds write `target=android-0` in `<AVD>.ini` for dotted minor-API images such as `system-images;android-36.1;google_apis;x86_64`, triggering Emulator 37.x `surfaceflinger` crash loops. SHAFT heals `target=android-0` atomically from `image.sysdir.1` in `<AVD>.avd/config.ini` before launch and gates readiness on `sys.boot_completed=1`, `pm path android` (`package:`), and `settings get global device_provisioned=1`.
 - If the installer pins a dead emulator build, fall back to manual packages and file upstream.
 - When screenshots matter, match AVD geometry to the cloud device under test.
 
 ## Emulator memory (FR-4)
 
-Headless qemu RSS, the managed 8 GiB cap, the manual `MemoryMax=10G` scope, and cold-boot flags are in [the mobile session policy](../mobile-session-policy.md).
+The canonical AVD sizing table (`8G` compact headless vs `10G` headed/high-DPI/`>= 3072 MB` RAM, `disk.dataPartition.size=6144M`, `hw.keyboard=yes`) and cold-boot flags are in [the mobile session policy](../mobile-session-policy.md).
 
 ## Session repair checklist (FR-5)
 
@@ -118,6 +120,21 @@ Exit non-zero when `DTPlatformName` is missing or not `iphoneos`. Print a short 
 
 Manual interim: unzip the IPA, locate `Payload/*.app/Info.plist`, convert with `plutil -convert xml1` if binary, then read `DTPlatformName`.
 
+## Local iOS Simulator build & ad-hoc signing (#8398)
+
+For local macOS CoreSimulator `.app` builds (Apple Silicon and Intel `x86_64`), build against `iphonesimulator` with ad-hoc signing and active/compatible slices:
+
+```bash
+xcodebuild -sdk iphonesimulator \
+  ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- \
+  CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
+  AD_HOC_CODE_SIGNING_ALLOWED=YES CODE_SIGN_STYLE=Manual \
+  DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+```
+
+- **Do NOT hardcode `ARCHS=arm64 EXCLUDED_ARCHS=x86_64`**: doing so produces an `arm64`-only `.app` that fails on Intel (`x86_64`) Macs and is rejected by `IosMobilePreflight` (`lipo -archs`).
+- Local Simulator preflight also rejects `iphoneos` `.ipa` archives fail-closed and defaults cold-start WDA timeouts (`wdaLaunchTimeout=120000`, `wdaStartupRetries=4`, `wdaStartupRetryInterval=15000`, `simulatorStartupTimeout=180000`).
+
 ## Consumer swipe note
 
 SHAFT ships `#7680` / `#7681` (tallest `XCUIElementTypeScrollView` + `mobile: dragFromToForDuration`) and `#8336` (vertical/horizontal W3C `PointerInput` fallback on Compose); however, tall SwiftUI and UIKit forms where container bounds or virtualized cells mask viewport progress still benefit from keeping bounded `mobile: dragFromToForDuration` fallbacks rather than dropping them blindly (#8337). See [mobile retest hygiene](mobile-retest-hygiene.md).
@@ -180,14 +197,14 @@ Rules:
 - Upload a debug Android APK and start an App Automate session with the project's non-prod capabilities, never a release build that strips content-descriptions.
 - After a failed iOS cloud run, download the App Automate session video and device logs before retrying so the next attempt can cite evidence instead of guessing.
 
-## Local Emulator Setup & Hardware/Thermal Monitoring (#8337)
+## Local Emulator Setup & Hardware/Thermal Monitoring (#8337, #8397)
 
-Multi-hour software-rendered emulator runs (`-gpu swiftshader_indirect`) can overheat laptops (`>= 95 C` `k10temp Tctl` hardware reboots) and saturate discrete VRAM if switched blindly to `-gpu host`. Enforce these bounds on every local Android emulator setup:
+Multi-hour software-rendered emulator runs (`-gpu swiftshader_indirect`) can overheat laptops (`>= 95 C` `k10temp Tctl` hardware reboots) and saturate discrete VRAM if switched blindly to `-gpu host`. Follow the canonical AVD sizing matrix in [mobile session policy](../mobile-session-policy.md) (`MemoryMax=8G` for compact `<= 1080x2340` headless AVDs; `hw.ramSize>=3072`, `disk.dataPartition.size=6144M`, `hw.keyboard=yes`, and `MemoryMax=10G` for headed or high-DPI Android 16+ / large-APK runs) along with these thermal bounds:
 
-- **AVD geometry:** Prefer `<= 1080x2340` phone AVDs (e.g. `Pixel_5`) for `-gpu swiftshader_indirect` (37% fewer pixels than `1344x2992` `Pixel_9_Pro_XL`).
-- **Bounded compute & memory:** Launch with `-cores 4 -memory 2048`, `nice -n 10`, `taskset` core pinning, and systemd cgroup `MemoryMax=4G` (`MemorySwapMax=0`).
+- **AVD geometry:** Prefer `<= 1080x2340` phone AVDs (e.g. `Pixel_5`) for long headless `-gpu swiftshader_indirect` suites (37% fewer pixels than `1344x2992` `Pixel_9_Pro_XL`).
+- **Bounded compute & memory:** Pin CPU with `-cores 2..4`, `nice -n 10`, and `taskset`, and enforce the tiered systemd cgroup cap (`MemoryMax=8G` compact headless / `MemoryMax=10G` headed or high-DPI, `MemorySwapMax=0`).
 - **Quickboot over cold boot:** Prefer Quickboot snapshots (`-no-snapshot-save` after one clean seed) over repeated `-no-snapshot` cold boots unless the snapshot or renderer is wedged.
-- **GPU isolation:** Preserve `-gpu swiftshader_indirect`; never switch to `-gpu host` when discrete GPU VRAM is occupied by resident workloads (e.g. local LLM servers).
+- **GPU isolation:** Preserve `-gpu swiftshader_indirect` on Linux (even headed); never switch to `-gpu host` when discrete GPU VRAM is occupied by resident workloads (e.g. local LLM servers).
 - **Single-emulator & EXIT shutdown:** Enforce one live emulator (`pgrep '^qemu-system'`) and register a mandatory `EXIT` trap (`adb -s emulator-5554 emu kill`, no relaunch loops).
 - **Thermal guard:** Poll `sensors` (`Tctl` / thermal zones) pre-boot and every 30s; pause the test runner (`SIGSTOP`) above `88 C`; kill the emulator at `>= 92 C` and wait until `< 75 C` before resuming.
 - **Syncing adopter skills:** Run the cached adopter installer (`~/.cache/shafthq/shaft-mcp-bootstrap/install_shaft_agentic_tools.py repair --component shaft-skills`) or the public installer one-liner (`--sync-skills` on `install`) in adopter repos so `.agents/skills/shaft-developer/` stays current with `routing.md`, `specialists/`, `mobile-session-policy.md`, and `scripts/`.

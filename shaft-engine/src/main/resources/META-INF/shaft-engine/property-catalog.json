@@ -3110,6 +3110,16 @@
     },
     {
       "category": "mobile",
+      "defaultValue": "180000",
+      "description": "Maximum time in milliseconds to wait for iOS Simulator startup.",
+      "enumValues": [],
+      "key": "mobile_simulatorStartupTimeout",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
       "defaultValue": "",
       "description": "Unique device identifier of the connected physical device (leave empty if not applicable). You can add any property from the List of Appium Capabilities directly to your .property files or via CLI arguments, just make sure to add mobile_ as a prefix. Possible values: example: RQ3005TAQP.",
       "enumValues": [],
@@ -3130,6 +3140,46 @@
       "ownerInterface": "Mobile",
       "secret": false,
       "type": "boolean"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "120000",
+      "description": "Maximum time in milliseconds to wait for WebDriverAgent to launch on iOS.",
+      "enumValues": [],
+      "key": "mobile_wdaLaunchTimeout",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "0",
+      "description": "Local forwarded port for WebDriverAgent on iOS; zero lets Appium pick the default port.",
+      "enumValues": [],
+      "key": "mobile_wdaLocalPort",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "4",
+      "description": "Number of retries when starting WebDriverAgent on iOS.",
+      "enumValues": [],
+      "key": "mobile_wdaStartupRetries",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "int"
+    },
+    {
+      "category": "mobile",
+      "defaultValue": "15000",
+      "description": "Delay in milliseconds between WebDriverAgent startup retries on iOS.",
+      "enumValues": [],
+      "key": "mobile_wdaStartupRetryInterval",
+      "ownerInterface": "Mobile",
+      "secret": false,
+      "type": "int"
     },
     {
       "category": "mobile",
@@ -5423,6 +5473,6 @@
       "type": "String"
     }
   ],
-  "propertyCount": 471,
+  "propertyCount": 476,
   "schemaVersion": "1.0"
 }

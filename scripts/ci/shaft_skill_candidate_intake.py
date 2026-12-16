@@ -354,16 +354,201 @@ def _validate_tool(candidate: dict, policy: dict, path: str) -> list[dict]:
     return defects
 
 
-def validate_review(  # noqa: MC0001  # Ordered fail-closed schema gate is intentionally linear.
-    review: dict,
+PROMOTION_PR_PATTERN = re.compile(r"https://github\.com/ShaftHQ/(?:shaft|SHAFT_ENGINE)/pull/\d+")
+
+
+def _validate_candidate_metadata(
+    candidate: dict,
     policy: dict,
-    *,
-    as_of: date | None = None,
+    path: str,
+    ids: list[str],
+    categories: set[str],
+    reviewed_at: object,
+    validation_date: date,
 ) -> list[dict]:
     defects: list[dict] = []
-    validation_date = as_of or date.today()
+    for field in sorted(REQUIRED_CANDIDATE_FIELDS - set(candidate)):
+        defects.append(_defect("candidate-field", f"missing required field {field}", path))
+    identifier = candidate.get("id")
+    if not isinstance(identifier, str) or not re.fullmatch(r"[a-z0-9-]+", identifier):
+        defects.append(_defect("candidate-id", "candidate id must use lowercase hyphen-case", path))
+    else:
+        ids.append(identifier)
+    category = candidate.get("category")
+    if isinstance(category, str):
+        categories.add(category)
+        if category not in set(policy.get("allowed_categories", [])):
+            defects.append(_defect("candidate-category", "candidate category is not allowed by policy", path))
+    defects.extend(_validate_candidate_evidence_fields(candidate, path, reviewed_at, validation_date))
+    return defects
+
+
+def _validate_candidate_evidence_fields(
+    candidate: dict,
+    path: str,
+    reviewed_at: object,
+    validation_date: date,
+) -> list[dict]:
+    defects: list[dict] = []
+    revision = candidate.get("revision")
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        defects.append(_defect("immutable-revision", "candidate revision must be a full immutable commit SHA", path))
+    if candidate.get("official_source") is not True:
+        defects.append(_defect("official-source", "official_source must be boolean true", path))
+    for field, code, label in (
+        ("license", "candidate-field", "license evidence is required"),
+        ("source_url", "candidate-evidence", "source_url evidence is required"),
+        ("permissions", "candidate-evidence", "permissions evidence is required"),
+        ("network", "candidate-evidence", "network evidence is required"),
+        ("scripts", "candidate-evidence", "scripts evidence is required"),
+        ("overlap", "candidate-evidence", "overlap evidence is required"),
+        ("evaluation", "candidate-evidence", "evaluation evidence is required"),
+        ("decision_reason", "candidate-evidence", "decision_reason evidence is required"),
+    ):
+        val = candidate.get(field)
+        if not isinstance(val, str) or not val.strip():
+            defects.append(_defect(code, label, path))
+    defects.extend(_validate_candidate_collections(candidate, path, reviewed_at, validation_date))
+    return defects
+
+
+def _validate_candidate_collections(
+    candidate: dict,
+    path: str,
+    reviewed_at: object,
+    validation_date: date,
+) -> list[dict]:
+    defects: list[dict] = []
+    source_paths = candidate.get("source_paths")
+    if not isinstance(source_paths, list) or not source_paths or not all(isinstance(i, str) and i.strip() for i in source_paths):
+        defects.append(_defect("candidate-evidence", "source_paths evidence is required", path))
+    if candidate.get("material_kind") not in MATERIAL_KINDS:
+        defects.append(_defect("candidate-evidence", "material_kind is invalid", path))
+    discovered_via = candidate.get("discovered_via")
+    if not isinstance(discovered_via, list) or not discovered_via or not all(isinstance(i, str) and i.startswith("https://") for i in discovered_via):
+        defects.append(_defect("candidate-evidence", "discovered_via must be a list of HTTPS URLs", path))
+    defects.extend(_validate_freshness(candidate, path))
+    freshness = candidate.get("freshness")
+    if isinstance(freshness, dict) and _valid_iso_date(freshness.get("checked_at")) and _valid_iso_date(reviewed_at):
+        checked_at = date.fromisoformat(freshness["checked_at"])
+        if checked_at > date.fromisoformat(str(reviewed_at)) or checked_at > validation_date:
+            defects.append(_defect("candidate-freshness", "freshness check cannot be later than reviewed_at or the validation date", path))
+    return defects
+
+
+def _validate_candidate_stages(candidate: dict, path: str) -> tuple[dict, list[dict]]:
+    defects: list[dict] = []
+    stages = candidate.get("stage_results")
+    if not isinstance(stages, dict) or set(stages) != set(STAGES):
+        defects.append(_defect("stage-results", "every required stage needs one result", path))
+        stages = {}
+    terminated = False
+    for stage in STAGES:
+        result = stages.get(stage, {})
+        status = result.get("status") if isinstance(result, dict) else None
+        evidence = result.get("evidence") if isinstance(result, dict) else None
+        if status not in STAGE_STATUSES or not isinstance(evidence, str) or not evidence.strip():
+            defects.append(_defect("stage-result", f"invalid {stage} result", path))
+        if status == "not_applicable" and stage != "quarantine_trial":
+            defects.append(_defect("stage-status", f"{stage} is mandatory and cannot be not_applicable", path))
+        if terminated and status != "not_run":
+            defects.append(_defect("halt-order", f"{stage} must not run after HALT", path))
+        if status == "not_run" and not terminated:
+            defects.append(_defect("stage-order", f"{stage} cannot be not_run without an earlier HALT", path))
+        terminated = terminated or status in {"halt", "not_run"}
+    return stages, defects
+
+
+def _is_promotion_fresh(candidate: dict, policy: dict, reviewed_at: object, validation_date: date) -> bool:
+    freshness = candidate.get("freshness", {})
+    freshness_contract = policy.get("freshness_contract", {})
+    max_age_days = freshness_contract.get("max_age_days") if isinstance(freshness_contract, dict) else None
+    if not (
+        isinstance(freshness, dict)
+        and freshness.get("status") == "current"
+        and _valid_iso_date(freshness.get("checked_at"))
+        and _valid_iso_date(reviewed_at)
+        and type(max_age_days) is int  # pylint: disable=unidiomatic-typecheck
+        and max_age_days > 0
+    ):
+        return False
+    checked_at = date.fromisoformat(freshness["checked_at"])
+    return validation_date - timedelta(days=max_age_days) <= checked_at <= validation_date
+
+
+def _validate_adoption_gates(
+    candidate: dict,
+    policy: dict,
+    stages: dict,
+    decision: object,
+    reviewed_at: object,
+    validation_date: date,
+    path: str,
+) -> list[dict]:
+    defects: list[dict] = []
+    gate_labels = {
+        "adopt-code": ("adopt-code-gates", "code adoption requires every gate to pass"),
+        "adopt-tool": ("adopt-tool-gates", "tool adoption requires every gate to pass"),
+    }
+    if decision in gate_labels:
+        code, msg = gate_labels[str(decision)]
+        if any(stages.get(stage, {}).get("status") != "pass" for stage in STAGES):
+            defects.append(_defect(code, msg, path))
+        promotion = candidate.get("promotion_pr")
+        if not isinstance(promotion, str) or not PROMOTION_PR_PATTERN.fullmatch(promotion):
+            defects.append(_defect("promotion-pr", f"{str(decision).split('-')[1]} adoption requires a separate SHAFT promotion PR", path))
+    defects.extend(_validate_tool(candidate, policy, path))
+    if decision in gate_labels and not _is_promotion_fresh(candidate, policy, reviewed_at, validation_date):
+        defects.append(_defect("promotion-freshness", "code and tool promotion require current, unexpired freshness", path))
+    return defects
+
+
+def _validate_candidate_decision(
+    candidate: dict,
+    policy: dict,
+    stages: dict,
+    reviewed_at: object,
+    validation_date: date,
+    path: str,
+) -> list[dict]:
+    defects: list[dict] = []
+    decision = candidate.get("decision")
+    if decision not in DECISIONS:
+        defects.append(_defect("candidate-decision", "unknown candidate decision", path))
+    if not isinstance(candidate.get("vendor_policy_duplication"), bool):
+        defects.append(_defect("candidate-field", "vendor_policy_duplication must be boolean", path))
+    if candidate.get("vendor_policy_duplication") and decision != "reject":
+        defects.append(_defect("vendor-policy", "vendor-specific policy duplication must be rejected", path))
+    if decision == "reject" and not any(isinstance(stages.get(s), dict) and stages[s].get("status") == "halt" for s in STAGES):
+        defects.append(_defect("reject-halt", "a rejection must identify its HALT stage", path))
+    defects.extend(_validate_adoption_gates(candidate, policy, stages, decision, reviewed_at, validation_date, path))
+    defects.extend(_validate_pattern_and_files(candidate, stages, decision, path))
+    return defects
+
+
+def _validate_pattern_and_files(candidate: dict, stages: dict, decision: object, path: str) -> list[dict]:
+    defects: list[dict] = []
+    if decision in {"adopt-pattern", "retain-test-target"}:
+        required = ("provenance_license", "static_review", "local_evaluation")
+        if any(stages.get(stage, {}).get("status") != "pass" for stage in required):
+            defects.append(_defect("pattern-gates", "pattern and test-target reuse require cleared provenance, static review, and local evaluation", path))
+        quarantine_status = stages.get("quarantine_trial", {}).get("status")
+        if quarantine_status not in {"pass", "not_applicable"}:
+            defects.append(_defect("pattern-gates", "pattern and test-target quarantine must pass or be explicitly inapplicable", path))
+        if quarantine_status == "not_applicable" and candidate.get("material_kind") == "code":
+            defects.append(_defect("pattern-gates", "candidate code cannot waive the quarantine trial", path))
+    adopted_files = candidate.get("adopted_files")
+    if not isinstance(adopted_files, list):
+        defects.append(_defect("adopted-files", "adopted_files must be a list", path))
+    elif adopted_files:
+        defects.append(_defect("candidate-code", "this review PR must not contain adopted candidate files", path))
+    return defects
+
+
+def _validate_review_header(review: dict, validation_date: date) -> tuple[object, list[dict]]:
+    defects: list[dict] = []
     schema_version = review.get("schema_version")
-    if type(schema_version) is not int or schema_version != 2:  # pylint: disable=unidiomatic-typecheck  # Exact type rejects bool, subclasses, and __class__ spoofing.
+    if type(schema_version) is not int or schema_version != 2:  # pylint: disable=unidiomatic-typecheck
         defects.append(_defect("review-schema", "review schema_version must be integer 2"))
     reviewed_at = review.get("reviewed_at")
     try:
@@ -371,8 +556,39 @@ def validate_review(  # noqa: MC0001  # Ordered fail-closed schema gate is inten
             raise ValueError
     except ValueError:
         defects.append(_defect("review-date", "reviewed_at must be an ISO calendar date"))
-    if _valid_iso_date(reviewed_at) and date.fromisoformat(reviewed_at) > validation_date:
+    if _valid_iso_date(reviewed_at) and date.fromisoformat(str(reviewed_at)) > validation_date:
         defects.append(_defect("review-date", "reviewed_at cannot be later than the validation date"))
+    return reviewed_at, defects
+
+
+def _validate_review_footer(review: dict, policy: dict, candidates: list, ids: list[str], categories: set[str]) -> list[dict]:
+    defects: list[dict] = []
+    if len(ids) != len(set(ids)):
+        defects.append(_defect("candidate-id", "candidate ids must be unique"))
+    if categories != set(policy.get("allowed_categories", [])):
+        defects.append(_defect("candidate-categories", "review must cover every policy-owned candidate category"))
+    scope = review.get("review_scope", {})
+    if not isinstance(scope, dict):
+        defects.append(_defect("review-scope", "review_scope must be an object"))
+        scope = {}
+    if set(scope.get("candidate_ids", [])) != set(ids):
+        defects.append(_defect("review-scope", "review_scope candidate ids drifted"))
+    rejected = {c.get("id") for c in candidates if isinstance(c, dict) and c.get("decision") == "reject"}
+    if set(scope.get("rejected_candidate_ids", [])) != rejected:
+        defects.append(_defect("rejection-ledger", "every intentional rejection must be listed"))
+    if review.get("code_adopted") is not False:
+        defects.append(_defect("candidate-code", "candidate code must not enter the intake PR"))
+    return defects
+
+
+def validate_review(
+    review: dict,
+    policy: dict,
+    *,
+    as_of: date | None = None,
+) -> list[dict]:
+    validation_date = as_of or date.today()
+    reviewed_at, defects = _validate_review_header(review, validation_date)
     candidates = review.get("candidates")
     if not isinstance(candidates, list):
         return [_defect("review-shape", "candidates must be a list")]
@@ -383,149 +599,11 @@ def validate_review(  # noqa: MC0001  # Ordered fail-closed schema gate is inten
         if not isinstance(candidate, dict):
             defects.append(_defect("candidate-shape", "candidate must be an object", path))
             continue
-        missing = sorted(REQUIRED_CANDIDATE_FIELDS - set(candidate))
-        for field in missing:
-            defects.append(_defect("candidate-field", f"missing required field {field}", path))
-        identifier = candidate.get("id")
-        if not isinstance(identifier, str) or not re.fullmatch(r"[a-z0-9-]+", identifier):
-            defects.append(_defect("candidate-id", "candidate id must use lowercase hyphen-case", path))
-        else:
-            ids.append(identifier)
-        category = candidate.get("category")
-        if isinstance(category, str):
-            categories.add(category)
-            if category not in set(policy.get("allowed_categories", [])):
-                defects.append(_defect("candidate-category", "candidate category is not allowed by policy", path))
-        revision = candidate.get("revision")
-        if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
-            defects.append(_defect("immutable-revision", "candidate revision must be a full immutable commit SHA", path))
-        if candidate.get("official_source") is not True:
-            defects.append(_defect("official-source", "official_source must be boolean true", path))
-        if not isinstance(candidate.get("license"), str) or not candidate.get("license", "").strip():
-            defects.append(_defect("candidate-field", "license evidence is required", path))
-        for field in (
-            "source_url",
-            "permissions",
-            "network",
-            "scripts",
-            "overlap",
-            "evaluation",
-            "decision_reason",
-        ):
-            if not isinstance(candidate.get(field), str) or not candidate.get(field, "").strip():
-                defects.append(_defect("candidate-evidence", f"{field} evidence is required", path))
-        source_paths = candidate.get("source_paths")
-        if not isinstance(source_paths, list) or not source_paths or not all(
-            isinstance(item, str) and item.strip() for item in source_paths
-        ):
-            defects.append(_defect("candidate-evidence", "source_paths evidence is required", path))
-        if candidate.get("material_kind") not in MATERIAL_KINDS:
-            defects.append(_defect("candidate-evidence", "material_kind is invalid", path))
-        discovered_via = candidate.get("discovered_via")
-        if not isinstance(discovered_via, list) or not discovered_via or not all(
-            isinstance(item, str) and item.startswith("https://") for item in discovered_via
-        ):
-            defects.append(_defect("candidate-evidence", "discovered_via must be a list of HTTPS URLs", path))
-        defects.extend(_validate_freshness(candidate, path))
-        freshness = candidate.get("freshness")
-        if isinstance(freshness, dict) and _valid_iso_date(freshness.get("checked_at")) and _valid_iso_date(reviewed_at):
-            checked_at = date.fromisoformat(freshness["checked_at"])
-            if checked_at > date.fromisoformat(reviewed_at) or checked_at > validation_date:
-                defects.append(_defect("candidate-freshness", "freshness check cannot be later than reviewed_at or the validation date", path))
-        decision = candidate.get("decision")
-        if decision not in DECISIONS:
-            defects.append(_defect("candidate-decision", "unknown candidate decision", path))
-        stages = candidate.get("stage_results")
-        if not isinstance(stages, dict) or set(stages) != set(STAGES):
-            defects.append(_defect("stage-results", "every required stage needs one result", path))
-            stages = {}
-        terminated = False
-        for stage in STAGES:
-            result = stages.get(stage, {})
-            status = result.get("status") if isinstance(result, dict) else None
-            evidence = result.get("evidence") if isinstance(result, dict) else None
-            if status not in STAGE_STATUSES or not isinstance(evidence, str) or not evidence.strip():
-                defects.append(_defect("stage-result", f"invalid {stage} result", path))
-            if status == "not_applicable" and stage != "quarantine_trial":
-                defects.append(_defect("stage-status", f"{stage} is mandatory and cannot be not_applicable", path))
-            if terminated and status != "not_run":
-                defects.append(_defect("halt-order", f"{stage} must not run after HALT", path))
-            if status == "not_run" and not terminated:
-                defects.append(_defect("stage-order", f"{stage} cannot be not_run without an earlier HALT", path))
-            terminated = terminated or status in {"halt", "not_run"}
-        if not isinstance(candidate.get("vendor_policy_duplication"), bool):
-            defects.append(_defect("candidate-field", "vendor_policy_duplication must be boolean", path))
-        if candidate.get("vendor_policy_duplication") and decision != "reject":
-            defects.append(_defect("vendor-policy", "vendor-specific policy duplication must be rejected", path))
-        if decision == "reject" and not any(
-            isinstance(stages.get(stage), dict) and stages[stage].get("status") == "halt"
-            for stage in STAGES
-        ):
-            defects.append(_defect("reject-halt", "a rejection must identify its HALT stage", path))
-        if decision == "adopt-code":
-            if any(stages.get(stage, {}).get("status") != "pass" for stage in STAGES):
-                defects.append(_defect("adopt-code-gates", "code adoption requires every gate to pass", path))
-            promotion = candidate.get("promotion_pr")
-            if not isinstance(promotion, str) or not re.fullmatch(
-                r"https://github\.com/ShaftHQ/SHAFT_ENGINE/pull/\d+", promotion
-            ):
-                defects.append(_defect("promotion-pr", "code adoption requires a separate SHAFT promotion PR", path))
-        if decision == "adopt-tool":
-            if any(stages.get(stage, {}).get("status") != "pass" for stage in STAGES):
-                defects.append(_defect("adopt-tool-gates", "tool adoption requires every gate to pass", path))
-            promotion = candidate.get("promotion_pr")
-            if not isinstance(promotion, str) or not re.fullmatch(
-                r"https://github\.com/ShaftHQ/SHAFT_ENGINE/pull/\d+", promotion
-            ):
-                defects.append(_defect("promotion-pr", "tool adoption requires a separate SHAFT promotion PR", path))
-        defects.extend(_validate_tool(candidate, policy, path))
-        if decision in {"adopt-code", "adopt-tool"}:
-            freshness = candidate.get("freshness", {})
-            freshness_contract = policy.get("freshness_contract", {})
-            max_age_days = freshness_contract.get("max_age_days") if isinstance(freshness_contract, dict) else None
-            current_enough = False
-            if (
-                isinstance(freshness, dict)
-                and freshness.get("status") == "current"
-                and _valid_iso_date(freshness.get("checked_at"))
-                and _valid_iso_date(reviewed_at)
-                and type(max_age_days) is int  # pylint: disable=unidiomatic-typecheck
-                and max_age_days > 0
-            ):
-                checked_at = date.fromisoformat(freshness["checked_at"])
-                current_enough = validation_date - timedelta(days=max_age_days) <= checked_at <= validation_date
-            if not current_enough:
-                defects.append(_defect("promotion-freshness", "code and tool promotion require current, unexpired freshness", path))
-        if decision in {"adopt-pattern", "retain-test-target"}:
-            required = ("provenance_license", "static_review", "local_evaluation")
-            if any(stages.get(stage, {}).get("status") != "pass" for stage in required):
-                defects.append(_defect("pattern-gates", "pattern and test-target reuse require cleared provenance, static review, and local evaluation", path))
-            quarantine_status = stages.get("quarantine_trial", {}).get("status")
-            if quarantine_status not in {"pass", "not_applicable"}:
-                defects.append(_defect("pattern-gates", "pattern and test-target quarantine must pass or be explicitly inapplicable", path))
-            if quarantine_status == "not_applicable" and candidate.get("material_kind") == "code":
-                defects.append(_defect("pattern-gates", "candidate code cannot waive the quarantine trial", path))
-        adopted_files = candidate.get("adopted_files")
-        if not isinstance(adopted_files, list):
-            defects.append(_defect("adopted-files", "adopted_files must be a list", path))
-        elif adopted_files:
-            defects.append(_defect("candidate-code", "this review PR must not contain adopted candidate files", path))
-    if len(ids) != len(set(ids)):
-        defects.append(_defect("candidate-id", "candidate ids must be unique"))
-    allowed_categories = set(policy.get("allowed_categories", []))
-    if categories != allowed_categories:
-        defects.append(_defect("candidate-categories", "review must cover every policy-owned candidate category"))
-    scope = review.get("review_scope", {})
-    if not isinstance(scope, dict):
-        defects.append(_defect("review-scope", "review_scope must be an object"))
-        scope = {}
-    if set(scope.get("candidate_ids", [])) != set(ids):
-        defects.append(_defect("review-scope", "review_scope candidate ids drifted"))
-    rejected = {candidate.get("id") for candidate in candidates if isinstance(candidate, dict) and candidate.get("decision") == "reject"}
-    if set(scope.get("rejected_candidate_ids", [])) != rejected:
-        defects.append(_defect("rejection-ledger", "every intentional rejection must be listed"))
-    if review.get("code_adopted") is not False:
-        defects.append(_defect("candidate-code", "candidate code must not enter the intake PR"))
+        defects.extend(_validate_candidate_metadata(candidate, policy, path, ids, categories, reviewed_at, validation_date))
+        stages, stage_defects = _validate_candidate_stages(candidate, path)
+        defects.extend(stage_defects)
+        defects.extend(_validate_candidate_decision(candidate, policy, stages, reviewed_at, validation_date, path))
+    defects.extend(_validate_review_footer(review, policy, candidates, ids, categories))
     return defects
 
 

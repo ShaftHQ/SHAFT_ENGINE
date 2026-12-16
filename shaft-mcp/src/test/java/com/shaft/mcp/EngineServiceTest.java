@@ -151,7 +151,7 @@ class EngineServiceTest {
      *   <li>Search for "shaft_engine"</li>
      *   <li>Wait for search results</li>
      *   <li>Retrieve the URL of the first organic search result</li>
-     *   <li>Assert the URL contains "github.com/ShaftHQ/SHAFT_ENGINE" (case-insensitive)</li>
+     *   <li>Assert the URL contains "github.com/ShaftHQ/shaft" (case-insensitive)</li>
      * </ol>
      */
     @Test
@@ -180,8 +180,8 @@ class EngineServiceTest {
 
         // Assert the first organic result points to the official SHAFT_ENGINE GitHub repository
         assertTrue(
-                firstResultHref.toLowerCase().contains("github.com/shafthq/shaft_engine"),
-                "First search result URL should contain 'github.com/ShaftHQ/SHAFT_ENGINE' (case-insensitive), actual: " + firstResultHref
+                firstResultHref.toLowerCase().contains("github.com/shafthq/shaft"),
+                "First search result URL should contain 'github.com/ShaftHQ/shaft' (case-insensitive), actual: " + firstResultHref
         );
 
         logger.info("DuckDuckGo search scenario passed. First result URL: {}", firstResultHref);

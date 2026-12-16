@@ -153,7 +153,7 @@ class GraphqlOwnerNameVariablesTest(unittest.TestCase):
             out.stderr = ""
             return out
 
-        with unittest.mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "ShaftHQ/SHAFT_ENGINE"}, clear=False), unittest.mock.patch.object(
+        with unittest.mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "ShaftHQ/shaft"}, clear=False), unittest.mock.patch.object(
             validate.subprocess, "run", side_effect=fake_run
         ):
             labels = validate._fetch_issue_labels_graphql(["1"])
@@ -161,7 +161,7 @@ class GraphqlOwnerNameVariablesTest(unittest.TestCase):
         cmd = captured["cmd"]
         self.assertIn("query($owner: String!, $name: String!)", " ".join(cmd))
         self.assertIn("owner=ShaftHQ", cmd)
-        self.assertIn("name=SHAFT_ENGINE", cmd)
+        self.assertIn("name=shaft", cmd)
         joined = " ".join(cmd)
         self.assertNotIn('owner: "ShaftHQ"', joined)
         self.assertNotIn('name: "SHAFT_ENGINE"', joined)

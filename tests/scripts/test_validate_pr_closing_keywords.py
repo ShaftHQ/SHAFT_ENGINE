@@ -140,7 +140,7 @@ class FindNegatedAutoclosesTest(unittest.TestCase):
 
     def test_full_issue_url_negation_is_flagged(self):
         errors = find_negated_autocloses(
-            "This does not fix https://github.com/ShaftHQ/SHAFT_ENGINE/issues/3930 fully."
+            "This does not fix https://github.com/ShaftHQ/shaft/issues/3930 fully."
         )
         self.assertEqual(len(errors), 1)
         self.assertIn("#3930", errors[0]["message"])
@@ -148,7 +148,7 @@ class FindNegatedAutoclosesTest(unittest.TestCase):
 
 class FindNegatedAutoclosesInCommitsTest(unittest.TestCase):
     # Exact raw commit text (byte-for-byte, via `gh api
-    # repos/ShaftHQ/SHAFT_ENGINE/commits/82b7d875331ecb28a16256907949477f86f8add2`) of the
+    # repos/ShaftHQ/shaft/commits/82b7d875331ecb28a16256907949477f86f8add2`) of the
     # real branch commit behind the #3930 incident (issue #4146): a force-push at
     # 15:47:32Z added this as a second commit to PR #4141's already-auto-merge-armed
     # branch, and the merge one minute later (15:48:09Z) squash-merged it byte-for-byte
@@ -180,7 +180,7 @@ class FindNegatedAutoclosesInCommitsTest(unittest.TestCase):
         self.assertIn("82b7d875331e", errors[0]["message"])
 
     # Exact raw commit text (via `gh api
-    # repos/ShaftHQ/SHAFT_ENGINE/commits/41cf8fb0ea5fd5c971b7123327870b37c87379dd`) found
+    # repos/ShaftHQ/shaft/commits/41cf8fb0ea5fd5c971b7123327870b37c87379dd`) found
     # while measuring dewrap false positives against this repo's own merged-PR history:
     # an independent, unrelated occurrence of the same shape, months after #3930 and by
     # a different author, quoting PR #4068's disclaimer while explaining the #3930

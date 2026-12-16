@@ -7,11 +7,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,20 +23,91 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class Wave2SurfaceServicesTest {
 
     @Test
-    void mobileLifecycleHelperBuildsExplicitHeadedAndHeadlessCommands() {
-        List<String> headlessAndroid = McpMobileLifecycleHelper.androidStartCommand("Pixel_8_API_35", true);
+    void mobileLifecycleHelperBuildsExplicitHeadedAndHeadlessCommands(@TempDir Path tempDir) throws Exception {
+        List<String> headlessAndroid = McpMobileLifecycleHelper.androidStartCommand(
+                "Pixel_8_API_35", true, "Linux", Map.of(), tempDir, Optional.of("systemd-run"), null);
         assertTrue(headlessAndroid.contains("-avd"));
         assertTrue(headlessAndroid.contains("Pixel_8_API_35"));
         assertTrue(headlessAndroid.contains("-no-window"));
+        assertTrue(headlessAndroid.contains("-no-audio"));
+        assertTrue(headlessAndroid.contains("-no-boot-anim"));
         assertTrue(headlessAndroid.contains("swiftshader_indirect"));
+        assertTrue(headlessAndroid.contains("MemoryMax=8G"));
 
-        List<String> headedAndroid = McpMobileLifecycleHelper.androidStartCommand("Pixel_8_API_35", false);
-        assertFalse(headedAndroid.contains("-no-window"));
+        List<String> headedLinuxWithDisplay = McpMobileLifecycleHelper.androidStartCommand(
+                "Pixel_8_API_35", false, "Linux", Map.of("DISPLAY", ":0"), tempDir,
+                Optional.of("systemd-run"), null);
+        assertFalse(headedLinuxWithDisplay.contains("-no-window"));
+        assertTrue(headedLinuxWithDisplay.contains("-no-audio"));
+        assertTrue(headedLinuxWithDisplay.contains("-no-boot-anim"));
+        assertTrue(headedLinuxWithDisplay.contains("swiftshader_indirect"));
+        assertTrue(headedLinuxWithDisplay.contains("MemoryMax=10G"));
+        assertTrue(headedLinuxWithDisplay.contains("MemorySwapMax=0"));
+
+        List<String> headedLinuxWithoutDisplay = McpMobileLifecycleHelper.androidStartCommand(
+                "Pixel_8_API_35", false, "Linux", Map.of(), tempDir, Optional.empty(), null);
+        assertTrue(headedLinuxWithoutDisplay.contains("-no-window"));
+        assertTrue(headedLinuxWithoutDisplay.contains("swiftshader_indirect"));
+        assertFalse(headedLinuxWithoutDisplay.contains("systemd-run"));
+
+        List<String> headedMac = McpMobileLifecycleHelper.androidStartCommand(
+                "Pixel_8_API_35", false, "Mac OS X", Map.of(), tempDir, Optional.empty(), null);
+        assertFalse(headedMac.contains("-no-window"));
+        assertEquals("auto", headedMac.get(headedMac.indexOf("-gpu") + 1));
+        assertFalse(headedMac.contains("systemd-run"));
 
         assertEquals(List.of("xcrun", "simctl", "boot", "UDID-1"),
                 McpMobileLifecycleHelper.iosStartCommand("UDID-1", true));
         assertEquals(List.of("open", "-a", "Simulator", "--args", "-CurrentDeviceUDID", "UDID-1"),
                 McpMobileLifecycleHelper.iosStartCommand("UDID-1", false));
+
+        // #8400: OS default SDK root + semver-sorted cmdline-tools fallback
+        Path macHome = Files.createDirectories(tempDir.resolve("mac-home"));
+        Path sdk = Files.createDirectories(macHome.resolve("Library/Android/sdk"));
+        Path cmd9 = Files.createDirectories(sdk.resolve("cmdline-tools/9.0/bin")).resolve("sdkmanager");
+        Path cmd19 = Files.createDirectories(sdk.resolve("cmdline-tools/19.0/bin")).resolve("sdkmanager");
+        Files.writeString(cmd9, "");
+        Files.writeString(cmd19, "");
+        assertEquals(cmd19.toAbsolutePath().normalize().toString(),
+                McpMobileLifecycleHelper.resolveAndroidBinary("sdkmanager", "Mac OS X", Map.of(), macHome));
+        Path latest = Files.createDirectories(sdk.resolve("cmdline-tools/latest/bin")).resolve("sdkmanager");
+        Files.writeString(latest, "");
+        assertEquals(latest.toAbsolutePath().normalize().toString(),
+                McpMobileLifecycleHelper.resolveAndroidBinary("sdkmanager", "Mac OS X", Map.of(), macHome));
+    }
+
+    @Test
+    void mobileLifecycleHelperSelfHealsTargetZeroBeforeAndroidStart(@TempDir Path tempDir) throws Exception {
+        Path avdHome = Files.createDirectories(tempDir.resolve("avd-home"));
+        Path avdDir = Files.createDirectories(avdHome.resolve("Test_36_1.avd"));
+        Files.writeString(avdDir.resolve("config.ini"),
+                "image.sysdir.1=system-images/android-36.1/google_apis/x86_64/\n");
+        Path avdIni = avdHome.resolve("Test_36_1.ini");
+        Files.writeString(avdIni, "path=" + avdDir + "\ntarget=android-0\n");
+
+        McpProcessRunner fakeRunner = new McpProcessRunner() {
+            @Override
+            public ProcessResult run(List<String> command, Path workingDirectory, Map<String, String> environment, Duration timeout) {
+                return new ProcessResult(0, "ok", "", false);
+            }
+
+            @Override
+            public Process start(List<String> command, Path workingDirectory, Map<String, String> environment) {
+                try {
+                    assertTrue(Files.readString(avdIni).contains("target=android-36.1"));
+                } catch (Exception e) {
+                    throw new AssertionError(e);
+                }
+                return org.mockito.Mockito.mock(Process.class);
+            }
+        };
+        McpMobileLifecycleHelper helper = new McpMobileLifecycleHelper(
+                fakeRunner, tempDir, Map.of("ANDROID_AVD_HOME", avdHome.toString()), tempDir);
+
+        Map<String, Object> started = helper.startEmulator("Android", "Test_36_1", true);
+        assertEquals("Test_36_1", started.get("target"));
+        assertEquals("target=android-36.1\n", Files.readString(avdIni).lines()
+                .filter(l -> l.startsWith("target=")).findFirst().orElse("") + "\n");
     }
 
     @Test

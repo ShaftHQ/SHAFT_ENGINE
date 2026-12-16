@@ -22,6 +22,8 @@ on:
       - 'shaft-ai/**'
       - 'shaft-heal/**'
       - 'shaft-mcp/**'
+      - 'shaft-dashboard/**'
+      - 'shaft-dashboard-maven-plugin/**'
       - 'shaft-cli/**'
       - 'shaft-browserstack/**'
       - 'shaft-video/**'

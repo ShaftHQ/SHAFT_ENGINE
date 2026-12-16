@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -26,6 +27,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -80,6 +82,51 @@ class Wave2CliParityTest {
         assertTrue(Files.isDirectory(mergedAllureResults));
         assertTrue(Files.isRegularFile(temp.resolve("target/shaft-merged-report/speedboard.html")));
         assertTrue(Files.isRegularFile(mergedAllureResults.resolve("r1-result.json")));
+    }
+
+    @Test
+    void testCommandContextAwareHeadlessDefaults(@TempDir Path temp) throws Exception {
+        Files.writeString(temp.resolve("pom.xml"), "<project/>", StandardCharsets.UTF_8);
+
+        List<List<String>> interactiveCmds = new ArrayList<>();
+        TestCommand desktopCmd = new TestCommand((command, dir, out, err) -> {
+            interactiveCmds.add(command);
+            return 0;
+        }, Map.of("DISPLAY", ":0"), "Linux");
+        assertEquals(0, new CommandLine(desktopCmd).execute("run", "--project-dir", temp.toString()));
+        assertFalse(interactiveCmds.getFirst().stream().anyMatch(a -> a.startsWith("-DheadlessExecution=")));
+
+        List<List<String>> macCmds = new ArrayList<>();
+        TestCommand macCmd = new TestCommand((command, dir, out, err) -> {
+            macCmds.add(command);
+            return 0;
+        }, Map.of(), "Mac OS X");
+        assertEquals(0, new CommandLine(macCmd).execute("run", "--project-dir", temp.toString()));
+        assertFalse(macCmds.getFirst().stream().anyMatch(a -> a.startsWith("-DheadlessExecution=")));
+
+        List<List<String>> ciCmds = new ArrayList<>();
+        TestCommand ciCmd = new TestCommand((command, dir, out, err) -> {
+            ciCmds.add(command);
+            return 0;
+        }, Map.of("CI", "true", "DISPLAY", ":0"), "Linux");
+        assertEquals(0, new CommandLine(ciCmd).execute("run", "--project-dir", temp.toString()));
+        assertTrue(ciCmds.getFirst().contains("-DheadlessExecution=true"));
+
+        List<List<String>> noDisplayLinux = new ArrayList<>();
+        TestCommand headlessLinuxCmd = new TestCommand((command, dir, out, err) -> {
+            noDisplayLinux.add(command);
+            return 0;
+        }, Map.of(), "Linux");
+        assertEquals(0, new CommandLine(headlessLinuxCmd).execute("run", "--project-dir", temp.toString()));
+        assertTrue(noDisplayLinux.getFirst().contains("-DheadlessExecution=true"));
+
+        List<List<String>> explicitHeaded = new ArrayList<>();
+        TestCommand headedInCi = new TestCommand((command, dir, out, err) -> {
+            explicitHeaded.add(command);
+            return 0;
+        }, Map.of("CI", "true"), "Linux");
+        assertEquals(0, new CommandLine(headedInCi).execute("run", "--project-dir", temp.toString(), "--headed"));
+        assertTrue(explicitHeaded.getFirst().contains("-DheadlessExecution=false"));
     }
 
     @Test

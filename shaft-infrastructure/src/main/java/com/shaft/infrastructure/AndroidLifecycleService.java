@@ -124,7 +124,9 @@ final class AndroidLifecycleService {
 
     /** System property that sets the emulator host-memory cap in GiB; {@code 0} disables the cap (#6825). */
     static final String MEMORY_CAP_PROPERTY = "shaft.android.emulator.memoryMaxGb";
+    static final String HEADLESS_PROPERTY = "shaft.android.emulator.headless";
     static final int DEFAULT_MEMORY_CAP_GB = 8;
+    static final int HEADED_OR_HIGH_DPI_MEMORY_CAP_GB = 10;
     private static final java.util.function.Supplier<Optional<String>> SYSTEMD_RUN_PROBE =
             AndroidLifecycleService::probeSystemdRun;
 
@@ -135,15 +137,23 @@ final class AndroidLifecycleService {
      * cap is {@code 0}, or when {@code systemd-run --user} is unavailable, so startup never depends on it.
      */
     static List<String> memoryCapPrefix(String osName, String configuredGb, Optional<String> systemdRun) {
+        return memoryCapPrefix(osName, configuredGb, systemdRun, true, false);
+    }
+
+    static List<String> memoryCapPrefix(String osName, String configuredGb, Optional<String> systemdRun,
+                                        boolean headless, boolean highDpiOrLargeRam) {
         if (osName == null || !osName.toLowerCase(java.util.Locale.ROOT).contains("linux") || systemdRun.isEmpty()) {
             return List.of();
         }
-        int capGb = DEFAULT_MEMORY_CAP_GB;
+        int defaultCapGb = (!headless || highDpiOrLargeRam)
+                ? HEADED_OR_HIGH_DPI_MEMORY_CAP_GB
+                : DEFAULT_MEMORY_CAP_GB;
+        int capGb = defaultCapGb;
         if (configuredGb != null && !configuredGb.isBlank()) {
             try {
                 capGb = Integer.parseInt(configuredGb.trim());
             } catch (NumberFormatException ignored) {
-                capGb = DEFAULT_MEMORY_CAP_GB;
+                capGb = defaultCapGb;
             }
         }
         if (capGb <= 0) {
@@ -176,6 +186,13 @@ final class AndroidLifecycleService {
         Map<String, String> androidEnvironment = androidEnvironment();
         Set<String> removed = Set.of("APPIUM_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "ANDROID_AVD_HOME",
                 "ANDROID_SERIAL", "REPO_OS_OVERRIDE");
+        boolean headless = Boolean.parseBoolean(System.getProperty(HEADLESS_PROPERTY, "true"));
+        Path avdHome = layout.avdRoot().getParent();
+        if (avdHome != null) {
+            AndroidAvdMetadata.healTargetZero(avdHome, request.avdName());
+        }
+        boolean highDpiOrLargeRam = avdHome != null && AndroidAvdMetadata.isHighDpiOrLargeRamAvd(
+                avdHome, request.avdName(), request.ramMb());
         boolean coldBoot = coldBootRequested;
         coldBootRequested = false;
         IOException wedgeFailure = null;
@@ -184,9 +201,10 @@ final class AndroidLifecycleService {
             AndroidOwnedProcess appium = null;
             try {
                 List<String> emulatorCommand = new ArrayList<>(memoryCapPrefix(System.getProperty("os.name", ""),
-                        System.getProperty(MEMORY_CAP_PROPERTY), SYSTEMD_RUN_PROBE.get()));
+                        System.getProperty(MEMORY_CAP_PROPERTY), SYSTEMD_RUN_PROBE.get(),
+                        headless, highDpiOrLargeRam));
                 emulatorCommand.addAll(EmulatorBoot.emulatorCommand(layout.emulator().toString(), request.avdName(),
-                        EMULATOR_CONSOLE_PORT, request.ramMb(), request.cores(), coldBoot));
+                        EMULATOR_CONSOLE_PORT, request.ramMb(), request.cores(), coldBoot, headless));
                 emulator = runtime.start("emulator", emulatorCommand, layout.sdkRoot(), androidEnvironment, removed,
                         layout.emulatorLog());
                 health.awaitEmulator(layout.serial(), layout, androidEnvironment, options.startupTimeout());
