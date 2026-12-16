@@ -121,7 +121,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual((1,), tuple(item.number for item in parsed))
 
     def test_split_repository(self):
-        self.assertEqual(("ShaftHQ", "SHAFT_ENGINE"), split_repository("ShaftHQ/shaft"))
+        self.assertEqual(("ShaftHQ", "shaft"), split_repository("ShaftHQ/shaft"))
         with self.assertRaises(ValueError):
             split_repository("not-a-slug")
 
