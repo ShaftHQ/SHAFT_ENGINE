@@ -13,10 +13,8 @@ import com.shaft.dashboard.results.RunArchiver;
 import com.shaft.dashboard.secrets.SecretsStore;
 import org.jspecify.annotations.Nullable;
 
-import java.io.BufferedReader;
+import java.io.BufferedInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -34,6 +32,10 @@ import java.util.stream.Stream;
  */
 public final class TestRunner {
 
+    private static final long PREFLIGHT_CACHE_TTL_MS = 20_000L;
+
+    private record CachedPreflight(long fetchedAtMs, List<HookResult> results) {}
+
     private final Path repoRoot;
     private final DashboardProcessStreamer streamer;
     private final ResultInspector resultInspector;
@@ -41,6 +43,7 @@ public final class TestRunner {
     private final TargetProvider targetProvider;
     private final ExecutionPlanBuilder planBuilder;
     private final PreflightHookRunner hookRunner;
+    private final Map<String, CachedPreflight> preflightCache = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Map<String, Object> lastRunParams = Map.of(
             "testScope", "all",
             "targetPlatform", "web",
@@ -84,9 +87,38 @@ public final class TestRunner {
         return runArchiver;
     }
 
+    /** Clears cached preflight hook results (e.g., when secrets or session tokens update). */
+    public void clearPreflightCache() {
+        preflightCache.clear();
+    }
+
+    /** Resolves local-first target recommendations for the given platform. */
+    public Map<String, Object> resolveRecommendedTarget(@Nullable String rawPlatform) {
+        String platform = DashboardRunValidator.normalizePlatform(rawPlatform);
+        if (targetProvider instanceof DefaultTargetProvider dtp) {
+            return dtp.resolveRecommendedTarget(repoRoot, platform);
+        }
+        return targetProvider.resolveTarget(repoRoot, platform, "local");
+    }
+
     /** Validates a run configuration and builds the exact Maven/Gradle argv preview. */
     public Map<String, Object> preview(@Nullable Map<String, Object> params) {
         return planBuilder.buildPlan(repoRoot, params, targetProvider);
+    }
+
+    private List<HookResult> runPreflightHooksCached(Map<String, Object> params) {
+        String cacheKey = DashboardRunValidator.normalizePlatform(DashboardJson.str(params, "targetPlatform", "web"))
+                + ":" + DashboardRunValidator.normalizeTarget(DashboardJson.str(params, "target", "local"));
+        long now = System.currentTimeMillis();
+        CachedPreflight cached = preflightCache.get(cacheKey);
+        if (cached != null && (now - cached.fetchedAtMs()) < PREFLIGHT_CACHE_TTL_MS) {
+            return cached.results();
+        }
+        List<HookResult> results = hookRunner.runAll(params);
+        if (results.stream().allMatch(HookResult::ok)) {
+            preflightCache.put(cacheKey, new CachedPreflight(now, results));
+        }
+        return results;
     }
 
     /** Atomically reserves the active run slot and launches an asynchronous test run. */
@@ -102,7 +134,7 @@ public final class TestRunner {
                     || !Boolean.TRUE.equals(plan.get("canExecuteLocally"))) {
                 throw new IllegalArgumentException("Cannot run invalid configuration: " + plan.get("warnings"));
             }
-            List<HookResult> hooks = hookRunner.runAll(params != null ? params : Map.of());
+            List<HookResult> hooks = runPreflightHooksCached(params != null ? params : Map.of());
             List<HookResult> blockers = hooks.stream()
                     .filter(h -> !h.ok() && "error".equalsIgnoreCase(h.severity()))
                     .toList();
@@ -390,7 +422,7 @@ public final class TestRunner {
         Process proc = pb.start();
         taskInfo.process = proc;
         try {
-            readProcessLines(taskInfo, proc, prefix, log);
+            readProcessLines(streamer, taskInfo, proc, prefix, log);
             try {
                 return proc.waitFor();
             } catch (InterruptedException e) {
@@ -404,17 +436,23 @@ public final class TestRunner {
     }
 
     private static void readProcessLines(
-            TaskInfo taskInfo, Process proc, String prefix, Consumer<String> log) throws IOException {
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                log.accept(prefix + line);
-                if (isStopped(taskInfo)) {
-                    DashboardProcessStreamer.destroyProcessTree(proc);
-                    break;
-                }
-            }
+            DashboardProcessStreamer streamer,
+            TaskInfo taskInfo,
+            Process proc,
+            String prefix,
+            Consumer<String> log) throws IOException {
+        try (BufferedInputStream processOutput = new BufferedInputStream(proc.getInputStream())) {
+            DashboardProcessStreamer.consumeStreamWithCrCoalescing(
+                    processOutput,
+                    () -> isStopped(taskInfo),
+                    () -> DashboardProcessStreamer.destroyProcessTree(proc),
+                    (line, replaceLast) -> {
+                        if (replaceLast) {
+                            streamer.emitTaskLine(taskInfo, prefix + line, true);
+                        } else {
+                            log.accept(prefix + line);
+                        }
+                    });
         } catch (IOException e) {
             if (!isStopped(taskInfo)) {
                 throw e;

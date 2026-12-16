@@ -96,8 +96,19 @@ final class ResultParseSupport {
                 return true;
             }
         }
-        return row.get("classificationTags") instanceof List<?> tags
-                && tags.stream().anyMatch(t -> t != null && String.valueOf(t).toLowerCase(Locale.ROOT).contains(query));
+        if (row.get("classificationTags") instanceof List<?> tags
+                && tags.stream().anyMatch(t -> t != null && String.valueOf(t).toLowerCase(Locale.ROOT).contains(query))) {
+            return true;
+        }
+        return row.get("attachments") instanceof List<?> atts && atts.stream().anyMatch(a -> {
+            if (!(a instanceof Map<?, ?> am)) {
+                return false;
+            }
+            Object n = am.get("name");
+            Object s = am.get("source");
+            return (n != null && String.valueOf(n).toLowerCase(Locale.ROOT).contains(query))
+                    || (s != null && String.valueOf(s).toLowerCase(Locale.ROOT).contains(query));
+        });
     }
 
     static PageSlice paginate(List<Map<String, Object>> items, int page, int pageSize) {

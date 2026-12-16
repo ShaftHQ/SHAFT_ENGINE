@@ -6,6 +6,7 @@ import com.shaft.dashboard.internal.DashboardJson;
 import com.shaft.dashboard.internal.DashboardProcessStreamer;
 import com.shaft.dashboard.internal.DashboardRunValidator;
 import com.shaft.dashboard.internal.HostEnvSupport;
+import com.shaft.dashboard.setup.AndroidAvdResolver;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -16,6 +17,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -190,21 +192,23 @@ public final class SystemProbe {
         }
     }
 
-    /** Probes host metadata, toolchain checks, and live mobile/browser runtime capabilities. */
+    /** Probes host metadata, toolchain checks, diagnostics, and live mobile/browser runtime capabilities. */
     public Map<String, Object> probe(boolean fast) {
         String osFamily = detectOsFamily();
         String arch = detectArch();
         String buildTool = DashboardRunValidator.detectBuildTool(repoRoot);
         Set<String> stacks = detectRepoStacks(repoRoot);
 
-        Map<String, Object> host = buildHostMap(osFamily, arch, buildTool, stacks);
+        Map<String, Object> host = buildHostMap(osFamily, arch, buildTool, stacks, fast);
         List<Map<String, Object>> checks = collectChecks(osFamily, buildTool, fast, stacks);
         Map<String, Object> runtime = collectRuntime(osFamily, fast, stacks);
         Map<String, Object> capabilities = buildCapabilities(osFamily, fast, checks, runtime, stacks);
+        List<Map<String, Object>> diagnostics = buildDiagnostics(osFamily, fast, checks, runtime, stacks);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("host", host);
         out.put("checks", checks);
+        out.put("diagnostics", diagnostics);
         out.put("runtime", runtime);
         out.put("capabilities", capabilities);
         out.put("detectedStacks", new ArrayList<>(stacks));
@@ -213,7 +217,7 @@ public final class SystemProbe {
     }
 
     private Map<String, Object> buildHostMap(
-            String osFamily, String arch, String buildTool, Set<String> stacks) {
+            String osFamily, String arch, String buildTool, Set<String> stacks, boolean fast) {
         Map<String, Object> host = new LinkedHashMap<>();
         host.put("osFamily", osFamily);
         host.put("osName", System.getProperty("os.name", "Unknown"));
@@ -224,11 +228,13 @@ public final class SystemProbe {
         host.put("buildTool", buildTool);
         host.put("repoRoot", repoRoot.toString());
         host.put("detectedStacks", new ArrayList<>(stacks));
+        host.put("freeRamMb", fast ? 0L : ProbeSupport.detectFreeRamMb(repoRoot, osFamily));
         return host;
     }
 
     private List<Map<String, Object>> collectChecks(
             String osFamily, String buildTool, boolean fast, Set<String> stacks) {
+        boolean mobileApp = mobileProbe.isApplicable(repoRoot, stacks);
         CompletableFuture<Map<String, Object>> fJdk =
                 CompletableFuture.supplyAsync(() -> checkJdk(osFamily), PROBE_POOL);
         CompletableFuture<Map<String, Object>> fMaven =
@@ -237,6 +243,12 @@ public final class SystemProbe {
                 CompletableFuture.supplyAsync(() -> checkGradle(osFamily, buildTool, fast), PROBE_POOL);
         CompletableFuture<Map<String, Object>> fAllure =
                 CompletableFuture.supplyAsync(() -> checkAllure(osFamily, fast), PROBE_POOL);
+        CompletableFuture<Map<String, Object>> fNode =
+                CompletableFuture.supplyAsync(() -> checkNode(osFamily, fast, mobileApp), PROBE_POOL);
+        CompletableFuture<Map<String, Object>> fPython =
+                CompletableFuture.supplyAsync(() -> checkPython(osFamily, fast), PROBE_POOL);
+        CompletableFuture<Map<String, Object>> fVirt =
+                CompletableFuture.supplyAsync(() -> checkVirtualization(osFamily, mobileApp && stacks.contains("android")), PROBE_POOL);
         CompletableFuture<List<Map<String, Object>>> fWeb =
                 CompletableFuture.supplyAsync(() -> webProbe.probe(repoRoot, osFamily, fast), PROBE_POOL);
         CompletableFuture<List<Map<String, Object>>> fMobile =
@@ -252,6 +264,9 @@ public final class SystemProbe {
         all.add(fMaven.join());
         all.add(fGradle.join());
         all.add(fAllure.join());
+        all.add(fNode.join());
+        all.add(fPython.join());
+        all.add(fVirt.join());
         all.addAll(fWeb.join());
         all.addAll(fMobile.join());
         all.addAll(fGrid.join());
@@ -261,25 +276,89 @@ public final class SystemProbe {
 
     private Map<String, Object> collectRuntime(String osFamily, boolean fast, Set<String> stacks) {
         boolean mobileActive = mobileProbe.isApplicable(repoRoot, stacks);
+        boolean runDeviceProbes = !fast && mobileActive;
         CompletableFuture<Map<String, Object>> fAppiumRt = CompletableFuture.supplyAsync(
-                () -> fast && !mobileActive ? Map.of("ready", false, "message", "Idle") : probeAppiumStatus(),
+                () -> (fast && !mobileActive) ? Map.of("ready", false, "message", "Idle") : probeAppiumStatus(),
                 PROBE_POOL);
         CompletableFuture<List<Map<String, Object>>> fAdb = CompletableFuture.supplyAsync(
-                () -> (fast || !mobileActive) ? List.of() : probeAdbDevices(osFamily), PROBE_POOL);
+                () -> runDeviceProbes ? probeAdbDevices(osFamily) : List.of(), PROBE_POOL);
         CompletableFuture<List<String>> fAvds = CompletableFuture.supplyAsync(
-                () -> (fast || !mobileActive) ? List.of() : probeAvds(osFamily), PROBE_POOL);
+                () -> runDeviceProbes ? probeAvds(osFamily) : List.of(), PROBE_POOL);
         CompletableFuture<List<Map<String, Object>>> fSims = CompletableFuture.supplyAsync(
-                () -> (fast || !mobileActive || !"macos".equals(osFamily))
-                        ? List.of()
-                        : probeIosSimulators(osFamily),
+                () -> (runDeviceProbes && "macos".equals(osFamily)) ? probeIosSimulators(osFamily) : List.of(),
                 PROBE_POOL);
+        CompletableFuture<Long> fQemuRam = CompletableFuture.supplyAsync(
+                () -> runDeviceProbes ? ProbeSupport.probeQemuRssMb(repoRoot, osFamily) : 0L, PROBE_POOL);
 
         Map<String, Object> runtime = new LinkedHashMap<>();
         runtime.put("appium", fAppiumRt.join());
         runtime.put("adbDevices", fAdb.join());
         runtime.put("avds", fAvds.join());
-        runtime.put("simulators", fSims.join());
+        List<Map<String, Object>> sims = fSims.join();
+        runtime.put("simulators", sims);
+        if (!sims.isEmpty()) {
+            runtime.put("recommendedSimulator", sims.get(0));
+        }
+        runtime.put("qemuRamMb", fQemuRam.join());
+        runtime.put("qemuCapMb", 12288L);
         return runtime;
+    }
+
+    Map<String, Object> checkNode(String osFamily, boolean fast, boolean applicable) {
+        String node = HostEnvSupport.resolveExecutable(osFamily, "node");
+        if (node == null) {
+            return ProbeSupport.checkItem("node", "Node.js", applicable, applicable ? "warn" : "info",
+                    "Node.js not found on PATH", "Install Node.js 20+ LTS (required for Appium / Allure CLI).",
+                    null, null, "macos".equals(osFamily) ? "brew install node@22" : "Install Node.js 22 LTS");
+        }
+        if (fast) {
+            return ProbeSupport.checkItem("node", "Node.js", applicable, "ok", "Found: " + node, "");
+        }
+        String out = ProbeSupport.firstNonEmptyLine(
+                DashboardProcessStreamer.execCapture(repoRoot, List.of(node, "-v"), 4).output());
+        return ProbeSupport.checkItem("node", "Node.js", applicable, "ok", out.isEmpty() ? node : "Node " + out, "");
+    }
+
+    Map<String, Object> checkPython(String osFamily, boolean fast) {
+        String py = HostEnvSupport.resolveExecutable(osFamily, "python3");
+        if (py == null && "windows".equals(osFamily)) {
+            py = HostEnvSupport.resolveExecutable(osFamily, "python");
+        }
+        if (py == null) {
+            return ProbeSupport.checkItem("python", "Python 3 (Optional)", false, "info",
+                    "Python 3 not found on PATH", "");
+        }
+        String detail = fast ? ("Found: " + py) : ProbeSupport.firstNonEmptyLine(
+                DashboardProcessStreamer.execCapture(repoRoot, List.of(py, "--version"), 4).output());
+        return ProbeSupport.checkItem("python", "Python 3 (Optional)", false, "ok",
+                detail.isEmpty() ? py : detail, "");
+    }
+
+    Map<String, Object> checkVirtualization(String osFamily, boolean applicable) {
+        if ("linux".equals(osFamily)) {
+            return checkLinuxKvm(applicable);
+        }
+        if ("macos".equals(osFamily)) {
+            DashboardProcessStreamer.CommandResult r =
+                    DashboardProcessStreamer.execCapture(repoRoot, List.of("sysctl", "-n", "kern.hv_support"), 3);
+            boolean ok = "1".equals(r.output().trim());
+            return ProbeSupport.checkItem("virtualization", "Apple Hypervisor", applicable,
+                    ok ? "ok" : (applicable ? "warn" : "info"),
+                    ok ? "Hypervisor.framework active (kern.hv_support=1)" : "Hypervisor check inconclusive", "");
+        }
+        return ProbeSupport.checkItem("virtualization", "Windows Hypervisor (WHPX)", false, "info",
+                "Ensure Windows Hypervisor Platform is enabled for fast Android Emulators", "");
+    }
+
+    private static Map<String, Object> checkLinuxKvm(boolean applicable) {
+        Path kvm = Paths.get("/dev/kvm");
+        boolean exists = Files.exists(kvm);
+        boolean readable = exists && Files.isReadable(kvm);
+        String status = readable ? "ok" : (applicable ? "warn" : "info");
+        String detail = readable ? "/dev/kvm accessible" : (exists ? "/dev/kvm not readable" : "/dev/kvm missing");
+        return ProbeSupport.checkItem("virtualization", "Hardware Virtualization (KVM)", applicable, status,
+                detail, readable ? "" : "Run `sudo usermod -aG kvm $USER` and re-login.",
+                null, null, readable ? null : "sudo usermod -aG kvm $USER");
     }
 
     private Map<String, Object> checkJdk(String osFamily) {
@@ -364,7 +443,9 @@ public final class SystemProbe {
                     .GET()
                     .build();
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            boolean ready = res.statusCode() == 200;
+            String body = res.body() == null ? "" : res.body();
+            boolean ready = res.statusCode() == 200
+                    && (body.contains("\"ready\":true") || body.contains("\"ready\": true"));
             out.put("ready", ready);
             out.put("message", ready ? "Appium listening on :4723" : "HTTP " + res.statusCode() + " from :4723");
         } catch (InterruptedException e) {
@@ -388,24 +469,45 @@ public final class SystemProbe {
         if (r.exitCode() != 0) {
             return List.of();
         }
+        return parseAdbDevicesOutput(r.output(), serial -> {
+            DashboardProcessStreamer.CommandResult sdkRes = DashboardProcessStreamer.execCapture(
+                    repoRoot, List.of(adb, "-s", serial, "shell", "getprop", "ro.build.version.sdk"), 3);
+            return sdkRes.output().trim();
+        });
+    }
+
+    static List<Map<String, Object>> parseAdbDevicesOutput(
+            String output, java.util.function.Function<String, String> sdkLookup) {
         List<Map<String, Object>> devices = new ArrayList<>();
-        for (String line : r.output().split("\\R", -1)) {
+        for (String line : output.split("\\R", -1)) {
             String trimmed = line.trim();
             if (trimmed.isEmpty() || trimmed.startsWith("List of devices")) {
                 continue;
             }
             String[] parts = trimmed.split("\\s+", -1);
-            if (parts.length >= 2) {
-                Map<String, Object> d = new LinkedHashMap<>();
-                d.put("serial", parts[0]);
-                d.put("state", parts[1]);
-                devices.add(d);
+            if (parts.length < 2) {
+                continue;
             }
+            Map<String, Object> d = new LinkedHashMap<>();
+            d.put("serial", parts[0]);
+            d.put("state", parts[1]);
+            if ("device".equals(parts[1])) {
+                String api = sdkLookup.apply(parts[0]);
+                if (api != null && !api.isBlank()) {
+                    d.put("sdkApi", api.trim());
+                }
+            }
+            devices.add(d);
         }
         return devices;
     }
 
     private List<String> probeAvds(String osFamily) {
+        Path avdHome = AndroidAvdResolver.resolveAvdHome(System.getenv(), System.getProperty("user.home", ""));
+        List<AndroidAvdResolver.AvdCandidate> compatible = AndroidAvdResolver.listCompatibleAvds(avdHome);
+        if (!compatible.isEmpty()) {
+            return compatible.stream().map(AndroidAvdResolver.AvdCandidate::name).toList();
+        }
         String emu = HostEnvSupport.resolveExecutable(osFamily, "emulator");
         if (emu == null) {
             return List.of();
@@ -433,15 +535,70 @@ public final class SystemProbe {
         if (r.exitCode() != 0 || r.output().isBlank()) {
             return List.of();
         }
+        return parseSimulatorsOutput(r.output());
+    }
+
+    static List<Map<String, Object>> parseSimulatorsOutput(String output) {
+        if (output.isBlank()) {
+            return List.of();
+        }
         try {
-            Map<String, Object> parsed = DashboardJson.parseObject(r.output());
+            Map<String, Object> parsed = DashboardJson.parseObject(output);
             Map<String, Object> devMap = DashboardJson.asObjectMap(parsed.get("devices"));
             List<Map<String, Object>> sims = new ArrayList<>();
             devMap.forEach((runtimeKey, rawList) -> ProbeSupport.collectSimulators(runtimeKey, rawList, sims));
+            ProbeSupport.sortSimulators(sims);
             return sims;
         } catch (RuntimeException e) {
             return List.of();
         }
+    }
+
+    static List<Map<String, Object>> buildDiagnostics(
+            String osFamily,
+            boolean fast,
+            List<Map<String, Object>> checks,
+            Map<String, Object> runtime,
+            Set<String> stacks) {
+        List<Map<String, Object>> diags = new ArrayList<>();
+        for (Map<String, Object> chk : checks) {
+            if (!Boolean.TRUE.equals(chk.get("applicable")) || "ok".equals(chk.get("status"))) {
+                continue;
+            }
+            Map<String, Object> d = new LinkedHashMap<>();
+            d.put("id", chk.get("id"));
+            d.put("severity", "missing".equals(chk.get("status")) ? "error" : "warn");
+            d.put("scope", chk.get("id"));
+            d.put("title", chk.get("label"));
+            d.put("detail", chk.get("detail"));
+            d.put("hint", chk.getOrDefault("hint", ""));
+            if (chk.containsKey("fixAction")) {
+                d.put("fixType", "action");
+                d.put("fixAction", chk.get("fixAction"));
+                d.put("fixLabel", chk.getOrDefault("fixLabel", "Fix"));
+            } else if (chk.containsKey("fixCommand")) {
+                d.put("fixType", "command");
+                d.put("fixCommand", chk.get("fixCommand"));
+                d.put("fixLabel", "Copy Fix");
+            }
+            diags.add(d);
+        }
+        if (!fast && "macos".equals(osFamily) && stacks.contains("ios")) {
+            Object rawSims = runtime.get("simulators");
+            if (rawSims instanceof List<?> sims && sims.isEmpty()) {
+                Map<String, Object> d = new LinkedHashMap<>();
+                d.put("id", "ios-runtime");
+                d.put("severity", "warn");
+                d.put("scope", "ios");
+                d.put("title", "iOS Simulator Runtime");
+                d.put("detail", "No available iPhone simulators found via xcrun simctl");
+                d.put("fixType", "action");
+                d.put("fixAction", "download-ios-runtime");
+                d.put("fixLabel", "Download iOS Runtime");
+                diags.add(d);
+            }
+        }
+        return diags;
     }
 
     @SuppressWarnings("unchecked")

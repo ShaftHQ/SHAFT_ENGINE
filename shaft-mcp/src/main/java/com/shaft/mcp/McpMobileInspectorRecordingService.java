@@ -72,78 +72,39 @@ final class McpMobileInspectorRecordingService {
         String platform = platform(platformName);
         String automation = "Android".equals(platform) ? "UiAutomator2" : "XCUITest";
         McpMobileToolchainStatus status = toolchain.status(platform);
-        List<String> warnings = new ArrayList<>(status.warnings());
-        status.diagnostics().stream()
-                .filter(diagnostic -> !diagnostic.available())
-                .map(McpMobileInspectorRecordingService::diagnosticWarning)
-                .forEach(warnings::add);
-        warnings.addAll(McpMobileCode.nativeWarnings(platform, app, appPackage, appActivity, bundleId));
+        List<String> warnings = collectInitialPrepareWarnings(status, platform, app, appPackage, appActivity, bundleId);
         List<String> nextSteps = new ArrayList<>();
-
-        boolean appReady = appDetailsReady(platform, app, appPackage, appActivity, bundleId);
-        String deviceId = text(udid);
-        if (deviceId.isBlank()) {
-            deviceId = readyAndroidDevice(status).map(McpMobileDevice::id).orElse("");
-        }
-        String plannedDeviceId = deviceId;
-        boolean realDeviceAvailable = !plannedDeviceId.isBlank()
-                && status.androidDevices().stream().anyMatch(device -> device.id().equals(plannedDeviceId)
-                && !device.emulator()
-                && "device".equals(device.state()));
+        boolean readyToStart = isPlanReady(status, appDetailsReady(platform, app, appPackage, appActivity, bundleId));
         String selectedAvd = text(selectedAndroidAvdName);
+        String deviceId = text(udid);
+        String resolvedDeviceName = text(deviceName);
+        String resolvedPlatformVersion = text(platformVersion);
+        boolean realDeviceAvailable = false;
         boolean willProvision = false;
         McpAndroidEmulatorProposal proposal = null;
-        boolean readyToStart = appReady;
-        if (status.diagnostics().stream().anyMatch(McpMobileInspectorRecordingService::blocksInspectorStart)) {
-            readyToStart = false;
-        }
 
         if ("Android".equals(platform)) {
-            boolean androidReadyDevice = !plannedDeviceId.isBlank()
-                    && status.androidDevices().stream().anyMatch(device -> device.id().equals(plannedDeviceId)
-                    && "device".equals(device.state()));
-            if (!androidReadyDevice) {
-                if (!selectedAvd.isBlank()) {
-                    proposal = toolchain.defaultAndroidProposal(selectedAvd, androidApiLevel, androidDeviceProfile,
-                            androidImageTag, androidAbi, androidRamMb, androidCores);
-                    nextSteps.add("Confirm this plan to start cached Android emulator `" + selectedAvd + "`.");
-                } else if (!status.cachedAndroidEmulators().isEmpty()) {
-                    readyToStart = false;
-                    nextSteps.add("Choose one cached Android emulator and call prepare again with selectedAndroidAvdName.");
-                    warnings.add("No connected Android devices were found. Cached emulators are available.");
-                } else if (provisionAndroidEmulator) {
-                    willProvision = true;
-                    proposal = toolchain.defaultAndroidProposal("", androidApiLevel, androidDeviceProfile,
-                            androidImageTag, androidAbi, androidRamMb, androidCores);
-                    nextSteps.add("Review the Android emulator proposal, then call start with this confirmation token.");
-                } else {
-                    readyToStart = false;
-                    warnings.add("No connected Android devices were found. Enable provisionAndroidEmulator or choose a cached AVD.");
-                }
-            }
-            if (status.adbAvailable()) {
-                nextSteps.add("Connected Android devices were checked with `adb devices -l`.");
-            } else {
-                nextSteps.add("adb is missing; start can install Android platform-tools under the SHAFT MCP cache.");
-            }
+            AndroidTargetPreparation android = prepareAndroidTarget(
+                    status, deviceId, selectedAvd, androidApiLevel, androidDeviceProfile,
+                    androidImageTag, androidAbi, androidRamMb, androidCores, provisionAndroidEmulator,
+                    nextSteps, warnings);
+            deviceId = android.deviceId();
+            realDeviceAvailable = android.realDeviceAvailable();
+            willProvision = android.willProvision();
+            proposal = android.proposal();
+            readyToStart = readyToStart && android.readyToStart();
         } else {
-            if (!System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac")) {
-                warnings.add("iOS Appium recording requires macOS with Xcode command-line tools and a reachable iOS target.");
-            }
-            if (text(udid).isBlank() && text(deviceName).isBlank()) {
-                warnings.add("Provide udid or deviceName for iOS Inspector sessions.");
-            }
-        }
-        if (!appReady) {
-            readyToStart = false;
+            IosTargetPreparation ios = prepareIosTarget(
+                    status, deviceId, resolvedDeviceName, resolvedPlatformVersion, nextSteps, warnings);
+            deviceId = ios.deviceId();
+            resolvedDeviceName = ios.deviceName();
+            resolvedPlatformVersion = ios.platformVersion();
         }
 
         String token = toolchain.newConfirmationToken();
-        String plannedOutput = outputPath == null || outputPath.isBlank()
-                ? "target/shaft-capture/recordings/mobile-inspector-" + platform.toLowerCase(Locale.ROOT) + ".json"
-                : outputPath;
+        String plannedOutput = defaultOutputPath(outputPath, platform);
         Map<String, Object> capabilities = capabilities(platform, automation, app, appPackage, appActivity, bundleId,
-                deviceId, deviceName, platformVersion, selectedAvd);
+                deviceId, resolvedDeviceName, resolvedPlatformVersion, selectedAvd);
         McpMobileInspectorPlan plan = new McpMobileInspectorPlan(
                 token,
                 platform,
@@ -158,12 +119,138 @@ final class McpMobileInspectorRecordingService {
                 capabilities,
                 status,
                 proposal,
-                List.of(McpMobileCode.nativeSetupBlock(platform, deviceName, DEFAULT_APPIUM_SERVER, automation,
-                        platformVersion, deviceId, app, appPackage, appActivity, bundleId)),
+                List.of(McpMobileCode.nativeSetupBlock(platform, resolvedDeviceName, DEFAULT_APPIUM_SERVER, automation,
+                        resolvedPlatformVersion, deviceId, app, appPackage, appActivity, bundleId)),
                 nextSteps,
                 warnings);
         preparedPlans.put(token, plan);
         return plan;
+    }
+
+    private record AndroidTargetPreparation(
+            String deviceId,
+            boolean realDeviceAvailable,
+            boolean willProvision,
+            McpAndroidEmulatorProposal proposal,
+            boolean readyToStart) {
+    }
+
+    private record IosTargetPreparation(String deviceId, String deviceName, String platformVersion) {
+    }
+
+    private List<String> collectInitialPrepareWarnings(
+            McpMobileToolchainStatus status,
+            String platform,
+            String app,
+            String appPackage,
+            String appActivity,
+            String bundleId) {
+        List<String> warnings = new ArrayList<>(status.warnings());
+        status.diagnostics().stream()
+                .filter(diagnostic -> !diagnostic.available())
+                .map(McpMobileInspectorRecordingService::diagnosticWarning)
+                .forEach(warnings::add);
+        warnings.addAll(McpMobileCode.nativeWarnings(platform, app, appPackage, appActivity, bundleId));
+        return warnings;
+    }
+
+    private static boolean isPlanReady(McpMobileToolchainStatus status, boolean appReady) {
+        return appReady && status.diagnostics().stream()
+                .noneMatch(McpMobileInspectorRecordingService::blocksInspectorStart);
+    }
+
+    private static String defaultOutputPath(String outputPath, String platform) {
+        return text(outputPath).isBlank()
+                ? "target/shaft-capture/recordings/mobile-inspector-" + platform.toLowerCase(Locale.ROOT) + ".json"
+                : outputPath;
+    }
+
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    private AndroidTargetPreparation prepareAndroidTarget(
+            McpMobileToolchainStatus status,
+            String initialDeviceId,
+            String selectedAvd,
+            int androidApiLevel,
+            String androidDeviceProfile,
+            String androidImageTag,
+            String androidAbi,
+            int androidRamMb,
+            int androidCores,
+            boolean provisionAndroidEmulator,
+            List<String> nextSteps,
+            List<String> warnings) {
+        String deviceId = initialDeviceId.isBlank()
+                ? readyAndroidDevice(status).map(McpMobileDevice::id).orElse("")
+                : initialDeviceId;
+        boolean realDeviceAvailable = hasAndroidDeviceState(status, deviceId, true);
+        boolean androidReadyDevice = hasAndroidDeviceState(status, deviceId, false);
+        boolean willProvision = false;
+        boolean readyToStart = true;
+        McpAndroidEmulatorProposal proposal = null;
+        if (!androidReadyDevice) {
+            if (!selectedAvd.isBlank()) {
+                proposal = toolchain.defaultAndroidProposal(selectedAvd, androidApiLevel, androidDeviceProfile,
+                        androidImageTag, androidAbi, androidRamMb, androidCores);
+                nextSteps.add("Confirm this plan to start cached Android emulator `" + selectedAvd + "`.");
+            } else if (!status.cachedAndroidEmulators().isEmpty()) {
+                readyToStart = false;
+                nextSteps.add("Choose one cached Android emulator and call prepare again with selectedAndroidAvdName.");
+                warnings.add("No connected Android devices were found. Cached emulators are available.");
+            } else if (provisionAndroidEmulator) {
+                willProvision = true;
+                proposal = toolchain.defaultAndroidProposal("", androidApiLevel, androidDeviceProfile,
+                        androidImageTag, androidAbi, androidRamMb, androidCores);
+                nextSteps.add("Review the Android emulator proposal, then call start with this confirmation token.");
+            } else {
+                readyToStart = false;
+                warnings.add("No connected Android devices were found. Enable provisionAndroidEmulator or choose a cached AVD.");
+            }
+        }
+        nextSteps.add(status.adbAvailable()
+                ? "Connected Android devices were checked with `adb devices -l`."
+                : "adb is missing; start can install Android platform-tools under the SHAFT MCP cache.");
+        return new AndroidTargetPreparation(deviceId, realDeviceAvailable, willProvision, proposal, readyToStart);
+    }
+
+    private static boolean hasAndroidDeviceState(
+            McpMobileToolchainStatus status, String deviceId, boolean physicalOnly) {
+        if (deviceId.isBlank()) {
+            return false;
+        }
+        return status.androidDevices().stream().anyMatch(device -> device.id().equals(deviceId)
+                && "device".equals(device.state())
+                && (!physicalOnly || !device.emulator()));
+    }
+
+    private IosTargetPreparation prepareIosTarget(
+            McpMobileToolchainStatus status,
+            String initialDeviceId,
+            String initialDeviceName,
+            String initialPlatformVersion,
+            List<String> nextSteps,
+            List<String> warnings) {
+        String deviceId = initialDeviceId;
+        String resolvedDeviceName = initialDeviceName;
+        String resolvedPlatformVersion = initialPlatformVersion;
+        if (deviceId.isBlank()) {
+            var bootedSim = toolchain.resolveBootedIosSimulator(resolvedDeviceName, resolvedPlatformVersion);
+            if (bootedSim.isPresent()) {
+                deviceId = bootedSim.get().udid();
+                resolvedDeviceName = defaultText(resolvedDeviceName, bootedSim.get().name());
+                resolvedPlatformVersion = defaultText(resolvedPlatformVersion, bootedSim.get().platformVersion());
+                nextSteps.add("Resolved booted iOS Simulator `" + resolvedDeviceName
+                        + "` (" + deviceId + ") via `xcrun simctl`.");
+            }
+        }
+        boolean iosHostAvailable = status.diagnostics().stream()
+                .anyMatch(diagnostic -> "ios-host".equals(diagnostic.dependencyId()) && diagnostic.available());
+        if (!iosHostAvailable) {
+            warnings.add("iOS Appium recording requires macOS with Xcode command-line tools and a reachable iOS target.");
+        }
+        if (deviceId.isBlank() && resolvedDeviceName.isBlank()) {
+            warnings.add("Provide udid or deviceName for iOS Inspector sessions.");
+        }
+        return new IosTargetPreparation(deviceId, resolvedDeviceName, resolvedPlatformVersion);
     }
 
     synchronized McpMobileInspectorRecordingStatus start(String confirmationToken, String selectedAndroidAvdName,
@@ -439,7 +526,7 @@ final class McpMobileInspectorRecordingService {
         String platform = text(platformName).toLowerCase(Locale.ROOT);
         return switch (platform) {
             case "", "android" -> "Android";
-            case "ios" -> "iOS";
+            case "ios", "iphone", "ipad", "tvos", "ios simulator", "iphonesimulator", "iphone simulator" -> "iOS";
             default -> throw new IllegalArgumentException("platformName must be Android or iOS.");
         };
     }

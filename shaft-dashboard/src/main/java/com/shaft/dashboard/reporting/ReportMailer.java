@@ -125,20 +125,25 @@ public final class ReportMailer {
         boolean attachZip = DashboardJson.bool(body, "attachAllureZip", true);
         boolean dryRun = DashboardJson.bool(body, "dryRun", false);
 
-        ResultInspector.ExportPayload mdPayload = resultInspector.exportSummary(
-                archive.isEmpty() ? null : archive, "md");
+        String archiveArg = archive.isEmpty() ? null : archive;
+        Map<String, Object> inspected = resultInspector.inspect(archiveArg, "all", "", 0, 0);
+        ResultInspector.ExportPayload mdPayload = resultInspector.exportSummary(archiveArg, "md");
         String emailBody = buildEmailTextBody(dashCfg.projectName(), note, mdPayload.body());
+        String htmlSummary = buildHtmlSummary(dashCfg, inspected, archive, note);
+        writeHtmlSummaryArtifact(htmlSummary);
         String mailtoUrl = buildMailtoUri(recipients, subject, emailBody);
 
-        AttachmentBundle attachment = attachZip ? prepareAllureZipAttachment(dashCfg, archive) : null;
+        ZipPreparation zipPrep = attachZip
+                ? prepareAllureZipAttachment(dashCfg, archive)
+                : new ZipPreparation(null, "");
 
         if (dryRun || !cfg.isConfigured()) {
             return buildDryRunOrFallbackResponse(
-                    dryRun, cfg, recipients, subject, emailBody, mailtoUrl, attachment);
+                    dryRun, cfg, recipients, subject, emailBody, mailtoUrl, zipPrep, inspected);
         }
 
         rejectControlChars(cfg.fromAddress(), "from");
-        String mime = buildMimeMessage(cfg.fromAddress(), recipients, subject, emailBody, attachment);
+        String mime = buildMimeMessage(cfg.fromAddress(), recipients, subject, htmlSummary, zipPrep.bundle());
         sendSmtp(cfg, recipients, mime);
 
         Map<String, Object> out = new LinkedHashMap<>();
@@ -149,11 +154,18 @@ public final class ReportMailer {
         out.put("from", cfg.fromAddress());
         out.put("subject", subject);
         out.put("tlsMode", cfg.tlsMode().name().toLowerCase(Locale.ROOT));
-        out.put("attachmentIncluded", attachment != null);
-        out.put("attachmentBytes", attachment != null ? attachment.rawLength() : 0L);
+        AttachmentBundle zipBundle = zipPrep.bundle();
+        out.put("attachmentIncluded", zipBundle != null);
+        out.put("attachmentBytes", zipBundle != null ? zipBundle.rawLength() : 0L);
+        if (!zipPrep.note().isEmpty()) {
+            out.put("attachNote", zipPrep.note());
+        }
+        putNumericCounts(out, inspected);
         out.put("mailtoUrl", mailtoUrl);
         return out;
     }
+
+    private record ZipPreparation(@Nullable AttachmentBundle bundle, String note) {}
 
     private Map<String, Object> buildDryRunOrFallbackResponse(
             boolean dryRun,
@@ -162,7 +174,9 @@ public final class ReportMailer {
             String subject,
             String emailBody,
             String mailtoUrl,
-            @Nullable AttachmentBundle attachment) {
+            ZipPreparation zipPrep,
+            Map<String, Object> inspected) {
+        AttachmentBundle attachment = zipPrep.bundle();
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("sent", false);
         out.put("dryRun", dryRun);
@@ -176,6 +190,10 @@ public final class ReportMailer {
         out.put("attachmentIncluded", attachment != null);
         out.put("attachmentName", attachment != null ? attachment.fileName() : "");
         out.put("attachmentBytes", attachment != null ? attachment.rawLength() : 0L);
+        if (!zipPrep.note().isEmpty()) {
+            out.put("attachNote", zipPrep.note());
+        }
+        putNumericCounts(out, inspected);
         out.put("smtpStatus", getSmtpStatus());
         if (!dryRun && !cfg.isConfigured()) {
             out.put("message", "SMTP is not configured in SecretsStore or environment; "
@@ -184,11 +202,11 @@ public final class ReportMailer {
         return out;
     }
 
-    private @Nullable AttachmentBundle prepareAllureZipAttachment(
+    private ZipPreparation prepareAllureZipAttachment(
             ShaftDashboardConfig cfg, String archive) throws IOException {
-        Path html = resultInspector.findExistingAllureHtml();
+        Path html = resolveReportHtmlForArchive(archive);
         if (html == null || !Files.isRegularFile(html) || Files.isSymbolicLink(html)) {
-            return null;
+            return new ZipPreparation(null, "No Allure report available to attach.");
         }
         Path tempDir = Files.createTempDirectory("shaft-mail-zip-");
         try {
@@ -197,13 +215,40 @@ public final class ReportMailer {
             String title = cfg.projectName() + (archive.isEmpty() ? "" : " (" + archive + ")");
             allureBrander.applyBranding(brandedCopy, cfg.brand(), title);
             Path zipFile = tempDir.resolve("allure-report.zip");
-            allureBrander.zipReport(brandedCopy, zipFile, MAX_ATTACHMENT_BYTES);
+            try {
+                allureBrander.zipReport(brandedCopy, zipFile, MAX_ATTACHMENT_BYTES);
+            } catch (IllegalArgumentException tooLarge) {
+                return new ZipPreparation(null, tooLarge.getMessage() != null
+                        ? tooLarge.getMessage()
+                        : "Allure zip exceeded 15 MB attachment cap; omitted.");
+            }
             byte[] zipBytes = Files.readAllBytes(zipFile);
             String base64 = Base64.getMimeEncoder(76, new byte[]{'\r', '\n'}).encodeToString(zipBytes);
-            return new AttachmentBundle("allure-report.zip", base64, zipBytes.length);
+            return new ZipPreparation(new AttachmentBundle("allure-report.zip", base64, zipBytes.length), "");
         } finally {
             deleteDirQuietly(tempDir);
         }
+    }
+
+    private @Nullable Path resolveReportHtmlForArchive(String archive) {
+        if (archive.isEmpty()) {
+            return resultInspector.findExistingAllureHtml();
+        }
+        Path archiveAllureDir = resultInspector.resolveTargetAllureDir(archive);
+        Path archiveParent = archiveAllureDir.getParent();
+        Path archiveHtml = archiveParent != null
+                ? archiveParent.resolve("allure-report/index.html")
+                : null;
+        if (archiveHtml != null && Files.isRegularFile(archiveHtml) && !Files.isSymbolicLink(archiveHtml)) {
+            return archiveHtml;
+        }
+        if (Files.isDirectory(archiveAllureDir)) {
+            Path generated = ResultInspector.generateAllureReport(repoRoot, List.of(archiveAllureDir), null);
+            if (generated != null) {
+                return generated;
+            }
+        }
+        return resultInspector.findExistingAllureHtml();
     }
 
     private SmtpConfig loadSmtpConfig() {
@@ -308,12 +353,14 @@ public final class ReportMailer {
             String from,
             List<String> recipients,
             String subject,
-            String textBody,
+            String htmlOrTextBody,
             @Nullable AttachmentBundle attachment) {
         String safeFrom = stripCrlf(from);
-        String safeSubject = stripCrlf(subject);
+        String safeSubject = encodeSubjectHeader(stripCrlf(subject));
         List<String> safeRecipients = recipients.stream().map(ReportMailer::stripCrlf).toList();
         String boundary = "----=_SHAFT_PART_" + UUID.randomUUID().toString().replace("-", "");
+        String trimmedBody = htmlOrTextBody.stripLeading();
+        boolean isHtml = trimmedBody.startsWith("<!DOCTYPE") || trimmedBody.startsWith("<html");
 
         StringBuilder msg = new StringBuilder();
         msg.append("From: ").append(safeFrom).append("\r\n");
@@ -324,17 +371,14 @@ public final class ReportMailer {
         msg.append("MIME-Version: 1.0\r\n");
 
         if (attachment == null) {
-            msg.append("Content-Type: text/plain; charset=UTF-8\r\n");
-            msg.append("Content-Transfer-Encoding: 8bit\r\n\r\n");
-            msg.append(normalizeCrlf(textBody)).append("\r\n");
+            appendBodyPart(msg, htmlOrTextBody, isHtml);
             return msg.toString();
         }
 
         msg.append("Content-Type: multipart/mixed; boundary=\"").append(boundary).append("\"\r\n\r\n");
         msg.append("--").append(boundary).append("\r\n");
-        msg.append("Content-Type: text/plain; charset=UTF-8\r\n");
-        msg.append("Content-Transfer-Encoding: 8bit\r\n\r\n");
-        msg.append(normalizeCrlf(textBody)).append("\r\n\r\n");
+        appendBodyPart(msg, htmlOrTextBody, isHtml);
+        msg.append("\r\n");
 
         msg.append("--").append(boundary).append("\r\n");
         msg.append("Content-Type: application/zip; name=\"").append(attachment.fileName()).append("\"\r\n");
@@ -343,6 +387,134 @@ public final class ReportMailer {
         msg.append(attachment.base64Content()).append("\r\n");
         msg.append("--").append(boundary).append("--\r\n");
         return msg.toString();
+    }
+
+    private static void appendBodyPart(StringBuilder msg, String body, boolean isHtml) {
+        if (isHtml) {
+            String b64 = Base64.getMimeEncoder(76, new byte[]{'\r', '\n'})
+                    .encodeToString(body.getBytes(StandardCharsets.UTF_8));
+            msg.append("Content-Type: text/html; charset=UTF-8\r\n");
+            msg.append("Content-Transfer-Encoding: base64\r\n\r\n");
+            msg.append(b64).append("\r\n");
+        } else {
+            msg.append("Content-Type: text/plain; charset=UTF-8\r\n");
+            msg.append("Content-Transfer-Encoding: 8bit\r\n\r\n");
+            msg.append(normalizeCrlf(body)).append("\r\n");
+        }
+    }
+
+    private static String encodeSubjectHeader(String subject) {
+        boolean asciiOnly = subject.chars().allMatch(c -> c >= 32 && c <= 126);
+        if (asciiOnly) {
+            return subject;
+        }
+        return "=?UTF-8?B?" + Base64.getEncoder().encodeToString(subject.getBytes(StandardCharsets.UTF_8)) + "?=";
+    }
+
+    private static void putNumericCounts(Map<String, Object> out, Map<String, Object> inspected) {
+        Map<String, Object> al = DashboardJson.asObjectMap(inspected.get("allure"));
+        Map<String, Object> sf = DashboardJson.asObjectMap(inspected.get("surefire"));
+        boolean useAllure = Boolean.TRUE.equals(al.get("hasResults")) || !Boolean.TRUE.equals(sf.get("hasResults"));
+        Map<String, Object> primary = useAllure ? al : sf;
+        int total = DashboardJson.intVal(primary.get("total"), 0);
+        int passed = DashboardJson.intVal(primary.get("passed"), 0);
+        int failed = useAllure
+                ? DashboardJson.intVal(al.get("failed"), 0)
+                : DashboardJson.intVal(sf.get("failures"), 0) + DashboardJson.intVal(sf.get("errors"), 0);
+        int broken = useAllure ? DashboardJson.intVal(al.get("broken"), 0) : 0;
+        int skipped = DashboardJson.intVal(primary.get("skipped"), 0);
+        out.put("totalTests", total);
+        out.put("passed", passed);
+        out.put("failed", failed);
+        out.put("broken", broken);
+        out.put("skipped", skipped);
+    }
+
+    private static String buildHtmlSummary(
+            ShaftDashboardConfig cfg, Map<String, Object> inspected, String archive, String note) {
+        Map<String, Object> counts = new LinkedHashMap<>();
+        putNumericCounts(counts, inspected);
+        int total = DashboardJson.intVal(counts.get("totalTests"), 0);
+        int passed = DashboardJson.intVal(counts.get("passed"), 0);
+        int failed = DashboardJson.intVal(counts.get("failed"), 0) + DashboardJson.intVal(counts.get("broken"), 0);
+        int skipped = DashboardJson.intVal(counts.get("skipped"), 0);
+        int rate = total > 0 ? (int) Math.round((passed * 100.0) / total) : 0;
+        String accent = cfg.brand().accentColor();
+        String noteBlock = note.isBlank()
+                ? ""
+                : String.format(Locale.ROOT,
+                        "<p style=\"background:#F8FAFC;border-left:3px solid %s;padding:8px 12px;\">%s</p>",
+                        accent, escHtml(note));
+        String failedTable = buildFailedCasesHtml(inspected);
+        return String.format(Locale.ROOT,
+                "<!DOCTYPE html><html><body style=\"font-family:Segoe UI,Arial,sans-serif;color:#12263A;"
+                        + "background:#F3F6FA;padding:20px;\"><div style=\"max-width:720px;margin:0 auto;"
+                        + "background:#FFFFFF;border-radius:10px;border-top:4px solid %s;padding:20px;\">"
+                        + "<h2 style=\"margin:0 0 6px;\">%s — Test Execution Report</h2>"
+                        + "<p style=\"color:#55697D;font-size:13px;margin:0 0 14px;\">Source: %s · Generated %s</p>"
+                        + "%s<p><strong>Pass Rate: %d%%</strong> · Total: %d · Passed: %d · Failed/Broken: %d"
+                        + " · Skipped: %d</p>%s</div></body></html>",
+                accent,
+                escHtml(cfg.projectName()),
+                escHtml(archive.isEmpty() ? "Current Workspace" : archive),
+                Instant.now(),
+                noteBlock,
+                rate,
+                total,
+                passed,
+                failed,
+                skipped,
+                failedTable);
+    }
+
+    private static String buildFailedCasesHtml(Map<String, Object> inspected) {
+        Map<String, Object> al = DashboardJson.asObjectMap(inspected.get("allure"));
+        Object rawItems = al.get("items");
+        if (!(rawItems instanceof List<?> items) || items.isEmpty()) {
+            return "";
+        }
+        List<String> rows = new ArrayList<>();
+        for (Object o : items) {
+            if (o instanceof Map<?, ?> m) {
+                Map<String, Object> row = DashboardJson.asObjectMap(m);
+                String st = DashboardJson.str(row, "status", "");
+                if ("failed".equals(st) || "broken".equals(st)) {
+                    rows.add(String.format(Locale.ROOT,
+                            "<tr><td style=\"padding:4px;border-top:1px solid #D7E2EC;\">%s</td>"
+                                    + "<td style=\"padding:4px;border-top:1px solid #D7E2EC;\">%s</td>"
+                                    + "<td style=\"padding:4px;border-top:1px solid #D7E2EC;\">%s</td></tr>",
+                            escHtml(st),
+                            escHtml(DashboardJson.str(row, "name", "")),
+                            escHtml(DashboardJson.str(row, "message", ""))));
+                    if (rows.size() >= 40) {
+                        break;
+                    }
+                }
+            }
+        }
+        if (rows.isEmpty()) {
+            return "";
+        }
+        return "<h3>Failing / Broken Cases</h3><table style=\"width:100%;border-collapse:collapse;font-size:12px;\">"
+                + "<tr><th align=\"left\">Status</th><th align=\"left\">Test</th><th align=\"left\">Message</th></tr>"
+                + String.join("", rows)
+                + "</table>";
+    }
+
+    private void writeHtmlSummaryArtifact(String htmlSummary) {
+        try {
+            Path dir = repoRoot.resolve("target/shaft-dashboard/email-report").normalize();
+            if (dir.startsWith(repoRoot)) {
+                Files.createDirectories(dir);
+                Files.writeString(dir.resolve("summary.html"), htmlSummary, StandardCharsets.UTF_8);
+            }
+        } catch (IOException ignored) {
+            // Non-fatal preview artifact write.
+        }
+    }
+
+    private static String escHtml(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private void sendSmtp(SmtpConfig cfg, List<String> recipients, String mimeMessage) throws IOException {
@@ -479,7 +651,11 @@ public final class ReportMailer {
                 lines.add(line);
                 if (line.length() >= 3 && Character.isDigit(line.charAt(0))
                         && Character.isDigit(line.charAt(1)) && Character.isDigit(line.charAt(2))) {
-                    code = Integer.parseInt(line.substring(0, 3));
+                    try {
+                        code = Integer.parseInt(line.substring(0, 3));
+                    } catch (NumberFormatException nfe) {
+                        throw new IOException("Malformed SMTP status code during " + stage + ": " + line, nfe);
+                    }
                     if (line.length() == 3 || line.charAt(3) != '-') {
                         break;
                     }

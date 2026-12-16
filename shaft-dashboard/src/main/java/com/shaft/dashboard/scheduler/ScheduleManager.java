@@ -9,6 +9,7 @@ import com.shaft.dashboard.results.ResultInspector;
 import com.shaft.dashboard.runner.TestRunner;
 import com.shaft.dashboard.scheduler.ScheduleStore.PendingTrigger;
 import com.shaft.dashboard.secrets.SecretsStore;
+import com.shaft.dashboard.setup.SetupManager;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -92,12 +93,23 @@ public final class ScheduleManager {
             DashboardProcessStreamer streamer,
             ResultInspector resultInspector,
             ZoneId zoneId) {
+        this(repoRoot, testRunner, streamer, resultInspector, zoneId, null);
+    }
+
+    /** Creates a schedule manager with explicit {@link ZoneId} and optional {@link SetupManager}. */
+    public ScheduleManager(
+            Path repoRoot,
+            TestRunner testRunner,
+            DashboardProcessStreamer streamer,
+            ResultInspector resultInspector,
+            ZoneId zoneId,
+            @Nullable SetupManager setupManager) {
         this.repoRoot = repoRoot.toAbsolutePath().normalize();
         this.storeFile = this.repoRoot.resolve(".shaft-dashboard/schedules.json");
         this.testRunner = testRunner;
         this.streamer = streamer;
         this.zoneId = zoneId;
-        this.engine = new ScheduleEngine(this.repoRoot, testRunner, streamer, resultInspector);
+        this.engine = new ScheduleEngine(this.repoRoot, testRunner, streamer, resultInspector, setupManager);
         this.streamerListener = this::onLogEvent;
         loadLocked();
     }
@@ -354,6 +366,7 @@ public final class ScheduleManager {
                     ? cronInput
                     : deriveCronString(scheduleType, timeOfDay, daysOfWeek));
             record.put("autoAllure", DashboardJson.bool(body, "autoAllure", true));
+            record.put("autoPrepareDevice", DashboardJson.bool(body, "autoPrepareDevice", false));
             record.put("autoPruneKeep", autoPruneKeep);
             record.put("runConfig", runConfig);
             record.put("createdAt", createdAt);
@@ -540,6 +553,7 @@ public final class ScheduleManager {
                 def.put("intervalMinutes", DashboardJson.intVal(raw.get("intervalMinutes"), 360));
                 def.put("cronExpression", raw.getOrDefault("cronExpression", "0 2 * * *"));
                 def.put("autoAllure", DashboardJson.bool(raw, "autoAllure", true));
+                def.put("autoPrepareDevice", DashboardJson.bool(raw, "autoPrepareDevice", false));
                 def.put("autoPruneKeep", DashboardJson.intVal(raw.get("autoPruneKeep"), 0));
                 def.put("runConfig", DashboardJson.asObjectMap(raw.get("runConfig")));
                 defs.add(def);
@@ -994,6 +1008,7 @@ public final class ScheduleManager {
         out.put("queued", qPos > 0);
         out.put("queuePosition", qPos);
         out.put("healthScore", computeHealthScore(raw.get("history")));
+        out.put("autoPrepareDevice", DashboardJson.bool(raw, "autoPrepareDevice", false));
         return out;
     }
 

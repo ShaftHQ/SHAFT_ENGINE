@@ -23,6 +23,7 @@ const TARGETS = [
   { name: "follow-redirects", min: [1, 16, 2], label: ">=1.16.2" },
   { name: "shell-quote", min: [1, 11, 0], label: ">=1.11.0" },
   { name: "ws", min: [8, 23, 0], label: ">=8.23.0" },
+  { name: "semver", min: [7, 8, 6], label: ">=7.8.6" },
 ];
 
 function readVersion(pkgDir) {

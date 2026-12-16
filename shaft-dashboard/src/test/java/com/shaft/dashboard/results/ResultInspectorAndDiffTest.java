@@ -238,5 +238,22 @@ class ResultInspectorAndDiffTest {
                 "<testsuite tests=\"1\" failures=\"0\"><testcase name=\"sfCase\" classname=\"demo.S1\"/></testsuite>", StandardCharsets.UTF_8);
         Map<String, Object> sfDiff = inspector.diffRuns("20261214-060000-000-sfbase", "20261214-070000-000-sfhead");
         assertEquals(1, ((List<?>) sfDiff.get("fixed")).size());
+
+        // Labels classification blob, attachment filename search, and hasAllure/hasSurefire flags
+        Files.writeString(currentAllure.resolve("labeled-result.json"),
+                "{\"uuid\":\"lbl\",\"name\":\"LabeledCheck\",\"status\":\"failed\","
+                        + "\"labels\":[{\"name\":\"tag\",\"value\":\"checkout\"}],"
+                        + "\"attachments\":[{\"source\":\"screenshot-login.png\",\"name\":\"LoginShot\"}]}",
+                StandardCharsets.UTF_8);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> byAtt = (List<Map<String, Object>>) ((Map<String, Object>) inspector.inspect(
+                null, "all", "screenshot-login", 1, 50).get("allure")).get("items");
+        assertFalse(byAtt.isEmpty());
+        assertEquals("LabeledCheck", byAtt.getFirst().get("name"));
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> archList = (List<Map<String, Object>>) inspector.listArchives().get("archives");
+        assertTrue(archList.stream().anyMatch(a -> Boolean.TRUE.equals(a.get("hasSurefire"))));
+        assertTrue(archList.stream().anyMatch(a -> Boolean.TRUE.equals(a.get("hasAllure"))));
     }
 }

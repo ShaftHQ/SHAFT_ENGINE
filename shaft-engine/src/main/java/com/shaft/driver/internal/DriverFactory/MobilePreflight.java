@@ -149,8 +149,11 @@ final class MobilePreflight {
             String appPath,
             String resolveHosts,
             CommandRunner runner) {
-        if ("ios".equalsIgnoreCase(platformName)) {
+        if (isIosTarget(platformName, appPath)) {
             return checkLocalIosDevice(udid, deviceName, platformVersion, appPath, runner);
+        }
+        if (!isAndroidOrUnspecifiedTarget(platformName)) {
+            return Resolution.EMPTY;
         }
         String trimmedUdid = udid == null ? "" : udid.trim();
         Optional<String> devices = runner.run(with(adbPrefix(trimmedUdid), "devices"));
@@ -165,6 +168,21 @@ final class MobilePreflight {
         diagnoseAndHealAvdTargetZero(avdName, deviceName);
         verifyAndroidBootAndDns(adbPrefix(effectiveUdid), effectiveUdid, resolveHosts, runner);
         return new Resolution(effectiveUdid, "", "");
+    }
+
+    private static boolean isIosTarget(String platformName, String appPath) {
+        if (MobilePlatformResolver.isIosAlias(platformName)) {
+            return true;
+        }
+        return (platformName == null || platformName.isBlank())
+                && MobilePlatformResolver.isIosAppReference(appPath);
+    }
+
+    private static boolean isAndroidOrUnspecifiedTarget(String platformName) {
+        if (platformName == null || platformName.isBlank()) {
+            return true;
+        }
+        return "android".equalsIgnoreCase(platformName.trim());
     }
 
     private static void diagnoseAndHealAvdTargetZero(String avdName, String deviceName) {

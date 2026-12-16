@@ -32,6 +32,9 @@ public final class PreflightHookRunner {
         for (ShaftDashboardConfig.HookConfig hc : cfg.hooks()) {
             if ("http".equals(hc.type()) && hc.url() != null) {
                 hooks.add(new HttpPreflightHook(hc.id(), hc.url(), hc.timeoutSeconds(), hc.severity()));
+            } else if ("http-session-refresh".equals(hc.type())) {
+                hooks.add(new HttpSessionRefreshHook(
+                        hc.id(), hc.url(), hc.timeoutSeconds(), hc.severity(), hc.options(), secretsStore));
             } else if ("command".equals(hc.type()) && !hc.command().isEmpty()) {
                 hooks.add(new CommandPreflightHook(hc.id(), hc.command(), hc.timeoutSeconds(), hc.severity()));
             }

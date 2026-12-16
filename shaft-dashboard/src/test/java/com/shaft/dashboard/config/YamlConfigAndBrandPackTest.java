@@ -7,6 +7,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -218,6 +219,8 @@ class YamlConfigAndBrandPackTest {
                   name: "  "
                   frameworks: [testng]
                   platforms: [web]
+                  siblingRepos:
+                    - ../api-suite
                 taxonomy:
                   - id: feat
                     source: feature-dir
@@ -232,9 +235,19 @@ class YamlConfigAndBrandPackTest {
                       argv: ["java", "-version"]
                       timeoutSeconds: 999
                       severity: error
+                    - id: hook-2
+                      type: http-session-refresh
+                      url: "https://auth.example.com/session"
+                      activeField: sessionState
+                      tokenField: access_token
                 """);
         assertEquals(2, strictFull.taxonomy().size());
         assertEquals(60, strictFull.hooks().getFirst().timeoutSeconds());
+        assertEquals("sessionState", strictFull.hooks().get(1).options().get("activeField"));
+        assertEquals(List.of("../api-suite"), strictFull.siblingRepos());
+        ShaftDashboardConfig.HookConfig compatHook = new ShaftDashboardConfig.HookConfig(
+                "compat", "http", "https://example.com", List.of(), 5, "warn");
+        assertTrue(compatHook.options().isEmpty());
 
         // Empty YAML -> defaults; scalar root & invalid strict entries throw
         assertFalse(YamlConfigLoader.parseStrict(repo, "").presentOnDisk());

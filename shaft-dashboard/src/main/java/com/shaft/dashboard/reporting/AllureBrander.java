@@ -107,7 +107,8 @@ public final class AllureBrander {
                 ? "SHAFT Allure Report"
                 : reportTitle.trim());
 
-        String updated = replaceTitle(html, safeTitle);
+        String updated = stripExistingBranding(html);
+        updated = replaceTitle(updated, safeTitle);
         String styleBlock = buildBrandStyleBlock(effectiveBrand);
         String bannerBlock = buildBrandBanner(effectiveBrand, safeTitle);
 
@@ -116,6 +117,11 @@ public final class AllureBrander {
 
         Files.writeString(htmlFile, updated, StandardCharsets.UTF_8);
         return true;
+    }
+
+    private static String stripExistingBranding(String html) {
+        String cleaned = html.replaceAll("(?is)\\s*<style id=\"shaft-brand-css\">.*?</style>\\s*", "\n");
+        return cleaned.replaceAll("(?is)<div id=\"shaft-brand-banner\">.*?</div>\\s*", "");
     }
 
     /**

@@ -6,12 +6,16 @@ import com.shaft.api.RestActions;
 import com.shaft.cli.FileActions;
 import com.shaft.driver.DriverFactory;
 import com.shaft.driver.internal.CloudAppBinary;
+import com.shaft.driver.internal.CloudAppUploadCache;
 import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.FailureReporter;
 import com.shaft.tools.io.internal.ProgressBarLogger;
 import com.shaft.tools.io.internal.ReportManagerHelper;
+import io.restassured.response.Response;
 import org.openqa.selenium.MutableCapabilities;
 import org.openqa.selenium.Platform;
+
+import javax.annotation.Nullable;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -29,12 +33,12 @@ public class LambdaTestHelper {
      * @return a new Selenium WebDriver instance using lambdaTest
      */
     public static DriverFactoryHelper getLambdaTestDriver(MutableCapabilities lambdaTestOptions) {
-        String appUrl = com.shaft.properties.internal.Properties.lambdaTest.appUrl();
+        String appUrl = resolveLambdaTestAppUrl();
         var helper = new DriverFactoryHelper();
-        if (appUrl != null && appUrl.isEmpty()) {
+        if (appUrl.isEmpty()) {
             // new native app OR web execution
             String appRelativeFilePath = com.shaft.properties.internal.Properties.lambdaTest.appRelativeFilePath();
-            if (appRelativeFilePath != null && appRelativeFilePath.isEmpty()) {
+            if (appRelativeFilePath == null || appRelativeFilePath.isBlank()) {
                 // this means it's a web execution (desktop or mobile)
                 if (DriverFactoryHelper.isMobileWebExecution()) {
                     lambdaTestOptions = setupMobileWebExecution().merge(lambdaTestOptions);
@@ -45,7 +49,7 @@ public class LambdaTestHelper {
                 helper.initializeDriver(lambdaTestOptions);
             } else {
                 // this is the new native app scenario
-                lambdaTestOptions = setupNativeAppExecution(com.shaft.properties.internal.Properties.lambdaTest.username(), com.shaft.properties.internal.Properties.lambdaTest.accessKey(), com.shaft.properties.internal.Properties.lambdaTest.deviceName(), com.shaft.properties.internal.Properties.lambdaTest.platformVersion(), com.shaft.properties.internal.Properties.lambdaTest.appRelativeFilePath(), com.shaft.properties.internal.Properties.lambdaTest.appName()).merge(lambdaTestOptions);
+                lambdaTestOptions = setupNativeAppExecution(com.shaft.properties.internal.Properties.lambdaTest.username(), com.shaft.properties.internal.Properties.lambdaTest.accessKey(), com.shaft.properties.internal.Properties.lambdaTest.deviceName(), com.shaft.properties.internal.Properties.lambdaTest.platformVersion(), appRelativeFilePath, com.shaft.properties.internal.Properties.lambdaTest.appName()).merge(lambdaTestOptions);
                 helper.initializeDriver(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, lambdaTestOptions);
             }
         } else {
@@ -54,6 +58,25 @@ public class LambdaTestHelper {
             helper.initializeDriver(DriverFactory.DriverType.APPIUM_MOBILE_NATIVE, lambdaTestOptions);
         }
         return helper;
+    }
+
+    private static String resolveLambdaTestAppUrl() {
+        String lambdaTestAppUrl = com.shaft.properties.internal.Properties.lambdaTest.appUrl();
+        if (lambdaTestAppUrl != null && !lambdaTestAppUrl.isBlank()) {
+            return lambdaTestAppUrl;
+        }
+        String appRelativeFilePath = com.shaft.properties.internal.Properties.lambdaTest.appRelativeFilePath();
+        if (appRelativeFilePath == null || appRelativeFilePath.isBlank()) {
+            String mobileApp = com.shaft.properties.internal.Properties.mobile.app();
+            if (mobileApp != null && !mobileApp.isBlank() && isRemoteAppUrl(mobileApp)) {
+                return mobileApp;
+            }
+        }
+        return "";
+    }
+
+    private static boolean isRemoteAppUrl(String appUrl) {
+        return appUrl.startsWith("lt://") || appUrl.startsWith("http://") || appUrl.startsWith("https://");
     }
 
     /**
@@ -69,52 +92,73 @@ public class LambdaTestHelper {
      * @return appURL for the newly uploaded app file on LambdaTest to be used for future tests
      */
     private static MutableCapabilities setupNativeAppExecution(String username, String password, String deviceName, String osVersion, String relativePathToAppFile, String appName) {
-        com.shaft.properties.internal.Properties.timeouts.set().apiSocketTimeout(600); //increasing socket timeout to 10 minutes to upload a new app file
         ReportManager.logDiscrete("Configuring LambdaTest native-app execution with a new app upload.");
         String testData = "Username: " + username + ", Access Key: " + maskSecret(password) + ", Device Name: " + deviceName + ", OS Version: " + osVersion + ", Relative Path to App File: " + relativePathToAppFile + ", App Name: " + appName;
-        // upload app to LambdaTest api
+        // Resolve local binary and reject simulator/emulator-only builds before checking or populating the upload cache.
         String appPath = FileActions.getInstance(true).getAbsolutePath(relativePathToAppFile);
         ReportManager.logDiscrete("LambdaTest app upload path: " + appPath);
+        Path binaryPath = Path.of(appPath);
         if (com.shaft.properties.internal.Properties.lambdaTest.isRealMobile()) {
-            CloudAppBinary.rejectSimulatorBinaryForRealDevice(Path.of(appPath));
+            CloudAppBinary.rejectSimulatorBinaryForRealDevice(binaryPath);
         }
 
         String userProvidedCustomID = com.shaft.properties.internal.Properties.lambdaTest.customID();
-        String custom_id = "".equals(userProvidedCustomID) ? "shaft-engine_" + appName.replaceAll(" ", "_") : userProvidedCustomID;
+        String custom_id = (userProvidedCustomID == null || userProvidedCustomID.isBlank())
+                ? "shaft-engine_" + (appName == null ? "" : appName.replaceAll(" ", "_"))
+                : userProvidedCustomID;
         ReportManager.logDiscrete("LambdaTest app custom ID: " + custom_id);
 
+        CloudAppUploadCache.UploadedApp uploaded = CloudAppUploadCache.getOrUpload(
+                CloudAppUploadCache.Provider.LAMBDATEST,
+                username,
+                custom_id,
+                binaryPath,
+                () -> uploadLambdaTestApp(username, password, appPath, custom_id, testData));
+
+        String appUrl = uploaded.appUrl();
+        com.shaft.properties.internal.Properties.lambdaTest.set().appUrl(appUrl);
+        passAction(testData + ", App URL: " + appUrl);
+        return buildNativeCapabilities(username, password, deviceName, osVersion, appUrl);
+    }
+
+    private static String uploadLambdaTestApp(String username, String password, String appPath, String customId, String testData) {
+        com.shaft.properties.internal.Properties.timeouts.set().apiSocketTimeout(600); //increasing socket timeout to 10 minutes to upload a new app file
         Map<String, Object> parameters = new LinkedHashMap<>();
         parameters.put("appFile", new File(appPath));
-        parameters.put("name", custom_id);
-        var appUrl = "";
+        parameters.put("name", customId);
         try (ProgressBarLogger ignored = new ProgressBarLogger("Uploading app to LambdaTest...")) {
-            appUrl = CloudAppBinary.sessionBuildId(Objects.requireNonNull(RestActions.getResponseJSONValue(new RestActions(serviceUri).buildNewRequest(appUploadServiceName, RestActions.RequestType.POST).setContentType("multipart/form-data").setParameters(parameters, RestActions.ParametersType.FORM).setAuthentication(username, password, RequestBuilder.AuthenticationType.BASIC).executeRequest(), "app_url")), custom_id);
+            Response response = new RestActions(serviceUri)
+                    .buildNewRequest(appUploadServiceName, RestActions.RequestType.POST)
+                    .setContentType("multipart/form-data")
+                    .setParameters(parameters, RestActions.ParametersType.FORM)
+                    .setAuthentication(username, password, RequestBuilder.AuthenticationType.BASIC)
+                    .executeRequest();
+            String tempAppUrl = extractUploadedAppUrl(response);
+            String appUrl = CloudAppBinary.sessionBuildId(Objects.requireNonNull(tempAppUrl), customId);
             ReportManager.logDiscrete("LambdaTest uploaded app URL: " + appUrl);
+            return appUrl;
         } catch (NullPointerException exception) {
             failAction(testData, exception);
+            throw new IllegalStateException("LambdaTest app upload failed.", exception);
         }
-        // set properties
-        testData = testData + ", App URL: " + appUrl;
-        passAction(testData);
-        MutableCapabilities lambdaTestCapabilities = new MutableCapabilities();
-        HashMap<String, Object> lambdaTestOptions = setLambdaTestProperties(username, password, deviceName, osVersion, appUrl);
-        lambdaTestOptions.put("w3c", com.shaft.properties.internal.Properties.lambdaTest.w3c());
-        if (Platform.ANDROID.toString().equalsIgnoreCase(com.shaft.properties.internal.Properties.platform.targetPlatform())) {
-            lambdaTestOptions.put("platformName", Platform.ANDROID);
-        } else {
-            lambdaTestOptions.put("platformName", Platform.IOS);
+    }
+
+    @Nullable
+    private static String extractUploadedAppUrl(Response response) {
+        String candidate = null;
+        try {
+            candidate = RestActions.getResponseJSONValue(response, "app_url");
+        } catch (RuntimeException ignored) {
+            // LambdaTest real-device upload responses may nest app_url under data.app_url.
         }
-        lambdaTestOptions.put("deviceName", deviceName);
-        lambdaTestOptions.put("platformVersion", osVersion);
-        lambdaTestOptions.put("isRealMobile", com.shaft.properties.internal.Properties.lambdaTest.isRealMobile());
-        lambdaTestOptions.put("appProfiling", com.shaft.properties.internal.Properties.lambdaTest.appProfiling());
-        lambdaTestOptions.put("app", appUrl);
-        String geoLocation = com.shaft.properties.internal.Properties.lambdaTest.geoLocation();
-        if (geoLocation != null && !Objects.equals(geoLocation, "")) {
-            lambdaTestOptions.put("geoLocation", com.shaft.properties.internal.Properties.lambdaTest.geoLocation());
+        if (isBlankOrNullLiteral(candidate)) {
+            candidate = RestActions.getResponseJSONValue(response, "data.app_url");
         }
-        lambdaTestCapabilities.setCapability("lt:options", lambdaTestOptions);
-        return lambdaTestCapabilities;
+        return isBlankOrNullLiteral(candidate) ? null : candidate;
+    }
+
+    private static boolean isBlankOrNullLiteral(@Nullable String value) {
+        return value == null || value.isBlank() || "null".equalsIgnoreCase(value.trim());
     }
 
     /**
@@ -132,11 +176,13 @@ public class LambdaTestHelper {
         ReportManager.logDiscrete("Configuring LambdaTest native-app execution with an existing app URL.");
         String pinnedAppUrl = CloudAppBinary.sessionBuildId(appUrl, com.shaft.properties.internal.Properties.lambdaTest.customID());
         String testData = "Username: " + username + ", Access Key: " + maskSecret(password) + ", Device Name: " + deviceName + ", OS Version: " + osVersion + ", App URL: " + pinnedAppUrl;
-        // set properties
         passAction(testData);
+        return buildNativeCapabilities(username, password, deviceName, osVersion, pinnedAppUrl);
+    }
 
+    private static MutableCapabilities buildNativeCapabilities(String username, String password, String deviceName, String osVersion, String appUrl) {
         MutableCapabilities lambdaTestCapabilities = new MutableCapabilities();
-        HashMap<String, Object> lambdaTestOptions = setLambdaTestProperties(username, password, deviceName, osVersion, pinnedAppUrl);
+        HashMap<String, Object> lambdaTestOptions = setLambdaTestProperties(username, password, deviceName, osVersion, appUrl);
         lambdaTestOptions.put("w3c", com.shaft.properties.internal.Properties.lambdaTest.w3c());
         if (Platform.ANDROID.toString().equalsIgnoreCase(com.shaft.properties.internal.Properties.platform.targetPlatform())) {
             lambdaTestOptions.put("platformName", Platform.ANDROID);
@@ -147,8 +193,11 @@ public class LambdaTestHelper {
         lambdaTestOptions.put("platformVersion", osVersion);
         lambdaTestOptions.put("isRealMobile", com.shaft.properties.internal.Properties.lambdaTest.isRealMobile());
         lambdaTestOptions.put("appProfiling", com.shaft.properties.internal.Properties.lambdaTest.appProfiling());
-        lambdaTestOptions.put("app", pinnedAppUrl);
-
+        lambdaTestOptions.put("app", appUrl);
+        String geoLocation = com.shaft.properties.internal.Properties.lambdaTest.geoLocation();
+        if (geoLocation != null && !geoLocation.isBlank()) {
+            lambdaTestOptions.put("geoLocation", geoLocation);
+        }
         lambdaTestCapabilities.setCapability("lt:options", lambdaTestOptions);
         return lambdaTestCapabilities;
     }

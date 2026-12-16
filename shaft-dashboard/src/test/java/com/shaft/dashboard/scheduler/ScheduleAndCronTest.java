@@ -270,5 +270,38 @@ class ScheduleAndCronTest {
                         "batchItems", List.of("com.example.SmokeA", "com.example.SmokeB"),
                         "autoAllure", true)));
         assertEquals(0, batchMgr.runScheduleBlocking("batch-pipe"));
+
+        // autoPrepareDevice hook invocation & OsScheduleExporter launchd PATH + SUN weekly default
+        java.util.concurrent.atomic.AtomicBoolean prepared = new java.util.concurrent.atomic.AtomicBoolean();
+        com.shaft.dashboard.setup.SetupManager prepMgr = new com.shaft.dashboard.setup.SetupManager(
+                batchRepo, batchStreamer, new com.shaft.dashboard.probe.SystemProbe(batchRepo));
+        prepMgr.register(new com.shaft.dashboard.setup.SetupAction() {
+            @Override
+            public String actionId() {
+                return "auto-prepare";
+            }
+
+            @Override
+            public int execute(Path r, Map<String, Object> req, java.util.function.Consumer<String> log) {
+                prepared.set(true);
+                return 0;
+            }
+        });
+        ScheduleManager autoPrepSched = new ScheduleManager(
+                batchRepo, new TestRunner(batchRepo, batchStreamer), batchStreamer,
+                new ResultInspector(batchRepo), ZoneId.of("UTC"), prepMgr);
+        autoPrepSched.upsertSchedule(Map.of(
+                "id", "prep-pipe",
+                "name", "Auto Prep",
+                "scheduleType", "weekly",
+                "daysOfWeek", List.of("SUN"),
+                "autoPrepareDevice", true,
+                "runConfig", Map.of("targetPlatform", "android", "testScope", "all", "autoAllure", false)));
+        assertEquals(0, autoPrepSched.runScheduleBlocking("prep-pipe"));
+        assertTrue(prepared.get());
+
+        Map<String, Object> osExportPrep = autoPrepSched.exportOsSchedule("prep-pipe");
+        assertTrue(String.valueOf(osExportPrep.get("macLaunchdPlist")).contains("<key>PATH</key>"));
+        assertTrue(String.valueOf(osExportPrep.get("cronExpression")).contains("0"));
     }
 }

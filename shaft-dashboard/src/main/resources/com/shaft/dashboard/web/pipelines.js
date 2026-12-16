@@ -2,135 +2,255 @@
   const D = window.ShaftDash;
   const { state, apiGet, apiPost, esc, showToast, openModal, switchTab } = D;
 
-  function renderPipelines() {
-    const data = state.schedules || { summary: {}, pipelines: [], queuedPipelines: [] };
-    const sum = data.summary || {};
-    const pipes = data.pipelines || [];
-    const queue = data.queuedPipelines || [];
+  const expandedHistory = new Set();
+  const preflightResults = new Map();
 
-    const navBadge = document.getElementById('nav-pipelines-badge');
-    if (navBadge) {
-      navBadge.textContent = String(sum.enabledPipelines || 0);
-      navBadge.classList.toggle('hidden', !sum.enabledPipelines);
+  function weatherForHealth(score) {
+    if (score === undefined || score === null || score < 0) return { icon: '🌫️', label: 'No runs' };
+    if (score >= 90) return { icon: '☀️', label: `${score}%` };
+    if (score >= 60) return { icon: '⛅', label: `${score}%` };
+    return { icon: '🌧️', label: `${score}%` };
+  }
+
+  function formatRelativeCountdown(iso) {
+    if (!iso) return '—';
+    const diffMs = new Date(iso).getTime() - Date.now();
+    if (!Number.isFinite(diffMs)) return String(iso);
+    if (diffMs <= 0) return 'Due now';
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 60) return `in ${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `in ${hrs}h ${mins % 60}m`;
+    return `in ${Math.floor(hrs / 24)}d ${hrs % 24}h`;
+  }
+
+  function renderPipelines() {
+    const data = state.schedules;
+    const list = document.getElementById('pipelines-list');
+    const kpi = document.getElementById('pipelines-summary-kpis');
+    const warn = document.getElementById('pipelines-warning-banner');
+    const maint = document.getElementById('bo-maintenance-banner');
+    const queueBar = document.getElementById('pipelines-queue-bar');
+    if (!list) return;
+
+    const sum = data?.summary || {};
+    if (warn) {
+      warn.textContent = sum.storeWarning || '';
+      warn.classList.toggle('hidden', !sum.storeWarning);
     }
+    if (maint) maint.classList.toggle('hidden', !sum.schedulerPaused);
 
     const pauseBtn = document.getElementById('btn-pause-all-sched');
     if (pauseBtn) {
-      pauseBtn.textContent = sum.schedulerPaused ? 'Resume All' : 'Pause All';
+      pauseBtn.textContent = sum.schedulerPaused ? 'Resume Scheduler' : 'Pause All';
+      pauseBtn.className = sum.schedulerPaused ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
     }
 
-    const warnBanner = document.getElementById('pipelines-warning-banner');
-    if (warnBanner) {
-      warnBanner.classList.toggle('hidden', !sum.storeWarning);
-      warnBanner.textContent = sum.storeWarning || '';
+    if (kpi) {
+      const nextCountdown = sum.nextRunAt ? formatRelativeCountdown(sum.nextRunAt) : '—';
+      kpi.innerHTML = [
+        ['Total Pipelines', sum.totalPipelines ?? 0],
+        ['Enabled', sum.enabledPipelines ?? 0],
+        ['Active / Queued', `${sum.activeRuns ?? 0} / ${sum.queuedCount ?? 0}`],
+        ['Avg Health', (sum.avgHealthScore ?? -1) >= 0 ? `${sum.avgHealthScore}%` : '—'],
+        ['Next Trigger', nextCountdown]
+      ].map(([l, v]) => `<div class="kpi"><span class="kpi-label">${esc(l)}</span><strong class="kpi-val">${esc(v)}</strong></div>`).join('');
     }
 
-    document.getElementById('pipelines-summary-kpis').innerHTML = `
-      <div class="kpi-card"><div class="kpi-label">Configured Pipelines</div><div class="kpi-value">${sum.totalPipelines || 0}</div><div class="kpi-sub">${sum.enabledPipelines || 0} enabled</div></div>
-      <div class="kpi-card"><div class="kpi-label">Active / Queued</div><div class="kpi-value">${sum.activeRuns || 0} / ${sum.queuedCount || 0}</div><div class="kpi-sub">${sum.schedulerPaused ? 'Maintenance Paused' : 'Scheduler Running'}</div></div>
-      <div class="kpi-card"><div class="kpi-label">Avg Health</div><div class="kpi-value">${sum.avgHealthScore >= 0 ? sum.avgHealthScore + '%' : 'N/A'}</div><div class="kpi-sub">${sum.totalRecordedRuns || 0} recorded run(s)</div></div>
-      <div class="kpi-card"><div class="kpi-label">Timezone</div><div class="kpi-value">${esc(sum.timezone || 'UTC')}</div><div class="kpi-sub">${sum.nextRunAt ? 'Next: ' + esc(sum.nextRunAt) : 'No upcoming run'}</div></div>
-    `;
-
-    const qBar = document.getElementById('pipelines-queue-bar');
-    qBar.classList.toggle('hidden', queue.length === 0);
-    if (queue.length > 0) {
-      qBar.innerHTML = `<strong>FIFO Queue (${queue.length}):</strong> `
-        + queue.map(q => `<span class="badge badge-warn">#${q.position} ${esc(q.name)} <button class="btn btn-secondary btn-xs" data-deq="${esc(q.pipelineId)}">×</button></span>`).join('')
-        + `<button id="btn-clear-queue" class="btn btn-secondary btn-xs">Clear Queue</button>`;
-      qBar.querySelectorAll('[data-deq]').forEach(b => b.addEventListener('click', () => dequeue(b.dataset.deq, false)));
+    const queued = data?.queuedPipelines || [];
+    if (queueBar) {
+      queueBar.classList.toggle('hidden', queued.length === 0);
+      queueBar.innerHTML = queued.length === 0 ? '' :
+        `<strong>Queued (${queued.length}):</strong> ` +
+        queued.map(q => `<span class="chip">#${q.position} ${esc(q.name)} (${esc(q.trigger)}) <button type="button" class="chip-x" data-dequeue="${esc(q.pipelineId)}">×</button></span>`).join('') +
+        ' <button type="button" id="btn-clear-queue" class="btn btn-secondary btn-xs">Clear Queue</button>';
+      queueBar.querySelectorAll('[data-dequeue]').forEach(b => b.addEventListener('click', () => dequeue(b.dataset.dequeue, false)));
       document.getElementById('btn-clear-queue')?.addEventListener('click', () => dequeue('', true));
     }
 
-    renderPipelineCards(pipes);
-  }
-
-  function renderPipelineCards(pipes) {
-    const q = (document.getElementById('pipeline-search')?.value || '').trim().toLowerCase();
-    const filt = document.getElementById('pipeline-filter')?.value || 'all';
-    const visible = pipes.filter(p => {
-      if (q && !(p.name || '').toLowerCase().includes(q) && !(p.id || '').toLowerCase().includes(q)) return false;
-      if (filt === 'enabled' && !p.enabled) return false;
-      if (filt === 'paused' && p.enabled) return false;
-      if (filt === 'failing' && !(p.healthScore >= 0 && p.healthScore < 80)) return false;
+    const query = (document.getElementById('pipeline-search')?.value || '').trim().toLowerCase();
+    const filter = document.getElementById('pipeline-filter')?.value || 'all';
+    const platFilter = state.pipelinePlatformFilter || 'all';
+    const pipes = (data?.pipelines || []).filter(p => {
+      if (filter === 'enabled' && !p.enabled) return false;
+      if (filter === 'paused' && p.enabled) return false;
+      if (filter === 'failing' && (p.healthScore < 0 || p.healthScore >= 80)) return false;
+      const plat = (p.runConfig?.targetPlatform || 'web').toLowerCase();
+      if (platFilter !== 'all' && plat !== platFilter) return false;
+      if (query && !JSON.stringify(p).toLowerCase().includes(query)) return false;
       return true;
     });
 
-    const container = document.getElementById('pipelines-list');
-    container.innerHTML = visible.map(p => renderSingleCard(p)).join('')
-      || '<div class="card muted">No scheduled pipelines match the current filter. Click "+ New Pipeline" to create one.</div>';
+    if (pipes.length === 0) {
+      list.innerHTML = '<div class="card muted">No pipelines match your filter. Click "+ New Pipeline" to create one.</div>';
+    } else {
+      list.innerHTML = pipes.map(p => renderSingleCard(p)).join('');
+      wireCardActions(list, pipes);
+    }
+    renderActivityFeed(data?.recentActivity || []);
+  }
 
-    wireCardActions(container, pipes);
+  function renderStageGraph(stages) {
+    return (stages || []).map((st, idx) => {
+      const arrow = idx > 0 ? '<span class="stage-arrow" aria-hidden="true">→</span>' : '';
+      return `${arrow}<div class="stage-node stage-${esc(st.status || 'pending')}"><span>${esc(st.name)}</span><small>${esc(st.status || 'pending')}</small></div>`;
+    }).join('');
+  }
+
+  function renderPreflightDrawer(id) {
+    const res = preflightResults.get(id);
+    if (!res) return '';
+    const checks = (res.checks || []).map(c => {
+      const ok = c.ok !== false && c.passed !== false;
+      return `<div class="preflight-row"><span class="badge ${ok ? 'badge-ok' : 'badge-warn'}">${ok ? 'OK' : 'WARN'}</span> <strong>${esc(c.name || c.id || 'Check')}</strong> <span class="muted">${esc(c.detail || c.message || '')}</span></div>`;
+    }).join('');
+    const targetInfo = res.resolvedTarget ? `<div class="muted" style="margin-bottom:6px;">Resolved target: <strong>${esc(res.resolvedTarget.effectiveTarget || res.resolvedTarget.target || 'local')}</strong> ${res.resolvedTarget.note ? '— ' + esc(res.resolvedTarget.note) : ''}</div>` : '';
+    return `<div class="preflight-drawer" data-preflight-drawer="${esc(id)}">
+      <div class="card-header" style="margin-bottom:6px;">
+        <strong>Preflight Verification — ${res.ok === false ? 'Warnings Found' : 'Ready'}</strong>
+        <button type="button" class="btn btn-secondary btn-xs" data-close-preflight="${esc(id)}">Dismiss</button>
+      </div>
+      ${targetInfo}
+      ${checks || `<div class="muted">${esc(res.summary || 'All preflight checks passed.')}</div>`}
+    </div>`;
+  }
+
+  function renderHistoryTable(p) {
+    if (!expandedHistory.has(p.id)) return '';
+    const history = [...(p.history || [])].reverse();
+    if (history.length === 0) {
+      return '<div class="muted" style="padding:8px 0;">No completed runs recorded for this pipeline yet.</div>';
+    }
+    const rows = history.slice(0, 10).map((h, i) => {
+      const prev = history[i + 1];
+      const status = String(h.status || 'unknown').toLowerCase();
+      const badgeCls = status === 'passed' ? 'badge-ok' : (status === 'stopped' ? 'badge-warn' : 'badge-bad');
+      const passRate = h.totalTests > 0 ? `${Math.round(((h.passed || 0) * 100) / h.totalTests)}%` : '—';
+      const canDiff = Boolean(h.archiveId && prev?.archiveId);
+      const diffBtn = canDiff
+        ? `<button type="button" class="btn btn-secondary btn-xs" data-diff-base="${esc(prev.archiveId)}" data-diff-head="${esc(h.archiveId)}">Diff vs Prev</button>`
+        : '<span class="muted">—</span>';
+      return `<tr>
+        <td>#${esc(h.runNumber ?? (history.length - i))}</td>
+        <td><span class="badge ${badgeCls}">${esc(status)}</span></td>
+        <td>${esc(h.finishedAt || h.startedAt || '—')}</td>
+        <td>${esc(passRate)} (${esc(h.passed ?? 0)}/${esc(h.totalTests ?? 0)})</td>
+        <td>${esc(D.formatElapsed(h.durationMs || 0))}</td>
+        <td><code>${esc(h.archiveId || '—')}</code></td>
+        <td>${diffBtn}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="table-wrap" style="margin-top:10px;">
+      <table class="data-table">
+        <thead><tr><th>Run</th><th>Status</th><th>Finished</th><th>Pass Rate</th><th>Duration</th><th>Archive</th><th>Diff</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
   }
 
   function renderSingleCard(p) {
-    const health = p.healthScore < 0 ? 'New' : `${p.healthScore}%`;
-    const healthCls = p.healthScore < 0 ? 'badge-info' : (p.healthScore >= 80 ? 'badge-ok' : (p.healthScore >= 50 ? 'badge-warn' : 'badge-err'));
-    const lastHist = (p.history || [])[0];
-    const stages = lastHist?.stages || [
-      { name: 'Suite & Preflight', status: 'pending', durationSec: 0 },
-      { name: 'Execute Tests', status: 'pending', durationSec: 0 },
-      { name: 'Classify & Archive', status: 'pending', durationSec: 0 },
-      { name: 'Allure Report', status: 'pending', durationSec: 0 }
-    ];
-    const stagesHtml = stages.map((st, idx) =>
-      `<button type="button" class="stage-node ${esc(st.status)}" data-stage-pid="${esc(p.id)}" data-stage-idx="${idx}">${esc(st.name)} · ${st.durationSec || 0}s</button>`
-    ).join('');
+    const rc = p.runConfig || {};
+    const weather = weatherForHealth(p.healthScore);
+    const live = p.currentlyRunning ? (state.liveProgress || {}) : null;
+    const liveStrip = p.currentlyRunning ? `<div class="bo-live-strip">
+      <span>▶ Running <code>${esc(p.activeTaskId || '')}</code> · Seen ${esc(live?.seen ?? 0)} · Passed ${esc(live?.passed ?? 0)} · Failed ${esc(live?.failed ?? 0)}</span>
+      <button type="button" class="btn btn-danger btn-xs" data-stop-live="${esc(p.id)}" data-task-id="${esc(p.activeTaskId || '')}">Stop</button>
+    </div>` : '';
+    const statusBadge = p.currentlyRunning
+      ? '<span class="badge badge-info">RUNNING</span>'
+      : (p.queued ? `<span class="badge badge-warn">QUEUED #${p.queuePosition}</span>`
+        : (p.enabled ? '<span class="badge badge-ok">ENABLED</span>' : '<span class="badge badge-muted">PAUSED</span>'));
+    const nextCountdown = p.nextRunAt ? `${p.nextRunAt} (${formatRelativeCountdown(p.nextRunAt)})` : 'Paused';
+    const histOpen = expandedHistory.has(p.id);
+    const histCount = (p.history || []).length;
 
     return `<div class="pipeline-card">
       <div class="pipeline-head">
         <div>
-          <strong>${esc(p.name)}</strong> <code>${esc(p.id)}</code>
-          <span class="badge ${p.enabled ? 'badge-ok' : 'badge-warn'}">${p.enabled ? 'Enabled' : 'Paused'}</span>
-          <span class="badge ${healthCls}">Health: ${health}</span>
-          ${p.currentlyRunning ? '<span class="badge badge-info">Running</span>' : ''}
-          ${p.queued ? `<span class="badge badge-warn">Queued #${p.queuePosition}</span>` : ''}
-          <div class="muted">${esc(p.scheduleDescription || p.effectiveCron)} · <code>${esc(p.effectiveCron)}</code> · ${esc(p.runConfig?.targetPlatform || 'web')} (${esc(p.runConfig?.testScope || 'all')})</div>
+          <h3><span title="Health ${esc(weather.label)}">${weather.icon}</span> ${esc(p.name)} ${statusBadge}</h3>
+          <div class="muted">${esc(p.description || '')} · <code>${esc(p.effectiveCron || '')}</code> · Next: <strong class="next-run-countdown" data-next-iso="${esc(p.nextRunAt || '')}">${esc(nextCountdown)}</strong></div>
         </div>
         <div class="btn-group">
-          <button class="btn btn-primary btn-xs" data-p-act="trigger" data-p-id="${esc(p.id)}">Run Now</button>
-          <button class="btn btn-secondary btn-xs" data-p-act="preflight" data-p-id="${esc(p.id)}">Dry-Run</button>
-          <button class="btn btn-secondary btn-xs" data-p-act="toggle" data-p-id="${esc(p.id)}" data-p-enabled="${!p.enabled}">${p.enabled ? 'Pause' : 'Resume'}</button>
-          <button class="btn btn-secondary btn-xs" data-p-act="edit" data-p-id="${esc(p.id)}">Edit</button>
-          <button class="btn btn-secondary btn-xs" data-p-act="clone" data-p-id="${esc(p.id)}">Clone</button>
-          <button class="btn btn-secondary btn-xs" data-p-act="digest" data-p-id="${esc(p.id)}">Digest</button>
-          <button class="btn btn-secondary btn-xs" data-p-act="ci" data-p-id="${esc(p.id)}">Export CI</button>
-          <button class="btn btn-secondary btn-xs" data-p-act="os" data-p-id="${esc(p.id)}">OS Cron</button>
-          <button class="btn btn-secondary btn-xs" data-p-act="clear" data-p-id="${esc(p.id)}">Clear History</button>
-          <button class="btn btn-danger btn-xs" data-p-act="delete" data-p-id="${esc(p.id)}">Delete</button>
+          <button type="button" class="btn btn-primary btn-xs" data-p-act="run" data-p-id="${esc(p.id)}">Run Now</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="preflight" data-p-id="${esc(p.id)}">Preflight</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="toggle" data-p-id="${esc(p.id)}" data-p-enabled="${!p.enabled}">${p.enabled ? 'Pause' : 'Enable'}</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="edit" data-p-id="${esc(p.id)}">Edit</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="clone" data-p-id="${esc(p.id)}">Clone</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="history" data-p-id="${esc(p.id)}">${histOpen ? 'Hide' : 'History'} (${histCount})</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="digest" data-p-id="${esc(p.id)}">Digest</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="ci" data-p-id="${esc(p.id)}">Export CI</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="os" data-p-id="${esc(p.id)}">OS Export</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-p-act="clear" data-p-id="${esc(p.id)}">Clear Hist</button>
+          <button type="button" class="btn btn-danger btn-xs" data-p-act="delete" data-p-id="${esc(p.id)}">Delete</button>
         </div>
       </div>
-      <div class="stages-row">${stagesHtml}</div>
-      <div id="stage-drawer-${esc(p.id)}" class="info-banner hidden"></div>
-      <div class="muted">Recent runs: ${(p.history || []).slice(0, 5).map(h =>
-        `#${esc(h.runNumber)} ${esc(h.status)} (${h.summary?.passed || 0}/${h.summary?.total || 0})${h.archiveFolder ? ` [<a href="#" data-open-arch="${esc(h.archiveFolder)}">archive</a>]` : ''}`
-      ).join(' · ') || 'No runs yet'}</div>
+      ${liveStrip}
+      <div class="stage-graph">${renderStageGraph(p.stages)}</div>
+      ${renderPreflightDrawer(p.id)}
+      <div class="pipeline-meta muted">
+        <span>Platform: <strong>${esc(rc.targetPlatform || 'web')}</strong></span>
+        <span>Target: <strong>${esc(rc.target || 'local')}</strong></span>
+        <span>Scope: <strong>${esc(rc.testScope || 'all')}</strong> ${rc.scopeId ? `(${esc(rc.scopeId)})` : ''}</span>
+        <span>Health: <strong>${p.healthScore >= 0 ? p.healthScore + '%' : '—'}</strong></span>
+        <span>Runs: <strong>${p.runCounter ?? 0}</strong></span>
+      </div>
+      ${renderHistoryTable(p)}
     </div>`;
   }
 
+  function renderActivityFeed(items) {
+    const el = document.getElementById('bo-activity-feed');
+    if (!el) return;
+    if (!items || items.length === 0) {
+      el.innerHTML = '<div class="card-header"><div><h3>Recent Pipeline Activity</h3><p class="muted">No scheduled runs recorded yet.</p></div></div>';
+      return;
+    }
+    const rows = items.slice(0, 12).map(a => {
+      const st = String(a.status || 'unknown').toLowerCase();
+      const cls = st === 'passed' ? 'badge-ok' : (st === 'stopped' ? 'badge-warn' : 'badge-bad');
+      return `<tr>
+        <td><span class="badge ${cls}">${esc(st)}</span></td>
+        <td><strong>${esc(a.pipelineName || a.pipelineId || '')}</strong></td>
+        <td>${esc(a.targetPlatform || 'web')} · ${esc(a.testScope || 'all')}</td>
+        <td>${esc(a.trigger || 'manual')}</td>
+        <td>${esc(a.finishedAt || a.startedAt || '—')}</td>
+        <td>${esc(D.formatElapsed(a.durationMs || 0))}</td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<div class="card-header"><div><h3>Recent Pipeline Activity</h3><p class="muted">Latest runs across scheduled pipelines</p></div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Status</th><th>Pipeline</th><th>Target</th><th>Trigger</th><th>Time</th><th>Duration</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
   function wireCardActions(container, pipes) {
-    container.querySelectorAll('[data-stage-pid]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const pipe = pipes.find(x => x.id === btn.dataset.stagePid);
-        const last = (pipe?.history || [])[0];
-        const st = last?.stages?.[Number(btn.dataset.stageIdx)];
-        const drawer = document.getElementById(`stage-drawer-${btn.dataset.stagePid}`);
-        if (!drawer || !st) return;
-        drawer.classList.remove('hidden');
-        drawer.textContent = `Stage "${st.name}": status=${st.status}, duration=${st.durationSec || 0}s${last?.archiveFolder ? ', archive=' + last.archiveFolder : ''}`;
-      });
-    });
-
-    container.querySelectorAll('[data-open-arch]').forEach(a => {
-      a.addEventListener('click', ev => {
-        ev.preventDefault();
-        D.selectArchiveAndOpen?.(a.dataset.openArch);
-        switchTab('monitor');
-      });
-    });
-
     container.querySelectorAll('[data-p-act]').forEach(btn => {
       btn.addEventListener('click', () => handleCardAction(btn, pipes));
+    });
+    container.querySelectorAll('[data-close-preflight]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        preflightResults.delete(btn.dataset.closePreflight);
+        renderPipelines();
+      });
+    });
+    container.querySelectorAll('[data-stop-live]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await apiPost('/api/runner/stop', { taskId: btn.dataset.taskId || state.liveProgress?.taskId || '' });
+          showToast('Stop signal sent.');
+          await refreshSchedules();
+        } catch (e) {
+          showToast('Stop failed: ' + e.message);
+        }
+      });
+    });
+    container.querySelectorAll('[data-diff-base]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const baseSel = document.getElementById('diff-base-select');
+        const headSel = document.getElementById('diff-head-select');
+        if (baseSel) baseSel.value = btn.dataset.diffBase;
+        if (headSel) headSel.value = btn.dataset.diffHead;
+        switchTab('monitor');
+        document.getElementById('btn-run-diff')?.click();
+      });
     });
   }
 
@@ -138,90 +258,96 @@
     const act = btn.dataset.pAct;
     const id = btn.dataset.pId;
     try {
-      if (act === 'trigger') {
+      if (act === 'run') {
         const res = await apiPost('/api/schedules/trigger', { id });
-        state.hudDismissed = false;
-        showToast(res.message || 'Triggered');
+        showToast(res.queued ? `Queued pipeline #${res.queuePosition}` : `Started pipeline (${res.taskId || 'running'})`);
         if (!res.queued) switchTab('monitor');
       } else if (act === 'preflight') {
         const res = await apiPost('/api/schedules/preflight', { id });
-        openModal(`Preflight: ${res.name}`, `<pre class="code-box">${esc(JSON.stringify(res, null, 2))}</pre>`);
+        preflightResults.set(id, res);
+        renderPipelines();
       } else if (act === 'toggle') {
         await apiPost('/api/schedules/toggle', { id, enabled: btn.dataset.pEnabled === 'true' });
-        showToast('Updated schedule state');
+        await refreshSchedules();
       } else if (act === 'edit') {
         const p = pipes.find(x => x.id === id);
-        if (p) openEditor(p);
+        if (p) D.openEditor?.(p);
       } else if (act === 'clone') {
         await apiPost('/api/schedules/clone', { id });
-        showToast('Pipeline cloned (paused)');
+        await refreshSchedules();
+      } else if (act === 'history') {
+        if (expandedHistory.has(id)) expandedHistory.delete(id);
+        else expandedHistory.add(id);
+        renderPipelines();
       } else if (act === 'digest') {
         const res = await apiGet(`/api/schedules/digest?id=${encodeURIComponent(id)}`);
-        openModal(`Digest: ${id}`, `<pre class="code-box">${esc(res.content || '')}</pre>`);
+        openModal('Run Digest', `<pre class="code-box">${esc(res.digest || JSON.stringify(res, null, 2))}</pre>`);
       } else if (act === 'ci') {
-        await openCiExportModal(id, 'github');
+        await openCiExportModal(id, 'github-actions');
       } else if (act === 'os') {
         const res = await apiGet(`/api/schedules/export-os?id=${encodeURIComponent(id)}`);
-        openModal(`OS Scheduler Export: ${res.name}`, `
-          <h4>CLI</h4><pre class="code-box">${esc(res.cliRunScheduleCmd)}</pre>
-          <h4>Linux / macOS Crontab</h4><pre class="code-box">${esc(res.unixCrontabLine)}</pre>
-          <h4>Linux systemd --user</h4><pre class="code-box">${esc(res.systemdUserUnit)}</pre>
-          <h4>macOS launchd Plist</h4><pre class="code-box">${esc(res.macLaunchdPlist)}</pre>
-          <h4>Windows Task Scheduler (schtasks)</h4><pre class="code-box">${esc(res.windowsSchtasksCmd)}</pre>
-        `);
+        openModal('OS Scheduler Export',
+          `<div class="muted" style="margin-bottom:8px;">Copy into cron (Linux), launchd plist (macOS), or Task Scheduler (Windows)</div>` +
+          ['cron', 'launchd', 'windows'].map(k =>
+            `<h4>${esc(k.toUpperCase())}</h4><pre class="code-box">${esc(res[k] || '')}</pre>`
+          ).join(''));
       } else if (act === 'clear') {
         await apiPost('/api/schedules/clear-history', { id });
-        showToast('History cleared');
+        await refreshSchedules();
       } else if (act === 'delete') {
-        if (btn.dataset.confirm !== '1') {
-          btn.dataset.confirm = '1';
-          btn.textContent = 'Confirm Delete?';
-          return;
-        }
-        await apiPost('/api/schedules/delete', { id });
-        showToast('Pipeline deleted');
+        await handleDeleteClick(btn, id);
       }
-      await refreshSchedules();
-    } catch (e) { showToast(e.message); }
+    } catch (e) {
+      showToast('Pipeline action failed: ' + e.message);
+    }
+  }
+
+  async function handleDeleteClick(btn, id) {
+    if (btn.dataset.confirmDelete !== 'true') {
+      btn.dataset.confirmDelete = 'true';
+      btn.textContent = 'Confirm Delete?';
+      setTimeout(() => {
+        if (btn.dataset.confirmDelete === 'true') {
+          btn.dataset.confirmDelete = 'false';
+          btn.textContent = 'Delete';
+        }
+      }, 5000);
+      return;
+    }
+    await apiPost('/api/schedules/delete', { id });
+    await refreshSchedules();
   }
 
   async function openCiExportModal(pipelineId, initialProvider) {
-    const providers = [
-      { id: 'github', label: 'GitHub Actions' },
-      { id: 'azure', label: 'Azure DevOps' },
-      { id: 'gitlab', label: 'GitLab CI' },
-      { id: 'jenkins', label: 'Jenkinsfile' }
-    ];
-    const renderProvider = async provider => {
+    const provider = initialProvider || 'github-actions';
+    try {
       const res = await apiGet(`/api/schedules/export-ci?id=${encodeURIComponent(pipelineId)}&provider=${encodeURIComponent(provider)}`);
-      const tabsHtml = providers.map(p =>
-        `<button type="button" class="btn btn-secondary btn-xs ${p.id === provider ? 'active' : ''}" data-ci-prov="${p.id}">${p.label}</button>`
+      const providers = ['github-actions', 'gitlab-ci', 'azure-pipelines', 'jenkins'];
+      const tabs = providers.map(pr =>
+        `<button type="button" class="btn btn-xs ${pr === provider ? 'btn-primary' : 'btn-secondary'}" data-ci-prov="${pr}">${pr}</button>`
       ).join('');
-      const notesHtml = (res.syntaxNotes || []).map(n => `<li>${esc(n)}</li>`).join('');
-      openModal(`Export CI Workflow: ${pipelineId}`, `
-        <div class="btn-group modal-tabs" style="margin-bottom:10px;">${tabsHtml}</div>
-        <div class="info-banner">File: <code>${esc(res.fileName)}</code> · Zero literal secrets: <strong>${res.zeroLiteralSecrets ? 'Verified' : 'Checked'}</strong></div>
-        <ul class="muted" style="margin:6px 0 10px 18px;">${notesHtml}</ul>
-        <pre id="ci-export-code" class="code-box">${esc(res.content || '')}</pre>
-        <div class="right-actions" style="margin-top:10px;">
-          <button type="button" id="btn-ci-copy" class="btn btn-secondary btn-sm">Copy Workflow</button>
-          <button type="button" id="btn-ci-download" class="btn btn-primary btn-sm">Download File</button>
-        </div>
-      `);
+      openModal(`Export CI Pipeline — ${res.filename || ''}`,
+        `<div class="btn-group modal-tabs">${tabs}</div>
+         <p class="muted">Save as <code>${esc(res.filename || '')}</code></p>
+         <pre id="ci-yaml-pre" class="code-box">${esc(res.content || '')}</pre>
+         <div class="right-actions" style="margin-top:8px;">
+           <button type="button" id="btn-copy-ci-yaml" class="btn btn-primary btn-sm">Copy YAML</button>
+           <button type="button" id="btn-download-ci-yaml" class="btn btn-secondary btn-sm">Download File</button>
+         </div>`);
       document.querySelectorAll('[data-ci-prov]').forEach(b => {
-        b.addEventListener('click', () => renderProvider(b.dataset.ciProv).catch(e => showToast(e.message)));
+        b.addEventListener('click', () => openCiExportModal(pipelineId, b.dataset.ciProv));
       });
-      document.getElementById('btn-ci-copy')?.addEventListener('click', () => D.copyText?.(res.content || '', 'CI workflow copied'));
-      document.getElementById('btn-ci-download')?.addEventListener('click', () => {
-        const blob = new Blob([res.content || ''], { type: 'text/plain;charset=utf-8' });
+      document.getElementById('btn-copy-ci-yaml')?.addEventListener('click', () => D.copyText(res.content || '', 'CI YAML copied.'));
+      document.getElementById('btn-download-ci-yaml')?.addEventListener('click', () => {
+        const blob = new Blob([res.content || ''], { type: 'text/plain' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = (res.fileName || 'pipeline.yml').split('/').pop();
+        a.download = res.filename || 'pipeline.yml';
         a.click();
-        URL.revokeObjectURL(a.href);
       });
-    };
-    await renderProvider(initialProvider || 'github');
+    } catch (e) {
+      showToast('CI export failed: ' + e.message);
+    }
   }
 
   async function refreshSchedules() {
@@ -234,148 +360,58 @@
     await refreshSchedules();
   }
 
-  let editingRunConfig = {};
-
-  function openEditor(existing) {
-    const card = document.getElementById('pipeline-editor-card');
-    card.classList.remove('hidden');
-    document.getElementById('editor-title').textContent = existing ? `Edit Pipeline: ${existing.name}` : 'Create Scheduled Pipeline';
-    document.getElementById('ed-id').value = existing?.id || '';
-    document.getElementById('ed-name').value = existing?.name || '';
-    document.getElementById('ed-desc').value = existing?.description || '';
-    document.getElementById('ed-mode').value = existing?.scheduleType || 'nightly';
-    document.getElementById('ed-time').value = existing?.timeOfDay || '02:00';
-    document.getElementById('ed-interval').value = existing?.intervalMinutes || 360;
-    document.getElementById('ed-cron').value = existing?.cronExpression || '0 2 * * *';
-    document.getElementById('ed-prune').value = existing?.autoPruneKeep ?? 10;
-    document.getElementById('ed-enabled').checked = existing?.enabled ?? true;
-    document.getElementById('ed-auto-allure').checked = existing?.autoAllure ?? true;
-
-    const rc = existing?.runConfig || {};
-    editingRunConfig = { ...rc, headless: true, runType: 'nightly' };
-    document.getElementById('ed-platform').value = rc.targetPlatform || 'web';
-    document.getElementById('ed-scope').value = rc.testScope || 'all';
-    document.getElementById('ed-scope-id').value = rc.scopeId || rc.customClass || '';
-    const days = existing?.daysOfWeek || ['SUN'];
-    document.querySelectorAll('input[name="ed-day"]').forEach(cb => { cb.checked = days.includes(cb.value); });
-    syncEditorModeFields();
-    previewEditorCron();
-  }
-
-  function openPipelineEditorFromRunner(cfg) {
-    openEditor({
-      name: `Scheduled ${cfg.testScope || 'all'} (${cfg.targetPlatform || 'web'})`,
-      scheduleType: 'nightly',
-      timeOfDay: '02:00',
-      autoAllure: true,
-      autoPruneKeep: 10,
-      runConfig: { ...cfg, headless: true, runType: 'nightly' }
+  document.getElementById('pipeline-search')?.addEventListener('input', renderPipelines);
+  document.getElementById('pipeline-filter')?.addEventListener('change', renderPipelines);
+  document.querySelectorAll('#pipeline-platform-pills .filter-pill[data-pipe-plat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#pipeline-platform-pills .filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.pipelinePlatformFilter = btn.dataset.pipePlat || 'all';
+      renderPipelines();
     });
-  }
-
-  function syncEditorModeFields() {
-    const mode = document.getElementById('ed-mode').value;
-    document.getElementById('ed-time-wrap').classList.toggle('hidden', mode === 'interval' || mode === 'cron');
-    document.getElementById('ed-interval-wrap').classList.toggle('hidden', mode !== 'interval');
-    document.getElementById('ed-cron-wrap').classList.toggle('hidden', mode !== 'cron');
-    document.getElementById('ed-days-wrap').classList.toggle('hidden', mode !== 'weekly');
-  }
-
-  async function previewEditorCron() {
-    const days = [...document.querySelectorAll('input[name="ed-day"]:checked')].map(c => c.value);
-    try {
-      const res = await apiPost('/api/schedules/preview', {
-        scheduleType: document.getElementById('ed-mode').value,
-        timeOfDay: document.getElementById('ed-time').value,
-        intervalMinutes: Number(document.getElementById('ed-interval').value),
-        cronExpression: document.getElementById('ed-cron').value,
-        daysOfWeek: days
-      });
-      document.getElementById('ed-cron-preview').textContent =
-        `${res.scheduleDescription} (${res.effectiveCron}) · Next: ${(res.nextRuns || []).slice(0, 3).join(' | ')}`;
-    } catch (e) {
-      document.getElementById('ed-cron-preview').textContent = 'Invalid schedule: ' + e.message;
-    }
-  }
-
-  document.getElementById('btn-new-pipeline')?.addEventListener('click', () => openEditor(null));
-  document.getElementById('btn-close-editor')?.addEventListener('click', () => document.getElementById('pipeline-editor-card').classList.add('hidden'));
-  document.getElementById('btn-import-from-runner')?.addEventListener('click', () => {
-    const cfg = D.collectRunPayload?.();
-    if (cfg) openPipelineEditorFromRunner(cfg);
-  });
-  ['ed-mode', 'ed-time', 'ed-interval', 'ed-cron'].forEach(id => {
-    document.getElementById(id)?.addEventListener('change', () => { syncEditorModeFields(); previewEditorCron(); });
-  });
-  document.querySelectorAll('input[name="ed-day"]').forEach(cb => cb.addEventListener('change', previewEditorCron));
-
-  document.getElementById('btn-save-pipeline')?.addEventListener('click', async () => {
-    const scope = document.getElementById('ed-scope').value;
-    const target = document.getElementById('ed-scope-id').value.trim();
-    const runConfig = {
-      ...editingRunConfig,
-      targetPlatform: document.getElementById('ed-platform').value,
-      testScope: scope,
-      scopeId: scope === 'class' ? '' : target,
-      customClass: scope === 'class' ? target : '',
-      headless: true,
-      runType: 'nightly'
-    };
-    const days = [...document.querySelectorAll('input[name="ed-day"]:checked')].map(c => c.value);
-    try {
-      await apiPost('/api/schedules', {
-        id: document.getElementById('ed-id').value || undefined,
-        name: document.getElementById('ed-name').value,
-        description: document.getElementById('ed-desc').value,
-        enabled: document.getElementById('ed-enabled').checked,
-        autoAllure: document.getElementById('ed-auto-allure').checked,
-        autoPruneKeep: Number(document.getElementById('ed-prune').value),
-        scheduleType: document.getElementById('ed-mode').value,
-        timeOfDay: document.getElementById('ed-time').value,
-        intervalMinutes: Number(document.getElementById('ed-interval').value),
-        cronExpression: document.getElementById('ed-cron').value,
-        daysOfWeek: days,
-        runConfig
-      });
-      document.getElementById('pipeline-editor-card').classList.add('hidden');
-      showToast('Pipeline saved');
-      await refreshSchedules();
-    } catch (e) { showToast('Save failed: ' + e.message); }
   });
 
   document.getElementById('btn-pause-all-sched')?.addEventListener('click', async () => {
-    const paused = !Boolean(state.schedules?.summary?.schedulerPaused);
+    const paused = !state.schedules?.summary?.schedulerPaused;
     await apiPost('/api/schedules/scheduler-state', { paused });
     await refreshSchedules();
+    showToast(paused ? 'Scheduler maintenance mode enabled.' : 'Scheduler resumed.');
   });
-  document.getElementById('pipeline-search')?.addEventListener('input', () => renderPipelines());
-  document.getElementById('pipeline-filter')?.addEventListener('change', () => renderPipelines());
 
   document.getElementById('btn-export-bundle')?.addEventListener('click', async () => {
     try {
       const bundle = await apiGet('/api/schedules/export-bundle');
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'shaft-pipeline-templates.json';
+      a.href = URL.createObjectURL(blob);
+      a.download = 'shaft-pipelines-bundle.json';
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (e) { showToast('Export failed: ' + e.message); }
+    } catch (e) {
+      showToast('Export failed: ' + e.message);
+    }
   });
 
-  document.getElementById('btn-import-bundle')?.addEventListener('click', () => document.getElementById('import-bundle-file').click());
+  document.getElementById('btn-import-bundle')?.addEventListener('click', () => document.getElementById('import-bundle-file')?.click());
   document.getElementById('import-bundle-file')?.addEventListener('change', async e => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const json = JSON.parse(await file.text());
       const res = await apiPost('/api/schedules/import', json);
-      showToast(`Imported ${res.importedCount} pipeline(s)`);
+      showToast(`Imported ${res.importedCount ?? 0} pipelines.`);
       await refreshSchedules();
-    } catch (err) { showToast('Import error: ' + err.message); }
+    } catch (err) {
+      showToast('Import failed: ' + err.message);
+    }
     e.target.value = '';
   });
 
-  Object.assign(D, { renderPipelines, refreshSchedules, openPipelineEditorFromRunner });
+  setInterval(() => {
+    document.querySelectorAll('.next-run-countdown[data-next-iso]').forEach(el => {
+      const iso = el.dataset.nextIso;
+      if (iso) el.textContent = `${iso} (${formatRelativeCountdown(iso)})`;
+    });
+  }, 15000);
+
+  Object.assign(D, { renderPipelines, refreshSchedules });
 })();

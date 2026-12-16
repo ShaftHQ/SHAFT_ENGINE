@@ -13,6 +13,8 @@ import com.shaft.infrastructure.SetupProfile;
 import com.shaft.infrastructure.ShaftCachePaths;
 import com.shaft.properties.PropertyCatalog;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.URI;
@@ -51,6 +53,11 @@ final class McpMobileToolchainService {
     private static final Pattern DEVICE_NAME = Pattern.compile("\\bmodel:([^\\s]+)");
     private static final Pattern SYSTEM_IMAGE_PACKAGE =
             Pattern.compile("^(system-images;android-(\\d+)(?:\\.(\\d+))?;([^;\\s|]+);([^;\\s|]+))$");
+    private static final Pattern IOS_SIMRUNTIME_PATTERN = Pattern.compile("SimRuntime\\.iOS-([0-9-]+)$");
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
+    record BootedIosSimulator(String udid, String name, String platformVersion) {
+    }
 
     // Cached property values to avoid repeated null checks in bare MCP processes
     private static volatile boolean propertiesInitialized = false;
@@ -173,7 +180,6 @@ final class McpMobileToolchainService {
         Path androidAvdHome = statusAndroidAvdHome(sharedAndroid);
         Path managedAppiumRoot = toolRoot.resolve("appium").resolve(appiumServerVersion());
         Path legacyAppiumRoot = appiumRoot();
-        Path appiumRoot = sharedAndroid ? managedAppiumRoot : legacyAppiumRoot;
         List<Path> nodeBins = sharedAndroid ? List.of(managedNodeBin(), nodeBin()) : List.of(nodeBin());
         List<Path> discoveryBins = additionalDiscoveryBinDirs();
         List<String> warnings = initialWarnings(sharedAndroid);
@@ -183,36 +189,24 @@ final class McpMobileToolchainService {
         List<Path> appiumBins = sharedAndroid
                 ? List.of(managedAppiumRoot.resolve("node_modules/.bin"), appiumBin()) : List.of(appiumBin());
         Optional<Path> appium = resolveExecutable("appium", appiumBins, discoveryBins);
-        if (sharedAndroid && appium.isPresent()
-                && !appium.orElseThrow().startsWith(managedAppiumRoot.toAbsolutePath().normalize())
-                && appium.orElseThrow().startsWith(legacyAppiumRoot.toAbsolutePath().normalize())) {
-            appiumRoot = legacyAppiumRoot;
-        }
-        Path statusAppiumRoot = appiumRoot;
-        Optional<Path> adb = resolveExecutable("adb", List.of(androidSdkRoot.resolve("platform-tools")));
-        Optional<Path> emulator = resolveExecutable("emulator", List.of(androidSdkRoot.resolve("emulator")));
-        List<Path> cmdlineBins = McpMobileLifecycleHelper.cmdlineToolsBinDirs(androidSdkRoot);
-        Optional<Path> sdkManager = resolveExecutable("sdkmanager", cmdlineBins);
-        Optional<Path> avdManager = resolveExecutable("avdmanager", cmdlineBins);
-        Path inspectorPluginPath = statusAppiumRoot.resolve("node_modules").resolve("appium-inspector-plugin");
+        Path statusAppiumRoot = resolveStatusAppiumRoot(sharedAndroid, managedAppiumRoot, legacyAppiumRoot, appium);
 
-        List<McpMobileDevice> devices = adb.map(value -> androidDevices(value, androidSdkRoot, androidAvdHome))
-                .orElseGet(() -> {
-            warnings.add("adb was not found on PATH or in the SHAFT-managed Android SDK cache.");
-            return List.of();
-        });
-        List<String> avds = cachedAndroidEmulators(emulator.orElse(null), androidSdkRoot, androidAvdHome);
-        boolean inspector = appium.filter(value -> hasInspectorPlugin(value, statusAppiumRoot,
-                        androidSdkRoot, androidAvdHome)).isPresent()
-                || Files.isDirectory(inspectorPluginPath);
+        AndroidToolBinaries androidTools = resolveAndroidToolBinaries(sharedAndroid, androidSdkRoot);
+        Path inspectorPluginPath = statusAppiumRoot.resolve("node_modules").resolve("appium-inspector-plugin");
+        List<McpMobileDevice> devices = collectAndroidDevicesForStatus(
+                sharedAndroid, androidTools.adb(), androidSdkRoot, androidAvdHome, warnings);
+        List<String> avds = sharedAndroid
+                ? cachedAndroidEmulators(androidTools.emulator().orElse(null), androidSdkRoot, androidAvdHome)
+                : List.of();
+        boolean inspector = hasInspectorAvailable(appium, statusAppiumRoot, androidSdkRoot, androidAvdHome, inspectorPluginPath);
         String detectedAppiumVersion = appiumVersion(appium.orElse(null), statusAppiumRoot,
                 androidSdkRoot, androidAvdHome);
         List<McpMobileToolchainDiagnostic> diagnostics = diagnostics(platform, androidSdkRoot, statusAppiumRoot,
-                node, npm,
-                appium, inspector, inspectorPluginPath, adb, emulator, sdkManager, avdManager, detectedAppiumVersion);
-
-        List<String> missing = missingTools(platform, node, npm, appium, inspector, adb, emulator, sdkManager,
-                avdManager);
+                node, npm, appium, inspector, inspectorPluginPath,
+                androidTools.adb(), androidTools.emulator(), androidTools.sdkManager(), androidTools.avdManager(),
+                detectedAppiumVersion);
+        List<String> missing = missingTools(platform, node, npm, appium, inspector,
+                androidTools.adb(), androidTools.emulator(), androidTools.sdkManager(), androidTools.avdManager());
 
         return new McpMobileToolchainStatus(
                 platform,
@@ -220,10 +214,10 @@ final class McpMobileToolchainService {
                 npm.isPresent(),
                 appium.isPresent(),
                 inspector,
-                adb.isPresent(),
-                emulator.isPresent(),
-                sdkManager.isPresent(),
-                avdManager.isPresent(),
+                androidTools.adb().isPresent(),
+                androidTools.emulator().isPresent(),
+                androidTools.sdkManager().isPresent(),
+                androidTools.avdManager().isPresent(),
                 toolRoot,
                 androidSdkRoot,
                 androidAvdHome,
@@ -235,6 +229,66 @@ final class McpMobileToolchainService {
                 missing,
                 warnings,
                 diagnostics);
+    }
+
+    private record AndroidToolBinaries(
+            Optional<Path> adb,
+            Optional<Path> emulator,
+            Optional<Path> sdkManager,
+            Optional<Path> avdManager) {
+        private static final AndroidToolBinaries EMPTY =
+                new AndroidToolBinaries(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+    }
+
+    private static Path resolveStatusAppiumRoot(
+            boolean sharedAndroid, Path managedAppiumRoot, Path legacyAppiumRoot, Optional<Path> appium) {
+        if (!sharedAndroid) {
+            return legacyAppiumRoot;
+        }
+        if (appium.isPresent()
+                && !appium.orElseThrow().startsWith(managedAppiumRoot.toAbsolutePath().normalize())
+                && appium.orElseThrow().startsWith(legacyAppiumRoot.toAbsolutePath().normalize())) {
+            return legacyAppiumRoot;
+        }
+        return managedAppiumRoot;
+    }
+
+    private AndroidToolBinaries resolveAndroidToolBinaries(boolean sharedAndroid, Path androidSdkRoot) {
+        if (!sharedAndroid) {
+            return AndroidToolBinaries.EMPTY;
+        }
+        List<Path> cmdlineBins = McpMobileLifecycleHelper.cmdlineToolsBinDirs(androidSdkRoot);
+        return new AndroidToolBinaries(
+                resolveExecutable("adb", List.of(androidSdkRoot.resolve("platform-tools"))),
+                resolveExecutable("emulator", List.of(androidSdkRoot.resolve("emulator"))),
+                resolveExecutable("sdkmanager", cmdlineBins),
+                resolveExecutable("avdmanager", cmdlineBins));
+    }
+
+    private List<McpMobileDevice> collectAndroidDevicesForStatus(
+            boolean sharedAndroid,
+            Optional<Path> adb,
+            Path androidSdkRoot,
+            Path androidAvdHome,
+            List<String> warnings) {
+        if (!sharedAndroid) {
+            return List.of();
+        }
+        return adb.map(value -> androidDevices(value, androidSdkRoot, androidAvdHome)).orElseGet(() -> {
+            warnings.add("adb was not found on PATH or in the SHAFT-managed Android SDK cache.");
+            return List.of();
+        });
+    }
+
+    private boolean hasInspectorAvailable(
+            Optional<Path> appium,
+            Path statusAppiumRoot,
+            Path androidSdkRoot,
+            Path androidAvdHome,
+            Path inspectorPluginPath) {
+        return Files.isDirectory(inspectorPluginPath)
+                || appium.filter(value -> hasInspectorPlugin(value, statusAppiumRoot, androidSdkRoot, androidAvdHome))
+                        .isPresent();
     }
 
     private List<McpMobileToolchainDiagnostic> diagnostics(
@@ -1064,11 +1118,124 @@ final class McpMobileToolchainService {
         return arch.contains("aarch64") || arch.contains("arm64") ? "arm64-v8a" : "x86_64";
     }
 
+    Optional<BootedIosSimulator> resolveBootedIosSimulator(
+            @Nullable String requestedDeviceName, @Nullable String requestedPlatformVersion) {
+        if (!isMac()) {
+            return Optional.empty();
+        }
+        McpProcessRunner.ProcessResult result = runner.run(
+                List.of("xcrun", "simctl", "list", "devices", "available", "--json"),
+                null,
+                environment,
+                QUICK_TIMEOUT);
+        if (result.exitCode() != 0 || result.timedOut() || isBlank(result.stdout())) {
+            return Optional.empty();
+        }
+        return selectBootedIosSimulator(result.stdout(), requestedDeviceName, requestedPlatformVersion);
+    }
+
+    private record SimulatorCandidate(BootedIosSimulator simulator, int major, int minor, int patch) {
+    }
+
+    static Optional<BootedIosSimulator> selectBootedIosSimulator(
+            String simctlJson, @Nullable String requestedDeviceName, @Nullable String requestedPlatformVersion) {
+        List<SimulatorCandidate> booted = parseBootedIosSimulators(simctlJson);
+        if (booted.isEmpty()) {
+            return Optional.empty();
+        }
+        List<BootedIosSimulator> sorted = booted.stream()
+                .sorted(java.util.Comparator.comparingInt(SimulatorCandidate::major)
+                        .thenComparingInt(SimulatorCandidate::minor)
+                        .thenComparingInt(SimulatorCandidate::patch)
+                        .reversed())
+                .map(SimulatorCandidate::simulator)
+                .toList();
+        return pickPreferredSimulator(sorted, text(requestedDeviceName), text(requestedPlatformVersion));
+    }
+
+    private static List<SimulatorCandidate> parseBootedIosSimulators(String simctlJson) {
+        try {
+            JsonNode devices = JSON.readTree(simctlJson).path("devices");
+            if (!devices.isObject()) {
+                return List.of();
+            }
+            List<SimulatorCandidate> booted = new ArrayList<>();
+            var runtimes = devices.properties().iterator();
+            while (runtimes.hasNext()) {
+                var runtime = runtimes.next();
+                collectRuntimeBootedSimulators(runtime.getKey(), runtime.getValue(), booted);
+            }
+            return booted;
+        } catch (RuntimeException ignored) {
+            return List.of();
+        }
+    }
+
+    private static void collectRuntimeBootedSimulators(
+            String runtimeKey, JsonNode runtimeDevices, List<SimulatorCandidate> booted) {
+        String version = parseIosRuntimeVersion(runtimeKey);
+        if (version.isEmpty() || !runtimeDevices.isArray()) {
+            return;
+        }
+        int[] semver = McpMobileLifecycleHelper.parseSemverTokens(version);
+        for (JsonNode dev : runtimeDevices) {
+            if (isAvailableBootedSimulator(dev)) {
+                booted.add(new SimulatorCandidate(
+                        new BootedIosSimulator(dev.path("udid").asText("").trim(),
+                                dev.path("name").asText("").trim(), version),
+                        semver[0], semver[1], semver[2]));
+            }
+        }
+    }
+
+    private static boolean isAvailableBootedSimulator(JsonNode dev) {
+        return dev.path("isAvailable").asBoolean(true)
+                && "Booted".equalsIgnoreCase(dev.path("state").asText(""))
+                && !dev.path("udid").asText("").trim().isEmpty()
+                && !dev.path("name").asText("").trim().isEmpty();
+    }
+
+    private static Optional<BootedIosSimulator> pickPreferredSimulator(
+            List<BootedIosSimulator> sorted, String wantedDevice, String wantedVersion) {
+        Optional<BootedIosSimulator> exact = sorted.stream()
+                .filter(sim -> matchesSimulator(sim, wantedDevice, wantedVersion))
+                .findFirst();
+        if (exact.isPresent()) {
+            return exact;
+        }
+        if (!wantedDevice.isEmpty()) {
+            Optional<BootedIosSimulator> deviceOnly = sorted.stream()
+                    .filter(sim -> sim.name().equalsIgnoreCase(wantedDevice))
+                    .findFirst();
+            if (deviceOnly.isPresent()) {
+                return deviceOnly;
+            }
+        }
+        return Optional.of(sorted.getFirst());
+    }
+
+    private static boolean matchesSimulator(
+            BootedIosSimulator sim, String wantedDevice, String wantedVersion) {
+        boolean deviceOk = wantedDevice.isEmpty() || sim.name().equalsIgnoreCase(wantedDevice);
+        boolean versionOk = wantedVersion.isEmpty()
+                || sim.platformVersion().equals(wantedVersion)
+                || sim.platformVersion().startsWith(wantedVersion + ".");
+        return deviceOk && versionOk;
+    }
+
+    private static String parseIosRuntimeVersion(String runtimeKey) {
+        if (runtimeKey == null) {
+            return "";
+        }
+        Matcher matcher = IOS_SIMRUNTIME_PATTERN.matcher(runtimeKey.trim());
+        return matcher.find() ? matcher.group(1).replace('-', '.') : "";
+    }
+
     private String normalizePlatform(String platformName) {
         String platform = text(platformName).toLowerCase(Locale.ROOT);
         return switch (platform) {
             case "", "android" -> "Android";
-            case "ios" -> "iOS";
+            case "ios", "iphone", "ipad", "tvos", "ios simulator", "iphonesimulator", "iphone simulator" -> "iOS";
             default -> throw new IllegalArgumentException("platformName must be Android or iOS.");
         };
     }

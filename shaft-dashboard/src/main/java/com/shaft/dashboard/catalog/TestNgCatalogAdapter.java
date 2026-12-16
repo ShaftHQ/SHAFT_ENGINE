@@ -24,6 +24,10 @@ final class TestNgCatalogAdapter implements TestCatalogAdapter {
     private static final Pattern XML_TEST_NAME = Pattern.compile("<test[^>]*name=\"([^\"]+)\"");
     private static final Pattern XML_INCLUDE = Pattern.compile("<include\\s+name=\"([^\"]+)\"");
     private static final Pattern XML_CLASS = Pattern.compile("<class\\s+name=\"([^\"]+)\"");
+    private static final Pattern XML_PLAN_COMMENT = Pattern.compile("<!--\\s*Plan:\\s*([^\\n]+?)\\s*-->");
+    private static final Pattern XML_CATEGORY_COMMENT = Pattern.compile("<!--\\s*Category:\\s*([^\\n]+?)\\s*-->");
+    private static final Pattern XML_PARAM = Pattern.compile(
+            "<parameter\\s+name=\"([^\"]+)\"\\s+value=\"([^\"]*)\"");
 
     @Override
     public String id() {
@@ -40,9 +44,11 @@ final class TestNgCatalogAdapter implements TestCatalogAdapter {
 
     private static List<Map<String, Object>> scanClasses(Path repoRoot, Set<String> groups) {
         List<Map<String, Object>> out = new ArrayList<>();
+        Map<String, String> constantMap = GroupConstantCatalogAdapter.discoverConstantMap(repoRoot);
         Path javaRoot = repoRoot.resolve("src/test/java");
         for (Path file : CatalogScanSupport.findFiles(javaRoot, 12, CatalogScanSupport::isTestSourceFile)) {
-            Map<String, Object> row = CatalogScanSupport.parseJavaTestClass(javaRoot, file, "testng", groups);
+            Map<String, Object> row = CatalogScanSupport.parseJavaTestClass(
+                    javaRoot, file, "testng", groups, constantMap);
             if (row != null) {
                 out.add(row);
             }
@@ -97,6 +103,9 @@ final class TestNgCatalogAdapter implements TestCatalogAdapter {
         Set<String> tests = CatalogScanSupport.extractAll(XML_TEST_NAME, content);
         Set<String> groups = CatalogScanSupport.extractAll(XML_INCLUDE, content);
         Set<String> referencedClasses = CatalogScanSupport.extractAll(XML_CLASS, content);
+        String planNote = CatalogScanSupport.extractFirst(XML_PLAN_COMMENT, content, "").trim();
+        String category = CatalogScanSupport.extractFirst(XML_CATEGORY_COMMENT, content, "").trim();
+        Map<String, String> suiteParams = extractSuiteParameters(content);
 
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("id", suiteId);
@@ -105,8 +114,26 @@ final class TestNgCatalogAdapter implements TestCatalogAdapter {
         row.put("testNames", new ArrayList<>(tests));
         row.put("groups", new ArrayList<>(groups));
         row.put("classes", new ArrayList<>(referencedClasses));
+        if (!planNote.isEmpty()) {
+            row.put("plan", planNote);
+        }
+        if (!category.isEmpty()) {
+            row.put("category", category);
+        }
+        if (!suiteParams.isEmpty()) {
+            row.put("parameters", suiteParams);
+        }
         row.put("estimatedTests", estimateSuiteTestCount(classes, groups, referencedClasses));
         return row;
+    }
+
+    private static Map<String, String> extractSuiteParameters(String content) {
+        Map<String, String> params = new LinkedHashMap<>();
+        var m = XML_PARAM.matcher(content);
+        while (m.find()) {
+            params.putIfAbsent(m.group(1), m.group(2));
+        }
+        return params;
     }
 
     private static int estimateSuiteTestCount(
@@ -120,10 +147,10 @@ final class TestNgCatalogAdapter implements TestCatalogAdapter {
                 continue;
             }
             for (Object mObj : methods) {
-                if (mObj instanceof Map<?, ?> mm && mm.get("groups") instanceof List<?> mg) {
-                    if (mg.stream().anyMatch(g -> suiteGroups.contains(String.valueOf(g)))) {
-                        count++;
-                    }
+                if (mObj instanceof Map<?, ?> mm
+                        && mm.get("groups") instanceof List<?> mg
+                        && mg.stream().anyMatch(g -> suiteGroups.contains(String.valueOf(g)))) {
+                    count++;
                 }
             }
         }

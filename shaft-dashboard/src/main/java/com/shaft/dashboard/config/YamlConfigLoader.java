@@ -108,6 +108,7 @@ public final class YamlConfigLoader {
         String buildTool = normalizeBuildTool(proj.get("buildTool"));
         List<String> frameworks = parseAutoOrList(proj.get("frameworks"));
         List<String> platforms = parseAutoOrList(proj.get("platforms"));
+        List<String> siblingRepos = parseSiblingRepos(proj.get("siblingRepos"), warnings);
 
         BrandPack brand = parseBrand(repoRoot, DashboardJson.asObjectMap(root.get("brand")), strict, warnings);
         List<TaxonomyEntry> taxonomy = parseTaxonomy(repoRoot, root.get("taxonomy"), strict, warnings);
@@ -120,7 +121,7 @@ public final class YamlConfigLoader {
 
         return new ShaftDashboardConfig(
                 new ShaftDashboardConfig.ProjectMeta(
-                        version, true, projectName, buildTool, frameworks, platforms),
+                        version, true, projectName, buildTool, frameworks, platforms, siblingRepos),
                 brand,
                 new ShaftDashboardConfig.ClassificationMeta(
                         taxonomy, parameters, patterns, patternStrings),
@@ -144,6 +145,18 @@ public final class YamlConfigLoader {
             return List.of();
         }
         return DashboardJson.asStringList(raw);
+    }
+
+    private static List<String> parseSiblingRepos(@Nullable Object raw, List<String> warnings) {
+        List<String> out = new ArrayList<>();
+        for (String s : DashboardJson.asStringList(raw)) {
+            if (DashboardRunValidator.SAFE_CLI_ARG.matcher(s).matches() && s.indexOf('\0') < 0) {
+                out.add(s);
+            } else {
+                warnings.add("Skipped unsafe siblingRepo entry: " + s);
+            }
+        }
+        return out;
     }
 
     private static BrandPack parseBrand(
@@ -317,7 +330,15 @@ public final class YamlConfigLoader {
         if (!isValidHookEntry(id, type, cmd, strict, warnings)) {
             return null;
         }
-        return new HookConfig(id, type, url, cmd, timeout, severity);
+        Map<String, String> opts = new java.util.LinkedHashMap<>();
+        for (String optKey : List.of("method", "urlProperty", "targetJsonFile",
+                "activeField", "tokenField", "headersFromSecrets", "bodyTemplate")) {
+            String v = readOptionalTrimmed(row, optKey);
+            if (v != null && !v.isEmpty()) {
+                opts.put(optKey, v);
+            }
+        }
+        return new HookConfig(id, type, url, cmd, timeout, severity, opts);
     }
 
     private static @Nullable String readOptionalTrimmed(Map<String, Object> row, String key) {

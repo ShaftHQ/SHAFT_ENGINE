@@ -302,6 +302,29 @@ class TestRunnerAndMatrixTest {
         Path emptyRepo = Files.createDirectories(temp.resolve("no-build-repo"));
         assertEquals("none", macBuilder.buildPlan(
                 emptyRepo, Map.of("testScope", "all", "target", "browserstack"), unreadyTarget).get("buildTool"));
+
+        // #8414: local iOS emits -DtargetOperatingSystem=IOS & -Dmobile_automationName=XCUITest, and iphone normalizes to ios
+        assertEquals("ios", com.shaft.dashboard.internal.DashboardRunValidator.normalizePlatform("iPhone"));
+        Map<String, Object> iosLocalPlan = macBuilder.buildPlan(
+                repo, Map.of("targetPlatform", "iphone", "target", "local", "testScope", "all"), unreadyTarget);
+        @SuppressWarnings("unchecked")
+        List<String> iosCmd = (List<String>) iosLocalPlan.get("cmdArgs");
+        assertTrue(iosCmd.contains("-DtargetOperatingSystem=IOS"));
+        assertTrue(iosCmd.contains("-Dmobile_automationName=XCUITest"));
+
+        // Nightly / regression enables surefire rerunFailingTestsCount=1, preflight cache & recommended target resolution
+        Map<String, Object> regPlan = macBuilder.buildPlan(
+                repo, Map.of("runType", "regression", "testScope", "all"), unreadyTarget);
+        @SuppressWarnings("unchecked")
+        List<String> regCmd = (List<String>) regPlan.get("cmdArgs");
+        assertTrue(regCmd.contains("-Dsurefire.rerunFailingTestsCount=1"));
+
+        runner.clearPreflightCache();
+        Map<String, Object> recWeb = runner.resolveRecommendedTarget("web");
+        assertFalse(recWeb.isEmpty());
+        assertEquals("local", recWeb.get("target"));
+        assertTrue(Boolean.TRUE.equals(runner.preview(Map.of("targetPlatform", "web", "target", "local"))
+                .get("canExecuteLocally")));
     }
 
     private static CountDownLatch latchForTaskEnd(DashboardProcessStreamer streamer) {

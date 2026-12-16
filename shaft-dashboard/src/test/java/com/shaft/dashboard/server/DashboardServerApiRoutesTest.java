@@ -170,9 +170,22 @@ class DashboardServerApiRoutesTest {
             // Static assets, Allure report HTML 404, and ApiRouteSupport query/param helpers
             assertEquals(200, get(http, port, "/").statusCode());
             assertEquals(200, get(http, port, "/app.js").statusCode());
+            assertEquals(200, get(http, port, "/pipelines-editor.js").statusCode());
             assertEquals(200, get(http, port, "/styles.css").statusCode());
+            assertEquals(404, get(http, port, "/favicon.ico").statusCode());
             assertEquals(404, get(http, port, "/does-not-exist.svg").statusCode());
             assertEquals(404, get(http, port, "/api/reports/allure/latest").statusCode());
+
+            // Parity routes: GET /api/branches, recommendedTargets on /api/system, local-first /api/runner/resolve-target, UTF-8 BOM JSON
+            assertEquals(200, get(http, port, "/api/branches?os=android").statusCode());
+            HttpResponse<String> sysRes = get(http, port, "/api/system?fast=1");
+            assertEquals(200, sysRes.statusCode());
+            assertTrue(sysRes.body().contains("recommendedTargets"));
+            HttpResponse<String> resolveRes = get(http, port, "/api/runner/resolve-target?platform=web&target=local");
+            assertEquals(200, resolveRes.statusCode());
+            assertTrue(resolveRes.body().contains("ready"));
+            assertEquals("ok", DashboardJson
+                    .parseObject("\uFEFF{\"status\":\"ok\"}").get("status"));
             assertTrue(ApiRouteSupport.parseQueryParams(null).isEmpty());
             assertTrue(ApiRouteSupport.parseQueryParams("&&k=").containsKey("k"));
             assertEquals(42, ApiRouteSupport.parseIntParam("not-int", 42));
@@ -187,6 +200,27 @@ class DashboardServerApiRoutesTest {
                             .header("Origin", "https://evil.example").GET().build(),
                     HttpResponse.BodyHandlers.ofString()).statusCode());
             assertFalse(server.openBrowser("ftp://127.0.0.1:" + port));
+
+            // Branded DashboardServer serves /favicon.ico + .png brand logo & rejects invalid/oversized bodies
+            Path brandRepo = Files.createDirectories(repo.resolve("brand-repo"));
+            createFakeMavenWrapper(brandRepo);
+            Path assetsDir = Files.createDirectories(brandRepo.resolve("assets"));
+            Files.write(assetsDir.resolve("logo.png"), new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+            Files.writeString(brandRepo.resolve("shaft-dashboard.yaml"),
+                    "version: 1\nbrand:\n  logo: assets/logo.png\n", StandardCharsets.UTF_8);
+            DashboardServer brandSrv = new DashboardServer(brandRepo);
+            int brandPort = brandSrv.start(0);
+            try {
+                HttpResponse<byte[]> fav = http.send(
+                        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + brandPort + "/favicon.ico"))
+                                .GET().build(),
+                        HttpResponse.BodyHandlers.ofByteArray());
+                assertEquals(200, fav.statusCode());
+                assertEquals("image/png", fav.headers().firstValue("Content-Type").orElse(""));
+            } finally {
+                brandSrv.stop();
+            }
+            assertEquals(400, post(http, port, token, "/api/schedules", "{not-json").statusCode());
         } finally {
             server.stop();
         }

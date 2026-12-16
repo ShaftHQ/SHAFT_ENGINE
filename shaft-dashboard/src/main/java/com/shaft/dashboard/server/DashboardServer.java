@@ -287,7 +287,8 @@ public final class DashboardServer {
             ApiRouteSupport.sendText(ex, 400, "text/plain", "Bad path");
             return;
         }
-        ApiRouteSupport.serveStaticResource(ex, path, guard.token(), authProvider.mode());
+        ShaftDashboardConfig liveConfig = YamlConfigLoader.loadOrDefault(activeContext.repoRoot);
+        ApiRouteSupport.serveStaticResource(ex, path, guard.token(), authProvider.mode(), liveConfig.brand());
     }
 
     private void handleApi(HttpExchange ex) throws IOException {
@@ -433,7 +434,18 @@ public final class DashboardServer {
             }
             case "/api/system" -> {
                 boolean fast = query != null && query.contains("fast=1");
-                ApiRouteSupport.sendJson(ex, 200, ctx.systemProbe.probe(fast));
+                Map<String, Object> sys = new LinkedHashMap<>(ctx.systemProbe.probe(fast));
+                Map<String, Object> rec = new LinkedHashMap<>();
+                for (String plat : List.of("web", "api", "android", "ios", "desktop")) {
+                    rec.put(plat, ctx.testRunner.resolveRecommendedTarget(plat));
+                }
+                sys.put("recommendedTargets", rec);
+                ApiRouteSupport.sendJson(ex, 200, sys);
+                yield true;
+            }
+            case "/api/branches" -> {
+                Map<String, String> qp = ApiRouteSupport.parseQueryParams(query);
+                ApiRouteSupport.sendJson(ex, 200, listGitBranches(ctx.repoRoot, qp.get("repo")));
                 yield true;
             }
             case "/api/catalog" -> {
@@ -488,8 +500,13 @@ public final class DashboardServer {
                 yield true;
             }
             case "/api/runner/resolve-target" -> {
-                ApiRouteSupport.sendJson(ex, 200, ctx.cloudResolver.resolveTarget(
-                        qp.get("platform"), qp.get("target")));
+                String platform = qp.getOrDefault("platform", qp.getOrDefault("os", "web"));
+                String target = qp.get("target");
+                if (target == null || target.isBlank() || "auto".equalsIgnoreCase(target.trim())) {
+                    ApiRouteSupport.sendJson(ex, 200, ctx.testRunner.resolveRecommendedTarget(platform));
+                } else {
+                    ApiRouteSupport.sendJson(ex, 200, ctx.cloudResolver.resolveTarget(platform, target));
+                }
                 yield true;
             }
             case "/api/cloud/apps" -> {
@@ -704,7 +721,10 @@ public final class DashboardServer {
                 yield true;
             }
             case "/api/secrets" -> {
-                ApiRouteSupport.sendJson(ex, 200, ctx.secretsStore.updateSecrets(body));
+                Map<String, Object> updated = ctx.secretsStore.updateSecrets(body);
+                ctx.cloudResolver.clearCache();
+                ctx.testRunner.clearPreflightCache();
+                ApiRouteSupport.sendJson(ex, 200, updated);
                 yield true;
             }
             default -> false;
@@ -877,6 +897,53 @@ public final class DashboardServer {
             log.accept("[allure] Branding warning: " + e.getMessage());
         }
         return 0;
+    }
+
+    private static Map<String, Object> listGitBranches(Path repoRoot, @Nullable String repoFilter) {
+        Path targetDir = resolveBranchRepoDir(repoRoot, repoFilter);
+        DashboardProcessStreamer.CommandResult res = DashboardProcessStreamer.execCapture(
+                targetDir, List.of("git", "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin"), 5);
+        java.util.Set<String> branches = parseBranchRefs(res);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("repo", repoFilter == null ? "" : repoFilter);
+        out.put("branches", new java.util.ArrayList<>(branches));
+        out.put("defaultBranch", branches.contains("main") ? "main" : branches.iterator().next());
+        return out;
+    }
+
+    private static Path resolveBranchRepoDir(Path repoRoot, @Nullable String repoFilter) {
+        if (repoFilter == null || repoFilter.isBlank()) {
+            return repoRoot;
+        }
+        ShaftDashboardConfig cfg = YamlConfigLoader.loadOrDefault(repoRoot);
+        String wanted = repoFilter.trim();
+        for (String cand : cfg.siblingRepos()) {
+            if (cand.equals(wanted) || cand.endsWith("/" + wanted)) {
+                Path resolved = repoRoot.resolve(cand).normalize();
+                if (java.nio.file.Files.isDirectory(resolved)) {
+                    return resolved;
+                }
+                break;
+            }
+        }
+        return repoRoot;
+    }
+
+    private static java.util.Set<String> parseBranchRefs(DashboardProcessStreamer.CommandResult res) {
+        java.util.LinkedHashSet<String> branches = new java.util.LinkedHashSet<>();
+        if (res.exitCode() == 0) {
+            for (String line : res.output().split("\\R", -1)) {
+                String b = line.trim();
+                if (!b.isEmpty() && !b.endsWith("/HEAD")
+                        && com.shaft.dashboard.internal.DashboardRunValidator.SAFE_BRANCH.matcher(b).matches()) {
+                    branches.add(b.startsWith("origin/") ? b.substring("origin/".length()) : b);
+                }
+            }
+        }
+        if (branches.isEmpty()) {
+            branches.add("main");
+        }
+        return branches;
     }
 
     private static String safeErr(Exception e, String fallback) {

@@ -62,14 +62,32 @@ final class ApiRouteSupport {
 
     static void serveStaticResource(
             HttpExchange ex, String path, String sessionToken, String authMode) throws IOException {
-        String resource = WEB_RESOURCE_ROOT + path;
+        serveStaticResource(ex, path, sessionToken, authMode, null);
+    }
+
+    static void serveStaticResource(
+            HttpExchange ex,
+            String path,
+            String sessionToken,
+            String authMode,
+            @Nullable BrandPack brand) throws IOException {
+        if ("/favicon.ico".equals(path) && brand != null && brand.logoPath() != null) {
+            serveBrandLogo(ex, brand);
+            return;
+        }
+        String effectivePath = "/favicon.ico".equals(path) ? "/index.html" : path;
+        if ("/favicon.ico".equals(path)) {
+            sendText(ex, 404, "text/plain", "Not Found");
+            return;
+        }
+        String resource = WEB_RESOURCE_ROOT + effectivePath;
         try (InputStream is = DashboardServer.class.getResourceAsStream(resource)) {
             if (is == null) {
                 sendText(ex, 404, "text/plain", "Not Found");
                 return;
             }
             byte[] bytes = is.readAllBytes();
-            boolean isIndex = "/index.html".equals(path);
+            boolean isIndex = "/index.html".equals(effectivePath);
             if (isIndex) {
                 String html = new String(bytes, StandardCharsets.UTF_8)
                         .replace("{{SHAFT_TOKEN}}", sessionToken)
@@ -77,7 +95,7 @@ final class ApiRouteSupport {
                 bytes = html.getBytes(StandardCharsets.UTF_8);
             }
             Headers h = ex.getResponseHeaders();
-            h.set("Content-Type", contentType(path));
+            h.set("Content-Type", contentType(effectivePath));
             SecurityGuard.applyStandardHeaders(h, isIndex);
             ex.sendResponseHeaders(200, bytes.length);
             try (OutputStream os = ex.getResponseBody()) {
@@ -210,6 +228,7 @@ final class ApiRouteSupport {
         };
         streamer.addListener(listener);
         try (OutputStream os = ex.getResponseBody()) {
+            os.write(": connected\n\n".getBytes(StandardCharsets.UTF_8));
             long lastSentSeq = afterSeq;
             for (LogEntry existing : streamer.recentEntriesAfter(afterSeq)) {
                 writeSseEntry(os, existing);
@@ -350,6 +369,15 @@ final class ApiRouteSupport {
         }
         if (path.endsWith(".svg")) {
             return "image/svg+xml";
+        }
+        if (path.endsWith(".png")) {
+            return "image/png";
+        }
+        if (path.endsWith(".jpg") || path.endsWith(".jpeg")) {
+            return "image/jpeg";
+        }
+        if (path.endsWith(".webp")) {
+            return "image/webp";
         }
         return "application/octet-stream";
     }

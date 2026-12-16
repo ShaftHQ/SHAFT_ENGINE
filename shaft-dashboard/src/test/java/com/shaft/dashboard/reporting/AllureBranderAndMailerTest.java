@@ -263,6 +263,83 @@ class AllureBranderAndMailerTest {
         }
     }
 
+    @Test
+    void allureBranderIsIdempotentAndReportMailerHandlesMalformedCodesAndArchiveSize(@TempDir Path temp) throws Exception {
+        // 1. Idempotent AllureBrander re-branding
+        Path html = temp.resolve("allure.html");
+        Files.writeString(html, loadFixtureHtml(), StandardCharsets.UTF_8);
+        BrandPack brand = new BrandPack("#123456", null, null, null);
+        AllureBrander brander = new AllureBrander(temp);
+        assertTrue(brander.applyBranding(html, brand, "IdemProj Report"));
+        assertTrue(brander.applyBranding(html, brand, "IdemProj Report"));
+        String branded = Files.readString(html, StandardCharsets.UTF_8);
+        assertEquals(1, branded.split("id=\"shaft-brand-css\"", -1).length - 1);
+        assertEquals(1, branded.split("id=\"shaft-brand-banner\"", -1).length - 1);
+
+        // 2. Archive report email with summary.html + RFC-2047 subject + numeric counts
+        Path repo = Files.createDirectories(temp.resolve("mail-repo"));
+        Path archDir = Files.createDirectories(repo.resolve("target/run-archive/20261216-010000-smoke"));
+        Files.writeString(Files.createDirectories(archDir.resolve("allure-results")).resolve("1-result.json"),
+                "{\"uuid\":\"1\",\"name\":\"T1\",\"status\":\"passed\"}", StandardCharsets.UTF_8);
+        Files.createDirectories(archDir.resolve("allure-report"));
+        Files.writeString(archDir.resolve("allure-report/index.html"), "<html><body>OK</body></html>", StandardCharsets.UTF_8);
+
+        SecretsStore secrets = new SecretsStore(repo);
+        ReportMailer mailer = new ReportMailer(repo, secrets);
+        try (MockSmtpServer smtp = new MockSmtpServer(createLoopbackTlsContext(temp), false)) {
+            secrets.updateSecrets(Map.of(
+                    "SMTP_HOST", "127.0.0.1",
+                    "SMTP_PORT", String.valueOf(smtp.port()),
+                    "SMTP_TLS", "none",
+                    "SMTP_FROM", "bot@example.com"));
+            Map<String, Object> sent = mailer.sendOrPreview(Map.of(
+                    "to", "qa@example.com",
+                    "archive", "20261216-010000-smoke",
+                    "subject", "QA Report — Run #1",
+                    "attachAllureZip", true));
+            assertEquals(true, sent.get("sent"));
+            assertEquals(true, sent.get("attachmentIncluded"));
+            assertEquals(1, sent.get("totalTests"));
+            assertTrue(smtp.receivedData().contains("=?UTF-8?B?"));
+            assertTrue(smtp.receivedData().contains("text/html; charset=UTF-8"));
+        }
+
+        // 3. Oversized >15MB HTML report is gracefully omitted with attachNote
+        Path bigReport = Files.createDirectories(repo.resolve("target/allure-report-single"));
+        try (OutputStream os = Files.newOutputStream(bigReport.resolve("index.html"))) {
+            byte[] block = new byte[1024 * 1024];
+            java.util.Random rng = new java.util.Random(42L);
+            for (int i = 0; i < 16; i++) {
+                rng.nextBytes(block);
+                os.write(block);
+            }
+        }
+        Map<String, Object> bigDry = mailer.sendOrPreview(Map.of(
+                "to", "qa@example.com",
+                "dryRun", true,
+                "attachAllureZip", true));
+        assertEquals(false, bigDry.get("attachmentIncluded"));
+        assertFalse(String.valueOf(bigDry.getOrDefault("attachNote", "")).isBlank());
+
+        // 4. Malformed non-numeric SMTP greeting throws IOException (not NumberFormatException)
+        try (ServerSocket badSmtp = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Thread accept = new Thread(() -> {
+                try (Socket c = badSmtp.accept()) {
+                    c.getOutputStream().write("NOT_A_CODE broken\r\n".getBytes(StandardCharsets.US_ASCII));
+                } catch (IOException ignored) {
+                    // Closed.
+                }
+            });
+            accept.start();
+            secrets.updateSecrets(Map.of(
+                    "SMTP_HOST", "127.0.0.1",
+                    "SMTP_PORT", String.valueOf(badSmtp.getLocalPort()),
+                    "SMTP_TLS", "none",
+                    "SMTP_FROM", "bot@example.com"));
+            assertThrows(IOException.class, () -> mailer.sendOrPreview(Map.of("to", "qa@example.com")));
+        }
+    }
+
     private static String loadFixtureHtml() throws IOException {
         try (InputStream is = AllureBranderAndMailerTest.class.getResourceAsStream("/fixtures/sample-allure.html")) {
             return new String(is.readAllBytes(), StandardCharsets.UTF_8);

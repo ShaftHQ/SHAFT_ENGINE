@@ -34,6 +34,9 @@ public final class DashboardRunValidator {
     /** Strict allowlist for simulator or AVD human names passed as single argv elements. */
     public static final Pattern SAFE_DEVICE_NAME = Pattern.compile("^[A-Za-z0-9_. ()-]+$");
 
+    /** Strict allowlist for Git branch names returned or accepted by APIs. */
+    public static final Pattern SAFE_BRANCH = Pattern.compile("^[A-Za-z0-9_./@-]+$");
+
     /** Maximum number of archives retained by {@code autoPruneKeep}. */
     public static final int MAX_AUTO_PRUNE_KEEP = 100;
 
@@ -85,6 +88,9 @@ public final class DashboardRunValidator {
      */
     public static String normalizePlatform(@Nullable String rawPlatform) {
         String p = rawPlatform == null ? "web" : rawPlatform.trim().toLowerCase(Locale.ROOT);
+        if ("iphone".equals(p) || "ipad".equals(p) || "tvos".equals(p)) {
+            return "ios";
+        }
         if (!VALID_PLATFORMS.contains(p)) {
             throw new IllegalArgumentException("Invalid targetPlatform: " + p);
         }

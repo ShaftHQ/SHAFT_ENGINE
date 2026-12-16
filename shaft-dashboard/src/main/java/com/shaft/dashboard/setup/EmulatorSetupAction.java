@@ -60,14 +60,43 @@ final class EmulatorSetupAction implements SetupAction {
         pb.redirectErrorStream(true);
         pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
         pb.environment().putAll(HostEnvSupport.buildChildEnv(osFamily));
-        pb.start();
+        Process emuProc = pb.start();
+        if (DashboardJson.bool(request, "waitForBoot", false)) {
+            return awaitEmulatorBoot(repoRoot, osFamily, emuProc, log);
+        }
         return 0;
     }
 
-    private static @Nullable String resolveAvdNameForBoot(String requestedAvd, Consumer<String> log)
-            throws IOException {
-        Path avdHome = AndroidAvdResolver.resolveAvdHome(
-                System.getenv(), System.getProperty("user.home", ""));
+    private static int awaitEmulatorBoot(
+            Path repoRoot, String osFamily, Process emuProc, Consumer<String> log) {
+        String adb = HostEnvSupport.resolveExecutable(osFamily, "adb");
+        if (adb == null) {
+            return 0;
+        }
+        for (int i = 0; i < 90; i++) {
+            if (!emuProc.isAlive() && i > 2) {
+                log.accept("Emulator process exited early (exit=" + emuProc.exitValue() + ").");
+                return 1;
+            }
+            DashboardProcessStreamer.CommandResult bootProp = DashboardProcessStreamer.execCapture(
+                    repoRoot, List.of(adb, "shell", "getprop", "sys.boot_completed"), 3);
+            if (bootProp.exitCode() == 0 && "1".equals(bootProp.output().trim())) {
+                log.accept("Android emulator booted and ready.");
+                return 0;
+            }
+            try {
+                Thread.sleep(1000L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return 130;
+            }
+        }
+        log.accept("Timed out waiting for Android emulator boot_completed.");
+        return 1;
+    }
+
+    static @Nullable String resolveAvdNameForBoot(
+            Path avdHome, String requestedAvd, Consumer<String> log) throws IOException {
         AndroidAvdResolver.AvdCandidate candidate = AndroidAvdResolver.selectBestCompatibleAvd(
                 avdHome, requestedAvd.isEmpty() ? null : requestedAvd);
         if (candidate == null && requestedAvd.isEmpty()) {
@@ -80,8 +109,15 @@ final class EmulatorSetupAction implements SetupAction {
         return candidate != null ? candidate.name() : requestedAvd;
     }
 
-    private static int killEmulator(Path repoRoot, String osFamily, Consumer<String> log) {
-        String adb = HostEnvSupport.resolveExecutable(osFamily, "adb");
+    private static @Nullable String resolveAvdNameForBoot(String requestedAvd, Consumer<String> log)
+            throws IOException {
+        Path avdHome = AndroidAvdResolver.resolveAvdHome(
+                System.getenv(), System.getProperty("user.home", ""));
+        return resolveAvdNameForBoot(avdHome, requestedAvd, log);
+    }
+
+    static int killEmulatorWith(
+            Path repoRoot, @Nullable String adb, Consumer<String> log) {
         if (adb == null) {
             log.accept("adb not found on PATH.");
             return 1;
@@ -90,6 +126,10 @@ final class EmulatorSetupAction implements SetupAction {
                 DashboardProcessStreamer.execCapture(repoRoot, List.of(adb, "emu", "kill"), 10);
         log.accept("Issued `adb emu kill` (exit=" + r.exitCode() + ").");
         return r.exitCode() == 0 ? 0 : 1;
+    }
+
+    private static int killEmulator(Path repoRoot, String osFamily, Consumer<String> log) {
+        return killEmulatorWith(repoRoot, HostEnvSupport.resolveExecutable(osFamily, "adb"), log);
     }
 
     static boolean resolveEmulatorHeadless(
@@ -119,10 +159,17 @@ final class EmulatorSetupAction implements SetupAction {
         cmd.add(emulatorBin);
         cmd.add("-avd");
         cmd.add(avdName);
+        cmd.add("-cores");
+        cmd.add("4");
+        cmd.add("-memory");
+        cmd.add("3072");
+        cmd.add("-no-snapshot-save");
         cmd.add("-no-audio");
         cmd.add("-no-boot-anim");
         cmd.add("-gpu");
-        cmd.add("macos".equals(osFamily) ? "auto" : "swiftshader_indirect");
+        cmd.add(("macos".equals(osFamily) || ("windows".equals(osFamily) && !headless))
+                ? "auto"
+                : "swiftshader_indirect");
         if (headless) {
             cmd.add("-no-window");
         }

@@ -26,6 +26,7 @@ INSTALLED_FLOORS = {
     "minimatch": (11, 0, 10),
     "follow-redirects": (1, 16, 2),
     "shell-quote": (1, 11, 0),
+    "semver": (7, 8, 6),
 }
 # npm ci --ignore-scripts extracts these bundled copies even when the lock node was rewritten.
 # xcuitest 13.1.3 no longer bundles glob 13.0.6; it still bundles minimatch 10.2.6 under readdir-glob.
@@ -210,10 +211,57 @@ class ValidateNpmLockAdvisoriesTest(unittest.TestCase):
             errors = [
                 error
                 for error in advisories.audit_lock(lock)
-                if any(package in error for package in ("minimatch@", "glob@", "follow-redirects@"))
+                if any(package in error for package in ("minimatch@", "glob@", "follow-redirects@", "semver@"))
             ]
             self.assertEqual([], errors, lock)
         self.assertEqual(names, seen)
+
+    def test_nested_semver_below_7_8_6_fails_validator_and_repair_upgrades_it(self):
+        self.assertIsNotNone(NODE, "node executable required")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lock_path = root / "package-lock.json"
+            lock_path.write_text(
+                json.dumps(
+                    {
+                        "packages": {
+                            "node_modules/semver": {"version": "7.8.6"},
+                            "node_modules/@appium/support/node_modules/semver": {"version": "7.8.5"},
+                            "node_modules/appium-windows-driver/node_modules/semver": {
+                                "version": "7.8.5",
+                                "inBundle": True,
+                            },
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            errors = advisories.audit_lock(lock_path, root)
+            self.assertEqual(2, len(errors), errors)
+            self.assertTrue(all("semver@7.8.5" in err for err in errors), errors)
+
+            hoisted = root / "node_modules/semver"
+            hoisted.mkdir(parents=True)
+            (hoisted / "package.json").write_text(
+                json.dumps({"name": "semver", "version": "7.8.6"}),
+                encoding="utf-8",
+            )
+            nested = root / "node_modules/appium-windows-driver/node_modules/semver"
+            nested.mkdir(parents=True)
+            (nested / "package.json").write_text(
+                json.dumps({"name": "semver", "version": "7.8.5"}),
+                encoding="utf-8",
+            )
+            result = subprocess.run(  # nosec B603 -- resolved node and repository-owned repair script.
+                [NODE, str(REPAIR)],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            repaired = json.loads((nested / "package.json").read_text(encoding="utf-8"))
+            self.assertEqual("7.8.6", repaired["version"])
 
     def test_repo_locks_currently_pass(self):
         self.assertEqual(0, advisories.main([]))

@@ -1,5 +1,6 @@
 package com.shaft.dashboard;
 
+import com.shaft.dashboard.internal.SwingControlWindow;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -8,10 +9,13 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DashboardFacadeAndMainTest {
@@ -148,7 +152,7 @@ class DashboardFacadeAndMainTest {
         assertEquals(gradleRepo.normalize(), DashboardFacade.resolveRepoRoot(nested.toString()));
         assertTrue(DashboardFacade.resolveRepoRoot(null).isAbsolute());
         assertFalse(DashboardFacade.listSchedules(repo).isEmpty());
-        java.util.List<String> lines = new java.util.ArrayList<>();
+        List<String> lines = new ArrayList<>();
         assertEquals(0, DashboardFacade.runScheduleBlocking(repo, "main-smoke", lines::add));
         assertFalse(lines.isEmpty());
         assertEquals(0, DashboardMain.run(
@@ -168,7 +172,7 @@ class DashboardFacadeAndMainTest {
         String prevHeadless = System.getProperty("headlessExecution");
         System.setProperty("headlessExecution", "true");
         try {
-            org.junit.jupiter.api.Assertions.assertNull(com.shaft.dashboard.internal.SwingControlWindow.openIfInteractive(
+            assertNull(SwingControlWindow.openIfInteractive(
                     "http://127.0.0.1:0", repo, () -> { }, () -> { }));
         } finally {
             if (prevHeadless == null) {

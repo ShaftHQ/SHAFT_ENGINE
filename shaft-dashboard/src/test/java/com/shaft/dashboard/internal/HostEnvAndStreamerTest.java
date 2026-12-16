@@ -228,6 +228,23 @@ class HostEnvAndStreamerTest {
         assertTrue(HostEnvSupport.listSubdirsSortedBySemverDesc(temp.resolve("no-such-dir")).isEmpty());
         assertEquals(0, HostEnvSupport.compareSemverDesc("v1.2.3", "v1.2.3"));
         assertTrue(HostEnvSupport.compareSemverDesc("99999999999999999999", "1") < 0);
-        assertFalse(HostEnvSupport.buildChildEnv("windows", Map.of(), temp.toString(), "").isEmpty());
+        Map<String, String> winEnv = HostEnvSupport.buildChildEnv("windows", Map.of(), temp.toString(), "");
+        assertFalse(winEnv.isEmpty());
+        assertEquals("1", winEnv.get("PYTHONUTF8"));
+        Map<String, String> linuxEnv = HostEnvSupport.buildChildEnv("linux", Map.of("PATH", "/custom/bin"), temp.toString(), "");
+        assertEquals("1", linuxEnv.get("PYTHONUTF8"));
+        assertTrue(linuxEnv.get("PATH").contains("/usr/bin"));
+
+        // #8413: standalone CR progress frames coalesce in-place without inflating recentLogs or task lines
+        DashboardProcessStreamer crStreamer = new DashboardProcessStreamer(temp);
+        DashboardProcessStreamer.TaskInfo crTask = new DashboardProcessStreamer.TaskInfo("t-cr", "CR Test", "setup");
+        var crIn = new java.io.ByteArrayInputStream(
+                "Download 10%\rDownload 50%\rDownload 100%\nDone\n".getBytes(StandardCharsets.UTF_8));
+        DashboardProcessStreamer.consumeStreamWithCrCoalescing(
+                crIn, () -> false, () -> { }, (line, replace) -> crStreamer.emitTaskLine(crTask, line, replace));
+        assertEquals(List.of("Download 100%", "Done"), crTask.snapshotLines());
+        crStreamer.emitTaskLine(crTask, "Step 1%", true);
+        crStreamer.emitTaskLine(crTask, "Step 100%", true);
+        assertEquals(List.of("Download 100%", "Step 100%"), crTask.snapshotLines());
     }
 }

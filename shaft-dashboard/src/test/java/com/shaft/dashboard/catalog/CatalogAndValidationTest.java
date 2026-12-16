@@ -146,5 +146,48 @@ class CatalogAndValidationTest {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> customScopes = (List<Map<String, Object>>) new SuiteCatalog(repo).buildCatalog().get("scopes");
         assertTrue(customScopes.stream().anyMatch(s -> String.valueOf(s.get("label")).contains("Smoke XMLs")));
+
+        // GroupConstantCatalogAdapter constant resolution + XML metadata + XXE-hardened transformExistingSuite
+        Files.writeString(javaDir.resolve("GroupTags.java"), """
+                package com.example;
+                public final class GroupTags {
+                    public static final String REGRESSION = "nightly-reg";
+                    public static final String SMOKE_TAG = "smoke-const";
+                }
+                """, StandardCharsets.UTF_8);
+        String testAnno = "@" + "Test";
+        Files.writeString(javaDir.resolve("ConstTaggedTest.java"),
+                "package com.example;\n"
+                        + "import org.testng.annotations.Test;\n"
+                        + "import org.junit.jupiter.api.Tag;\n"
+                        + "public class ConstTaggedTest {\n"
+                        + "    " + testAnno + "(groups = {GroupTags.REGRESSION})\n"
+                        + "    @Tag(GroupTags.SMOKE_TAG)\n"
+                        + "    public void checkConst() {}\n"
+                        + "}\n",
+                StandardCharsets.UTF_8);
+        Files.writeString(suitesDir.resolve("meta.xml"), """
+                <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+                <!-- Plan: Nightly Smoke -->
+                <!-- Category: Core -->
+                <suite name="MetaSuite">
+                  <parameter name="browser" value="chrome"/>
+                  <test name="Smoke">
+                    <groups><run><include name="smoke"/></run></groups>
+                  </test>
+                </suite>
+                """, StandardCharsets.UTF_8);
+        Map<String, Object> enrichedCat = new SuiteCatalog(repo).buildCatalog();
+        List<?> enrichedGroups = (List<?>) enrichedCat.get("groups");
+        assertTrue(enrichedGroups.containsAll(List.of("nightly-reg", "smoke-const")));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> suitesList = (List<Map<String, Object>>) enrichedCat.get("suites");
+        assertTrue(suitesList.stream().anyMatch(s -> "Core".equals(s.get("category"))));
+
+        String txPath = TransientSuiteXmlBuilder.transformExistingSuite(
+                repo, "src/test/resources/suites/meta.xml", Map.of("browser", "firefox", "env", "staging"));
+        String txXml = Files.readString(repo.resolve(txPath), StandardCharsets.UTF_8);
+        assertTrue(txXml.contains("value=\"firefox\""));
+        assertTrue(txXml.contains("name=\"env\" value=\"staging\""));
     }
 }

@@ -108,6 +108,26 @@ class SecretsStoreTest {
         store.updateSecrets(Map.of("BROWSERSTACK_USERNAME", "updated-user"));
         assertEquals("keep", store.resolveSecret("EXISTING_KEY"));
         assertEquals("updated-user", store.resolveSecret("BROWSERSTACK_USERNAME"));
+
+        // 0600 session JSON write under testDataFiles/, placeholder detection, and negative remainingMinutes
+        Path dataDir = Files.createDirectories(repo.resolve("src/test/resources/testDataFiles"));
+        Files.writeString(dataDir.resolve("login-placeholder.json"),
+                "{\"properties\":{\"token\":\"YOUR_PASTE_TOKEN_HERE\"}}", StandardCharsets.UTF_8);
+        Map<String, Object> sessRes = store.updateSecrets(Map.of(
+                "sessionFile", "src/test/resources/testDataFiles/login.json",
+                "sessionToken", jwt));
+        assertEquals(true, sessRes.get("saved"));
+        assertEquals("src/test/resources/testDataFiles/login.json", sessRes.get("sessionFile"));
+
+        List<Map<String, Object>> afterSession = store.discoverSessionTokens();
+        assertTrue(afterSession.stream().anyMatch(m -> String.valueOf(m.get("file")).contains("login.json")
+                && Boolean.FALSE.equals(m.get("expired"))));
+        assertTrue(afterSession.stream().anyMatch(m -> String.valueOf(m.get("file")).contains("login-placeholder.json")
+                && Boolean.TRUE.equals(m.get("expired"))));
+        SecretsStore.JwtMetadata expMeta = SecretsStore.parseJwtMetadata(expiredJwt, now);
+        assertNotNull(expMeta);
+        assertTrue(expMeta.expired());
+        assertTrue(expMeta.remainingMinutes() < 0L);
     }
 
     private static String encodeJwt(long iat, long exp) {

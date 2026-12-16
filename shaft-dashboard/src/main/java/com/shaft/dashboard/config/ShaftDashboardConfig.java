@@ -40,11 +40,24 @@ public final class ShaftDashboardConfig {
             @Nullable String url,
             List<String> command,
             int timeoutSeconds,
-            String severity) {
+            String severity,
+            Map<String, String> options) {
 
-        /** Copies {@code command} defensively. */
+        /** Backward-compatible 6-arg constructor for programmatic callers. */
+        public HookConfig(
+                String id,
+                String type,
+                @Nullable String url,
+                List<String> command,
+                int timeoutSeconds,
+                String severity) {
+            this(id, type, url, command, timeoutSeconds, severity, Map.of());
+        }
+
+        /** Copies {@code command} and {@code options} defensively. */
         public HookConfig {
             command = command == null ? List.of() : List.copyOf(command);
+            options = options == null ? Map.of() : Map.copyOf(options);
         }
     }
 
@@ -54,7 +67,19 @@ public final class ShaftDashboardConfig {
             String projectName,
             String buildTool,
             List<String> frameworks,
-            List<String> platforms) {}
+            List<String> platforms,
+            List<String> siblingRepos) {
+
+        ProjectMeta(
+                int version,
+                boolean presentOnDisk,
+                String projectName,
+                String buildTool,
+                List<String> frameworks,
+                List<String> platforms) {
+            this(version, presentOnDisk, projectName, buildTool, frameworks, platforms, List.of());
+        }
+    }
 
     record ClassificationMeta(
             List<TaxonomyEntry> taxonomy,
@@ -68,6 +93,7 @@ public final class ShaftDashboardConfig {
     private final String buildTool;
     private final List<String> frameworks;
     private final List<String> platforms;
+    private final List<String> siblingRepos;
     private final BrandPack brand;
     private final List<TaxonomyEntry> taxonomy;
     private final List<ParameterDef> parameters;
@@ -88,6 +114,7 @@ public final class ShaftDashboardConfig {
         this.buildTool = project.buildTool();
         this.frameworks = List.copyOf(project.frameworks());
         this.platforms = List.copyOf(project.platforms());
+        this.siblingRepos = List.copyOf(project.siblingRepos());
         this.brand = brand;
         this.taxonomy = List.copyOf(classification.taxonomy());
         this.parameters = List.copyOf(classification.parameters());
@@ -137,6 +164,11 @@ public final class ShaftDashboardConfig {
     /** Returns the configured target platforms, or empty for auto-detection. */
     public List<String> platforms() {
         return platforms;
+    }
+
+    /** Returns optional repo-relative or sibling repo paths for branch discovery. */
+    public List<String> siblingRepos() {
+        return siblingRepos;
     }
 
     /** Returns the sanitized {@link BrandPack} styling configuration. */

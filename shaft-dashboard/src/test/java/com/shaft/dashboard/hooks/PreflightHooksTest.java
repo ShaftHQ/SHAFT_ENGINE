@@ -76,6 +76,136 @@ class PreflightHooksTest {
             assertTrue(jwtAndCloud.stream().anyMatch(r -> "jwt-expiry-check".equals(r.id()) && !r.ok()));
             assertEquals("info", new HookResult("id", true, "", "msg").severity());
             assertEquals("warn", new HookResult("id", false, "", "msg").severity());
+
+            // HttpSessionRefreshHook: 200 JSON updates 0600 session file; inactive sessionState -> warn; 401 -> hint
+            srv.createContext("/refresh-ok", ex -> {
+                byte[] b = "{\"access_token\":\"fresh.jwt.sig\",\"sessionState\":\"ACTIVE\"}"
+                        .getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200, b.length);
+                ex.getResponseBody().write(b);
+                ex.close();
+            });
+            srv.createContext("/refresh-inactive", ex -> {
+                byte[] b = "{\"access_token\":\"fresh.jwt.sig\",\"sessionState\":\"EXPIRED\"}"
+                        .getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200, b.length);
+                ex.getResponseBody().write(b);
+                ex.close();
+            });
+            srv.createContext("/refresh-401", ex -> {
+                ex.sendResponseHeaders(401, -1);
+                ex.close();
+            });
+            HttpSessionRefreshHook okRefresh = new HttpSessionRefreshHook(
+                    "sess-ok",
+                    "http://127.0.0.1:" + port + "/refresh-ok",
+                    2,
+                    "error",
+                    Map.of(
+                            "activeField", "sessionState",
+                            "tokenField", "access_token",
+                            "targetJsonFile", "src/test/resources/testDataFiles/session.json"),
+                    secrets);
+            assertTrue(okRefresh.check(repo, Map.of()).ok());
+            assertTrue(Files.readString(repo.resolve("src/test/resources/testDataFiles/session.json"))
+                    .contains("fresh.jwt.sig"));
+            assertFalse(new HttpSessionRefreshHook(
+                    "sess-inactive",
+                    "http://127.0.0.1:" + port + "/refresh-inactive",
+                    2,
+                    "warn",
+                    Map.of("activeField", "sessionState"),
+                    secrets).check(repo, Map.of()).ok());
+            assertFalse(new HttpSessionRefreshHook(
+                    "sess-401",
+                    "http://127.0.0.1:" + port + "/refresh-401",
+                    2,
+                    "error",
+                    Map.of(),
+                    secrets).check(repo, Map.of()).ok());
+
+            // Additional HttpSessionRefreshHook edge branches (skip, null URL, bad scheme, invalid URI, GET, urlProperty, headersFromSecrets, 500 retry, unsafe targetJsonFile)
+            secrets.updateSecrets(Map.of(
+                    "REFRESH_URL", "http://127.0.0.1:" + port + "/refresh-get",
+                    "REFRESH_AUTH", "secret-hdr"));
+            srv.createContext("/refresh-get", ex -> {
+                String hdr = ex.getRequestHeaders().getFirst("X-Api-Key");
+                if (!"GET".equalsIgnoreCase(ex.getRequestMethod()) || !"secret-hdr".equals(hdr)) {
+                    ex.sendResponseHeaders(403, -1);
+                    ex.close();
+                    return;
+                }
+                byte[] b = "{\"access_token\":\"get.jwt.sig\",\"sessionState\":\"ACTIVE\"}"
+                        .getBytes(StandardCharsets.UTF_8);
+                ex.sendResponseHeaders(200, b.length);
+                ex.getResponseBody().write(b);
+                ex.close();
+            });
+            srv.createContext("/refresh-500", ex -> {
+                ex.sendResponseHeaders(500, -1);
+                ex.close();
+            });
+            assertEquals("sess-ok", okRefresh.id());
+            assertTrue(okRefresh.check(repo, Map.of("refreshSessions", false)).ok());
+            assertFalse(new HttpSessionRefreshHook("s-null", null, 1, "error", Map.of(), secrets)
+                    .check(repo, Map.of()).ok());
+            assertFalse(new HttpSessionRefreshHook("s-ftp", "ftp://example.com/r", 1, "error", Map.of(), secrets)
+                    .check(repo, Map.of()).ok());
+            assertFalse(new HttpSessionRefreshHook("s-uri", "http://bad host", 1, "error", Map.of(), secrets)
+                    .check(repo, Map.of()).ok());
+            assertTrue(new HttpSessionRefreshHook(
+                    "s-get",
+                    null,
+                    1,
+                    "warn",
+                    Map.of(
+                            "urlProperty", "REFRESH_URL",
+                            "method", "GET",
+                            "headersFromSecrets", "X-Api-Key=REFRESH_AUTH,badpair",
+                            "activeField", "sessionState",
+                            "tokenField", "access_token"),
+                    secrets).check(repo, Map.of()).ok());
+            assertFalse(new HttpSessionRefreshHook(
+                    "s-500",
+                    "http://127.0.0.1:" + port + "/refresh-500",
+                    1,
+                    "warn",
+                    Map.of(),
+                    secrets).check(repo, Map.of()).ok());
+            assertFalse(new HttpSessionRefreshHook(
+                    "s-escape",
+                    "http://127.0.0.1:" + port + "/refresh-ok",
+                    1,
+                    "error",
+                    Map.of("tokenField", "access_token", "targetJsonFile", "../escape.json"),
+                    secrets).check(repo, Map.of()).ok());
+
+            // PreflightHookRunner YAML hook types: http, http-session-refresh, command
+            Files.writeString(repo.resolve("shaft-dashboard.yaml"), """
+                    version: 1
+                    hooks:
+                      preflight:
+                        - id: yaml-http
+                          type: http
+                          url: "http://127.0.0.1:%d/ok"
+                          timeoutSeconds: 2
+                          severity: error
+                        - id: yaml-refresh
+                          type: http-session-refresh
+                          url: "http://127.0.0.1:%d/refresh-ok"
+                          timeoutSeconds: 2
+                          severity: warn
+                          activeField: sessionState
+                          tokenField: access_token
+                        - id: yaml-cmd
+                          type: command
+                          argv: ["java", "-version"]
+                          timeoutSeconds: 5
+                          severity: warn
+                    """.formatted(port, port), StandardCharsets.UTF_8);
+            List<HookResult> yamlRes = new PreflightHookRunner(repo, secrets).runAll(Map.of());
+            assertTrue(yamlRes.stream().anyMatch(r -> "yaml-http".equals(r.id()) && r.ok()));
+            assertTrue(yamlRes.stream().anyMatch(r -> "yaml-refresh".equals(r.id()) && r.ok()));
         } finally {
             srv.stop(0);
         }

@@ -72,6 +72,15 @@ public final class CloudTargetResolver {
         return resolveLocalTarget(platform);
     }
 
+    /** Clears cached app listings across cloud providers (e.g., when secrets change). */
+    public void clearCache() {
+        for (CloudProvider p : providers.values()) {
+            if (p instanceof BrowserStackProvider bs) {
+                bs.clearCache();
+            }
+        }
+    }
+
     /** Lists uploaded apps from the requested cloud provider. */
     public Map<String, Object> listApps(@Nullable String rawProvider, @Nullable String rawOs, boolean refresh) {
         String id = rawProvider == null || rawProvider.isBlank()
@@ -82,12 +91,21 @@ public final class CloudTargetResolver {
             throw new IllegalArgumentException("Unknown cloud provider: " + id);
         }
         String os = rawOs == null ? "" : rawOs.trim().toLowerCase(Locale.ROOT);
+        if (provider instanceof BrowserStackProvider bs) {
+            Map<String, Object> bsStatus = bs.listAppsWithStatus(os, refresh, secrets);
+            Map<String, Object> out = new LinkedHashMap<>(bsStatus);
+            out.put("provider", provider.id());
+            out.put("os", os);
+            return out;
+        }
         List<Map<String, Object>> apps = provider.listApps(os, refresh, secrets);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("provider", provider.id());
         out.put("os", os);
         out.put("configured", provider.isConfigured(secrets));
+        out.put("reachable", provider.isConfigured(secrets));
         out.put("apps", apps);
+        out.put("message", "");
         return out;
     }
 

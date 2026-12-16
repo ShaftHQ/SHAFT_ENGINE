@@ -4,13 +4,41 @@
 
   let progressTimer = null;
 
+  function setSsePill(label, cls) {
+    const pill = document.getElementById('sse-status-pill');
+    if (!pill) return;
+    pill.textContent = label;
+    pill.className = `badge ${cls}`;
+  }
+
+  async function refreshTaskPills() {
+    const wrap = document.getElementById('task-pills');
+    if (!wrap) return;
+    try {
+      const data = await apiGet('/api/tasks');
+      const tasks = (data.tasks || []).slice(0, 6);
+      wrap.innerHTML = tasks.length === 0 ? '' : tasks.map(t => {
+        const st = String(t.status || 'unknown').toLowerCase();
+        const cls = st === 'running' ? 'badge-info' : (st === 'succeeded' ? 'badge-ok' : 'badge-warn');
+        return `<span class="preset-chip"><span class="badge ${cls}">${esc(st)}</span> ${esc(t.name || t.id)}</span>`;
+      }).join('');
+    } catch (_) { /* ignore */ }
+  }
+
   function startLogStream() {
     if (state.eventSource) state.eventSource.close();
+    setSsePill('Connecting...', 'badge-info');
     const es = new EventSource(`/api/logs/stream?after=${state.lastLogSeq}`);
     state.eventSource = es;
 
+    es.onopen = () => {
+      state.sseBackoffMs = 1000;
+      setSsePill('Live', 'badge-ok');
+    };
+
     es.onmessage = ev => {
       state.sseBackoffMs = 1000;
+      setSsePill('Live', 'badge-ok');
       try {
         const entry = JSON.parse(ev.data);
         if (entry.seq) state.lastLogSeq = Math.max(state.lastLogSeq, entry.seq);
@@ -19,15 +47,19 @@
           if (state.logLines.length > 1200) state.logLines.shift();
           const box = document.getElementById('console-output');
           if (box) {
+            const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 40;
             box.textContent = state.logLines.join('\n');
-            box.scrollTop = box.scrollHeight;
+            if (nearBottom) box.scrollTop = box.scrollHeight;
           }
+          D.updateFloatingHud?.(state.liveProgress, state.logLines);
         }
         if (entry.eventType === 'start') {
           state.hudDismissed = false;
           pollLiveProgress();
+          refreshTaskPills();
         } else if (entry.eventType === 'end') {
           pollLiveProgress();
+          refreshTaskPills();
           refreshResults().catch(() => {});
           D.refreshSchedules?.().catch(() => {});
           D.refreshOverview?.();
@@ -36,6 +68,7 @@
     };
 
     es.onerror = () => {
+      setSsePill('Reconnecting...', 'badge-warn');
       es.close();
       setTimeout(startLogStream, state.sseBackoffMs);
       state.sseBackoffMs = Math.min(10000, state.sseBackoffMs * 2);
@@ -57,7 +90,7 @@
 
   function renderLiveProgress(lp) {
     state.liveProgress = lp;
-    D.updateFloatingHud?.(lp);
+    D.updateFloatingHud?.(lp, state.logLines);
     const banner = document.getElementById('live-progress-banner');
     const stopBtn = document.getElementById('btn-stop-run');
     if (stopBtn) stopBtn.classList.toggle('hidden', !lp?.active);
@@ -94,12 +127,13 @@
   }
 
   async function refreshResults() {
+    const pageSize = state.resultsShowAll ? 5000 : state.resultsPageSize;
     const params = new URLSearchParams({
       archive: state.selectedArchive || '',
       status: document.getElementById('results-status-filter').value || 'all',
       q: document.getElementById('results-search').value || '',
-      page: String(state.resultsPage),
-      pageSize: String(state.resultsPageSize)
+      page: String(state.resultsShowAll ? 1 : state.resultsPage),
+      pageSize: String(pageSize)
     });
     const [res, arch] = await Promise.all([
       apiGet(`/api/results?${params}`),
@@ -109,8 +143,51 @@
     state.archives = arch.archives || [];
     state.archiveTrend = arch.trendSummary || null;
     renderArchiveOptions();
+    renderArchiveComparison();
     renderResults();
+    refreshTaskPills();
     D.refreshIntelligence?.();
+  }
+
+  function renderArchiveComparison() {
+    const sumEl = document.getElementById('archive-trend-summary');
+    const bodyEl = document.getElementById('archive-comparison-body');
+    const archives = state.archives || [];
+    const trend = state.archiveTrend;
+    if (sumEl) {
+      if (trend && trend.totalArchives > 0) {
+        const delta = trend.passRateDeltaPct !== undefined
+          ? ` (${trend.passRateDeltaPct >= 0 ? '+' : ''}${trend.passRateDeltaPct}% vs previous)`
+          : '';
+        sumEl.textContent = `${trend.totalArchives} archived run(s) · Latest pass rate: ${trend.latestPassRatePct ?? 0}%${delta}`;
+      } else {
+        sumEl.textContent = 'No archived runs yet — completed runs will appear here automatically.';
+      }
+    }
+    if (!bodyEl) return;
+    if (archives.length === 0) {
+      bodyEl.innerHTML = '<div class="muted" style="padding:8px 0;">No archived runs recorded yet.</div>';
+      return;
+    }
+    const rows = archives.slice(0, 10).map(a => {
+      const rate = a.passRatePct ?? 0;
+      const active = state.selectedArchive === a.folder ? ' class="clickable active-row"' : ' class="clickable"';
+      return `<tr${active} tabindex="0" data-arch-pick="${esc(a.folder)}">
+        <td><code>${esc(a.folder)}</code></td>
+        <td>${esc(a.modifiedAt || '—')}</td>
+        <td>${esc(a.sourceType || 'auto')}</td>
+        <td><div class="pass-bar"><span style="width:${Math.max(0, Math.min(100, rate))}%"></span></div> <strong>${rate}%</strong></td>
+        <td>${esc(a.passed ?? 0)} / ${esc(a.total ?? 0)} (${esc(a.failedTotal ?? 0)} fail)</td>
+      </tr>`;
+    }).join('');
+    bodyEl.innerHTML = `<table class="data-table"><thead><tr><th>Archive</th><th>Modified</th><th>Source</th><th>Pass Rate</th><th>Counts</th></tr></thead><tbody>${rows}</tbody></table>`;
+    bodyEl.querySelectorAll('tr[data-arch-pick]').forEach(tr => {
+      const open = () => selectArchiveAndOpen(tr.dataset.archPick);
+      tr.addEventListener('click', open);
+      tr.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+      });
+    });
   }
 
   function renderResults() {
@@ -136,7 +213,7 @@
       const cls = r.status === 'passed' ? 'badge-ok' : (r.status === 'skipped' ? 'badge-warn' : 'badge-err');
       const tags = (r.classificationTags || []).map(t => `<span class="badge badge-info">${esc(t)}</span>`).join(' ');
       const dur = r.durationMs ? `${r.durationMs}ms` : (r.time ? `${r.time}s` : '-');
-      return `<tr class="clickable" data-row-idx="${idx}">
+      return `<tr class="clickable" tabindex="0" data-row-idx="${idx}">
         <td><span class="badge ${cls}">${esc(r.status)}</span></td>
         <td><strong>${esc(r.name)}</strong></td>
         <td><code>${esc(r.className || '')}</code></td>
@@ -147,22 +224,33 @@
     }).join('') || '<tr><td colspan="6" class="muted">No test results found for the selected source and filter.</td></tr>';
 
     document.querySelectorAll('#results-table-body tr[data-row-idx]').forEach(tr => {
-      tr.addEventListener('click', () => showRowDetail(rows[Number(tr.dataset.rowIdx)]));
+      const open = () => showRowDetail(rows[Number(tr.dataset.rowIdx)]);
+      tr.addEventListener('click', open);
+      tr.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+      });
     });
 
     const pageInfo = useAllure ? al : sf;
+    const showAllLabel = state.resultsShowAll ? 'Paginate' : 'Show All';
     document.getElementById('results-pagination').innerHTML =
-      `<button class="btn btn-secondary btn-xs" id="btn-prev-page" ${pageInfo.page <= 1 ? 'disabled' : ''}>Prev</button>`
+      `<button class="btn btn-secondary btn-xs" id="btn-prev-page" ${state.resultsShowAll || pageInfo.page <= 1 ? 'disabled' : ''}>Prev</button>`
       + `<span>Page ${pageInfo.page || 1} of ${pageInfo.totalPages || 1} (${pageInfo.filteredTotal || 0} matching)</span>`
-      + `<button class="btn btn-secondary btn-xs" id="btn-next-page" ${pageInfo.page >= pageInfo.totalPages ? 'disabled' : ''}>Next</button>`;
+      + `<button class="btn btn-secondary btn-xs" id="btn-next-page" ${state.resultsShowAll || pageInfo.page >= pageInfo.totalPages ? 'disabled' : ''}>Next</button>`
+      + `<button class="btn btn-secondary btn-xs" id="btn-toggle-show-all">${showAllLabel}</button>`;
     document.getElementById('btn-prev-page')?.addEventListener('click', () => { state.resultsPage--; refreshResults(); });
     document.getElementById('btn-next-page')?.addEventListener('click', () => { state.resultsPage++; refreshResults(); });
+    document.getElementById('btn-toggle-show-all')?.addEventListener('click', () => {
+      state.resultsShowAll = !state.resultsShowAll;
+      state.resultsPage = 1;
+      refreshResults();
+    });
   }
 
   async function showRowDetail(row) {
-    if (row) {
-      const archParam = state.selectedArchive ? `&archive=${encodeURIComponent(state.selectedArchive)}` : '';
-      const atts = row.attachments || [];
+    if (!row) return;
+    const archParam = state.selectedArchive ? `&archive=${encodeURIComponent(state.selectedArchive)}` : '';
+    const atts = row.attachments || [];
       const images = atts.filter(a => /\.(png|jpe?g|webp)$/i.test(a.source));
       const videos = atts.filter(a => /\.(mp4|webm)$/i.test(a.source));
       const hars = atts.filter(a => /\.(har|json)$/i.test(a.source));
@@ -180,10 +268,13 @@
         })
       ].join('') || '<div class="muted">No screenshots or video recordings attached to this test.</div>';
 
-      const otherAttHtml = others.map(att => {
+      const otherAttHtml = others.map((att, idx) => {
         const url = `/api/results/attachment?file=${encodeURIComponent(att.source)}${archParam}`;
-        return `<div style="margin-top:6px;"><a href="${url}" target="_blank" rel="noopener">${esc(att.name)} (${esc(att.source)})</a></div>`;
-      }).join('');
+        return `<div style="margin-top:6px;display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn btn-secondary btn-xs" data-att-preview="${esc(url)}" data-att-name="${esc(att.name || att.source)}">Preview</button>
+          <a href="${url}" target="_blank" rel="noopener">${esc(att.name || att.source)} (${esc(att.source)})</a>
+        </div>`;
+      }).join('') + (others.length ? '<pre id="att-inline-preview" class="code-box hidden" style="margin-top:8px;"></pre>' : '');
 
       openModal(row.name || 'Test Details', `
         <div class="btn-group modal-tabs" style="margin-bottom:12px;">
@@ -222,8 +313,25 @@
       bodyEl.querySelectorAll('[data-lb-idx]').forEach(img => {
         img.addEventListener('click', () => openLightbox(images, Number(img.dataset.lbIdx), archParam));
       });
+      bodyEl.querySelectorAll('[data-att-preview]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const pre = document.getElementById('att-inline-preview');
+          if (!pre) return;
+          pre.classList.remove('hidden');
+          pre.textContent = `Loading ${btn.dataset.attName}...`;
+          try {
+            const headers = D.token ? { Authorization: `Bearer ${D.token}` } : {};
+            const r = await fetch(btn.dataset.attPreview, { headers });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const text = await r.text();
+            pre.textContent = text.slice(0, 12000);
+          } catch (e) {
+            pre.textContent = 'Preview failed: ' + e.message;
+          }
+        });
+      });
+
       document.getElementById('har-file-select')?.addEventListener('change', e => loadHarWaterfall(e.target.value, archParam));
-    }
   }
 
   function renderStepTree(steps, archParam) {
@@ -364,6 +472,10 @@
     document.getElementById('console-output').textContent = '';
   });
 
+  document.getElementById('btn-view-live-results')?.addEventListener('click', () => {
+    selectArchiveAndOpen('');
+  });
+
   document.getElementById('results-archive-select')?.addEventListener('change', e => {
     state.selectedArchive = e.target.value;
     state.resultsPage = 1;
@@ -387,6 +499,17 @@
     } catch (e) { showToast(e.message); }
   });
 
+  function renderDiffSection(title, items, cls) {
+    if (!items || items.length === 0) return '';
+    return `<div style="margin-top:10px;"><strong>${esc(title)} (${items.length})</strong><ul style="margin:4px 0 0 18px;">` +
+      items.slice(0, 40).map(item => {
+        const tags = (item.classificationTags || []).map(t => `<span class="badge badge-info">${esc(t)}</span>`).join(' ');
+        const msg = item.message ? `<div class="muted">${esc(item.message)}</div>` : '';
+        return `<li><span class="badge ${cls}">${esc(item.baseStatus)} → ${esc(item.headStatus)}</span> <strong>${esc(item.name)}</strong> <code>${esc(item.className || '')}</code> ${tags}${msg}</li>`;
+      }).join('') +
+      '</ul></div>';
+  }
+
   document.getElementById('btn-run-diff')?.addEventListener('click', async () => {
     const base = document.getElementById('diff-base-select').value;
     const head = document.getElementById('diff-head-select').value;
@@ -395,13 +518,18 @@
       const out = document.getElementById('diff-output');
       out.classList.remove('hidden');
       out.className = 'info-banner';
-      out.innerHTML = `<strong>Diff (${esc(diff.base)} → ${esc(diff.head)}):</strong>
+      out.innerHTML = `<div><strong>Diff (${esc(diff.base)} → ${esc(diff.head)}):</strong>
         Regressions: <strong>${(diff.regressions || []).length}</strong> ·
         Fixed: <strong>${(diff.fixed || []).length}</strong> ·
         Still Failing: <strong>${(diff.stillFailing || []).length}</strong> ·
         Added: <strong>${(diff.newlyAdded || []).length}</strong> ·
         Removed: <strong>${(diff.removed || []).length}</strong> ·
-        Unchanged: ${diff.unchangedCount || 0}`;
+        Unchanged: ${diff.unchangedCount || 0}</div>` +
+        renderDiffSection('Regressions', diff.regressions, 'badge-err') +
+        renderDiffSection('Fixed', diff.fixed, 'badge-ok') +
+        renderDiffSection('Still Failing', diff.stillFailing, 'badge-warn') +
+        renderDiffSection('Newly Added', diff.newlyAdded, 'badge-info') +
+        renderDiffSection('Removed', diff.removed, 'badge-muted');
     } catch (e) { showToast(e.message); }
   });
 

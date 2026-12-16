@@ -1,13 +1,18 @@
 package com.shaft.dashboard.scheduler;
 
+import com.shaft.dashboard.config.ShaftDashboardConfig;
+import com.shaft.dashboard.config.YamlConfigLoader;
 import com.shaft.dashboard.internal.DashboardJson;
 import com.shaft.dashboard.internal.DashboardProcessStreamer;
 import com.shaft.dashboard.internal.DashboardProcessStreamer.LogEntry;
 import com.shaft.dashboard.internal.DashboardProcessStreamer.TaskInfo;
+import com.shaft.dashboard.reporting.AllureBrander;
 import com.shaft.dashboard.results.ResultInspector;
 import com.shaft.dashboard.runner.TestRunner;
+import com.shaft.dashboard.setup.SetupManager;
 import org.jspecify.annotations.Nullable;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,6 +26,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * and post-run archive pruning engine backing {@link ScheduleManager}.
  */
 final class ScheduleEngine {
+
+    private final Path repoRoot;
+    private final TestRunner testRunner;
+    private final DashboardProcessStreamer streamer;
+    private final ResultInspector resultInspector;
+    private final @Nullable SetupManager setupManager;
+    private final AllureBrander allureBrander;
+    private final Map<String, ActivePipelineRun> activeRunsByTaskId = new ConcurrentHashMap<>();
 
     @FunctionalInterface
     interface CompletionRecorder {
@@ -43,21 +56,26 @@ final class ScheduleEngine {
             boolean batchMode,
             int autoPruneKeep) {}
 
-    private final Path repoRoot;
-    private final TestRunner testRunner;
-    private final DashboardProcessStreamer streamer;
-    private final ResultInspector resultInspector;
-    private final Map<String, ActivePipelineRun> activeRunsByTaskId = new ConcurrentHashMap<>();
-
     ScheduleEngine(
             Path repoRoot,
             TestRunner testRunner,
             DashboardProcessStreamer streamer,
             ResultInspector resultInspector) {
+        this(repoRoot, testRunner, streamer, resultInspector, null);
+    }
+
+    ScheduleEngine(
+            Path repoRoot,
+            TestRunner testRunner,
+            DashboardProcessStreamer streamer,
+            ResultInspector resultInspector,
+            @Nullable SetupManager setupManager) {
         this.repoRoot = repoRoot;
         this.testRunner = testRunner;
         this.streamer = streamer;
         this.resultInspector = resultInspector;
+        this.setupManager = setupManager;
+        this.allureBrander = new AllureBrander(repoRoot);
     }
 
     boolean isPipelineRunning(String pipelineId) {
@@ -78,11 +96,15 @@ final class ScheduleEngine {
 
     Map<String, Object> launchPipeline(String id, Map<String, Object> rawPipeline, String trigger) {
         String name = DashboardJson.str(rawPipeline, "name", id);
-        boolean autoAllure = DashboardJson.bool(rawPipeline, "autoAllure", true);
+        boolean autoAllure = DashboardJson.bool(rawPipeline, "autoAllure",
+                DashboardJson.bool(rawPipeline, "autoBrandAllure", true));
+        boolean autoPrepare = DashboardJson.bool(rawPipeline, "autoPrepareDevice", false);
         int autoPruneKeep = DashboardJson.intVal(rawPipeline.get("autoPruneKeep"), 0);
         Map<String, Object> runCfg = DashboardJson.asObjectMap(rawPipeline.get("runConfig"));
         String runType = DashboardJson.str(runCfg, "runType", "nightly");
         boolean batchMode = Boolean.TRUE.equals(runCfg.get("batchMode"));
+
+        maybeAutoPrepareDevice(id, name, autoPrepare, runCfg);
 
         long startedMs = System.currentTimeMillis();
         String startedIso = Instant.ofEpochMilli(startedMs).toString();
@@ -102,10 +124,55 @@ final class ScheduleEngine {
                 "message", String.valueOf(res.getOrDefault("message", "Started")));
     }
 
+    private void maybeAutoPrepareDevice(
+            String id, String name, boolean autoPrepare, Map<String, Object> runCfg) {
+        if (!autoPrepare || setupManager == null) {
+            return;
+        }
+        String target = DashboardJson.str(runCfg, "target", "local").trim();
+        if (!target.isEmpty() && !"local".equalsIgnoreCase(target) && !"auto".equalsIgnoreCase(target)) {
+            return;
+        }
+        String platform = DashboardJson.str(runCfg, "targetPlatform", "web");
+        if (!"android".equalsIgnoreCase(platform) && !"ios".equalsIgnoreCase(platform)) {
+            return;
+        }
+        streamer.logSystem("Pipeline '" + name + "' running Auto-Prepare before tests...");
+        Map<String, Object> req = new LinkedHashMap<>();
+        req.put("action", "auto-prepare");
+        req.put("platform", platform);
+        req.put("waitForBoot", true);
+        Map<String, Object> prepRes = setupManager.executeAction(req);
+        String prepTaskId = DashboardJson.str(prepRes, "taskId", "");
+        waitForSetupTask(prepTaskId, id, 240_000L);
+    }
+
+    private void waitForSetupTask(String taskId, String pipelineId, long timeoutMs) {
+        if (taskId.isEmpty()) {
+            return;
+        }
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (System.currentTimeMillis() < deadline) {
+            TaskInfo info = streamer.getTask(taskId);
+            if (info == null || !"running".equals(info.status)) {
+                return;
+            }
+            try {
+                Thread.sleep(500L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                streamer.logSystem("Pipeline '" + pipelineId + "' auto-prepare wait interrupted.");
+                return;
+            }
+        }
+    }
+
     Map<String, Object> preflightPipeline(String id, Map<String, Object> rawPipeline) {
         String name = DashboardJson.str(rawPipeline, "name", id);
         Map<String, Object> runCfg = DashboardJson.asObjectMap(rawPipeline.get("runConfig"));
+        String platform = DashboardJson.str(runCfg, "targetPlatform", "web");
         boolean batchMode = Boolean.TRUE.equals(runCfg.get("batchMode"));
+        Map<String, Object> targetRec = testRunner.resolveRecommendedTarget(platform);
         Map<String, Object> plan = batchMode ? testRunner.previewBatch(runCfg) : testRunner.preview(runCfg);
         boolean valid = Boolean.TRUE.equals(plan.get("suiteValid"));
 
@@ -113,7 +180,10 @@ final class ScheduleEngine {
         out.put("ok", valid);
         out.put("pipelineId", id);
         out.put("name", name);
-        out.put("targetPlatform", DashboardJson.str(runCfg, "targetPlatform", "web"));
+        out.put("targetPlatform", platform);
+        out.put("resolvedTarget", targetRec.getOrDefault("recommendedTarget", "local"));
+        out.put("statusText", targetRec.getOrDefault("statusText", ""));
+        out.put("autoPrepareDevice", DashboardJson.bool(rawPipeline, "autoPrepareDevice", false));
         out.put("suiteValid", valid);
         out.put("warnings", plan.getOrDefault("warnings", List.of()));
         out.put("cliCommand", DashboardJson.str(plan, "commandPreview", "").trim());
@@ -179,15 +249,32 @@ final class ScheduleEngine {
 
     private long generateBatchAllureIfNeeded(
             ActivePipelineRun active, boolean stopped, List<String> archiveFolders) {
-        if (stopped || !active.autoAllure() || !active.batchMode() || archiveFolders.isEmpty()) {
+        boolean shouldBuild = active.autoAllure() || "nightly".equalsIgnoreCase(active.runType());
+        if (stopped || !shouldBuild) {
             return 0L;
         }
         long start = System.currentTimeMillis();
-        List<Path> dirs = new ArrayList<>(archiveFolders.size());
-        for (String f : archiveFolders) {
-            dirs.add(repoRoot.resolve("target/run-archive").resolve(f));
+        Path reportHtml;
+        if (active.batchMode() && !archiveFolders.isEmpty()) {
+            List<Path> dirs = new ArrayList<>(archiveFolders.size());
+            for (String f : archiveFolders) {
+                dirs.add(repoRoot.resolve("target/run-archive").resolve(f));
+            }
+            reportHtml = ResultInspector.generateAllureReport(repoRoot, dirs, streamer::logSystem);
+        } else {
+            reportHtml = resultInspector.findExistingAllureHtml();
+            if (reportHtml == null) {
+                reportHtml = ResultInspector.generateAllureReport(repoRoot, null, streamer::logSystem);
+            }
         }
-        ResultInspector.generateAllureReport(repoRoot, dirs, streamer::logSystem);
+        if (reportHtml != null) {
+            try {
+                ShaftDashboardConfig cfg = YamlConfigLoader.loadOrDefault(repoRoot);
+                allureBrander.applyBranding(reportHtml, cfg.brand(), cfg.projectName() + " — " + active.pipelineName());
+            } catch (IOException e) {
+                streamer.logSystem("Allure branding warning: " + e.getMessage());
+            }
+        }
         return Math.max(0L, (System.currentTimeMillis() - start) / 1000L);
     }
 

@@ -177,5 +177,96 @@ class SystemProbeAndPluginsTest {
         Files.writeString(mJava.resolve("AndroidApiTest.java"),
                 "class AndroidApiTest { AndroidDriver d; SHAFT.API api; }", StandardCharsets.UTF_8);
         assertTrue(SystemProbe.detectRepoStacks(mavenStackRepo).containsAll(Set.of("cucumber", "api", "android")));
+
+        // diagnostics[], ProbeSupport.parseMacVmStatAvailableMb & sortSimulators, and Appium ready=true branch
+        Map<String, Object> fullProbe = new SystemProbe(fullRepo).probe(false);
+        assertTrue(fullProbe.get("diagnostics") instanceof List<?>);
+        long freeMb = ProbeSupport.parseMacVmStatAvailableMb(
+                "Mach Virtual Memory Statistics: (page size of 16384 bytes)\n"
+                        + "Pages free: 1000.\n"
+                        + "Pages inactive: 2000.\n"
+                        + "Pages speculative: 1000.\n");
+        assertTrue(freeMb > 0L);
+
+        List<Map<String, Object>> unsorted = new ArrayList<>(List.of(
+                Map.of("name", "iPhone 15", "osVersion", "17.5", "booted", false),
+                Map.of("name", "iPhone 16 Pro", "osVersion", "18.2", "booted", true)));
+        ProbeSupport.sortSimulators(unsorted);
+        assertEquals(true, unsorted.getFirst().get("booted"));
+
+        HttpServer okAppium = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        okAppium.createContext("/status", ex -> {
+            byte[] b = "{\"value\":{\"ready\":true}}".getBytes(StandardCharsets.UTF_8);
+            ex.sendResponseHeaders(200, b.length);
+            ex.getResponseBody().write(b);
+            ex.close();
+        });
+        okAppium.start();
+        try {
+            Map<String, Object> ready = probe.probeAppiumStatus("http://127.0.0.1:" + okAppium.getAddress().getPort());
+            assertEquals(true, ready.get("ready"));
+        } finally {
+            okAppium.stop(0);
+        }
+
+        // MobileToolchainProbe & SystemProbe cross-OS branches, diagnostics[], ADB/simctl parsers, and tool roots
+        MobileToolchainProbe mobileProbe = new MobileToolchainProbe();
+        assertFalse(mobileProbe.probe(fullRepo, "macos", true).isEmpty());
+        assertFalse(mobileProbe.probe(fullRepo, "macos", false).isEmpty());
+        assertFalse(mobileProbe.probe(fullRepo, "windows", true).isEmpty());
+        assertFalse(MobileToolchainProbe.checkAndroidSdk("windows", true).isEmpty());
+        assertFalse(MobileToolchainProbe.checkIosXcode(fullRepo, "macos", true, true).isEmpty());
+        assertFalse(MobileToolchainProbe.checkIosXcode(fullRepo, "macos", false, true).isEmpty());
+        assertTrue(Set.of("ok", "warn").contains(
+                String.valueOf(MobileToolchainProbe.checkAppium(fullRepo, "linux", true, true).get("status"))));
+
+        Path toolsHome = Files.createDirectories(temp.resolve("tools-home"));
+        Path appiumBin = toolsHome.resolve(".local/share/shafthq/shaft/tools/appium/2.11.0/node_modules/.bin/appium");
+        Files.createDirectories(appiumBin.getParent());
+        Files.writeString(appiumBin, "#!/bin/sh\nif [ \"$1\" = \"-v\" ]; then echo 2.11.0; exit 0; fi\necho '{}'\n",
+                StandardCharsets.UTF_8);
+        appiumBin.toFile().setExecutable(true);
+        assertEquals(appiumBin.toString(),
+                MobileToolchainProbe.resolveAppiumFromRoots("linux", toolsHome.toString(), null));
+
+        if (!"windows".equals(HostEnvSupport.detectOsFamily())) {
+            Map<String, Object> missingDrv = MobileToolchainProbe.checkAppiumDrivers(
+                    fullRepo, "macos", appiumBin.toString(), "2.11.0", true);
+            assertEquals("install-appium-drivers", missingDrv.get("fixAction"));
+            Path ui2Only = temp.resolve("ui2-appium");
+            Files.writeString(ui2Only, "#!/bin/sh\necho '{\"uiautomator2\":{}}'\n", StandardCharsets.UTF_8);
+            ui2Only.toFile().setExecutable(true);
+            assertEquals("warn", MobileToolchainProbe.checkAppiumDrivers(
+                    fullRepo, "macos", ui2Only.toString(), "2.11.0", true).get("status"));
+            assertEquals("ok", MobileToolchainProbe.checkAppiumDrivers(
+                    fullRepo, "linux", ui2Only.toString(), "2.11.0", true).get("status"));
+        }
+
+        List<Map<String, Object>> adbDevs = SystemProbe.parseAdbDevicesOutput(
+                "List of devices attached\nemulator-5554\tdevice model:Pixel\noffline-1\toffline\nbadline\n",
+                serial -> "35");
+        assertEquals(2, adbDevs.size());
+        assertEquals("35", adbDevs.getFirst().get("sdkApi"));
+
+        List<Map<String, Object>> parsedSims = SystemProbe.parseSimulatorsOutput(
+                "{\"devices\":{\"com.apple.CoreSimulator.SimRuntime.iOS-18-2\":[{\"name\":\"iPhone 16\",\"udid\":\"U1\",\"state\":\"Booted\",\"isAvailable\":true}]}}");
+        assertEquals(1, parsedSims.size());
+        assertTrue(SystemProbe.parseSimulatorsOutput("{broken").isEmpty());
+
+        SystemProbe sp = new SystemProbe(fullRepo);
+        assertFalse(sp.checkNode("linux", true, true).isEmpty());
+        assertFalse(sp.checkPython("windows", true).isEmpty());
+        assertFalse(sp.checkVirtualization("macos", true).isEmpty());
+        assertFalse(sp.checkVirtualization("windows", false).isEmpty());
+        List<Map<String, Object>> diags = SystemProbe.buildDiagnostics(
+                "macos",
+                false,
+                List.of(
+                        ProbeSupport.checkItem("a", "A", true, "missing", "missing", "", "install-appium", "Fix", null),
+                        ProbeSupport.checkItem("b", "B", true, "warn", "warn", "", null, null, "echo fix")),
+                Map.of("simulators", List.of()),
+                Set.of("ios"));
+        assertEquals(3, diags.size());
+        assertEquals("download-ios-runtime", diags.get(2).get("fixAction"));
     }
 }

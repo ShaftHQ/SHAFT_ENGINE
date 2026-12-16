@@ -32,7 +32,12 @@
     sseBackoffMs: 1000,
     lastPreview: null,
     hudMinimized: false,
-    hudDismissed: false
+    hudDismissed: false,
+    dismissedHealthSignature: '',
+    activityCount: 0,
+    branches: [],
+    pipelinePlatformFilter: 'all',
+    resultsShowAll: false
   };
 
   function authHeaders(extra = {}) {
@@ -129,9 +134,72 @@
     document.getElementById('modal-backdrop')?.classList.add('hidden');
   }
 
+  function beginActivity(label) {
+    state.activityCount = (state.activityCount || 0) + 1;
+    const bar = document.getElementById('global-activity-bar');
+    const txt = document.getElementById('global-activity-text');
+    if (bar && txt) {
+      txt.textContent = label || 'Working...';
+      bar.classList.remove('hidden');
+    }
+    const sync = document.getElementById('pill-auto-sync');
+    if (sync) {
+      sync.classList.add('is-syncing');
+      sync.textContent = 'Syncing...';
+    }
+  }
+
+  function endActivity() {
+    state.activityCount = Math.max(0, (state.activityCount || 0) - 1);
+    if (state.activityCount === 0) {
+      document.getElementById('global-activity-bar')?.classList.add('hidden');
+      const sync = document.getElementById('pill-auto-sync');
+      if (sync) {
+        sync.classList.remove('is-syncing');
+        sync.textContent = 'Live';
+      }
+    }
+  }
+
+  async function withActivity(label, fn) {
+    beginActivity(label);
+    try {
+      return await fn();
+    } finally {
+      endActivity();
+    }
+  }
+
+  function setButtonBusy(btn, busy, busyLabel) {
+    if (!btn) return;
+    if (busy) {
+      btn.dataset.origLabel = btn.textContent;
+      btn.disabled = true;
+      btn.classList.add('is-busy');
+      if (busyLabel) btn.textContent = busyLabel;
+    } else {
+      btn.disabled = false;
+      btn.classList.remove('is-busy');
+      if (btn.dataset.origLabel) {
+        btn.textContent = btn.dataset.origLabel;
+        delete btn.dataset.origLabel;
+      }
+    }
+  }
+
   document.getElementById('modal-close')?.addEventListener('click', closeModal);
   document.getElementById('modal-backdrop')?.addEventListener('click', e => {
     if (e.target.id === 'modal-backdrop') closeModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const lb = document.querySelector('.lightbox-overlay');
+      if (lb) {
+        lb.remove();
+        return;
+      }
+      closeModal();
+    }
   });
 
   window.ShaftDash = {
@@ -145,6 +213,10 @@
     formatElapsed,
     switchTab,
     openModal,
-    closeModal
+    closeModal,
+    beginActivity,
+    endActivity,
+    withActivity,
+    setButtonBusy
   };
 })();

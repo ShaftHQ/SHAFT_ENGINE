@@ -31,7 +31,8 @@ final class CatalogScanSupport {
             Pattern.compile("(?:public|protected)?\\s*void\\s+(\\w+)\\s*\\(");
     private static final Pattern GROUPS_ATTR = Pattern.compile("groups\\s*=\\s*\\{?([^})]+)\\}?");
     private static final Pattern QUOTED_TOKEN = Pattern.compile("\"([^\"]+)\"");
-    private static final Pattern TAG_ANNOTATION = Pattern.compile("@Tag\\s*\\(\\s*\"([^\"]+)\"\\s*\\)");
+    private static final Pattern CONST_TOKEN = Pattern.compile("[A-Za-z_][A-Za-z0-9_.]*");
+    private static final Pattern TAG_ANNOTATION = Pattern.compile("@Tag\\s*\\(\\s*([^)]+)\\s*\\)");
 
     private CatalogScanSupport() {
         throw new IllegalStateException("Utility class");
@@ -69,6 +70,15 @@ final class CatalogScanSupport {
 
     static @Nullable Map<String, Object> parseJavaTestClass(
             Path javaRoot, Path file, String expectedFramework, Set<String> allGroups) {
+        return parseJavaTestClass(javaRoot, file, expectedFramework, allGroups, Map.of());
+    }
+
+    static @Nullable Map<String, Object> parseJavaTestClass(
+            Path javaRoot,
+            Path file,
+            String expectedFramework,
+            Set<String> allGroups,
+            Map<String, String> constantMap) {
         String src = readQuiet(file);
         if (src.isEmpty()) {
             return null;
@@ -82,7 +92,7 @@ final class CatalogScanSupport {
         String simple = DashboardJson.fileNameOf(file).replace(".java", "");
         String pkg = fqcn.contains(".") ? fqcn.substring(0, fqcn.lastIndexOf('.')) : "";
 
-        List<Map<String, Object>> methods = extractMethods(src, allGroups);
+        List<Map<String, Object>> methods = extractMethods(src, allGroups, constantMap);
         if (methods.isEmpty()) {
             return null;
         }
@@ -105,7 +115,8 @@ final class CatalogScanSupport {
         return "unknown";
     }
 
-    private static List<Map<String, Object>> extractMethods(String src, Set<String> allGroups) {
+    private static List<Map<String, Object>> extractMethods(
+            String src, Set<String> allGroups, Map<String, String> constantMap) {
         List<MatcherMatch> matches = new ArrayList<>();
         Matcher tm = TEST_ANNOTATION.matcher(src);
         while (tm.find()) {
@@ -121,7 +132,7 @@ final class CatalogScanSupport {
             if (!mm.find()) {
                 continue;
             }
-            Set<String> groups = extractMethodGroups(cur.text, src, cur.start);
+            Set<String> groups = extractMethodGroups(cur.text, src, cur.start, constantMap);
             allGroups.addAll(groups);
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("name", mm.group(1));
@@ -131,22 +142,44 @@ final class CatalogScanSupport {
         return methods;
     }
 
-    private static Set<String> extractMethodGroups(String annotationText, String src, int annStart) {
+    private static Set<String> extractMethodGroups(
+            String annotationText, String src, int annStart, Map<String, String> constantMap) {
         Set<String> groups = new LinkedHashSet<>();
         Matcher gm = GROUPS_ATTR.matcher(annotationText);
         if (gm.find()) {
-            Matcher qm = QUOTED_TOKEN.matcher(gm.group(1));
-            while (qm.find()) {
-                groups.add(qm.group(1));
-            }
+            resolveGroupTokens(gm.group(1), constantMap, groups);
         }
         int windowStart = Math.max(0, annStart - 220);
         String nearby = src.substring(windowStart, Math.min(src.length(), annStart + annotationText.length() + 120));
         Matcher tagM = TAG_ANNOTATION.matcher(nearby);
         while (tagM.find()) {
-            groups.add(tagM.group(1));
+            resolveGroupTokens(tagM.group(1), constantMap, groups);
         }
         return groups;
+    }
+
+    private static void resolveGroupTokens(
+            String rawExpr, Map<String, String> constantMap, Set<String> groups) {
+        Matcher qm = QUOTED_TOKEN.matcher(rawExpr);
+        while (qm.find()) {
+            groups.add(qm.group(1));
+        }
+        if (constantMap.isEmpty()) {
+            return;
+        }
+        String withoutQuoted = QUOTED_TOKEN.matcher(rawExpr).replaceAll(" ");
+        Matcher cm = CONST_TOKEN.matcher(withoutQuoted);
+        while (cm.find()) {
+            String rawTok = cm.group();
+            int dot = rawTok.lastIndexOf('.');
+            String bare = dot >= 0 ? rawTok.substring(dot + 1) : rawTok;
+            if (!bare.isEmpty() && Character.isUpperCase(bare.charAt(0))) {
+                String resolved = constantMap.getOrDefault(rawTok, constantMap.get(bare));
+                if (resolved != null && !resolved.isBlank()) {
+                    groups.add(resolved);
+                }
+            }
+        }
     }
 
     static String extractFirst(Pattern p, String text, String fallback) {
