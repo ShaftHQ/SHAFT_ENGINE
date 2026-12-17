@@ -5,9 +5,9 @@ source text. Source IDs keep citations terse and make review deterministic.
 
 | ID | Authority and URL | Used for |
 | --- | --- | --- |
-| `SHAFT-GUIDE` | [SHAFT User Guide](https://shafthq.github.io/) | Current SHAFT concepts, test surfaces, configuration, and official usage |
-| `SHAFT-MCP` | [SHAFT MCP guide](https://shafthq.github.io/docs/agentic/mcp) | MCP operating boundaries and canonical-catalog discovery |
-| `SHAFT-REPORTING` | [SHAFT reporting and evidence](https://shafthq.github.io/docs/features/reporting) | Structured evidence, traces, diagnostics, flake profiles, and redaction |
+| `SHAFT-GUIDE` | [SHAFT User Guide](https://docs.automatest.org/shaft/) | Current SHAFT concepts, test surfaces, configuration, and official usage |
+| `SHAFT-MCP` | [SHAFT MCP guide](https://docs.automatest.org/shaft/agentic/mcp/) | MCP operating boundaries and canonical-catalog discovery |
+| `SHAFT-REPORTING` | [SHAFT reporting and evidence](https://docs.automatest.org/shaft/features/reporting/) | Structured evidence, traces, diagnostics, flake profiles, and redaction |
 | `ISTQB-CTFL` | [ISTQB Certified Tester Foundation Level syllabus v4.0.1](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) | Test process, analysis, design, implementation, execution, monitoring, defects, and completion |
 | `ISTQB-TM` | [ISTQB Advanced Level Test Management syllabus v3.0](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTAL-TM_Syllabus_v3.0_zKjKsaN.pdf) | Risk-based planning, progress control, defect workflow, stakeholder and completion reporting |
 | `SELENIUM-PRACTICES` | [Selenium test practices](https://www.selenium.dev/documentation/test_practices/) | Browser automation scope, isolation, maintainability, and discouraged behavior |
@@ -24,3 +24,6 @@ source text. Source IDs keep citations terse and make review deterministic.
 Exact SHAFT MCP schemas remain generated truth in
 `shaft-mcp/src/main/resources/META-INF/shaft-mcp/tool-index.json`; no playbook
 copies schemas or treats this bibliography as a tool catalog.
+Local shift-left patch coverage can be verified before pushing with
+`python3 scripts/ci/jacoco_diff_coverage.py --base origin/main` against the
+Codecov patch target in `codecov.yml` (`scripts/ci/code_quality_preflight.py --jacoco-diff`).

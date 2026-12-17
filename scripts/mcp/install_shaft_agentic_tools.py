@@ -43,7 +43,7 @@ SHAFT_CLI_MAIN_CLASS = "com.shaft.commandline.ShaftCli"
 # globally ("shaft.mcp.workspaceRoot") or every non-IntelliJ client would be locked out
 # of its own project. Only the fallback below is written to the launcher argfile.
 FALLBACK_WORKSPACE_SYSTEM_PROPERTY = "shaft.mcp.fallbackWorkspaceRoot"
-USER_GUIDE_URL = "https://shafthq.github.io/docs/agentic/mcp"
+USER_GUIDE_URL = "https://docs.automatest.org/shaft/agentic/mcp/"
 BOOTSTRAP_BANNER_SHOWN = "SHAFT_MCP_BOOTSTRAP_BANNER_SHOWN"
 ADOPTIUM_ASSETS_API = "https://api.adoptium.net/v3/assets/latest/25/hotspot"
 GITHUB_LATEST_RELEASE_URL = "https://github.com/AutomatestHQ/shaft/releases/latest"

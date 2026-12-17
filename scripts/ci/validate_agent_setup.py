@@ -43,7 +43,7 @@ from scripts.ci.worktree_hygiene import (  # noqa: E402
 )
 
 # #8057: ChaosEngine (and its dependencies.json) moved to
-# ShaftHQ/chaosengine-harness. Prefer an installed overlay's pin; otherwise use
+# AutomatestHQ/chaos-engine. Prefer an installed overlay's pin; otherwise use
 # this copy of the harness pin (dependencies.json at 05ca9b1).
 MEMORY_PACKAGE_PIN = "@aictx/memory@0.2.1"
 

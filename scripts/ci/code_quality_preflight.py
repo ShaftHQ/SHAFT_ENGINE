@@ -289,8 +289,38 @@ def _weak_assert_suggestion(node: ast.Call) -> str | None:
 def _java_npath():
     spec = importlib.util.spec_from_file_location("java_npath", Path(__file__).with_name("java_npath.py"))
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def _jacoco_diff_coverage():
+    spec = importlib.util.spec_from_file_location(
+        "jacoco_diff_coverage", Path(__file__).with_name("jacoco_diff_coverage.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def jacoco_diff_findings(root: Path, base: str = "origin/main") -> list[str]:
+    """Return JaCoCo diff-coverage findings when main Java lines lack coverage."""
+    report = _jacoco_diff_coverage().evaluate_diff_coverage(root, base=base)
+    if report.total_changed_lines == 0 or report.passed:
+        return []
+    findings: list[str] = []
+    for name in report.below_threshold_boundaries:
+        stats = report.boundaries[name]
+        findings.append(
+            f"jacoco-diff [{name}]: {stats.coverage_pct:.2f}% below target {report.threshold:.2f}% "
+            f"({stats.covered}/{stats.total})"
+        )
+    for module in report.missing_modules:
+        findings.append(f"jacoco-diff: missing {module}/target/jacoco/jacoco.xml")
+    for item in report.uncovered_lines[:20]:
+        findings.append(f"{item.file}:{item.line} jacoco-diff: uncovered ({item.detail()})")
+    return findings
 
 
 def _npaths(source: str) -> list[tuple[str, int, int, int]]:
@@ -424,11 +454,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--base", default="origin/main")
+    parser.add_argument("--jacoco-diff", action="store_true",
+                        help="also enforce JaCoCo diff-coverage when main Java lines changed")
     parser.add_argument("paths", nargs="*", help="check these whole files instead of the branch diff")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     changed = {path: {0} for path in args.paths} if args.paths else None
     findings = preflight_findings(root, changed, args.base)
+    if args.jacoco_diff and not args.paths:
+        findings.extend(jacoco_diff_findings(root, args.base))
     for finding in findings:
         print(f"code-quality preflight: {finding}", file=sys.stderr)
     if findings:

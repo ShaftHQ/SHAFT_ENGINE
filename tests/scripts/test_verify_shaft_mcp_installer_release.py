@@ -86,6 +86,21 @@ class PluginInstallContractTest(unittest.TestCase):
         self.assertIn('skills_path / "shaft-developer" / "SKILL.md"', source)
         self.assertNotIn('skills_path / "writing-shaft-tests" / "SKILL.md"', source)
 
+    def test_sanitize_windows_ps_module_path_strips_ps6_and_ps7_segments(self):
+        env = {
+            "PSModulePath": (
+                r"C:\Users\runneradmin\Documents\PowerShell\Modules;"
+                r"C:\Program Files\PowerShell\7\Modules;"
+                r"C:\Program Files\PowerShell\6\Modules;"
+                r"C:\Windows\system32\WindowsPowerShell\v1.0\Modules;"
+            )
+        }
+        cleaned = verify.sanitize_windows_ps_module_path(env)
+        self.assertEqual(
+            r"C:\Users\runneradmin\Documents\PowerShell\Modules;C:\Windows\system32\WindowsPowerShell\v1.0\Modules",
+            cleaned["PSModulePath"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,6 +17,11 @@ function Install-ShaftMcp {
     $ErrorActionPreference = "Stop"
     $ProgressPreference = "SilentlyContinue"
 
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    } catch {
+    }
+
     $pythonRelease = "20260610"
     $pythonVersion = "3.13.14"
     $pythonAssets = @{

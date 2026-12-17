@@ -135,6 +135,8 @@ jobs:
               - '.memory/**'
               - 'scripts/agents/**'
               - 'scripts/ci/harness_pr_gate.py'
+              - 'scripts/ci/jacoco_diff_coverage.py'
+              - 'tests/scripts/test_jacoco_diff_coverage.py'
               - 'scripts/ci/unittest_shard.py'
               - 'scripts/ci/chaos_engine_live_installer_acceptance.py'
               - 'scripts/ci/chaos_engine_promotion.py'

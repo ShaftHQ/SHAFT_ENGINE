@@ -90,6 +90,28 @@ def scripted_stdin(answer: str):
         MODULE.sys.stdin = original_stdin
 
 
+def _sandbox_home_env(fake_home: Path, **overrides: str) -> dict[str, str]:
+    """Return HOME/XDG/Windows/bootstrap env vars isolated to ``fake_home``."""
+    env = {
+        "HOME": str(fake_home),
+        "USERPROFILE": str(fake_home),
+        "CODEX_HOME": str(fake_home / ".codex"),
+        "GROK_HOME": str(fake_home / ".grok"),
+        "COPILOT_HOME": str(fake_home / ".copilot"),
+        "GEMINI_HOME": str(fake_home / ".gemini"),
+        "WINDSURF_HOME": str(fake_home / ".codeium" / "windsurf"),
+        "XDG_CONFIG_HOME": str(fake_home / ".config"),
+        "XDG_DATA_HOME": str(fake_home / ".local" / "share"),
+        "XDG_CACHE_HOME": str(fake_home / ".cache"),
+        "SHAFT_MCP_BOOTSTRAP_HOME": str(fake_home / ".cache" / "shaft-mcp-bootstrap"),
+        "CHAOS_ENGINE_SCOPE": "project",
+        "APPDATA": str(fake_home / "AppData" / "Roaming"),
+        "LOCALAPPDATA": str(fake_home / "AppData" / "Local"),
+    }
+    env.update(overrides)
+    return env
+
+
 @contextlib.contextmanager
 def isolated_grok_env(root: Path, grok_home: Path | None = None, cwd: Path | None = None):
     grok_home = grok_home or (root / "grok-home")
@@ -98,7 +120,7 @@ def isolated_grok_env(root: Path, grok_home: Path | None = None, cwd: Path | Non
     grok_home.mkdir(parents=True, exist_ok=True)
     fake_home.mkdir(parents=True, exist_ok=True)
     cwd.mkdir(parents=True, exist_ok=True)
-    with temporary_environment(GROK_HOME=str(grok_home)), mock.patch.object(
+    with temporary_environment(**_sandbox_home_env(fake_home, GROK_HOME=str(grok_home))), mock.patch.object(
         MODULE, "home", return_value=fake_home
     ), temporary_current_directory(cwd):
         yield grok_home, fake_home, cwd
@@ -249,7 +271,9 @@ class InstallShaftMcpTest(unittest.TestCase):
             cwd.mkdir()
             java = root / "java"
             args_file = root / "shaft-mcp.args"
-            with mock.patch.object(MODULE, "home", return_value=fake_home), temporary_current_directory(cwd):
+            with temporary_environment(**_sandbox_home_env(fake_home)), mock.patch.object(
+                MODULE, "home", return_value=fake_home
+            ), temporary_current_directory(cwd):
                 MODULE.configure_antigravity(java, args_file)
                 config = fake_home / ".gemini" / "config" / "mcp_config.json"
                 written = json.loads(config.read_text(encoding="utf-8"))
@@ -275,7 +299,9 @@ class InstallShaftMcpTest(unittest.TestCase):
             )
             java = root / "java"
             args_file = root / "shaft-mcp.args"
-            with mock.patch.object(MODULE, "home", return_value=fake_home), temporary_current_directory(cwd):
+            with temporary_environment(**_sandbox_home_env(fake_home)), mock.patch.object(
+                MODULE, "home", return_value=fake_home
+            ), temporary_current_directory(cwd):
                 MODULE.configure_antigravity(java, args_file)
             parsed = json.loads(project.read_text(encoding="utf-8"))
             self.assertEqual(str(java), parsed["mcpServers"]["shaft-mcp"]["command"])
@@ -2202,8 +2228,10 @@ class AgenticToolsLifecycleTest(unittest.TestCase):
     def test_dry_run_install_writes_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            with mock.patch.object(MODULE, "application_data_root", return_value=root), mock.patch.object(
-                MODULE, "bootstrap_root", return_value=root / "bootstrap"
+            with isolated_client_home(root) as (fake_home, _cwd), mock.patch.object(
+                MODULE, "application_data_root", return_value=root
+            ), mock.patch.object(
+                MODULE, "bootstrap_root", return_value=fake_home / "bootstrap"
             ):
                 stdout = io.StringIO()
                 with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
@@ -2327,21 +2355,7 @@ def isolated_client_home(root: Path):
     cwd = root / "repo"
     fake_home.mkdir(parents=True)
     (cwd / ".git").mkdir(parents=True)
-    env = {
-        "HOME": str(fake_home),
-        "USERPROFILE": str(fake_home),
-        "CODEX_HOME": str(fake_home / ".codex"),
-        "GROK_HOME": str(fake_home / ".grok"),
-        "COPILOT_HOME": str(fake_home / ".copilot"),
-        "GEMINI_HOME": str(fake_home / ".gemini"),
-        "XDG_CONFIG_HOME": str(fake_home / ".config"),
-        "XDG_DATA_HOME": str(fake_home / ".local" / "share"),
-        "XDG_CACHE_HOME": str(fake_home / ".cache"),
-        "SHAFT_MCP_BOOTSTRAP_HOME": str(fake_home / ".cache" / "shaft-mcp-bootstrap"),
-        "CHAOS_ENGINE_SCOPE": "project",
-        "APPDATA": str(fake_home / "AppData" / "Roaming"),
-        "LOCALAPPDATA": str(fake_home / "AppData" / "Local"),
-    }
+    env = _sandbox_home_env(fake_home)
     with temporary_environment(**env), mock.patch.object(
         MODULE, "home", return_value=fake_home
     ), temporary_current_directory(cwd):
@@ -2645,7 +2659,8 @@ class ConsumerInstallerContractTest(unittest.TestCase):
             old_cwd = Path.cwd()
             os.chdir(workspace)
             try:
-                with temporary_environment(CHAOS_ENGINE_SCOPE="project"), \
+                with temporary_environment(**_sandbox_home_env(fake_home)), \
+                     mock.patch.object(MODULE, "home", return_value=fake_home), \
                      mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
                      mock.patch.object(MODULE, "doctor_report", return_value=fake_doctor), \
                      mock.patch.object(MODULE, "download_file", side_effect=AssertionError("network must not run")), \
@@ -2665,7 +2680,8 @@ class ConsumerInstallerContractTest(unittest.TestCase):
             old_cwd = Path.cwd()
             os.chdir(workspace)
             try:
-                with temporary_environment(CHAOS_ENGINE_SCOPE="project"), \
+                with temporary_environment(**_sandbox_home_env(fake_home)), \
+                     mock.patch.object(MODULE, "home", return_value=fake_home), \
                      mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
                      mock.patch.object(MODULE, "doctor_report", return_value=fake_doctor):
                     args = MODULE.parse_args(["--ensure-up-to-date", "--client", "codex", "--version", "1.2.4"])

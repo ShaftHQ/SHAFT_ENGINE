@@ -10,7 +10,7 @@ client — a recording must never belong to a one-shot process (see Sessions
 below).
 
 Install: pass `--install-shaft-cli` to the shaft-mcp installer (see
-`https://shafthq.github.io/docs/agentic/cli`). The launcher lands under the
+`https://docs.automatest.org/shaft/agentic/cli/`). The launcher lands under the
 platform application-data root, e.g.
 `%LOCALAPPDATA%\ShaftHQ\shaft-cli\versions\<version>\shaft-cli.cmd` on Windows.
 

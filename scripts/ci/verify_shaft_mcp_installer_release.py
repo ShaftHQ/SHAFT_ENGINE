@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import stat
 import subprocess  # nosec B404 - runs published MCP installer in isolated test environments.
@@ -73,12 +74,31 @@ def write_fake_copilot(bin_directory: Path) -> None:
     executable.chmod(executable.stat().st_mode | stat.S_IXUSR)
 
 
+_CROSS_EDITION_PS_MODULE = re.compile(r"[\\/]PowerShell[\\/][67](?:\.\d+)?(?:[\\/]|$)", re.IGNORECASE)
+
+
+def sanitize_windows_ps_module_path(env: dict[str, str]) -> dict[str, str]:
+    """Strip PowerShell 6/7 module segments so Windows PowerShell 5.1 resolves inbox modules."""
+    updated = dict(env)
+    raw = updated.get("PSModulePath", "")
+    if not raw:
+        return updated
+    cleaned = [
+        segment
+        for segment in raw.split(";")
+        if segment.strip() and not _CROSS_EDITION_PS_MODULE.search(segment)
+    ]
+    updated["PSModulePath"] = ";".join(cleaned)
+    return updated
+
+
 def installer_command(client: str, *extra_args: str) -> list[str]:
     if client not in INSTALLER_CLIENTS:
         raise ValueError(f"Unsupported installer verification client: {client}")
     if platform.system() == "Windows":
+        shell = shutil.which("powershell.exe") or shutil.which("powershell") or "powershell"
         return [
-            "powershell",
+            shell,
             "-NoProfile",
             "-ExecutionPolicy",
             "Bypass",
@@ -317,6 +337,8 @@ def main() -> int:
         environment["XDG_CONFIG_HOME"] = str(root / "xdg-config")
         environment["SHAFT_MCP_BOOTSTRAP_HOME"] = str(root / "bootstrap")
         environment["PATH"] = str(fake_bin) + os.pathsep + environment.get("PATH", "")
+        if platform.system() == "Windows":
+            environment = sanitize_windows_ps_module_path(environment)
         java_options = f"-Duser.home={home} -Djava.io.tmpdir={java_temp}"
         existing_options = environment.get("JAVA_TOOL_OPTIONS", "").strip()
         environment["JAVA_TOOL_OPTIONS"] = f"{existing_options} {java_options}".strip()

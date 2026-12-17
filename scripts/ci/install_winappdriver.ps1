@@ -12,6 +12,25 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+} catch {
+}
+
+if ($PSVersionTable.PSVersion.Major -lt 6 -and -not [string]::IsNullOrWhiteSpace($PSHOME)) {
+    $psModules = Join-Path $PSHOME "Modules"
+    $segments = @(
+        ($env:PSModulePath -split ";") | Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_) -and ($_ -notmatch '(?i)[\\/]PowerShell[\\/][67](?:\.\d+)?(?:[\\/]|$)')
+        }
+    )
+    if ($segments -notcontains $psModules) {
+        $segments = @($psModules) + $segments
+    }
+    $env:PSModulePath = ($segments -join ";")
+    Import-Module (Join-Path $PSHOME "Modules\Microsoft.PowerShell.Utility") -Function Get-FileHash -ErrorAction SilentlyContinue
+}
+
 if ([string]::IsNullOrWhiteSpace($MsiUrl)) {
     $MsiUrl = "https://github.com/microsoft/WinAppDriver/releases/download/v$Version/WindowsApplicationDriver_$Version.msi"
 }
@@ -26,13 +45,11 @@ if (Test-Path $winAppDriverPath) {
     exit 0
 }
 
-$msiPath = Join-Path $env:RUNNER_TEMP "WindowsApplicationDriver_$Version.msi"
-if (-not $env:RUNNER_TEMP) {
-    $msiPath = Join-Path ([System.IO.Path]::GetTempPath()) "WindowsApplicationDriver_$Version.msi"
-}
+$tempRoot = if (-not [string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) { $env:RUNNER_TEMP } else { [System.IO.Path]::GetTempPath() }
+$msiPath = Join-Path $tempRoot "WindowsApplicationDriver_$Version.msi"
 
 Write-Host "Downloading pinned WinAppDriver from $MsiUrl"
-Invoke-WebRequest -Uri $MsiUrl -OutFile $msiPath
+Invoke-WebRequest -UseBasicParsing -Uri $MsiUrl -OutFile $msiPath
 
 $actualSha256 = (Get-FileHash -Algorithm SHA256 -Path $msiPath).Hash.ToLowerInvariant()
 if ($actualSha256 -ne $ExpectedSha256.ToLowerInvariant()) {

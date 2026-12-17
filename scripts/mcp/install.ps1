@@ -8,6 +8,24 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+} catch {
+}
+
+if ($PSVersionTable.PSVersion.Major -lt 6 -and -not [string]::IsNullOrWhiteSpace($PSHOME)) {
+    $psModules = Join-Path $PSHOME "Modules"
+    $segments = @(
+        ($env:PSModulePath -split ";") | Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_) -and ($_ -notmatch '(?i)[\\/]PowerShell[\\/][67](?:\.\d+)?(?:[\\/]|$)')
+        }
+    )
+    if ($segments -notcontains $psModules) {
+        $segments = @($psModules) + $segments
+    }
+    $env:PSModulePath = ($segments -join ";")
+}
+
 $defaultReleaseTag = ""
 
 function Resolve-LatestReleaseTag([string] $Repo) {
@@ -26,6 +44,45 @@ function Resolve-LatestReleaseTag([string] $Repo) {
     throw "Unable to resolve latest release tag from $finalUri"
 }
 
+function Get-ShaftFileSha256([string] $LiteralPath) {
+    try {
+        $stream = [System.IO.File]::OpenRead($LiteralPath)
+        try {
+            $sha256 = [System.Security.Cryptography.SHA256]::Create()
+            try {
+                $hashBytes = $sha256.ComputeHash($stream)
+                return ([BitConverter]::ToString($hashBytes)).Replace("-", "").ToLowerInvariant()
+            } finally {
+                $sha256.Dispose()
+            }
+        } finally {
+            $stream.Dispose()
+        }
+    } catch {
+        # Fallback for constrained environments where .NET stream hashing is blocked.
+    }
+
+    try {
+        if (-not [string]::IsNullOrWhiteSpace($PSHOME)) {
+            Import-Module (Join-Path $PSHOME "Modules\Microsoft.PowerShell.Utility") -Function Get-FileHash -ErrorAction SilentlyContinue
+        }
+        $cmd = Get-Command "Get-FileHash" -ErrorAction SilentlyContinue
+        if ($null -ne $cmd) {
+            return (Get-FileHash -LiteralPath $LiteralPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
+    } catch {
+        # Fallback to certutil.exe when Get-FileHash fails in restricted/broken sessions.
+    }
+    $certutilOut = & certutil.exe -hashfile $LiteralPath SHA256 2>$null
+    foreach ($line in @($certutilOut)) {
+        $cleaned = ($line -replace '\s+', '').ToLowerInvariant()
+        if ($cleaned -match '^[0-9a-f]{64}$') {
+            return $cleaned
+        }
+    }
+    throw "Unable to compute SHA-256 checksum for $LiteralPath"
+}
+
 function Verify-ReleaseChecksum([string] $SumsPath, [string] $TargetPath, [string] $AssetName) {
     $expected = $null
     foreach ($line in (Get-Content -LiteralPath $SumsPath)) {
@@ -37,7 +94,7 @@ function Verify-ReleaseChecksum([string] $SumsPath, [string] $TargetPath, [strin
     if (-not $expected) {
         throw "Missing checksum entry for $AssetName in SHA256SUMS."
     }
-    $actual = (Get-FileHash -LiteralPath $TargetPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $actual = Get-ShaftFileSha256 $TargetPath
     if ($actual -ne $expected) {
         throw "Checksum verification failed for $AssetName (expected $expected, got $actual)."
     }
@@ -81,6 +138,8 @@ try {
         Write-Output "Installing SHAFT Agentic Tools into $((Get-Location).Path) from $repository@$branch"
         Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $script
     }
+    Unblock-File -LiteralPath $script -ErrorAction SilentlyContinue
+    try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}
     & $script
     if ($LASTEXITCODE -ne 0) {
         throw "SHAFT Agentic Tools installer failed with exit $LASTEXITCODE"

@@ -41,21 +41,20 @@ adb version
 # for later Actions steps (android-emulator-runner): persist via $GITHUB_PATH.
 pin="$(cd "$(dirname "$0")/npm-pins/appium-3.5.2" && pwd)"
 pin_bin="$pin/node_modules/.bin"
-if ! command -v appium >/dev/null 2>&1; then
+if [ ! -e "$pin_bin/appium" ]; then
   npm ci --prefix "$pin"
   if [ ! -e "$pin_bin/appium" ]; then
     echo "::error::Pinned Appium binary missing at $pin_bin/appium after npm ci."
     exit 1
   fi
 fi
-if [ -e "$pin_bin/appium" ]; then
-  export PATH="$pin_bin:$PATH"
-  if [ -n "${GITHUB_PATH:-}" ]; then
-    echo "$pin_bin" >> "$GITHUB_PATH"
-  fi
+export PATH="$pin_bin:$PATH"
+if [ -n "${GITHUB_PATH:-}" ]; then
+  echo "$pin_bin" >> "$GITHUB_PATH"
 fi
-if ! command -v appium >/dev/null 2>&1; then
-  echo "::error::appium not on PATH after Flutter emulator preflight."
+resolved_appium="$(command -v appium || true)"
+if [ "$resolved_appium" != "$pin_bin/appium" ]; then
+  echo "::error::Expected pinned appium at $pin_bin/appium on PATH, got ${resolved_appium:-missing}."
   exit 1
 fi
 appium driver install --source npm appium-flutter-integration-driver

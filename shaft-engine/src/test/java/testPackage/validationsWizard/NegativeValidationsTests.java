@@ -32,8 +32,8 @@ public class NegativeValidationsTests {
 
     @Test
     public void url_passing() {
-        driver.get().browser().navigateToURL("https://shafthq.github.io/");
-        driver.get().browser().assertThat().url().isEqualTo("https://shafthq.github.io/").perform();
+        driver.get().browser().navigateToURL("https://docs.automatest.org/shaft/");
+        driver.get().browser().assertThat().url().isEqualTo("https://docs.automatest.org/shaft/").perform();
     }
 
     @Test(expectedExceptions = AssertionError.class)

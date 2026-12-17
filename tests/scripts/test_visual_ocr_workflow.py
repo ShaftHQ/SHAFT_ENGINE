@@ -1,6 +1,8 @@
+import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -364,6 +366,10 @@ class VisualOcrWorkflowTest(unittest.TestCase):
         self.assertIn("Refusing WinAppDriver install URL that hits the GitHub Releases API", installer)
         self.assertIn("a76a8f4e44b29bad331acf6b6c248fcc65324f502f28826ad2acd5f3c80857fe", installer)
         self.assertIn("Get-FileHash -Algorithm SHA256", installer)
+        self.assertIn("SecurityProtocolType]::Tls12", installer)
+        self.assertIn("PSModulePath", installer)
+        self.assertIn("Microsoft.PowerShell.Utility", installer)
+        self.assertIn("-UseBasicParsing", installer)
 
 
 class QuarantineNightlyEmptyTest(unittest.TestCase):
@@ -463,3 +469,70 @@ class FlutterEmulatorAppiumPathTest(unittest.TestCase):
         steps = workflow["jobs"]["Ubuntu_Flutter_Emulator_Local"]["steps"]
         setup_step = next(s for s in steps if s.get("uses") == "./.github/actions/setup-test-env")
         self.assertIn(str(setup_step["with"]["node-version"]), {"lts/*", "24", "24.x"})
+
+    def test_preflight_installs_and_prefers_pinned_appium_over_global_appium(self) -> None:
+        preflight_text = (ROOT / "scripts" / "ci" / "flutter_emulator_preflight.sh").read_text(encoding="utf-8")
+        self.assertIn('if [ ! -e "$pin_bin/appium" ]; then', preflight_text)
+        self.assertNotIn("if ! command -v appium", preflight_text)
+
+        bash = shutil.which("bash")
+        if bash is None:
+            self.skipTest("bash is required for preflight Appium-pin simulation")
+        pin_section = preflight_text.split('pin="$(cd', 1)[1].split('echo "Flutter emulator preflight OK."', 1)[0]
+        script_body = 'set -eu\npin="$(cd' + pin_section
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            fake_script_dir = tmp_path / "scripts" / "ci"
+            pin_dir = fake_script_dir / "npm-pins" / "appium-3.5.2"
+            pin_dir.mkdir(parents=True)
+            global_bin = tmp_path / "global-bin"
+            global_bin.mkdir()
+            marker = tmp_path / "invoked.log"
+            github_path = tmp_path / "github_path"
+            github_path.write_text("", encoding="utf-8")
+
+            global_appium = global_bin / "appium"
+            global_appium.write_text(f"#!/bin/sh\necho GLOBAL >> {shlex.quote(str(marker))}\nexit 99\n", encoding="utf-8")
+            global_appium.chmod(global_appium.stat().st_mode | 0o100)
+
+            fake_npm = global_bin / "npm"
+            fake_npm.write_text(
+                "#!/bin/sh\n"
+                "set -eu\n"
+                'prefix=""\n'
+                'while [ $# -gt 0 ]; do\n'
+                '  if [ "$1" = "--prefix" ]; then shift; prefix="$1"; fi\n'
+                "  shift\n"
+                "done\n"
+                'mkdir -p "$prefix/node_modules/.bin"\n'
+                'cat > "$prefix/node_modules/.bin/appium" <<EOF\n'
+                "#!/bin/sh\n"
+                f"echo PINNED:\\$* >> {shlex.quote(str(marker))}\n"
+                "EOF\n"
+                'chmod +x "$prefix/node_modules/.bin/appium"\n',
+                encoding="utf-8",
+            )
+            fake_npm.chmod(fake_npm.stat().st_mode | 0o100)
+
+            runner_script = fake_script_dir / "run_pin.sh"
+            runner_script.write_text(script_body.replace('"$0"', f'"{runner_script}"'), encoding="utf-8")
+
+            env = {
+                "PATH": f"{global_bin}{os.pathsep}/usr/bin{os.pathsep}/bin",
+                "GITHUB_PATH": str(github_path),
+            }
+            completed = subprocess.run(  # nosec B603 - fixed bash path and temp test script.
+                [bash, str(runner_script)],
+                env=env,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(0, completed.returncode, completed.stderr)
+            pin_bin = pin_dir / "node_modules" / ".bin"
+            self.assertTrue((pin_bin / "appium").is_file())
+            self.assertIn(str(pin_bin), github_path.read_text(encoding="utf-8").splitlines())
+            invoked = marker.read_text(encoding="utf-8")
+            self.assertIn("PINNED:driver install --source npm appium-flutter-integration-driver", invoked)
+            self.assertNotIn("GLOBAL", invoked)
