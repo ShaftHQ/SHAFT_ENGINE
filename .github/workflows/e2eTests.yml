@@ -122,9 +122,10 @@ jobs:
           node-version: '26'
       - name: Warm Maven repository cache
         shell: bash
-        run: >-
-          bash scripts/ci/build_retry.sh 4 45
-          mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli -am test-compile dependency:go-offline -DskipTests -Dgpg.skip -DexcludeGroupIds=io.github.shafthq
+        run: |
+          bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli -am install -DskipTests -Dgpg.skip -Dmaven.javadoc.skip=true
+          bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli -am org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline -DskipTests -Dgpg.skip -DexcludeGroupIds=io.github.shafthq
+          bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-browserstack -am install -DskipTests -Dgpg.skip -Dmaven.javadoc.skip=true
 
   Ubuntu_Database:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' || github.event.inputs.jobs == 'all' || contains(format(',{0},', github.event.inputs.jobs), ',Ubuntu_Database,')
@@ -763,6 +764,15 @@ jobs:
           sparse-checkout: |
             demo-app
             server
+      - name: Cache Gradle caches
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-flutter-demo-gradle-${{ hashFiles('scripts/ci/prepare_flutter_demo_android.sh', 'appium-flutter-server/demo-app/pubspec.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-flutter-demo-gradle-
       - name: Build demo-app debug APK wired for the Appium Flutter Integration Server
         # Recipe from appium-flutter-server .github/workflows/main.yml at the pin.
         run: |
@@ -770,8 +780,8 @@ jobs:
           cd appium-flutter-server/demo-app
           bash "$GITHUB_WORKSPACE/scripts/ci/prepare_flutter_demo_android.sh" .
           bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 15 dart pub global activate rps --version 0.8.0
-          bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 60 flutter build apk --debug
-          cd android && bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 3 60 ./gradlew app:assembleDebug -Ptarget="$(pwd)/../integration_test/appium.dart"
+          bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 4 45 flutter build apk --debug
+          cd android && bash "$GITHUB_WORKSPACE/scripts/ci/build_retry.sh" 4 45 ./gradlew app:assembleDebug -Ptarget="$(pwd)/../integration_test/appium.dart"
       - name: Upload wired Flutter demo-app APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

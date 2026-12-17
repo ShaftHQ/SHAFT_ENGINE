@@ -112,7 +112,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 8411,
+      "bytes": 8415,
       "hopDistance": 1,
       "keywords": [
         "cli",
@@ -124,7 +124,7 @@
         "discovery"
       ],
       "path": "shaft-developer/references/shaft-cli-commands.md",
-      "sha256": "abcd9eea171752a6ab4cbbf5b5829240f5360ad385e1eb3f1158cb133b59fd77",
+      "sha256": "f3908a129fd9ac5fe35433720123145037ebde6027f2a1fdc9ba1edc0b0a97dc",
       "tier": "L2"
     },
     {
@@ -139,13 +139,13 @@
       "tier": "L2"
     },
     {
-      "bytes": 3418,
+      "bytes": 3672,
       "hopDistance": 1,
       "keywords": [
         "sources"
       ],
       "path": "shaft-developer/references/sources.md",
-      "sha256": "040d0d1e414ebb723928d72599632c537e8a1d68fed0a812a77794b090f4a234",
+      "sha256": "549ec19d946a20e035dd99850f54567d0b327b5e91f5774988e25b9f7f1018fb",
       "tier": "L2"
     },
     {

@@ -52,6 +52,20 @@ namespace ShaftMaintenance {
 }
 '@
 
+function Get-FileSha256Hex([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $sha256 = [Security.Cryptography.SHA256]::Create()
+        try {
+            return ([BitConverter]::ToString($sha256.ComputeHash($stream))).Replace('-', '')
+        } finally {
+            $sha256.Dispose()
+        }
+    } finally {
+        $stream.Dispose()
+    }
+}
+
 function Get-ControllerBundleHash([string]$ControllerDigest, [string]$WrapperDigest) {
     $sha256 = [Security.Cryptography.SHA256]::Create()
     try {
@@ -207,8 +221,8 @@ function Assert-ControllerBundle(
         ($entryNames -join '|') -ne 'graphify-refresh.cmd|shaft_knowledge_refresh.py' -or
         -not (Test-Path -LiteralPath $controller -PathType Leaf) -or
         -not (Test-Path -LiteralPath $wrapper -PathType Leaf) -or
-        (Get-FileHash -Algorithm SHA256 $controller).Hash -ne $ExpectedControllerDigest -or
-        (Get-FileHash -Algorithm SHA256 $wrapper).Hash -ne $ExpectedWrapperDigest
+        (Get-FileSha256Hex $controller) -ne $ExpectedControllerDigest -or
+        (Get-FileSha256Hex $wrapper) -ne $ExpectedWrapperDigest
     ) {
         throw 'Versioned controller bundle is incomplete or does not match its identity.'
     }
@@ -297,8 +311,8 @@ if ($SecureDirectorySelfTest) {
 if ($BundlePromotionSelfTest) {
     $controllerRoot = Join-Path $BundlePromotionSelfTest 'Controller'
     New-ExclusiveDirectory -Path $controllerRoot
-    $controllerDigest = (Get-FileHash -Algorithm SHA256 $sourceController).Hash
-    $wrapperDigest = (Get-FileHash -Algorithm SHA256 $sourceWrapper).Hash
+    $controllerDigest = Get-FileSha256Hex $sourceController
+    $wrapperDigest = Get-FileSha256Hex $sourceWrapper
     $bundleHash = Get-ControllerBundleHash $controllerDigest $wrapperDigest
     $orphan = Join-Path $controllerRoot "$bundleHash.staging-orphan"
     New-ExclusiveDirectory -Path $orphan
@@ -356,8 +370,8 @@ py -3 $sourceController --root $root --sentinel $sentinel --validate-home-only
 if ($LASTEXITCODE -ne 0) { throw 'Maintenance home changed after ACL establishment.' }
 New-Item -ItemType Directory -Force $logs | Out-Null
 
-$controllerDigest = (Get-FileHash -Algorithm SHA256 $sourceController).Hash
-$wrapperDigest = (Get-FileHash -Algorithm SHA256 $sourceWrapper).Hash
+$controllerDigest = Get-FileSha256Hex $sourceController
+$wrapperDigest = Get-FileSha256Hex $sourceWrapper
 $controllerHash = Get-ControllerBundleHash $controllerDigest $wrapperDigest
 $controllerRoot = Join-Path $homePath 'Controller'
 if (-not (Test-Path -LiteralPath $controllerRoot)) {

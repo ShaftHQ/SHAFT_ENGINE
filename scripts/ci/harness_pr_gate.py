@@ -233,6 +233,7 @@ CHECKS = {
             "tests.scripts.test_prepare_installer_release_assets",
             "tests.scripts.test_pr_scope_check",
             "tests.scripts.test_session_worktree",
+            "tests.scripts.test_jacoco_diff_coverage",
         ),
     ),
     "setup-aggregator-contract": Check(
@@ -773,6 +774,8 @@ SURFACE_PATTERNS = {
         "tests/scripts/test_guard_split.py",
         "scripts/ci/verify_user_guide_dispatch.py",
         "tests/scripts/test_verify_user_guide_dispatch.py",
+        "scripts/ci/jacoco_diff_coverage.py",
+        "tests/scripts/test_jacoco_diff_coverage.py",
 
     ),
     "documentation": (

@@ -233,6 +233,32 @@ class JavaNpathPreflightTest(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn("Dockerfile:5 dockerfile-dl3008", found[0])
 
+    def test_jacoco_diff_flag_reports_below_threshold_findings(self):
+        from unittest import mock
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            xml = root / "shaft-engine" / "target" / "jacoco" / "jacoco.xml"
+            xml.parent.mkdir(parents=True)
+            xml.write_text(
+                '<report name="t"><package name="com/shaft"><sourcefile name="A.java">'
+                '<line nr="4" mi="3" ci="0" mb="0" cb="0"/>'
+                '</sourcefile></package></report>',
+                encoding="utf-8",
+            )
+            jdc = MODULE._jacoco_diff_coverage()
+            changed = {"shaft-engine": {"shaft-engine/src/main/java/com/shaft/A.java": {4}}}
+            err = io.StringIO()
+            with mock.patch.object(MODULE, "preflight_findings", return_value=[]), \
+                 mock.patch.object(MODULE, "_jacoco_diff_coverage", return_value=jdc), \
+                 mock.patch.object(jdc, "collect_changed_java_lines", return_value=changed), \
+                 contextlib.redirect_stderr(err):
+                code = MODULE.main(["--root", str(root), "--jacoco-diff"])
+            self.assertEqual(1, code)
+            self.assertIn("jacoco-diff [default]", err.getvalue())
+            self.assertIn("shaft-engine/src/main/java/com/shaft/A.java:4", err.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

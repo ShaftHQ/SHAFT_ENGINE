@@ -9,9 +9,29 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+} catch {
+}
+
+if ($PSVersionTable.PSVersion.Major -lt 6 -and -not [string]::IsNullOrWhiteSpace($PSHOME)) {
+    $psModules = Join-Path $PSHOME "Modules"
+    $segments = @(
+        ($env:PSModulePath -split ";") | Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_) -and ($_ -notmatch '(?i)[\\/]PowerShell[\\/][67](?:\.\d+)?(?:[\\/]|$)')
+        }
+    )
+    if ($segments -notcontains $psModules) {
+        $segments = @($psModules) + $segments
+    }
+    $env:PSModulePath = ($segments -join ";")
+}
+
 Write-Host "install-shaft-mcp.ps1 is deprecated; delegating to install-shaft-agentic-tools.ps1"
 
 function Invoke-AgenticToolsInstaller([string] $ScriptPath) {
+    Unblock-File -LiteralPath $ScriptPath -ErrorAction SilentlyContinue
+    try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}
     $forward = @{}
     if (-not [string]::IsNullOrWhiteSpace($Client)) {
         $forward["Client"] = $Client
