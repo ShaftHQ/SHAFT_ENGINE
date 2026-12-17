@@ -264,15 +264,15 @@ flowchart LR
             "README.md",
             "\n".join(
                 (
-                    "[User guide](https://shafthq.github.io/)",
-                    "[Deep guide link](https://shafthq.github.io/docs/start/overview)",
+                    "[User guide](https://docs.automatest.org/shaft/)",
+                    "[Deep guide link](https://docs.automatest.org/shaft/docs/start/overview)",
                     "[Sponsor SHAFT](https://github.com/sponsors/MohabMohie)",
                 )
             ),
         )
 
         self.assertIn(
-            "README.md user-guide links must target https://shafthq.github.io/ exactly",
+            "README.md user-guide links must target https://docs.automatest.org/shaft/ exactly",
             validate_repository(self.root),
         )
 
@@ -281,11 +281,11 @@ flowchart LR
             "README.md",
             self.valid_readme
             + "\n[![Guide](https://img.shields.io/badge/guide-live-blue)]"
-            "(https://shafthq.github.io/docs/start/overview)\n",
+            "(https://docs.automatest.org/shaft/docs/start/overview)\n",
         )
 
         self.assertIn(
-            "README.md user-guide links must target https://shafthq.github.io/ exactly",
+            "README.md user-guide links must target https://docs.automatest.org/shaft/ exactly",
             validate_repository(self.root),
         )
 
@@ -293,11 +293,11 @@ flowchart LR
         self.write(
             "README.md",
             self.valid_readme
-            + '\n<a href="https://shafthq.github.io/docs/start/overview">Guide</a>\n',
+            + '\n<a href="https://docs.automatest.org/shaft/docs/start/overview">Guide</a>\n',
         )
 
         self.assertIn(
-            "README.md user-guide links must target https://shafthq.github.io/ exactly",
+            "README.md user-guide links must target https://docs.automatest.org/shaft/ exactly",
             validate_repository(self.root),
         )
 
@@ -305,24 +305,24 @@ flowchart LR
         self.write(
             "README.md",
             self.valid_readme
-            + '\n<img src="https://shafthq.github.io/docs/preview.png" alt="Preview">\n',
+            + '\n<img src="https://docs.automatest.org/shaft/docs/preview.png" alt="Preview">\n',
         )
 
         self.assertIn(
-            "README.md user-guide links must target https://shafthq.github.io/ exactly",
+            "README.md user-guide links must target https://docs.automatest.org/shaft/ exactly",
             validate_repository(self.root),
         )
 
     def test_rejects_user_guide_subpath_in_unquoted_html_attributes(self):
         for element in (
-            '<a href=https://shafthq.github.io/docs/example>Guide</a>',
-            '<img src=https://shafthq.github.io/docs/example.png alt="Example">',
+            '<a href=https://docs.automatest.org/shaft/docs/example>Guide</a>',
+            '<img src=https://docs.automatest.org/shaft/docs/example.png alt="Example">',
         ):
             with self.subTest(element=element):
                 self.write("README.md", self.valid_readme + f"\n{element}\n")
 
                 self.assertIn(
-                    "README.md user-guide links must target https://shafthq.github.io/ exactly",
+                    "README.md user-guide links must target https://docs.automatest.org/shaft/ exactly",
                     validate_repository(self.root),
                 )
 
@@ -331,11 +331,11 @@ flowchart LR
             "README.md",
             self.valid_readme
             + "\n[Deep guide][deep-guide]\n"
-            "[deep-guide]: https://shafthq.github.io/docs/start/overview\n",
+            "[deep-guide]: https://docs.automatest.org/shaft/docs/start/overview\n",
         )
 
         self.assertIn(
-            "README.md user-guide links must target https://shafthq.github.io/ exactly",
+            "README.md user-guide links must target https://docs.automatest.org/shaft/ exactly",
             validate_repository(self.root),
         )
 
@@ -343,7 +343,7 @@ flowchart LR
         self.write(
             "README.md",
             self.valid_readme
-            + "\n[unused-guide]: https://shafthq.github.io/docs/example\n",
+            + "\n[unused-guide]: https://docs.automatest.org/shaft/docs/example\n",
         )
 
         self.assertEqual(validate_repository(self.root), [])
@@ -351,11 +351,11 @@ flowchart LR
     def test_rejects_user_guide_subpath_in_autolink(self):
         self.write(
             "README.md",
-            self.valid_readme + "\n<https://shafthq.github.io/docs/start/overview>\n",
+            self.valid_readme + "\n<https://docs.automatest.org/shaft/docs/start/overview>\n",
         )
 
         self.assertIn(
-            "README.md user-guide links must target https://shafthq.github.io/ exactly",
+            "README.md user-guide links must target https://docs.automatest.org/shaft/ exactly",
             validate_repository(self.root),
         )
 
@@ -363,15 +363,15 @@ flowchart LR
         self.write(
             "README.md",
             self.valid_readme
-            + "\n```markdown\n[Example](https://shafthq.github.io/docs/example)\n```\n",
+            + "\n```markdown\n[Example](https://docs.automatest.org/shaft/docs/example)\n```\n",
         )
 
         self.assertEqual(validate_repository(self.root), [])
 
     def test_ignores_fenced_destinations_when_closer_is_longer(self):
         for fenced_example in (
-            "```markdown\n[Example](https://shafthq.github.io/docs/example)\n````",
-            "~~~markdown\n[Example](https://shafthq.github.io/docs/example)\n~~~~",
+            "```markdown\n[Example](https://docs.automatest.org/shaft/docs/example)\n````",
+            "~~~markdown\n[Example](https://docs.automatest.org/shaft/docs/example)\n~~~~",
         ):
             with self.subTest(fence=fenced_example.splitlines()[0]):
                 self.write("README.md", self.valid_readme + f"\n{fenced_example}\n")
@@ -382,7 +382,7 @@ flowchart LR
         self.write(
             "README.md",
             self.valid_readme
-            + "\nExample only: `[Guide](https://shafthq.github.io/docs/example)`\n",
+            + "\nExample only: `[Guide](https://docs.automatest.org/shaft/docs/example)`\n",
         )
 
         self.assertEqual(validate_repository(self.root), [])
@@ -391,7 +391,7 @@ flowchart LR
         self.write(
             "README.md",
             self.valid_readme
-            + '\n<!-- <a href="https://shafthq.github.io/docs/example">old</a> -->\n',
+            + '\n<!-- <a href="https://docs.automatest.org/shaft/docs/example">old</a> -->\n',
         )
 
         self.assertEqual(validate_repository(self.root), [])

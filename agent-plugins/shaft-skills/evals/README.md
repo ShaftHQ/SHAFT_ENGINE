@@ -2,7 +2,7 @@
 
 This local contract explains how maintainers regenerate and verify portable
 client fixtures. Users install and verify the skill pack through the
-[official skills guide](https://shafthq.github.io/docs/agentic/skills).
+[official skills guide](https://docs.automatest.org/shaft/agentic/skills).
 
 `cases.json` is the reviewed source for all 37 routing cases. Each prompt expects one
 specialist and rejects every sibling recorded in `shaft-skills/quality-review.json`, so the same

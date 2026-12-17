@@ -2,7 +2,7 @@
 
 **Humans:** this repository is the Java 25 Maven reactor for **SHAFT Engine** by
 [Automatest](https://www.automatest.org/). The product guide is
-[https://shafthq.github.io/](https://shafthq.github.io/). JDK 25 and Maven 3.9+
+[https://docs.automatest.org/shaft/](https://docs.automatest.org/shaft/) (JavaDocs: [https://automatesthq.github.io/shaft/](https://automatesthq.github.io/shaft/)). JDK 25 and Maven 3.9+
 are required before the build below.
 
 **Agents:** load [AGENTS.md](AGENTS.md) and follow ChaosEngine before editing.
@@ -19,8 +19,8 @@ every historical blob up front (#7547). Fork the repository if you are not a
 maintainer, then:
 
 ```bash
-git clone --filter=blob:none https://github.com/<your-user>/SHAFT_ENGINE.git
-cd SHAFT_ENGINE
+git clone --filter=blob:none https://github.com/<your-user>/shaft.git
+cd shaft
 git remote add upstream https://github.com/AutomatestHQ/shaft.git
 ```
 
@@ -28,7 +28,7 @@ Maintainers can clone the canonical repository the same way:
 
 ```bash
 git clone --filter=blob:none https://github.com/AutomatestHQ/shaft.git
-cd SHAFT_ENGINE
+cd shaft
 ```
 
 On a shared agent host, keep **one** partial clone (or bare/`--reference`
@@ -95,7 +95,7 @@ Expected: Java reports version `25.x`, and Maven reports `3.9.0` or newer.
 
 Agent-assisted maintenance expects this third-party stack. Full install,
 update, and troubleshooting runbook:
-[Agent tooling](https://shafthq.github.io/docs/maintainers/agent-tooling).
+[Agent tooling](https://docs.automatest.org/docs/maintainers/agent-tooling).
 
 - **memory CLI** — install the pin from [dependencies.json](https://github.com/AutomatestHQ/chaos-engine/blob/main/harness/manifests/dependencies.json)
   (`@aictx/memory@0.2.1`); repo store lives in `.memory/`.

@@ -9,11 +9,11 @@ rest of the public documentation.
 
 | Looking for | Continue in the User Guide |
 |---|---|
-| Published artifacts and capability ownership | [Features and modules](https://shafthq.github.io/docs/features/modules) |
-| Installation and first useful run | [Quick start](https://shafthq.github.io/docs/start/quick-start) |
-| Web, mobile, and API examples | [Testing guides](https://shafthq.github.io/docs/testing/web) |
-| Agent skills and installation routes | [SHAFT agent skills](https://shafthq.github.io/docs/agentic/skills) |
-| MCP, Capture, Doctor, Heal, and CLI tools | [Agentic testing](https://shafthq.github.io/docs/agentic/overview) |
+| Published artifacts and capability ownership | [Features and modules](https://docs.automatest.org/shaft/features/modules) |
+| Installation and first useful run | [Quick start](https://docs.automatest.org/shaft/start/quick-start) |
+| Web, mobile, and API examples | [Testing guides](https://docs.automatest.org/shaft/testing/web) |
+| Agent skills and installation routes | [SHAFT agent skills](https://docs.automatest.org/shaft/agentic/skills) |
+| MCP, Capture, Doctor, Heal, and CLI tools | [Agentic testing](https://docs.automatest.org/shaft/agentic/overview) |
 | Release-by-release history | [GitHub releases](https://github.com/AutomatestHQ/shaft/releases) |
 
 Repository images under
@@ -25,4 +25,4 @@ not make this pointer a second public documentation owner.
 
 - [SHAFT README](README.md)
 - [Contributing](CONTRIBUTING.md)
-- [Official User Guide](https://shafthq.github.io/docs/start/overview)
+- [Official User Guide](https://docs.automatest.org/shaft/)

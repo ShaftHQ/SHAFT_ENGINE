@@ -8,7 +8,7 @@
     "url": "https://github.com/AutomatestHQ/shaft",
     "source": "github"
   },
-  "websiteUrl": "https://ShaftHQ.github.io/",
+  "websiteUrl": "https://docs.automatest.org/shaft/",
   "packages": [
     {
       "registryType": "oci",

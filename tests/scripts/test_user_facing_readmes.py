@@ -114,7 +114,7 @@ class UserFacingReadmeTest(unittest.TestCase):
 
     def test_root_orientation_and_thin_routers(self) -> None:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("https://shafthq.github.io/", readme)
+        self.assertIn("https://docs.automatest.org/shaft/", readme)
         self.assertIn("mvn test", readme)
         self.assertNotIn("Three-stage UX", readme)
         self.assertNotIn("see `chaos-engine/README.md`", readme)

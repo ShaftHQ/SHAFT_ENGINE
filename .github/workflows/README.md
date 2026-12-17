@@ -1,6 +1,6 @@
 # GitHub Actions workflow map
 
-**Humans:** repository-local inventory of `.github/workflows/` triggers. Public release architecture lives in the [maintainer guide](https://shafthq.github.io/docs/maintainers/overview).
+**Humans:** repository-local inventory of `.github/workflows/` triggers. Public release architecture lives in the [maintainer guide](https://docs.automatest.org/docs/maintainers/overview).
 
 **Agents:** load [AGENTS.md](../../AGENTS.md) before changing workflows. This page is an inventory, not policy; skip it unless the task touches `.github/workflows/`.
 

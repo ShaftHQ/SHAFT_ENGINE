@@ -12,7 +12,7 @@ From the repository root, compile this module without the test suite:
 mvn -pl shaft-video -am -DskipTests package
 ```
 
-Published product usage stays on the user guide: [https://shafthq.github.io/](https://shafthq.github.io/).
+Published product usage stays on the user guide: [https://docs.automatest.org/shaft/](https://docs.automatest.org/shaft/).
 
 ## Agents
 

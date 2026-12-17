@@ -2,7 +2,7 @@
 
 **Humans:** report vulnerabilities in **SHAFT Engine** (by [Automatest](https://www.automatest.org/))
 privately using the path below. Product usage stays on the user guide at
-[https://shafthq.github.io/](https://shafthq.github.io/).
+[https://docs.automatest.org/shaft/](https://docs.automatest.org/shaft/).
 
 **Agents:** load [AGENTS.md](AGENTS.md) for repository work. This file is the
 disclosure policy, not a ChaosEngine policy manual. Skip it unless the task is

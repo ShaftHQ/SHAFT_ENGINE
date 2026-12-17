@@ -13,7 +13,7 @@
       },
       "category": "testing",
       "description": "Official SHAFT agent skill. One self-contained entrypoint, shaft-developer, for every supported host.",
-      "homepage": "https://shafthq.github.io/docs/start/overview",
+      "homepage": "https://docs.automatest.org/shaft/",
       "keywords": [
         "shaft",
         "test-automation",

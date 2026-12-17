@@ -7,7 +7,7 @@
     <packaging>pom</packaging>
     <name>${project.groupId}:${project.artifactId}</name>
     <description>Build parent and reactor aggregator for SHAFT modules.</description>
-    <url>https://shafthq.github.io/</url>
+    <url>https://docs.automatest.org/shaft/</url>
     <organization>
         <name>Automatest</name>
         <url>https://www.automatest.org/</url>
