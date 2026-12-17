@@ -23,7 +23,7 @@
 
     <properties>
         <surefire.failIfNoSpecifiedTests>false</surefire.failIfNoSpecifiedTests>
-        <maven.plugin.tools.version>3.15.1</maven.plugin.tools.version>
+        <maven.plugin.tools.version>3.16.0</maven.plugin.tools.version>
     </properties>
 
     <dependencies>
@@ -35,13 +35,13 @@
         <dependency>
             <groupId>org.apache.maven</groupId>
             <artifactId>maven-plugin-api</artifactId>
-            <version>3.9.9</version>
+            <version>3.10.3</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.codehaus.plexus</groupId>
             <artifactId>plexus-utils</artifactId>
-            <version>3.6.1</version>
+            <version>4.3.0</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

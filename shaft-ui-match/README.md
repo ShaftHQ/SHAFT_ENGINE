@@ -21,7 +21,7 @@ From the repository root:
 mvn -pl shaft-ui-match -am -DskipTests package
 ```
 
-Published product usage stays on the user guide: [https://shafthq.github.io/](https://shafthq.github.io/).
+Published product usage stays on the user guide: [https://docs.automatest.org/shaft/](https://docs.automatest.org/shaft/).
 
 ## Agents
 

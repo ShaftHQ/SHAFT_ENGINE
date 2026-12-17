@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "shaft-engine/src/main/resources/examples"
 MCP_FIXTURES = ROOT / "shaft-mcp/src/test/resources/fixtures/shaft-pilot/mcp"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
-DOCS_BASE = "https://shafthq.github.io/docs"
+DOCS_BASE = "https://docs.automatest.org/shaft"
 EXAMPLE_SUREFIRE_ARG_LINE = (
     "-XX:+IgnoreUnrecognizedVMOptions --enable-native-access=ALL-UNNAMED "
     "--sun-misc-unsafe-memory-access=allow -Xshare:off -Dfile.encoding=UTF-8 "

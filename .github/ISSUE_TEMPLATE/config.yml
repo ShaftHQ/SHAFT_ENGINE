@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: 📖 Documentation
-    url: https://shafthq.github.io/docs/start/overview
+    url: https://docs.automatest.org/shaft/
     about: Browse the official SHAFT Engine user guide and API reference.
   - name: 💼 Slack Community
     url: https://join.slack.com/t/shaft-engine/shared_invite/zt-oii5i2gg-0ZGnih_Y34NjK7QqDn01Dw

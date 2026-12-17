@@ -29,7 +29,7 @@
 
     <name>${project.groupId}:${project.artifactId}</name>
     <description>Pinned Allure 3 CLI distribution (npm allure package) as a Maven zip for air-gapped provision into ~/.m2/repository/allure/allure-cli/&lt;version&gt;/.</description>
-    <url>https://shafthq.github.io/</url>
+    <url>https://docs.automatest.org/shaft/</url>
 
     <organization>
         <name>Automatest</name>

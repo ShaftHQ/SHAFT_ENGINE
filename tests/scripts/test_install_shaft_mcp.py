@@ -1242,7 +1242,7 @@ class InstallShaftMcpTest(unittest.TestCase):
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
 
         self.assertIn("`$shaft-developer`", readme)
-        self.assertIn("https://shafthq.github.io/", readme)
+        self.assertIn("https://docs.automatest.org/shaft/", readme)
         self.assertIn("shaft-skills/shaft-developer/references/shaft-mcp-tools.md", readme)
         self.assertIn("shaft-skills/shaft-developer/references/shaft-cli-commands.md", readme)
         self.assertNotIn("act-as-shaft-dev", readme)

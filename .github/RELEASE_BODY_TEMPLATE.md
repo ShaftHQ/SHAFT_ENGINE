@@ -14,6 +14,6 @@ Gradle: `implementation("io.github.shafthq:shaft-engine:$RELEASE_VERSION")`
 
 $RELEASE_CHANGES
 
-[Upgrade guide](https://shafthq.github.io/docs/start/upgrade) · [SHAFT Pilot guide](https://shafthq.github.io/docs/agentic/pilot)
+[Upgrade guide](https://docs.automatest.org/shaft/start/upgrade) · [SHAFT Pilot guide](https://docs.automatest.org/shaft/agentic/pilot)
 
 $RELEASE_CHANGELOG

@@ -11,10 +11,14 @@
 **SHAFT Engine** by **[Automatest](https://www.automatest.org/)** — one Java engine for web, mobile, API, CLI, database, and desktop.<br>
 Drivers, waits, and evidence are handled. Every run ends in an Allure report.
 
-[![Read the User Guide](https://img.shields.io/badge/Read_the_User_Guide-%E2%86%92-0969da?style=for-the-badge&labelColor=0969da)](https://shafthq.github.io/)
+[![Read the User Guide](https://img.shields.io/badge/Read_the_User_Guide-%E2%86%92-0969da?style=for-the-badge&labelColor=0969da)](https://docs.automatest.org/shaft/)
+&nbsp;
+[![JavaDocs](https://img.shields.io/badge/JavaDocs-API_Reference-10141C?style=for-the-badge&labelColor=10141C)](https://automatesthq.github.io/shaft/)
 &nbsp;
 [![Star SHAFT on GitHub](https://img.shields.io/badge/%E2%AD%90_Star_on_GitHub-9a6700?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AutomatestHQ/shaft)
 
+[![By Automatest](https://img.shields.io/badge/by-Automatest-10141C)](https://www.automatest.org/)
+[![Docs Portal](https://img.shields.io/badge/docs-docs.automatest.org-0969da)](https://docs.automatest.org/)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.shafthq/shaft-engine?label=maven%20central&color=0969da)](https://central.sonatype.com/artifact/io.github.shafthq/shaft-engine)
 [![Build](https://img.shields.io/github/actions/workflow/status/AutomatestHQ/shaft/pr-gate.yml?branch=main&label=build)](https://github.com/AutomatestHQ/shaft/actions/workflows/pr-gate.yml)
 [![Codecov](https://img.shields.io/codecov/c/github/AutomatestHQ/shaft?label=coverage&logo=codecov)](https://app.codecov.io/gh/AutomatestHQ/shaft)
@@ -80,7 +84,7 @@ irm "https://github.com/AutomatestHQ/shaft/releases/latest/download/install.ps1"
 
 ### 2. Java / Maven Project
 
-**[Generate your first project](https://shafthq.github.io/)** and run `mvn test`. Already on Maven? Add `io.github.shafthq:shaft-engine` (version from the Maven Central badge):
+**[Generate your first project](https://docs.automatest.org/shaft/)** and run `mvn test`. Already on Maven? Add `io.github.shafthq:shaft-engine` (version from the Maven Central badge):
 
 ```xml
 <dependency>
@@ -94,7 +98,7 @@ Then write the test:
 
 ```java
 SHAFT.GUI.WebDriver driver = new SHAFT.GUI.WebDriver();
-driver.browser().navigateToURL("https://shafthq.github.io/")
+driver.browser().navigateToURL("https://docs.automatest.org/shaft/")
       .and().element().assertThat(By.cssSelector("h1")).isVisible();
 driver.quit();
 ```
@@ -103,14 +107,14 @@ Run `mvn test`. The Allure report opens with every step, screenshot, and log.
 
 ## Automatest Open-Source Ecosystem
 
-**SHAFT Engine** is built and maintained by **[Automatest](https://www.automatest.org/)** alongside two open-source sibling projects for AI-assisted engineering and QA:
+**SHAFT Engine** is built and maintained by **[Automatest](https://www.automatest.org/)** ([GitHub @AutomatestHQ](https://github.com/AutomatestHQ) · [Unified Docs Portal](https://docs.automatest.org/)) alongside two open-source sibling projects for AI-assisted engineering and QA:
 
-- **[ChaosEngine](https://github.com/AutomatestHQ/chaos-engine)** — End-to-end engineering & QA harness for AI coding agents (structured planning, TDD, adversarial fresh-context code review, `mempalace` episodic recall, and `graphify` architecture indexing), paired natively with SHAFT's 3-tier cached `shaft-skills`, AppCDS `shaft-cli`, and 188-tool `shaft-mcp` across Claude Code, Codex, Gemini CLI, Grok, Copilot, Cursor, Antigravity, and OpenCode.
+- **[ChaosEngine](https://github.com/AutomatestHQ/chaos-engine)** ([Docs](https://docs.automatest.org/chaos/)) — End-to-end engineering & QA harness for AI coding agents (structured planning, TDD, adversarial fresh-context code review, `mempalace` episodic recall, and `graphify` architecture indexing), paired natively with SHAFT's 3-tier cached `shaft-skills`, AppCDS `shaft-cli`, and 188-tool `shaft-mcp` across Claude Code, Codex, Gemini CLI, Grok, Copilot, Cursor, Antigravity, and OpenCode.
 - **[ChaosTerminal](https://github.com/AutomatestHQ/chaos-terminal)** — Companion mobile & desktop agent terminal by [Automatest](https://www.automatest.org/) for zero-trust mTLS workstation and remote AI coding sessions.
 
 ## Where to next
 
-- **Writing tests:** the **[User Guide](https://shafthq.github.io/)** has setup, the full API, and examples.
+- **Writing tests:** the **[User Guide](https://docs.automatest.org/shaft/)**, **[JavaDocs API Reference](https://automatesthq.github.io/shaft/)**, and **[Unified Docs Portal](https://docs.automatest.org/)** cover setup, the full API, and examples.
 - **Archived IntelliJ plugin:** [ShaftHQ/SHAFT_INTELLIJ](https://github.com/ShaftHQ/SHAFT_INTELLIJ) (use [GitHub Copilot for IntelliJ](agent-plugins/shaft-skills/COMPATIBILITY.md) with `shaft-skills` and `shaft-mcp`).
 - **Contributing or maintaining:** [CONTRIBUTING.md](CONTRIBUTING.md) is the entry point to the maintainers guide.
 - **AI agents:** [AGENTS.md](AGENTS.md). Start with `$shaft-developer`, then the [MCP tools](shaft-skills/shaft-developer/references/shaft-mcp-tools.md) or [CLI commands](shaft-skills/shaft-developer/references/shaft-cli-commands.md).

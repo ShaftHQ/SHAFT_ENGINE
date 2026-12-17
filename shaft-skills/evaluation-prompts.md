@@ -1,6 +1,6 @@
 # SHAFT Skill Evaluation Prompts
 
-**Humans:** these prompts pressure-test whether an agent applies a SHAFT skill. They are not the product guide ([https://shafthq.github.io/](https://shafthq.github.io/)).
+**Humans:** these prompts pressure-test whether an agent applies a SHAFT skill. They are not the product guide ([https://docs.automatest.org/shaft/](https://docs.automatest.org/shaft/)).
 
 **Agents:** load `shaft-skills/shaft-developer/SKILL.md` for product work, or `AGENTS.md` at the repository root when changing this repository. Do not treat these prompts as policy. Skip them unless the task evaluates skill routing.
 

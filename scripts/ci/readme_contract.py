@@ -9,8 +9,17 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
-USER_GUIDE_ROOT = "https://shafthq.github.io/"
-USER_GUIDE_HOST = "shafthq.github.io"
+USER_GUIDE_ROOT = "https://docs.automatest.org/shaft/"
+USER_GUIDE_HOST = "docs.automatest.org"
+LEGACY_USER_GUIDE_HOST = "shafthq.github.io"
+LEGACY_JAVADOCS_PREFIX = "https://shafthq.github.io/SHAFT_ENGINE"
+ALLOWED_PORTAL_ROOTS = frozenset(
+    {
+        USER_GUIDE_ROOT,
+        "https://docs.automatest.org/",
+        "https://docs.automatest.org/chaos/",
+    }
+)
 BUILD_BADGE_SOURCE = (
     "https://img.shields.io/github/actions/workflow/status/"
     "AutomatestHQ/shaft/pr-gate.yml"
@@ -37,7 +46,7 @@ _HTML_ATTRIBUTE = re.compile(
 _HTML_TAG = re.compile(r"<([A-Za-z][\w:-]*)\b([^>]*)>", flags=re.DOTALL)
 _IMG_TAG = re.compile(r"<img\b([^>]*)>", flags=re.DOTALL | re.IGNORECASE)
 _GENERATOR_LINK = re.compile(
-    r"\[Generate[^\]]*project\]\(https://shafthq\.github\.io/\)",
+    r"\[Generate[^\]]*project\]\(" + re.escape(USER_GUIDE_ROOT) + r"\)",
     flags=re.IGNORECASE,
 )
 _BUILD_BADGE = re.compile(
@@ -304,8 +313,12 @@ def validate_readme_contract(readme: str) -> list[str]:
     if USER_GUIDE_ROOT not in readme_destinations:
         errors.append(f"README.md is missing the user-guide landing page: {USER_GUIDE_ROOT}")
     if any(
-        (urlsplit(destination).hostname or "").lower() == USER_GUIDE_HOST
-        and destination != USER_GUIDE_ROOT
+        (
+            (urlsplit(destination).hostname or "").lower()
+            in {USER_GUIDE_HOST, LEGACY_USER_GUIDE_HOST}
+            and destination not in ALLOWED_PORTAL_ROOTS
+        )
+        or destination.lower().startswith(LEGACY_JAVADOCS_PREFIX.lower())
         for destination in readme_destinations
     ):
         errors.append(

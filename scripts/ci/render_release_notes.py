@@ -26,7 +26,7 @@ from typing import Callable, Iterable, Sequence
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / ".github" / "RELEASE_BODY_TEMPLATE.md"
 DEFAULT_REPOSITORY = "AutomatestHQ/shaft"
-UPGRADE_GUIDE = "https://shafthq.github.io/docs/start/upgrade"
+UPGRADE_GUIDE = "https://docs.automatest.org/shaft/start/upgrade"
 MAX_TITLE_LENGTH = 100
 GRAPHQL_BATCH = 20
 

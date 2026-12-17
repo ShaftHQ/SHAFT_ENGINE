@@ -2,7 +2,7 @@
 
 This repository-local runbook owns the evidence gate for evaluating external
 skill candidates. It remains beside the scanner, fixtures, and policy data;
-the public [SHAFT skills guide](https://shafthq.github.io/docs/agentic/skills)
+the public [SHAFT skills guide](https://docs.automatest.org/shaft/agentic/skills)
 owns installation of the first-party pack.
 
 This gate applies before any online skill, script, fixture, or packaging example can enter
