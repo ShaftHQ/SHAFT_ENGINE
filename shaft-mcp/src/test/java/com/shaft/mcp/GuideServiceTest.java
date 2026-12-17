@@ -11,6 +11,8 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GuideServiceTest {
@@ -33,7 +35,54 @@ class GuideServiceTest {
         assertTrue(result.guidanceRules().stream().anyMatch(rule -> rule.contains("Thread.sleep")));
         assertTrue(result.guidanceRules().stream().anyMatch(rule -> rule.contains("request builders")));
         assertTrue(http.requested().stream()
-                .allMatch(uri -> "shafthq.github.io".equalsIgnoreCase(uri.getHost())));
+                .allMatch(uri -> "docs.automatest.org".equalsIgnoreCase(uri.getHost())));
+    }
+
+    @Test
+    void searchSupportsShaftChaosAndLegacyRoutesAndBlocksTagArchiveAndInvalidRoutes() throws IOException {
+        Map<String, String> responses = new HashMap<>();
+        responses.put(GuideService.GUIDE_INDEX_URI.toString(), """
+                {
+                  "documents": [
+                    {"id": 1, "pageTitle": "SHAFT Start", "sectionTitle": "Overview", "sectionRoute": "/shaft/start/overview"},
+                    {"id": 2, "pageTitle": "Chaos Start", "sectionTitle": "Quickstart", "sectionRoute": "/chaos/install/quickstart"},
+                    {"id": 3, "pageTitle": "Legacy Docs", "sectionTitle": "Legacy", "sectionRoute": "/docs/start/legacy"},
+                    {"id": 4, "pageTitle": "SHAFT Tag", "sectionTitle": "Tag", "sectionRoute": "/shaft/tags/web"},
+                    {"id": 5, "pageTitle": "Chaos Tag", "sectionTitle": "Tag", "sectionRoute": "/chaos/tags/cli"},
+                    {"id": 6, "pageTitle": "Archived", "sectionTitle": "Old", "sectionRoute": "/shaft/archive/v9"}
+                  ],
+                  "index": {"invertedIndex": [["portal", {"title": {"1": {}, "2": {}, "3": {}, "4": {}, "5": {}, "6": {}}}]]}
+                }
+                """);
+        responses.put("https://docs.automatest.org/shaft/start/overview",
+                "<html><body><main><p>Canonical SHAFT overview.</p></main></body></html>");
+        responses.put("https://docs.automatest.org/chaos/install/quickstart",
+                "<html><body><main><p>Canonical Chaos quickstart.</p></main></body></html>");
+        responses.put("https://docs.automatest.org/docs/start/legacy",
+                "<html><body><main><p>Legacy compatible SHAFT route.</p></main></body></html>");
+
+        FakeGuideHttpClient http = new FakeGuideHttpClient(responses);
+        McpGuideSearchResult result = new GuideService(http).search("portal", 5);
+
+        assertEquals(3, result.matches().size());
+        assertFalse(GuideService.isPublicDocsRoute(null));
+        assertEquals(URI.create("https://shafthq.github.io/docs/start/legacy"),
+                GuideService.officialUri("https://shafthq.github.io/docs/start/legacy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> GuideService.officialUri("http://docs.automatest.org/shaft/start/overview"));
+        assertThrows(IllegalArgumentException.class,
+                () -> GuideService.officialUri("https:///shaft/start/overview"));
+        assertThrows(IllegalArgumentException.class,
+                () -> GuideService.officialUri("https://evil.test/shaft/start/overview"));
+        assertThrows(IllegalArgumentException.class,
+                () -> GuideService.officialUri("https://docs.automatest.org/shaft/tags/web"));
+
+        java.nio.file.Path tempWorkspace = java.nio.file.Files.createTempDirectory("shaft-guide-ctor");
+        try {
+            assertNotNull(new GuideService(tempWorkspace));
+        } finally {
+            java.nio.file.Files.deleteIfExists(tempWorkspace);
+        }
     }
 
     @Test
@@ -87,7 +136,7 @@ class GuideServiceTest {
                   ]}
                 }
                 """);
-        responses.put("https://shafthq.github.io/docs/reference/actions", """
+        responses.put("https://docs.automatest.org/docs/reference/actions", """
                 <html><body><main><h2 id="click">Click</h2><p>Click the control.</p></main></body></html>
                 """);
         FakeGuideHttpClient http = new FakeGuideHttpClient(responses);
@@ -103,7 +152,7 @@ class GuideServiceTest {
     void searchKeepsOtherMatchesWhenAPageFetchIsInterrupted() {
         Map<String, String> responses = pageResponses();
         InterruptGuideClient http = new InterruptGuideClient(
-                responses, Set.of("https://shafthq.github.io/docs/reference/locators"));
+                responses, Set.of("https://docs.automatest.org/docs/reference/locators"));
         try {
             McpGuideSearchResult result = new GuideService(http).search("locat action", 5);
 
@@ -143,7 +192,7 @@ class GuideServiceTest {
                   "index": {"invertedIndex": [["heading", {"title": {"1": {}, "2": {}}, "mystery": {"1": {}}}]]}
                 }
                 """);
-        responses.put("https://shafthq.github.io/docs/guides/headings", """
+        responses.put("https://docs.automatest.org/docs/guides/headings", """
                 <html><body>
                   <h2 id="present">Present</h2>
                   <p>%s</p>
@@ -154,7 +203,7 @@ class GuideServiceTest {
                   <p>Should stay outside the present section.</p>
                 </body></html>
                 """.formatted("x".repeat(950)));
-        responses.put("https://shafthq.github.io/docs/guides/missing", """
+        responses.put("https://docs.automatest.org/docs/guides/missing", """
                 <html><body><p>Whole page body for the missing fragment.</p></body></html>
                 """);
         McpGuideSearchResult result = new GuideService(new FakeGuideHttpClient(responses)).search("heading", 5);
@@ -195,7 +244,7 @@ class GuideServiceTest {
                   "index": {"invertedIndex": [["locators", {"content": {"4": {}}}]]}
                 }
                 """);
-        responses.put("https://shafthq.github.io/docs/reference/other", """
+        responses.put("https://docs.automatest.org/docs/reference/other", """
                 <html><body><main><p>Prefix matched guide text.</p></main></body></html>
                 """);
         FakeGuideHttpClient http = new FakeGuideHttpClient(responses);
@@ -223,10 +272,10 @@ class GuideServiceTest {
                   ]}
                 }
                 """);
-        responses.put("https://shafthq.github.io/docs/reference/locators", """
+        responses.put("https://docs.automatest.org/docs/reference/locators", """
                 <html><body><main><h2 id="one">One</h2><p>Locator text.</p></main></body></html>
                 """);
-        responses.put("https://shafthq.github.io/docs/reference/actions", """
+        responses.put("https://docs.automatest.org/docs/reference/actions", """
                 <html><body><main><h2 id="click">Click</h2><p>Click the control.</p></main></body></html>
                 """);
         return responses;
@@ -280,7 +329,7 @@ class GuideServiceTest {
                   }
                 }
                 """);
-        responses.put("https://shafthq.github.io/docs/reference/guides/Solution_Design", """
+        responses.put("https://docs.automatest.org/docs/reference/guides/Solution_Design", """
                 <html><body><main>
                   <h1>Test Automation Solution Design Patterns</h1>
                   <h2 id="page-object-model-pom">Page Object Model (POM)</h2>
@@ -292,7 +341,7 @@ class GuideServiceTest {
                   <h2 id="fluent-page-object-method-chaining">Fluent Page Object</h2>
                 </main></body></html>
                 """);
-        responses.put("https://shafthq.github.io/docs/reference/actions/GUI/didYouKnow/Shaft_Locator_Builder", """
+        responses.put("https://docs.automatest.org/docs/reference/actions/GUI/didYouKnow/Shaft_Locator_Builder", """
                 <html><body><main>
                   <h1>SHAFT Locator Builder</h1>
                   <h2 id="basic-syntax">Basic Syntax</h2>
@@ -304,7 +353,7 @@ class GuideServiceTest {
                   <h2 id="available-builder-methods">Available Builder Methods</h2>
                 </main></body></html>
                 """);
-        responses.put("https://shafthq.github.io/docs/reference/guides/Element_Identification", """
+        responses.put("https://docs.automatest.org/docs/reference/guides/Element_Identification", """
                 <html><body><main>
                   <h1>Element Identification Best Practices</h1>
                   <h2 id="use-by-objects-not-findby">Use By Objects, Not FindBy</h2>
@@ -327,7 +376,7 @@ class GuideServiceTest {
                     {"id":%d,"pageTitle":"API Testing %d","sectionTitle":"API Section %d","sectionRoute":"/docs/testing/api-%d","type":"docs"}\
                     """.formatted(index, index, index, index));
             postings.append("\"").append(index).append("\":{}");
-            responses.put("https://shafthq.github.io/docs/testing/api-" + index, """
+            responses.put("https://docs.automatest.org/docs/testing/api-" + index, """
                     <html><body><main><h1>API Testing</h1><p>Use official SHAFT API guide examples.</p></main></body></html>
                     """);
         }

@@ -175,7 +175,7 @@ public interface Allure extends EngineProperties<Allure> {
      * @return a URL string for the custom logo image
      */
     @Key("allure.customLogo")
-    @DefaultValue("https://github.com/ShaftHQ/SHAFT_ENGINE/blob/main/shaft-engine/src/main/resources/images/shaft_report_logo.png?raw=true")
+    @DefaultValue("https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft-engine/src/main/resources/images/shaft_report_logo.png")
     String customLogo();
 
     /**
