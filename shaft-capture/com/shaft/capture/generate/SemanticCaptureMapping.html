@@ -73,18 +73,18 @@
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">SemanticCaptureMapping</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Single-source bridge between capture <a href="../model/LocatorCandidate.LocatorStrategy.html" title="enum class in com.shaft.capture.model"><code>LocatorCandidate.LocatorStrategy</code></a> /
-<a href="LocatorPolicy.Tier.html" title="enum class in com.shaft.capture.generate"><code>LocatorPolicy.Tier</code></a> and engine <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorStrategy</code></a> (issue #5819 / #5457).
+<a href="LocatorPolicy.Tier.html" title="enum class in com.shaft.capture.generate"><code>LocatorPolicy.Tier</code></a> and engine <a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorStrategy</code></a> (issue #5819 / #5457).
 
 <h2 id="intentional-difference-codegen-emission-vs-runtime-resolve-heading">Intentional difference: codegen emission vs runtime resolve</h2>
 
 <ul>
-  <li><b>Runtime / agent / heal (FR-1)</b>: <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorStrategy</code></a> order —
+  <li><b>Runtime / agent / heal (FR-1)</b>: <a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorStrategy</code></a> order —
       ROLE → ACCESSIBLE_NAME → LABEL → TEXT → TEST_ID → ID → NAME → CSS → XPATH.</li>
   <li><b>Capture codegen emission</b>: <a href="LocatorPolicy.Tier.html" title="enum class in com.shaft.capture.generate"><code>LocatorPolicy.Tier</code></a> elevates a unique,
       stable, human-authored id (<a href="LocatorPolicy.Tier.html#UNIQUE_ID"><code>LocatorPolicy.Tier.UNIQUE_ID</code></a>) above a verified
       ARIA role for <em>generated source stability</em>. That is not a second FR-1;
       within a tier, <a href="LocatorRanker.html" title="class in com.shaft.capture.generate"><code>LocatorRanker</code></a> still scores strategies via
-      <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html#rankPriority()" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorStrategy.rankPriority()</code></a>.</li>
+      <a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html#rankPriority()" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorStrategy.rankPriority()</code></a>.</li>
 </ul></div>
 </div>
 </section>
@@ -101,7 +101,7 @@
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticLocatorStrategy</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticLocatorStrategy</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#engineStrategiesFor(com.shaft.capture.generate.LocatorPolicy.Tier)" class="member-name-link">engineStrategiesFor</a><wbr>(<a href="LocatorPolicy.Tier.html" title="enum class in com.shaft.capture.generate">LocatorPolicy.Tier</a>&nbsp;tier)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Documents which engine strategies typically back each capture emission tier.</div>
@@ -111,7 +111,7 @@
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">FR-1-aligned ranking weight for a capture strategy (higher = preferred).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticLocatorStrategy</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticLocatorStrategy</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#toEngine(com.shaft.capture.model.LocatorCandidate.LocatorStrategy)" class="member-name-link">toEngine</a><wbr>(<a href="../model/LocatorCandidate.LocatorStrategy.html" title="enum class in com.shaft.capture.model">LocatorCandidate.LocatorStrategy</a>&nbsp;strategy)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Maps a capture evidence strategy onto the engine FR-1 enum.</div>
@@ -137,7 +137,7 @@
 <section class="detail" id="toEngine(com.shaft.capture.model.LocatorCandidate.LocatorStrategy)">
 <h3>toEngine</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticLocatorStrategy</a>&gt;</span>&nbsp;<span class="element-name">toEngine</span><wbr><span class="parameters">(<a href="../model/LocatorCandidate.LocatorStrategy.html" title="enum class in com.shaft.capture.model">LocatorCandidate.LocatorStrategy</a>&nbsp;strategy)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticLocatorStrategy</a>&gt;</span>&nbsp;<span class="element-name">toEngine</span><wbr><span class="parameters">(<a href="../model/LocatorCandidate.LocatorStrategy.html" title="enum class in com.shaft.capture.model">LocatorCandidate.LocatorStrategy</a>&nbsp;strategy)</span></div>
 <div class="block">Maps a capture evidence strategy onto the engine FR-1 enum.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -167,7 +167,7 @@
 <section class="detail" id="engineStrategiesFor(com.shaft.capture.generate.LocatorPolicy.Tier)">
 <h3>engineStrategiesFor</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticLocatorStrategy</a>&gt;</span>&nbsp;<span class="element-name">engineStrategiesFor</span><wbr><span class="parameters">(<a href="LocatorPolicy.Tier.html" title="enum class in com.shaft.capture.generate">LocatorPolicy.Tier</a>&nbsp;tier)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link">SemanticLocatorStrategy</a>&gt;</span>&nbsp;<span class="element-name">engineStrategiesFor</span><wbr><span class="parameters">(<a href="LocatorPolicy.Tier.html" title="enum class in com.shaft.capture.generate">LocatorPolicy.Tier</a>&nbsp;tier)</span></div>
 <div class="block">Documents which engine strategies typically back each capture emission tier.</div>
 <dl class="notes">
 <dt>Parameters:</dt>

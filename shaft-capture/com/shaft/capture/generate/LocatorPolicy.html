@@ -74,7 +74,7 @@ identifies an element from captured evidence.
 
 <p><b>Emission vs engine FR-1 (#5819 / #5457):</b> <a href="LocatorPolicy.Tier.html" title="enum class in com.shaft.capture.generate"><code>LocatorPolicy.Tier</code></a> order elevates a unique stable
 authored id for <em>codegen emission</em>. Runtime resolution, MCP agent context, and heal
-suggestions use <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorStrategy</code></a>
+suggestions use <a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/semantic/SemanticLocatorStrategy.html" title="class or interface in com.shaft.gui.internal.locator.semantic" class="external-link"><code>SemanticLocatorStrategy</code></a>
 (ROLE → … → XPATH). See <a href="SemanticCaptureMapping.html" title="class in com.shaft.capture.generate"><code>SemanticCaptureMapping</code></a> for the documented mapping; do not
 invent a second precedence enum in capture.</div>
 </div>
@@ -114,10 +114,10 @@ invent a second precedence enum in capture.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/Role.html" title="class or interface in com.shaft.gui.internal.locator" class="external-link">Role</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/Role.html" title="class or interface in com.shaft.gui.internal.locator" class="external-link">Role</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#ariaRole(java.lang.String)" class="member-name-link">ariaRole</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rawRole)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Maps a raw ARIA role string to one of the 14 <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/Role.html" title="class or interface in com.shaft.gui.internal.locator" class="external-link"><code>Role</code></a> constants, case-insensitively,
+<div class="block">Maps a raw ARIA role string to one of the 14 <a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/Role.html" title="class or interface in com.shaft.gui.internal.locator" class="external-link"><code>Role</code></a> constants, case-insensitively,
 including the known ARIA-name vs. enum-name mismatches.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
@@ -201,8 +201,8 @@ live Playwright driver, at the one point a live page is actually available (issu
 <section class="detail" id="ariaRole(java.lang.String)">
 <h3>ariaRole</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/Role.html" title="class or interface in com.shaft.gui.internal.locator" class="external-link">Role</a></span>&nbsp;<span class="element-name">ariaRole</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rawRole)</span></div>
-<div class="block">Maps a raw ARIA role string to one of the 14 <a href="https://shafthq.github.io/apidocs/com/shaft/gui/internal/locator/Role.html" title="class or interface in com.shaft.gui.internal.locator" class="external-link"><code>Role</code></a> constants, case-insensitively,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/Role.html" title="class or interface in com.shaft.gui.internal.locator" class="external-link">Role</a></span>&nbsp;<span class="element-name">ariaRole</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rawRole)</span></div>
+<div class="block">Maps a raw ARIA role string to one of the 14 <a href="https://docs.automatest.org/shaft/apidocs/com/shaft/gui/internal/locator/Role.html" title="class or interface in com.shaft.gui.internal.locator" class="external-link"><code>Role</code></a> constants, case-insensitively,
 including the known ARIA-name vs. enum-name mismatches. Returns <code>null</code> when the role has
 no equivalent -- which is precisely why the mapping must be part of the tier decision.</div>
 <dl class="notes">
