@@ -41,7 +41,7 @@
       "tier": "L2"
     },
     {
-      "bytes": 17943,
+      "bytes": 17940,
       "hopDistance": 1,
       "keywords": [
         "properties",
@@ -49,7 +49,7 @@
         "digest"
       ],
       "path": "cache/properties.digest.json",
-      "sha256": "271a284addb906045d0b9131da8937a28155b80994295cec4a356a44268318c6",
+      "sha256": "8008a76c6b95632a4b17afecba97eaa6b10be34dffd59350b58a410e0a4576a2",
       "tier": "L2"
     },
     {

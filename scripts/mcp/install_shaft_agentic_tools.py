@@ -482,32 +482,32 @@ SHAFT_SYMBOL_SUBPIXELS: tuple[str, ...] = (
 
 _SHAFT_PALETTES = {
     "dark": {
-        "v_true": "\x1b[38;2;76;194;255m",
-        "v_bg_true": "\x1b[48;2;76;194;255m",
-        "s_true": "\x1b[38;2;245;253;255m",
-        "s_bg_true": "\x1b[48;2;245;253;255m",
-        "v_256": "\x1b[38;5;75m",
-        "v_bg_256": "\x1b[48;5;75m",
-        "s_256": "\x1b[38;5;255m",
-        "s_bg_256": "\x1b[48;5;255m",
-        "v_16": "\x1b[36m",
-        "v_bg_16": "\x1b[46m",
+        "v_true": "\x1b[38;2;255;255;255m",
+        "v_bg_true": "\x1b[48;2;255;255;255m",
+        "s_true": "\x1b[38;2;255;255;255m",
+        "s_bg_true": "\x1b[48;2;255;255;255m",
+        "v_256": "\x1b[38;5;231m",
+        "v_bg_256": "\x1b[48;5;231m",
+        "s_256": "\x1b[38;5;231m",
+        "s_bg_256": "\x1b[48;5;231m",
+        "v_16": "\x1b[97m",
+        "v_bg_16": "\x1b[107m",
         "s_16": "\x1b[97m",
         "s_bg_16": "\x1b[107m",
     },
     "light": {
-        "v_true": "\x1b[38;2;0;110;192m",
-        "v_bg_true": "\x1b[48;2;0;110;192m",
-        "s_true": "\x1b[38;2;16;42;49m",
-        "s_bg_true": "\x1b[48;2;16;42;49m",
-        "v_256": "\x1b[38;5;26m",
-        "v_bg_256": "\x1b[48;5;26m",
-        "s_256": "\x1b[38;5;235m",
-        "s_bg_256": "\x1b[48;5;235m",
-        "v_16": "\x1b[34m",
-        "v_bg_16": "\x1b[44m",
-        "s_16": "\x1b[30m",
-        "s_bg_16": "\x1b[40m",
+        "v_true": "\x1b[38;2;72;72;72m",
+        "v_bg_true": "\x1b[48;2;72;72;72m",
+        "s_true": "\x1b[38;2;72;72;72m",
+        "s_bg_true": "\x1b[48;2;72;72;72m",
+        "v_256": "\x1b[38;5;238m",
+        "v_bg_256": "\x1b[48;5;238m",
+        "s_256": "\x1b[38;5;238m",
+        "s_bg_256": "\x1b[48;5;238m",
+        "v_16": "\x1b[90m",
+        "v_bg_16": "\x1b[100m",
+        "s_16": "\x1b[90m",
+        "s_bg_16": "\x1b[100m",
     },
 }
 
@@ -666,9 +666,9 @@ def render_brand_lockup(
     mark = compile_half_block_mark(color_level=effective_level, theme=theme)
     mark_width = len(SHAFT_SYMBOL_SUBPIXELS[0])
     accent = (
-        "\x1b[38;2;76;194;255m\x1b[1m"
+        "\x1b[38;2;255;255;255m\x1b[1m"
         if (color and effective_level == "truecolor" and theme != "light")
-        else ("\x1b[38;2;0;110;192m\x1b[1m" if (color and effective_level == "truecolor") else ("\x1b[1m" if color else ""))
+        else ("\x1b[38;2;72;72;72m\x1b[1m" if (color and effective_level == "truecolor") else ("\x1b[1m" if color else ""))
     )
     dim = "\x1b[2m" if color else ""
     reset = _ANSI_RESET if color else ""
