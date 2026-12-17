@@ -469,7 +469,7 @@ public class ReportManagerHelper {
         String trimmedFailed = failed == null ? "" : failed.trim();
         if (!"0".equals(trimmedPassed) && "0".equals(trimmedFailed)) {
             summary += "\n⭐ Enjoyed a clean run? Star SHAFT on GitHub: "
-                    + ANSI_UNDERLINE + "https://github.com/ShaftHQ/SHAFT_ENGINE" + ANSI_UNDERLINE_OFF;
+                    + ANSI_UNDERLINE + "https://github.com/AutomatestHQ/shaft" + ANSI_UNDERLINE_OFF;
         }
         return noColor ? stripAnsi(summary) : summary;
     }
@@ -573,7 +573,7 @@ public class ReportManagerHelper {
                     + "Fix for Maven: configure maven-surefire-plugin (3.5+) with an explicit "
                     + "org.apache.maven.surefire:surefire-testng plugin dependency, or generate a "
                     + "ready-made project with SHAFT's project creator.\n"
-                    + "See https://shafthq.github.io/docs/start/installation for a working pom.xml."
+                    + "See https://docs.automatest.org/shaft/start/installation for a working pom.xml."
                     + ANSI_FG_DEFAULT);
         }
     }

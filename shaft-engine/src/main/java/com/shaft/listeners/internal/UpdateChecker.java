@@ -40,7 +40,7 @@ public class UpdateChecker {
                 var logMessage = "You're using the latest engine version \"" + latestVersion + "\". \uD83D\uDC4D";
                 ReportManagerHelper.logDiscrete(logMessage, Level.INFO);
             } else if (isCurrentVersionOutdated(currentVersion, latestVersion)) {
-                var logMessage = "⚠\uFE0F You're using an outdated engine version \"" + currentVersion + "\" ⚠\uFE0F\nKindly upgrade to the latest one \"" + latestVersion + "\" to ensure the best experience.\nFor more information click here: https://github.com/ShaftHQ/SHAFT_ENGINE/releases/latest .";
+                var logMessage = "⚠\uFE0F You're using an outdated engine version \"" + currentVersion + "\" ⚠\uFE0F\nKindly upgrade to the latest one \"" + latestVersion + "\" to ensure the best experience.\nFor more information click here: https://github.com/AutomatestHQ/shaft/releases/latest .";
                 ReportManagerHelper.logImportantEntry(logMessage, Level.WARN);
             } else {
                 var logMessage = "You're using engine version \"" + currentVersion
@@ -90,8 +90,8 @@ public class UpdateChecker {
         return Optional.of(parts);
     }
 
-    private static String getLatestVersionFromGitHub() {
-        return RestAssured.given().baseUri("https://api.github.com/").and().basePath("repos/ShaftHQ/SHAFT_ENGINE/releases/")
+    static String getLatestVersionFromGitHub() {
+        return RestAssured.given().baseUri("https://api.github.com/").and().basePath("repos/AutomatestHQ/shaft/releases/")
                 .when().get("latest")
                 .thenReturn().body().jsonPath().getString("name");
     }

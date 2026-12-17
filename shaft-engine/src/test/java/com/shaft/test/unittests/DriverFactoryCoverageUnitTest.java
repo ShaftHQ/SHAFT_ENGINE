@@ -15,6 +15,7 @@ import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.openqa.selenium.MutableCapabilities;
 import org.openqa.selenium.WebDriver;
+import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 import org.testng.xml.XmlTest;
@@ -65,6 +66,20 @@ public class DriverFactoryCoverageUnitTest {
             propertiesHelper.verify(() -> PropertiesHelper.bootstrapEngine(ProjectStructureManager.RunType.TESTNG));
         } finally {
             initializedField.setBoolean(null, initialValue);
+        }
+    }
+
+    @Test
+    public void reloadPropertiesShouldLogCucumberGuidanceWhenRunTypeIsCucumber() {
+        try (MockedStatic<Properties> properties = org.mockito.Mockito.mockStatic(Properties.class);
+             MockedStatic<ProjectStructureManager> projectStructureManager = org.mockito.Mockito.mockStatic(ProjectStructureManager.class);
+             MockedStatic<PropertiesHelper> propertiesHelper = org.mockito.Mockito.mockStatic(PropertiesHelper.class)) {
+            properties.when(Properties::isInitialized).thenReturn(false);
+            projectStructureManager.when(ProjectStructureManager::identifyRunType).thenReturn(ProjectStructureManager.RunType.CUCUMBER);
+
+            Assert.assertTrue(DriverFactory.reloadProperties());
+            projectStructureManager.verify(ProjectStructureManager::identifyRunType);
+            propertiesHelper.verify(() -> PropertiesHelper.bootstrapEngine(ProjectStructureManager.RunType.CUCUMBER));
         }
     }
 
