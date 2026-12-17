@@ -31,13 +31,13 @@ public interface Internal extends EngineProperties<Internal> {
     /**
      * Default watermark image used by screenshot processing.
      *
-     * <p>Default: {@code https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft-
+     * <p>Default: {@code https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/shaft-
      * engine/src/main/resources/images/shaft_white_bg.png}. Possible values: URL or file path.
      *
      * @return the configured value of {@code watermarkImagePath}
      */
     @Key("watermarkImagePath")
-    @DefaultValue("https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft-engine/src/main/resources/images/shaft_white_bg.png")
+    @DefaultValue("https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/shaft-engine/src/main/resources/images/shaft_white_bg.png")
     String watermarkImagePath();
 
     /**

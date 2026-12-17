@@ -153,7 +153,7 @@ public interface Web extends EngineProperties<Web> {
     /**
      * Base URL for the application under test.
      *
-     * <p>Possible values: example: https://github.com/AutomatestHQ/shaft.
+     * <p>Possible values: example: https://github.com/ShaftHQ/SHAFT_ENGINE.
      *
      * @return the configured value of {@code baseURL}
      */

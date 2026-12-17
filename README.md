@@ -1,9 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft-engine/src/main/resources/images/shaft_white.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft-engine/src/main/resources/images/shaft_standard.png">
-  <img src="https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft-engine/src/main/resources/images/shaft_standard.png" alt="SHAFT logo" width="240">
+  <source media="(prefers-color-scheme: dark)" srcset="shaft-engine/src/main/resources/images/shaft_white.png">
+  <img src="shaft-engine/src/main/resources/images/shaft_standard.png" alt="SHAFT logo" width="240">
 </picture>
 
 # Write the test. SHAFT does the rest.
@@ -29,8 +28,8 @@ Drivers, waits, and evidence are handled. Every run ends in an Allure report.
 
 <a href="https://github.com/AutomatestHQ/shaft/releases/download/shaft-hero-video-20261017/shaft-hero-16x9.mp4">
   <picture>
-    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AutomatestHQ/shaft/main/.github/assets/readme/shaft-hero-thumb-dark-1280x720.jpg">
-    <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/AutomatestHQ/shaft/main/.github/assets/readme/shaft-hero-thumb-light-1280x720.jpg">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset=".github/assets/readme/shaft-hero-thumb-dark-1280x720.jpg">
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/assets/readme/shaft-hero-thumb-light-1280x720.jpg">
     <img src=".github/assets/readme/shaft-hero-loop.gif" alt="SHAFT in action: a 3-line test, mvn test passing, and the green Allure report it produces." width="820">
   </picture>
 </a>

@@ -166,7 +166,7 @@ public class ReportManagerHelperUnitTests {
     public void executionSummaryShouldIncludeStarCtaWhenAllTestsPassed() {
         String summary = ReportManagerHelper.prepareExecutionSummaryMessage("4", "4", "0", "0");
 
-        SHAFT.Validations.assertThat().object(summary).contains("github.com/AutomatestHQ/shaft").perform();
+        SHAFT.Validations.assertThat().object(summary).contains("github.com/ShaftHQ/SHAFT_ENGINE").perform();
         SHAFT.Validations.assertThat().object(summary).contains("Star SHAFT on GitHub").perform();
     }
 
@@ -174,21 +174,21 @@ public class ReportManagerHelperUnitTests {
     public void executionSummaryShouldOmitStarCtaWhenAnyTestFailed() {
         String summary = ReportManagerHelper.prepareExecutionSummaryMessage("4", "3", "1", "0");
 
-        SHAFT.Validations.assertThat().object(summary).doesNotContain("github.com/AutomatestHQ/shaft").perform();
+        SHAFT.Validations.assertThat().object(summary).doesNotContain("github.com/ShaftHQ/SHAFT_ENGINE").perform();
     }
 
     @Test
     public void executionSummaryShouldOmitStarCtaWhenNoTestsRan() {
         String summary = ReportManagerHelper.prepareExecutionSummaryMessage("0", "0", "0", "0");
 
-        SHAFT.Validations.assertThat().object(summary).doesNotContain("github.com/AutomatestHQ/shaft").perform();
+        SHAFT.Validations.assertThat().object(summary).doesNotContain("github.com/ShaftHQ/SHAFT_ENGINE").perform();
     }
 
     @Test
     public void executionSummaryShouldOmitStarCtaWhenAllTestsSkipped() {
         String summary = ReportManagerHelper.prepareExecutionSummaryMessage("4", "0", "0", "4");
 
-        SHAFT.Validations.assertThat().object(summary).doesNotContain("github.com/AutomatestHQ/shaft").perform();
+        SHAFT.Validations.assertThat().object(summary).doesNotContain("github.com/ShaftHQ/SHAFT_ENGINE").perform();
     }
 
     @Test
@@ -461,7 +461,6 @@ public class ReportManagerHelperUnitTests {
         ReportManagerHelper.logScenarioInformation("Scenario", "Scenario Name", "Given step");
         ReportManagerHelper.logConfigurationMethodInformation("ClassX", "beforeMethod", "beforeMethod");
         ReportManagerHelper.logExecutionSummary("4", "3", "1", "0");
-        ReportManagerHelper.logExecutionSummary("0", "0", "0", "0");
         SHAFT.Properties.reporting.set().disableLogging(true);
         ReportManagerHelper.logFinishedTestInformation("ClassX", "methodX", "description", "FAILED");
         ReportManagerHelper.logFinishedTestInformation("ClassX", "methodX", "", "SKIPPED");

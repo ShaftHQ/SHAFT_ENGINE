@@ -87,7 +87,7 @@
     },
     {
       "category": "allure",
-      "defaultValue": "https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft-engine/src/main/resources/images/shaft_report_logo.png",
+      "defaultValue": "https://github.com/ShaftHQ/SHAFT_ENGINE/blob/main/shaft-engine/src/main/resources/images/shaft_report_logo.png?raw=true",
       "description": "URL pointing to a custom logo image that replaces the default SHAFT logo in the Allure report. Property key: allure.customLogo — default: SHAFT report logo on GitHub",
       "enumValues": [],
       "key": "allure.customLogo",
@@ -848,7 +848,7 @@
     {
       "category": "web",
       "defaultValue": "",
-      "description": "Base URL for the application under test. Possible values: example: https://github.com/AutomatestHQ/shaft.",
+      "description": "Base URL for the application under test. Possible values: example: https://github.com/ShaftHQ/SHAFT_ENGINE.",
       "enumValues": [
         "github"
       ],
@@ -5482,8 +5482,8 @@
     },
     {
       "category": "internal",
-      "defaultValue": "https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft-engine/src/main/resources/images/shaft_white_bg.png",
-      "description": "Default watermark image used by screenshot processing. Default: https://raw.githubusercontent.com/AutomatestHQ/shaft/main/shaft- engine/src/main/resources/images/shaft_white_bg.png. Possible values: URL or file path.",
+      "defaultValue": "https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/shaft-engine/src/main/resources/images/shaft_white_bg.png",
+      "description": "Default watermark image used by screenshot processing. Default: https://raw.githubusercontent.com/ShaftHQ/SHAFT_ENGINE/main/shaft- engine/src/main/resources/images/shaft_white_bg.png. Possible values: URL or file path.",
       "enumValues": [
         "URL"
       ],

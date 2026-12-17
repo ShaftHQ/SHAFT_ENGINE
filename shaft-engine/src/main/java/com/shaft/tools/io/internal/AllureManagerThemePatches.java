@@ -522,9 +522,9 @@ final class AllureManagerThemePatches {
                 + "<div id=\"" + ALLURE_HEADER_BUTTONS_ID + "\">"
                 + "<img class=\"shaft-header-brand\" src=\"" + shaftHeaderLogoDataUri()
                 + "\" width=\"32\" height=\"32\" alt=\"SHAFT logo\">"
-                + "<a class=\"shaft-header-btn shaft-header-btn--primary\" href=\"https://docs.automatest.org\""
+                + "<a class=\"shaft-header-btn shaft-header-btn--primary\" href=\"https://shafthq.github.io\""
                 + " target=\"_blank\" rel=\"noopener\">User Guide</a>"
-                + "<a class=\"shaft-header-btn shaft-header-btn--secondary\" href=\"https://github.com/AutomatestHQ/shaft\""
+                + "<a class=\"shaft-header-btn shaft-header-btn--secondary\" href=\"https://github.com/ShaftHQ/SHAFT_ENGINE\""
                 + " target=\"_blank\" rel=\"noopener\" aria-label=\"Star SHAFT on GitHub\">"
                 + "<span class=\"shaft-header-btn-star\" aria-hidden=\"true\">&#9733;</span> Star SHAFT</a>"
                 + "</div>";

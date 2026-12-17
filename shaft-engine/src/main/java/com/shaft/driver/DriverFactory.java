@@ -86,7 +86,7 @@ public class DriverFactory {
             if (runType.equals(ProjectStructureManager.RunType.CUCUMBER)) {
                 // stuck on minimalistic test run in case of native cucumber execution without manual plugin configuration
                 logger.warn("Configure SHAFT's Cucumber plugin to enable the full listener lifecycle:");
-                logger.warn("https://docs.automatest.org/shaft/reference/guides/Cucumber_BDD_Steps");
+                logger.warn("https://github.com/ShaftHQ/SHAFT_ENGINE?tab=readme-ov-file#23-cucumber");
             }
             PropertiesHelper.bootstrapEngine(runType);
         }

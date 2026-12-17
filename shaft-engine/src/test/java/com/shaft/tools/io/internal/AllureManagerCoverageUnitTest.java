@@ -286,8 +286,8 @@ public class AllureManagerCoverageUnitTest {
 
         Assert.assertEquals(html.split("id=\"shaft-header-buttons\"", -1).length - 1, 1, html);
         Assert.assertEquals(html.split("id=\"shaft-header-buttons-style\"", -1).length - 1, 1, html);
-        Assert.assertEquals(html.split("href=\"https://docs.automatest.org\"", -1).length - 1, 1, html);
-        Assert.assertEquals(html.split("href=\"https://github.com/AutomatestHQ/shaft\"", -1).length - 1, 1, html);
+        Assert.assertEquals(html.split("href=\"https://shafthq.github.io\"", -1).length - 1, 1, html);
+        Assert.assertEquals(html.split("href=\"https://github.com/ShaftHQ/SHAFT_ENGINE\"", -1).length - 1, 1, html);
         Assert.assertEquals(html.split("target=\"_blank\"", -1).length - 1, 2, html);
         Assert.assertEquals(html.split("rel=\"noopener\"", -1).length - 1, 2, html);
         Assert.assertEquals(html.split("class=\"shaft-header-brand\"", -1).length - 1, 1, html);
