@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET  # nosec B405 - reading local pom.xml in unit test
 from pathlib import Path
 
 import yaml
@@ -45,6 +46,19 @@ class ApiCompatGateTest(unittest.TestCase):
         self.assertIn("api-compat", jobs["summary"]["needs"])
         self.assertIn("pull_request", jobs["api-compat"]["if"])
         self.assertIn("<id>japicmp</id>", (ROOT / "pom.xml").read_text(encoding="utf-8"))
+
+    def test_japicmp_new_version_path_uses_jar_extension(self) -> None:
+        ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+        tree = ET.parse(ROOT / "pom.xml")  # nosec B314 - trusted local repo file
+        profile = next(
+            (p for p in tree.getroot().findall(".//m:profile", ns) if p.findtext("m:id", namespaces=ns) == "japicmp"),
+            None,
+        )
+        self.assertIsNotNone(profile)
+        path = profile.findtext(".//m:newVersion/m:file/m:path", namespaces=ns)
+        self.assertIsNotNone(path)
+        self.assertTrue(path.endswith(".jar"), f"Expected .jar newVersion path, got: {path}")
+        self.assertNotIn("${project.packaging}", path)
 
 
 if __name__ == "__main__":
