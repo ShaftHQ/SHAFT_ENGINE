@@ -388,7 +388,7 @@ public class GuideService {
         return blocks;
     }
 
-    private static URI officialUri(String route) {
+    static URI officialUri(String route) {
         URI uri = route.startsWith("http://") || route.startsWith("https://")
                 ? URI.create(route)
                 : URI.create(GUIDE_ROOT).resolve(route);
