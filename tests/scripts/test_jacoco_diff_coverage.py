@@ -7,9 +7,8 @@ import io
 import json
 import sys
 import tempfile
-import unittest
 from pathlib import Path
-from unittest import mock
+from unittest import TestCase, main, mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # noqa: E402 - self-locating under python3 -I (#7197)
 
@@ -28,7 +27,7 @@ def _write_pom(root: Path, *modules: str) -> None:
     (root / "pom.xml").write_text(f"<project><modules>\n{mods}\n</modules></project>\n", encoding="utf-8")
 
 
-class ParseDiffLinesTest(unittest.TestCase):
+class ParseDiffLinesTest(TestCase):
     def test_scopes_main_java_and_skips_test_metadata_and_deletions(self) -> None:
         diff = "\n".join(
             [
@@ -59,7 +58,7 @@ class ParseDiffLinesTest(unittest.TestCase):
         )
 
 
-class EvaluateDiffCoverageTest(unittest.TestCase):
+class EvaluateDiffCoverageTest(TestCase):
     def test_codecov_yml_patch_target_is_80(self) -> None:
         self.assertEqual(80.0, jdc.patch_threshold_from_codecov(ROOT))
 
@@ -200,7 +199,7 @@ class EvaluateDiffCoverageTest(unittest.TestCase):
                 self.assertEqual(87.5, jdc.patch_threshold_from_codecov(root))
 
 
-class CliExitBehaviorTest(unittest.TestCase):
+class CliExitBehaviorTest(TestCase):
     def test_invalid_base_ref_fails_clearly_with_exit_code_2(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -250,4 +249,4 @@ class CliExitBehaviorTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    main()
