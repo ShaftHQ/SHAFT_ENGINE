@@ -3,7 +3,10 @@
 #   irm "https://github.com/AutomatestHQ/shaft/releases/latest/download/install.ps1" | iex
 # Set $env:SHAFT_MCP_INSTALLER_REF = "main" to test unreleased installer scripts from main.
 [CmdletBinding()]
-param()
+param(
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]] $RemainingArguments = @()
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -73,7 +76,12 @@ function Get-ShaftFileSha256([string] $LiteralPath) {
     } catch {
         # Fallback to certutil.exe when Get-FileHash fails in restricted/broken sessions.
     }
-    $certutilOut = & certutil.exe -hashfile $LiteralPath SHA256 2>$null
+    $certutilOut = @()
+    try {
+        $certutilOut = & certutil.exe -hashfile $LiteralPath SHA256 2>$null
+    } catch {
+        $certutilOut = @()
+    }
     foreach ($line in @($certutilOut)) {
         $cleaned = ($line -replace '\s+', '').ToLowerInvariant()
         if ($cleaned -match '^[0-9a-f]{64}$') {
@@ -140,7 +148,7 @@ try {
     }
     Unblock-File -LiteralPath $script -ErrorAction SilentlyContinue
     try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAction SilentlyContinue } catch {}
-    & $script
+    & $script @RemainingArguments
     if ($LASTEXITCODE -ne 0) {
         throw "SHAFT Agentic Tools installer failed with exit $LASTEXITCODE"
     }

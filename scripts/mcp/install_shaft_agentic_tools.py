@@ -351,6 +351,26 @@ class InstallError(RuntimeError):
 
 _ACTIVE_PROGRESS_TREE: list[Any] = [None]
 _PROGRESS_LINE_DIRTY = [False]
+_QUIET_MODE = [False]
+
+
+def _configure_stdio_utf8() -> None:
+    """Reconfigure standard streams to UTF-8 with replacement so CP1252 or LC_ALL=C never fails."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass  # Stream does not support runtime reconfiguration.
+
+
+def _is_quiet(args: argparse.Namespace | None = None) -> bool:
+    if os.environ.get("SHAFT_MCP_QUIET", "").strip() == "1":
+        return True
+    if args is not None and bool(getattr(args, "quiet", False)):
+        return True
+    return bool(_QUIET_MODE[0])
 
 
 def _shorten_home(value: str | Path) -> str:
@@ -369,6 +389,8 @@ def _shorten_home(value: str | Path) -> str:
 
 
 def log(message: str) -> None:
+    if _is_quiet() and os.environ.get("SHAFT_MCP_DEBUG") != "1":
+        return
     active_tree = _ACTIVE_PROGRESS_TREE[0]
     if active_tree is not None and getattr(active_tree, "interactive", False):
         active_tree.note_activity(message)
@@ -436,7 +458,7 @@ def banner(
     hosts: str | None = None,
     stream: Any = None,
 ) -> None:
-    if os.environ.get(BOOTSTRAP_BANNER_SHOWN) == "1":
+    if _is_quiet() or os.environ.get(BOOTSTRAP_BANNER_SHOWN) == "1":
         return
     target_stream = sys.stderr if stream is None else stream
     caps = detect_terminal_capabilities(target_stream)
@@ -747,9 +769,9 @@ class SevenStageProgressTree:
     ) -> None:
         self.stages = list(stages)
         self.stream = sys.stderr if stream is None else stream
-        self.quiet = quiet
+        self.quiet = bool(quiet or _is_quiet())
         self.caps = detect_terminal_capabilities(self.stream)
-        self.interactive = bool(self.caps["tty"] and not self.caps["ci"] and not quiet)
+        self.interactive = bool(self.caps["tty"] and not self.caps["ci"] and not self.quiet)
         self.statuses: list[str] = ["pending"] * len(self.stages)
         self.details: list[str] = [""] * len(self.stages)
         self.started_at: list[float | None] = [None] * len(self.stages)
@@ -963,6 +985,8 @@ def human_bytes(value: int) -> str:
 
 
 def progress(label: str, downloaded: int, total: int | None, final: bool = False) -> None:
+    if _is_quiet():
+        return
     active_tree = _ACTIVE_PROGRESS_TREE[0]
     if active_tree is not None and getattr(active_tree, "interactive", False):
         if total and total > 0:
@@ -990,6 +1014,8 @@ def progress(label: str, downloaded: int, total: int | None, final: bool = False
 
 
 def progress_count(label: str, completed: int, total: int, final: bool = False) -> None:
+    if _is_quiet():
+        return
     active_tree = _ACTIVE_PROGRESS_TREE[0]
     if active_tree is not None and getattr(active_tree, "interactive", False):
         if total > 0:
@@ -1010,6 +1036,8 @@ def progress_count(label: str, completed: int, total: int, final: bool = False) 
 
 
 def overall_progress(phase: str, completed: int, total: int, final: bool = False) -> None:
+    if _is_quiet():
+        return
     active_tree = _ACTIVE_PROGRESS_TREE[0]
     percent = min(1.0, completed / total) if total else 0.0
     if active_tree is not None and getattr(active_tree, "interactive", False):
@@ -1531,6 +1559,8 @@ def cmd_status(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(report, separators=(",", ":")))
         return 0 if report["status"] == "healthy" else 1
+    if _is_quiet(args):
+        return 0 if report["status"] == "healthy" else 1
     print_component_table(report["components"])
     print(f"Guide      {GUIDE_URL}")
     if report.get("receipt"):
@@ -1547,6 +1577,8 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         return 0 if report["status"] == "healthy" else 1
     if args.json:
         print(json.dumps(report, separators=(",", ":")))
+        return 0 if report["status"] == "healthy" else 1
+    if _is_quiet(args):
         return 0 if report["status"] == "healthy" else 1
     print_component_table(report["components"])
     print(f"Doctor: {'healthy' if report['status'] == 'healthy' else 'recovery-required'}")
@@ -1593,6 +1625,8 @@ def cmd_repair(args: argparse.Namespace) -> int:
         install_argv.append("--install-shaft-skills")
     if args.json:
         install_argv.append("--json")
+    if getattr(args, "quiet", False):
+        install_argv.append("--quiet")
     repair_args = parse_install_args(install_argv)
     install(repair_args)
     return 0
@@ -1631,13 +1665,14 @@ def cmd_rollback(args: argparse.Namespace) -> int:
     else:
         # The restored receipt describes only the previous install, not a merge with the newer one.
         current.unlink(missing_ok=True)
-        install(parse_install_args(install_argv + ["--json"]) if args.json else parse_install_args(install_argv))
+        extra_flags = (["--json"] if args.json else []) + (["--quiet"] if getattr(args, "quiet", False) else [])
+        install(parse_install_args(install_argv + extra_flags))
     previous.unlink(missing_ok=True)
     data = read_receipt() or {}
     result = {"status": "rolled-back", "version": data.get("version"), "receipt": str(current)}
     if args.json:
         print(json.dumps(result, separators=(",", ":")))
-    else:
+    elif not _is_quiet(args):
         print(f"{BRAND_NAME}: rolled back to receipt version {data.get('version') or 'unknown'}.")
         print(f"Receipt    {current}")
     return 0
@@ -1676,7 +1711,7 @@ def cmd_uninstall(args: argparse.Namespace) -> int:
     result = {"status": "uninstalled", "removed": removed, "brand": BRAND_NAME}
     if args.json:
         print(json.dumps(result, separators=(",", ":")))
-    else:
+    elif not _is_quiet(args):
         print(f"{BRAND_NAME}: uninstalled {len(removed)} owned file(s).")
         print(f"Guide      {GUIDE_URL}")
     return 0
@@ -1856,6 +1891,12 @@ def build_install_parser() -> argparse.ArgumentParser:
     env_version = (os.environ.get("SHAFT_MCP_VERSION") or "").strip()
     parser.add_argument("--version", nargs="?", const="LATEST", default=env_version or "LATEST")
     parser.add_argument("--json", action="store_true", help="Print machine-readable install details to stdout.")
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="Suppress non-error progress and summary output.",
+    )
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -2042,6 +2083,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
             args.command = "install"
             return args
         parser = argparse.ArgumentParser(prog=f"install_shaft_agentic_tools.py {command}")
+        parser.add_argument(
+            "-q",
+            "--quiet",
+            action="store_true",
+            help="Suppress non-error progress and summary output.",
+        )
         if command in {"status", "doctor"}:
             parser.add_argument("--json", action="store_true")
             parser.add_argument(
@@ -3339,23 +3386,79 @@ def resolve_install_scope(explicit_scope: str | None = None) -> str:
     return "project"
 
 
-def _user_host_skill_root(host_id: str, user_home: Path) -> Path:
+_AUTO_DETECT_USER_SKILL_ROOTS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
+    ((".claude",), (".claude", "skills")),
+    ((".config", "opencode"), (".config", "opencode", "skills")),
+    ((".gemini",), (".gemini", "skills")),
+    ((".gemini", "config"), (".gemini", "config", "skills")),
+    ((".cursor",), (".cursor", "skills")),
+    ((".codex",), (".codex", "skills")),
+    ((".copilot",), (".copilot", "skills")),
+    ((".grok",), (".grok", "skills")),
+)
+
+
+def _gemini_home_root(user_home: Path) -> Path:
+    gem = os.environ.get("GEMINI_HOME", "").strip()
+    return Path(gem).expanduser() if gem else (user_home / ".gemini")
+
+
+def _is_unlinked_dir(root: Path, parts: tuple[str, ...]) -> bool:
+    current = root
+    for part in parts:
+        current = current / part
+        if is_link_or_junction(current):
+            return False
+    return current.is_dir()
+
+
+def _user_host_skill_roots(host_id: str, user_home: Path) -> list[Path]:
     if host_id in {"claude", "claude-desktop"}:
-        return user_home / ".claude" / "skills"
+        return [user_home / ".claude" / "skills"]
     if host_id == "opencode":
-        return user_home / ".config" / "opencode" / "skills"
+        return [user_home / ".config" / "opencode" / "skills"]
     if host_id == "cursor":
-        return user_home / ".cursor" / "skills"
+        return [user_home / ".cursor" / "skills"]
     if host_id == "gemini":
-        gem = os.environ.get("GEMINI_HOME", "").strip()
-        return (Path(gem).expanduser() if gem else (user_home / ".gemini")) / "skills"
+        return [_gemini_home_root(user_home) / "skills"]
+    if host_id == "antigravity":
+        gem_root = _gemini_home_root(user_home)
+        roots = [gem_root / "skills"]
+        gem_config = gem_root / "config"
+        if gem_config.is_dir() and not is_link_or_junction(gem_config):
+            roots.append(gem_config / "skills")
+        roots.append(user_home / ".agents" / "skills")
+        return roots
     if host_id in {"copilot", "copilot-intellij"}:
         cop = os.environ.get("COPILOT_HOME", "").strip()
-        return (Path(cop).expanduser() if cop else (user_home / ".copilot")) / "skills"
+        return [(Path(cop).expanduser() if cop else (user_home / ".copilot")) / "skills"]
     if host_id == "grok":
         grk = os.environ.get("GROK_HOME", "").strip()
-        return (Path(grk).expanduser() if grk else (user_home / ".grok")) / "skills"
-    return user_home / ".agents" / "skills"
+        return [(Path(grk).expanduser() if grk else (user_home / ".grok")) / "skills"]
+    return [user_home / ".agents" / "skills"]
+
+
+def _user_host_skill_root(host_id: str, user_home: Path) -> Path:
+    return _user_host_skill_roots(host_id, user_home)[0]
+
+
+def _default_user_skill_candidates(user_home: Path) -> list[Path]:
+    candidates = [user_home / ".agents" / "skills"]
+    for marker_parts, target_parts in _AUTO_DETECT_USER_SKILL_ROOTS:
+        if _is_unlinked_dir(user_home, marker_parts):
+            candidates.append(user_home.joinpath(*target_parts))
+    return candidates
+
+
+def _parse_user_host_env(raw_hosts: str) -> list[str]:
+    tokens = [tok for part in raw_hosts.split(",") if (tok := (normalize_client(part) or "").lower())]
+    expanded: list[str] = []
+    for item in tokens:
+        if item == "all" or item in TARGETS:
+            expanded.extend(expand_client_selector(item))
+        else:
+            expanded.append(item)
+    return list(dict.fromkeys(expanded))
 
 
 def _iter_requested_clients(client: str | list[str] | tuple[str, ...] | None) -> list[str]:
@@ -3374,22 +3477,18 @@ def user_skill_targets(client: str | list[str] | tuple[str, ...] | None) -> list
     user_home = Path(os.path.abspath(home()))
     client_ids = _iter_requested_clients(client)
     if client_ids:
-        candidates = [_user_host_skill_root(cid, user_home) for cid in client_ids]
+        candidates = [root for cid in client_ids for root in _user_host_skill_roots(cid, user_home)]
     else:
         raw_hosts = (
             os.environ.get("CHAOS_ENGINE_USER_HOSTS")
             or os.environ.get("CHAOS_ENGINE_HOST")
             or ""
         )
-        host_ids = [item.strip().lower() for item in raw_hosts.split(",") if item.strip()]
+        host_ids = _parse_user_host_env(raw_hosts)
         if host_ids:
-            candidates = [_user_host_skill_root(hid, user_home) for hid in host_ids]
+            candidates = [root for hid in host_ids for root in _user_host_skill_roots(hid, user_home)]
         else:
-            candidates = [user_home / ".agents" / "skills"]
-            if (user_home / ".claude").is_dir():
-                candidates.append(user_home / ".claude" / "skills")
-            if (user_home / ".config" / "opencode").is_dir():
-                candidates.append(user_home / ".config" / "opencode" / "skills")
+            candidates = _default_user_skill_candidates(user_home)
     unique: list[Path] = []
     for path in candidates:
         abs_path = Path(os.path.abspath(path))
@@ -3689,7 +3788,7 @@ def print_dry_run_plan(args: argparse.Namespace) -> None:
     }
     if args.json:
         print(json.dumps(plan, separators=(",", ":")))
-    else:
+    elif not _is_quiet(args):
         print(f"{BRAND_NAME} dry-run plan:")
         for key, value in plan.items():
             print(f"  {key}: {value}")
@@ -3805,6 +3904,8 @@ def print_install_summary(args: argparse.Namespace, result: dict[str, Any], vers
     del java, args_file, validation_script_dir
     if args.json:
         print(json.dumps(result, separators=(",", ":")))
+        return
+    if _is_quiet(args):
         return
     resolved_skills = skills_paths if skills_paths is not None else ([skills_path] if skills_installed else [])
     for line in format_install_summary_card(
@@ -5085,12 +5186,21 @@ def _enrich_final_install_result(
 
 
 def install(args: argparse.Namespace) -> None:
+    prev_quiet = _QUIET_MODE[0]
+    _QUIET_MODE[0] = _is_quiet(args)
+    try:
+        _install_impl(args)
+    finally:
+        _QUIET_MODE[0] = prev_quiet
+
+
+def _install_impl(args: argparse.Namespace) -> None:
     current_directory = Path.cwd().resolve()
     ensure_mode = bool(getattr(args, "ensure_up_to_date", False))
     if _handle_ensure_up_to_date(args, current_directory):
         return
     dry_run = bool(getattr(args, "dry_run", False))
-    quiet = bool(getattr(args, "json", False))
+    quiet = _is_quiet(args) or bool(getattr(args, "json", False))
     root = bootstrap_root()
     repository = os.environ.get("SHAFT_MCP_REPOSITORY_URL", DEFAULT_REPOSITORY).rstrip("/")
     needs_jvm = bool(args.install_mcp or args.install_shaft_cli)
@@ -5199,25 +5309,31 @@ def install(args: argparse.Namespace) -> None:
         elapsed=elapsed_str, skills_paths=list(skills_paths),
     )
 
+def _dispatch_command(args: argparse.Namespace) -> int:
+    command = getattr(args, "command", "install")
+    if command == "install":
+        install(args)
+        return 0
+    handlers = {
+        "status": cmd_status,
+        "doctor": cmd_doctor,
+        "repair": cmd_repair,
+        "rollback": cmd_rollback,
+        "uninstall": cmd_uninstall,
+    }
+    handler = handlers.get(command)
+    if handler is None:
+        fail(f"Unknown command: {command}", 2)
+    return handler(args)
+
+
 def main(argv: list[str]) -> int:
+    _configure_stdio_utf8()
+    prev_quiet = _QUIET_MODE[0]
     try:
         args = parse_args(argv)
-        command = getattr(args, "command", "install")
-        if command == "install":
-            install(args)
-            return 0
-        if command == "status":
-            return cmd_status(args)
-        if command == "doctor":
-            return cmd_doctor(args)
-        if command == "repair":
-            return cmd_repair(args)
-        if command == "rollback":
-            return cmd_rollback(args)
-        if command == "uninstall":
-            return cmd_uninstall(args)
-        fail(f"Unknown command: {command}", 2)
-        return 2
+        _QUIET_MODE[0] = _is_quiet(args)
+        return _dispatch_command(args)
     except InstallError as exc:
         print(f"install-shaft-agentic-tools: {exc}", file=sys.stderr)
         command = argv[0] if argv and argv[0] in {"install", "repair", "rollback", "uninstall"} else "install"
@@ -5229,11 +5345,20 @@ def main(argv: list[str]) -> int:
     except KeyboardInterrupt:
         print("install-shaft-agentic-tools: interrupted", file=sys.stderr)
         return 130
+    except (urllib.error.URLError, TimeoutError, ssl.SSLError) as exc:
+        print(
+            f"install-shaft-agentic-tools: offline or network unreachable ({exc}). "
+            "Retry when online or pass --ensure-up-to-date for cached installs.",
+            file=sys.stderr,
+        )
+        return 4
     except Exception as exc:
         print(f"install-shaft-agentic-tools: {exc}", file=sys.stderr)
         if os.environ.get("SHAFT_MCP_DEBUG") == "1":
             raise
         return 1
+    finally:
+        _QUIET_MODE[0] = prev_quiet
 
 
 if __name__ == "__main__":

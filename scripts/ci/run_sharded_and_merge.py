@@ -20,7 +20,7 @@ opt-in recipe for the ``-Dshaft.shard`` mechanism, runnable locally or wired
 into a CI matrix job.
 See the published guide for the property, this script, and a generic
 GitHub Actions matrix example:
-https://shafthq.github.io/docs/reference/guides/Sharded_Execution
+https://docs.automatest.org/shaft/reference/guides/Sharded_Execution/
 
 Usage:
     scripts/ci/run_sharded_and_merge.py --shards 3 --test "%regex[.*SmokeTest.*]"

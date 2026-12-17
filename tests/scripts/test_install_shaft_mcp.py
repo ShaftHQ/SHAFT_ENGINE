@@ -3025,6 +3025,274 @@ class ConsumerInstallerContractTest(unittest.TestCase):
             self.assertTrue((target / "skill-index.json").is_file())
             self.assertTrue((target / "cache" / "mcp-tool-schemas.digest.json").is_file())
 
+    def test_antigravity_user_skill_targets_and_auto_detection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            fake_home.mkdir()
+            with temporary_environment(GEMINI_HOME="", CHAOS_ENGINE_USER_HOSTS="", CHAOS_ENGINE_HOST=""), \
+                 mock.patch.object(MODULE, "home", return_value=fake_home):
+                self.assertEqual(
+                    _resolved([fake_home / ".gemini" / "skills", fake_home / ".agents" / "skills"]),
+                    _resolved(MODULE.user_skill_targets("antigravity")),
+                )
+                (fake_home / ".gemini" / "config").mkdir(parents=True)
+                self.assertEqual(
+                    _resolved([
+                        fake_home / ".gemini" / "skills",
+                        fake_home / ".gemini" / "config" / "skills",
+                        fake_home / ".agents" / "skills",
+                    ]),
+                    _resolved(MODULE.user_skill_targets("antigravity")),
+                )
+                custom_gemini = root / "custom-gemini"
+                (custom_gemini / "config").mkdir(parents=True)
+                with temporary_environment(GEMINI_HOME=str(custom_gemini)):
+                    self.assertEqual(
+                        _resolved([
+                            custom_gemini / "skills",
+                            custom_gemini / "config" / "skills",
+                            fake_home / ".agents" / "skills",
+                        ]),
+                        _resolved(MODULE.user_skill_targets(["gemini", "antigravity"])),
+                    )
+                for rel in (".claude", ".config/opencode", ".cursor", ".codex", ".copilot", ".grok"):
+                    (fake_home / rel).mkdir(parents=True, exist_ok=True)
+                auto_targets = _resolved(MODULE.user_skill_targets(None))
+                for expected in (
+                    fake_home / ".agents" / "skills",
+                    fake_home / ".claude" / "skills",
+                    fake_home / ".config" / "opencode" / "skills",
+                    fake_home / ".gemini" / "skills",
+                    fake_home / ".gemini" / "config" / "skills",
+                    fake_home / ".cursor" / "skills",
+                    fake_home / ".codex" / "skills",
+                    fake_home / ".copilot" / "skills",
+                    fake_home / ".grok" / "skills",
+                ):
+                    self.assertIn(expected.resolve(), auto_targets)
+
+                with temporary_environment(CHAOS_ENGINE_HOST="all"):
+                    all_targets = _resolved(MODULE.user_skill_targets(None))
+                for expected in (
+                    fake_home / ".agents" / "skills",
+                    fake_home / ".claude" / "skills",
+                    fake_home / ".config" / "opencode" / "skills",
+                    fake_home / ".gemini" / "skills",
+                    fake_home / ".gemini" / "config" / "skills",
+                    fake_home / ".cursor" / "skills",
+                    fake_home / ".copilot" / "skills",
+                    fake_home / ".grok" / "skills",
+                ):
+                    self.assertIn(expected.resolve(), all_targets)
+
+                with temporary_environment(CHAOS_ENGINE_USER_HOSTS="antigravity,custom-unknown"):
+                    mixed_targets = _resolved(MODULE.user_skill_targets(None))
+                self.assertIn((fake_home / ".gemini" / "skills").resolve(), mixed_targets)
+                self.assertIn((fake_home / ".agents" / "skills").resolve(), mixed_targets)
+
+    def test_user_skill_targets_skips_symlinked_optional_host_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fake_home = root / "home"
+            fake_home.mkdir()
+            (fake_home / ".gemini").mkdir()
+            linked_target = root / "external-dir"
+            linked_target.mkdir()
+            try:
+                (fake_home / ".gemini" / "config").symlink_to(linked_target, target_is_directory=True)
+                (fake_home / ".cursor").symlink_to(linked_target, target_is_directory=True)
+            except (OSError, NotImplementedError) as exc:
+                self.skipTest(f"symlink creation unavailable: {exc}")
+            with temporary_environment(GEMINI_HOME="", CHAOS_ENGINE_USER_HOSTS="", CHAOS_ENGINE_HOST=""), \
+                 mock.patch.object(MODULE, "home", return_value=fake_home):
+                ag_targets = _resolved(MODULE.user_skill_targets("antigravity"))
+                self.assertEqual(
+                    _resolved([fake_home / ".gemini" / "skills", fake_home / ".agents" / "skills"]),
+                    ag_targets,
+                )
+                auto_targets = _resolved(MODULE.user_skill_targets(None))
+                self.assertEqual(
+                    _resolved([fake_home / ".agents" / "skills", fake_home / ".gemini" / "skills"]),
+                    auto_targets,
+                )
+
+    def test_quiet_flag_and_env_suppress_output_while_keeping_json_and_debug(self):
+        for cmd in ("status", "doctor", "repair", "rollback", "uninstall"):
+            argv = [cmd, "--component", "shaft-mcp", "-q"] if cmd == "repair" else [cmd, "-q"]
+            parsed = MODULE.parse_args(argv)
+            self.assertIs(True, parsed.quiet, cmd)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with isolated_client_home(root) as (fake_home, _cwd), \
+                 mock.patch.object(MODULE, "application_data_root", return_value=root), \
+                 mock.patch.object(MODULE, "bootstrap_root", return_value=fake_home / "bootstrap"):
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                    code = MODULE.main(["--antigravity", "--skip-shaft-skills", "--dry-run", "-q"])
+                self.assertEqual(0, code)
+                self.assertEqual("", stdout.getvalue())
+                self.assertEqual("", stderr.getvalue())
+
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                    code = MODULE.main(["--antigravity", "--skip-shaft-skills", "--dry-run", "--quiet", "--json"])
+                self.assertEqual(0, code)
+                self.assertTrue(json.loads(stdout.getvalue())["dryRun"])
+                self.assertEqual("", stderr.getvalue())
+
+                stdout, stderr = io.StringIO(), io.StringIO()
+                with temporary_environment(SHAFT_MCP_QUIET="1"), \
+                     contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                    self.assertEqual(1, MODULE.main(["status"]))
+                    self.assertEqual(1, MODULE.main(["doctor"]))
+                self.assertEqual("", stdout.getvalue())
+                self.assertEqual("", stderr.getvalue())
+
+                stderr = io.StringIO()
+                with temporary_environment(SHAFT_MCP_QUIET="1", SHAFT_MCP_DEBUG="1"), \
+                     contextlib.redirect_stderr(stderr):
+                    MODULE.debug("visible when debug enabled")
+                self.assertIn("visible when debug enabled", stderr.getvalue())
+
+    def test_sequential_multi_host_install_and_ensure_up_to_date_quiet_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with isolated_client_home(root) as (fake_home, _cwd):
+                app_root = fake_home / ".shaft"
+                java = root / "java"
+                java.write_text("#!/bin/sh\n", encoding="utf-8")
+                jar = root / "shaft-mcp.jar"
+                jar.write_bytes(b"mcp")
+                cli_jar = root / "shaft-cli.jar"
+                cli_jar.write_bytes(b"cli")
+                args_file = app_root / "versions" / "1.2.3" / "shaft-mcp.args"
+                args_file.parent.mkdir(parents=True)
+                args_file.write_text("-cp mcp\n", encoding="utf-8")
+                claude_cfg = fake_home / ".claude.json"
+                ag_cfg = fake_home / ".gemini" / "config" / "mcp_config.json"
+                with mock.patch.object(MODULE, "application_data_root", return_value=app_root):
+                    MODULE.configure_client("claude", java, args_file)
+                    r1 = MODULE.build_install_receipt(
+                        version="1.2.3", client="claude", java=java, mcp_jar=jar,
+                        cli_jar=cli_jar, cli_launcher=None, skills_paths=[],
+                        args_file=args_file, host_config=claude_cfg,
+                    )
+                    MODULE.write_receipt(r1)
+                    MODULE.configure_client("antigravity", java, args_file)
+                    r2 = MODULE.merge_with_previous_receipt(
+                        MODULE.build_install_receipt(
+                            version="1.2.3", client="antigravity", java=java, mcp_jar=jar,
+                            cli_jar=None, cli_launcher=None, skills_paths=[],
+                            args_file=args_file, host_config=ag_cfg,
+                        )
+                    )
+                    MODULE.write_receipt(r2)
+                    stdout, stderr = io.StringIO(), io.StringIO()
+                    with mock.patch.object(MODULE, "download_file", side_effect=AssertionError("network")), \
+                         mock.patch.object(MODULE, "resolve_shaft_mcp_version", side_effect=AssertionError("network")), \
+                         mock.patch.object(MODULE, "is_java25", return_value=True), \
+                         contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                        code = MODULE.main([
+                            "--ensure-up-to-date", "--client", "antigravity",
+                            "--install-shaft-cli", "--skip-shaft-skills", "--quiet", "--json",
+                        ])
+                self.assertEqual(0, code)
+                self.assertEqual("", stderr.getvalue())
+                payload = json.loads(stdout.getvalue())
+                self.assertIs(True, payload["upToDate"])
+                self.assertEqual("noop", payload["action"])
+
+    def test_offline_network_errors_exit_with_code_4_and_hint(self):
+        for exc in (urllib.error.URLError("offline"), TimeoutError("timed out"), ssl.SSLError("tls")):
+            stderr = io.StringIO()
+            with mock.patch.object(MODULE, "install", side_effect=exc), \
+                 contextlib.redirect_stderr(stderr):
+                code = MODULE.main(["--antigravity", "--skip-shaft-skills", "--quiet"])
+            self.assertEqual(4, code)
+            self.assertIn("offline or network unreachable", stderr.getvalue())
+            self.assertIn("--ensure-up-to-date", stderr.getvalue())
+
+    def test_configure_stdio_utf8_reconfigures_streams_safely(self):
+        calls: list[tuple[str, str]] = []
+
+        class MockStream:
+            def reconfigure(self, *, encoding: str, errors: str) -> None:
+                calls.append((encoding, errors))
+
+        class FailingStream:
+            def reconfigure(self, *, encoding: str, errors: str) -> None:
+                raise ValueError(f"cannot set {encoding}/{errors}")
+
+        with mock.patch.object(MODULE.sys, "stdout", MockStream()), \
+             mock.patch.object(MODULE.sys, "stderr", FailingStream()):
+            MODULE._configure_stdio_utf8()
+        self.assertEqual([("utf-8", "replace")], calls)
+
+    def test_chaos_engine_files_hooks_and_sibling_mcp_servers_preserved(self):
+        hosts = ("antigravity", "gemini", "claude", "codex", "cursor", "copilot", "grok", "opencode")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with isolated_client_home(root) as (fake_home, cwd):
+                app_root = fake_home / ".shaft"
+                java = root / "java"
+                java.write_text("#!/bin/sh\n", encoding="utf-8")
+                args_file = root / "shaft-mcp.args"
+                args_file.write_text("-cp mcp\n", encoding="utf-8")
+                mcp_jar = root / "shaft-mcp.jar"
+                mcp_jar.write_bytes(b"mcp")
+                ce_tool = cwd / ".chaos-engine" / "tool.py"
+                ce_tool.parent.mkdir(parents=True)
+                ce_tool.write_text("# ce tool\n", encoding="utf-8")
+                ce_skill = cwd / ".agents" / "skills" / "chaos-engine" / "SKILL.md"
+                ce_skill.parent.mkdir(parents=True)
+                ce_skill.write_text("# chaos-engine\n", encoding="utf-8")
+                claude_hook = fake_home / ".claude.json"
+                claude_hook.write_text(json.dumps({
+                    "hooks": {"PreToolUse": ["ce-hook"]},
+                    "mcpServers": {"chaos-engine": {"command": "python3"}},
+                }), encoding="utf-8")
+                gemini_cfg = fake_home / ".gemini" / "settings.json"
+                gemini_cfg.parent.mkdir(parents=True)
+                gemini_cfg.write_text(json.dumps({
+                    "hooks": {"BeforeTool": ["ce-hook"]},
+                    "mcpServers": {"chaos-engine": {"command": "python3"}},
+                }), encoding="utf-8")
+                codex_cfg = fake_home / ".codex" / "config.toml"
+                codex_cfg.parent.mkdir(parents=True)
+                codex_cfg.write_text('[mcp_servers.chaos-engine]\ncommand = "python3"\n', encoding="utf-8")
+                with mock.patch.object(MODULE, "application_data_root", return_value=app_root), \
+                     mock.patch.object(MODULE, "command_path", return_value=None):
+                    installed = MODULE.install_shaft_skills(cwd, root / "bootstrap", list(hosts))
+                    host_configs = {}
+                    for cid in hosts:
+                        host_configs[cid] = MODULE.host_config_path(cid)
+                        MODULE.configure_client(cid, java, args_file)
+                    receipt = MODULE.build_install_receipt(
+                        version="1.2.3", client=",".join(hosts), java=java, mcp_jar=mcp_jar,
+                        cli_jar=None, cli_launcher=None, skills_paths=installed,
+                        args_file=args_file, host_configs=host_configs,
+                    )
+                    MODULE.write_receipt(receipt)
+                    self.assertEqual("# ce tool\n", ce_tool.read_text(encoding="utf-8"))
+                    self.assertEqual("# chaos-engine\n", ce_skill.read_text(encoding="utf-8"))
+                    stdout, stderr = io.StringIO(), io.StringIO()
+                    with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                        self.assertEqual(0, MODULE.main(["uninstall", "--quiet", "--json"]))
+                    self.assertEqual("", stderr.getvalue())
+                    self.assertEqual("uninstalled", json.loads(stdout.getvalue())["status"])
+                self.assertEqual("# ce tool\n", ce_tool.read_text(encoding="utf-8"))
+                self.assertEqual("# chaos-engine\n", ce_skill.read_text(encoding="utf-8"))
+                claude_after = json.loads(claude_hook.read_text(encoding="utf-8"))
+                self.assertEqual(["ce-hook"], claude_after["hooks"]["PreToolUse"])
+                self.assertIn("chaos-engine", claude_after["mcpServers"])
+                self.assertNotIn("shaft-mcp", claude_after["mcpServers"])
+                gemini_after = json.loads(gemini_cfg.read_text(encoding="utf-8"))
+                self.assertEqual(["ce-hook"], gemini_after["hooks"]["BeforeTool"])
+                self.assertIn("chaos-engine", gemini_after["mcpServers"])
+                self.assertIn("mcp_servers.chaos-engine", codex_cfg.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

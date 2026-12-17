@@ -22,6 +22,35 @@ function Install-ShaftMcp {
     } catch {
     }
 
+    $hasPrevOutputEncoding = $false
+    $prevOutputEncoding = $null
+    try {
+        $prevOutputEncoding = [Console]::OutputEncoding
+        $hasPrevOutputEncoding = $true
+        [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    } catch {
+    }
+    $prevPythonUtf8 = $env:PYTHONUTF8
+    $prevPythonIoEncoding = $env:PYTHONIOENCODING
+    $prevPsModulePath = $env:PSModulePath
+    $exitCode = 0
+    try {
+        $env:PYTHONUTF8 = "1"
+        $env:PYTHONIOENCODING = "utf-8"
+
+    if ($PSVersionTable.PSVersion.Major -lt 6 -and -not [string]::IsNullOrWhiteSpace($PSHOME)) {
+        $psModules = Join-Path $PSHOME "Modules"
+        $segments = @(
+            ($env:PSModulePath -split ";") | Where-Object {
+                -not [string]::IsNullOrWhiteSpace($_) -and ($_ -notmatch '(?i)[\\/]PowerShell[\\/][67](?:\.\d+)?(?:[\\/]|$)')
+            }
+        )
+        if ($segments -notcontains $psModules) {
+            $segments = @($psModules) + $segments
+        }
+        $env:PSModulePath = ($segments -join ";")
+    }
+
     $pythonRelease = "20260610"
     $pythonVersion = "3.13.14"
     $pythonAssets = @{
@@ -327,7 +356,28 @@ function Install-ShaftMcp {
     }
     $pythonArguments += $installerArguments
     & $python.Command @pythonArguments
-    exit $LASTEXITCODE
+    $exitCode = $LASTEXITCODE
+    } finally {
+        if ($hasPrevOutputEncoding -and $null -ne $prevOutputEncoding) {
+            try { [Console]::OutputEncoding = $prevOutputEncoding } catch {}
+        }
+        if ($null -eq $prevPythonUtf8) {
+            Remove-Item Env:\PYTHONUTF8 -ErrorAction SilentlyContinue
+        } else {
+            $env:PYTHONUTF8 = $prevPythonUtf8
+        }
+        if ($null -eq $prevPythonIoEncoding) {
+            Remove-Item Env:\PYTHONIOENCODING -ErrorAction SilentlyContinue
+        } else {
+            $env:PYTHONIOENCODING = $prevPythonIoEncoding
+        }
+        if ($null -eq $prevPsModulePath) {
+            Remove-Item Env:\PSModulePath -ErrorAction SilentlyContinue
+        } else {
+            $env:PSModulePath = $prevPsModulePath
+        }
+    }
+    exit $exitCode
 }
 
 if ($PSCommandPath) {
