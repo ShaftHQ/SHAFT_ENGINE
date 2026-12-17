@@ -319,7 +319,8 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       RELEASE_VERSION: ${{ needs.cd_maven_validate.outputs.release_version }}
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    # Must exceed pom.xml central-publishing-maven-plugin waitMaxTime (7200s = 120m) plus build, upload, verify, and attestation headroom.
+    timeout-minutes: 140
     permissions:
       contents: read
       # #7003: SLSA build provenance for the released jars and SBOM (additive).
