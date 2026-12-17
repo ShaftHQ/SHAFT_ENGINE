@@ -5167,7 +5167,7 @@
     },
     {
       "category": "internal",
-      "defaultValue": "10.4.20261213",
+      "defaultValue": "10.4.20261217",
       "description": "Engine version used by update checks, telemetry metadata, and internal tooling. Default: 10.3.20260930. Possible values: version string.",
       "enumValues": [],
       "key": "shaftEngineVersion",
