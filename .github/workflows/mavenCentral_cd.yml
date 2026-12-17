@@ -75,6 +75,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       already_released: ${{ steps.guard.outputs.already_released }}
+      central_already_released: ${{ steps.guard.outputs.central_already_released }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +85,9 @@ jobs:
           python-version: "3.14"
       - name: Reject existing Maven Central release version
         id: guard
-        run: python3 scripts/ci/check_maven_release_version.py --github-output "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/check_maven_release_version.py --github-output "$GITHUB_OUTPUT" --github-repository "${{ github.repository }}"
 
   cd_python_validators:
     name: CD — python contract validators
@@ -362,7 +365,25 @@ jobs:
         env:
           MAVEN_USERNAME: ${{ secrets.OSSRH_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.OSSRH_PASSWORD }}
-        run: mvn --batch-mode deploy "-DskipTests" "-Dgpg.keyname=${{secrets.GPG_KEYNAME}}" "-Dgpg.passphrase=${{secrets.GPG_PASSPHRASE}}"
+          CENTRAL_ALREADY_RELEASED: ${{ needs.check_release_needed.outputs.central_already_released }}
+        run: |
+          if [ "${CENTRAL_ALREADY_RELEASED:-false}" != "true" ]; then
+            mvn --batch-mode deploy "-DskipTests" "-Dgpg.keyname=${{secrets.GPG_KEYNAME}}" "-Dgpg.passphrase=${{secrets.GPG_PASSPHRASE}}"
+          else
+            missing_dirs=$(python3 - <<'PY'
+          import os
+          from scripts.ci.reconcile_maven_central_release import missing_module_dirs
+          from scripts.ci.verify_maven_central_release import DEFAULT_REPOSITORY, missing_publication_paths
+
+          missing = missing_publication_paths(DEFAULT_REPOSITORY, os.environ["RELEASE_VERSION"])
+          print(",".join(missing_module_dirs(missing)))
+          PY
+            )
+            if [ -n "${missing_dirs}" ]; then
+              mvn --batch-mode deploy -pl "${missing_dirs}" "-DskipTests" "-Dgpg.keyname=${{secrets.GPG_KEYNAME}}" "-Dgpg.passphrase=${{secrets.GPG_PASSPHRASE}}"
+            fi
+            mvn --batch-mode verify "-DskipTests" "-Dgpg.skip" "-DskipPublishing=true"
+          fi
       - name: Set up Node.js for allure-cli zip
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
