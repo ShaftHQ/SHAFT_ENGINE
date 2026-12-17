@@ -1,7 +1,9 @@
+import math
 import shlex
 import re
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET  # nosec B405 - parses a repository-owned POM
 from pathlib import Path
 
 import sys as _sys; from pathlib import Path as _Path; _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))  # noqa: E402,E702 - self-locating under python3 -I (#7197)
@@ -185,6 +187,22 @@ jobs:
         self.assertNotIn("strategy", chrome_job)
         commands = " ".join(str(step.get("run", "")) for step in chrome_job["steps"])
         self.assertNotIn("-Dshaft.shard=", commands)
+
+    def test_maven_central_deploy_job_timeout_exceeds_plugin_wait_max_time(self):
+        repository_root = Path(__file__).resolve().parents[2]
+        pom_root = ET.parse(repository_root / "pom.xml").getroot()
+        wait_max_time_el = pom_root.find(
+            "m:build/m:pluginManagement/m:plugins/m:plugin"
+            "[m:artifactId='central-publishing-maven-plugin']/m:configuration/m:waitMaxTime",
+            {"m": "http://maven.apache.org/POM/4.0.0"},
+        )
+        self.assertIsNotNone(wait_max_time_el)
+        wait_max_seconds = int((wait_max_time_el.text or "").strip())
+        workflow = yaml.safe_load(
+            (repository_root / ".github/workflows/mavenCentral_cd.yml").read_text(encoding="utf-8")
+        )
+        timeout_minutes = workflow["jobs"]["build_release_and_deliver"].get("timeout-minutes", 0)
+        self.assertGreaterEqual(timeout_minutes, math.ceil(wait_max_seconds / 60) + 15)
 
 
 if __name__ == "__main__":
