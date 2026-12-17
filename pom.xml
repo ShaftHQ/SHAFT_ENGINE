@@ -1158,7 +1158,7 @@
                             </oldVersion>
                             <newVersion>
                                 <file>
-                                    <path>${project.build.directory}/${project.build.finalName}.${project.packaging}</path>
+                                    <path>${project.build.directory}/${project.build.finalName}.jar</path>
                                 </file>
                             </newVersion>
                             <parameter>
