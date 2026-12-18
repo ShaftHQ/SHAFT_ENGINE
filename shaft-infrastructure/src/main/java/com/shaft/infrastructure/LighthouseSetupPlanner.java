@@ -6,11 +6,11 @@ import java.util.Set;
 
 /** Release-coupled planner for the managed Lighthouse command-line runtime. */
 public final class LighthouseSetupPlanner {
-    public static final String LIGHTHOUSE_VERSION = "13.8.0";
+    public static final String LIGHTHOUSE_VERSION = "13.9.0";
     public static final String LIGHTHOUSE_LOCK_SHA256 =
-            "cbbd8b60bc8cf78133b4bafba5587a1e915d6e9595d814636dbd33f31f061369";
+            "b5ba798d3be9373b92785d39d13260681f44a4d00a320466ef62c12885898d4d";
     static final String LIGHTHOUSE_SHA256 =
-            "cdafcff0a049e6290e814fc0cd01a60d2457300b9b1b5837b38d5cff16b2f5ab";
+            "fa99e0793cc2920cd5314dc1f7f4daad042b6aeff3102a1885c55d75fc0bc35e";
 
     private LighthouseSetupPlanner() { }
 

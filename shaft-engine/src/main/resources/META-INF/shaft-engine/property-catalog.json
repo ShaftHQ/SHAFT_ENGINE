@@ -669,7 +669,7 @@
     },
     {
       "category": "internal",
-      "defaultValue": "10.8.6",
+      "defaultValue": "10.8.7",
       "description": "Appium UiAutomator2 driver npm package version used by SHAFT MCP for Android.",
       "enumValues": [],
       "key": "appiumUiAutomator2DriverVersion",

@@ -110,10 +110,13 @@ class SetupNpmAutomationContractTest(unittest.TestCase):
         text = (self.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8")
         maven = text.split('package-ecosystem: "maven"', 1)[1]
         self.assertLess(maven.index("google-grpc-protobuf:"), maven.index("maven-build-plugins:"))
-        self.assertLess(maven.index("maven-build-plugins:"), maven.index("aligned-maven-dependencies:"))
-        self.assertLess(maven.index("maven-build-plugins-security:"), maven.index("aligned-maven-security:"))
-        plugins = maven.split("maven-build-plugins:", 1)[1].split("aligned-maven-dependencies:", 1)[0]
-        security = maven.split("maven-build-plugins-security:", 1)[1].split("aligned-maven-security:", 1)[0]
+        self.assertLess(maven.index("maven-build-plugins:"), maven.index("maven-plugins:"))
+        self.assertLess(maven.index("maven-plugins:"), maven.index("maven-minor-patch:"))
+        self.assertLess(maven.index("maven-minor-patch:"), maven.index("aligned-maven-dependencies:"))
+        self.assertLess(maven.index("maven-build-plugins-security:"), maven.index("maven-plugins-security:"))
+        self.assertLess(maven.index("maven-plugins-security:"), maven.index("aligned-maven-security:"))
+        plugins = maven.split("maven-build-plugins:", 1)[1].split("maven-plugins:", 1)[0]
+        security = maven.split("maven-build-plugins-security:", 1)[1].split("maven-plugins-security:", 1)[0]
         for name in (
             "org.apache.maven.plugins:maven-compiler-plugin",
             "org.apache.maven.plugins:maven-enforcer-plugin",
@@ -130,13 +133,14 @@ class SetupNpmAutomationContractTest(unittest.TestCase):
         self.assertNotIn("multi-ecosystem-groups", text)
 
     def test_logback_group_is_not_swallowed_by_the_catch_all(self) -> None:
-        """Dependabot uses the first matching group. The catch-all groups by name,
-        which is how classic and core opened as separate pull requests."""
+        """Dependabot uses the first matching group. Catch-alls would otherwise
+        split classic and core or fold them away."""
         text = (self.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8")
         maven = text.split('package-ecosystem: "maven"', 1)[1]
-        self.assertLess(maven.index("\n      logback:"), maven.index("\n      aligned-maven-dependencies:"))
+        self.assertLess(maven.index("\n      logback:"), maven.index("\n      maven-minor-patch:"))
+        self.assertLess(maven.index("\n      maven-minor-patch:"), maven.index("\n      aligned-maven-dependencies:"))
         self.assertLess(maven.index("\n      logback-security:"), maven.index("\n      aligned-maven-security:"))
-        version = maven.split("\n      logback:", 1)[1].split("\n      aligned-maven-dependencies:", 1)[0]
+        version = maven.split("\n      logback:", 1)[1].split("\n      maven-minor-patch:", 1)[0]
         security = maven.split("\n      logback-security:", 1)[1].split("\n      aligned-maven-security:", 1)[0]
         catch_all = maven.split("\n      aligned-maven-dependencies:", 1)[1].split("\n      ", 1)[0]
         security_catch_all = maven.split("\n      aligned-maven-security:", 1)[1]
@@ -148,6 +152,36 @@ class SetupNpmAutomationContractTest(unittest.TestCase):
         self.assertNotIn("group-by:", version)
         self.assertIn("applies-to: security-updates", security)
         self.assertNotIn('- "*"', version)
+
+    def test_dependabot_uses_weekly_grouped_policies_for_all_ecosystems(self) -> None:
+        # assert-justified: stdlib-only check for setup-lock-pins workflow (PyYAML check lives in test_ci_python_dependencies.py).
+        text = (self.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8")
+        blocks = text.split("- package-ecosystem:")[1:]
+        self.assertEqual(5, len(blocks))
+        for block in blocks:
+            self.assertIn('interval: "weekly"', block)
+            self.assertIn("open-pull-requests-limit:", block)
+            self.assertIn("groups:", block)
+        maven = next(block for block in blocks if '"maven"' in block)
+        self.assertIn('"/shaft-dashboard"', maven)
+        self.assertIn('"/shaft-dashboard-maven-plugin"', maven)
+        for group_name in (
+            "google-grpc-protobuf:",
+            "errorprone:",
+            "jave:",
+            "selenium-appium:",
+            "jackson:",
+            "maven-build-plugins:",
+            "maven-plugins:",
+            "logback:",
+            "maven-minor-patch:",
+            "aligned-maven-dependencies:",
+        ):
+            self.assertIn(group_name, maven)
+        actions = next(block for block in blocks if '"github-actions"' in block)
+        self.assertIn("github-actions-minor-patch:", actions)
+        self.assertIn('- "minor"', actions)
+        self.assertIn('- "patch"', actions)
 
     def test_refresh_job_guards_bot_token_and_names_fallback(self):
         text = (self.ROOT / ".github/workflows/setup-lock-pins-push.yml").read_text(encoding="utf-8")

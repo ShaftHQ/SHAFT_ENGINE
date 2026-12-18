@@ -89,7 +89,7 @@ public interface Internal extends EngineProperties<Internal> {
      * Appium UiAutomator2 driver npm package version used by SHAFT MCP for Android.
      */
     @Key("appiumUiAutomator2DriverVersion")
-    @DefaultValue("10.8.6")
+    @DefaultValue("10.8.7")
     String appiumUiAutomator2DriverVersion();
 
     /**

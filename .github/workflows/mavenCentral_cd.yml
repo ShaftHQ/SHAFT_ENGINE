@@ -300,7 +300,7 @@ jobs:
         run: |
           mvn --batch-mode --no-transfer-progress -pl "$MODULES" -am install -DskipTests -Dmaven.javadoc.skip -Dgpg.skip
           mvn --batch-mode --no-transfer-progress -Pjapicmp -pl "$MODULES" \
-            com.github.siom79.japicmp:japicmp-maven-plugin:0.26.3:cmp "-Djapicmp.baselineDir=$RUNNER_TEMP/japicmp"
+            japicmp:cmp "-Djapicmp.baselineDir=$RUNNER_TEMP/japicmp"
       - name: Judge
         if: steps.mods.outputs.modules != ''
         env:
