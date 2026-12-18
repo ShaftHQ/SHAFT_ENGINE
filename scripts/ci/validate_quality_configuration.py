@@ -83,6 +83,8 @@ DEPENDABOT_DIRECTORIES = {
     "/shaft-ocr",
     "/shaft-sikulix",
     "/shaft-mcp",
+    "/shaft-dashboard",
+    "/shaft-dashboard-maven-plugin",
     "/shaft-cli",
     "/shaft-bom",
     "/legacy-shaft-engine",
@@ -643,53 +645,8 @@ def validate_codeql_build_mode(workflow: str) -> list[str]:
     return []
 
 
-def validate_quality_configuration(root: Path = ROOT) -> list[str]:
+def _validate_dependabot_configuration(root: Path) -> list[str]:
     errors: list[str] = []
-    root_pom = ET.parse(root / "pom.xml").getroot()
-    root_pom_text = (root / "pom.xml").read_text(encoding="utf-8")
-    modules = {value.text.strip() for value in root_pom.iterfind("m:modules/m:module", NS) if value.text}
-    if "report-aggregate" not in modules:
-        errors.append("root pom.xml must include report-aggregate")
-    if JAVA_25_UNSAFE_FLAG not in root_pom_text or "-Xshare:off" not in root_pom_text:
-        errors.append("Surefire JVM arguments must suppress Java 25 Unsafe and CDS agent warnings")
-    if "<mockitoAgentArgLine>" not in root_pom_text:
-        errors.append("root pom.xml must define the Mockito startup agent")
-    if root_pom.find("m:build/m:plugins/m:plugin[m:artifactId='jacoco-maven-plugin']", NS) is None:
-        errors.append("root build plugins must inherit managed JaCoCo execution for module reports")
-    errors.extend(validate_maven_jvm_configuration(root))
-    errors.extend(validate_surefire_jacoco_arg_lines(root))
-    errors.extend(validate_workflow_coverage_policy(root))
-    errors.extend(validate_workflow_readme_inventory(root))
-    errors.extend(validate_browser_matrix_scope_policy(root))
-    errors.extend(validate_pr_gate_shaft_engine_unit_selectors(root))
-    errors.extend(validate_grid_jobs_skip_infrastructure_tests(root))
-
-    aggregate_path = root / "report-aggregate" / "pom.xml"
-    if not aggregate_path.is_file():
-        errors.append("report-aggregate/pom.xml is missing")
-    else:
-        aggregate = ET.parse(aggregate_path).getroot()
-        dependencies = {
-            text(dependency, "m:artifactId")
-            for dependency in aggregate.findall("m:dependencies/m:dependency", NS)
-        }
-        missing = sorted(JAVA_MODULES - dependencies)
-        if missing:
-            errors.append(f"aggregate report is missing Java modules: {missing}")
-        output = text(
-            aggregate,
-            "m:build/m:plugins/m:plugin[m:artifactId='jacoco-maven-plugin']"
-            "/m:executions/m:execution[m:id='aggregate-report']/m:configuration/m:outputDirectory",
-        )
-        if output != "${maven.multiModuleProjectDirectory}/target/jacoco":
-            errors.append("aggregate JaCoCo output must be root target/jacoco")
-        deploy_skip = text(
-            aggregate,
-            "m:build/m:plugins/m:plugin[m:artifactId='maven-deploy-plugin']/m:configuration/m:skip",
-        )
-        if deploy_skip != "true":
-            errors.append("report-aggregate must be excluded from deployment")
-
     dependabot = (root / ".github" / "dependabot.yml").read_text(encoding="utf-8")
     missing_directories = sorted(
         directory for directory in DEPENDABOT_DIRECTORIES if f'- "{directory}"' not in dependabot
@@ -703,25 +660,55 @@ def validate_quality_configuration(root: Path = ROOT) -> list[str]:
         )
     if dependabot.count("applies-to: security-updates") < 2:
         errors.append("Dependabot security updates must use their own cross-directory groups")
+    if 'interval: "daily"' in dependabot:
+        errors.append("Dependabot schedules must be weekly to prevent fragmented daily PR storms")
+    for required in (
+        "github-actions-minor-patch:",
+        "pip-minor-patch:",
+        "errorprone:",
+        "jave:",
+        "selenium-appium:",
+        "jackson:",
+        "maven-plugins:",
+        "maven-minor-patch:",
+        "open-pull-requests-limit:",
+    ):
+        if required not in dependabot:
+            errors.append(f"Dependabot configuration is missing required grouping/limit key: {required}")
+    return errors
 
-    workflow_text = "\n".join(
-        path.read_text(encoding="utf-8") for path in (root / ".github" / "workflows").glob("*.yml")
-    )
-    action_text = "\n".join(
-        path.read_text(encoding="utf-8") for path in (root / ".github" / "actions").glob("**/*.yml")
-    )
-    codecov_count = (workflow_text + action_text).count("codecov/codecov-action@")
 
-    codeql = (root / ".github" / "workflows" / "security.yml").read_text(encoding="utf-8")
-    errors.extend(validate_codeql_build_mode(codeql))
-    selector = (
-        "-pl shaft-infrastructure,shaft-engine,shaft-pilot-core,shaft-capture,shaft-capture-proxy,shaft-doctor,"
-        "shaft-ai,shaft-heal,shaft-browserstack,shaft-video,shaft-visual,shaft-ui-match,shaft-ocr,shaft-sikulix,"
-        "shaft-mcp,report-aggregate -am"
+def _validate_report_aggregate(root: Path) -> list[str]:
+    errors: list[str] = []
+    aggregate_path = root / "report-aggregate" / "pom.xml"
+    if not aggregate_path.is_file():
+        return ["report-aggregate/pom.xml is missing"]
+    aggregate = ET.parse(aggregate_path).getroot()
+    dependencies = {
+        text(dependency, "m:artifactId")
+        for dependency in aggregate.findall("m:dependencies/m:dependency", NS)
+    }
+    missing = sorted(JAVA_MODULES - dependencies)
+    if missing:
+        errors.append(f"aggregate report is missing Java modules: {missing}")
+    output = text(
+        aggregate,
+        "m:build/m:plugins/m:plugin[m:artifactId='jacoco-maven-plugin']"
+        "/m:executions/m:execution[m:id='aggregate-report']/m:configuration/m:outputDirectory",
     )
-    if selector not in codeql:
-        errors.append("CodeQL build must compile every Java-bearing module")
+    if output != "${maven.multiModuleProjectDirectory}/target/jacoco":
+        errors.append("aggregate JaCoCo output must be root target/jacoco")
+    deploy_skip = text(
+        aggregate,
+        "m:build/m:plugins/m:plugin[m:artifactId='maven-deploy-plugin']/m:configuration/m:skip",
+    )
+    if deploy_skip != "true":
+        errors.append("report-aggregate must be excluded from deployment")
+    return errors
 
+
+def _validate_engine_and_boundary_poms(root: Path) -> list[str]:
+    errors: list[str] = []
     engine_pom = (root / "shaft-engine" / "pom.xml").read_text(encoding="utf-8")
     visual_pom_path = root / "shaft-visual" / "pom.xml"
     visual_pom = visual_pom_path.read_text(encoding="utf-8") if visual_pom_path.is_file() else ""
@@ -729,10 +716,7 @@ def validate_quality_configuration(root: Path = ROOT) -> list[str]:
     heal_pom = heal_pom_path.read_text(encoding="utf-8") if heal_pom_path.is_file() else ""
     if "<artifactId>allure-jupiter</artifactId>" not in engine_pom or "<artifactId>allure-junit5</artifactId>" in engine_pom:
         errors.append("shaft-engine must use the current Allure Jupiter artifact without relocation warnings")
-    if any(
-        "${mockitoAgentArgLine}" not in pom
-        for pom in (engine_pom, visual_pom, heal_pom)
-    ):
+    if any("${mockitoAgentArgLine}" not in pom for pom in (engine_pom, visual_pom, heal_pom)):
         errors.append("Mockito-based modules must attach Mockito as a startup agent")
     if "<id>visual-test-runtime</id>" not in engine_pom:
         errors.append("shaft-engine must define the optional visual test runtime profile")
@@ -763,7 +747,11 @@ def validate_quality_configuration(root: Path = ROOT) -> list[str]:
     ):
         if f"<exclude>{artifact}</exclude>" not in engine_pom:
             errors.append(f"shaft-engine dependency boundary does not ban {artifact}")
+    return errors
 
+
+def _validate_e2e_workflows(root: Path) -> list[str]:
+    errors: list[str] = []
     workflows = root / ".github" / "workflows"
     e2e_workflow = (workflows / "e2eTests.yml").read_text(encoding="utf-8")
     local_e2e_workflow_path = workflows / "e2eLocalTests.yml"
@@ -805,6 +793,44 @@ def validate_quality_configuration(root: Path = ROOT) -> list[str]:
     ):
         if cucumber_argument not in e2e_workflow:
             errors.append(f"e2eTests.yml Cucumber job is missing {cucumber_argument}")
+    return errors
+
+
+def validate_quality_configuration(root: Path = ROOT) -> list[str]:
+    errors: list[str] = []
+    root_pom = ET.parse(root / "pom.xml").getroot()
+    root_pom_text = (root / "pom.xml").read_text(encoding="utf-8")
+    modules = {value.text.strip() for value in root_pom.iterfind("m:modules/m:module", NS) if value.text}
+    if "report-aggregate" not in modules:
+        errors.append("root pom.xml must include report-aggregate")
+    if JAVA_25_UNSAFE_FLAG not in root_pom_text or "-Xshare:off" not in root_pom_text:
+        errors.append("Surefire JVM arguments must suppress Java 25 Unsafe and CDS agent warnings")
+    if "<mockitoAgentArgLine>" not in root_pom_text:
+        errors.append("root pom.xml must define the Mockito startup agent")
+    if root_pom.find("m:build/m:plugins/m:plugin[m:artifactId='jacoco-maven-plugin']", NS) is None:
+        errors.append("root build plugins must inherit managed JaCoCo execution for module reports")
+    errors.extend(validate_maven_jvm_configuration(root))
+    errors.extend(validate_surefire_jacoco_arg_lines(root))
+    errors.extend(validate_workflow_coverage_policy(root))
+    errors.extend(validate_workflow_readme_inventory(root))
+    errors.extend(validate_browser_matrix_scope_policy(root))
+    errors.extend(validate_pr_gate_shaft_engine_unit_selectors(root))
+    errors.extend(validate_grid_jobs_skip_infrastructure_tests(root))
+    errors.extend(_validate_report_aggregate(root))
+    errors.extend(_validate_dependabot_configuration(root))
+
+    codeql = (root / ".github" / "workflows" / "security.yml").read_text(encoding="utf-8")
+    errors.extend(validate_codeql_build_mode(codeql))
+    selector = (
+        "-pl shaft-infrastructure,shaft-engine,shaft-pilot-core,shaft-capture,shaft-capture-proxy,shaft-doctor,"
+        "shaft-ai,shaft-heal,shaft-browserstack,shaft-video,shaft-visual,shaft-ui-match,shaft-ocr,shaft-sikulix,"
+        "shaft-mcp,report-aggregate -am"
+    )
+    if selector not in codeql:
+        errors.append("CodeQL build must compile every Java-bearing module")
+
+    errors.extend(_validate_engine_and_boundary_poms(root))
+    errors.extend(_validate_e2e_workflows(root))
     return errors
 
 

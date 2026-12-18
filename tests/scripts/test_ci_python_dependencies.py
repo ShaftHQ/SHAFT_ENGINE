@@ -125,8 +125,8 @@ class CiPythonDependenciesTest(unittest.TestCase):
         self.assertRegex(
             dependabot,
             r'(?ms)- package-ecosystem: "pip"\s+directory: "/"\s+schedule:\s+'
-            r'interval: "daily"\s+time: "00:00"\s+timezone: "Africa/Cairo"\s+'
-            r'labels:\s+- "dependencies"',
+            r'interval: "weekly"\s+day: "sunday"\s+time: "00:00"\s+timezone: "Africa/Cairo"\s+'
+            r'open-pull-requests-limit: 5\s+labels:\s+- "dependencies"\s+groups:\s+pip-minor-patch:',
         )
 
     def workflow_install_steps(self):

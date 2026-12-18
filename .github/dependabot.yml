@@ -1,30 +1,56 @@
 version: 2
 updates:
 
-  # Maintain dependencies for GitHub Actions
+  # Maintain dependencies for GitHub Actions. Weekly consolidated minor/patch PRs.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "sunday"
       time: "00:00"
       timezone: "Africa/Cairo"
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
       - "github-actions"
+    groups:
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
-  # Maintain Python dependencies installed by CI workflows
+  # Maintain Python dependencies installed by CI workflows. Weekly consolidated PRs.
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "sunday"
       time: "00:00"
       timezone: "Africa/Cairo"
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
+    groups:
+      pip-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      pip-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   # Bundled setup npm trees (#6369). Weekly.
-  # The same dependency version is one pull request across these trees.
-  # setup-lock-pins.yml refreshes the planner SHA-256 pins automatically.
+  # Routine minor/patch updates ship together; major updates align across trees
+  # by dependency name. setup-lock-pins.yml refreshes planner SHA-256 pins.
   # Exact Appium/Allure versions stay pinned in package.json.
   - package-ecosystem: "npm"
     directories:
@@ -37,6 +63,7 @@ updates:
       day: "sunday"
       time: "00:00"
       timezone: "Africa/Cairo"
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
     ignore:
@@ -46,7 +73,13 @@ updates:
       - dependency-name: "appium-uiautomator2-driver"
         versions: ["8.6.x", "8.7.0"]
     groups:
-      # Version updates. group-by is ignored on security jobs.
+      setup-npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      # Version updates (semver-major fallback). group-by is ignored on security jobs.
       setup-npm:
         patterns:
           - "*"
@@ -60,7 +93,7 @@ updates:
         group-by: dependency-name
 
   # Lighthouse only. glob, minimatch, and path-scurry resolve as one tree.
-  # First matching group wins. Other lighthouse dependencies stay one PR per name.
+  # First matching group wins. Remaining minor/patch updates ship together.
   - package-ecosystem: "npm"
     directories:
       - "/shaft-infrastructure/src/main/resources/com/shaft/infrastructure/lighthouse"
@@ -69,6 +102,7 @@ updates:
       day: "sunday"
       time: "00:00"
       timezone: "Africa/Cairo"
+    open-pull-requests-limit: 5
     labels:
       - "dependencies"
     groups:
@@ -85,12 +119,19 @@ updates:
           - "minimatch"
           - "path-scurry"
           - "@isaacs/brace-expansion"
+      lighthouse-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
       lighthouse-other:
         patterns:
           - "*"
         group-by: dependency-name
 
-  # Maintain dependencies for maven
+  # Maintain dependencies for maven. Weekly schedule with coupled family groups
+  # plus a consolidated minor/patch group so single-artifact PR storms stop.
   - package-ecosystem: "maven"
     directories:
       - "/"
@@ -109,14 +150,18 @@ updates:
       - "/shaft-ocr"
       - "/shaft-sikulix"
       - "/shaft-mcp"
+      - "/shaft-dashboard"
+      - "/shaft-dashboard-maven-plugin"
       - "/shaft-cli"
       - "/shaft-bom"
       - "/legacy-shaft-engine"
       - "/report-aggregate"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "sunday"
       time: "00:00"
       timezone: "Africa/Cairo"
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
     ignore:
@@ -148,6 +193,25 @@ updates:
           - "com.google.oauth-client:*"
           - "com.google.protobuf:*"
           - "io.grpc:*"
+      # Error Prone annotations, core, and NullAway must advance together.
+      errorprone:
+        patterns:
+          - "com.google.errorprone:*"
+          - "com.uber.nullaway:*"
+      # JAVE core and all OS-specific nativebin artifacts must stay version-aligned.
+      jave:
+        patterns:
+          - "ws.schild:jave-*"
+      # Selenium and Appium families move together cleanly.
+      selenium-appium:
+        patterns:
+          - "org.seleniumhq.selenium:*"
+          - "io.appium:*"
+      # Jackson 2.x and 3.x (tools.jackson) families must align.
+      jackson:
+        patterns:
+          - "com.fasterxml.jackson*:*"
+          - "tools.jackson*:*"
       # These five build plugins. Listed before the catch-all name group.
       maven-build-plugins:
         patterns:
@@ -156,6 +220,20 @@ updates:
           - "org.codehaus.mojo:versions-maven-plugin"
           - "org.apache.maven.plugins:maven-jar-plugin"
           - "org.apache.maven.plugins:maven-install-plugin"
+      # Remaining Maven plugins and build/wrapper tooling.
+      maven-plugins:
+        patterns:
+          - "org.apache.maven.plugins:*"
+          - "org.codehaus.mojo:*"
+          - "org.jacoco:jacoco-maven-plugin"
+          - "com.github.spotbugs:spotbugs-maven-plugin"
+          - "com.h3xstream.findsecbugs:findsecbugs-plugin"
+          - "org.pitest:*"
+          - "com.github.siom79.japicmp:japicmp-maven-plugin"
+          - "org.cyclonedx:cyclonedx-maven-plugin"
+          - "org.sonatype.central:central-publishing-maven-plugin"
+          - "org.apache.maven:*"
+          - "org.apache.maven.plugin-tools:*"
       # classic and core share one release. A lone bump fails context load
       # (OptionHelper) or prints a version status line on MCP stdout.
       # Listed before the catch-all: Dependabot assigns the first matching group.
@@ -163,10 +241,48 @@ updates:
         patterns:
           - "ch.qos.logback:logback-classic"
           - "ch.qos.logback:logback-core"
-      # Version updates. One pull request per dependency name across directories.
+      # Routine minor/patch Maven updates outside the coupled families above.
+      maven-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      # Remaining updates (major fallback). One pull request per dependency name across directories.
       aligned-maven-dependencies:
         group-by: dependency-name
-      # Security twin of maven-build-plugins. Security jobs ignore version-only groups.
+      # Security twins of coupled Maven groups. Security jobs ignore version-only groups.
+      google-grpc-protobuf-security:
+        applies-to: security-updates
+        patterns:
+          - "com.google.api.grpc:*"
+          - "com.google.api:*"
+          - "com.google.api-client:*"
+          - "com.google.auth:*"
+          - "com.google.cloud:*"
+          - "com.google.http-client:*"
+          - "com.google.oauth-client:*"
+          - "com.google.protobuf:*"
+          - "io.grpc:*"
+      errorprone-security:
+        applies-to: security-updates
+        patterns:
+          - "com.google.errorprone:*"
+          - "com.uber.nullaway:*"
+      jave-security:
+        applies-to: security-updates
+        patterns:
+          - "ws.schild:jave-*"
+      selenium-appium-security:
+        applies-to: security-updates
+        patterns:
+          - "org.seleniumhq.selenium:*"
+          - "io.appium:*"
+      jackson-security:
+        applies-to: security-updates
+        patterns:
+          - "com.fasterxml.jackson*:*"
+          - "tools.jackson*:*"
       maven-build-plugins-security:
         applies-to: security-updates
         patterns:
@@ -175,6 +291,20 @@ updates:
           - "org.codehaus.mojo:versions-maven-plugin"
           - "org.apache.maven.plugins:maven-jar-plugin"
           - "org.apache.maven.plugins:maven-install-plugin"
+      maven-plugins-security:
+        applies-to: security-updates
+        patterns:
+          - "org.apache.maven.plugins:*"
+          - "org.codehaus.mojo:*"
+          - "org.jacoco:jacoco-maven-plugin"
+          - "com.github.spotbugs:spotbugs-maven-plugin"
+          - "com.h3xstream.findsecbugs:findsecbugs-plugin"
+          - "org.pitest:*"
+          - "com.github.siom79.japicmp:japicmp-maven-plugin"
+          - "org.cyclonedx:cyclonedx-maven-plugin"
+          - "org.sonatype.central:central-publishing-maven-plugin"
+          - "org.apache.maven:*"
+          - "org.apache.maven.plugin-tools:*"
       # Security twin of logback. Security jobs ignore version-only groups.
       logback-security:
         applies-to: security-updates
