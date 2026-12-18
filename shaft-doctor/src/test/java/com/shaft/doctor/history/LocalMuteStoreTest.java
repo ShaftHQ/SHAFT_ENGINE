@@ -101,6 +101,10 @@ class LocalMuteStoreTest {
         assertEquals(
                 temp.resolve(".shaft/local-mutes.json").normalize(),
                 LocalMuteStore.defaultStorePath(temp));
+        LocalMuteStore store = LocalMuteStore.open(temp.resolve("custom-mutes.json"), 5);
+        assertEquals(temp.resolve("custom-mutes.json").toAbsolutePath().normalize().toString(),
+                store.storePathString());
+        assertEquals(5, store.defaultRecoverAfterPasses());
     }
 
     @Test

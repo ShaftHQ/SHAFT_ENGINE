@@ -77,6 +77,12 @@ class SetupPlanTest {
         assertEquals(failed, failure.failedAction());
         assertEquals(List.of(first), failure.partialReceipt().completedActions());
         assertEquals(plan.digest(), failure.partialReceipt().planDigest());
+
+        SetupExecutionException directFailure = new SetupExecutionException(
+                failed, failure.partialReceipt(), new IllegalStateException("direct"));
+        assertEquals(failed, directFailure.failedAction());
+        StaleSetupApprovalException stale = new StaleSetupApprovalException("approved-1", "current-2");
+        assertTrue(stale.getMessage().contains("approved-1"));
     }
 
     @Test

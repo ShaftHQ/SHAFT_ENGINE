@@ -184,9 +184,10 @@ class PlaywrightSetupServiceTest {
         Path root = service.browserRoot();
         createReadyWindowsLayout(root);
         Path external = temp.resolve("external-chromium");
-        Files.move(root.resolve("chromium-1255"), external);
+        String chromiumDir = "chromium-" + PlaywrightSetupPlanner.CHROMIUM_REVISION;
+        Files.move(root.resolve(chromiumDir), external);
         try {
-            Files.createSymbolicLink(root.resolve("chromium-1255"), external);
+            Files.createSymbolicLink(root.resolve(chromiumDir), external);
         } catch (UnsupportedOperationException | java.io.IOException unsupported) {
             org.junit.jupiter.api.Assumptions.abort("Symbolic links unavailable: " + unsupported.getMessage());
         }

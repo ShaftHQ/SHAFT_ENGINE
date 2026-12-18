@@ -586,5 +586,15 @@ class AutobotServiceTest {
             assertTrue(st.structuredOutputSupported());
             assertTrue(st.warnings().isEmpty());
         }
+        AutobotProviderChatResponse compat = new AutobotProviderChatResponse(
+                "SUCCESS", "ollama", "qwen", "ask", "answer", List.of(), Duration.ofMillis(5), "");
+        assertEquals("answer", compat.answer());
+        McpSetupLifecycleResult lifecycle = new McpSetupLifecycleResult(true, "ocr", "verify", "ready");
+        assertTrue(lifecycle.supported());
+        McpMobileToolchainStatus mobile = new McpMobileToolchainStatus(
+                "linux", true, true, true, true, true, false, false, false,
+                temp, temp, temp, temp, "4.1.0", "2026.12.1",
+                List.of(), List.of(), List.of(), List.of());
+        assertEquals("linux", mobile.platformName());
     }
 }

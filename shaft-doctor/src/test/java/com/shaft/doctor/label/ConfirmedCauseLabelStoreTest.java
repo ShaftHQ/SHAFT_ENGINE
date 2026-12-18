@@ -30,6 +30,8 @@ class ConfirmedCauseLabelStoreTest {
         assertTrue(suggestion.matched());
         assertEquals(CauseCategory.ENVIRONMENT_CONFIGURATION, suggestion.causeCategory());
         assertEquals("ENVIRONMENT", suggestion.displayAlias());
+        assertEquals(workspace.toAbsolutePath().normalize().resolve(ConfirmedCauseLabelStore.RELATIVE),
+                ConfirmedCauseLabelStore.storePath(workspace));
     }
 
     @Test

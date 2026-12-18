@@ -173,5 +173,8 @@ class ProjectPatternRuleLoaderTest {
         DeterministicRuleEngine engine = new DeterministicRuleEngine();
         assertSame(engine, engine.withDiscoveredProjectRules(List.of(temp)));
         assertSame(engine, engine.withDiscoveredProjectRules(null));
+        assertFalse(ProjectPatternRuleLoader.loadOptional(temp.resolve("missing.json")).hasRules());
+        assertTrue(ProjectPatternRuleLoader.loadOptional(
+                FIXTURES.resolve("timeout-environment/categories.json")).hasRules());
     }
 }

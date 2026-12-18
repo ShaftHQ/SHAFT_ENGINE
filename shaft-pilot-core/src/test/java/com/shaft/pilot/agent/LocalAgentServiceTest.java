@@ -32,6 +32,7 @@ class LocalAgentServiceTest {
         assertEquals("How should I test this?", runner.stdin.get());
         assertEquals("answer", response.stdout());
         assertFalse(response.requiresCloudApiKey());
+        assertEquals("codex", LocalAgentClient.CODEX.executableName());
     }
 
     @Test

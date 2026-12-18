@@ -197,6 +197,9 @@ class OcrSetupProviderTest {
         }
         assertEquals("concurrent-model", Files.readString(
                 OcrSetupManifest.modelsDirectory(options.paths()).resolve("eng.traineddata")));
+        assertEquals(temp.toAbsolutePath().normalize()
+                .resolve(".cache/shaft/ocr/tessdata-fast-" + OcrSetupManifest.TESSDATA_REVISION),
+                OcrSetupManifest.legacyModelsDirectory(temp));
         assertEquals(SetupReadiness.READY, first.verify(options).readiness());
     }
 

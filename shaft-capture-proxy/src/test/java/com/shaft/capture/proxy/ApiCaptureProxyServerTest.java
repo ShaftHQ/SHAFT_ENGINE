@@ -33,5 +33,9 @@ class ApiCaptureProxyServerTest {
 
             assertFalse(proxy.pinnedHosts().contains("pinned.example.test"));
         }
+
+        IllegalStateException cause = new IllegalStateException("root");
+        assertEquals("proxy failed", new CaptureProxyException("proxy failed").getMessage());
+        assertEquals(cause, new CaptureProxyException("wrapped", cause).getCause());
     }
 }

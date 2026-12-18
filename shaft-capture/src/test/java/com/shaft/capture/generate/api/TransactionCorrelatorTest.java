@@ -105,6 +105,7 @@ class TransactionCorrelatorTest {
 
         ResponseLeaf idLeaf = leaf(result.get(1), "$.id");
         assertEquals(LeafClassification.VOLATILE, idLeaf.classification());
+        assertEquals(LeafClassification.CORRELATED, idLeaf.asCorrelated().classification());
     }
 
     private static ResponseLeaf leaf(CorrelatedTransaction transaction, String jsonPath) {

@@ -23,10 +23,14 @@ public class SshShellOptionsUnitTest {
     @Test(description = "Builder should copy environment variables")
     public void builderShouldCopyEnvironmentVariables() {
         SshShellOptions options = SshShellOptions.builder()
+                .ptyType("xterm-256color")
                 .environment(Map.of("LC_ALL", "C"))
+                .putEnvironment("LANG", "en_US.UTF-8")
                 .build();
 
+        Assert.assertEquals(options.getPtyType(), "xterm-256color");
         Assert.assertEquals(options.getEnvironment().get("LC_ALL"), "C");
+        Assert.assertEquals(options.getEnvironment().get("LANG"), "en_US.UTF-8");
     }
 
     @Test(description = "Builder should reject non-positive PTY dimensions")
