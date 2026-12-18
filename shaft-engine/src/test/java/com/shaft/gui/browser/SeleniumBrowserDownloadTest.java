@@ -117,4 +117,42 @@ class SeleniumBrowserDownloadTest {
             }
         }
     }
+
+    @Test
+    void saveAsThrowsUncheckedIOExceptionWhenCleanupFailsAfterDownloadSucceeded() throws IOException {
+        if (System.getProperty("os.name").toLowerCase().contains("win")) {
+            return;
+        }
+        HasDownloads downloads = mock(HasDownloads.class);
+        final Path[] capturedStaging = new Path[1];
+        doAnswer(invocation -> {
+            Path staging = invocation.getArgument(1);
+            capturedStaging[0] = staging;
+            Files.writeString(staging.resolve("report.txt"), "hello", StandardCharsets.UTF_8);
+            Path lockedDir = staging.resolve("locked");
+            Files.createDirectory(lockedDir);
+            Files.writeString(lockedDir.resolve("nested.txt"), "x", StandardCharsets.UTF_8);
+            Files.setPosixFilePermissions(lockedDir, PosixFilePermissions.fromString("r-x------"));
+            return null;
+        }).when(downloads).downloadFile(eq("report.txt"), any(Path.class));
+
+        Path target = temp.resolve("cleanup-only/report.txt");
+        SeleniumBrowserDownload download = new SeleniumBrowserDownload(fileNamed("report.txt"), null, downloads);
+        try {
+            UncheckedIOException thrown = assertThrows(UncheckedIOException.class, () -> download.saveAs(target));
+            assertTrue(thrown.getMessage().contains("Failed to clean temporary download staging"), thrown.getMessage());
+            assertEquals("hello", Files.readString(target, StandardCharsets.UTF_8));
+        } finally {
+            if (capturedStaging[0] != null) {
+                Path lockedDir = capturedStaging[0].resolve("locked");
+                if (Files.exists(lockedDir)) {
+                    Files.setPosixFilePermissions(lockedDir, PosixFilePermissions.fromString("rwx------"));
+                    Files.deleteIfExists(lockedDir.resolve("nested.txt"));
+                    Files.deleteIfExists(lockedDir);
+                }
+                Files.deleteIfExists(capturedStaging[0].resolve("report.txt"));
+                Files.deleteIfExists(capturedStaging[0]);
+            }
+        }
+    }
 }
