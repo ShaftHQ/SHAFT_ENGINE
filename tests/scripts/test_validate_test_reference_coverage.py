@@ -42,6 +42,13 @@ class TestReferenceCoverageTest(unittest.TestCase):
             self._write(root, "m/src/test/java/a/ApiTest.java", "class ApiTest { Runnable r = api::viaRef; }\n")
             self.assertEqual({}, self.module.scan(root, {"exclusions": [], "included_overrides": []}))
 
+    def test_generic_constructor_calls_count_as_calls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, "m/src/main/java/a/Box.java", "public class Box<T> {\n    public Box(T value) {}\n}\n")
+            self._write(root, "m/src/test/java/a/BoxTest.java", "class BoxTest { void t() { new Box<>(\"ok\"); } }\n")
+            self.assertEqual({}, self.module.scan(root, {"exclusions": [], "included_overrides": []}))
+
     def test_compare_flags_regressions_and_stale_entries(self):
         regressions, stale = self.module.compare({"a": 2, "b": 1}, {"a": 1, "c": 1})
         self.assertEqual(["a: 2 public members no test calls (baseline 1)",

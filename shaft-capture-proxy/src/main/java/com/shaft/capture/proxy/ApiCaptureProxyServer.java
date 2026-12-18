@@ -41,15 +41,22 @@ public final class ApiCaptureProxyServer implements AutoCloseable {
                 .withAddress(new InetSocketAddress("127.0.0.1", requestedPort))
                 .withAllowLocalOnly(true)
                 .withManInTheMiddle(new ImpersonatingMitmManager(certificateAuthority))
-                .withFiltersSource(new HttpFiltersSourceAdapter() {
-                    @Override
-                    public HttpFilters filterRequest(
-                            io.netty.handler.codec.http.HttpRequest originalRequest,
-                            io.netty.channel.ChannelHandlerContext ctx) {
-                        return new CapturingHttpFilters(originalRequest, sink, warn, pinnedHosts);
-                    }
-                })
+                .withFiltersSource(filtersSource(sink, warn, pinnedHosts))
                 .start();
+    }
+
+    static HttpFiltersSourceAdapter filtersSource(
+            Consumer<ProxyTransaction> sink,
+            Consumer<String> warn,
+            Set<String> pinnedHosts) {
+        return new HttpFiltersSourceAdapter() {
+            @Override
+            public HttpFilters filterRequest(
+                    io.netty.handler.codec.http.HttpRequest originalRequest,
+                    io.netty.channel.ChannelHandlerContext ctx) {
+                return new CapturingHttpFilters(originalRequest, sink, warn, pinnedHosts);
+            }
+        };
     }
 
     /**

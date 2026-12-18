@@ -2,6 +2,7 @@ package com.shaft.gui.internal.ocr;
 
 import com.shaft.gui.ocr.OcrBlockLevel;
 import com.shaft.gui.ocr.OcrMatch;
+import com.shaft.gui.ocr.OcrPreprocessingMode;
 import com.shaft.gui.ocr.OcrRectangle;
 import com.shaft.gui.ocr.OcrResult;
 import com.shaft.gui.ocr.OcrTarget;
@@ -182,6 +183,12 @@ public class OcrTargetResolverTest {
                 () -> OcrTargetResolver.resolve(result, OcrTarget.exact("Missing")));
 
         Assert.assertTrue(notFound.getMessage().contains("Recognized text: '" + "x".repeat(200) + "...'"));
+    }
+
+    @Test
+    public void preprocessingModeUpdatesTargetCopy() {
+        OcrTarget target = OcrTarget.exact("Pay now").preprocessing(OcrPreprocessingMode.GRAYSCALE);
+        Assert.assertEquals(target.options().preprocessingMode(), OcrPreprocessingMode.GRAYSCALE);
     }
 
     private static OcrResult result(OcrTextBlock... blocks) {

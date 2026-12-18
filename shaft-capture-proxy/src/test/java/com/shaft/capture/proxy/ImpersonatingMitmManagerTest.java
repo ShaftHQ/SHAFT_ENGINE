@@ -56,6 +56,16 @@ class ImpersonatingMitmManagerTest {
                 "Expected an SSL trust failure, got: " + failure);
     }
 
+    @Test
+    void clientSslEngineForCreatesClientModeOutboundTlsEngine() throws Exception {
+        CaptureCertificateAuthority ca = new CaptureCertificateAuthority(tempDir.resolve("capture-ca-client"));
+        ImpersonatingMitmManager mitmManager = new ImpersonatingMitmManager(ca);
+
+        SSLEngine outbound = mitmManager.clientSslEngineFor(null, null);
+
+        assertTrue(outbound.getUseClientMode(), "Outbound MITM engine must operate in client mode");
+    }
+
     private static SSLEngine clientEngineTrusting(X509Certificate caCertificate) throws Exception {
         KeyStore trustStore = KeyStore.getInstance(KeyStore.getDefaultType());
         trustStore.load(null, null);

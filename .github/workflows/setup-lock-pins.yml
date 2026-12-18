@@ -61,7 +61,7 @@ jobs:
         with:
           python-version: "3.14"
       - name: Run setup lock pin unit tests
-        run: python3 -m unittest tests.scripts.test_refresh_setup_lock_pins -v
+        run: python3 -I tests/scripts/test_refresh_setup_lock_pins.py -v
       - name: Check setup pins match the bundled manifests, lockfiles and tarballs
         run: python3 scripts/ci/refresh_setup_lock_pins.py --check --verify-artifacts
 

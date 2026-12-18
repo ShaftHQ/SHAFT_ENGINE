@@ -675,5 +675,113 @@ class PreserveFormatTest(unittest.TestCase):
         self.assertNotIn("--apply", workflow)
         self.assertNotIn("chaos-engine/", workflow)
         self.assertNotIn("contents: write", workflow)
+        self.assertIn("--check-blockers", workflow)
+
+
+class UpstreamBlockerProbeTest(unittest.TestCase):
+    """#8465: weekly upstream readiness probes for blocked trackers (#7751, #7423)."""
+
+    def test_onnxruntime_cp315_probe_detects_blocked_and_ready(self) -> None:
+        from scripts.ci.watch_upstream_pins import probe_onnxruntime_cp315
+
+        blocked = probe_onnxruntime_cp315(
+            {
+                "info": {"version": "1.32.0"},
+                "releases": {
+                    "1.32.0": [
+                        {"filename": "onnxruntime-1.32.0-cp314-cp314-manylinux_2_27_x86_64.whl", "yanked": False}
+                    ]
+                },
+            }
+        )
+        self.assertFalse(blocked.ready)
+        self.assertIn("0 cp315 wheels", blocked.detail)
+
+        ready = probe_onnxruntime_cp315(
+            {
+                "info": {"version": "1.33.0"},
+                "releases": {
+                    "1.33.0": [
+                        {"filename": "onnxruntime-1.33.0-cp315-cp315-manylinux_2_27_x86_64.whl", "yanked": False}
+                    ]
+                },
+            }
+        )
+        self.assertTrue(ready.ready)
+        self.assertIn("1 cp315 wheel(s)", ready.detail)
+
+    def test_openapi_validator_probe_detects_blocked_and_ready(self) -> None:
+        from scripts.ci.watch_upstream_pins import probe_openapi_validator_jackson3
+
+        blocked_xml = "\n".join(("<metadata>", "  <versioning>", "    <versions>", "      <version>3.0.0</version>", "    </versions>", "  </versioning>", "</metadata>"))
+        blocked = probe_openapi_validator_jackson3(blocked_xml)
+        self.assertFalse(blocked.ready)
+        self.assertIn("3.0.0", blocked.detail)
+
+        ready_xml = "\n".join(("<metadata>", "  <versioning>", "    <versions>", "      <version>3.0.0</version>", "      <version>3.1.0</version>", "    </versions>", "  </versioning>", "</metadata>"))
+        ready = probe_openapi_validator_jackson3(ready_xml)
+        self.assertTrue(ready.ready)
+        self.assertIn("3.1.0", ready.detail)
+
+    def test_blockers_only_outputs_json_and_ready_blocker_surfaces_in_write_issue(self) -> None:
+        from scripts.ci.watch_upstream_pins import BlockerStatus
+
+        ready_status = BlockerStatus(
+            issue="https://github.com/AutomatestHQ/shaft/issues/7751",
+            name="onnxruntime-cp315",
+            ready=True,
+            detail="onnxruntime 1.33.0 publishes 1 cp315 wheel(s)",
+            upstream_url="https://pypi.org/pypi/onnxruntime/json",
+        )
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = main(["--blockers-only"], blocker_checker=lambda: (ready_status,))
+        self.assertEqual(0, code)
+        rows = json.loads(buf.getvalue())
+        self.assertEqual(1, len(rows))
+        self.assertTrue(rows[0]["ready"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pom.xml").write_text("<jdk.version>25</jdk.version>", encoding="utf-8")
+            store = MemoryIssues()
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = main(
+                    ["--root", str(root), "--write", "--check-blockers"],
+                    fetch=lambda pin: Stable(version=pin.current),
+                    store_factory=lambda _repo: store,
+                    blocker_checker=lambda: (ready_status,),
+                )
+            self.assertEqual(0, code)
+            self.assertEqual(1, len(store.created))
+            self.assertIn("onnxruntime-cp315", store.created[0][2])
+            self.assertIn("issues/7751", store.created[0][2])
+            self.assertIn("Tracked upstream blockers now satisfy readiness gates.", store.created[0][2])
+            self.assertNotIn("Repository pins are behind", store.created[0][2])
+
+    def test_check_blockers_transient_error_does_not_abort_pin_watch_and_socket_errors_wrap(self) -> None:
+        from unittest.mock import patch
+        from scripts.ci.watch_upstream_pins import UpstreamError, _request_json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pom.xml").write_text("<jdk.version>25</jdk.version>", encoding="utf-8")
+            out = io.StringIO()
+
+            def failing_blocker_checker():
+                raise UpstreamError("PyPI timeout")
+
+            with redirect_stdout(out):
+                code = main(
+                    ["--root", str(root), "--check-blockers"],
+                    fetch=lambda pin: Stable(version=pin.current),
+                    blocker_checker=failing_blocker_checker,
+                )
+            self.assertEqual(0, code)
+
+        with patch("scripts.ci.watch_upstream_pins.urllib.request.urlopen", side_effect=TimeoutError("read timed out")):
+            with self.assertRaises(UpstreamError):
+                _request_json("https://pypi.org/pypi/onnxruntime/json", github=False)
 
 

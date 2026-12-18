@@ -1,6 +1,10 @@
 package com.shaft.properties;
 
 import com.shaft.driver.SHAFT;
+import com.shaft.properties.internal.API;
+import com.shaft.properties.internal.Allure;
+import com.shaft.properties.internal.BrowserStack;
+import com.shaft.properties.internal.EngineProperties;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -248,5 +252,14 @@ public class PropertyContractCoverageUnitTest {
     public void timeoutsPropertiesRoundTrip() {
         roundTrip(SHAFT.Properties.timeouts::dockerCommandTimeoutSeconds, SHAFT.Properties.timeouts.set()::dockerCommandTimeoutSeconds);
         roundTrip(SHAFT.Properties.timeouts::dockerCommandTimeout, SHAFT.Properties.timeouts.set()::dockerCommandTimeout);
+    }
+
+    @Test(description = "Property SetProperty constructors and EngineProperties update logging work")
+    public void setPropertyConstructorsAndUpdateLoggingWork() {
+        Assert.assertNotNull(new API.SetProperty());
+        Assert.assertNotNull(new Allure.SetProperty());
+        Assert.assertNotNull(new BrowserStack.SetProperty());
+        EngineProperties.logPropertyUpdate("targetBrowserName", "chrome");
+        EngineProperties.logPropertyUpdate("browserStack.accessKey", "secret");
     }
 }

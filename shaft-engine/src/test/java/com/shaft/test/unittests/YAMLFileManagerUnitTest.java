@@ -223,4 +223,10 @@ public class YAMLFileManagerUnitTest {
     public void getNonExistentKeyThrowsException() {
         Assert.assertThrows(RuntimeException.class, () -> yaml.get("non-existent-key-xyz"));
     }
+
+    @Test(description = "direct YAMLFileManager(String) constructor reads test data")
+    public void directYamlFileManagerConstructorReadsData() {
+        var direct = new com.shaft.tools.io.YAMLFileManager("src/test/resources/testDataFiles/yaml/yaml_test_data.yaml");
+        Assert.assertEquals(direct.get("string"), "text");
+    }
 }

@@ -638,6 +638,54 @@ public class PlaywrightBrowserValidationTest {
         verify(laterPage, never()).content();
     }
 
+    @Test
+    public void executorInternalPerformEvaluatesNativeValidationSpecDirectly() {
+        PlaywrightSession session = mock(PlaywrightSession.class);
+        BrowserContext context = mock(BrowserContext.class);
+        when(session.browserContext()).thenReturn(context);
+        doAnswer(invocation -> invocation.<BooleanSupplier>getArgument(0).getAsBoolean())
+                .when(context).waitForCondition(any(BooleanSupplier.class));
+        AtomicReference<java.util.List<java.util.List<Object>>> captured = new AtomicReference<>();
+        AtomicReference<Object> reportedExpected = new AtomicReference<>();
+        AtomicReference<Object> reportedActual = new AtomicReference<>();
+        AtomicReference<Boolean> reportedValid = new AtomicReference<>();
+        PlaywrightValidationsExecutor executor = new PlaywrightValidationsExecutor(
+                new PlaywrightValidationsExecutor.NativeValidationSpec(
+                        com.shaft.validation.ValidationEnums.ValidationCategory.HARD_ASSERT,
+                        session,
+                        null,
+                        "page",
+                        "browserValueEquals",
+                        com.shaft.validation.ValidationEnums.ValidationType.POSITIVE,
+                        null,
+                        com.shaft.validation.ValidationEnums.ValidationComparisonType.EQUALS,
+                        "ready",
+                        null,
+                        null,
+                        null,
+                        () -> "ready",
+                        "customAttribute",
+                        new StringBuilder("customAttribute equals ready"),
+                        null));
+        try (MockedStatic<ValidationsHelper> reporting = org.mockito.Mockito.mockStatic(ValidationsHelper.class)) {
+            reporting.when(() -> ValidationsHelper.reportValidationState(
+                            any(com.shaft.validation.ValidationEnums.ValidationCategory.class), anyBoolean(), any(), any(),
+                            anyList(), anyLong(), anyBoolean(), any()))
+                    .thenAnswer(invocation -> {
+                        reportedValid.set(invocation.getArgument(1));
+                        reportedExpected.set(invocation.getArgument(2));
+                        reportedActual.set(invocation.getArgument(3));
+                        captured.set(invocation.getArgument(4));
+                        return null;
+                    });
+            executor.internalPerform();
+            Assert.assertEquals(reportedValid.get(), Boolean.TRUE);
+            Assert.assertEquals(reportedExpected.get(), "ready");
+            Assert.assertEquals(reportedActual.get(), "ready");
+            Assert.assertEquals(captured.get(), java.util.List.of());
+        }
+    }
+
     private static void assertHardFailure(Runnable assertion) {
         Assert.expectThrows(AssertionError.class, assertion::run);
         Assert.assertNull(ValidationsHelper.getVerificationErrorToForceFail());

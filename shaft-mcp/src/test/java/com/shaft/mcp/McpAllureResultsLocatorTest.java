@@ -6,16 +6,22 @@ import org.mockito.MockedStatic;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileVisitResult;
 import java.nio.file.FileVisitor;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
 /**
@@ -179,6 +185,39 @@ class McpAllureResultsLocatorTest {
             assertEquals(null, McpAllureResultsLocator.latest(temp));
             assertTrue(McpAllureResultsLocator.latestReport(temp).isEmpty());
         }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void workspaceWalkVisitorsSkipIgnoredDirectoriesAndContinueOnUnreadableFiles(@TempDir Path temp)
+            throws IOException {
+        Path reportDir = Files.createDirectories(temp.resolve("allure-report"));
+        Path reportFile = Files.writeString(reportDir.resolve("Demo_AllureReport.html"), "<html></html>",
+                StandardCharsets.UTF_8);
+        List<FileVisitor<Path>> visitors = new ArrayList<>();
+        try (MockedStatic<Files> filesMock = mockStatic(Files.class, CALLS_REAL_METHODS)) {
+            filesMock.when(() -> Files.walkFileTree(eq(temp), any(), anyInt(), any(FileVisitor.class)))
+                    .thenAnswer(invocation -> {
+                        visitors.add(invocation.getArgument(3));
+                        return invocation.callRealMethod();
+                    });
+            McpAllureResultsLocator.latest(temp);
+            McpAllureResultsLocator.latestReport(temp);
+        }
+        assertEquals(2, visitors.size());
+        BasicFileAttributes attrs = mock(BasicFileAttributes.class);
+        assertEquals(FileVisitResult.SKIP_SUBTREE,
+                visitors.getFirst().preVisitDirectory(temp.resolve("node_modules"), attrs));
+        assertEquals(FileVisitResult.CONTINUE,
+                visitors.getFirst().visitFileFailed(temp.resolve("unreadable"), new IOException("denied")));
+        assertEquals(FileVisitResult.CONTINUE,
+                visitors.get(1).preVisitDirectory(reportDir, attrs));
+        assertEquals(FileVisitResult.CONTINUE,
+                visitors.get(1).visitFile(reportFile, attrs));
+        assertEquals(FileVisitResult.CONTINUE,
+                visitors.get(1).visitFileFailed(reportFile, new IOException("denied")));
+        assertEquals(FileVisitResult.CONTINUE,
+                visitors.get(1).postVisitDirectory(reportDir, null));
     }
 
 }

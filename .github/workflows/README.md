@@ -63,6 +63,7 @@
 - ChaosEngine installer source moved to `AutomatestHQ/chaos-engine` (#8057); this repo retains forwarding shims `chaos-engine/install.sh` and `chaos-engine/install.ps1`.
 - Agent-plugin native evidence has a 900-second execution budget; routing stops after 600 seconds, setup reserves 120 seconds for cleanup, and cleanup keeps 60 seconds for artifact writing.
 - The agnix job validates staged plugin copies in a no-network, read-only, nonroot container and fails closed on new errors.
+- `mavenCentral_cd.yml` runs `verify_public_shaft_mcp_installer` (`ubuntu-22.04`, `windows-2025`) as a blocking gate before `announce_release`, while `verify_public_shaft_mcp_installer_macos` (`macos-15`, `continue-on-error: true`, `timeout-minutes: 15`) runs in parallel so transient macOS runner queue contention never stalls core releases. Every `macos-*` job in all workflows must declare an explicit `timeout-minutes` enforced by `scripts/ci/validate_workflow_timeouts.py`.
 
 ## Shared coverage actions & safe editing
 

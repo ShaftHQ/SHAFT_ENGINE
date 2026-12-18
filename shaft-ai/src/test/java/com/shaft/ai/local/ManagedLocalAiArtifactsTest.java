@@ -63,6 +63,17 @@ class ManagedLocalAiArtifactsTest {
     }
 
     @Test
+    void deleteCreatedTreeDeletesCreatedNestedFilesAndDirectories() throws Exception {
+        Path tree = Files.createDirectories(temp.resolve("created-tree/sub"));
+        Path leaf = Files.writeString(tree.resolve("payload.bin"), "data");
+        assertTrue(Files.isRegularFile(leaf));
+
+        ManagedLocalAiArtifacts.deleteCreatedTree(tree.getParent());
+
+        assertFalse(Files.exists(tree.getParent()));
+    }
+
+    @Test
     void rejectsShortOversizedChangedAndCancelledDownloadsWithoutPublication() throws Exception {
         byte[] content = "verified-runtime".getBytes(StandardCharsets.UTF_8);
         Path target = temp.resolve("downloads/runtime.zip");

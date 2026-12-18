@@ -92,3 +92,8 @@ real 13-passed evidence:
 Generalizes to any composite-action guard: peel the templating, fixture the
 filesystem state the shell actually branches on, and replay. Scheduled
 nightly owns any later remote E2E evidence.
+
+## Error Prone upgrade & baseline ceiling playbook
+- `.github/errorprone-baseline.json` is shrink-only (`scripts/ci/harness_pr_gate.py` `_CEILING_PATHS` blocks raising it).
+- On `error_prone_core` / `nullaway` bumps in `pom.xml`, run `mvn --batch-mode -Perrorprone -pl <modules> -am install -DskipTests -Dmaven.javadoc.skip -Dgpg.skip` and `python3 scripts/ci/errorprone_ratchet.py errorprone.log --modules <modules>`.
+- Fix real bugs in Java source; for newly introduced broad style checks (e.g. `IfChainToSwitch`, `MixedMutabilityReturnType`), configure `-Xep:<CheckName>:OFF` in `pom.xml` (`errorprone` profile) instead of raising the baseline.

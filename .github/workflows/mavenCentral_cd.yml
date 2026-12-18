@@ -452,7 +452,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, macos-15, windows-2025]
+        os: [ubuntu-22.04, windows-2025]
     steps:
       # .memory relation filenames exceed MAX_PATH with the runner workspace prefix;
       # without long paths, git checkout itself fails on Windows runners.
@@ -474,11 +474,37 @@ jobs:
       - name: Run the public LATEST installer twice
         run: python scripts/ci/verify_shaft_mcp_installer_release.py
 
+  # macos-15 GitHub Actions runner queues can stall for hours; keep macOS
+  # verification non-blocking so transient macOS queue contention never stalls
+  # core Linux/Windows release announcements (#8465).
+  verify_public_shaft_mcp_installer_macos:
+    name: Verify public shaft-mcp installer (macos-15)
+    needs: build_release_and_deliver
+    if: needs.build_release_and_deliver.result == 'success'
+    continue-on-error: true
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Checkout released source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'zulu'
+          check-latest: true
+      - name: Run the public LATEST installer twice
+        run: python scripts/ci/verify_shaft_mcp_installer_release.py
+
   announce_release:
     name: Announce verified release
     needs: [build_release_and_deliver, verify_public_shaft_mcp_installer]
-    # Skip when build_release_and_deliver was skipped (nothing new delivered), not just on failure.
-    if: needs.build_release_and_deliver.result == 'success'
+    # Skip when build_release_and_deliver was skipped (nothing new delivered) or installer gate failed.
+    if: needs.build_release_and_deliver.result == 'success' && needs.verify_public_shaft_mcp_installer.result == 'success'
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     permissions:

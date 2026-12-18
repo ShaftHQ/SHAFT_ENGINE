@@ -109,6 +109,20 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.7.0</version>
+                <configuration>
+                    <argLine>@{argLine} ${surefireArgLine}</argLine>
+                    <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+                    <systemPropertyVariables>
+                        <!-- Engine property bootstrap must not emit untracked
+                             src/main/resources/properties/custom.properties during tests. -->
+                        <shaft.properties.bootstrapDirectory>target/shaft-properties</shaft.properties.bootstrapDirectory>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 

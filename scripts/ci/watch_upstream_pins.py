@@ -24,6 +24,7 @@ import dataclasses
 
 import argparse
 import copy
+import http.client
 import json
 import os
 import re
@@ -75,6 +76,23 @@ class Verdict:
     upstream_url: str
     behind: bool
     overlay: str = ""
+
+
+@dataclass(frozen=True)
+class BlockerStatus:
+    issue: str
+    name: str
+    ready: bool
+    detail: str
+    upstream_url: str
+
+
+ONNXRUNTIME_PYPI_URL = "https://pypi.org/pypi/onnxruntime/json"
+OPENAPI_VALIDATOR_METADATA_URL = (
+    "https://repo1.maven.org/maven2/com/atlassian/oai/openapi-request-validator-core/maven-metadata.xml"
+)
+BLOCKER_ISSUE_7751 = "https://github.com/AutomatestHQ/shaft/issues/7751"
+BLOCKER_ISSUE_7423 = "https://github.com/AutomatestHQ/shaft/issues/7423"
 
 
 def _version_key(version: str) -> tuple[tuple[int, ...], int]:
@@ -231,12 +249,21 @@ def load_pins(root: Path) -> tuple[Pin, ...]:
     return tuple(pins)
 
 
-def render_suggestion(verdicts: Sequence[Verdict]) -> str:
+def render_suggestion(
+    verdicts: Sequence[Verdict],
+    blockers: Sequence[BlockerStatus] = (),
+) -> str:
     drifts = [verdict for verdict in verdicts if verdict.behind]
-    if not drifts:
+    ready_blockers = [blocker for blocker in blockers if blocker.ready]
+    if not drifts and not ready_blockers:
         return ""
+    header = (
+        "Repository pins are behind the latest published stable upstream."
+        if drifts
+        else "Tracked upstream blockers now satisfy readiness gates."
+    )
     lines = [
-        "Repository pins are behind the latest published stable upstream.",
+        header,
         "",
         "One open issue tracks this drift. A later run updates this issue instead of opening another.",
         "Close this issue once the pins match. A run that finds nothing behind opens nothing.",
@@ -259,14 +286,30 @@ def render_suggestion(verdicts: Sequence[Verdict]) -> str:
                 "Do not drop that overlay when replacing vendored files."
             )
         lines.append("")
+    for blocker in ready_blockers:
+        lines.extend(
+            (
+                f"### Unblocked upstream tracker: {blocker.name}",
+                f"- Tracker: {blocker.issue}",
+                f"- Status: {blocker.detail}",
+                f"- Upstream: {blocker.upstream_url}",
+                "",
+            )
+        )
     return "\n".join(lines).rstrip() + "\n"
 
 
-def suggest(verdicts: Sequence[Verdict], store: Any) -> str:
+def suggest(
+    verdicts: Sequence[Verdict],
+    store: Any,
+    blockers: Sequence[BlockerStatus] = (),
+) -> str:
     """Open or update one issue. Return ``created``, ``updated``, or ``none``."""
-    if not any(verdict.behind for verdict in verdicts):
+    if not any(verdict.behind for verdict in verdicts) and not any(
+        blocker.ready for blocker in blockers
+    ):
         return "none"
-    body = render_suggestion(verdicts)
+    body = render_suggestion(verdicts, blockers)
     existing = store.open_by_title(SUGGESTION_TITLE)
     if existing is None:
         store.create(SUGGESTION_TITLE, body)
@@ -279,11 +322,12 @@ def compare_and_suggest(
     pins: Sequence[Pin],
     upstream: Mapping[str, Stable],
     store: Any = None,
+    blockers: Sequence[BlockerStatus] = (),
 ) -> tuple[tuple[Verdict, ...], str]:
     verdicts = tuple(compare_pin(pin, upstream[pin.name]) for pin in pins)
     if store is None:
         return verdicts, "report"
-    return verdicts, suggest(verdicts, store)
+    return verdicts, suggest(verdicts, store, blockers)
 
 
 def _request_json(url: str, *, github: bool) -> tuple[int, Any]:
@@ -304,6 +348,8 @@ def _request_json(url: str, *, github: bool) -> tuple[int, Any]:
         raise UpstreamError(f"{url} returned HTTP {error.code}: {detail}") from error
     except urllib.error.URLError as error:
         raise UpstreamError(f"{url} is unreachable: {error.reason}") from error
+    except (OSError, http.client.HTTPException) as error:
+        raise UpstreamError(f"{url} failed during transfer: {error}") from error
     except json.JSONDecodeError as error:
         raise UpstreamError(f"{url} did not return JSON: {error}") from error
 
@@ -1101,11 +1147,102 @@ _EXTRA_FETCHERS: dict[str, Callable[[str], Stable]] = {
 }
 
 
+def probe_onnxruntime_cp315(payload: Mapping[str, Any]) -> BlockerStatus:
+    """Check whether newest stable PyPI onnxruntime ships any cp315 wheel (#7751)."""
+    latest = newest_stable_version(payload)
+    releases = payload.get("releases") if isinstance(payload.get("releases"), Mapping) else {}
+    files = releases.get(latest) if isinstance(releases.get(latest), list) else []
+    cp315_wheels = [
+        str(item.get("filename") or "")
+        for item in files
+        if isinstance(item, Mapping)
+        and not item.get("yanked")
+        and "cp315" in str(item.get("filename") or "")
+    ]
+    ready = bool(cp315_wheels)
+    detail = (
+        f"onnxruntime {latest} publishes {len(cp315_wheels)} cp315 wheel(s)"
+        if ready
+        else f"onnxruntime {latest} publishes 0 cp315 wheels (blocked)"
+    )
+    return BlockerStatus(
+        issue=BLOCKER_ISSUE_7751,
+        name="onnxruntime-cp315",
+        ready=ready,
+        detail=detail,
+        upstream_url=ONNXRUNTIME_PYPI_URL,
+    )
+
+
+def probe_openapi_validator_jackson3(xml: str) -> BlockerStatus:
+    """Check whether openapi-request-validator-core moved past 3.0.0 (#7423)."""
+    latest = newest_maven_version(xml)
+    ready = _version_key(latest) > _version_key("3.0.0")
+    detail = (
+        f"openapi-request-validator-core {latest} published (> 3.0.0; verify Jackson 3 SchemaRegistry)"
+        if ready
+        else f"openapi-request-validator-core latest remains {latest} (blocked on Jackson 3)"
+    )
+    return BlockerStatus(
+        issue=BLOCKER_ISSUE_7423,
+        name="openapi-request-validator-jackson3",
+        ready=ready,
+        detail=detail,
+        upstream_url=OPENAPI_VALIDATOR_METADATA_URL,
+    )
+
+
+def _fetch_text(url: str) -> str:
+    if not url.startswith("https://"):
+        raise UpstreamError(f"{url} is not an https URL")
+    request = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:  # nosec B310 - https enforced above.
+            return response.read().decode("utf-8")
+    except OSError as error:
+        raise UpstreamError(f"{url} could not be read: {error}") from error
+
+
+def check_upstream_blockers(
+    fetch_json: Callable[[str], Mapping[str, Any]] | None = None,
+    fetch_xml: Callable[[str], str] | None = None,
+) -> tuple[BlockerStatus, ...]:
+    """Probe live PyPI/Maven Central readiness for tracked upstream blockers."""
+    if fetch_json is None:
+        def _default_json(url: str) -> Mapping[str, Any]:
+            status, payload = _request_json(url, github=False)
+            if status != 200 or not isinstance(payload, Mapping):
+                raise UpstreamError(f"{url} returned HTTP {status}")
+            return payload
+        fetch_json = _default_json
+    if fetch_xml is None:
+        fetch_xml = _fetch_text
+    return (
+        probe_onnxruntime_cp315(fetch_json(ONNXRUNTIME_PYPI_URL)),
+        probe_openapi_validator_jackson3(fetch_xml(OPENAPI_VALIDATOR_METADATA_URL)),
+    )
+
+
+def format_blocker_report(blockers: Sequence[BlockerStatus]) -> str:
+    rows = [
+        {
+            "detail": blocker.detail,
+            "issue": blocker.issue,
+            "name": blocker.name,
+            "ready": blocker.ready,
+            "upstream": blocker.upstream_url,
+        }
+        for blocker in blockers
+    ]
+    return json.dumps(rows, indent=2, sort_keys=True) + "\n"
+
+
 def main(
     argv: list[str] | None = None,
     fetch: Callable[[Pin], Stable] = fetch_stable,
     store_factory: Callable[[str], Any] = GhIssueStore,
     release_for: Callable[[str], Mapping[str, Any] | None] | None = None,
+    blocker_checker: Callable[[], Sequence[BlockerStatus]] | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(description="Compare repository pins to the latest stable upstream.")
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -1119,13 +1256,34 @@ def main(
         action="store_true",
         help="Move every linked consumer of a published stable release together.",
     )
+    parser.add_argument(
+        "--check-blockers",
+        action="store_true",
+        help="Probe PyPI/Maven Central readiness for tracked upstream blockers (#7751, #7423).",
+    )
+    parser.add_argument(
+        "--blockers-only",
+        action="store_true",
+        help="Print blocker readiness JSON only and skip repository pin checks.",
+    )
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "AutomatestHQ/shaft"))
     args = parser.parse_args(argv)
     try:
+        checker = blocker_checker or check_upstream_blockers
+        blockers: Sequence[BlockerStatus] = ()
+        if args.blockers_only:
+            blockers = checker()
+            sys.stdout.write(format_blocker_report(blockers))
+            return 0
+        if args.check_blockers:
+            try:
+                blockers = checker()
+            except UpstreamError as error:
+                print(f"[blocker] probe skipped due to upstream error: {error}", file=sys.stderr)
         pins = load_pins(args.root)
         upstream = {pin.name: fetch(pin) for pin in pins}
         store = store_factory(args.repo) if args.write else None
-        verdicts, _action = compare_and_suggest(pins, upstream, store)
+        verdicts, _action = compare_and_suggest(pins, upstream, store, blockers)
         if args.apply:
             source = release_for or (lambda name: fetch_uv_release() if name == "uv" else None)
             for component in ("uv",):
@@ -1135,6 +1293,9 @@ def main(
     except (UpstreamError, ValueError) as error:
         print(str(error), file=sys.stderr)
         return 1
+    if blockers:
+        for blocker in blockers:
+            sys.stderr.write(f"[blocker:{blocker.name}] ready={blocker.ready} ({blocker.detail})\n")
     sys.stdout.write(format_report(verdicts))
     return 0
 

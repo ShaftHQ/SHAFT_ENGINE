@@ -99,6 +99,8 @@ public class BrowserPermissionsNamespaceTest {
 
         Assert.expectThrows(UnsupportedOperationException.class,
                 () -> permissions.denyFor("https://example.test", "camera"));
+        Assert.expectThrows(UnsupportedOperationException.class,
+                () -> permissions.promptFor("https://example.test", "camera"));
         Assert.expectThrows(IllegalArgumentException.class,
                 () -> permissions.grantFor("https://example.test/path", "camera"));
         Assert.expectThrows(IllegalArgumentException.class,
