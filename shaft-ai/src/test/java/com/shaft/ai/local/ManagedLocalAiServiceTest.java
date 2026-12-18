@@ -45,6 +45,9 @@ class ManagedLocalAiServiceTest {
         assertTrue(first.startsWith(cache.resolve("staging/logs")));
         assertTrue(second.startsWith(cache.resolve("staging/logs")));
         assertFalse(first.equals(second));
+
+        ManagedLocalAiService service = service(cache, false, "auto", new ThrowingHost());
+        assertEquals(cache.toAbsolutePath().normalize(), service.effectiveCacheDirectory());
     }
 
     @Test

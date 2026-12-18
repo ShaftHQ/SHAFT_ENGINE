@@ -14,7 +14,7 @@ import validate_javadoc_coverage as javadoc  # noqa: E402
 
 REPO_ROOT = javadoc.REPO_ROOT
 BASELINE_PATH = Path(__file__).with_name("test_reference_baseline.json")
-_CALL = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
+_CALL = re.compile(r"\b([A-Za-z_]\w*)(?:\s*<[A-Za-z0-9_.,?\s\[\]]*>)?\s*\(")
 _REFERENCE = re.compile(r"::\s*([A-Za-z_]\w*)")
 
 

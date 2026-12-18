@@ -52,6 +52,9 @@ public class BrowserScriptNamespaceTest {
         Assert.assertEquals(invoke(script, "evaluate", new Class<?>[]{String.class}, "() => 1"), 1);
         Assert.assertEquals(invoke(script, "evaluateAsync", new Class<?>[]{String.class, Object.class},
                 "value => Promise.resolve(value)", "done"), "done");
+        ScriptActionsContract typedScript = new com.shaft.gui.playwright.browser.BrowserActions(session).script();
+        Assert.assertEquals(typedScript.evaluateAsync("() => 1"), 1);
+        Assert.assertEquals(typedScript.evaluateAsync("value => Promise.resolve(value)", "done"), "done");
     }
 
     @Test

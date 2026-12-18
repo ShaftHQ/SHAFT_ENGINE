@@ -920,7 +920,19 @@ public class TerminalActionsUnitTest {
             Assert.assertNotNull(created);
             verify(created).setPassword("pw");
             verify(created).connect();
-            verify(created).setUserInfo(any());
+            org.mockito.ArgumentCaptor<com.jcraft.jsch.UserInfo> userInfoCaptor =
+                    org.mockito.ArgumentCaptor.forClass(com.jcraft.jsch.UserInfo.class);
+            verify(created).setUserInfo(userInfoCaptor.capture());
+            com.jcraft.jsch.UserInfo userInfo = userInfoCaptor.getValue();
+            Assert.assertEquals(userInfo.getPassphrase(), "secret");
+            Assert.assertEquals(userInfo.getPassword(), "pw");
+            Assert.assertFalse(userInfo.promptPassword("Password:"));
+            Assert.assertFalse(userInfo.promptPassphrase("Passphrase:"));
+            Assert.assertFalse(userInfo.promptYesNo("Continue?"));
+            userInfo.showMessage("Banner");
+            String[] responses = ((com.jcraft.jsch.UIKeyboardInteractive) userInfo).promptKeyboardInteractive(
+                    "host", "user", "info", new String[]{"Code:"}, new boolean[]{false});
+            Assert.assertEquals(responses, new String[]{"response"});
 
             RuntimeException failure = Assert.expectThrows(RuntimeException.class,
                     () -> createSession.invoke(terminal, options));

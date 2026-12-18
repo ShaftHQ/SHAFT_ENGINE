@@ -105,9 +105,20 @@ public class SshShellSessionUnitTest {
         Mockito.verify(shellChannel).disconnect();
     }
 
-    @Test(description = "sendSecret should redact shell logs used for reporting")
-    public void sendSecretShouldUseShellRedactionPath() {
+    @Test(description = "sendSecret should write payload to shell and redact shell logs used for reporting")
+    public void sendSecretShouldUseShellRedactionPath() throws Exception {
+        PipedInputStream shellInput = new PipedInputStream();
+        PipedOutputStream shellOutput = new PipedOutputStream(shellInput);
+        PipedInputStream commandInput = new PipedInputStream();
+
         TerminalActions terminal = SHAFT.CLI.remoteTerminal("host.example.com", 22, "user", "", "");
+        SshShellSession shellSession = new SshShellSession(terminal, commandInput, shellOutput, SshShellOptions.builder().build());
+
+        shellSession.sendSecret("super-secret-token");
+        byte[] payload = shellInput.readNBytes("super-secret-token".length());
+        Assert.assertEquals(new String(payload, StandardCharsets.UTF_8), "super-secret-token");
+        shellSession.close();
+
         String redacted = terminal.redactShellLog("password=super-secret");
         Assert.assertFalse(redacted.contains("super-secret"));
         Assert.assertTrue(redacted.contains("password=***"));

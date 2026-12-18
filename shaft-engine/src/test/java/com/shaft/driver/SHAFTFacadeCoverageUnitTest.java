@@ -3,9 +3,19 @@ package com.shaft.driver;
 import com.shaft.cli.FileActions;
 import com.shaft.cli.SshConnectionOptions;
 import com.shaft.cli.TerminalActions;
+import com.shaft.driver.DriverFactory;
+import com.shaft.driver.internal.DriverFactory.DriverFactoryHelper;
+import com.shaft.gui.driver.DriverContract;
 import com.shaft.gui.driver.ShaftLocator;
 import com.shaft.driver.internal.WizardHelpers;
+import com.shaft.gui.internal.natural.NaturalActionExecutor;
+import com.shaft.gui.internal.natural.PlaywrightNaturalActionExecutor;
+import com.shaft.gui.playwright.internal.PlaywrightSession;
+import com.shaft.gui.playwright.internal.PlaywrightSessionFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -146,6 +156,8 @@ public class SHAFTFacadeCoverageUnitTest {
             Assert.assertNotNull(SHAFT.TestData.YAML.getInstance(yaml.toString()));
             Assert.assertNotNull(SHAFT.TestData.CSV.getInstance(csv.toString()));
             Assert.assertNotNull(SHAFT.TestData.EXCEL.getInstance(xlsx.toString()));
+            Assert.assertNotNull(new SHAFT.TestData.CSV(csv.toString()));
+            Assert.assertNotNull(new SHAFT.TestData.EXCEL(xlsx.toString()));
         } finally {
             Files.deleteIfExists(json);
             Files.deleteIfExists(yaml);
@@ -244,6 +256,38 @@ public class SHAFTFacadeCoverageUnitTest {
         Assert.assertTrue(SHAFT.Auth.stateFile("coverage-session").contains("coverage-session"));
         Assert.assertNotNull(SHAFT.GUI.Locator.role("button", "Save"));
         Assert.assertNotNull(SHAFT.GUI.Locator.accessibleName("Email"));
+    }
+
+    @Test
+    public void guiDriversExposeNaturalActAndPlaywrightHandle() {
+        org.openqa.selenium.WebDriver rawDriver = Mockito.mock(org.openqa.selenium.WebDriver.class);
+        DriverFactoryHelper helper = Mockito.mock(DriverFactoryHelper.class);
+        try (MockedConstruction<DriverFactory> ignoredFactory = Mockito.mockConstruction(DriverFactory.class,
+                (factory, ctx) -> Mockito.when(factory.getHelper(rawDriver)).thenReturn(helper));
+             MockedStatic<NaturalActionExecutor> natural = Mockito.mockStatic(NaturalActionExecutor.class)) {
+            SHAFT.GUI.WebDriver webDriver = new SHAFT.GUI.WebDriver(rawDriver);
+            DriverContract contract = webDriver;
+            Assert.assertSame(webDriver.act("Click save", "arg1"), webDriver);
+            Assert.assertSame(contract.act("Check title"), webDriver);
+            natural.verify(() -> NaturalActionExecutor.perform(helper, "Click save", "arg1"));
+            natural.verify(() -> NaturalActionExecutor.perform(helper, "Check title"));
+        }
+
+        com.microsoft.playwright.Playwright playwright = Mockito.mock(com.microsoft.playwright.Playwright.class);
+        com.microsoft.playwright.Browser browser = Mockito.mock(com.microsoft.playwright.Browser.class);
+        com.microsoft.playwright.BrowserContext context = Mockito.mock(com.microsoft.playwright.BrowserContext.class);
+        com.microsoft.playwright.Page page = Mockito.mock(com.microsoft.playwright.Page.class);
+        PlaywrightSession session = Mockito.mock(PlaywrightSession.class);
+        Mockito.when(session.playwright()).thenReturn(playwright);
+        try (MockedStatic<PlaywrightSessionFactory> factory = Mockito.mockStatic(PlaywrightSessionFactory.class);
+             MockedStatic<PlaywrightNaturalActionExecutor> pwNatural = Mockito.mockStatic(PlaywrightNaturalActionExecutor.class)) {
+            factory.when(() -> PlaywrightSessionFactory.attach(playwright, browser, context, page))
+                    .thenReturn(session);
+            SHAFT.GUI.Playwright pwDriver = new SHAFT.GUI.Playwright(playwright, browser, context, page);
+            Assert.assertSame(pwDriver.getPlaywright(), playwright);
+            Assert.assertSame(pwDriver.act("Open settings", "tab"), pwDriver);
+            pwNatural.verify(() -> PlaywrightNaturalActionExecutor.perform(session, "Open settings", "tab"));
+        }
     }
 
 }

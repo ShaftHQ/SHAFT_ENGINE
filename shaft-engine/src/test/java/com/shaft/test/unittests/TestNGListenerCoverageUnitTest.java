@@ -150,6 +150,23 @@ public class TestNGListenerCoverageUnitTest {
                 "alter() should not have taken the CUCUMBER branch for a plain TestNG suite.");
     }
 
+    @Test
+    public void beforeConfigurationAndOnTestStartForwardToReportPortalWhenEnabled() throws Exception {
+        TestNGListener listener = new TestNGListener();
+        ITestNGService rpService = Mockito.mock(ITestNGService.class);
+        setReportPortalEnabled(listener, true);
+        setReportPortalService(listener, rpService);
+
+        ITestResult configResult = createTestResult("beforeMethod", null);
+        ITestResult testResult = createTestResult("sampleTest", null);
+        listener.beforeConfiguration(configResult);
+        listener.onTestStart(testResult);
+
+        Assert.assertSame(getReportPortalService(listener), rpService);
+        Mockito.verify(rpService).startConfiguration(configResult);
+        Mockito.verify(rpService).startTestMethod(testResult);
+    }
+
     private static IMethodInstance methodInstance(String className, String methodName, boolean isTest) {
         IMethodInstance instance = Mockito.mock(IMethodInstance.class);
         ITestNGMethod method = createTestMethod(methodName);

@@ -123,6 +123,29 @@ class McpMobileToolchainServiceTest {
     }
 
     @Test
+    void processRunnerRunWithInputStreamsStdinAndDefaultDelegatesToRun() throws Exception {
+        FakeRunner fakeRunner = new FakeRunner();
+        McpProcessRunner.ProcessResult delegated = fakeRunner.runWithInput(
+                List.of("adb", "devices"), temp, Map.of(), Duration.ofSeconds(1), "ignored");
+        assertEquals(0, delegated.exitCode());
+        assertEquals(1, fakeRunner.commands.size());
+
+        Path echoSource = temp.resolve("StdinEcho.java");
+        Files.writeString(echoSource, """
+                public class StdinEcho {
+                    public static void main(String[] args) throws Exception {
+                        System.out.print(new String(System.in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                }
+                """);
+        String javaBin = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        McpProcessRunner.ProcessResult live = McpProcessRunner.system().runWithInput(
+                List.of(javaBin, echoSource.toString()), temp, Map.of(), Duration.ofSeconds(15), "hello-stdin");
+        assertEquals(0, live.exitCode(), live.stderr());
+        assertEquals("hello-stdin", live.stdout());
+    }
+
+    @Test
     void statusReportsRepairableDiagnosticsForMissingAndroidToolchain() {
         Path toolRoot = temp.resolve("tools");
         McpMobileToolchainService service = new McpMobileToolchainService(new FakeRunner(),

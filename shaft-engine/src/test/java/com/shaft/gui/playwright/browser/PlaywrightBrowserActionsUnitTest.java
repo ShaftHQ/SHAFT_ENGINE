@@ -4,6 +4,8 @@ import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Route;
+import com.shaft.gui.browser.internal.BrowserNetworkInterceptionRule;
+import com.shaft.gui.browser.NetworkInterceptionRequestBuilder;
 import com.shaft.gui.browser.internal.PlaywrightNetworkInterceptor;
 import com.shaft.gui.playwright.internal.PlaywrightSession;
 import com.shaft.tools.io.internal.HttpContractRecorder;
@@ -371,6 +373,36 @@ public class PlaywrightBrowserActionsUnitTest {
         Assert.assertSame(actions.captureScreenshot(Screenshots.VIEWPORT), actions);
         Assert.assertSame(actions.captureSnapshot(), actions);
         verify(page, org.mockito.Mockito.atLeast(2)).screenshot(any());
+    }
+
+    @Test
+    public void shouldRegisterNetworkInterceptionRuleViaBuilderAndBodyFromFile() throws Exception {
+        PlaywrightSession session = mock(PlaywrightSession.class);
+        BrowserContext context = mock(BrowserContext.class);
+        PlaywrightNetworkInterceptor interceptor = new PlaywrightNetworkInterceptor(context);
+        when(session.networkInterceptor()).thenReturn(interceptor);
+        BrowserActions actions = new BrowserActions(session);
+
+        Path bodyFile = Files.createTempFile("shaft-mock-body", ".json");
+        try {
+            Files.writeString(bodyFile, "{\"ok\":true}");
+            BrowserNetworkInterceptionRule directRule = BrowserNetworkInterceptionRule.validate(req -> false, resp -> { });
+            Assert.assertSame(actions.registerNetworkInterceptionRule(directRule, "Registered direct rule"), actions);
+
+            NetworkInterceptionRequestBuilder<BrowserActions> builder = new NetworkInterceptionRequestBuilder<>(
+                    actions,
+                    actions::registerNetworkInterceptionRule);
+            com.shaft.gui.driver.BrowserActionsContract returned = builder.get()
+                    .urlContains("/api/items")
+                    .respond()
+                    .statusCode(200)
+                    .bodyFromFile(bodyFile.toString())
+                    .perform();
+
+            Assert.assertSame(returned, actions);
+        } finally {
+            Files.deleteIfExists(bodyFile);
+        }
     }
 
 }

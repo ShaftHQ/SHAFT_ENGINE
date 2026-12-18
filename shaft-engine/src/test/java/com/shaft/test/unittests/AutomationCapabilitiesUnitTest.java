@@ -52,6 +52,11 @@ public class AutomationCapabilitiesUnitTest {
         Assert.assertTrue(exception.getMessage().contains("UiAutomator2"));
         Assert.assertTrue(exception.getMessage().contains("Android"));
         Assert.assertTrue(exception.getMessage().contains("getNativeDriver()"));
+
+        UnsupportedAutomationFeatureException direct = new UnsupportedAutomationFeatureException(
+                snapshot, snapshot.capability(AutomationFeature.WEBAUTHN));
+        Assert.assertEquals(direct.feature(), AutomationFeature.WEBAUTHN);
+        Assert.assertEquals(direct.backend(), AutomationBackend.APPIUM);
     }
 
     @Test

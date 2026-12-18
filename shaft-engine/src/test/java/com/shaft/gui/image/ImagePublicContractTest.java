@@ -74,6 +74,10 @@ public class ImagePublicContractTest {
         ImageTarget defaultTarget = ImageTarget.fromBytes(createPng());
         Assert.assertEquals(defaultTarget.minimumConfidence(), OptionalDouble.empty());
         Assert.assertEquals(defaultTarget.minimumConfidence(0.73).minimumConfidence(), OptionalDouble.of(0.73));
+        byte[] copy = defaultTarget.imageBytes();
+        Assert.assertTrue(copy.length > 0);
+        copy[0] ^= 1;
+        Assert.assertNotEquals(defaultTarget.imageBytes()[0], copy[0]);
     }
 
     @Test
