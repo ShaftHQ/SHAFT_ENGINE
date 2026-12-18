@@ -27,7 +27,6 @@ final class McpMobileInspectorRecordingService {
     private static final String DEFAULT_APPIUM_SERVER = "http://127.0.0.1:4723";
 
     private final ObjectMapper mapper = new ObjectMapper();
-    private final McpWorkspacePolicy workspacePolicy;
     private final McpMobileRecordingService recorder;
     private final McpMobileToolchainService toolchain;
     private final Map<String, McpMobileInspectorPlan> preparedPlans = new ConcurrentHashMap<>();
@@ -41,7 +40,6 @@ final class McpMobileInspectorRecordingService {
             McpWorkspacePolicy workspacePolicy,
             McpMobileRecordingService recorder,
             McpMobileToolchainService toolchain) {
-        this.workspacePolicy = workspacePolicy;
         this.recorder = recorder;
         this.toolchain = toolchain;
     }

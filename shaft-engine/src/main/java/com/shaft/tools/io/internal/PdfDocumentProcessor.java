@@ -217,7 +217,7 @@ public final class PdfDocumentProcessor {
             }
         }
         merged.sort(java.util.Comparator.comparingInt((OcrTextBlock block) -> block.bounds().y())
-                .thenComparingInt(block -> block.bounds().x()).thenComparing(block -> block.level().ordinal()));
+                .thenComparingInt(block -> block.bounds().x()).thenComparingInt(block -> block.level().ordinal()));
         String text = nativeResult.fullText();
         if (!uniqueOcrWords.isEmpty()) {
             text = text + System.lineSeparator() + String.join(" ", uniqueOcrWords);

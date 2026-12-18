@@ -286,14 +286,6 @@ public class ImageProcessingActions {
         return ranked.size() == 1;
     }
 
-    private static boolean hasUniqueMatch(ImageTarget target, byte[] currentPageScreenshot) {
-        List<ImageMatch> matches = listImageMatches(target, currentPageScreenshot);
-        if (target.occurrence().isPresent()) {
-            return target.occurrence().getAsInt() < matches.size();
-        }
-        return matches.size() == 1;
-    }
-
     private static List<ImageMatch> listImageMatches(ImageTarget target, byte[] currentPageScreenshot) {
         Objects.requireNonNull(target, "Image target cannot be null.");
         if (currentPageScreenshot == null || currentPageScreenshot.length == 0) {
@@ -328,10 +320,8 @@ public class ImageProcessingActions {
     private static String formatElementLocatorToImagePath(String locatorKey, String locatorLogText) {
         String elementFileName = ReportManagerHelper.getCallingClassFullName() + "_" + locatorKey;
         return locatorHashMapping.computeIfAbsent(elementFileName, key -> {
-            String hashedFileName = key.replaceAll("[\\[\\]\\'\\/:]", "").replaceAll("[\\W\\s]", "_").replaceAll("_{2}", "_")
-                    .replaceAll("_{2}", "_").replaceAll("contains", "_contains").replaceAll("_$", "");
             // https://github.com/ShaftHQ/SHAFT_ENGINE/issues/1604
-            hashedFileName = Hashing.sha256().hashString(key, StandardCharsets.UTF_8).toString();
+            String hashedFileName = Hashing.sha256().hashString(key, StandardCharsets.UTF_8).toString();
             ReportManager.logDiscrete("Element Locator \"" + locatorLogText + "\" was formatted to \"" + key + "\".", Level.DEBUG);
             return hashedFileName;
         });

@@ -391,8 +391,8 @@ public class ShaftRestAssuredFilter implements Filter {
         if ((trimmed.startsWith("{") && trimmed.endsWith("}"))
                 || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
             try {
-                JsonParser.parseString(trimmed);
-                return true;
+                JsonElement parsed = JsonParser.parseString(trimmed);
+                return parsed.isJsonObject() || parsed.isJsonArray();
             } catch (JsonParseException ignored) {
                 // Not parseable — content only superficially resembles JSON
             }

@@ -142,10 +142,6 @@ public final class MobileActions implements MobileActionsContract {
         @Override public TouchActions touchActions() { return MobileActions.this.touchActions(); }
     }
 
-    private UnsupportedOperationException unsupported(String category) {
-        return new UnsupportedOperationException("Mobile " + category + " actions are not available yet for this session.");
-    }
-
     private static AppiumDriver liveAppiumDriver(SHAFT.GUI.WebDriver owner) {
         if (owner == null) {
             throw new UnsupportedOperationException("Mobile actions require a live Appium session.");

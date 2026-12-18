@@ -13,7 +13,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
  * The polling collector runs on a scheduled executor, where an uncaught exception silently
@@ -40,6 +42,57 @@ class PollingBrowserEventCollectorResilienceTest {
                 "Polling must keep running after an unexpected runtime failure in one cycle.");
         assertEquals(List.of("The compatibility listener skipped one polling cycle."), warnings,
                 "The unexpected failure must be reported exactly once.");
+    }
+
+    @Test
+    void startAfterCloseIsNoOp() {
+        List<String> warnings = new CopyOnWriteArrayList<>();
+        WebDriver driver = new ThrowingDriver(new AtomicInteger());
+        PollingBrowserEventCollector collector =
+                new PollingBrowserEventCollector(driver, true, List.of());
+        collector.close();
+        collector.start(signal -> {
+        }, warnings::add);
+        assertTrue(warnings.isEmpty());
+    }
+
+    @Test
+    void doubleStartEmitsFallbackWarningOnce() {
+        List<String> warnings = new CopyOnWriteArrayList<>();
+        WebDriver driver = new ThrowingDriver(new AtomicInteger());
+        PollingBrowserEventCollector collector =
+                new PollingBrowserEventCollector(driver, true, List.of());
+        try {
+            collector.start(signal -> {
+            }, warnings::add);
+            collector.start(signal -> {
+            }, warnings::add);
+        } finally {
+            collector.close();
+        }
+        assertEquals(1, warnings.stream().filter(w -> w.contains("BiDi was unavailable")).count());
+    }
+
+    @Test
+    void warningConsumerClosingCollectorDoesNotThrowRejectedExecution() {
+        AtomicInteger polls = new AtomicInteger();
+        WebDriver driver = new ThrowingDriver(polls);
+        PollingBrowserEventCollector collector =
+                new PollingBrowserEventCollector(driver, true, List.of());
+        collector.start(signal -> {
+        }, message -> collector.close());
+        assertEquals(0, polls.get());
+    }
+
+    @Test
+    void startRejectsNonJavascriptExecutorDriver() {
+        WebDriver driver = mock(WebDriver.class);
+        try (PollingBrowserEventCollector collector =
+                new PollingBrowserEventCollector(driver, false, List.of())) {
+            assertThrows(IllegalArgumentException.class, () -> collector.start(signal -> {
+            }, message -> {
+            }));
+        }
     }
 
     private static void waitFor(java.util.function.BooleanSupplier condition, Duration timeout)

@@ -367,12 +367,6 @@ public final class TestCommand implements Callable<Integer> {
         return cmd;
     }
 
-    private static void addIfNotBlank(List<String> cmd, String prefix, @Nullable String value) {
-        if (value != null && !value.isBlank()) {
-            cmd.add(prefix + value.trim());
-        }
-    }
-
     static List<String> findFailedSelectors(Path resultsDir) {
         if (!Files.isDirectory(resultsDir)) {
             return List.of();

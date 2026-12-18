@@ -253,9 +253,9 @@ public class EngineService {
 
     /**
      * Resolves the WEB-engine browser name to launch. An explicit {@code targetBrowser} always wins
-     * and is written into {@code SHAFT.Properties.web}'s {@code targetBrowserName} so downstream
+     * and is written into {@code SHAFT.Properties.web.targetBrowserName} so downstream
      * engine bootstrap reads the same value; an omitted (null) {@code targetBrowser} defers entirely
-     * to the already-configured {@code targetBrowserName} property (design doc Decision 3: optional
+     * to the already-configured {@code SHAFT.Properties.web.targetBrowserName} property (design doc Decision 3: optional
      * only because a deterministic default -- {@code @DefaultValue("chrome")} -- exists) instead of
      * overwriting it.
      *

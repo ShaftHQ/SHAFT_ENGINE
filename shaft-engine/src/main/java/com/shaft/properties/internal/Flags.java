@@ -21,6 +21,8 @@ public interface Flags extends EngineProperties<Flags> {
         EngineProperties.logPropertyUpdate(key, value);
     }
 
+    // Must share the Properties.class monitor with Properties.refreshThreadFlags and Properties.clearForCurrentThread.
+    @SuppressWarnings("LockOnNonEnclosingClassLiteral")
     private static void setProperty(String key, String value) {
         // Engine-wide flags are updated under a dedicated lock and then safely
         // published through the volatile Properties.baseFlags reference.

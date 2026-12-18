@@ -16,8 +16,6 @@ import com.shaft.tools.io.ReportManager;
 import com.shaft.tools.io.internal.*;
 import lombok.Getter;
 import org.apache.logging.log4j.Level;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.testng.*;
 import org.testng.annotations.ITestAnnotation;
 import org.testng.internal.IResultListener2;
@@ -65,8 +63,6 @@ import java.util.stream.Collectors;
  */
 public class TestNGListener implements IAlterSuiteListener, IAnnotationTransformer,
         IExecutionListener, ISuiteListener, IInvokedMethodListener, ITestListener, IResultListener2, IMethodInterceptor, IClassListener {
-
-    private static final Logger logger = LogManager.getLogger(TestNGListener.class);
 
     static {
         com.shaft.tools.io.internal.TestFrameworkBridge.registerReportPortalProbe(
@@ -142,6 +138,8 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
     }
 
     private record TestExecutionCounts(int passed, int failed, int skipped, int flaky) {
+        // Invoked reflectively by TestNGListenerCoverageUnitTest.
+        @SuppressWarnings("UnusedMethod")
         int finalPassed() {
             return passed + flaky;
         }
@@ -810,6 +808,8 @@ public class TestNGListener implements IAlterSuiteListener, IAnnotationTransform
             setStackTrace(original.getStackTrace());
         }
 
+        // Report the original exception class name instead of ReportPortalSafeThrowable.
+        @SuppressWarnings("OverrideThrowableToString")
         @Override
         public String toString() {
             return originalType + (getMessage() == null || getMessage().isBlank() ? "" : ": " + getMessage());

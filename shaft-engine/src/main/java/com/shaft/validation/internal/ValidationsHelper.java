@@ -732,7 +732,7 @@ public class ValidationsHelper {
         AtomicBoolean actual = new AtomicBoolean(false);
         AtomicBoolean validationState = new AtomicBoolean(false);
         AtomicInteger elementCount = new AtomicInteger();
-        AtomicReference<ValidationEnums.VisualValidationEngine> internalVisualEngine = new AtomicReference<>(visualValidationEngine);
+        ValidationEnums.VisualValidationEngine internalVisualEngine = visualValidationEngine;
         List<List<Object>> attachments = new ArrayList<>();
         AtomicBoolean visualComparisonAttached = new AtomicBoolean(false);
         // #7052: remember why the element could not be captured, so a missing element is reported
@@ -743,7 +743,7 @@ public class ValidationsHelper {
         try {
             //https://github.com/assertthat/selenium-shutterbug/issues/105
             if (Properties.web.targetBrowserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
-                internalVisualEngine.set(ValidationEnums.VisualValidationEngine.EXACT_OPENCV);
+                internalVisualEngine = ValidationEnums.VisualValidationEngine.EXACT_OPENCV;
             }
 
             // get reference image
@@ -789,7 +789,7 @@ public class ValidationsHelper {
         }
         //reporting block
         Object actualForReport = describeMatchesActual(validationState.get(), actual.get(), lookupFailure, locator);
-        reportElementMatches(driver, locator, internalVisualEngine.get(), validationState.get(), expected.get(), actualForReport,
+        reportElementMatches(driver, locator, internalVisualEngine, validationState.get(), expected.get(), actualForReport,
                 elementCount.get() == 0, attachments, visualComparisonAttached.get());
     }
 

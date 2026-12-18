@@ -219,8 +219,8 @@ public final class VerifiedArtifactStore {
                 throw new IOException("SHAFT setup paths must not contain symbolic links: " + current);
             }
             if (Files.exists(current, java.nio.file.LinkOption.NOFOLLOW_LINKS)
-                    && Files.getAttribute(current, "basic:isOther", java.nio.file.LinkOption.NOFOLLOW_LINKS)
-                    .equals(Boolean.TRUE)) {
+                    && Files.readAttributes(current, java.nio.file.attribute.BasicFileAttributes.class,
+                            java.nio.file.LinkOption.NOFOLLOW_LINKS).isOther()) {
                 throw new IOException("SHAFT setup paths must not contain reparse/special entries: " + current);
             }
             if (current.equals(trustedAnchor)) {

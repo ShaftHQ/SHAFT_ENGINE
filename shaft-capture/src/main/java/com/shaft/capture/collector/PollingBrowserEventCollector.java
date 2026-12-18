@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
@@ -38,6 +39,8 @@ public final class PollingBrowserEventCollector implements BrowserEventCollector
         return thread;
     });
     private final AtomicBoolean warned = new AtomicBoolean();
+    private volatile boolean closed;
+    private volatile ScheduledFuture<?> pollTask;
     private volatile String lastUrl = "";
     private Set<String> lastWindows = Set.of();
 
@@ -150,23 +153,39 @@ public final class PollingBrowserEventCollector implements BrowserEventCollector
 
     @Override
     public void start(Consumer<BrowserSignal> signalConsumer, Consumer<String> warningConsumer) {
-        if (!(driver instanceof JavascriptExecutor)) {
-            throw new IllegalArgumentException("Capture fallback requires JavaScript execution.");
+        synchronized (this) {
+            if (closed || pollTask != null || executor.isShutdown()) {
+                return;
+            }
+            if (!(driver instanceof JavascriptExecutor)) {
+                throw new IllegalArgumentException("Capture fallback requires JavaScript execution.");
+            }
         }
         if (reportFallbackWarning) {
             warningConsumer.accept(
                     "WebDriver BiDi was unavailable; using the compatibility listener. "
                             + "Cross-origin frame and prompt coverage may be limited.");
         }
-        executor.scheduleWithFixedDelay(
-                () -> poll(signalConsumer, warningConsumer),
-                0,
-                POLL_INTERVAL.toMillis(),
-                TimeUnit.MILLISECONDS);
+        synchronized (this) {
+            if (closed || pollTask != null || executor.isShutdown()) {
+                return;
+            }
+            pollTask = executor.scheduleWithFixedDelay(
+                    () -> poll(signalConsumer, warningConsumer),
+                    0,
+                    POLL_INTERVAL.toMillis(),
+                    TimeUnit.MILLISECONDS);
+        }
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        closed = true;
+        ScheduledFuture<?> task = pollTask;
+        if (task != null) {
+            task.cancel(false);
+            pollTask = null;
+        }
         executor.shutdownNow();
     }
 

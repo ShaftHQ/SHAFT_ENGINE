@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
@@ -103,6 +104,7 @@ final class CaptureEventPipeline implements AutoCloseable {
     // advanced the old scalar past them. Pruned to the interaction window's worth of history.
     private final List<Instant> recentInteractionTimestamps = new ArrayList<>();
     private final ScheduledExecutorService debounceExecutor;
+    private final ScheduledFuture<?> flushTask;
     private long sequence;
     private String lastNavigationUrl = "";
     private Instant lastNavigationAt = Instant.EPOCH;
@@ -141,7 +143,7 @@ final class CaptureEventPipeline implements AutoCloseable {
             thread.setDaemon(true);
             return thread;
         });
-        debounceExecutor.scheduleWithFixedDelay(this::flushReady, 100, 100, TimeUnit.MILLISECONDS);
+        flushTask = debounceExecutor.scheduleWithFixedDelay(this::flushReady, 100, 100, TimeUnit.MILLISECONDS);
     }
 
     synchronized void accept(BrowserSignal signal) {
@@ -241,9 +243,13 @@ final class CaptureEventPipeline implements AutoCloseable {
         if (closed) {
             return;
         }
-        flushAll();
-        closed = true;
-        debounceExecutor.shutdownNow();
+        try {
+            flushAll();
+        } finally {
+            closed = true;
+            flushTask.cancel(false);
+            debounceExecutor.shutdownNow();
+        }
     }
 
     private synchronized void flushReady() {
@@ -1208,7 +1214,6 @@ final class CaptureEventPipeline implements AutoCloseable {
         }
         // Check if target is a text-entry element
         String tagName = string(signal.target().get("tagName")).toLowerCase(Locale.ROOT);
-        String type = string(signal.target().get("attributes"));
         if ("textarea".equals(tagName)) {
             return true;
         }

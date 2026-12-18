@@ -30,6 +30,7 @@ import com.shaft.tools.io.internal.AllureAttachments;
 import io.qameta.allure.Step;
 import io.qameta.allure.model.Parameter;
 import org.apache.logging.log4j.Level;
+import org.jspecify.annotations.Nullable;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -588,25 +589,13 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
     private Outcome pollFocusedBrowserValue(Object reportedExpected) {
         boolean contextCount = isBrowsingContextCount();
         boolean contextOwnedValue = "browserValueEquals".equals(validationMethod);
+        boolean useContext = contextCount || contextOwnedValue;
         Object comparisonExpected = contextCount ? String.valueOf(reportedExpected) : reportedExpected;
-        Page page = null;
-        BrowserContext context = null;
-        if (contextCount || contextOwnedValue) {
-            context = session.browserContext();
-            if (context == null || context.isClosed()) {
-                throw new UnsupportedOperationException("Browser validations require a live Playwright browser context.");
-            }
-        } else {
-            page = session.page();
-            if (page == null || page.isClosed()) {
-                throw new UnsupportedOperationException("Browser validations require a live Playwright page.");
-            }
-        }
-        Page activePage = page;
-        BrowserContext activeContext = context;
+        Page activePage = useContext ? null : requireLivePage();
+        BrowserContext activeContext = useContext ? requireLiveContext() : null;
         AtomicReference<Object> actual = new AtomicReference<>();
         AtomicReference<RuntimeException> failure = new AtomicReference<>();
-        AtomicReference<RuntimeException> waitFailure = new AtomicReference<>();
+        RuntimeException waitFailure = null;
         AtomicBoolean matched = new AtomicBoolean();
         BooleanSupplier condition = () -> {
             try {
@@ -623,35 +612,59 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
             }
         };
         try {
-            if (contextCount || contextOwnedValue) {
+            if (useContext) {
                 Objects.requireNonNull(activeContext).waitForCondition(condition);
             } else {
                 Objects.requireNonNull(activePage).waitForCondition(condition);
             }
         } catch (RuntimeException exception) {
-            waitFailure.set(exception);
+            waitFailure = exception;
             ReportManagerHelper.logDiscrete(exception);
         }
         if (!matched.get()) {
-            if (contextOwnedValue && failure.get() != null) {
-                throw failure.get();
-            }
-            if (contextOwnedValue && waitFailure.get() != null
-                    && !(waitFailure.get() instanceof TimeoutError)) {
-                throw waitFailure.get();
-            }
-            if (failure.get() != null) {
-                ReportManagerHelper.logDiscrete(failure.get());
-            }
-            Object safeExpected = reportedBrowserValue(comparisonExpected);
-            return new Outcome(false, safeExpected, null,
-                    commonParameters(safeExpected, null), List.of(), page);
+            return buildUnmatchedBrowserOutcome(contextOwnedValue, comparisonExpected, failure.get(), waitFailure, activePage);
         }
         Object reportedActual = actual.get();
         Object safeExpected = reportedBrowserValue(comparisonExpected);
         Object safeActual = reportedBrowserValue(reportedActual);
         return new Outcome(compare(comparisonExpected, reportedActual), safeExpected, safeActual,
-                commonParameters(safeExpected, safeActual), List.of(), page);
+                commonParameters(safeExpected, safeActual), List.of(), activePage);
+    }
+
+    private BrowserContext requireLiveContext() {
+        BrowserContext context = session.browserContext();
+        if (context == null || context.isClosed()) {
+            throw new UnsupportedOperationException("Browser validations require a live Playwright browser context.");
+        }
+        return context;
+    }
+
+    private Page requireLivePage() {
+        Page page = session.page();
+        if (page == null || page.isClosed()) {
+            throw new UnsupportedOperationException("Browser validations require a live Playwright page.");
+        }
+        return page;
+    }
+
+    private Outcome buildUnmatchedBrowserOutcome(
+            boolean contextOwnedValue,
+            Object comparisonExpected,
+            @Nullable RuntimeException failure,
+            @Nullable RuntimeException waitFailure,
+            @Nullable Page page) {
+        if (contextOwnedValue && failure != null) {
+            throw failure;
+        }
+        if (contextOwnedValue && waitFailure != null && !(waitFailure instanceof TimeoutError)) {
+            throw waitFailure;
+        }
+        if (failure != null) {
+            ReportManagerHelper.logDiscrete(failure);
+        }
+        Object safeExpected = reportedBrowserValue(comparisonExpected);
+        return new Outcome(false, safeExpected, null,
+                commonParameters(safeExpected, null), List.of(), page);
     }
 
     private boolean isBrowsingContextCount() {

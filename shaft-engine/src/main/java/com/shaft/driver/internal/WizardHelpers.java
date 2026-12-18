@@ -6,13 +6,11 @@ import com.shaft.validation.internal.*;
 import org.openqa.selenium.By;
 
 public class WizardHelpers {
-    static DriverFactoryHelper helper;
 
     public static class WebDriverAssertions implements com.shaft.gui.driver.DriverAssertions {
         private final DriverFactoryHelper instanceHelper;
 
         public WebDriverAssertions(DriverFactoryHelper helper) {
-            WizardHelpers.helper = helper;
             this.instanceHelper = helper;
         }
 
@@ -23,7 +21,7 @@ public class WizardHelpers {
 
         @Override
         public WebDriverElementValidationsBuilder element(By locator) {
-            return com.shaft.validation.Validations.assertThat().element(helper.getDriver(), locator);
+            return com.shaft.validation.Validations.assertThat().element(instanceHelper.getDriver(), locator);
         }
 
         @Override
@@ -42,7 +40,6 @@ public class WizardHelpers {
         private final DriverFactoryHelper instanceHelper;
 
         public WebDriverVerifications(DriverFactoryHelper helper) {
-            WizardHelpers.helper = helper;
             this.instanceHelper = helper;
         }
 
@@ -53,7 +50,7 @@ public class WizardHelpers {
 
         @Override
         public WebDriverElementValidationsBuilder element(By locator) {
-            return com.shaft.validation.Validations.verifyThat().element(helper.getDriver(), locator);
+            return com.shaft.validation.Validations.verifyThat().element(instanceHelper.getDriver(), locator);
         }
 
         @Override
