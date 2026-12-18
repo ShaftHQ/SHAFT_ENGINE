@@ -136,8 +136,8 @@
         <!-- REST Assured 6.3.0 and openapi-request-validator-core 3.0.0 still call
              SchemaRegistry.getSchema(com.fasterxml.jackson.databind.JsonNode). networknt 3.x
              removed that overload (Atlassian #21/#37; PR #24 unmerged). Keep 2.0.8 until
-             Atlassian ships a Jackson-3-compatible release; see #7423. shaft-mcp stays on
-             3.0.9 with an engine exclusion; classpath risk tracked in #7483. -->
+             Atlassian ships a Jackson-3-compatible release; see #7423. #7483 isolated
+             shaft-mcp on 3.0.9 with engine exclusions. -->
         <json.schema.validator.version>2.0.8</json.schema.validator.version>
         <openapi.request.validator.version>3.0.0</openapi.request.validator.version>
         <json.path.version>3.0.0</json.path.version>

@@ -159,9 +159,10 @@
                  That method exists on networknt 3.0.0. The parent pin 2.0.8 keeps
                  REST Assured convergence and removes the method, so the stdio
                  server exits 1. This entry outranks the parent for shaft-mcp.
-                 #7483: shaft-engine's openapi-request-validator + REST Assured jsv are
-                 excluded below so Jackson-2 SchemaRegistry.getSchema never meets
-                 this module's networknt 3.x. Do not enable swaggerValidationEnabled
+                 Historical #7483 isolation boundary: shaft-engine's
+                 openapi-request-validator + REST Assured jsv are excluded below so
+                 Jackson-2 SchemaRegistry.getSchema never meets this module's
+                 networknt 3.0.9. Do not enable swaggerValidationEnabled
                  or matchesJsonSchema on the mcp classpath. -->
             <dependency>
                 <groupId>com.networknt</groupId>
@@ -210,13 +211,14 @@
                     <groupId>org.slf4j</groupId>
                     <artifactId>jcl-over-slf4j</artifactId>
                 </exclusion>
-                <!-- Engine networknt 2.0.8 must not win over mcp's 3.0.8 pin. -->
+                <!-- Engine networknt 2.0.8 must not win over mcp's 3.0.9 pin. -->
                 <exclusion>
                     <groupId>com.networknt</groupId>
                     <artifactId>json-schema-validator</artifactId>
                 </exclusion>
-                <!-- #7483: isolate Jackson-2 OpenAPI / REST Assured jsv from mcp's
-                     networknt 3.x classpath (latent NoSuchMethodError on getSchema). -->
+                <!-- Historical #7483 isolation boundary: isolate Jackson-2 OpenAPI /
+                     REST Assured jsv from mcp's networknt 3.0.9 classpath (latent
+                     NoSuchMethodError on getSchema). -->
                 <exclusion>
                     <groupId>com.atlassian.oai</groupId>
                     <artifactId>openapi-request-validator-restassured</artifactId>

@@ -113,6 +113,22 @@ class VisualOcrWorkflowTest(unittest.TestCase):
         self.assertIn("github.event.inputs.tests", flutter_run)
         self.assertNotIn("-Dshaft.enableFlutterE2E=true", native_run)
         self.assertNotIn("%regex[.*FlutterTest.*]", native_run)
+        self.assertIn("Flutter_Demo_App_Build", workflow["jobs"]["Workflow_Summary"]["needs"])
+        self.assertIn("Flutter_Demo_App_Build", workflow["jobs"]["notify_e2e_tests_failure"]["needs"])
+        self.assertNotIn("continue-on-error", workflow["jobs"]["Flutter_Demo_App_Build"])
+        self.assertGreaterEqual(workflow["jobs"]["Flutter_Demo_App_Build"]["timeout-minutes"], 30)
+        for job_name, job in (
+            ("Android_Native_BrowserStack", native),
+            ("Android_Flutter_BrowserStack", flutter),
+        ):
+            # assert-justified: tightened 3 substring assertIn checks into exact equality
+            expected_if = (
+                "${{ !cancelled() && needs.Prepare_Maven_Cache.result == 'success' && "
+                "(github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' "
+                "|| github.event.inputs.jobs == 'all' "
+                f"|| contains(format(',{{0}},', github.event.inputs.jobs), ',{job_name},')) }}}}"
+            )
+            self.assertEqual(expected_if, job["if"], job_name)
         self.assertIn("Android_Flutter_BrowserStack", workflow["jobs"]["Workflow_Summary"]["needs"])
         self.assertIn("Android_Flutter_BrowserStack", workflow["jobs"]["notify_e2e_tests_failure"]["needs"])
         self.assertNotIn("Android_Flutter_Emulator_E2E", workflow["jobs"]["Workflow_Summary"]["needs"])
@@ -136,6 +152,24 @@ class VisualOcrWorkflowTest(unittest.TestCase):
             self.assertLess(setup, wire_idx, names)
             setup_step = next(step for step in job_steps if step.get("name") == "Setup Test Environment")
             self.assertEqual("true", setup_step["with"]["mobile-apps"])
+
+    def test_global_testing_scope_has_no_duplicate_entries(self):
+        for workflow_path in (WORKFLOW, LOCAL_WORKFLOW):
+            with self.subTest(workflow=workflow_path.name):
+                workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+                entries = [
+                    item.strip()
+                    for item in workflow["env"]["GLOBAL_TESTING_SCOPE"].split(",")
+                    if item.strip()
+                ]
+                seen = set()
+                duplicates = []
+                for entry in entries:
+                    if entry in seen:
+                        duplicates.append(entry)
+                    else:
+                        seen.add(entry)
+                self.assertEqual([], duplicates)
 
     def test_local_flutter_android_sdk_omits_deprecated_tools_package(self):
         # Mirror e2eTests Flutter_Demo_App_Build (#5826): Google no longer serves SDK
