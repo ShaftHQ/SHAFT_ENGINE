@@ -111,9 +111,9 @@ jobs:
 
   Prepare_Maven_Cache:
     runs-on: ubuntu-24.04
-    # Previously 3 sequential build_retry.sh 4 45 Maven calls hit Central 429s and timed out
+    # 3 sequential build_retry.sh 4 45 Maven calls hit Central 429s and timed out
     # at 15m on 2026-12-18 (run 50238378270), cancelling all 28 non-always() downstream jobs
-    # (27 test jobs + Flutter_Demo_App_Build). Consolidated to 2 sequential Maven calls.
+    # (27 test jobs + Flutter_Demo_App_Build).
     timeout-minutes: 30
     permissions:
       contents: read
@@ -127,8 +127,9 @@ jobs:
       - name: Warm Maven repository cache
         shell: bash
         run: |
-          bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli,shaft-browserstack -am install -DskipTests -Dgpg.skip -Dmaven.javadoc.skip=true
-          bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli,shaft-browserstack -am org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline -DskipTests -Dgpg.skip -DexcludeGroupIds=io.github.shafthq
+          bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli -am install -DskipTests -Dgpg.skip -Dmaven.javadoc.skip=true
+          bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli -am org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline -DskipTests -Dgpg.skip -DexcludeGroupIds=io.github.shafthq
+          bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-browserstack -am install -DskipTests -Dgpg.skip -Dmaven.javadoc.skip=true
 
   Ubuntu_Database:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' || github.event.inputs.jobs == 'all' || contains(format(',{0},', github.event.inputs.jobs), ',Ubuntu_Database,')
