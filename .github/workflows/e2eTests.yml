@@ -110,7 +110,9 @@ jobs:
 
   Prepare_Maven_Cache:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 3 sequential build_retry.sh 4 45 Maven calls hit Central 429s and timed out
+    # at 15m on 2026-12-18 (run 50238378270), cancelling all 27 downstream jobs.
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
