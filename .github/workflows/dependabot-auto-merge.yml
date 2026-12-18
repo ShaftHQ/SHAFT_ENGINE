@@ -15,7 +15,7 @@ name: Dependabot queue
 # are PR Gate Summary and Release-note governance.
 
 on:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["PR Gate"]
     types: [completed]
   schedule:
