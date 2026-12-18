@@ -646,10 +646,6 @@ class LinkedPinSyncTest(unittest.TestCase):
             uv_release_from_github_payload({"tag_name": "0.12.4", "assets": assets[:-1]})
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PreserveFormatTest(unittest.TestCase):
     """#7205: a one-pin bump edits one line, keeping compact entries compact."""
 
@@ -784,4 +780,22 @@ class UpstreamBlockerProbeTest(unittest.TestCase):
             with self.assertRaises(UpstreamError):
                 _request_json("https://pypi.org/pypi/onnxruntime/json", github=False)
 
+    def test_http_exceptions_wrap_as_upstream_error_in_text_and_maven_fetch(self) -> None:
+        import http.client
+        from unittest.mock import patch
+        from scripts.ci.watch_upstream_pins import UpstreamError, _fetch_text, fetch_maven_central
 
+        for exc in (
+            http.client.IncompleteRead(b"partial"),
+            http.client.RemoteDisconnected("closed"),
+        ):
+            with self.subTest(exc=type(exc).__name__):
+                with patch("scripts.ci.watch_upstream_pins.urllib.request.urlopen", side_effect=exc):
+                    with self.assertRaises(UpstreamError):
+                        _fetch_text("https://repo1.maven.org/maven2/example/maven-metadata.xml")
+                    with self.assertRaises(UpstreamError):
+                        fetch_maven_central("https://repo1.maven.org/maven2/example/maven-metadata.xml")
+
+
+if __name__ == "__main__":
+    unittest.main()
