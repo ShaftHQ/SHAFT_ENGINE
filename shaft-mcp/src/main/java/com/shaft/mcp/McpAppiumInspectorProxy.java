@@ -5,6 +5,7 @@ import tools.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,8 +38,8 @@ final class McpAppiumInspectorProxy implements AutoCloseable {
     private final Controller controller;
     private final String capabilitiesJson;
     private final ExecutorService executor;
-    private HttpServer server;
-    private CompletableFuture<Void> shutdownFuture;
+    private @Nullable HttpServer server;
+    private @Nullable CompletableFuture<Void> shutdownFuture;
     private boolean closed;
 
     McpAppiumInspectorProxy(
@@ -61,17 +62,30 @@ final class McpAppiumInspectorProxy implements AutoCloseable {
         if (closed) {
             throw new IllegalStateException("Appium Inspector proxy is closed.");
         }
+        if (server != null) {
+            throw new IllegalStateException("Appium Inspector proxy is already started.");
+        }
+        HttpServer created = null;
         try {
-            server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
-            server.createContext("/shaft-inspector/control", this::handleControl);
-            server.createContext("/shaft-inspector/status", this::handleStatus);
-            server.createContext("/shaft-inspector", this::handleWrapper);
-            server.createContext("/", this::handleProxy);
-            server.setExecutor(executor);
-            server.start();
-            return "http://127.0.0.1:" + server.getAddress().getPort() + "/shaft-inspector";
-        } catch (IOException exception) {
-            throw new IllegalStateException("Appium Inspector proxy could not start.", exception);
+            created = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+            created.createContext("/shaft-inspector/control", this::handleControl);
+            created.createContext("/shaft-inspector/status", this::handleStatus);
+            created.createContext("/shaft-inspector", this::handleWrapper);
+            created.createContext("/", this::handleProxy);
+            created.setExecutor(executor);
+            created.start();
+            this.server = created;
+            return "http://127.0.0.1:" + created.getAddress().getPort() + "/shaft-inspector";
+        } catch (IOException ioException) {
+            if (created != null) {
+                created.stop(0);
+            }
+            throw new IllegalStateException("Appium Inspector proxy could not start.", ioException);
+        } catch (RuntimeException | Error exception) {
+            if (created != null) {
+                created.stop(0);
+            }
+            throw exception;
         }
     }
 
@@ -379,9 +393,15 @@ final class McpAppiumInspectorProxy implements AutoCloseable {
             shutdownFuture = null;
         }
         if (server != null) {
-            server.stop(0);
+            try {
+                server.stop(0);
+            } finally {
+                server = null;
+                executor.shutdownNow();
+            }
+        } else {
+            executor.shutdownNow();
         }
-        executor.shutdownNow();
     }
 
     private static void sleep() {

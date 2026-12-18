@@ -87,7 +87,7 @@ final class SeleniumBrowserDownload implements BrowserDownload {
             if (staging != null) {
                 try {
                     deleteStaging(staging);
-                } catch (Throwable cleanupFailure) {
+                } catch (IOException | RuntimeException | Error cleanupFailure) {
                     if (primaryFailure != null) {
                         primaryFailure.addSuppressed(cleanupFailure);
                     } else if (cleanupFailure instanceof IOException ioFailure) {

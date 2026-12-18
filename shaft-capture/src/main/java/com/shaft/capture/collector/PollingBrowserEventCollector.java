@@ -39,7 +39,7 @@ public final class PollingBrowserEventCollector implements BrowserEventCollector
         return thread;
     });
     private final AtomicBoolean warned = new AtomicBoolean();
-    private boolean closed;
+    private volatile boolean closed;
     private volatile ScheduledFuture<?> pollTask;
     private volatile String lastUrl = "";
     private Set<String> lastWindows = Set.of();
@@ -152,23 +152,30 @@ public final class PollingBrowserEventCollector implements BrowserEventCollector
     }
 
     @Override
-    public synchronized void start(Consumer<BrowserSignal> signalConsumer, Consumer<String> warningConsumer) {
-        if (closed || executor.isShutdown()) {
-            return;
-        }
-        if (!(driver instanceof JavascriptExecutor)) {
-            throw new IllegalArgumentException("Capture fallback requires JavaScript execution.");
+    public void start(Consumer<BrowserSignal> signalConsumer, Consumer<String> warningConsumer) {
+        synchronized (this) {
+            if (closed || pollTask != null || executor.isShutdown()) {
+                return;
+            }
+            if (!(driver instanceof JavascriptExecutor)) {
+                throw new IllegalArgumentException("Capture fallback requires JavaScript execution.");
+            }
         }
         if (reportFallbackWarning) {
             warningConsumer.accept(
                     "WebDriver BiDi was unavailable; using the compatibility listener. "
                             + "Cross-origin frame and prompt coverage may be limited.");
         }
-        pollTask = executor.scheduleWithFixedDelay(
-                () -> poll(signalConsumer, warningConsumer),
-                0,
-                POLL_INTERVAL.toMillis(),
-                TimeUnit.MILLISECONDS);
+        synchronized (this) {
+            if (closed || pollTask != null || executor.isShutdown()) {
+                return;
+            }
+            pollTask = executor.scheduleWithFixedDelay(
+                    () -> poll(signalConsumer, warningConsumer),
+                    0,
+                    POLL_INTERVAL.toMillis(),
+                    TimeUnit.MILLISECONDS);
+        }
     }
 
     @Override
