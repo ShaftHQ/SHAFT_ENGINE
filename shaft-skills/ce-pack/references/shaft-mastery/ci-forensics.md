@@ -53,11 +53,6 @@ A composite action's `run:` step is plain shell once GitHub's
 `${{ inputs.* }}` templating is peeled off — extract, parameterize, fixture,
 replay.
 
-## Error Prone upgrade & baseline ceiling playbook
-- `.github/errorprone-baseline.json` is shrink-only (`scripts/ci/harness_pr_gate.py` `_CEILING_PATHS` blocks raising it).
-- On `error_prone_core` / `nullaway` bumps in `pom.xml`, run `mvn --batch-mode -Perrorprone -pl <modules> -am install -DskipTests -Dmaven.javadoc.skip -Dgpg.skip` and `python3 scripts/ci/errorprone_ratchet.py errorprone.log --modules <modules>`.
-- Fix real bugs in Java source; for newly introduced broad style checks (e.g. `IfChainToSwitch`, `MixedMutabilityReturnType`), configure `-Xep:<CheckName>:OFF` in `pom.xml` (`errorprone` profile) instead of raising the baseline.
-
 1. Extract the step's shell body verbatim (e.g. `.github/actions/post-test-report/
    action.yml`'s "Write Summary and Check Test Results" step, id
    `collect_results`, action.yml:119-252).
@@ -97,3 +92,8 @@ real 13-passed evidence:
 Generalizes to any composite-action guard: peel the templating, fixture the
 filesystem state the shell actually branches on, and replay. Scheduled
 nightly owns any later remote E2E evidence.
+
+## Error Prone upgrade & baseline ceiling playbook
+- `.github/errorprone-baseline.json` is shrink-only (`scripts/ci/harness_pr_gate.py` `_CEILING_PATHS` blocks raising it).
+- On `error_prone_core` / `nullaway` bumps in `pom.xml`, run `mvn --batch-mode -Perrorprone -pl <modules> -am install -DskipTests -Dmaven.javadoc.skip -Dgpg.skip` and `python3 scripts/ci/errorprone_ratchet.py errorprone.log --modules <modules>`.
+- Fix real bugs in Java source; for newly introduced broad style checks (e.g. `IfChainToSwitch`, `MixedMutabilityReturnType`), configure `-Xep:<CheckName>:OFF` in `pom.xml` (`errorprone` profile) instead of raising the baseline.

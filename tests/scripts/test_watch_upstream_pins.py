@@ -757,5 +757,31 @@ class UpstreamBlockerProbeTest(unittest.TestCase):
             self.assertEqual(1, len(store.created))
             self.assertIn("onnxruntime-cp315", store.created[0][2])
             self.assertIn("issues/7751", store.created[0][2])
+            self.assertIn("Tracked upstream blockers now satisfy readiness gates.", store.created[0][2])
+            self.assertNotIn("Repository pins are behind", store.created[0][2])
+
+    def test_check_blockers_transient_error_does_not_abort_pin_watch_and_socket_errors_wrap(self) -> None:
+        from unittest.mock import patch
+        from scripts.ci.watch_upstream_pins import UpstreamError, _request_json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pom.xml").write_text("<jdk.version>25</jdk.version>", encoding="utf-8")
+            out = io.StringIO()
+
+            def failing_blocker_checker():
+                raise UpstreamError("PyPI timeout")
+
+            with redirect_stdout(out):
+                code = main(
+                    ["--root", str(root), "--check-blockers"],
+                    fetch=lambda pin: Stable(version=pin.current),
+                    blocker_checker=failing_blocker_checker,
+                )
+            self.assertEqual(0, code)
+
+        with patch("scripts.ci.watch_upstream_pins.urllib.request.urlopen", side_effect=TimeoutError("read timed out")):
+            with self.assertRaises(UpstreamError):
+                _request_json("https://pypi.org/pypi/onnxruntime/json", github=False)
 
 

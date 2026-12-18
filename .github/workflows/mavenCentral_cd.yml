@@ -503,8 +503,8 @@ jobs:
   announce_release:
     name: Announce verified release
     needs: [build_release_and_deliver, verify_public_shaft_mcp_installer]
-    # Skip when build_release_and_deliver was skipped (nothing new delivered), not just on failure.
-    if: needs.build_release_and_deliver.result == 'success'
+    # Skip when build_release_and_deliver was skipped (nothing new delivered) or installer gate failed.
+    if: needs.build_release_and_deliver.result == 'success' && needs.verify_public_shaft_mcp_installer.result == 'success'
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     permissions:

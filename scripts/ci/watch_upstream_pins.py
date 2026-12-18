@@ -24,6 +24,7 @@ import dataclasses
 
 import argparse
 import copy
+import http.client
 import json
 import os
 import re
@@ -256,8 +257,13 @@ def render_suggestion(
     ready_blockers = [blocker for blocker in blockers if blocker.ready]
     if not drifts and not ready_blockers:
         return ""
+    header = (
+        "Repository pins are behind the latest published stable upstream."
+        if drifts
+        else "Tracked upstream blockers now satisfy readiness gates."
+    )
     lines = [
-        "Repository pins are behind the latest published stable upstream.",
+        header,
         "",
         "One open issue tracks this drift. A later run updates this issue instead of opening another.",
         "Close this issue once the pins match. A run that finds nothing behind opens nothing.",
@@ -342,6 +348,8 @@ def _request_json(url: str, *, github: bool) -> tuple[int, Any]:
         raise UpstreamError(f"{url} returned HTTP {error.code}: {detail}") from error
     except urllib.error.URLError as error:
         raise UpstreamError(f"{url} is unreachable: {error.reason}") from error
+    except (OSError, http.client.HTTPException) as error:
+        raise UpstreamError(f"{url} failed during transfer: {error}") from error
     except json.JSONDecodeError as error:
         raise UpstreamError(f"{url} did not return JSON: {error}") from error
 
@@ -1262,12 +1270,16 @@ def main(
     args = parser.parse_args(argv)
     try:
         checker = blocker_checker or check_upstream_blockers
-        blockers: Sequence[BlockerStatus] = (
-            checker() if (args.check_blockers or args.blockers_only) else ()
-        )
+        blockers: Sequence[BlockerStatus] = ()
         if args.blockers_only:
+            blockers = checker()
             sys.stdout.write(format_blocker_report(blockers))
             return 0
+        if args.check_blockers:
+            try:
+                blockers = checker()
+            except UpstreamError as error:
+                print(f"[blocker] probe skipped due to upstream error: {error}", file=sys.stderr)
         pins = load_pins(args.root)
         upstream = {pin.name: fetch(pin) for pin in pins}
         store = store_factory(args.repo) if args.write else None
