@@ -1019,7 +1019,7 @@
                             <compilerArgs combine.children="append">
                                 <arg>-XDcompilePolicy=simple</arg>
                                 <arg>--should-stop=ifError=FLOW</arg>
-                                <arg>-Xplugin:ErrorProne -XepAllErrorsAsWarnings -XepDisableWarningsInGeneratedCode -Xep:StringConcatToTextBlock:OFF -Xep:NullAway:WARN -XepOpt:NullAway:AnnotatedPackages=com.shaft -XepOpt:NullAway:TreatGeneratedAsUnannotated=true</arg>
+                                <arg>-Xplugin:ErrorProne -XepAllErrorsAsWarnings -XepDisableWarningsInGeneratedCode -Xep:StringConcatToTextBlock:OFF -Xep:IfChainToSwitch:OFF -Xep:MixedMutabilityReturnType:OFF -Xep:NullAway:WARN -XepOpt:NullAway:AnnotatedPackages=com.shaft -XepOpt:NullAway:TreatGeneratedAsUnannotated=true</arg>
                                 <arg>-Xmaxwarns</arg>
                                 <arg>100000</arg>
                                 <arg>-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED</arg>
