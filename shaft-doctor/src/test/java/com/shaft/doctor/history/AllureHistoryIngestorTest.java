@@ -119,5 +119,9 @@ class AllureHistoryIngestorTest {
                 .orElseThrow();
         assertEquals(1, login.launches().size());
         assertEquals("launch-2", login.launches().get(0).launchUuid());
+
+        AllureHistoryModels.LaunchStatus legacy = new AllureHistoryModels.LaunchStatus(
+                "l1", "Nightly", 10L, "passed", "", 5L, "HISTORY");
+        assertEquals("", legacy.commitSha());
     }
 }

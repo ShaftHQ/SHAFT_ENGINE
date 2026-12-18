@@ -86,6 +86,14 @@ class AiValueObjectsTest {
         assertEquals("req-1", request.requestId());
         assertEquals(Set.of(EvidenceCategory.TEXT, EvidenceCategory.DOM, EvidenceCategory.SCREENSHOT),
                 request.evidenceCategories());
+        AiRequest sanitized = request.withSanitizedContent("redacted", java.util.List.of());
+        assertEquals("redacted", sanitized.text());
+        assertTrue(sanitized.evidence().isEmpty());
+        AiRequest legacyRequest = new AiRequest("req-legacy", "purpose", AiRequest.CURRENT_SCHEMA_VERSION,
+                "body", java.util.List.of(), java.util.List.of(), schema, Duration.ofSeconds(2),
+                new AiBudget(10, 1, BigDecimal.ONE),
+                new ApprovalPolicy(true, false, false, EnumSet.allOf(EvidenceCategory.class)), fallback);
+        assertEquals(1, legacyRequest.attemptNumber());
         assertFalse(request.desiredResponseSchema().has("extra"));
         assertEquals("deterministic", request.deterministicFallback().path("answer").asText());
         assertThrows(UnsupportedOperationException.class,

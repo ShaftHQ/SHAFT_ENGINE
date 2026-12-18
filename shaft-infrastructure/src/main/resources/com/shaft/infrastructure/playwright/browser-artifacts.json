@@ -1,37 +1,37 @@
 {
   "schemaVersion": 1,
-  "playwrightVersion": "1.65.2",
+  "playwrightVersion": "1.66.0",
   "platforms": [
     {
       "hostPlatform": "win64",
       "artifacts": [
         {
           "name": "chromium",
-          "revision": "1255",
-          "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/win64/chrome-win64.zip",
-          "sha256": "3e2514fddb71f6727e2079369e03a6a4e105adcb28f05a6bfd875b782bddc431",
-          "size": 217364368
+          "revision": "1259",
+          "url": "https://cdn.playwright.dev/builds/cft/160.0.8195.19/win64/chrome-win64.zip",
+          "sha256": "577f8245ed6d21399e7e45b3a0b1c1175cb908520497587f12c5d18bef00d68e",
+          "size": 329271858
         },
         {
           "name": "chromium-headless-shell",
-          "revision": "1255",
-          "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/win64/chrome-headless-shell-win64.zip",
-          "sha256": "5db6a6948e6d1299ea3bc87c420d467bf343feae186a316921c930ce02056af5",
-          "size": 129830431
+          "revision": "1259",
+          "url": "https://cdn.playwright.dev/builds/cft/160.0.8195.19/win64/chrome-headless-shell-win64.zip",
+          "sha256": "4dec27f774b4f0dd935c81fcddd480ec8bba5f80acc3d57331164966d7dd9e25",
+          "size": 132248409
         },
         {
           "name": "firefox",
-          "revision": "1572",
-          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1572/firefox-win64.zip",
-          "sha256": "17abdb829293f482dae4c85be9e0dff5995a66457d8b3ca7a7efc6f5ef9c08c5",
-          "size": 132237406
+          "revision": "1586",
+          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1586/firefox-win64.zip",
+          "sha256": "fd1406b99d4e02ebcb199caf2263680fb9fb761fe1a5f8953b5217ee467b9ec3",
+          "size": 134618404
         },
         {
           "name": "webkit",
-          "revision": "2388",
-          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2388/webkit-win64.zip",
-          "sha256": "0b390661995316d8f90fe0f7a0498f3a88c451c097fc8e4047342e1fbd36548b",
-          "size": 65443702
+          "revision": "2405",
+          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2405/webkit-win64.zip",
+          "sha256": "d4f97bfb285b8290faa189164e3a20932383faeb2c641c89e98c3b1d8e84755f",
+          "size": 66295257
         },
         {
           "name": "ffmpeg",
@@ -54,31 +54,31 @@
       "artifacts": [
         {
           "name": "chromium",
-          "revision": "1255",
-          "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-linux64.zip",
-          "sha256": "370601106c1b5619aae5f06f7a3fdc60836486135934779461e2a208d777f596",
-          "size": 208987836
+          "revision": "1259",
+          "url": "https://cdn.playwright.dev/builds/cft/160.0.8195.19/linux64/chrome-linux64.zip",
+          "sha256": "ba295919382ff9695960754ef033405f1143183b7e2801aeafa73371850e7e88",
+          "size": 216166618
         },
         {
           "name": "chromium-headless-shell",
-          "revision": "1255",
-          "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip",
-          "sha256": "77a6442fd3c8acd3bef9e1067fc26f5ef464277d22f0e8cb58dc3e4077a3e458",
-          "size": 131851262
+          "revision": "1259",
+          "url": "https://cdn.playwright.dev/builds/cft/160.0.8195.19/linux64/chrome-headless-shell-linux64.zip",
+          "sha256": "0809928b7d89fff5fbb0f135afd93b950be8d4260631eda83f9ab7bda23e5e2b",
+          "size": 137509322
         },
         {
           "name": "firefox",
-          "revision": "1572",
-          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1572/firefox-ubuntu-24.04.zip",
-          "sha256": "189ce3e09c61776010ab8a7cbffaa016b8b1914d3c9b50cb5ab6d0c5db4c368f",
-          "size": 118965377
+          "revision": "1586",
+          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1586/firefox-ubuntu-24.04.zip",
+          "sha256": "3a677e1bbb2e1f600d2156baeb2e1fe03e5a61a086268f25db42349a6f4ca0c1",
+          "size": 121266596
         },
         {
           "name": "webkit",
-          "revision": "2388",
-          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2388/webkit-ubuntu-24.04.zip",
-          "sha256": "4375ca56620d92f4bc8710b6f0cddc8afd2f50c4cca616a50355d63d715c7803",
-          "size": 106098367
+          "revision": "2405",
+          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2405/webkit-ubuntu-24.04.zip",
+          "sha256": "bd2d7c00456cbf4457fa6c11b32537816cf8f6ce741d66fc22750df6e41cf54c",
+          "size": 112058502
         },
         {
           "name": "ffmpeg",
@@ -94,31 +94,31 @@
       "artifacts": [
         {
           "name": "chromium",
-          "revision": "1255",
-          "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/mac-x64/chrome-mac-x64.zip",
-          "sha256": "6864109aa423785d5d5d52fd06bc1138e02b002fcd400955a2011358c5a8321f",
-          "size": 212536310
+          "revision": "1259",
+          "url": "https://cdn.playwright.dev/builds/cft/160.0.8195.19/mac-x64/chrome-mac-x64.zip",
+          "sha256": "fe349285c12648019c698b4efb2241caee1cf2d4997704eb14bbcb6b56836310",
+          "size": 214305086
         },
         {
           "name": "chromium-headless-shell",
-          "revision": "1255",
-          "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/mac-x64/chrome-headless-shell-mac-x64.zip",
-          "sha256": "89c56fb080ab4e9ba76656d5669af2b2dfc313c11434871e8f4e351c08a5ffca",
-          "size": 111689718
+          "revision": "1259",
+          "url": "https://cdn.playwright.dev/builds/cft/160.0.8195.19/mac-x64/chrome-headless-shell-mac-x64.zip",
+          "sha256": "629f2a6151218b408261348f195c113d604ef6483b8f0d687b725c8f998b14fb",
+          "size": 114659659
         },
         {
           "name": "firefox",
-          "revision": "1572",
-          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1572/firefox-mac.zip",
-          "sha256": "f31ac41e6450c5c9040fc7290f3da8a6a5f5672b0075f18b37cbd28fbf95ad36",
-          "size": 121215360
+          "revision": "1586",
+          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1586/firefox-mac.zip",
+          "sha256": "7049f9814861e21b10221b22f8b5140e219661938ff0624808d8936a70f85da8",
+          "size": 123492815
         },
         {
           "name": "webkit",
-          "revision": "2388",
-          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2388/webkit-mac-15.zip",
-          "sha256": "c1220c739a2dbb6450059bfd678d5f5057e807d1d004464ef890ee1e6a9db727",
-          "size": 93121084
+          "revision": "2405",
+          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2405/webkit-mac-15.zip",
+          "sha256": "a49b0681769c2b550479e9fd766bc662339678ec494791156148506b46f96268",
+          "size": 96196077
         },
         {
           "name": "ffmpeg",
@@ -134,31 +134,31 @@
       "artifacts": [
         {
           "name": "chromium",
-          "revision": "1255",
-          "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/mac-arm64/chrome-mac-arm64.zip",
-          "sha256": "43609676a41e29d1c7667935eb914a422eca98b2e49dcbfd6f3e9794202de12a",
-          "size": 201252789
+          "revision": "1259",
+          "url": "https://cdn.playwright.dev/builds/cft/160.0.8195.19/mac-arm64/chrome-mac-arm64.zip",
+          "sha256": "37691c711e0ed456563003c0cb073508ad9785b5f79b2485c0a83c0df98e0a0b",
+          "size": 201738660
         },
         {
           "name": "chromium-headless-shell",
-          "revision": "1255",
-          "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/mac-arm64/chrome-headless-shell-mac-arm64.zip",
-          "sha256": "b08e7beaf02a19e2ee5ed6955f9c3853ab9176cd5bb57ba87afbb82e9f81cc29",
-          "size": 105717002
+          "revision": "1259",
+          "url": "https://cdn.playwright.dev/builds/cft/160.0.8195.19/mac-arm64/chrome-headless-shell-mac-arm64.zip",
+          "sha256": "b3d3f679305164de15141ae6d47ee77684aeaf27df18385e0e511601e38ca3da",
+          "size": 107615226
         },
         {
           "name": "firefox",
-          "revision": "1572",
-          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1572/firefox-mac-arm64.zip",
-          "sha256": "9691b4a07405d8faf8a44f6378d66db480d36159d9e9c4ed1d6066687697e1f2",
-          "size": 112874057
+          "revision": "1586",
+          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1586/firefox-mac-arm64.zip",
+          "sha256": "8fdd2cf6edf2ca57e8fdab139440ae58b35f94c589d5bbcfd6c5e640aef85d9c",
+          "size": 115005990
         },
         {
           "name": "webkit",
-          "revision": "2388",
-          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2388/webkit-mac-15-arm64.zip",
-          "sha256": "50b4238e145b8018e48aacefc15e9b3a43fafd18eee42ed4cb29a2e5c5a2e385",
-          "size": 85207540
+          "revision": "2405",
+          "url": "https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2405/webkit-mac-15-arm64.zip",
+          "sha256": "d4ea090c0f29370f14871503e221960756897bc22819765f6501459b10c41de1",
+          "size": 88124916
         },
         {
           "name": "ffmpeg",

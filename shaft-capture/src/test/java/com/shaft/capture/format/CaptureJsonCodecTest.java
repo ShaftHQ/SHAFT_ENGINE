@@ -123,6 +123,10 @@ class CaptureJsonCodecTest {
 
         assertTrue(exception.getMessage().contains("current capture schema version"));
         assertEquals("sentinel", Files.readString(destination, StandardCharsets.UTF_8));
+
+        IllegalArgumentException cause = new IllegalArgumentException("bad");
+        assertEquals("invalid format", new CaptureFormatException("invalid format").getMessage());
+        assertEquals(cause, new CaptureFormatException("wrapped", cause).getCause());
     }
 
     private static String resource(String name) throws IOException {

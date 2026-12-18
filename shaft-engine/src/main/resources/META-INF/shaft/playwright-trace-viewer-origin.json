@@ -1,15 +1,15 @@
 {
   "schemaVersion": "1.0",
   "name": "Microsoft Playwright Trace Viewer",
-  "version": "1.65.2",
-  "tag": "v1.65.2",
-  "commit": "be480cb5adbb37990e8c7042025ae2dedfdc330a",
+  "version": "1.66.0",
+  "tag": "v1.66.0",
+  "commit": "3c14ce782706e0a5c474a7034e5eafbd4fe0b7a4",
   "repository": "https://github.com/microsoft/playwright",
   "sourcePath": "packages/trace-viewer",
   "license": "Apache-2.0",
-  "licenseUrl": "https://github.com/microsoft/playwright/blob/v1.65.2/LICENSE",
-  "licenseResource": "META-INF/shaft/licenses/playwright-1.65.2-LICENSE.txt",
-  "noticeResource": "META-INF/shaft/licenses/playwright-1.65.2-NOTICE.txt",
+  "licenseUrl": "https://github.com/microsoft/playwright/blob/v1.66.0/LICENSE",
+  "licenseResource": "META-INF/shaft/licenses/playwright-1.66.0-LICENSE.txt",
+  "noticeResource": "META-INF/shaft/licenses/playwright-1.66.0-NOTICE.txt",
   "intendedIntegrationBoundary": [
     "packages/trace-viewer",
     "packages/isomorphic/trace"
@@ -18,18 +18,18 @@
   "requiredDriverAssets": [
     {
       "path": "driver/package/lib/vite/traceViewer/index.html",
-      "size": 2451,
-      "sha256": "f22e6453445a380e6062e5a6d8390cafd4827b7ba37d905b2cef934a978f94a7"
+      "size": 2687,
+      "sha256": "37f2292dd02ba51c4a83c8dbade2b5dfdf1f42b3916b3770c312cce565646aff"
     },
     {
       "path": "driver/package/lib/vite/traceViewer/snapshot.html",
-      "size": 389,
-      "sha256": "7b889f89c715eadd359d10462e3d8b6292cc632a7a86de75b07e8fc9934d1972"
+      "size": 481,
+      "sha256": "bb0c6eabb67bd89383aaaf10ba654476ee2fe8f62cc9bb45435d63b08a97516d"
     },
     {
       "path": "driver/package/lib/vite/traceViewer/sw.bundle.js",
-      "size": 96720,
-      "sha256": "f2a3172345fbf372075d51204139002fe80dc573714a5c7508b581c049f94aca"
+      "size": 98135,
+      "sha256": "a7caf3606b017e88d05f068240de1f6a4b3f02154a6a034926163eac957213c6"
     }
   ]
 }

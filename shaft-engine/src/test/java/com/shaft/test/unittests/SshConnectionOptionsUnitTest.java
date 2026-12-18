@@ -67,6 +67,14 @@ public class SshConnectionOptionsUnitTest {
         Assert.assertFalse(description.contains("phrase-secret"));
         Assert.assertTrue(description.contains("password=***"));
         Assert.assertTrue(description.contains("privateKeyPassphrase=***"));
+        Assert.assertEquals(options.getPrivateKey(), Path.of("id_rsa"));
+        Assert.assertEquals(options.getPrivateKeyPassphrase(), "phrase-secret");
+        Assert.assertNull(options.getKnownHosts());
+        Assert.assertTrue(options.getExtraJschConfig().isEmpty());
+        Assert.assertFalse(options.isVerbose());
+        SshConnectionOptions legacy = SshConnectionOptions.builder()
+                .host("host.example.com").username("user").legacyFacade(true).build();
+        Assert.assertEquals(legacy.getHost(), "host.example.com");
     }
 
     @Test(description = "Keyboard-interactive handler should satisfy authentication requirement")

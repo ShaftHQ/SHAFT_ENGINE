@@ -54,5 +54,23 @@ public class HealingModelContractTest {
         assertEquals(pendingAction.name(), "click");
         assertEquals(pendingAction.outcome(), "PENDING");
         assertTrue(pendingAction.recoveryUsed());
+
+        HealingDecision decision = new HealingDecision(
+                HealingDecision.Status.NO_CANDIDATES, "", 0.0, "none", true, false);
+        HealingReport.ProviderMetadata providerMeta = new HealingReport.ProviderMetadata(
+                false, "none", "", "DISABLED", "");
+        HealingReport.PrivacyMetadata privacyMeta = HealingReport.PrivacyMetadata.minimized();
+        HealingReport twelveArg = new HealingReport("2.0", "a1", "2026-12-18T00:00:00Z", "By.id(\"x\")",
+                "LOCATOR_NOT_FOUND", "page", "main", java.util.List.of(), decision, providerMeta, privacyMeta,
+                pendingAction);
+        HealingReport thirteenArg = new HealingReport("2.0", "a2", "2026-12-18T00:00:00Z", "By.id(\"x\")",
+                "LOCATOR_NOT_FOUND", "page", "main", twelveArg.contextMetadata(), java.util.List.of(), decision,
+                providerMeta, privacyMeta, pendingAction);
+        HealingReport fourteenArg = new HealingReport("2.0", "a3", "2026-12-18T00:00:00Z", "By.id(\"x\")",
+                "LOCATOR_NOT_FOUND", "page", "main", twelveArg.contextMetadata(), java.util.List.of(), decision,
+                providerMeta, privacyMeta, pendingAction, HealingReport.LadderMetadata.disabled());
+        assertTrue(fourteenArg.visibilityRequired());
+        assertEquals("a1", twelveArg.attemptId());
+        assertEquals("a2", thirteenArg.attemptId());
     }
 }

@@ -377,6 +377,17 @@ class CodingPartnerServiceTest {
         assertTrue(plan.suggestedMcpCalls().contains("browser_get_page_dom"));
         assertTrue(plan.warnings().stream().anyMatch(warning -> warning.contains("raw Selenium")));
         assertTrue(plan.warnings().stream().anyMatch(warning -> warning.contains("No current source path")));
+
+        McpJavaTargetScanner.Candidate candidate = new McpJavaTargetScanner.Candidate(
+                "src/test/java/DemoTest.java", "demo", "DemoTest", "driver", List.of("testLogin"), 90);
+        McpCodingPartnerPlan plan11 = new McpCodingPartnerPlan(
+                "1.1", "summary", "WebDriver", List.of(candidate), List.of(),
+                "src/test/java/DemoTest.java", "testLogin", List.of(), List.of(), "mvn test", List.of(), List.of());
+        McpCodingPartnerPlan plan10 = new McpCodingPartnerPlan(
+                "1.0", "summary", "WebDriver", List.of(candidate),
+                List.of(), List.of(), "mvn test", List.of(), List.of());
+        assertEquals("1.1", plan11.schemaVersion());
+        assertEquals("1.0", plan10.schemaVersion());
     }
 
     private CodingPartnerService service() {

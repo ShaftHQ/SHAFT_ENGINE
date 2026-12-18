@@ -42,6 +42,10 @@ class CaptureReadinessTest {
         assertEquals(CaptureReadiness.State.BLOCKED, blocked.state());
         assertTrue(blocked.warnings().stream().anyMatch(warning -> warning.contains("no locator evidence")));
         assertTrue(blocked.warnings().stream().anyMatch(warning -> warning.contains("required input")));
+
+        CaptureSession cleared = session(List.of(), List.of()).withEvents(List.of());
+        assertTrue(cleared.events().isEmpty());
+        assertTrue(cleared.dataReferences().isEmpty());
     }
 
     @Test

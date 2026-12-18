@@ -15,6 +15,7 @@ public class AutomationCapabilitiesUnitTest {
         AutomationCapabilities.Builder builder = AutomationCapabilities.builder(AutomationBackend.SELENIUM_WEBDRIVER)
                 .runtime("Chrome 140")
                 .platform("Windows 11")
+                .unsupportedByDefault("Not supported by default.")
                 .nativeFeature(AutomationFeature.NATIVE_DRIVER_ACCESS, "Selenium WebDriver")
                 .adaptedFeature(AutomationFeature.TRACE, "SHAFT unified trace");
 
@@ -22,6 +23,8 @@ public class AutomationCapabilitiesUnitTest {
         builder.nativeFeature(AutomationFeature.MOBILE_AUTOMATION, "late mutation");
 
         Assert.assertTrue(snapshot.supports(AutomationFeature.NATIVE_DRIVER_ACCESS));
+        Assert.assertEquals(snapshot.capability(AutomationFeature.MOBILE_AUTOMATION).detail(),
+                "Not supported by default.");
         Assert.assertEquals(snapshot.supportOf(AutomationFeature.NATIVE_DRIVER_ACCESS), CapabilitySupport.NATIVE);
         Assert.assertEquals(snapshot.supportOf(AutomationFeature.TRACE), CapabilitySupport.ADAPTED);
         Assert.assertFalse(snapshot.supports(AutomationFeature.MOBILE_AUTOMATION));
