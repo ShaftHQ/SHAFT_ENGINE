@@ -204,6 +204,35 @@ class CiPythonDependenciesTest(unittest.TestCase):
         )
         self.assertLess(install_index, test_index)
 
+    def test_dependabot_uses_weekly_grouped_policies_for_all_ecosystems(self) -> None:
+        yaml = __import__("yaml")
+        doc = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+        updates = doc["updates"]
+        self.assertEqual(5, len(updates))
+        for entry in updates:
+            self.assertEqual("weekly", entry["schedule"]["interval"])
+            self.assertGreaterEqual(entry["open-pull-requests-limit"], 5)
+            self.assertIn("groups", entry)
+        maven = next(entry for entry in updates if entry["package-ecosystem"] == "maven")
+        self.assertIn("/shaft-dashboard", maven["directories"])
+        self.assertIn("/shaft-dashboard-maven-plugin", maven["directories"])
+        for group_name in (
+            "google-grpc-protobuf",
+            "errorprone",
+            "jave",
+            "selenium-appium",
+            "jackson",
+            "maven-build-plugins",
+            "maven-plugins",
+            "logback",
+            "maven-minor-patch",
+            "aligned-maven-dependencies",
+        ):
+            self.assertIn(group_name, maven["groups"])
+        actions = next(entry for entry in updates if entry["package-ecosystem"] == "github-actions")
+        self.assertIn("github-actions-minor-patch", actions["groups"])
+        self.assertEqual(["minor", "patch"], actions["groups"]["github-actions-minor-patch"]["update-types"])
+
 
 if __name__ == "__main__":
     unittest.main()

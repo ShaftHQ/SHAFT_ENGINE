@@ -154,33 +154,34 @@ class SetupNpmAutomationContractTest(unittest.TestCase):
         self.assertNotIn('- "*"', version)
 
     def test_dependabot_uses_weekly_grouped_policies_for_all_ecosystems(self) -> None:
-        import yaml
-        doc = yaml.safe_load((self.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
-        updates = doc["updates"]
-        self.assertEqual(5, len(updates))
-        for entry in updates:
-            self.assertEqual("weekly", entry["schedule"]["interval"])
-            self.assertGreaterEqual(entry["open-pull-requests-limit"], 5)
-            self.assertIn("groups", entry)
-        maven = next(entry for entry in updates if entry["package-ecosystem"] == "maven")
-        self.assertIn("/shaft-dashboard", maven["directories"])
-        self.assertIn("/shaft-dashboard-maven-plugin", maven["directories"])
+        # assert-justified: stdlib-only check for setup-lock-pins workflow (PyYAML check lives in test_ci_python_dependencies.py).
+        text = (self.ROOT / ".github/dependabot.yml").read_text(encoding="utf-8")
+        blocks = text.split("- package-ecosystem:")[1:]
+        self.assertEqual(5, len(blocks))
+        for block in blocks:
+            self.assertIn('interval: "weekly"', block)
+            self.assertIn("open-pull-requests-limit:", block)
+            self.assertIn("groups:", block)
+        maven = next(block for block in blocks if '"maven"' in block)
+        self.assertIn('"/shaft-dashboard"', maven)
+        self.assertIn('"/shaft-dashboard-maven-plugin"', maven)
         for group_name in (
-            "google-grpc-protobuf",
-            "errorprone",
-            "jave",
-            "selenium-appium",
-            "jackson",
-            "maven-build-plugins",
-            "maven-plugins",
-            "logback",
-            "maven-minor-patch",
-            "aligned-maven-dependencies",
+            "google-grpc-protobuf:",
+            "errorprone:",
+            "jave:",
+            "selenium-appium:",
+            "jackson:",
+            "maven-build-plugins:",
+            "maven-plugins:",
+            "logback:",
+            "maven-minor-patch:",
+            "aligned-maven-dependencies:",
         ):
-            self.assertIn(group_name, maven["groups"])
-        actions = next(entry for entry in updates if entry["package-ecosystem"] == "github-actions")
-        self.assertIn("github-actions-minor-patch", actions["groups"])
-        self.assertEqual(["minor", "patch"], actions["groups"]["github-actions-minor-patch"]["update-types"])
+            self.assertIn(group_name, maven)
+        actions = next(block for block in blocks if '"github-actions"' in block)
+        self.assertIn("github-actions-minor-patch:", actions)
+        self.assertIn('- "minor"', actions)
+        self.assertIn('- "patch"', actions)
 
     def test_refresh_job_guards_bot_token_and_names_fallback(self):
         text = (self.ROOT / ".github/workflows/setup-lock-pins-push.yml").read_text(encoding="utf-8")
