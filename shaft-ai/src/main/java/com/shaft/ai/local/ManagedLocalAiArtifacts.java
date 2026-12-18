@@ -636,14 +636,6 @@ final class ManagedLocalAiArtifacts {
         }
     }
 
-    private static void cleanupTree(Path stage, Throwable primary) {
-        try {
-            deleteCreatedTree(stage);
-        } catch (IOException cleanup) {
-            primary.addSuppressed(cleanup);
-        }
-    }
-
     @FunctionalInterface
     interface DownloadTransport {
         DownloadResponse get(URI uri, Duration timeout) throws IOException, InterruptedException;
@@ -728,7 +720,7 @@ final class ManagedLocalAiArtifacts {
         }
 
         private void closeAsynchronously() {
-            BODY_READERS.submit(() -> {
+            BODY_READERS.execute(() -> {
                 try {
                     delegate.close();
                 } catch (IOException ignored) {

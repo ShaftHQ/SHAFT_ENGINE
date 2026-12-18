@@ -613,7 +613,8 @@ final class McpCaptureCodeBlockService {
             String trimmed = line.trim();
             if (trimmed.isBlank()) {
                 continue;
-            } else if (trimmed.startsWith("// Recorded checkpoint ")) {
+            }
+            if (trimmed.startsWith("// Recorded checkpoint ")) {
                 actions.add(new ActionCandidate(
                         flow,
                         "// Checkpoint: " + trimmed.substring("// Recorded checkpoint ".length())));
@@ -644,16 +645,6 @@ final class McpCaptureCodeBlockService {
             index = end;
         }
         return List.copyOf(expressions);
-    }
-
-    private static int nextStart(int first, int second) {
-        if (first < 0) {
-            return second;
-        }
-        if (second < 0) {
-            return first;
-        }
-        return Math.min(first, second);
     }
 
     private static int expressionEnd(String line, int start) {

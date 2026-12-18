@@ -258,7 +258,7 @@ public final class SessionManager {
         }
         process.destroyForcibly();
         throw new McpException("shaft-mcp daemon did not become ready on port " + port + " within "
-                + READINESS_TIMEOUT.getSeconds() + "s. Last log lines from '" + logFile + "':\n" + tailLog(logFile));
+                + READINESS_TIMEOUT.toSeconds() + "s. Last log lines from '" + logFile + "':\n" + tailLog(logFile));
     }
 
     private boolean isReady(int port) {

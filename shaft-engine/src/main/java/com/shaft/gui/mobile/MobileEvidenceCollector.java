@@ -318,7 +318,7 @@ final class MobileEvidenceCollector {
         if ((long) output.size() + buffer.remaining() > maxBytes) {
             return false;
         }
-        output.write(buffer.array(), buffer.position(), buffer.remaining());
+        output.write(buffer.array(), buffer.arrayOffset() + buffer.position(), buffer.remaining());
         buffer.clear();
         return true;
     }

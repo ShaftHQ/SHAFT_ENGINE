@@ -68,7 +68,7 @@ public final class HttpMcpClient extends AbstractMcpClient {
 
     private HttpResponse<String> send(ObjectNode message) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint)
-                .timeout(Duration.ofSeconds(120))
+                .timeout(Duration.ofMinutes(2))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
                 .POST(HttpRequest.BodyPublishers.ofString(Json.MAPPER.writeValueAsString(message),

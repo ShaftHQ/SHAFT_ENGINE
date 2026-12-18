@@ -5,6 +5,8 @@ import tools.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -24,6 +26,7 @@ import java.util.concurrent.Executors;
  * Local Appium Inspector wrapper and reverse proxy.
  */
 final class McpAppiumInspectorProxy implements AutoCloseable {
+    private static final Logger logger = LoggerFactory.getLogger(McpAppiumInspectorProxy.class);
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
@@ -35,6 +38,8 @@ final class McpAppiumInspectorProxy implements AutoCloseable {
     private final String capabilitiesJson;
     private final ExecutorService executor;
     private HttpServer server;
+    private CompletableFuture<Void> shutdownFuture;
+    private boolean closed;
 
     McpAppiumInspectorProxy(
             URI backend,
@@ -52,7 +57,10 @@ final class McpAppiumInspectorProxy implements AutoCloseable {
         });
     }
 
-    String start(int port) {
+    synchronized String start(int port) {
+        if (closed) {
+            throw new IllegalStateException("Appium Inspector proxy is closed.");
+        }
         try {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
             server.createContext("/shaft-inspector/control", this::handleControl);
@@ -90,11 +98,22 @@ final class McpAppiumInspectorProxy implements AutoCloseable {
         McpMobileInspectorRecordingStatus status = controller.control(action, checkpoint);
         sendJson(exchange, status);
         if ("stop".equalsIgnoreCase(action) || "discard".equalsIgnoreCase(action)) {
-            CompletableFuture.runAsync(() -> {
-                sleep();
-                close();
-            });
+            scheduleClose();
         }
+    }
+
+    private synchronized void scheduleClose() {
+        if (closed || shutdownFuture != null) {
+            return;
+        }
+        shutdownFuture = CompletableFuture.runAsync(() -> {
+            sleep();
+            try {
+                close();
+            } catch (RuntimeException exception) {
+                logger.warn("Failed to close Appium Inspector proxy.", exception);
+            }
+        });
     }
 
     private void handleProxy(HttpExchange exchange) throws IOException {
@@ -350,7 +369,15 @@ final class McpAppiumInspectorProxy implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        if (closed) {
+            return;
+        }
+        closed = true;
+        if (shutdownFuture != null) {
+            shutdownFuture.cancel(false);
+            shutdownFuture = null;
+        }
         if (server != null) {
             server.stop(0);
         }

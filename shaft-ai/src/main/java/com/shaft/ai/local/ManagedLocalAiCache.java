@@ -819,40 +819,6 @@ final class ManagedLocalAiCache {
         }
     }
 
-    private static void removeOwnedEmptyDirectories(Path installationRoot, Path cache) throws IOException {
-        if (!installationRoot.startsWith(cache.resolve("installations"))) {
-            throw new IllegalStateException("Owned installation root escapes the cache.");
-        }
-        try (Stream<Path> paths = Files.walk(installationRoot)) {
-            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
-                try {
-                    Files.delete(path);
-                } catch (java.nio.file.DirectoryNotEmptyException unknownContent) {
-                    // Unknown content is never removed.
-                }
-            }
-        }
-    }
-
-    private static void cleanupExactTree(Path root, Throwable primary) {
-        try {
-            deleteExactTree(root);
-        } catch (IOException cleanup) {
-            primary.addSuppressed(cleanup);
-        }
-    }
-
-    private static void deleteExactTree(Path root) throws IOException {
-        if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
-            return;
-        }
-        try (Stream<Path> paths = Files.walk(root)) {
-            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(path);
-            }
-        }
-    }
-
     private static void deleteOwnedFromTrash(Path cache, Path originalRoot, Path trash,
                                              List<OwnedFile> files) throws IOException {
         List<Path> directories = new ArrayList<>();

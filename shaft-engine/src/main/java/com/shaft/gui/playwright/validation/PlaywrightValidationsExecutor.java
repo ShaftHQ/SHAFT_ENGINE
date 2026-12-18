@@ -606,7 +606,7 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
         BrowserContext activeContext = context;
         AtomicReference<Object> actual = new AtomicReference<>();
         AtomicReference<RuntimeException> failure = new AtomicReference<>();
-        AtomicReference<RuntimeException> waitFailure = new AtomicReference<>();
+        RuntimeException waitFailure = null;
         AtomicBoolean matched = new AtomicBoolean();
         BooleanSupplier condition = () -> {
             try {
@@ -629,16 +629,16 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
                 Objects.requireNonNull(activePage).waitForCondition(condition);
             }
         } catch (RuntimeException exception) {
-            waitFailure.set(exception);
+            waitFailure = exception;
             ReportManagerHelper.logDiscrete(exception);
         }
         if (!matched.get()) {
             if (contextOwnedValue && failure.get() != null) {
                 throw failure.get();
             }
-            if (contextOwnedValue && waitFailure.get() != null
-                    && !(waitFailure.get() instanceof TimeoutError)) {
-                throw waitFailure.get();
+            if (contextOwnedValue && waitFailure != null
+                    && !(waitFailure instanceof TimeoutError)) {
+                throw waitFailure;
             }
             if (failure.get() != null) {
                 ReportManagerHelper.logDiscrete(failure.get());

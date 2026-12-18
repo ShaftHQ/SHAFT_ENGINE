@@ -54,12 +54,14 @@ final class AdaptiveProgressRenderer {
             int detectedColumns,
             Charset consoleCharset) {
 
+        // System.console() can return null when redirected (JDK 25+); isTerminal() guards JDK 22-24 non-null non-TTY consoles.
+        @SuppressWarnings("SystemConsoleNull")
         static TerminalEnvironment current() {
             boolean consolePresent = false;
             Charset charset = Charset.defaultCharset();
             try {
                 var console = System.console();
-                if (console != null) {
+                if (console != null && console.isTerminal()) {
                     consolePresent = true;
                     charset = console.charset();
                 }

@@ -1,7 +1,6 @@
 package com.shaft.validation.accessibility;
 
 import com.deque.html.axecore.results.CheckedNode;
-import com.deque.html.axecore.results.Results;
 import com.deque.html.axecore.results.Rule;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.LoadState;
@@ -994,23 +993,6 @@ public class AccessibilityHelper {
         return values == null ? 0 : values.length();
     }
 
-    private static JSONObject convertResultsToJSON(Results results) {
-        JSONObject json = new JSONObject();
-        try {
-            json.put("violations", convertRules(results.getViolations(), "Violation"));
-            json.put("incomplete", convertRules(results.getIncomplete(), "Needs Review"));
-            json.put("inapplicable", convertRules(results.getInapplicable(), "Not Applicable"));
-            json.put("passes", convertRules(results.getPasses(), "Passed"));
-            json.put("totalViolations", results.getViolations().size());
-            json.put("totalIncomplete", results.getIncomplete().size());
-            json.put("totalInapplicable", results.getInapplicable().size());
-            json.put("totalPassed", results.getPasses().size());
-        } catch (JSONException e) {
-            throw new RuntimeException("Error creating JSON from results", e);
-        }
-        return json;
-    }
-
     private static JSONArray convertRules(List<Rule> rules, String category) {
         JSONArray arr = new JSONArray();
 
@@ -1283,11 +1265,11 @@ public class AccessibilityHelper {
         html.append("</div></section>");
 
         html.append("<section class='panel'><h2>Rule Details</h2><div class='accordion' id='accessibilityAccordion'>");
-        html.append(buildAccordionSection("Violations", json.optJSONArray("violations"), "danger", 1));
-        html.append(buildAccordionSection("Needs Review", json.optJSONArray("incomplete"), "warning", 2));
+        html.append(buildAccordionSection("Violations", json.optJSONArray("violations"), "danger"));
+        html.append(buildAccordionSection("Needs Review", json.optJSONArray("incomplete"), "warning"));
         if (config.isIncludePasses())
-            html.append(buildAccordionSection("Passed Rules", json.optJSONArray("passes"), "success", 3));
-        html.append(buildAccordionSection("Inapplicable", json.optJSONArray("inapplicable"), "secondary", 4));
+            html.append(buildAccordionSection("Passed Rules", json.optJSONArray("passes"), "success"));
+        html.append(buildAccordionSection("Inapplicable", json.optJSONArray("inapplicable"), "secondary"));
         html.append("</div></section>");
 
         html.append("<p class='muted'>");
@@ -1313,7 +1295,7 @@ public class AccessibilityHelper {
         Files.writeString(Paths.get(reportPath), html.toString(), StandardCharsets.UTF_8);
     }
 
-    private static String buildAccordionSection(String title, JSONArray arr, String color, int index) throws JSONException {
+    private static String buildAccordionSection(String title, JSONArray arr, String color) throws JSONException {
         if (arr == null) arr = new JSONArray();
         String cardHeader = title + " (" + arr.length() + ")";
 
@@ -1407,7 +1389,10 @@ public class AccessibilityHelper {
             }
             try {
                 Thread.sleep(DOM_CHECK_INTERVAL_MILLIS);
-            } catch (InterruptedException ignored) {}
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                break;
+            }
         }
     }
 

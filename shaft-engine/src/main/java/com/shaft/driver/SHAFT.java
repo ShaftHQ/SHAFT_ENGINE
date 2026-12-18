@@ -305,7 +305,7 @@ public class SHAFT {
                  * https://github.com/appium/java-client/blob/master/docs/The-event_firing.md#createproxy-api-since-java-client-830
                  * https://github.com/SeleniumHQ/selenium/blob/316f9738a8e2079265a0691954ca8847e68c598d/java/test/org/openqa/selenium/support/events/EventFiringDecoratorTest.java#L422
                  */
-                if (helper.getDriver() instanceof AppiumDriver | helper.getDriver() instanceof RemoteWebDriver) {
+                if (helper.getDriver() instanceof AppiumDriver || helper.getDriver() instanceof RemoteWebDriver) {
                     // remote execution
                     return helper.getDriver();
                 } else {

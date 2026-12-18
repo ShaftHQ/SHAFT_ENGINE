@@ -334,6 +334,7 @@ public final class DoctorCli {
     private record RepairInput(
             List<DoctorRepairRequest.FilePatch> patches,
             List<List<String>> validationCommands) {
+        @SuppressWarnings("UnusedMethod") // Invoked reflectively by Jackson during deserialization.
         private RepairInput {
             patches = patches == null ? List.of() : List.copyOf(patches);
             validationCommands = validationCommands == null ? List.of() : List.copyOf(validationCommands);

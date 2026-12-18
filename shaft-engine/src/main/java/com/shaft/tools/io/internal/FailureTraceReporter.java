@@ -47,7 +47,6 @@ public final class FailureTraceReporter {
     @SuppressWarnings({"UnusedVariable", "unused"})
     private static final ThreadLocal<LinkedHashSet<String>> SOURCE_SENSITIVE_VALUES =
             FailureTraceRedactor.SOURCE_SENSITIVE_VALUES;
-    private static final int MAX_SOURCE_FILE_CHARACTERS = 100_000;
     private static final ThreadLocal<String> CURRENT_NETWORK_JSON = ThreadLocal.withInitial(() -> "[]");
     private static final ThreadLocal<Map<String, byte[]>> CURRENT_SCREENSHOTS = ThreadLocal.withInitial(Map::of);
     private static final ThreadLocal<TraceArtifactManifest> CURRENT_ARTIFACT_MANIFEST = new ThreadLocal<>();

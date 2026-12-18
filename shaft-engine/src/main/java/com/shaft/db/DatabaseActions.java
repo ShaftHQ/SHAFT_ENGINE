@@ -819,7 +819,7 @@ public class DatabaseActions {
     }
 
     private static String maskSecret(String value) {
-        return value == null ? "" : value.replaceAll(".", "*");
+        return value == null ? "" : "*".repeat(value.length());
     }
 
     /**

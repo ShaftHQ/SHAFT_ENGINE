@@ -196,7 +196,7 @@ public final class SshShellSession implements AutoCloseable {
     }
 
     private void startOutputReader() {
-        outputReader.submit(this::drainShellOutput);
+        outputReader.execute(this::drainShellOutput);
     }
 
     private void drainShellOutput() {

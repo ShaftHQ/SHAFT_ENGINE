@@ -114,7 +114,7 @@ final class ManagedLocalAiActivationHistory {
         verifyActivation(cache, history.active());
         verifyActivation(cache, history.previous());
         beforeCommit.run();
-        write(target, serialize(new History(history.previous(), history.active())));
+        write(target, serialize(new History(/* active= */ history.previous(), /* previous= */ history.active())));
     }
 
     static void clearLocked(Path cache) throws IOException {

@@ -1085,21 +1085,6 @@ final class McpMobileToolchainService {
                 .resolve(isWindows() ? "" : "bin");
     }
 
-    private Path sdkManagerCommand() {
-        Path bin = androidSdkRoot().resolve("cmdline-tools").resolve("latest").resolve("bin");
-        return bin.resolve(isWindows() ? "sdkmanager.bat" : "sdkmanager");
-    }
-
-    private Path avdManagerCommand() {
-        Path bin = androidSdkRoot().resolve("cmdline-tools").resolve("latest").resolve("bin");
-        return bin.resolve(isWindows() ? "avdmanager.bat" : "avdmanager");
-    }
-
-    private Path emulatorCommand() {
-        return resolveExecutable("emulator", List.of(androidSdkRoot().resolve("emulator")))
-                .orElseThrow(() -> new IllegalStateException("Android emulator executable was not found."));
-    }
-
     private String commandLineToolsUrl() {
         String platform = isWindows() ? "win" : isMac() ? "mac" : "linux";
         return "https://dl.google.com/android/repository/commandlinetools-" + platform + "-"
@@ -1354,14 +1339,6 @@ final class McpMobileToolchainService {
     private static String safeOutput(String stdout, String stderr) {
         String combined = (stdout == null ? "" : stdout) + "\n" + (stderr == null ? "" : stderr);
         return combined.length() > 4000 ? combined.substring(0, 4000) : combined.trim();
-    }
-
-    private static void sleep(Duration duration) {
-        try {
-            Thread.sleep(duration.toMillis());
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     private static void deleteIfExists(Path path) {

@@ -623,7 +623,7 @@ public class FileActions {
                  */
                 if (jarEntryName.startsWith(jarConnectionEntryName)) {
 
-                    String filename = jarEntryName.startsWith(jarConnectionEntryName) ? jarEntryName.substring(jarConnectionEntryName.length()) : jarEntryName;
+                    String filename = jarEntryName.substring(jarConnectionEntryName.length());
                     File currentFile = new File(destinationFolderPath, filename);
                     if (!currentFile.toPath().normalize().startsWith(new File(destinationFolderPath).toPath())) {
                         throw new Exception("Bad zip entry");
@@ -670,7 +670,7 @@ public class FileActions {
                  */
                 if (jarEntryName.startsWith(jarConnectionEntryName) && jarEntryName.contains(fileName)) {
 
-                    String filename = jarEntryName.startsWith(jarConnectionEntryName) ? jarEntryName.substring(jarConnectionEntryName.length()) : jarEntryName;
+                    String filename = jarEntryName.substring(jarConnectionEntryName.length());
                     File currentFile = new File(destinationFolderPath, filename);
                     if (!currentFile.toPath().normalize().startsWith(new File(destinationFolderPath).toPath())) {
                         throw new Exception("Bad zip entry");

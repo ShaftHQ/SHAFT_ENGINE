@@ -197,6 +197,7 @@ public class YAMLFileManager {
             try {
                 return Long.parseLong(value.replace("L", ""));
             } catch (NumberFormatException ignore) {
+                // Fall through to report a parse failure for this key.
             }
 
         FailureReporter.fail("Can't parse the value of the key [" + key + "] to be long");

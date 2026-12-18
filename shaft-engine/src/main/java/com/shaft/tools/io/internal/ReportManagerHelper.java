@@ -1199,7 +1199,7 @@ public class ReportManagerHelper {
             return;
         }
         createLogEntry("Attached report artifact '" + attachmentType + " - " + attachmentName + "'.", Level.DEBUG);
-        if (debugMode && !attachmentType.contains(SHAFT_ENGINE_LOGS_ATTACHMENT_TYPE)
+        if (debugMode
                 && !attachmentType.equalsIgnoreCase("Selenium WebDriver Logs")
                 && !attachmentType.toLowerCase().contains("screenshot")
                 && !attachmentType.toLowerCase().contains("recording") && !attachmentType.toLowerCase().contains("gif")
@@ -1417,7 +1417,7 @@ public class ReportManagerHelper {
         } else if (durationWithMillis >= 1000 && durationWithMillis < 60000) {
             duration = String.format("%02d sec, %02d millis",
                     TimeUnit.MILLISECONDS.toSeconds(durationWithMillis),
-                    TimeUnit.MILLISECONDS.toMillis(durationWithMillis) - TimeUnit.SECONDS.toMillis(TimeUnit.MILLISECONDS.toSeconds(durationWithMillis))
+                    durationWithMillis - TimeUnit.SECONDS.toMillis(TimeUnit.MILLISECONDS.toSeconds(durationWithMillis))
             );
         } else if (durationWithMillis >= 60000 && durationWithMillis < 3600000) {
             duration = String.format("%02d min, %02d sec",

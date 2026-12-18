@@ -65,7 +65,7 @@ final class VerifiedArtifactMirror implements AutoCloseable {
             return thread;
         });
         VerifiedArtifactMirror mirror = new VerifiedArtifactMirror(server, executor, Map.copyOf(verified));
-        executor.submit(mirror::serve);
+        executor.execute(mirror::serve);
         return mirror;
     }
 

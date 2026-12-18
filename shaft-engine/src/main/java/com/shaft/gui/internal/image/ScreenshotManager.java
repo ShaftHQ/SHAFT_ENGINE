@@ -183,7 +183,7 @@ public class ScreenshotManager {
         if ("Always".equalsIgnoreCase(whenToTakeAScreenshot)) {
             return true;
         } else if ("FailuresOnly".equalsIgnoreCase(whenToTakeAScreenshot)) {
-            return !passFailStatus;
+            return false;
         } else if ("Never".equalsIgnoreCase(whenToTakeAScreenshot)) {
             return false;
         }

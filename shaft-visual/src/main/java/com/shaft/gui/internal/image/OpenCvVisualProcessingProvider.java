@@ -500,8 +500,6 @@ public class OpenCvVisualProcessingProvider implements VisualProcessingProvider 
                         Imgproc.cvtColor(scaledReference, matchReference, Imgproc.COLOR_BGRA2BGR);
                         Core.extractChannel(scaledReference, alphaMask, 3);
                         Imgproc.threshold(alphaMask, alphaMask, 0, 255, Imgproc.THRESH_BINARY);
-                    } else if (scaledReference.channels() == 3) {
-                        scaledReference.copyTo(matchReference);
                     } else {
                         scaledReference.copyTo(matchReference);
                     }

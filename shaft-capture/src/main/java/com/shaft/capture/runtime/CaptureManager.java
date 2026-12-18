@@ -319,7 +319,8 @@ public final class CaptureManager implements AutoCloseable {
 
     private static String globToRegex(String glob) {
         StringBuilder regex = new StringBuilder("(?i)");
-        for (char character : glob.toCharArray()) {
+        for (int i = 0; i < glob.length(); i++) {
+            char character = glob.charAt(i);
             if (character == '*') {
                 regex.append(".*");
             } else {

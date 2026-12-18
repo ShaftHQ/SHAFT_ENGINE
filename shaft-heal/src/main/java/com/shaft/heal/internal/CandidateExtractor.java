@@ -23,12 +23,11 @@ import java.util.Set;
 
 final class CandidateExtractor {
     private static final int MAX_CANDIDATES = 100;
-    private final HealingConfiguration configuration;
     private final FingerprintExtractor fingerprintExtractor;
     private final DeterministicScorer scorer;
 
     CandidateExtractor(HealingConfiguration configuration) {
-        this.configuration = Objects.requireNonNull(configuration, "configuration");
+        Objects.requireNonNull(configuration, "configuration");
         this.fingerprintExtractor = new FingerprintExtractor(configuration);
         this.scorer = new DeterministicScorer(configuration);
     }

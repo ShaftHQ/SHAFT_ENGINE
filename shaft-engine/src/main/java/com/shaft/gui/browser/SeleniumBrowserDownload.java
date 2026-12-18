@@ -69,7 +69,7 @@ final class SeleniumBrowserDownload implements BrowserDownload {
         Path filename = safeFilename();
         Path parent = exactTarget.getParent();
         Path staging = null;
-        RuntimeException primaryFailure = null;
+        Throwable primaryFailure = null;
         try {
             Files.createDirectories(parent);
             staging = Files.createTempDirectory(parent, ".shaft-download-");
@@ -79,27 +79,33 @@ final class SeleniumBrowserDownload implements BrowserDownload {
                 throw new IOException("Selenium did not provide the requested download: " + file.getName());
             }
             TraceArchiveWriter.copy(source, exactTarget);
-            return this;
         } catch (IOException exception) {
             primaryFailure = new UncheckedIOException("Failed to save browser download to " + exactTarget, exception);
-            throw primaryFailure;
-        } catch (RuntimeException exception) {
+        } catch (RuntimeException | Error exception) {
             primaryFailure = exception;
-            throw exception;
         } finally {
             if (staging != null) {
                 try {
                     deleteStaging(staging);
-                } catch (IOException cleanupFailure) {
+                } catch (Throwable cleanupFailure) {
                     if (primaryFailure != null) {
                         primaryFailure.addSuppressed(cleanupFailure);
+                    } else if (cleanupFailure instanceof IOException ioFailure) {
+                        primaryFailure = new UncheckedIOException("Failed to clean temporary download staging " + staging,
+                                ioFailure);
                     } else {
-                        throw new UncheckedIOException("Failed to clean temporary download staging " + staging,
-                                cleanupFailure);
+                        primaryFailure = cleanupFailure;
                     }
                 }
             }
         }
+        if (primaryFailure instanceof RuntimeException runtimeFailure) {
+            throw runtimeFailure;
+        }
+        if (primaryFailure instanceof Error error) {
+            throw error;
+        }
+        return this;
     }
 
     @Override

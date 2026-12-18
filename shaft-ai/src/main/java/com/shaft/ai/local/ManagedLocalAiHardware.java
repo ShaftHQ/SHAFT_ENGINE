@@ -4,6 +4,7 @@ import com.sun.management.OperatingSystemMXBean;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -375,7 +376,7 @@ final class ManagedLocalAiHardware {
                     process.destroyForcibly();
                     return "";
                 }
-                String output = new String(process.getInputStream().readNBytes(64)).trim();
+                String output = new String(process.getInputStream().readNBytes(64), StandardCharsets.UTF_8).trim();
                 String[] fields = output.split("\\s+");
                 return fields.length == 2 && fields[0].equalsIgnoreCase("glibc") ? fields[1] : "";
             } catch (IOException failure) {

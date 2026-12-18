@@ -943,7 +943,8 @@ public final class ApiTestRenderer {
 
     private static String sanitizeIdentifier(String raw) {
         StringBuilder identifier = new StringBuilder();
-        for (char character : raw.toCharArray()) {
+        for (int i = 0; i < raw.length(); i++) {
+            char character = raw.charAt(i);
             if (Character.isLetterOrDigit(character)) {
                 identifier.append(character);
             } else {

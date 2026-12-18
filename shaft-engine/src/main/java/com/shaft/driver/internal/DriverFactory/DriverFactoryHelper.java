@@ -387,6 +387,8 @@ public class DriverFactoryHelper {
         }
     }
 
+    // Invoked reflectively by DriverFactoryHelperCoverageUnitTest.
+    @SuppressWarnings("UnusedMethod")
     private static RuntimeException createSessionInitializationTimeoutFailure(String sessionDescription, long timeoutInSeconds, long startTimeInMillis, Throwable primaryCause, List<Throwable> priorFailures, String targetEndpoint) {
         return DriverFactoryHelperSupport.createSessionInitializationTimeoutFailure(
                 sessionDescription, timeoutInSeconds, startTimeInMillis, primaryCause, priorFailures, targetEndpoint);
@@ -433,6 +435,8 @@ public class DriverFactoryHelper {
      * @param remoteServerUrl the configured remote server address
      * @return normalized base URL with explicit scheme and a trailing slash in path form
      */
+    // Invoked reflectively by DriverFactoryHelper unit tests.
+    @SuppressWarnings("UnusedMethod")
     private static String normalizeRemoteServerPingBaseUrl(String remoteServerUrl) throws MalformedURLException {
         return DriverFactoryHelperSupport.normalizeRemoteServerPingBaseUrl(remoteServerUrl);
     }
@@ -450,6 +454,8 @@ public class DriverFactoryHelper {
                 capabilities, getTargetHubUrl(), isMobileWebExecution());
     }
 
+    // Invoked reflectively by DriverFactoryHelper unit tests.
+    @SuppressWarnings("UnusedMethod")
     private static WebDriver connectToRemoteServer(Capabilities capabilities) throws URISyntaxException, MalformedURLException {
         return RemoteSessionConnector.connectToRemoteServer(
                 capabilities, getTargetHubUrl(), isMobileWebExecution());
@@ -463,6 +469,8 @@ public class DriverFactoryHelper {
         return DriverFactoryHelperSupport.isWindowsPlatform();
     }
 
+    // Invoked reflectively by DriverFactoryHelperCoverageUnitTest.
+    @SuppressWarnings("UnusedMethod")
     private static boolean isFlutterAppiumExecution(Capabilities capabilities) {
         return DriverFactoryHelperSupport.isFlutterAppiumExecution(capabilities);
     }
@@ -1120,6 +1128,8 @@ public class DriverFactoryHelper {
         return isMobileNativeExecution();
     }
 
+    // Invoked reflectively by DriverFactoryHelper unit tests.
+    @SuppressWarnings("UnusedMethod")
     private void attachWebDriverLogs() {
         attachWebDriverLogs(driver);
     }

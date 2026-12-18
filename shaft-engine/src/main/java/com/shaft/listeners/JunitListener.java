@@ -326,6 +326,8 @@ public class JunitListener implements LauncherSessionListener {
         ExecutionLifecycleHelper.appendExecutionSummaryReport(info, errorMessage, statusIcon, status);
     }
 
+    // Invoked reflectively by JunitListenerApiCoverageUnitTest.
+    @SuppressWarnings("UnusedMethod")
     private void appendToExecutionSummaryReport(TestIdentifier testIdentifier, String errorMessage,
                                                 ExecutionSummaryReport.StatusIcon statusIcon,
                                                 ExecutionSummaryReport.Status status) {
