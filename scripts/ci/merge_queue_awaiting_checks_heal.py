@@ -3,8 +3,8 @@
 
 Scheduled and workflow_dispatch runs inventory real queue membership, the
 synthetic merge-group SHA, and both required checks. They do not enqueue,
-dequeue, or re-arm. Dependabot opened, reopened, and synchronize events
-enqueue once with BOT_TOKEN when dependabot_enqueue_decision says so.
+dequeue, or re-arm. Completed PR Gate workflow_run events on Dependabot
+branches enqueue once with BOT_TOKEN when dependabot_enqueue_decision says so.
 GITHUB_TOKEN is never that credential: events it creates start no
 merge_group workflows. A dependabot-hold label is authoritative.
 

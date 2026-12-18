@@ -317,6 +317,43 @@ public class ValidationsHelperNewPatternCoverageUnitTest {
         }
     }
 
+    @Test(description = "Safari must override EXACT_SHUTTERBUG to EXACT_OPENCV during comparison and skip shutterbug diff lookup (#8476)")
+    public void validateElementMatchesShouldOverrideShutterbugToOpenCvOnSafari() {
+        // assert-justified: Mockito verify enforces EXACT_OPENCV comparison and zero shutterbug diff lookup
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("safari-logo");
+        WebDriver driver = mock(WebDriver.class);
+        WebElement element = mock(WebElement.class);
+        byte[] referenceScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
+        byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 1};
+        String previousBrowser = SHAFT.Properties.web.targetBrowserName();
+        SHAFT.Properties.web.set().targetBrowserName("safari");
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        when(driver.findElement(any(By.class))).thenReturn(element);
+        when(element.getScreenshotAs(any())).thenReturn(actualScreenshot);
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(any(By.class)))
+                    .thenReturn(referenceScreenshot);
+            imageProcessingMocked.when(() -> ImageProcessingActions.compareAgainstBaseline(
+                    any(), any(By.class), any(byte[].class), any()))
+                    .thenReturn(false);
+
+            helper.validateElementMatches(driver, locator, ValidationEnums.VisualValidationEngine.EXACT_SHUTTERBUG,
+                    ValidationEnums.ValidationType.NEGATIVE);
+
+            imageProcessingMocked.verify(() -> ImageProcessingActions.compareAgainstBaseline(
+                    eq(driver), eq(locator), eq(actualScreenshot),
+                    eq(ImageProcessingActions.VisualValidationEngine.EXACT_OPENCV)), Mockito.atLeastOnce());
+            imageProcessingMocked.verify(() -> ImageProcessingActions.getShutterbugDifferencesImage(any(By.class)),
+                    Mockito.never());
+        } finally {
+            SHAFT.Properties.web.set().targetBrowserName(previousBrowser);
+        }
+    }
+
     @Test(description = "Assertion evidence for a failing driver/element validation should default to "
             + "screenshot-only (no page-source HTML attachment); the HTML attachment must only reappear "
             + "when whenToTakePageSourceSnapshot is explicitly set to a value that opts into it "

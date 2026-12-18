@@ -17,7 +17,7 @@
 | `pr-gate.yml` | PR (non-label), push to `main`, `merge_group` | Required path-aware gate: docs boundaries, agent guidance, unit shards, plugin/CLI checks, Capture E2E, dependency review, template coupling. |
 | `setup-lock-pins.yml` | PR touching setup locks/planners | Verifies `*SetupPlanner.java` SHA-256 pins match Appium `package-lock.json`; uploads advisory/pin patch artifact on same-repo Dependabot PRs. |
 | `setup-lock-pins-push.yml` | `workflow_run` of Setup Lock Pins | Applies verified `*SetupPlanner.java` and Appium `package-lock.json` patch as data (no PR code execution) and pushes with `BOT_TOKEN`. |
-| `dependabot-auto-merge.yml` | 20m `schedule`, manual, Dependabot `pull_request_target` | Read-only merge-queue audit on schedule/dispatch; enables Dependabot auto-merge via `BOT_TOKEN` unless `dependabot-hold` is set. |
+| `dependabot-auto-merge.yml` | 20m `schedule`, manual, `PR Gate` `workflow_run` | Read-only merge-queue audit + throttled zero-check retrigger on schedule/dispatch; enables Dependabot auto-merge via `BOT_TOKEN` after `PR Gate` succeeds unless `dependabot-hold` is set (#8471). |
 | `installer-macos-rerun.yml` | PR `labeled` | Re-runs newest head PR Gate when `ci:full`, `ci:capture-e2e`, or `ci:cli-windows` is added. |
 | `release-note-governance.yml` | PR (incl. label/body), push to `main`, `merge_group` | Required `Release-note governance` check: single classification label, template hygiene, and renderer tests. |
 | `copilot-setup-steps.yml` | manual; push/PR touching itself | Copilot cloud setup job opening the pending ChaosEngine research receipt before first agent read. |

@@ -30,7 +30,14 @@ class DependabotAutoMergeWorkflowTest(unittest.TestCase):
         diagnose, enqueue = text.split("  enqueue:", 1)
         self.assertIn("schedule:", text)
         self.assertIn("workflow_dispatch:", text)
-        self.assertIn("pull_request_target:", text)
+        self.assertIn("workflow_run:", text)
+        self.assertIn('workflows: ["PR Gate"]', text)
+        self.assertIn("github.event.workflow_run.event == 'pull_request'", text)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", text)
+        self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository", text)
+        self.assertIn("startsWith(github.event.workflow_run.head_branch, 'dependabot/')", text)
+        self.assertIn("headRefOid", enqueue)
+        self.assertNotIn("pull_request_target:", text)
         self.assertNotIn("gh pr merge", diagnose)
         self.assertNotIn("secrets.BOT_TOKEN", diagnose)
         self.assertNotIn("dequeuePullRequest", text)
@@ -73,7 +80,8 @@ class DependabotAutoMergeWorkflowTest(unittest.TestCase):
         self.assertIn("repos/${repo}/commits/${queue_sha}/check-runs", text)
         self.assertIn("merge_queue_awaiting_checks_heal.py diagnose", text)
         self.assertIn("merge_queue_awaiting_checks_heal.py shas", text)
-        after_checks = text.split("check-runs", 1)[1]
+        diagnose = text.split("  enqueue:", 1)[0]
+        after_checks = diagnose.split("check-runs", 1)[1]
         self.assertNotIn("headRefOid", after_checks)
         self.assertIn('gh pr list -R "$repo"', text)
         self.assertIn('GH_REPO="$repo"', text)
@@ -98,6 +106,14 @@ class DependabotAutoMergeWorkflowTest(unittest.TestCase):
         self.assertIn("--max 2", rest)
         self.assertIn("gh pr close", rest)
         self.assertIn("gh pr reopen", rest)
+
+    def test_no_expression_interpolation_in_run_blocks(self) -> None:
+        import yaml
+        data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        for job_name, job in data["jobs"].items():
+            for step in job.get("steps", []):
+                run = step.get("run", "")
+                self.assertNotIn("${{", run, f"{job_name}/{step.get('name')} interpolates expression in run:")
 
 
 if __name__ == "__main__":

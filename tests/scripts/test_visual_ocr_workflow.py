@@ -97,6 +97,7 @@ class VisualOcrWorkflowTest(unittest.TestCase):
         flutter = workflow["jobs"]["Android_Flutter_BrowserStack"]
         self.assertEqual(["Prepare_Maven_Cache", "Flutter_Demo_App_Build"], flutter["needs"])
         build_if = workflow["jobs"]["Flutter_Demo_App_Build"]["if"]
+        self.assertIn(",Flutter_Demo_App_Build,", build_if)
         self.assertIn(",Android_Flutter_BrowserStack,", build_if)
         self.assertIn(",Android_Native_BrowserStack,", build_if)
         flutter_run = next(step["run"] for step in flutter["steps"] if "-Dtest=" in step.get("run", ""))
