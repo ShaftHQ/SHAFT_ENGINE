@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import re
@@ -536,3 +537,12 @@ class FlutterEmulatorAppiumPathTest(unittest.TestCase):
             invoked = marker.read_text(encoding="utf-8")
             self.assertIn("PINNED:driver install --source npm appium-flutter-integration-driver", invoked)
             self.assertNotIn("GLOBAL", invoked)
+
+    def test_flutter_appium_pin_stays_on_appium_3_for_integration_driver(self) -> None:
+        """appium-flutter-integration-driver requires appium ^3.0.0 (#8463)."""
+        pin_dir = ROOT / "scripts" / "ci" / "npm-pins" / "appium-3.5.2"
+        manifest = json.loads((pin_dir / "package.json").read_text(encoding="utf-8"))
+        lock = json.loads((pin_dir / "package-lock.json").read_text(encoding="utf-8"))
+        self.assertEqual("3.5.2", manifest["dependencies"]["appium"])
+        self.assertEqual("3.5.2", lock["packages"][""]["dependencies"]["appium"])
+        self.assertEqual("3.5.2", lock["packages"]["node_modules/appium"]["version"])

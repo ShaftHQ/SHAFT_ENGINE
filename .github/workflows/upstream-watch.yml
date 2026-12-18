@@ -35,4 +35,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python3 scripts/ci/watch_upstream_pins.py --write
+        run: python3 scripts/ci/watch_upstream_pins.py --write --check-blockers

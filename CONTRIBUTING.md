@@ -204,6 +204,8 @@ mvn --batch-mode -Pspotbugs -pl <module> -am test-compile com.github.spotbugs:sp
 python3 scripts/ci/spotbugs_trend.py
 ```
 
+When upgrading `error_prone_core` or `nullaway` in root `pom.xml`, **do not raise** `.github/errorprone-baseline.json`: `scripts/ci/harness_pr_gate.py` enforces shrink-only `_CEILING_PATHS` and rejects baseline increases. Instead, fix any newly flagged findings in product code or, for broad style checks introduced by an analyzer bump (such as `IfChainToSwitch` or `MixedMutabilityReturnType`), explicitly configure `-Xep:<CheckName>:OFF` in `pom.xml`'s `errorprone` profile and verify `errorprone_ratchet.py` stays at or below the existing baseline.
+
 Then run one compile/package pass appropriate to the change. For broad API,
 concurrency, build, or release changes, run targeted tests and the full
 compile/package command before opening a pull request.

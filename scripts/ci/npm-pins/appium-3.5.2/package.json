@@ -2,9 +2,10 @@
   "name": "shaft-npm-pin",
   "private": true,
   "dependencies": {
-    "appium": "4.1.0"
+    "appium": "3.5.2"
   },
   "overrides": {
+    "@appium/support": "7.2.9",
     "axios": "1.22.0",
     "body-parser": "2.4.0",
     "morgan": "1.12.1",
