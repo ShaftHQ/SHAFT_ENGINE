@@ -637,13 +637,49 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, macos-15, windows-2025]
+        os: [ubuntu-22.04, windows-2025]
     steps:
       # .memory relation filenames exceed MAX_PATH with the runner workspace prefix;
       # without long paths, git checkout itself fails on Windows runners.
       - name: Enable Windows long paths
         if: runner.os == 'Windows'
         run: git config --global core.longpaths true
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'zulu'
+          check-latest: true
+      - name: Fetch pinned ChaosEngine harness overlay
+        # Installer tests read the moved harness as .chaos-engine/. Git Bash runs this on Windows.
+        shell: bash
+        run: bash scripts/ci/fetch_harness_overlay.sh
+      - name: Run unittest for installer script
+        run: python -m unittest tests.scripts.test_install_shaft_mcp tests.scripts.test_validate_installer_contract tests.scripts.test_generate_shaft_skills_tool_catalog tests.scripts.test_mcp_tool_catalog_sync tests.scripts.test_generate_tool_index tests.scripts.test_validate_tool_index_examples tests.scripts.test_validate_shaft_mcp_configuration -v
+      - name: Validate shaft-mcp configuration contract
+        run: python scripts/ci/validate_shaft_mcp_configuration.py
+      - name: Validate installer contract
+        run: python scripts/ci/validate_installer_contract.py
+      - name: Verify installer release
+        run: python scripts/ci/verify_shaft_mcp_installer_release.py
+
+  # macos-15 GitHub Actions runner queues can stall for hours; keep macOS
+  # verification non-blocking so transient macOS queue contention never stalls
+  # PR Gate Summary (#8468).
+  installer-verify-macos:
+    name: Installer verification (macos-15)
+    needs: changes
+    if: needs.changes.outputs.same_tree != 'true' && (needs.changes.outputs.mcp_installer == 'true' || needs.changes.outputs.infra == 'true')
+    continue-on-error: true
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python 3.14
