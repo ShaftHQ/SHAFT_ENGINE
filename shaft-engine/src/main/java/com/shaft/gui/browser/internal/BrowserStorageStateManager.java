@@ -1,5 +1,7 @@
 package com.shaft.gui.browser.internal;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -12,9 +14,11 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -74,19 +78,269 @@ public final class BrowserStorageStateManager {
     public static void load(WebDriver driver, String filePath) {
         requireDriver(driver);
         Path path = path(filePath);
+        StorageState state = readState(path);
         try {
-            StorageState state = JSON.readValue(path.toFile(), StorageState.class);
             driver.manage().deleteAllCookies();
             for (CookieState cookie : nullSafe(state.cookies)) {
                 driver.manage().addCookie(toCookie(cookie));
             }
-            OriginStorage origin = nullSafe(state.origins).isEmpty() ? new OriginStorage() : state.origins.getFirst();
+            OriginStorage origin = selectOriginStorage(state, driver.getCurrentUrl());
             javascript(driver).executeScript(LOAD_STORAGE_SCRIPT,
                     origin.localStorage == null ? Map.of() : origin.localStorage,
                     origin.sessionStorage == null ? Map.of() : origin.sessionStorage);
         } catch (RuntimeException e) {
-            throw new IllegalStateException("Could not load browser storage state from `" + path + "`.", e);
+            throw new IllegalStateException(
+                    "Could not load browser storage state from `" + path + "` (" + e.getClass().getSimpleName() + ").");
         }
+    }
+
+    /**
+     * Reads either SHAFT v1.0 storage-state JSON ({@code localStorage} map, {@code expiry} ms) or
+     * standard Playwright storage-state JSON ({@code localStorage} {@code {name,value}} array,
+     * {@code expires} epoch seconds) without leaking raw cookie/token content in exceptions.
+     */
+    public static StorageState readState(Path path) {
+        if (!Files.isRegularFile(path)) {
+            throw new IllegalStateException("Could not load browser storage state from `" + path + "`: file does not exist.");
+        }
+        JsonNode root;
+        try {
+            root = JSON.readTree(path.toFile());
+        } catch (JacksonException e) {
+            throw new IllegalStateException("Could not load browser storage state from `" + path + "`: invalid JSON format.");
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Could not load browser storage state from `" + path
+                    + "`: unreadable JSON (" + e.getClass().getSimpleName() + ").");
+        }
+        if (root == null || !root.isObject()) {
+            throw new IllegalStateException("Could not load browser storage state from `" + path + "`: expected a JSON object.");
+        }
+        StorageState state = new StorageState();
+        state.schemaVersion = optionalText(root, "schemaVersion", path);
+        state.origin = optionalText(root, "origin", path);
+        state.cookies = parseCookies(root.get("cookies"), path);
+        state.origins = parseOrigins(root.get("origins"), path);
+        return state;
+    }
+
+    /**
+     * Returns the origin recorded in a SHAFT v1.0 ({@code origin}) or standard Playwright
+     * ({@code origins[0].origin}) storage-state file, or an empty string if absent/unreadable.
+     */
+    public static String peekOrigin(String filePath) {
+        if (filePath == null || filePath.isBlank()) {
+            return "";
+        }
+        try {
+            StorageState state = readState(Path.of(filePath).toAbsolutePath().normalize());
+            if (state.origin != null && !state.origin.isBlank()) {
+                return state.origin.trim();
+            }
+            for (OriginStorage entry : nullSafe(state.origins)) {
+                if (entry.origin != null && !entry.origin.isBlank()) {
+                    return entry.origin.trim();
+                }
+            }
+            return "";
+        } catch (RuntimeException exception) {
+            return "";
+        }
+    }
+
+    /**
+     * Selects the {@link OriginStorage} matching {@code currentUrl}'s normalized origin.
+     * Falls back to the single recorded origin only when {@code currentUrl} has no hierarchical
+     * origin (e.g., {@code about:blank} or unstubbed test mocks) or when the single entry itself
+     * has no origin; never cross-loads a different origin's storage.
+     */
+    public static OriginStorage selectOriginStorage(StorageState state, String currentUrl) {
+        List<OriginStorage> origins = nullSafe(state == null ? null : state.origins);
+        if (origins.isEmpty()) {
+            return new OriginStorage();
+        }
+        String currentOrigin = extractOrigin(currentUrl);
+        if (!currentOrigin.isBlank()) {
+            for (OriginStorage entry : origins) {
+                if (currentOrigin.equals(extractOrigin(entry.origin))) {
+                    return entry;
+                }
+            }
+            if (origins.size() == 1 && (origins.getFirst().origin == null || origins.getFirst().origin.isBlank())) {
+                return origins.getFirst();
+            }
+            return new OriginStorage();
+        }
+        return origins.size() == 1 ? origins.getFirst() : new OriginStorage();
+    }
+
+    /**
+     * Extracts a normalized {@code scheme://host[:port]} origin from a URL, returning {@code ""}
+     * for blank, malformed, or non-hierarchical URLs such as {@code about:blank}.
+     */
+    public static String extractOrigin(String rawUrl) {
+        if (rawUrl == null || rawUrl.isBlank()) {
+            return "";
+        }
+        try {
+            URI uri = URI.create(rawUrl.trim());
+            String scheme = uri.getScheme();
+            String authority = uri.getAuthority();
+            if (scheme == null || scheme.isBlank() || authority == null || authority.isBlank()) {
+                return "";
+            }
+            String lowerScheme = scheme.toLowerCase(Locale.ROOT);
+            String host = uri.getHost();
+            if (host != null && !host.isBlank()) {
+                int port = uri.getPort();
+                boolean defaultPort = (port == 80 && "http".equals(lowerScheme))
+                        || (port == 443 && "https".equals(lowerScheme));
+                return lowerScheme + "://" + host.toLowerCase(Locale.ROOT)
+                        + (port > 0 && !defaultPort ? ":" + port : "");
+            }
+            return lowerScheme + "://" + authority.toLowerCase(Locale.ROOT);
+        } catch (IllegalArgumentException e) {
+            return "";
+        }
+    }
+
+    private static List<CookieState> parseCookies(JsonNode cookiesNode, Path path) {
+        if (cookiesNode == null || cookiesNode.isNull()) {
+            return List.of();
+        }
+        if (!cookiesNode.isArray()) {
+            throw invalidFormat(path, "cookies must be an array");
+        }
+        List<CookieState> cookies = new ArrayList<>();
+        for (JsonNode entry : cookiesNode) {
+            if (!entry.isObject()) {
+                throw invalidFormat(path, "each cookie entry must be an object");
+            }
+            CookieState cookie = new CookieState();
+            cookie.name = optionalText(entry, "name", path);
+            cookie.value = optionalText(entry, "value", path);
+            cookie.domain = optionalText(entry, "domain", path);
+            cookie.path = optionalText(entry, "path", path);
+            cookie.expiry = parseCookieExpiryMillis(entry, path);
+            cookie.secure = optionalBoolean(entry, "secure", path);
+            cookie.httpOnly = optionalBoolean(entry, "httpOnly", path);
+            cookie.sameSite = optionalText(entry, "sameSite", path);
+            cookies.add(cookie);
+        }
+        return cookies;
+    }
+
+    private static Long parseCookieExpiryMillis(JsonNode cookieNode, Path path) {
+        JsonNode expiryNode = cookieNode.get("expiry");
+        if (expiryNode != null && !expiryNode.isNull()) {
+            if (!expiryNode.isNumber()) {
+                throw invalidFormat(path, "cookie expiry must be a number");
+            }
+            long ms = expiryNode.asLong();
+            return ms < 0 ? null : ms;
+        }
+        JsonNode expiresNode = cookieNode.get("expires");
+        if (expiresNode != null && !expiresNode.isNull()) {
+            if (!expiresNode.isNumber()) {
+                throw invalidFormat(path, "cookie expires must be a number");
+            }
+            double seconds = expiresNode.asDouble();
+            if (!Double.isFinite(seconds) || seconds > Long.MAX_VALUE / 1000.0) {
+                throw invalidFormat(path, "cookie expires value is out of range");
+            }
+            return seconds < 0 ? null : Math.round(seconds * 1000.0);
+        }
+        return null;
+    }
+
+    private static List<OriginStorage> parseOrigins(JsonNode originsNode, Path path) {
+        if (originsNode == null || originsNode.isNull()) {
+            return List.of();
+        }
+        if (!originsNode.isArray()) {
+            throw invalidFormat(path, "origins must be an array");
+        }
+        List<OriginStorage> origins = new ArrayList<>();
+        for (JsonNode entry : originsNode) {
+            if (!entry.isObject()) {
+                throw invalidFormat(path, "each origin entry must be an object");
+            }
+            OriginStorage origin = new OriginStorage();
+            origin.origin = optionalText(entry, "origin", path);
+            origin.localStorage = parseStorageMap(entry.get("localStorage"), "localStorage", path);
+            origin.sessionStorage = parseStorageMap(entry.get("sessionStorage"), "sessionStorage", path);
+            origins.add(origin);
+        }
+        return origins;
+    }
+
+    private static Map<String, String> parseStorageMap(JsonNode storageNode, String fieldName, Path path) {
+        if (storageNode == null || storageNode.isNull()) {
+            return Map.of();
+        }
+        if (storageNode.isObject()) {
+            return parseStorageObject(storageNode, fieldName, path);
+        }
+        if (storageNode.isArray()) {
+            return parseStorageArray(storageNode, fieldName, path);
+        }
+        throw invalidFormat(path, fieldName + " must be an object or array");
+    }
+
+    private static Map<String, String> parseStorageObject(JsonNode storageNode, String fieldName, Path path) {
+        Map<String, String> values = new LinkedHashMap<>();
+        storageNode.properties().forEach(entry ->
+                values.put(entry.getKey(), scalarText(entry.getValue(), fieldName + " values must be scalar", path)));
+        return values;
+    }
+
+    private static Map<String, String> parseStorageArray(JsonNode storageNode, String fieldName, Path path) {
+        Map<String, String> values = new LinkedHashMap<>();
+        for (JsonNode item : storageNode) {
+            if (!item.isObject()) {
+                throw invalidFormat(path, fieldName + " array entries must be objects");
+            }
+            String name = optionalText(item, "name", path);
+            if (name != null && !name.isBlank()) {
+                values.put(name, scalarText(item.get("value"), fieldName + " value must be scalar", path));
+            }
+        }
+        return values;
+    }
+
+    private static String scalarText(JsonNode val, String errorDetail, Path path) {
+        if (val == null || val.isNull()) {
+            return "";
+        }
+        if (!val.isValueNode()) {
+            throw invalidFormat(path, errorDetail);
+        }
+        return val.asText();
+    }
+
+    private static String optionalText(JsonNode parent, String field, Path path) {
+        JsonNode node = parent.get(field);
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (!node.isValueNode() || node.isBoolean() || node.isNumber()) {
+            throw invalidFormat(path, field + " must be a string");
+        }
+        return node.asText();
+    }
+
+    private static boolean optionalBoolean(JsonNode parent, String field, Path path) {
+        JsonNode node = parent.get(field);
+        if (node == null || node.isNull()) {
+            return false;
+        }
+        if (!node.isBoolean()) {
+            throw invalidFormat(path, field + " must be a boolean");
+        }
+        return node.asBoolean();
+    }
+
+    private static IllegalStateException invalidFormat(Path path, String detail) {
+        return new IllegalStateException("Could not load browser storage state from `" + path + "`: " + detail + ".");
     }
 
     private static void requireDriver(WebDriver driver) {
@@ -124,12 +378,7 @@ public final class BrowserStorageStateManager {
     }
 
     private static String origin(WebDriver driver) {
-        try {
-            URI uri = URI.create(driver.getCurrentUrl());
-            return uri.getScheme() + "://" + uri.getAuthority();
-        } catch (RuntimeException e) {
-            return "";
-        }
+        return extractOrigin(driver.getCurrentUrl());
     }
 
     private static Map<String, String> stringMap(Map<?, ?> source) {

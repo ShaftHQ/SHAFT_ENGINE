@@ -113,4 +113,21 @@ class EngineServiceRuntimePathTest {
 
         assertTrue(failure.getMessage().contains("downloadsFolderPath"), failure.getMessage());
     }
+
+    @Test
+    void configureRuntimePathsSeparatesNonProjectWorkspaceFromArtifactDirectories() throws Exception {
+        Path workspaceRoot = Files.createDirectories(temp.resolve("auth-workspace"));
+        Path artifactRoot = temp.resolve("isolated-artifacts");
+
+        Path resolvedArtifacts = McpEngineSessionState.configureRuntimePaths(workspaceRoot, artifactRoot);
+
+        assertEquals(artifactRoot.toAbsolutePath().normalize(), resolvedArtifacts);
+        assertEquals(workspaceRoot.toAbsolutePath().normalize().toString(),
+                System.getProperty("aiAgentWorkspaceRoot"));
+        assertEquals(artifactRoot.toAbsolutePath().normalize().toString(),
+                System.getProperty("user.dir"));
+        assertTrue(Files.isDirectory(artifactRoot.resolve("allure-results")));
+        assertTrue(Files.isDirectory(artifactRoot.resolve("src/main/resources/properties")));
+        assertEquals(0L, Files.list(workspaceRoot).count());
+    }
 }

@@ -60,4 +60,29 @@ class McpWorkspacePolicyTest {
 
         assertTrue(Files.isSameFile(resolved, allureResults));
     }
+
+    @Test
+    void existingStorageStateAllowsConfiguredStorageStateRootAndBlocksEscapes(
+            @TempDir Path workspace, @TempDir Path storageRoot, @TempDir Path outside) throws Exception {
+        Path stateFile = Files.writeString(storageRoot.resolve("state.json"), "{}");
+        Path outsideFile = Files.writeString(outside.resolve("secret.json"), "{}");
+        Path escapingLink = storageRoot.resolve("escape.json");
+        Files.createSymbolicLink(escapingLink, outsideFile);
+
+        McpWorkspacePolicy scopedPolicy = McpWorkspacePolicy.of(workspace, storageRoot);
+        assertTrue(Files.isSameFile(stateFile,
+                scopedPolicy.existingStorageState(stateFile.toString(), "Storage state input path")));
+        assertTrue(Files.isSameFile(stateFile,
+                scopedPolicy.existingStorageState("state.json", "Storage state input path")));
+        assertThrows(IllegalArgumentException.class,
+                () -> scopedPolicy.existingStorageState(outsideFile.toString(), "Storage state input path"));
+        assertThrows(IllegalArgumentException.class,
+                () -> scopedPolicy.existingStorageState(escapingLink.toString(), "Storage state input path"));
+        assertThrows(IllegalArgumentException.class,
+                () -> scopedPolicy.existingStorageState(storageRoot.toString(), "Storage state input path"));
+
+        McpWorkspacePolicy unscopedPolicy = McpWorkspacePolicy.of(workspace);
+        assertThrows(IllegalArgumentException.class,
+                () -> unscopedPolicy.existingStorageState(stateFile.toString(), "Storage state input path"));
+    }
 }

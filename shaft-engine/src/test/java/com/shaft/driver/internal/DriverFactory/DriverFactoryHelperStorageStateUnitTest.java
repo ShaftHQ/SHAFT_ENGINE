@@ -113,4 +113,30 @@ public class DriverFactoryHelperStorageStateUnitTest {
         verify(driver, never()).navigate();
         Assert.assertTrue(true, "loadInitialStorageState swallowed the failure as expected.");
     }
+
+    @Test
+    public void standardPlaywrightStorageStateShouldNavigateToFirstRecordedOrigin() throws Exception {
+        storageStateFile = Files.createTempFile("shaft-driver-init-pw-storage-state", ".json");
+        Files.writeString(storageStateFile, "{\"cookies\":[],\"origins\":[{\"origin\":\"https://pw.example.com\","
+                + "\"localStorage\":[{\"name\":\"k\",\"value\":\"v\"}]}]}");
+        SHAFT.Properties.web.set().storageStatePath(storageStateFile.toString());
+
+        Assert.assertEquals(DriverFactoryHelperSupport.peekStorageStateOrigin(storageStateFile.toString()),
+                "https://pw.example.com");
+
+        DriverFactoryHelper helper = new DriverFactoryHelper();
+        WebDriver driver = mock(WebDriver.class, withSettings().extraInterfaces(JavascriptExecutor.class));
+        WebDriver.Navigation navigation = mock(WebDriver.Navigation.class);
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        when(driver.navigate()).thenReturn(navigation);
+        when(driver.manage()).thenReturn(options);
+        when(driver.getCurrentUrl()).thenReturn("https://pw.example.com");
+        when(((JavascriptExecutor) driver).executeScript(anyString(), any(), any())).thenReturn(null);
+        helper.setDriver(driver);
+
+        invokeLoadInitialStorageState(helper);
+
+        verify(navigation).to("https://pw.example.com");
+        verify(options).deleteAllCookies();
+    }
 }

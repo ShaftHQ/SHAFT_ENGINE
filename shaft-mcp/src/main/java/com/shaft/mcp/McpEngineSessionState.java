@@ -135,21 +135,28 @@ class McpEngineSessionState {
     }
 
     static Path configureRuntimePaths() {
-        return configureRuntimePaths(McpRuntimePaths.currentRoot());
+        Path workspaceRoot = McpRuntimePaths.currentRoot();
+        Path artifactRoot = McpRuntimePaths.resolveArtifactRoot(workspaceRoot);
+        return configureRuntimePaths(workspaceRoot, artifactRoot);
     }
 
     static Path configureRuntimePaths(Path runtimeRoot) {
-        Path root = runtimeRoot.toAbsolutePath().normalize();
-        createDirectory(root.toString(), "MCP runtime root");
-        System.setProperty("user.dir", root.toString());
-        setPathProperty("aiAgentWorkspaceRoot", root, root.toString());
+        return configureRuntimePaths(runtimeRoot, runtimeRoot);
+    }
+
+    static Path configureRuntimePaths(Path workspaceRoot, Path artifactRoot) {
+        Path workspace = workspaceRoot.toAbsolutePath().normalize();
+        Path artifacts = artifactRoot.toAbsolutePath().normalize();
+        createDirectory(artifacts.toString(), "MCP runtime root");
+        System.setProperty("user.dir", artifacts.toString());
+        setPathProperty("aiAgentWorkspaceRoot", workspace, workspace.toString());
         for (String[] pathProperty : MCP_PATH_PROPERTIES) {
-            setPathProperty(pathProperty[0], root, pathProperty[1]);
+            setPathProperty(pathProperty[0], artifacts, pathProperty[1]);
         }
         for (String[] pathProperty : MCP_PATH_PROPERTIES) {
             createDirectory(System.getProperty(pathProperty[0]), pathProperty[0]);
         }
-        return root;
+        return artifacts;
     }
 
     private static void setPathProperty(String key, Path root, String defaultValue) {

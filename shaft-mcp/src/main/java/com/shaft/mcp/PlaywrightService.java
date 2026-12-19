@@ -460,7 +460,7 @@ public class PlaywrightService {
      */
     public String loadStorageState(String filePath) {
         SHAFT.GUI.Playwright driver = getDriver();
-        Path resolved = workspacePolicy.existing(filePath, "Storage state input path");
+        Path resolved = workspacePolicy.existingStorageState(filePath, "Storage state input path");
         driver.browser().loadStorageState(resolved.toString());
         int cookieCount = driver.browser().getAllCookies().size();
         logger.info("Playwright storage state loaded (path length: {}, cookies: {}).",

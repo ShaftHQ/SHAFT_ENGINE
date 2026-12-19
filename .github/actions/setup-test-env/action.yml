@@ -13,6 +13,10 @@ inputs:
     description: 'Fetch pinned mobile test apk/ipa fixtures (#7547).'
     required: false
     default: 'false'
+  cache-maven-save:
+    description: 'Save ~/.m2/repository under the primary key (only for full-tree warmer jobs, #8491).'
+    required: false
+    default: 'false'
 runs:
   using: 'composite'
   steps:
@@ -34,6 +38,8 @@ runs:
     # Central at once and get 429'd (issue #4440).
     - name: Cache Maven repository
       uses: ./.github/actions/cache-maven-repo
+      with:
+        save: ${{ inputs.cache-maven-save }}
     - name: Enforce UTF-8 JVM defaults
       shell: bash
       run: |

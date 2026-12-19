@@ -179,4 +179,132 @@ public class PlaywrightStorageStateManagerTest {
         verify(context, never()).addCookies(any());
         verify(page).evaluate(LOAD_STORAGE_SCRIPT, Map.of("localStorage", Map.of(), "sessionStorage", Map.of()));
     }
+
+    @Test
+    public void shouldLoadStandardPlaywrightStorageStateWithMatchingOriginAndExpiresSeconds() throws Exception {
+        BrowserContext context = mock(BrowserContext.class);
+        Page page = mock(Page.class);
+        when(page.url()).thenReturn("https://app.example.com/dashboard");
+
+        storageStateFile = Files.createTempFile("shaft-pw-native-storage-state", ".json");
+        Files.writeString(storageStateFile, """
+                {
+                  "cookies": [
+                    {
+                      "name": "persistent",
+                      "value": "p-val",
+                      "domain": ".example.com",
+                      "path": "/app",
+                      "expires": 1790000000.5,
+                      "httpOnly": true,
+                      "secure": true,
+                      "sameSite": "Lax"
+                    },
+                    {
+                      "name": "sessionOnly",
+                      "value": "s-val",
+                      "domain": "app.example.com",
+                      "path": "/",
+                      "expires": -1,
+                      "httpOnly": false,
+                      "secure": false,
+                      "sameSite": "None"
+                    }
+                  ],
+                  "origins": [
+                    {
+                      "origin": "https://other.example.com",
+                      "localStorage": [ { "name": "wrong", "value": "nope" } ]
+                    },
+                    {
+                      "origin": "https://app.example.com",
+                      "localStorage": [ { "name": "token", "value": "abc-123" } ]
+                    }
+                  ]
+                }
+                """);
+
+        PlaywrightStorageStateManager.load(context, page, storageStateFile.toString());
+
+        verify(context, times(1)).clearCookies();
+        var cookiesCaptor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(context, times(1)).addCookies(cookiesCaptor.capture());
+        @SuppressWarnings("unchecked")
+        List<Cookie> addedCookies = (List<Cookie>) cookiesCaptor.getValue();
+        Assert.assertEquals(addedCookies.size(), 2);
+
+        Cookie persistent = addedCookies.get(0);
+        Assert.assertEquals(persistent.name, "persistent");
+        Assert.assertEquals(persistent.value, "p-val");
+        Assert.assertEquals(persistent.domain, ".example.com");
+        Assert.assertEquals(persistent.path, "/app");
+        Assert.assertEquals(persistent.expires, Double.valueOf(1790000000.5));
+        Assert.assertEquals(persistent.httpOnly, Boolean.TRUE);
+        Assert.assertEquals(persistent.secure, Boolean.TRUE);
+        Assert.assertEquals(persistent.sameSite, SameSiteAttribute.LAX);
+
+        Cookie sessionOnly = addedCookies.get(1);
+        Assert.assertEquals(sessionOnly.name, "sessionOnly");
+        Assert.assertEquals(sessionOnly.expires, Double.valueOf(-1));
+        Assert.assertEquals(sessionOnly.sameSite, SameSiteAttribute.NONE);
+
+        verify(page).evaluate(LOAD_STORAGE_SCRIPT,
+                Map.of("localStorage", Map.of("token", "abc-123"), "sessionStorage", Map.of()));
+    }
+
+    @Test
+    public void shouldNotCrossLoadUnmatchedMultiOriginStorage() throws Exception {
+        // assert-justified: Mockito verify checks empty localStorage/sessionStorage map passed to page.evaluate
+        BrowserContext context = mock(BrowserContext.class);
+        Page page = mock(Page.class);
+        when(page.url()).thenReturn("https://unrelated.example.org");
+
+        storageStateFile = Files.createTempFile("shaft-pw-unmatched-origin", ".json");
+        Files.writeString(storageStateFile, """
+                {
+                  "cookies": [],
+                  "origins": [
+                    { "origin": "https://a.example.com", "localStorage": [ { "name": "k", "value": "v1" } ] },
+                    { "origin": "https://b.example.com", "localStorage": [ { "name": "k", "value": "v2" } ] }
+                  ]
+                }
+                """);
+
+        PlaywrightStorageStateManager.load(context, page, storageStateFile.toString());
+
+        verify(page).evaluate(LOAD_STORAGE_SCRIPT, Map.of("localStorage", Map.of(), "sessionStorage", Map.of()));
+    }
+
+    @Test
+    public void shouldFailLoudlyWithoutLeakingSecretsOnMalformedJson() throws Exception {
+        BrowserContext context = mock(BrowserContext.class);
+        Page page = mock(Page.class);
+        String secret = "SUPER_SECRET_COOKIE_TOKEN_987654";
+
+        storageStateFile = Files.createTempFile("shaft-pw-malformed", ".json");
+        Files.writeString(storageStateFile, "{\"cookies\":[{\"name\":\"sid\",\"value\":\"" + secret + "\"");
+
+        IllegalStateException thrown = Assert.expectThrows(IllegalStateException.class,
+                () -> PlaywrightStorageStateManager.load(context, page, storageStateFile.toString()));
+
+        Assert.assertFalse(thrown.getMessage().contains(secret), "Exception message must not echo raw JSON content.");
+        Assert.assertNull(thrown.getCause(), "Malformed JSON exception must not attach raw parser cause.");
+    }
+
+    @Test
+    public void shouldWriteEmptyOriginOnAboutBlankInsteadOfAboutNull() throws Exception {
+        BrowserContext context = mock(BrowserContext.class);
+        Page page = mock(Page.class);
+        when(page.url()).thenReturn("about:blank");
+        when(context.cookies()).thenReturn(List.of());
+        when(page.evaluate(STORAGE_SNAPSHOT_SCRIPT)).thenReturn(Map.of("localStorage", Map.of(), "sessionStorage", Map.of()));
+
+        storageStateFile = Files.createTempFile("shaft-pw-about-blank", ".json");
+        PlaywrightStorageStateManager.save(context, page, storageStateFile.toString());
+
+        BrowserStorageStateManager.StorageState state =
+                JSON.readValue(storageStateFile.toFile(), BrowserStorageStateManager.StorageState.class);
+        Assert.assertEquals(state.origin, "");
+        Assert.assertEquals(state.origins.getFirst().origin, "");
+    }
 }

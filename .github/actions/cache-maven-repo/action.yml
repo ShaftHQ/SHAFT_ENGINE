@@ -18,10 +18,26 @@ description: >-
   Keep the key format identical across all call sites: two formats mean two
   ~500 MiB cache families per pom hash, which is what the eviction budget
   cannot afford.
+inputs:
+  save:
+    description: >-
+      Whether to save ~/.m2/repository under the primary key. Default false so
+      narrow jobs cannot freeze a partial cache before Prepare_Maven_Cache (#8491).
+    required: false
+    default: 'false'
 runs:
   using: 'composite'
   steps:
     - name: Restore ~/.m2/repository
+      if: inputs.save != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.m2/repository
+        key: shaft-m2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}
+        restore-keys: |
+          shaft-m2-${{ runner.os }}-${{ runner.arch }}-
+    - name: Restore and save ~/.m2/repository
+      if: inputs.save == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.m2/repository
@@ -32,10 +48,11 @@ runs:
     # default `never` update policy for releases, refuses to reattempt them.
     # Without restore-keys a poisoned entry could never be restored; with them a
     # cache saved by a job that hit Central's 429 would keep failing every later
-    # job. Dropping the markers costs nothing on a healthy cache.
+    # job. Keep _remote.repositories so Maven does not re-check Central metadata
+    # for already-cached artifacts (#8491).
     - name: Drop cached resolution failures
       shell: bash
       run: |
         if [ -d "$HOME/.m2/repository" ]; then
-          find "$HOME/.m2/repository" \( -name '*.lastUpdated' -o -name 'resolver-status.properties' -o -name '_remote.repositories' \) -type f -delete
+          find "$HOME/.m2/repository" \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -type f -delete
         fi

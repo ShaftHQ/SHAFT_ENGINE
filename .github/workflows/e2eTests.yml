@@ -124,12 +124,20 @@ jobs:
         uses: ./.github/actions/setup-test-env
         with:
           node-version: '26'
+          cache-maven-save: 'true'
       - name: Warm Maven repository cache
         shell: bash
         run: |
           bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli -am install -DskipTests -Dgpg.skip -Dmaven.javadoc.skip=true
           bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-visual,shaft-video,shaft-engine,shaft-ocr,shaft-cli -am org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline -DskipTests -Dgpg.skip -DexcludeGroupIds=io.github.shafthq
           bash scripts/ci/build_retry.sh 4 45 mvn --batch-mode -pl shaft-browserstack -am install -DskipTests -Dgpg.skip -Dmaven.javadoc.skip=true
+      - name: Upload setup CLI JAR
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shaft-cli-jar
+          path: shaft-cli/target/shaft-cli-*[0-9].jar
+          if-no-files-found: error
+          retention-days: 1
 
   Ubuntu_Database:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' || github.event.inputs.jobs == 'all' || contains(format(',{0},', github.event.inputs.jobs), ',Ubuntu_Database,')
@@ -573,11 +581,11 @@ jobs:
         uses: ./.github/actions/setup-test-env
         with:
           node-version: '26'
-      - name: Package setup CLI
-        shell: bash
-        run: >-
-          bash scripts/ci/build_retry.sh 4 45
-          mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
+      - name: Download setup CLI JAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shaft-cli-jar
+          path: shaft-cli/target
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
       - name: Cache Playwright host dependency packages
@@ -627,11 +635,11 @@ jobs:
         uses: ./.github/actions/setup-test-env
         with:
           node-version: '26'
-      - name: Package setup CLI
-        shell: bash
-        run: >-
-          bash scripts/ci/build_retry.sh 4 45
-          mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
+      - name: Download setup CLI JAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shaft-cli-jar
+          path: shaft-cli/target
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
       - name: Run Playwright Firefox E2E
@@ -672,11 +680,11 @@ jobs:
         uses: ./.github/actions/setup-test-env
         with:
           node-version: '26'
-      - name: Package setup CLI
-        shell: bash
-        run: >-
-          bash scripts/ci/build_retry.sh 4 45
-          mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
+      - name: Download setup CLI JAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shaft-cli-jar
+          path: shaft-cli/target
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
       - name: Run Playwright Galaxy S26 Ultra E2E
@@ -717,11 +725,11 @@ jobs:
         uses: ./.github/actions/setup-test-env
         with:
           node-version: '26'
-      - name: Package setup CLI
-        shell: bash
-        run: >-
-          bash scripts/ci/build_retry.sh 4 45
-          mvn --batch-mode -pl shaft-cli -am package -DskipTests -Dmaven.test.skip=true '-Dallure.automaticallyOpen=false' -Dgpg.skip
+      - name: Download setup CLI JAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: shaft-cli-jar
+          path: shaft-cli/target
       - name: Install reviewed managed Playwright browsers
         run: bash scripts/ci/install_managed_playwright.sh
       - name: Cache Playwright host dependency packages
@@ -1553,14 +1561,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          kubectl -n "${MOON_NAMESPACE}" port-forward "service/${MOON_RELEASE}" "${MOON_PORT}:${MOON_PORT}" > moon-port-forward.log 2>&1 &
-          echo "$!" > moon-port-forward.pid
+          start_port_forward() {
+            kubectl -n "${MOON_NAMESPACE}" port-forward "service/${MOON_RELEASE}" "${MOON_PORT}:${MOON_PORT}" > moon-port-forward.log 2>&1 &
+            echo "$!" > moon-port-forward.pid
+          }
+          start_port_forward
 
           for attempt in {1..60}; do
-            if ! kill -0 "$(cat moon-port-forward.pid)" 2>/dev/null; then
-              cat moon-port-forward.log || true
-              echo "::error::Moon port-forward process exited before endpoint became available."
-              exit 1
+            if [ ! -f moon-port-forward.pid ] || ! kill -0 "$(cat moon-port-forward.pid)" 2>/dev/null; then
+              echo "::warning::Moon port-forward exited on attempt ${attempt}; restarting."
+              tail -n 20 moon-port-forward.log || true
+              start_port_forward
+              sleep 1
+              continue
             fi
             if curl --max-time 2 -fsS "${MOON_URL%/wd/hub}/status" >/dev/null; then
               curl --max-time 2 -fsS "${MOON_URL%/wd/hub}/status"
@@ -1569,6 +1582,9 @@ jobs:
             sleep 1
           done
 
+          if [ -f moon-port-forward.pid ]; then
+            kill "$(cat moon-port-forward.pid)" 2>/dev/null || true
+          fi
           cat moon-port-forward.log || true
           echo "::error::Timed out waiting for Moon WebDriver status endpoint."
           exit 1
@@ -1628,9 +1644,11 @@ jobs:
         run: |
           kubectl -n "${MOON_NAMESPACE}" get all || true
           kubectl -n "${MOON_NAMESPACE}" describe "deployment/${MOON_RELEASE}" || true
+          kubectl -n "${MOON_NAMESPACE}" describe pods -l "app.kubernetes.io/instance=${MOON_RELEASE}" || kubectl -n "${MOON_NAMESPACE}" describe pods || true
           kubectl -n "${MOON_NAMESPACE}" logs "deployment/${MOON_RELEASE}" -c moon --tail=200 || true
+          kubectl -n "${MOON_NAMESPACE}" logs "deployment/${MOON_RELEASE}" -c moon --previous --tail=200 || true
           kubectl -n "${MOON_NAMESPACE}" logs "deployment/${MOON_RELEASE}" -c moon-conf --tail=200 || true
-          kubectl -n "${MOON_NAMESPACE}" logs "deployment/${MOON_RELEASE}" -c moon-ui --tail=200 || true
+          kubectl -n "${MOON_NAMESPACE}" logs "deployment/${MOON_RELEASE}" -c moon-exp-ui --tail=200 || true
           cat moon-port-forward.log || true
 
       - name: Stop Moon Port Forward

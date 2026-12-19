@@ -9,7 +9,6 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -20,8 +19,8 @@ import java.util.Map;
 /**
  * Saves and restores browser cookies, localStorage, and sessionStorage for one Playwright context.
  *
- * <p>Reads and writes the exact JSON schema produced by {@link BrowserStorageStateManager}, so
- * storage-state files are interchangeable between the WebDriver and Playwright backends.
+ * <p>Writes the SHAFT v1.0 JSON schema produced by {@link BrowserStorageStateManager} and reads
+ * both SHAFT v1.0 and standard Playwright {@code storageState} JSON files.
  */
 public final class PlaywrightStorageStateManager {
     private static final ObjectMapper JSON = JsonMapper.builder()
@@ -79,8 +78,8 @@ public final class PlaywrightStorageStateManager {
     public static void load(BrowserContext context, Page page, String filePath) {
         requireSession(context, page);
         Path path = path(filePath);
+        BrowserStorageStateManager.StorageState state = BrowserStorageStateManager.readState(path);
         try {
-            BrowserStorageStateManager.StorageState state = JSON.readValue(path.toFile(), BrowserStorageStateManager.StorageState.class);
             context.clearCookies();
             List<Cookie> cookies = nullSafe(state.cookies).stream()
                     .map(cookie -> toCookie(cookie, page.url()))
@@ -88,14 +87,15 @@ public final class PlaywrightStorageStateManager {
             if (!cookies.isEmpty()) {
                 context.addCookies(cookies);
             }
-            BrowserStorageStateManager.OriginStorage origin = nullSafe(state.origins).isEmpty()
-                    ? new BrowserStorageStateManager.OriginStorage() : state.origins.getFirst();
+            BrowserStorageStateManager.OriginStorage origin =
+                    BrowserStorageStateManager.selectOriginStorage(state, page.url());
             Map<String, Object> snapshot = new LinkedHashMap<>();
             snapshot.put("localStorage", origin.localStorage == null ? Map.of() : origin.localStorage);
             snapshot.put("sessionStorage", origin.sessionStorage == null ? Map.of() : origin.sessionStorage);
             page.evaluate(LOAD_STORAGE_SCRIPT, snapshot);
         } catch (RuntimeException e) {
-            throw new IllegalStateException("Could not load browser storage state from `" + path + "`.", e);
+            throw new IllegalStateException(
+                    "Could not load browser storage state from `" + path + "` (" + e.getClass().getSimpleName() + ").");
         }
     }
 
@@ -127,12 +127,7 @@ public final class PlaywrightStorageStateManager {
     }
 
     private static String origin(Page page) {
-        try {
-            URI uri = URI.create(page.url());
-            return uri.getScheme() + "://" + uri.getAuthority();
-        } catch (RuntimeException e) {
-            return "";
-        }
+        return BrowserStorageStateManager.extractOrigin(page.url());
     }
 
     private static Map<String, String> stringMap(Map<?, ?> source) {

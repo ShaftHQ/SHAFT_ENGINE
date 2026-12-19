@@ -536,7 +536,7 @@ public class BrowserService {
         }
         try {
             SHAFT.GUI.WebDriver driver = getDriver();
-            Path resolved = workspacePolicy.existing(filePath, "Storage state input path");
+            Path resolved = workspacePolicy.existingStorageState(filePath, "Storage state input path");
             driver.browser().loadStorageState(resolved.toString());
             int cookieCount = driver.browser().getAllCookies().size();
             logger.info("Browser storage state loaded (path length: {}, cookies: {}).",

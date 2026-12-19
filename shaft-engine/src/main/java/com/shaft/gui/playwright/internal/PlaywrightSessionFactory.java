@@ -11,7 +11,6 @@ import com.shaft.gui.browser.internal.PlaywrightStorageStateManager;
 import com.shaft.tools.internal.support.InfrastructureOptions;
 import com.shaft.tools.io.ReportManager;
 import org.apache.logging.log4j.Level;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.file.Path;
 import java.util.Locale;
@@ -78,14 +77,7 @@ public final class PlaywrightSessionFactory {
     }
 
     private static String peekStorageStateOrigin(String filePath) {
-        try {
-            var mapper = JsonMapper.builder().build();
-            BrowserStorageStateManager.StorageState state = mapper.readValue(
-                    Path.of(filePath).toFile(), BrowserStorageStateManager.StorageState.class);
-            return state.origin == null ? "" : state.origin;
-        } catch (RuntimeException exception) {
-            return "";
-        }
+        return BrowserStorageStateManager.peekOrigin(filePath);
     }
 
     public static PlaywrightSession attach(Playwright playwright, Browser browser, BrowserContext browserContext, Page page) {
