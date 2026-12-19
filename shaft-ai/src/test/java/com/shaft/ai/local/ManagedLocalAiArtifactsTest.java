@@ -219,6 +219,32 @@ class ManagedLocalAiArtifactsTest {
                 temp.resolve("collision"), () -> false));
     }
 
+    @Test
+    void comparesDigestsInConstantTimeAndRejectsNulls() {
+        assertTrue(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc123"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc124"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc1234"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual(null, "abc123"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", null));
+    }
+
+    @Test
+    void setsOwnerOnlyPermissionsOnExtractedExecutable() throws Exception {
+        Path staged = ManagedLocalAiArtifacts.extractToStage(
+                write("runtime.zip", zip("llama-server", "binary")),
+                temp.resolve("extracted"), () -> false);
+
+        Path executable = staged.resolve("llama-server");
+        if (Files.getFileStore(executable).supportsFileAttributeView("posix")) {
+            java.util.Set<java.nio.file.attribute.PosixFilePermission> perms =
+                    Files.getPosixFilePermissions(executable);
+            assertTrue(perms.contains(java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE));
+            assertFalse(perms.contains(java.nio.file.attribute.PosixFilePermission.GROUP_EXECUTE));
+            assertFalse(perms.contains(java.nio.file.attribute.PosixFilePermission.OTHERS_READ));
+            assertFalse(perms.contains(java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE));
+        }
+    }
+
     private Path write(String name, byte[] value) throws Exception {
         Path path = temp.resolve(name);
         Files.write(path, value);

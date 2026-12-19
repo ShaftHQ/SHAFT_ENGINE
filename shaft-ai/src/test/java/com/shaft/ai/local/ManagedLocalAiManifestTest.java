@@ -118,6 +118,21 @@ class ManagedLocalAiManifestTest {
         }
     }
 
+    @Test
+    void validatesAbiVersionsWithoutRegexBacktracking() {
+        assertTrue(ManagedLocalAiManifest.isAbiVersion("2.31"));
+        assertTrue(ManagedLocalAiManifest.isAbiVersion("2.31.4"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion(null));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion(""));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2.31.4.5"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2..4"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion(".2.4"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2.4."));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2.a"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("\u0662.\u0663"));
+    }
+
     private record Mutation(String name, String pointer, Object value) {
     }
 }

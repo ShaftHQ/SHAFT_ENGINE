@@ -227,8 +227,30 @@ final class ManagedLocalAiManifest {
         return current[0] > minimum[0] || current[0] == minimum[0] && current[1] >= minimum[1];
     }
 
+    static boolean isAbiVersion(String value) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        String[] parts = value.split("\\.", -1);
+        if (parts.length != 2 && parts.length != 3) {
+            return false;
+        }
+        for (String part : parts) {
+            if (part.isEmpty()) {
+                return false;
+            }
+            for (int i = 0; i < part.length(); i++) {
+                char ch = part.charAt(i);
+                if (ch < '0' || ch > '9') {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private static int[] version(String value) {
-        if (value == null || !value.matches("[0-9]+\\.[0-9]+(?:\\.[0-9]+)?")) {
+        if (!isAbiVersion(value)) {
             throw invalid("ABI version is malformed");
         }
         String[] parts = value.split("\\.");

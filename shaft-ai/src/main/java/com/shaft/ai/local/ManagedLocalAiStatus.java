@@ -110,8 +110,9 @@ public record ManagedLocalAiStatus(State state, String action) {
                                              String sha256) {
         return installed.files().stream().filter(file -> {
             Path path = Path.of(file.path());
-            return path.getFileName() != null && name.equals(path.getFileName().toString())
-                    && file.size() == size && sha256.equals(file.sha256());
+            Path fileName = path.getFileName();
+            return fileName != null && name.equals(fileName.toString())
+                    && file.size() == size && ManagedLocalAiArtifacts.digestsEqual(sha256, file.sha256());
         }).count() == 1;
     }
 
