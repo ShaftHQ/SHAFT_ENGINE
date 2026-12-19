@@ -11,9 +11,9 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import unittest.mock
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("review_scratch", ROOT / "scripts/ci/review_scratch.py")
@@ -74,9 +74,9 @@ class ReviewScratchTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             cursor_ws = (Path(raw) / "cursor").resolve()
             ce_ws = (Path(raw) / "ce").resolve()
-            with mock.patch.dict(os.environ, {"CURSOR_WORKSPACE": str(cursor_ws), "CHAOS_ENGINE_WORKSPACE": str(ce_ws)}):
+            with unittest.mock.patch.dict(os.environ, {"CURSOR_WORKSPACE": str(cursor_ws), "CHAOS_ENGINE_WORKSPACE": str(ce_ws)}):
                 self.assertEqual(review_scratch.workspace_root(), cursor_ws)
-            with mock.patch.dict(os.environ, {"CURSOR_WORKSPACE": "", "CHAOS_ENGINE_WORKSPACE": str(ce_ws)}):
+            with unittest.mock.patch.dict(os.environ, {"CURSOR_WORKSPACE": "", "CHAOS_ENGINE_WORKSPACE": str(ce_ws)}):
                 self.assertEqual(review_scratch.workspace_root(), ce_ws)
 
     def test_sha_on_origin_accepts_pushed_and_rejects_unpushed_or_short(self) -> None:
@@ -96,8 +96,8 @@ class ReviewScratchTest(unittest.TestCase):
                 review_scratch.create_archive_scratch(repo, unpushed)
 
             target = base / "archive-out"
-            with mock.patch.object(review_scratch, "canonical_temp_root", return_value=base.resolve()), \
-                    mock.patch.dict(os.environ, {"CHAOS_ENGINE_WORKSPACE": str(base / "other-ws"), "CURSOR_WORKSPACE": ""}):
+            with unittest.mock.patch.object(review_scratch, "canonical_temp_root", return_value=base.resolve()), \
+                    unittest.mock.patch.dict(os.environ, {"CHAOS_ENGINE_WORKSPACE": str(base / "other-ws"), "CURSOR_WORKSPACE": ""}):
                 created = review_scratch.create_archive_scratch(repo, pushed, dest=target)
                 self.assertEqual(created, target)
                 receipt = json.loads((created / ".ce-review-scratch.json").read_text(encoding="utf-8"))
@@ -113,14 +113,14 @@ class ReviewScratchTest(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 self.assertTrue(json.loads(buf.getvalue())["ok"])
 
-                with mock.patch.dict(os.environ, {"CHAOS_ENGINE_WORKSPACE": str(base.resolve())}):
+                with unittest.mock.patch.dict(os.environ, {"CHAOS_ENGINE_WORKSPACE": str(base.resolve())}):
                     under_ws = review_scratch.evaluate(receipt)
                     self.assertFalse(under_ws["ok"])
                     self.assertEqual(under_ws["hits"], ["archive-temp-root-under-workspace"])
 
                 outside_dir = base / "outside"
                 outside_dir.mkdir()
-                with mock.patch.object(review_scratch, "canonical_temp_root", return_value=(base / "tmp-root").resolve()):
+                with unittest.mock.patch.object(review_scratch, "canonical_temp_root", return_value=(base / "tmp-root").resolve()):
                     not_tmp = review_scratch.evaluate({**receipt, "path": str(outside_dir)})
                     self.assertFalse(not_tmp["ok"])
                     self.assertEqual(not_tmp["hits"], ["archive-scratch-not-under-tmp"])
@@ -149,10 +149,10 @@ class ReviewScratchTest(unittest.TestCase):
                     return subprocess.CompletedProcess(cmd, 0, stdout=tar_bytes, stderr=b"")
                 return real_run(cmd, *args, **kwargs)
 
-            with mock.patch.object(review_scratch.subprocess, "run", side_effect=fake_run):
+            with unittest.mock.patch.object(review_scratch.subprocess, "run", side_effect=fake_run):
                 with self.assertRaises(tarfile.FilterError):
                     review_scratch.create_archive_scratch(repo, pushed, dest=base / "archive-bad")
-                with mock.patch.object(review_scratch.tarfile, "data_filter", None):
+                with unittest.mock.patch.object(review_scratch.tarfile, "data_filter", None):
                     delattr(review_scratch.tarfile, "data_filter")
                     with self.assertRaises(RuntimeError):
                         review_scratch.create_archive_scratch(repo, pushed, dest=base / "archive-nodf")
@@ -176,7 +176,7 @@ class ReviewScratchTest(unittest.TestCase):
             self.assertTrue(review_scratch.evaluate(receipt)["ok"])
 
             # Trailing-space filename and U+2028 framing must NOT match receipt carve-out.
-            with mock.patch.object(
+            with unittest.mock.patch.object(
                 review_scratch.subprocess,
                 "run",
                 return_value=subprocess.CompletedProcess(["git"], 0, stdout="?? .ce-review-scratch.json \0", stderr=""),
@@ -184,7 +184,7 @@ class ReviewScratchTest(unittest.TestCase):
                 trailing = review_scratch._hits_detached_path(dest)
             self.assertEqual(trailing, ["detached-scratch-dirty-porcelain"])
 
-            with mock.patch.object(
+            with unittest.mock.patch.object(
                 review_scratch.subprocess,
                 "run",
                 return_value=subprocess.CompletedProcess(
@@ -195,7 +195,7 @@ class ReviewScratchTest(unittest.TestCase):
             self.assertEqual(sep_bypass, ["detached-scratch-dirty-porcelain"])
 
             # Non-zero git status, TimeoutExpired, and OSError must fail closed.
-            with mock.patch.object(
+            with unittest.mock.patch.object(
                 review_scratch.subprocess,
                 "run",
                 return_value=subprocess.CompletedProcess(["git"], 128, stdout="", stderr="fatal"),
@@ -203,7 +203,7 @@ class ReviewScratchTest(unittest.TestCase):
                 status_fail = review_scratch._hits_detached_path(dest)
             self.assertEqual(status_fail, ["detached-scratch-status-failed"])
 
-            with mock.patch.object(
+            with unittest.mock.patch.object(
                 review_scratch.subprocess,
                 "run",
                 side_effect=subprocess.TimeoutExpired(["git"], 30),
@@ -211,17 +211,17 @@ class ReviewScratchTest(unittest.TestCase):
                 timeout_fail = review_scratch._hits_detached_path(dest)
             self.assertEqual(timeout_fail, ["detached-scratch-status-failed"])
 
-            with mock.patch.object(review_scratch.subprocess, "run", side_effect=OSError("boom")):
+            with unittest.mock.patch.object(review_scratch.subprocess, "run", side_effect=OSError("boom")):
                 os_fail = review_scratch._hits_detached_path(dest)
             self.assertEqual(os_fail, ["detached-scratch-status-failed"])
 
             # Receipt replaced by symlink must fail closed.
-            with mock.patch.object(Path, "is_symlink", return_value=True):
+            with unittest.mock.patch.object(Path, "is_symlink", return_value=True):
                 symlink_receipt = review_scratch._hits_detached_path(dest)
             self.assertEqual(symlink_receipt, ["detached-scratch-dirty-porcelain"])
 
             # Tracked/modified .ce-review-scratch.json must fail.
-            with mock.patch.object(
+            with unittest.mock.patch.object(
                 review_scratch.subprocess,
                 "run",
                 return_value=subprocess.CompletedProcess(["git"], 0, stdout=" M .ce-review-scratch.json\0", stderr=""),
