@@ -47,13 +47,37 @@ class ManagedLocalAiActivationHistoryTest {
         String badSha = "0".repeat(64);
         ((ObjectNode) legacy.get("active")).put("runtimeSha256", badSha);
         byte[] badRuntimeBytes = json.writeValueAsBytes(legacy);
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+        IllegalStateException badRuntime = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
                 () -> ManagedLocalAiActivationHistory.parse(badRuntimeBytes));
+        org.junit.jupiter.api.Assertions.assertTrue(badRuntime.getMessage().contains("legacy runtime"));
 
         ((ObjectNode) legacy.get("active")).put("runtimeSha256", runtime.sha256());
         ((ObjectNode) legacy.get("active")).put("modelSha256", badSha);
         byte[] badModelBytes = json.writeValueAsBytes(legacy);
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+        IllegalStateException badModel = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
                 () -> ManagedLocalAiActivationHistory.parse(badModelBytes));
+        org.junit.jupiter.api.Assertions.assertTrue(badModel.getMessage().contains("legacy model"));
+
+        ManagedLocalAiManifest.RuntimeAsset linuxRuntime = manifest.runtime().assets().stream()
+                .filter(candidate -> candidate.platform().equals("linux-x86_64")).findFirst().orElseThrow();
+        ManagedLocalAiSnapshot linuxSnapshot = new ManagedLocalAiSnapshot(ManagedLocalAiSnapshot.State.READY,
+                "ready", java.nio.file.Path.of("C:/managed-ai").toAbsolutePath(), true, true, model.id(),
+                model.id(), linuxRuntime.platform(), manifest.runtime().id(), manifest.runtime().version(),
+                manifest.runtime().license(), linuxRuntime.file(), linuxRuntime.sha256(), linuxRuntime.executable(),
+                linuxRuntime.size(), ManagedLocalAiSnapshot.CacheHealth.READY, ManagedLocalAiSnapshot.CacheHealth.READY,
+                ManagedLocalAiSnapshot.Phase.IDLE, 0, 0, 16L << 30, 8, 64L << 30,
+                java.util.Map.of(model.id(), new ManagedLocalAiSnapshot.Model(model.displayName(), model.tier(),
+                        model.license(), model.revision(), model.file(), model.sha256(), model.automatic(), true,
+                        java.util.List.of(), model.size(), model.size())));
+        ManagedLocalAiActivationHistory.Activation linuxActivation =
+                ManagedLocalAiActivationHistory.from(linuxSnapshot, manifest);
+        ObjectNode linuxV2 = (ObjectNode) json.readTree(ManagedLocalAiActivationHistory.serialize(
+                new ManagedLocalAiActivationHistory.History(linuxActivation, linuxActivation)));
+        assertEquals("linux-x86_64", ManagedLocalAiActivationHistory.parse(
+                json.writeValueAsBytes(linuxV2)).active().runtimePlatform());
+        ((ObjectNode) linuxV2.get("active")).put("runtimeMinimumAbiVersion", "not-a-version");
+        byte[] badLinuxAbiBytes = json.writeValueAsBytes(linuxV2);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> ManagedLocalAiActivationHistory.parse(badLinuxAbiBytes));
     }
 }

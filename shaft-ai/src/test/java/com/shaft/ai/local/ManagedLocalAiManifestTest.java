@@ -56,6 +56,7 @@ class ManagedLocalAiManifestTest {
         assertFalse(manifest.supportsRuntime("Mac OS X", "aarch64", "windows-msvc", ""));
         assertFalse(manifest.supportsRuntime("Linux", "amd64", "musl", "1.2"));
         assertFalse(manifest.supportsRuntime("Linux", "amd64", "glibc", "2.30"));
+        assertFalse(manifest.supportsRuntime("Linux", "amd64", "glibc", "not-a-version"));
         assertFalse(manifest.supportsRuntime("Plan 9", "amd64", "", ""));
     }
 

@@ -228,6 +228,17 @@ class ManagedLocalAiArtifactsTest {
         assertFalse(ManagedLocalAiArtifacts.digestsEqual(null, "abc123"));
         assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", null));
         assertFalse(ManagedLocalAiArtifacts.digestsEqual(null, null));
+
+        ManagedLocalAiManifest manifest = ManagedLocalAiManifest.loadDefault();
+        ManagedLocalAiManifest.RuntimeAsset asset = manifest.runtime().assets().getFirst();
+        ManagedLocalAiManifest.ModelManifest model = manifest.models().getFirst();
+        String badSha = "0".repeat(64);
+        assertThrows(IllegalArgumentException.class, () -> ManagedLocalAiArtifacts.download(
+                asset.url(), asset.size(), badSha, temp.resolve("bad-runtime.zip"),
+                Duration.ofSeconds(1), () -> false));
+        assertThrows(IllegalArgumentException.class, () -> ManagedLocalAiArtifacts.download(
+                model.url(), model.size(), badSha, temp.resolve("bad-model.gguf"),
+                Duration.ofSeconds(1), () -> false));
     }
 
     @Test
