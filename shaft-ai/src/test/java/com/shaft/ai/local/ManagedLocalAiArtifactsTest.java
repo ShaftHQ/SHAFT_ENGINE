@@ -219,6 +219,47 @@ class ManagedLocalAiArtifactsTest {
                 temp.resolve("collision"), () -> false));
     }
 
+    @Test
+    void comparesDigestsInConstantTimeAndRejectsNulls() {
+        assertTrue(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc123"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc124"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc1234"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual("ABC123", "abc123"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual(null, "abc123"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", null));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual(null, null));
+
+        ManagedLocalAiManifest manifest = ManagedLocalAiManifest.loadDefault();
+        ManagedLocalAiManifest.RuntimeAsset asset = manifest.runtime().assets().getFirst();
+        ManagedLocalAiManifest.ModelManifest model = manifest.models().getFirst();
+        String badSha = "0".repeat(64);
+        assertThrows(IllegalArgumentException.class, () -> ManagedLocalAiArtifacts.download(
+                asset.url(), asset.size(), badSha, temp.resolve("bad-runtime.zip"),
+                Duration.ofSeconds(1), () -> false));
+        assertThrows(IllegalArgumentException.class, () -> ManagedLocalAiArtifacts.download(
+                model.url(), model.size(), badSha, temp.resolve("bad-model.gguf"),
+                Duration.ofSeconds(1), () -> false));
+    }
+
+    @Test
+    void setsOwnerOnlyPermissionsOnExtractedExecutable() throws Exception {
+        Path staged = ManagedLocalAiArtifacts.extractToStage(
+                write("runtime.zip", zip("llama-server", "binary")),
+                temp.resolve("extracted"), () -> false);
+
+        Path executable = staged.resolve("llama-server");
+        if (Files.getFileStore(executable).supportsFileAttributeView("posix")) {
+            java.util.Set<java.nio.file.attribute.PosixFilePermission> perms =
+                    Files.getPosixFilePermissions(executable);
+            org.junit.jupiter.api.Assertions.assertEquals(
+                    java.util.EnumSet.of(
+                            java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+                            java.nio.file.attribute.PosixFilePermission.OWNER_WRITE,
+                            java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE),
+                    perms);
+        }
+    }
+
     private Path write(String name, byte[] value) throws Exception {
         Path path = temp.resolve(name);
         Files.write(path, value);

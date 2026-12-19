@@ -172,9 +172,10 @@ final class ManagedLocalAiActivationHistory {
                                      Long size, String sha256) {
         long matches = installation.files().stream().filter(file -> {
             Path path = Path.of(file.path());
-            return path.getFileName() != null && path.getFileName().toString().equals(name)
+            Path fileName = path.getFileName();
+            return fileName != null && fileName.toString().equals(name)
                     && (size == null || file.size() == size)
-                    && (sha256 == null || file.sha256().equals(sha256));
+                    && (sha256 == null || ManagedLocalAiArtifacts.digestsEqual(file.sha256(), sha256));
         }).count();
         if (matches != 1) {
             throw new IllegalStateException("Managed-local activation does not match its owned installation.");
@@ -269,8 +270,12 @@ final class ManagedLocalAiActivationHistory {
     }
 
     private static void write(Path target, byte[] value) throws IOException {
-        Files.createDirectories(target.getParent());
-        Path stage = target.resolveSibling(target.getFileName() + ".stage-" + UUID.randomUUID());
+        Path parent = java.util.Objects.requireNonNull(
+                target.getParent(), "Managed-local activation history path must have a parent directory.");
+        Path fileName = java.util.Objects.requireNonNull(
+                target.getFileName(), "Managed-local activation history path must have a file name.");
+        Files.createDirectories(parent);
+        Path stage = target.resolveSibling(fileName + ".stage-" + UUID.randomUUID());
         try {
             Files.write(stage, value, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             try (FileChannel channel = FileChannel.open(stage, StandardOpenOption.WRITE)) {
@@ -362,11 +367,12 @@ final class ManagedLocalAiActivationHistory {
         ManagedLocalAiManifest manifest = ManagedLocalAiManifest.loadDefault();
         ManagedLocalAiManifest.RuntimeAsset asset = manifest.runtime().assets().stream()
                 .filter(candidate -> candidate.platform().equals(platform)
-                        && candidate.sha256().equals(runtimeSha)
+                        && ManagedLocalAiArtifacts.digestsEqual(candidate.sha256(), runtimeSha)
                         && manifest.runtime().version().equals(runtimeVersion))
                 .findFirst().orElseThrow(() -> invalid("legacy runtime is no longer in the reviewed manifest"));
         ManagedLocalAiManifest.ModelManifest model = manifest.models().stream()
-                .filter(candidate -> candidate.revision().equals(modelRevision) && candidate.sha256().equals(modelSha))
+                .filter(candidate -> candidate.revision().equals(modelRevision)
+                        && ManagedLocalAiArtifacts.digestsEqual(candidate.sha256(), modelSha))
                 .findFirst().orElseThrow(() -> invalid("legacy model is no longer in the reviewed manifest"));
         Activation migrated = fromLegacy(node, asset, manifest, model);
         return migrated;
@@ -490,7 +496,7 @@ final class ManagedLocalAiActivationHistory {
         String expected = platform.startsWith("windows-") ? "windows-msvc"
                 : platform.startsWith("macos-") ? "macos-darwin" : "linux-glibc";
         if (!expected.equals(abi) || minimum == null) return false;
-        return platform.startsWith("linux-") ? minimum.matches("[0-9]+\\.[0-9]+(?:\\.[0-9]+)?")
+        return platform.startsWith("linux-") ? ManagedLocalAiManifest.isAbiVersion(minimum)
                 : minimum.isEmpty();
     }
 

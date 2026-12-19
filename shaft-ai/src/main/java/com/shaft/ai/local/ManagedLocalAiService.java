@@ -580,7 +580,7 @@ public final class ManagedLocalAiService {
     private static void requireCanonicalFile(Path cache, ManagedLocalAiCache.Installation installation,
                                              String name, long size, String digest) throws IOException {
         Path file = requireOwnedNamedFile(cache, installation, name);
-        if (Files.size(file) != size || !sha256(file).equals(digest)) {
+        if (Files.size(file) != size || !ManagedLocalAiArtifacts.digestsEqual(sha256(file), digest)) {
             throw new IllegalStateException("Managed local AI artifact does not match the reviewed manifest.");
         }
     }
@@ -590,7 +590,8 @@ public final class ManagedLocalAiService {
         Path match = null;
         for (ManagedLocalAiCache.OwnedFile file : installation.files()) {
             Path candidate = cache.resolve(file.path()).toAbsolutePath().normalize();
-            if (candidate.getFileName().toString().equals(name)) {
+            Path fileName = candidate.getFileName();
+            if (fileName != null && fileName.toString().equals(name)) {
                 if (match != null) {
                     throw new IllegalStateException("Managed local AI installation has duplicate artifact names.");
                 }

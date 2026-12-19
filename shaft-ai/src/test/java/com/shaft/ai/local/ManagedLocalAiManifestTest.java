@@ -56,6 +56,7 @@ class ManagedLocalAiManifestTest {
         assertFalse(manifest.supportsRuntime("Mac OS X", "aarch64", "windows-msvc", ""));
         assertFalse(manifest.supportsRuntime("Linux", "amd64", "musl", "1.2"));
         assertFalse(manifest.supportsRuntime("Linux", "amd64", "glibc", "2.30"));
+        assertFalse(manifest.supportsRuntime("Linux", "amd64", "glibc", "not-a-version"));
         assertFalse(manifest.supportsRuntime("Plan 9", "amd64", "", ""));
     }
 
@@ -116,6 +117,22 @@ class ManagedLocalAiManifestTest {
         } else {
             ((tools.jackson.databind.node.ObjectNode) parent).put(field, String.valueOf(value));
         }
+    }
+
+    @Test
+    void validatesAbiVersionsWithoutRegexBacktracking() {
+        assertTrue(ManagedLocalAiManifest.isAbiVersion("2.31"));
+        assertTrue(ManagedLocalAiManifest.isAbiVersion("2.31.4"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion(null));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion(""));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2.31.4.5"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2..4"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion(".2.4"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2.4."));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2.a"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2./"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("\u0662.\u0663"));
     }
 
     private record Mutation(String name, String pointer, Object value) {

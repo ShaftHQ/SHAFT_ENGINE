@@ -19,6 +19,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -327,7 +328,8 @@ final class ManagedLocalAiArtifacts {
         }
 
         private void recordExecutable(Path target) {
-            String basename = target.getFileName().toString();
+            String basename = java.util.Objects.requireNonNull(
+                    target.getFileName(), "Archive entry path must have a file name.").toString();
             if (basename.equals("llama-server") || basename.equals("llama-server.exe")) {
                 executables.add(target);
             }
@@ -368,7 +370,9 @@ final class ManagedLocalAiArtifacts {
     }
 
     private static ArchiveInputStream<?> openArchive(Path archive) throws IOException {
-        String name = archive.getFileName().toString().toLowerCase(Locale.ROOT);
+        String name = java.util.Objects.requireNonNull(
+                archive.getFileName(), "Archive path must have a file name.")
+                .toString().toLowerCase(Locale.ROOT);
         InputStream raw = new BufferedInputStream(Files.newInputStream(archive));
         try {
             if (name.endsWith(".zip")) {
@@ -453,9 +457,7 @@ final class ManagedLocalAiArtifacts {
         Path executable = executables.getFirst();
         if (Files.getFileStore(executable).supportsFileAttributeView("posix")) {
             Files.setPosixFilePermissions(executable, EnumSet.of(PosixFilePermission.OWNER_READ,
-                    PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE,
-                    PosixFilePermission.GROUP_READ, PosixFilePermission.GROUP_EXECUTE,
-                    PosixFilePermission.OTHERS_READ, PosixFilePermission.OTHERS_EXECUTE));
+                    PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE));
         }
     }
 
@@ -482,12 +484,21 @@ final class ManagedLocalAiArtifacts {
         }
     }
 
+    static boolean digestsEqual(String expected, String actual) {
+        if (expected == null || actual == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8),
+                actual.getBytes(StandardCharsets.UTF_8));
+    }
+
     private static void requireReviewedArtifact(URI source, long size, String sha256) {
         ManagedLocalAiManifest manifest = ManagedLocalAiManifest.loadDefault();
         boolean runtime = manifest.runtime().assets().stream().anyMatch(asset -> asset.url().equals(source)
-                && asset.size() == size && asset.sha256().equals(sha256));
+                && asset.size() == size && digestsEqual(asset.sha256(), sha256));
         boolean model = manifest.models().stream().anyMatch(candidate -> candidate.url().equals(source)
-                && candidate.size() == size && candidate.sha256().equals(sha256));
+                && candidate.size() == size && digestsEqual(candidate.sha256(), sha256));
         if (!runtime && !model) {
             throw new IllegalArgumentException("Artifact is not present in the reviewed managed local AI manifest.");
         }
