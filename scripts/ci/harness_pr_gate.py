@@ -481,6 +481,7 @@ CHECKS = {
             "tests.scripts.test_parallel_streams",
             "tests.scripts.test_box_disk_guard",
             "tests.scripts.test_delivery_cleanup",
+            "tests.scripts.test_review_scratch",
         ),
     ),
     # #7333: design-skills add-on cards (lesson cards, craft index, inventory).
@@ -680,7 +681,6 @@ SURFACE_PATTERNS = {
         "scripts/agents/guard.py",
         "tools/agent-hooks/*",
         "tests/scripts/test_agent_hooks_fastpath.py",
-        "scripts/ci/chaos_engine_eval_parity.py",
         "tests/scripts/test_ce_tool_missing_7964.py",
         "tests/scripts/test_guard*.py",
     ),
@@ -936,7 +936,9 @@ SURFACE_PATTERNS = {
         "tests/scripts/test_box_disk_guard.py",
         "scripts/ci/delivery_cleanup.py",
         "scripts/ci/worker_ownership.py",
+        "scripts/ci/review_scratch.py",
         "tests/scripts/test_delivery_cleanup.py",
+        "tests/scripts/test_review_scratch.py",
     ),
     # #6411-#6414: decision-quality gate, dod, latency budgets, usage table.
     "design-skills": (
@@ -968,7 +970,6 @@ SURFACE_PATTERNS = {
     ),
     "harness-eval": (
         "chaos-engine/**",
-        "scripts/ci/chaos_engine_harness_eval_suite.py",
     ),
     "memory-provenance": (
     ),

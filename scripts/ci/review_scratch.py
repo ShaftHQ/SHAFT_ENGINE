@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -107,19 +108,26 @@ def create_archive_scratch(repo: Path, sha: str, dest: Path | None = None) -> Pa
     else:
         target = Path(dest)
         target.mkdir(parents=True, exist_ok=True)
-    raw = subprocess.run(  # nosec B603 B607
-        ["git", "-C", str(repo), "archive", "--format=tar", resolved],
-        capture_output=True, check=True,
-    ).stdout
-    fd, tar_name = tempfile.mkstemp(suffix=".tar")
-    os.close(fd)
-    tar_path = Path(tar_name)
     try:
-        tar_path.write_bytes(raw)
-        with tarfile.open(tar_path, "r:") as tar:
-            tar.extractall(target)  # nosec B202 - trusted own git archive
-    finally:
-        tar_path.unlink(missing_ok=True)
+        raw = subprocess.run(  # nosec B603 B607
+            ["git", "-C", str(repo), "archive", "--format=tar", resolved],
+            capture_output=True, check=True,
+        ).stdout
+        fd, tar_name = tempfile.mkstemp(suffix=".tar")
+        os.close(fd)
+        tar_path = Path(tar_name)
+        try:
+            tar_path.write_bytes(raw)
+            with tarfile.open(tar_path, "r:") as tar:
+                if not hasattr(tarfile, "data_filter"):
+                    raise RuntimeError("Python tarfile.data_filter is required to extract archive scratch safely")
+                tar.extractall(target, filter="data")
+        finally:
+            tar_path.unlink(missing_ok=True)
+    except Exception:
+        if dest is None:
+            shutil.rmtree(target, ignore_errors=True)
+        raise
     receipt = {
         "kind": "archive",
         "sha": resolved,
@@ -182,13 +190,28 @@ def _hits_detached_path(path: Path) -> list[str]:
         return ["detached-scratch-not-dir"]
     if not (path / ".git").exists():
         return ["detached-scratch-missing-git"]
-    status = subprocess.run(  # nosec B603 B607
-        ["git", "-C", str(path), "status", "--porcelain", "--ignored"],
-        capture_output=True, text=True, check=False,
-    )
-    if status.returncode == 0 and status.stdout.strip():
-        return ["detached-scratch-dirty-porcelain"]
-    return []
+    try:
+        status = subprocess.run(  # nosec B603 B607
+            [
+                "git", "-c", "core.longpaths=true", "-C", str(path),
+                "status", "--porcelain", "-z", "--ignored", "--untracked-files=normal",
+            ],
+            capture_output=True, text=True, encoding="utf-8", errors="surrogateescape",
+            check=False, timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ["detached-scratch-status-failed"]
+    if status.returncode != 0:
+        return ["detached-scratch-status-failed"]
+    receipt_path = path / ".ce-review-scratch.json"
+    entries = [entry for entry in status.stdout.split("\0") if entry]
+    if not entries or (
+        entries == ["?? .ce-review-scratch.json"]
+        and receipt_path.is_file()
+        and not receipt_path.is_symlink()
+    ):
+        return []
+    return ["detached-scratch-dirty-porcelain"]
 
 
 def _hits_pushed_sha(obs: dict[str, Any]) -> list[str]:
