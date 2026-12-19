@@ -136,7 +136,7 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
         this.validationMethod = spec.pageLevel() ? "pageMatchesScreenshot" : "elementMatchesScreenshot";
         this.validationType = ValidationEnums.ValidationType.POSITIVE;
         this.visualValidationEngine = null;
-        this.validationComparisonType = null;
+        this.validationComparisonType = ValidationEnums.ValidationComparisonType.EQUALS;
         this.expectedValue = null;
         this.elementAttribute = null;
         this.elementCssProperty = null;
@@ -398,7 +398,7 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
         VisualProcessingProvider.ScreenshotComparisonResult comparisonResult = ImageProcessingActions
                 .compareScreenshotAgainstBaseline(baselineKey, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio);
 
-        boolean visualComparisonAttached = baselineImage != null
+        boolean visualComparisonAttached = baselineImage != null && baselineImage.length > 0
                 && attachVisualComparison(baselineImage, actualScreenshot, comparisonResult.diffImage());
 
         boolean expected = true;

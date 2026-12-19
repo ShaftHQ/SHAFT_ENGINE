@@ -694,4 +694,117 @@ public class ValidationsHelperNewPatternCoverageUnitTest {
         Assert.assertEquals(performValidation.invoke(helper, "a", "b", ValidationEnums.ValidationComparisonType.EQUALS, ValidationEnums.ValidationType.POSITIVE), false);
         Assert.assertEquals(performValidation.invoke(helper, 3, 3, ValidationEnums.NumbersComparativeRelation.EQUALS, ValidationEnums.ValidationType.POSITIVE), true);
     }
+
+    @Test(description = "Empty byte[0] referenceImage must not attach visual comparison (#8481)")
+    public void validateElementMatchesShouldSkipVisualComparisonWhenReferenceImageIsEmpty() {
+        // assert-justified: Mockito verify enforces empty referenceImage skips Allure image-diff attachment
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("empty-ref-image");
+        WebDriver driver = mock(WebDriver.class, Mockito.withSettings().extraInterfaces(TakesScreenshot.class));
+        WebElement element = mock(WebElement.class);
+        byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 1};
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
+        when(driver.findElement(any(By.class))).thenReturn(element);
+        when(element.getScreenshotAs(any())).thenReturn(actualScreenshot);
+        when(((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES)).thenReturn(actualScreenshot);
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(any(By.class)))
+                    .thenReturn(new byte[0]);
+            imageProcessingMocked.when(() -> ImageProcessingActions.compareAgainstBaseline(
+                            any(), any(By.class), any(byte[].class), any()))
+                    .thenReturn(true);
+
+            helper.validateElementMatches(driver, locator, ValidationEnums.VisualValidationEngine.EXACT_OPENCV,
+                    ValidationEnums.ValidationType.POSITIVE);
+
+            allureMocked.verify(() -> AllureAttachments.add(anyString(),
+                    eq("application/vnd.allure.image.diff"), anyString()), Mockito.never());
+        }
+    }
+
+    @Test(description = "Empty byte[0] baselineImage in validateMatchesScreenshot must not attach visual comparison")
+    public void validateMatchesScreenshotShouldSkipVisualComparisonWhenBaselineImageIsEmpty() {
+        // assert-justified: Mockito verify enforces empty baselineImage skips Allure image-diff attachment
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("empty-baseline-image");
+        WebDriver driver = mock(WebDriver.class, Mockito.withSettings().extraInterfaces(TakesScreenshot.class));
+        WebElement element = mock(WebElement.class);
+        byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 2};
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
+        when(driver.findElement(any(By.class))).thenReturn(element);
+        when(element.getScreenshotAs(any())).thenReturn(actualScreenshot);
+        when(((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES)).thenReturn(actualScreenshot);
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(any(By.class)))
+                    .thenReturn(new byte[0]);
+            imageProcessingMocked.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            eq(locator), eq(actualScreenshot), any(), any(), any()))
+                    .thenReturn(new com.shaft.gui.internal.image.VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, new byte[0], 0L, 0.0));
+
+            helper.validateMatchesScreenshot(driver, locator, false, List.of(),
+                    null, null, ValidationEnums.ValidationType.POSITIVE);
+
+            allureMocked.verify(() -> AllureAttachments.add(anyString(),
+                    eq("application/vnd.allure.image.diff"), anyString()), Mockito.never());
+        }
+    }
+
+    @Test(description = "WebDriverException with null message in validateMatchesScreenshot must rethrow instead of NPE")
+    public void validateMatchesScreenshotShouldRethrowWebDriverExceptionWithNullMessage() {
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.HARD_ASSERT);
+        By locator = By.id("null-msg-exception");
+        WebDriver driver = mock(WebDriver.class);
+        WebElement element = mock(WebElement.class);
+        org.openqa.selenium.WebDriverException original = mock(org.openqa.selenium.WebDriverException.class);
+        when(original.getMessage()).thenReturn(null);
+        when(driver.findElement(locator)).thenReturn(element);
+        when(element.getScreenshotAs(OutputType.BYTES)).thenThrow(original);
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(0.01);
+
+        org.openqa.selenium.WebDriverException thrown = Assert.expectThrows(
+                org.openqa.selenium.WebDriverException.class,
+                () -> helper.validateMatchesScreenshot(driver, locator, false, List.of(),
+                        null, null, ValidationEnums.ValidationType.POSITIVE));
+        Assert.assertSame(thrown, original);
+    }
+
+    @Test(description = "Non-empty baselineImage in validateMatchesScreenshot must attach visual comparison")
+    public void validateMatchesScreenshotShouldAttachVisualComparisonWhenBaselineImageIsNonEmpty() {
+        // assert-justified: Mockito verify enforces non-empty baselineImage attaches Allure image-diff
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("non-empty-baseline-image");
+        WebDriver driver = mock(WebDriver.class);
+        WebElement element = mock(WebElement.class);
+        byte[] baselineScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
+        byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 3};
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        when(driver.findElement(any(By.class))).thenReturn(element);
+        when(element.getScreenshotAs(any())).thenReturn(actualScreenshot);
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(any(By.class)))
+                    .thenReturn(baselineScreenshot);
+            imageProcessingMocked.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            eq(locator), eq(actualScreenshot), any(), any(), any()))
+                    .thenReturn(new com.shaft.gui.internal.image.VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, new byte[0], 0L, 0.0));
+
+            helper.validateMatchesScreenshot(driver, locator, false, List.of(),
+                    null, null, ValidationEnums.ValidationType.POSITIVE);
+
+            allureMocked.verify(() -> AllureAttachments.add(eq("Visual Comparison"),
+                    eq("application/vnd.allure.image.diff"), anyString()));
+        }
+    }
 }
