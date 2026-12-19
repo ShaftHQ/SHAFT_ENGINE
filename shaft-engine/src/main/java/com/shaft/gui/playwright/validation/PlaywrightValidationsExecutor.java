@@ -797,7 +797,7 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
         return parameters;
     }
 
-    private void putSubjectParameter(LinkedHashMap<String, String> parameters) {
+    private void putSubjectParameter(java.util.Map<String, String> parameters) {
         switch (validationMethod) {
             case "elementAttributeEquals" -> parameters.put("Attribute", elementAttribute);
             case "elementDomAttributeEquals" -> parameters.put("DOM Attribute", elementAttribute);
