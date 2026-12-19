@@ -88,7 +88,7 @@ public final class ShaftCli {
      * @param args CLI arguments
      */
     public static void main(String[] args) {
-        configureDefaultLog4j();
+        configureDefaultLog4j(Path.of(""));
         PrintWriter out = utf8Writer(FileDescriptor.out);
         PrintWriter err = utf8Writer(FileDescriptor.err);
         CommandLine commandLine = new CommandLine(new ShaftCli()).setOut(out).setErr(err);
@@ -99,10 +99,6 @@ public final class ShaftCli {
      * Points Log4j2 at {@code shaft-cli}'s ReportPortal-free default config unless the caller
      * already supplied {@code -Dlog4j.configurationFile} or a project-local override exists.
      */
-    static void configureDefaultLog4j() {
-        configureDefaultLog4j(Path.of(""));
-    }
-
     static void configureDefaultLog4j(Path workingDirectory) {
         String existing = System.getProperty("log4j.configurationFile");
         if (existing != null && !existing.isBlank()) {
