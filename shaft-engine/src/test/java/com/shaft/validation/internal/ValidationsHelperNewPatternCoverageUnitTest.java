@@ -12,6 +12,9 @@ import com.shaft.tools.io.internal.FlakeProfiler;
 import com.shaft.tools.io.internal.ReportManagerHelper;
 import com.shaft.validation.ValidationEnums;
 import io.qameta.allure.Allure;
+import io.qameta.allure.AllureLifecycle;
+import io.qameta.allure.model.Parameter;
+import io.qameta.allure.model.StepResult;
 import com.shaft.tools.io.internal.AllureAttachments;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedConstruction;
@@ -32,6 +35,7 @@ import org.testng.annotations.Test;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -317,13 +321,14 @@ public class ValidationsHelperNewPatternCoverageUnitTest {
         }
     }
 
-    @Test(description = "Safari must override EXACT_SHUTTERBUG to EXACT_OPENCV during comparison and skip shutterbug diff lookup (#8476)")
+    @Test(description = "Safari must override EXACT_SHUTTERBUG to EXACT_OPENCV during comparison, reporting, and skip shutterbug diff lookup (#8476)")
     public void validateElementMatchesShouldOverrideShutterbugToOpenCvOnSafari() {
-        // assert-justified: Mockito verify enforces EXACT_OPENCV comparison and zero shutterbug diff lookup
         ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
         By locator = By.id("safari-logo");
         WebDriver driver = mock(WebDriver.class);
         WebElement element = mock(WebElement.class);
+        AllureLifecycle lifecycle = mock(AllureLifecycle.class);
+        StepResult step = captureStepUpdates(lifecycle);
         byte[] referenceScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
         byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 1};
         String previousBrowser = SHAFT.Properties.web.targetBrowserName();
@@ -334,7 +339,9 @@ public class ValidationsHelperNewPatternCoverageUnitTest {
 
         try (MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
              MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<Allure> allureStaticMocked = Mockito.mockStatic(Allure.class);
              MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            allureStaticMocked.when(Allure::getLifecycle).thenReturn(lifecycle);
             imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(any(By.class)))
                     .thenReturn(referenceScreenshot);
             imageProcessingMocked.when(() -> ImageProcessingActions.compareAgainstBaseline(
@@ -349,9 +356,72 @@ public class ValidationsHelperNewPatternCoverageUnitTest {
                     eq(ImageProcessingActions.VisualValidationEngine.EXACT_OPENCV)), Mockito.atLeastOnce());
             imageProcessingMocked.verify(() -> ImageProcessingActions.getShutterbugDifferencesImage(any(By.class)),
                     Mockito.never());
+            Assert.assertEquals(visualEngineParameter(step),
+                    ValidationEnums.VisualValidationEngine.EXACT_OPENCV.name());
         } finally {
             SHAFT.Properties.web.set().targetBrowserName(previousBrowser);
         }
+    }
+
+    @Test(description = "Safari must preserve non-Shutterbug visual engines instead of overriding them to EXACT_OPENCV")
+    public void validateElementMatchesShouldPreserveNonShutterbugEngineOnSafari() {
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("safari-eyes");
+        WebDriver driver = mock(WebDriver.class);
+        WebElement element = mock(WebElement.class);
+        AllureLifecycle lifecycle = mock(AllureLifecycle.class);
+        StepResult step = captureStepUpdates(lifecycle);
+        byte[] referenceScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
+        byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 1};
+        String previousBrowser = SHAFT.Properties.web.targetBrowserName();
+        SHAFT.Properties.web.set().targetBrowserName("safari");
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        when(driver.findElement(any(By.class))).thenReturn(element);
+        when(element.getScreenshotAs(any())).thenReturn(actualScreenshot);
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<Allure> allureStaticMocked = Mockito.mockStatic(Allure.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            allureStaticMocked.when(Allure::getLifecycle).thenReturn(lifecycle);
+            imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(any(By.class)))
+                    .thenReturn(referenceScreenshot);
+            imageProcessingMocked.when(() -> ImageProcessingActions.compareAgainstBaseline(
+                    any(), any(By.class), any(byte[].class), any()))
+                    .thenReturn(true);
+
+            helper.validateElementMatches(driver, locator, ValidationEnums.VisualValidationEngine.STRICT_EYES,
+                    ValidationEnums.ValidationType.POSITIVE);
+
+            imageProcessingMocked.verify(() -> ImageProcessingActions.compareAgainstBaseline(
+                    eq(driver), eq(locator), eq(actualScreenshot),
+                    eq(ImageProcessingActions.VisualValidationEngine.STRICT_EYES)), Mockito.atLeastOnce());
+            imageProcessingMocked.verify(() -> ImageProcessingActions.getShutterbugDifferencesImage(any(By.class)),
+                    Mockito.never());
+            Assert.assertEquals(visualEngineParameter(step),
+                    ValidationEnums.VisualValidationEngine.STRICT_EYES.name());
+        } finally {
+            SHAFT.Properties.web.set().targetBrowserName(previousBrowser);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static StepResult captureStepUpdates(AllureLifecycle lifecycle) {
+        StepResult step = new StepResult();
+        Mockito.doAnswer(invocation -> {
+            Consumer<StepResult> consumer = invocation.getArgument(0);
+            consumer.accept(step);
+            return null;
+        }).when(lifecycle).updateStep(any(Consumer.class));
+        return step;
+    }
+
+    private static String visualEngineParameter(StepResult step) {
+        return step.getParameters().stream()
+                .filter(parameter -> "Visual engine".equals(parameter.getName()))
+                .map(Parameter::getValue)
+                .findFirst()
+                .orElse(null);
     }
 
     @Test(description = "Non-Safari EXACT_SHUTTERBUG mismatch must still request the shutterbug diff image (#8476)")

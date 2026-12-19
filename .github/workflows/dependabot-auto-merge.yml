@@ -23,14 +23,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  actions: read
-  checks: read
   contents: read
-  pull-requests: read
-
-concurrency:
-  group: dependabot-queue-diagnostic
-  cancel-in-progress: false
 
 jobs:
   diagnose:
@@ -38,6 +31,13 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    concurrency:
+      group: dependabot-queue-diagnostic
+      cancel-in-progress: false
     steps:
       - name: Checkout default branch for the diagnostic script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,8 +72,8 @@ jobs:
               *[!0-9a-fA-F]*) echo "::error::refusing non-hex queue sha"; exit 1 ;;
             esac
             echo "queue sha ${queue_sha} (not the pull request head)"
-            GH_REPO="$repo" gh api "repos/${repo}/commits/${queue_sha}/check-runs?per_page=100" \
-              --jq "{sha: \"${queue_sha}\", runs: [.check_runs[]? | {name: .name, sha: \"${queue_sha}\", conclusion: .conclusion}]}" \
+            GH_REPO="$repo" gh api --paginate --slurp "repos/${repo}/commits/${queue_sha}/check-runs?per_page=100" \
+              | jq --arg sha "${queue_sha}" '{sha: $sha, runs: [.[].check_runs[]? | {name: .name, sha: $sha, conclusion: .conclusion}]}' \
               >"$tmp/checks/${queue_sha}.json" || exit 1
           done <"$tmp/shas.txt"
           python3 scripts/ci/merge_queue_awaiting_checks_heal.py diagnose \
@@ -89,6 +89,9 @@ jobs:
       && startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-22.04
     timeout-minutes: 5
+    concurrency:
+      group: dependabot-enqueue-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: false
     steps:
       - name: Checkout default branch for the enqueue decision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,9 +104,10 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          WORKFLOW_RUN_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
+          WORKFLOW_RUN_PRS_JSON: ${{ toJSON(github.event.workflow_run.pull_requests) }}
         run: |
           set -euo pipefail
           if [ -z "${BOT_TOKEN}" ]; then
@@ -111,40 +115,76 @@ jobs:
             exit 1
           fi
           repo="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
+          default_branch="${DEFAULT_BRANCH:?DEFAULT_BRANCH is required}"
           head_branch="${HEAD_BRANCH:?HEAD_BRANCH is required}"
           head_sha="${HEAD_SHA:?HEAD_SHA is required}"
-          pr="${WORKFLOW_RUN_PR_NUMBER:-}"
           tmp="$(mktemp)"
-          trap 'rm -f "$tmp" "${tmp}.queue" "${tmp}.prs"' EXIT
-          if [ -z "$pr" ]; then
-            GH_TOKEN="${BOT_TOKEN}" gh pr list -R "$repo" --author 'app/dependabot' --state open --head "$head_branch" --limit 5 \
-              --json number,headRefOid >"${tmp}.prs"
-            pr="$(python3 - "${tmp}.prs" "$head_sha" <<'PY'
+          trap 'rm -f "$tmp" "${tmp}.queue" "${tmp}.prs" "${tmp}.after"' EXIT
+          pr="$(python3 - <<'PY'
+          import json, os
+          raw = os.environ.get("WORKFLOW_RUN_PRS_JSON") or "[]"
+          try:
+              prs = json.loads(raw)
+          except ValueError:
+              print("invalid")
+          else:
+              if not isinstance(prs, list):
+                  print("invalid")
+              elif len(prs) == 0:
+                  print("")
+              elif len(prs) != 1 or not isinstance(prs[0], dict):
+                  print("ambiguous")
+              else:
+                  number = prs[0].get("number")
+                  if isinstance(number, int) and not isinstance(number, bool) and number > 0:
+                      print(number)
+                  else:
+                      print("invalid")
+          PY
+          )"
+          if [ "$pr" = "ambiguous" ] || [ "$pr" = "invalid" ]; then
+            echo "Skipping enqueue: workflow_run.pull_requests is ${pr} for ${head_branch} @ ${head_sha}."
+          else
+            if [ -z "$pr" ]; then
+              GH_TOKEN="${BOT_TOKEN}" gh pr list -R "$repo" --author 'app/dependabot' --state open --head "$head_branch" --base "$default_branch" --limit 5 \
+                --json number,headRefOid,state,baseRefName,headRefName >"${tmp}.prs"
+              pr="$(python3 - "${tmp}.prs" "$head_sha" "$default_branch" "$head_branch" <<'PY'
           import json, sys
-          prs_path, expected_sha = sys.argv[1], sys.argv[2]
+          prs_path, expected_sha, expected_base, expected_head = sys.argv[1:5]
           with open(prs_path, encoding="utf-8") as handle:
               prs = json.load(handle)
-          matches = [str(item["number"]) for item in prs if item.get("headRefOid") == expected_sha]
+          matches = [
+              str(item["number"])
+              for item in prs
+              if isinstance(item, dict)
+              and isinstance(item.get("number"), int)
+              and not isinstance(item.get("number"), bool)
+              and item["number"] > 0
+              and item.get("state") == "OPEN"
+              and item.get("baseRefName") == expected_base
+              and item.get("headRefName") == expected_head
+              and item.get("headRefOid") == expected_sha
+          ]
           print(matches[0] if len(matches) == 1 else "")
           PY
           )"
-          fi
-          if [ -z "$pr" ]; then
-            echo "No single open Dependabot PR matches ${head_branch} @ ${head_sha}; skipping enqueue."
-          else
-            GH_TOKEN="${BOT_TOKEN}" gh pr view "$pr" -R "$repo" \
-              --json author,isDraft,mergeable,mergeStateStatus,labels,autoMergeRequest,headRefOid \
-              >"$tmp"
-            # gh 2.103.3 rejects mergeQueueEntry on pr view. Read it with GraphQL.
-            # gh --jq prints an empty line for JSON null, which is not a value.
-            queue="${tmp}.queue"
-            GH_TOKEN="${BOT_TOKEN}" GH_REPO="$repo" gh api graphql \
-              -F owner="${repo%%/*}" -F name="${repo#*/}" -F number="$pr" \
-              -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){mergeQueueEntry{state}}}}' \
-              >"$queue"
-            stale="$(python3 - "$tmp" "$queue" "$head_sha" <<'PY'
+            fi
+            if [ -z "$pr" ]; then
+              echo "No single open Dependabot PR matches ${head_branch} -> ${default_branch} @ ${head_sha}; skipping enqueue."
+            else
+              GH_TOKEN="${BOT_TOKEN}" gh pr view "$pr" -R "$repo" \
+                --json author,state,baseRefName,headRefName,isDraft,mergeable,mergeStateStatus,labels,autoMergeRequest,headRefOid \
+                >"$tmp"
+              # gh 2.103.3 rejects mergeQueueEntry on pr view. Read it with GraphQL.
+              # gh --jq prints an empty line for JSON null, which is not a value.
+              queue="${tmp}.queue"
+              GH_TOKEN="${BOT_TOKEN}" GH_REPO="$repo" gh api graphql \
+                -F owner="${repo%%/*}" -F name="${repo#*/}" -F number="$pr" \
+                -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){mergeQueueEntry{state}}}}' \
+                >"$queue"
+              check_status="$(python3 - "$tmp" "$queue" "$head_sha" "$default_branch" "$head_branch" <<'PY'
           import json, sys
-          view_path, queue_path, expected_sha = sys.argv[1], sys.argv[2], sys.argv[3]
+          view_path, queue_path, expected_sha, expected_base, expected_head = sys.argv[1:6]
           with open(view_path, encoding="utf-8") as handle:
               document = json.load(handle)
           with open(queue_path, encoding="utf-8") as handle:
@@ -155,8 +195,17 @@ jobs:
           if not isinstance(pull, dict) or "mergeQueueEntry" not in pull:
               raise SystemExit("queue membership query missing mergeQueueEntry")
           actual_sha = str(document.get("headRefOid") or "")
-          if actual_sha != expected_sha:
-              print("stale")
+          state = str(document.get("state") or "")
+          base_ref = str(document.get("baseRefName") or "")
+          head_ref = str(document.get("headRefName") or "")
+          if state != "OPEN":
+              print("skip:not-open")
+          elif base_ref != expected_base:
+              print("skip:wrong-base")
+          elif head_ref != expected_head:
+              print("skip:wrong-head")
+          elif actual_sha != expected_sha:
+              print("skip:stale")
           else:
               document["mergeQueueEntry"] = pull.get("mergeQueueEntry")
               with open(view_path, "w", encoding="utf-8") as handle:
@@ -164,24 +213,49 @@ jobs:
               print("fresh")
           PY
           )"
-            if [ "$stale" = "stale" ]; then
-              echo "Skipping PR #${pr}: PR head moved past ${head_sha}."
-            else
-              decision="$(python3 scripts/ci/merge_queue_awaiting_checks_heal.py enqueue-decision --pr-json "$tmp")"
-              echo "enqueue decision: ${decision}"
-              case "${decision}" in
-                enqueue)
-                  GH_TOKEN="${BOT_TOKEN}" gh pr merge "$pr" -R "$repo" --auto
-                  GH_TOKEN="${BOT_TOKEN}" gh pr view "$pr" -R "$repo" --json autoMergeRequest,state \
-                    --jq 'if (.autoMergeRequest != null) or (.state != "OPEN") then "armed" else error("auto-merge not armed") end'
-                  ;;
-                skip:*)
-                  ;;
-                *)
-                  echo "::error::unknown enqueue decision: ${decision}"
-                  exit 1
-                  ;;
-              esac
+              if [ "$check_status" != "fresh" ]; then
+                echo "Skipping PR #${pr}: ${check_status} (expected OPEN ${head_branch} -> ${default_branch} @ ${head_sha})."
+              else
+                decision="$(python3 scripts/ci/merge_queue_awaiting_checks_heal.py enqueue-decision --pr-json "$tmp")"
+                echo "enqueue decision: ${decision}"
+                case "${decision}" in
+                  enqueue)
+                    GH_TOKEN="${BOT_TOKEN}" gh pr merge "$pr" -R "$repo" --auto --match-head-commit "$head_sha"
+                    after="${tmp}.after"
+                    GH_TOKEN="${BOT_TOKEN}" GH_REPO="$repo" gh api graphql \
+                      -F owner="${repo%%/*}" -F name="${repo#*/}" -F number="$pr" \
+                      -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){state autoMergeRequest{enabledAt} mergeQueueEntry{state}}}}' \
+                      >"$after"
+                    python3 - "$after" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8") as handle:
+              payload = json.load(handle)
+          if payload.get("errors"):
+              raise SystemExit("post-merge queue status query failed")
+          pull = ((payload.get("data") or {}).get("repository") or {}).get("pullRequest")
+          if not isinstance(pull, dict) or not {"state", "autoMergeRequest", "mergeQueueEntry"}.issubset(pull):
+              raise SystemExit("post-merge queue status query missing required fields")
+          state = pull.get("state")
+          if not isinstance(state, str) or not state:
+              raise SystemExit("post-merge queue status query returned invalid state")
+          if (
+              pull.get("autoMergeRequest") is not None
+              or pull.get("mergeQueueEntry") is not None
+              or state != "OPEN"
+          ):
+              print("armed")
+          else:
+              raise SystemExit("auto-merge not armed and PR not queued")
+          PY
+                    ;;
+                  skip:*)
+                    ;;
+                  *)
+                    echo "::error::unknown enqueue decision: ${decision}"
+                    exit 1
+                    ;;
+                esac
+              fi
             fi
           fi
 
@@ -191,6 +265,9 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     timeout-minutes: 5
+    concurrency:
+      group: dependabot-queue-heal-zero-checks
+      cancel-in-progress: false
     steps:
       - name: Checkout default branch for selection filter
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

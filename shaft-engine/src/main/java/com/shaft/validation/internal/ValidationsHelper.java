@@ -742,7 +742,8 @@ public class ValidationsHelper {
 
         try {
             //https://github.com/assertthat/selenium-shutterbug/issues/105
-            if (Properties.web.targetBrowserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
+            if (internalVisualEngine == ValidationEnums.VisualValidationEngine.EXACT_SHUTTERBUG
+                    && Properties.web.targetBrowserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
                 internalVisualEngine = ValidationEnums.VisualValidationEngine.EXACT_OPENCV;
             }
             ValidationEnums.VisualValidationEngine effectiveVisualEngine = internalVisualEngine;
