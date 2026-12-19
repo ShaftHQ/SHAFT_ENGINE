@@ -65,19 +65,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_ISSUE_NUMBER: ${{ inputs.issue_number }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            ISSUE="${{ inputs.issue_number }}"
-            DRY_FLAG=""
-            if [ "${{ inputs.dry_run }}" = "true" ]; then
-              DRY_FLAG="--dry-run"
+          DRY_ARGS=()
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            ISSUE="${INPUT_ISSUE_NUMBER}"
+            if [ "${INPUT_DRY_RUN}" = "true" ]; then
+              DRY_ARGS=(--dry-run)
             fi
           else
-            ISSUE="${{ github.event.issue.number }}"
-            DRY_FLAG=""
+            ISSUE="${EVENT_ISSUE_NUMBER}"
           fi
           python3 scripts/ci/epic_autoclose.py \
-            --repository "${{ github.repository }}" \
+            --repository "${REPO}" \
             --issue "${ISSUE}" \
-            ${DRY_FLAG}
+            "${DRY_ARGS[@]}"
