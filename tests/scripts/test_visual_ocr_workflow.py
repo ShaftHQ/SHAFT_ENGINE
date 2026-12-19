@@ -65,8 +65,10 @@ class VisualOcrWorkflowTest(unittest.TestCase):
                 f"contains(format(',{{0}},', github.event.inputs.jobs), ',{job_name},')",
                 workflow["jobs"][job_name]["if"],
             )
-            run_steps = [step["run"] for step in workflow["jobs"][job_name]["steps"] if "run" in step]
-            test_command = next(command for command in run_steps if "-Dtest=" in command)
+            run_steps = [step for step in workflow["jobs"][job_name]["steps"] if "run" in step]
+            test_step = next(step for step in run_steps if "-Dtest=" in step["run"])
+            test_command = test_step["run"]
+            test_selector = test_step.get("env", {}).get("TEST_SELECTOR", "")
             self.assertIn("-DincludeVisualTestRuntime", test_command)
             self.assertIn("-DincludeOcrTestRuntime", test_command)
             self.assertIn("-Dshaft.ocr.downloadEnabled=false", test_command)
@@ -74,17 +76,20 @@ class VisualOcrWorkflowTest(unittest.TestCase):
                                if argument.startswith("-Dsurefire.excludedGroups=")]
             self.assertTrue(all("visual-ocr-mobile-acceptance" not in argument.removeprefix(
                 "-Dsurefire.excludedGroups=").split(",") for argument in excluded_groups))
-            self.assertIn("github.event.inputs.tests", test_command)
-            self.assertIn("github.event.inputs.tests != ''", test_command)
-            self.assertIn(expected_default, test_command)
-            prewarm = next(command for command in run_steps
+            self.assertIn('"-Dtest=${TEST_SELECTOR}"', test_command)
+            self.assertNotIn("github.event.inputs.tests", test_command)
+            self.assertIn("github.event.inputs.tests", test_selector)
+            self.assertIn("github.event.inputs.tests != ''", test_selector)
+            self.assertIn(expected_default, test_selector)
+            run_commands = [step["run"] for step in run_steps]
+            prewarm = next(command for command in run_commands
                            if "setup plan --profile OCR" in command)
             self.assertIn("setup install --plan", prewarm)
             self.assertIn("setup verify --profile OCR", prewarm)
             self.assertIn("shaft-cli-*[0-9].jar", prewarm)
-            build = next(command for command in run_steps if "build_retry.sh" in command)
+            build = next(command for command in run_commands if "build_retry.sh" in command)
             self.assertIn("shaft-cli", build)
-            verification = next(command for command in run_steps if "assert_tests_executed.py" in command)
+            verification = next(command for command in run_commands if "assert_tests_executed.py" in command)
             self.assertIn("find shaft-engine/target/surefire-reports shaft-browserstack/target/surefire-reports", verification)
             self.assertIn('"${reports[@]}" --min-executed 1', verification)
             self.assertNotIn("TEST-testPackage.appium", verification)
@@ -100,7 +105,9 @@ class VisualOcrWorkflowTest(unittest.TestCase):
         self.assertIn(",Flutter_Demo_App_Build,", build_if)
         self.assertIn(",Android_Flutter_BrowserStack,", build_if)
         self.assertIn(",Android_Native_BrowserStack,", build_if)
-        flutter_run = next(step["run"] for step in flutter["steps"] if "-Dtest=" in step.get("run", ""))
+        flutter_step = next(step for step in flutter["steps"] if "-Dtest=" in step.get("run", ""))
+        flutter_run = flutter_step["run"]
+        flutter_selector = flutter_step.get("env", {}).get("TEST_SELECTOR", "")
         native_run = next(step["run"] for step in native["steps"] if "-Dtest=" in step.get("run", ""))
         self.assertIn("-Dshaft.enableFlutterE2E=true", flutter_run)
         self.assertIn("-DexecutionAddress=browserstack", flutter_run)
@@ -110,8 +117,10 @@ class VisualOcrWorkflowTest(unittest.TestCase):
         self.assertIn("-DbrowserStack.appUrl=", flutter_run)
         self.assertIn("-DdefaultElementIdentificationTimeout=60", flutter_run)
         self.assertIn("-DretryMaximumNumberOfAttempts=2", flutter_run)
-        self.assertIn("FlutterTest", flutter_run)
-        self.assertIn("github.event.inputs.tests", flutter_run)
+        self.assertIn("FlutterTest", flutter_selector)
+        self.assertIn('"-Dtest=${TEST_SELECTOR}"', flutter_run)
+        self.assertNotIn("github.event.inputs.tests", flutter_run)
+        self.assertIn("github.event.inputs.tests", flutter_selector)
         self.assertNotIn("-Dshaft.enableFlutterE2E=true", native_run)
         self.assertNotIn("%regex[.*FlutterTest.*]", native_run)
         self.assertIn("Flutter_Demo_App_Build", workflow["jobs"]["Workflow_Summary"]["needs"])
@@ -153,6 +162,18 @@ class VisualOcrWorkflowTest(unittest.TestCase):
             self.assertLess(setup, wire_idx, names)
             setup_step = next(step for step in job_steps if step.get("name") == "Setup Test Environment")
             self.assertEqual("true", setup_step["with"]["mobile-apps"])
+
+    def test_no_inline_test_input_interpolation_in_e2e_or_epic_autoclose_run_blocks(self):
+        for path in (WORKFLOW, ROOT / ".github" / "workflows" / "epic-autoclose.yml"):
+            workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+            for job_name, job in workflow.get("jobs", {}).items():
+                for step in job.get("steps", []):
+                    run = step.get("run", "")
+                    if not run:
+                        continue
+                    self.assertNotIn("github.event.inputs.", run, f"{path.name}:{job_name}")
+                    self.assertNotIn("inputs.", run, f"{path.name}:{job_name}")
+                    self.assertNotIn("github.event.issue.", run, f"{path.name}:{job_name}")
 
     def test_global_testing_scope_has_no_duplicate_entries(self):
         for workflow_path in (WORKFLOW, LOCAL_WORKFLOW):
