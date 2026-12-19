@@ -940,7 +940,6 @@ SURFACE_PATTERNS = {
         "tests/scripts/test_delivery_cleanup.py",
         "tests/scripts/test_review_scratch.py",
     ),
-    # #6411-#6414: decision-quality gate, dod, latency budgets, usage table.
     "design-skills": (
         "tests/scripts/test_ce_design_web_craft.py",
         "tests/scripts/test_ce_design_qa_lessons.py",
@@ -1199,7 +1198,6 @@ _CEILING_PATHS = frozenset(
         "scripts/ci/harness_pr_gate.py",
     }
 )
-_ALWAYS_LOADED_RAISE_KEYS = ("bytes", "tolerance_pct")
 _ALLOWLIST_NAME = "UNGATED_TEST_ALLOWLIST_CEILING"
 # Used only when ast.parse fails. Optional indent, the name, an optional
 # annotation, then = or an augmented assignment. A mention has no operator.
@@ -1601,7 +1599,7 @@ def ceiling_raises(path: str, base_text: str, head_text: str) -> list[str]:
     """One line per loosened ceiling number. Compare the text only.
 
     A missing base file is an empty text, so each positive head ceiling is a
-    raise from zero. Identical text and any path outside the seven files
+    raise from zero. Identical text and any path outside the five files
     return no lines.
     """
     normalized = _ceiling_path(path)
@@ -1615,47 +1613,12 @@ def ceiling_raises(path: str, base_text: str, head_text: str) -> list[str]:
         return [f"{normalized}: invalid ceiling document"]
     base_obj = base_obj or {}
     head_obj = head_obj or {}
-    if normalized == "chaos-engine/always-loaded-budget.json":
-        before = {
-            key: float(base_obj[key])
-            for key in _ALWAYS_LOADED_RAISE_KEYS
-            if _is_number(base_obj.get(key))
-        }
-        after = {
-            key: float(head_obj[key])
-            for key in _ALWAYS_LOADED_RAISE_KEYS
-            if _is_number(head_obj.get(key))
-        }
-        return _loosened_lines(normalized, before, after, higher=True)
     if normalized == "scripts/ci/javadoc_coverage_baseline.json":
         base_baseline = base_obj.get("baseline")
         head_baseline = head_obj.get("baseline")
         before = _numeric_leaves(base_baseline, "baseline") if isinstance(base_baseline, dict) else {}
         after = _numeric_leaves(head_baseline, "baseline") if isinstance(head_baseline, dict) else {}
         return _loosened_lines(normalized, before, after, higher=True)
-    if normalized == "chaos-engine/decision-quality-score.baseline.json":
-        base_scores = base_obj.get("scores")
-        head_scores = head_obj.get("scores")
-        before_scores = _numeric_leaves(base_scores, "scores") if isinstance(base_scores, dict) else {}
-        after_scores = _numeric_leaves(head_scores, "scores") if isinstance(head_scores, dict) else {}
-        lines = _loosened_lines(normalized, before_scores, after_scores, higher=False)
-        lines.extend(
-            f"{normalized}: {key} removed"
-            for key in sorted(set(before_scores) - set(after_scores))
-        )
-        if _is_number(head_obj.get("tolerance")):
-            before_tolerance = (
-                float(base_obj["tolerance"]) if _is_number(base_obj.get("tolerance")) else 0.0
-            )
-            lines.extend(
-                _loosened_lines(
-                    normalized,
-                    {"tolerance": before_tolerance},
-                    {"tolerance": float(head_obj["tolerance"])},
-                    higher=True,
-                )
-            )
-        return lines
     return _loosened_lines(
         normalized,
         _numeric_leaves(base_obj),

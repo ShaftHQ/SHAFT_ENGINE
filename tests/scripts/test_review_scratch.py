@@ -156,8 +156,110 @@ class ReviewScratchTest(unittest.TestCase):
                     delattr(review_scratch.tarfile, "data_filter")
                     with self.assertRaises(RuntimeError):
                         review_scratch.create_archive_scratch(repo, pushed, dest=base / "archive-nodf")
-            self.assertEqual(False, os.path.lexists(base / "archive-bad" / "escape-link"))
-            self.assertEqual(False, (base / "archive-bad" / ".ce-review-scratch.json").exists())
+            self.assertEqual(False, os.path.lexists(base / "archive-bad"))
+            self.assertEqual(False, os.path.lexists(base / "archive-nodf"))
+
+    def test_git_and_archive_pass_core_longpaths_and_reject_existing_or_symlink_dest(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            base = Path(raw)
+            repo, _origin, pushed, _unpushed = _init_repo_with_origin(base)
+            seen_cmds: list[list[str]] = []
+            real_run = subprocess.run
+
+            def spy_run(cmd, *args, **kwargs):
+                seen_cmds.append(list(cmd))
+                return real_run(cmd, *args, **kwargs)
+
+            dest = base / "archive-ok"
+            with unittest.mock.patch.object(review_scratch.subprocess, "run", side_effect=spy_run):
+                review_scratch.create_archive_scratch(repo, pushed, dest=dest)
+            self.assertTrue(any(cmd[:3] == ["git", "-c", "core.longpaths=true"] and "archive" in cmd for cmd in seen_cmds))
+            self.assertTrue(any(cmd[:3] == ["git", "-c", "core.longpaths=true"] and "rev-parse" in cmd for cmd in seen_cmds))
+
+            # Pre-existing directory, file, live symlink, and dangling symlink must be rejected.
+            with self.assertRaises(ValueError):
+                review_scratch.create_archive_scratch(repo, pushed, dest=dest)
+
+            existing_file = base / "existing.txt"
+            existing_file.write_text("keep\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                review_scratch.create_archive_scratch(repo, pushed, dest=existing_file)
+            self.assertEqual(existing_file.read_text(encoding="utf-8"), "keep\n")
+
+            live_link = base / "live-link"
+            live_link.symlink_to(dest)
+            with self.assertRaises(ValueError):
+                review_scratch.create_archive_scratch(repo, pushed, dest=live_link)
+
+            dangling_link = base / "dangling-link"
+            dangling_link.symlink_to(base / "does-not-exist")
+            with self.assertRaises(ValueError):
+                review_scratch.create_archive_scratch(repo, pushed, dest=dangling_link)
+            with self.assertRaises(ValueError):
+                review_scratch.create_detached_scratch(repo, pushed, dangling_link)
+
+    def test_detached_scratch_verifies_head_matches_sha_and_is_detached(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            base = Path(raw)
+            repo, _origin, pushed, _unpushed = _init_repo_with_origin(base)
+            # Create and push a second commit so both commits are on origin/*.
+            (repo / "second.txt").write_text("two\n", encoding="utf-8")
+            _run_git(repo, "add", "second.txt")
+            _run_git(repo, "commit", "-m", "second")
+            second_pushed = _run_git(repo, "rev-parse", "HEAD")
+            _run_git(repo, "push", "origin", "main")
+
+            dest = base / "detached-head-check"
+            review_scratch.create_detached_scratch(repo, pushed, dest)
+            receipt = json.loads((dest / ".ce-review-scratch.json").read_text(encoding="utf-8"))
+            self.assertTrue(review_scratch.evaluate(receipt)["ok"])
+            self.assertTrue(review_scratch.evaluate({**receipt, "sha": pushed[:12]})["ok"])
+
+            # Mismatched HEAD vs receipt sha fails closed.
+            mismatch = review_scratch.evaluate({**receipt, "sha": second_pushed})
+            self.assertFalse(mismatch["ok"])
+            self.assertIn("detached-scratch-head-mismatch", mismatch["hits"])
+
+            # Short sha fallback without repo works for prefix and rejects mismatch.
+            self.assertEqual(review_scratch._verify_detached_head(dest, pushed[:12]), [])
+            self.assertEqual(
+                review_scratch._verify_detached_head(dest, second_pushed[:12]),
+                ["detached-scratch-head-mismatch"],
+            )
+
+            # Repo rev-parse failure fails closed.
+            real_run = subprocess.run
+
+            def fail_repo_rev_parse(cmd, *args, **kwargs):
+                if str(repo) in cmd and "rev-parse" in cmd:
+                    return subprocess.CompletedProcess(cmd, 128, stdout="", stderr="fatal")
+                return real_run(cmd, *args, **kwargs)
+
+            with unittest.mock.patch.object(review_scratch.subprocess, "run", side_effect=fail_repo_rev_parse):
+                self.assertEqual(
+                    review_scratch._verify_detached_head(dest, pushed[:12], repo=repo),
+                    ["detached-scratch-head-mismatch"],
+                )
+
+            # Timeout or OSError while checking HEAD fails closed.
+            with unittest.mock.patch.object(
+                review_scratch.subprocess, "run", side_effect=subprocess.TimeoutExpired(["git"], 30)
+            ):
+                self.assertEqual(
+                    review_scratch._verify_detached_head(dest, pushed, repo=repo),
+                    ["detached-scratch-head-failed"],
+                )
+            with unittest.mock.patch.object(review_scratch.subprocess, "run", side_effect=OSError("boom")):
+                self.assertEqual(
+                    review_scratch._verify_detached_head(dest, pushed, repo=repo),
+                    ["detached-scratch-head-failed"],
+                )
+
+            # Attached branch pointing at the same commit must be rejected as not detached.
+            _run_git(dest, "checkout", "-b", "attached-branch")
+            attached = review_scratch.evaluate(receipt)
+            self.assertFalse(attached["ok"])
+            self.assertIn("detached-scratch-not-detached", attached["hits"])
 
     def test_detached_scratch_round_trip_and_fail_closed_rejections(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
