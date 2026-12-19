@@ -772,16 +772,6 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
                 parameters.put("Actual value", String.valueOf(actual));
                 return parameters;
             }
-            case "elementAttributeEquals" -> parameters.put("Attribute", elementAttribute);
-            case "elementDomAttributeEquals" -> parameters.put("DOM Attribute", elementAttribute);
-            case "elementDomPropertyEquals", "elementPropertyEquals" -> parameters.put("DOM Property", elementAttribute);
-            case "elementSelected" -> parameters.put("DOM Property", "selected");
-            case "elementChecked" -> parameters.put("DOM Property", "checked");
-            case "elementVisible" -> parameters.put("State", "visible");
-            case "elementEnabled" -> parameters.put("State", "enabled");
-            case "elementCssPropertyEquals" -> parameters.put("CSS Property", elementCssProperty);
-            case "browserAttributeEquals" -> parameters.put("Attribute", browserAttribute);
-            case "browserValueEquals" -> parameters.put("Browser value", browserValueName);
             case "elementMatches" -> {
                 parameters.put("Should match", String.valueOf(expected));
                 parameters.put("Visual engine", visualValidationEngine.name());
@@ -799,16 +789,35 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
                 parameters.put("Actual value", String.valueOf(actual));
                 return parameters;
             }
+            default -> putSubjectParameter(parameters);
+        }
+        parameters.put("Expected value", String.valueOf(expected));
+        parameters.put("Comparison type", JavaHelper.convertToSentenceCase(formatComparisonType(expected)));
+        parameters.put("Actual value", String.valueOf(actual));
+        return parameters;
+    }
+
+    private void putSubjectParameter(LinkedHashMap<String, String> parameters) {
+        switch (validationMethod) {
+            case "elementAttributeEquals" -> parameters.put("Attribute", elementAttribute);
+            case "elementDomAttributeEquals" -> parameters.put("DOM Attribute", elementAttribute);
+            case "elementDomPropertyEquals", "elementPropertyEquals" -> parameters.put("DOM Property", elementAttribute);
+            case "elementSelected" -> parameters.put("DOM Property", "selected");
+            case "elementChecked" -> parameters.put("DOM Property", "checked");
+            case "elementVisible" -> parameters.put("State", "visible");
+            case "elementEnabled" -> parameters.put("State", "enabled");
+            case "elementCssPropertyEquals" -> parameters.put("CSS Property", elementCssProperty);
+            case "browserAttributeEquals" -> parameters.put("Attribute", browserAttribute);
+            case "browserValueEquals" -> parameters.put("Browser value", browserValueName);
             default -> {
             }
         }
-        String comparisonType = validationType == ValidationEnums.ValidationType.NEGATIVE && !reportsAdjustedExpected(expected)
+    }
+
+    private String formatComparisonType(Object expected) {
+        return validationType == ValidationEnums.ValidationType.NEGATIVE && !reportsAdjustedExpected(expected)
                 ? "not " + validationComparisonType.name()
                 : validationComparisonType.name();
-        parameters.put("Expected value", String.valueOf(expected));
-        parameters.put("Comparison type", JavaHelper.convertToSentenceCase(comparisonType));
-        parameters.put("Actual value", String.valueOf(actual));
-        return parameters;
     }
 
     private boolean reportsAdjustedExpected(Object expected) {

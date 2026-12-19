@@ -845,4 +845,112 @@ public class ValidationsHelperNewPatternCoverageUnitTest {
                     eq("application/vnd.allure.image.diff"), anyString()));
         }
     }
+
+    @Test(description = "Page-level validateMatchesScreenshot retries IOException and attaches visual evidence")
+    public void validateMatchesScreenshotShouldRetryPageLevelIoExceptionAndAttachVisualComparison() {
+        // assert-justified: Mockito verify enforces page-level retry and Allure visual comparison attachment
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("page-retry");
+        WebDriver driver = mock(WebDriver.class);
+        byte[] baselineScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
+        byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 5};
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(2.0);
+
+        try (MockedStatic<com.shaft.gui.internal.image.ScreenshotHelper> screenshotHelperMocked =
+                     Mockito.mockStatic(com.shaft.gui.internal.image.ScreenshotHelper.class);
+             MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            screenshotHelperMocked.when(() -> com.shaft.gui.internal.image.ScreenshotHelper.makeFullScreenshot(driver))
+                    .thenThrow(new java.io.IOException("transient"))
+                    .thenReturn(actualScreenshot);
+            imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(anyString()))
+                    .thenReturn(baselineScreenshot);
+            imageProcessingMocked.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            anyString(), eq(actualScreenshot), any(), any(), any()))
+                    .thenReturn(new com.shaft.gui.internal.image.VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, new byte[0], 0L, 0.0));
+
+            helper.validateMatchesScreenshot(driver, locator, true, List.of(),
+                    null, null, ValidationEnums.ValidationType.POSITIVE);
+
+            allureMocked.verify(() -> AllureAttachments.add(eq("Visual Comparison"),
+                    eq("application/vnd.allure.image.diff"), anyString()));
+            screenshotHelperMocked.verify(() -> com.shaft.gui.internal.image.ScreenshotHelper.makeFullScreenshot(driver),
+                    Mockito.times(2));
+        }
+    }
+
+    @Test(description = "Zero-width screenshot error maps to NoSuchElementException so fluent wait retries and fails softly")
+    public void validateMatchesScreenshotShouldMapZeroWidthErrorToNoSuchElementException() {
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("zero-width");
+        WebDriver driver = mock(WebDriver.class, Mockito.withSettings().extraInterfaces(TakesScreenshot.class));
+        WebElement element = mock(WebElement.class);
+        when(driver.findElement(locator)).thenReturn(element);
+        when(driver.findElements(locator)).thenReturn(List.of(element));
+        when(element.getScreenshotAs(OutputType.BYTES))
+                .thenThrow(new org.openqa.selenium.WebDriverException("Cannot take screenshot with 0 width."));
+        String previousBrowser = SHAFT.Properties.web.targetBrowserName();
+        SHAFT.Properties.web.set().targetBrowserName("chrome");
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(0.01);
+        try (MockedConstruction<ScreenshotManager> ignoredScreenshots = Mockito.mockConstruction(ScreenshotManager.class,
+                (mock, context) -> when(mock.takeScreenshot(any(), any(), anyString(), any(Boolean.class)))
+                        .thenReturn(List.of()));
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            helper.validateMatchesScreenshot(driver, locator, false, List.of(),
+                    null, null, ValidationEnums.ValidationType.POSITIVE);
+            Assert.assertNotNull(ValidationsHelper.getVerificationErrorToForceFail());
+            ValidationsHelper.resetVerificationStateAfterFailing();
+            verify(element, Mockito.atLeastOnce()).getScreenshotAs(OutputType.BYTES);
+            allureMocked.verify(() -> AllureAttachments.add(anyString(),
+                    eq("application/vnd.allure.image.diff"), anyString()), Mockito.never());
+        } finally {
+            SHAFT.Properties.web.set().targetBrowserName(previousBrowser);
+        }
+    }
+
+    @Test(description = "NS_ERROR_FAILURE retries screenshot capture in validateMatchesScreenshot")
+    public void validateMatchesScreenshotShouldRetryOnNsErrorFailure() {
+        // assert-justified: Mockito verify enforces retry after NS_ERROR_FAILURE and visual attachment on success
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("ns-error-retry");
+        WebDriver driver = mock(WebDriver.class);
+        WebElement element = mock(WebElement.class);
+        byte[] baselineScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
+        byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 6};
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
+        SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(2.0);
+        String previousBrowser = SHAFT.Properties.web.targetBrowserName();
+        SHAFT.Properties.web.set().targetBrowserName("firefox");
+        when(driver.findElement(locator)).thenReturn(element);
+        when(element.getScreenshotAs(OutputType.BYTES))
+                .thenThrow(new org.openqa.selenium.WebDriverException("NS_ERROR_FAILURE"))
+                .thenReturn(actualScreenshot);
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(eq(locator)))
+                    .thenReturn(baselineScreenshot);
+            imageProcessingMocked.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            eq(locator), eq(actualScreenshot), any(), any(), any()))
+                    .thenReturn(new com.shaft.gui.internal.image.VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, new byte[0], 0L, 0.0));
+
+            helper.validateMatchesScreenshot(driver, locator, false, List.of(),
+                    null, null, ValidationEnums.ValidationType.POSITIVE);
+
+            verify(element, Mockito.times(2)).getScreenshotAs(OutputType.BYTES);
+            allureMocked.verify(() -> AllureAttachments.add(eq("Visual Comparison"),
+                    eq("application/vnd.allure.image.diff"), anyString()));
+        } finally {
+            SHAFT.Properties.web.set().targetBrowserName(previousBrowser);
+        }
+    }
 }
