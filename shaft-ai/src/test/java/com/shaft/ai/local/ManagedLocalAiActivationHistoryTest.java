@@ -43,5 +43,17 @@ class ManagedLocalAiActivationHistoryTest {
 
         assertEquals(activation, migrated.active());
         assertEquals(activation, migrated.previous());
+
+        String badSha = "0".repeat(64);
+        ((ObjectNode) legacy.get("active")).put("runtimeSha256", badSha);
+        byte[] badRuntimeBytes = json.writeValueAsBytes(legacy);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> ManagedLocalAiActivationHistory.parse(badRuntimeBytes));
+
+        ((ObjectNode) legacy.get("active")).put("runtimeSha256", runtime.sha256());
+        ((ObjectNode) legacy.get("active")).put("modelSha256", badSha);
+        byte[] badModelBytes = json.writeValueAsBytes(legacy);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> ManagedLocalAiActivationHistory.parse(badModelBytes));
     }
 }

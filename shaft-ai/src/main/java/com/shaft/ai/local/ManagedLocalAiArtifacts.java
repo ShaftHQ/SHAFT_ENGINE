@@ -328,11 +328,8 @@ final class ManagedLocalAiArtifacts {
         }
 
         private void recordExecutable(Path target) {
-            Path fileName = target.getFileName();
-            if (fileName == null) {
-                return;
-            }
-            String basename = fileName.toString();
+            String basename = java.util.Objects.requireNonNull(
+                    target.getFileName(), "Archive entry path must have a file name.").toString();
             if (basename.equals("llama-server") || basename.equals("llama-server.exe")) {
                 executables.add(target);
             }
@@ -373,8 +370,9 @@ final class ManagedLocalAiArtifacts {
     }
 
     private static ArchiveInputStream<?> openArchive(Path archive) throws IOException {
-        Path fileName = archive.getFileName();
-        String name = fileName == null ? "" : fileName.toString().toLowerCase(Locale.ROOT);
+        String name = java.util.Objects.requireNonNull(
+                archive.getFileName(), "Archive path must have a file name.")
+                .toString().toLowerCase(Locale.ROOT);
         InputStream raw = new BufferedInputStream(Files.newInputStream(archive));
         try {
             if (name.endsWith(".zip")) {

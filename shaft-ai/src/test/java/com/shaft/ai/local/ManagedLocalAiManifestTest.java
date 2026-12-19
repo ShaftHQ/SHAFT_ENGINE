@@ -130,6 +130,7 @@ class ManagedLocalAiManifestTest {
         assertFalse(ManagedLocalAiManifest.isAbiVersion(".2.4"));
         assertFalse(ManagedLocalAiManifest.isAbiVersion("2.4."));
         assertFalse(ManagedLocalAiManifest.isAbiVersion("2.a"));
+        assertFalse(ManagedLocalAiManifest.isAbiVersion("2./"));
         assertFalse(ManagedLocalAiManifest.isAbiVersion("\u0662.\u0663"));
     }
 

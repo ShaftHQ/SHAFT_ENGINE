@@ -224,8 +224,10 @@ class ManagedLocalAiArtifactsTest {
         assertTrue(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc123"));
         assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc124"));
         assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", "abc1234"));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual("ABC123", "abc123"));
         assertFalse(ManagedLocalAiArtifacts.digestsEqual(null, "abc123"));
         assertFalse(ManagedLocalAiArtifacts.digestsEqual("abc123", null));
+        assertFalse(ManagedLocalAiArtifacts.digestsEqual(null, null));
     }
 
     @Test
@@ -238,10 +240,12 @@ class ManagedLocalAiArtifactsTest {
         if (Files.getFileStore(executable).supportsFileAttributeView("posix")) {
             java.util.Set<java.nio.file.attribute.PosixFilePermission> perms =
                     Files.getPosixFilePermissions(executable);
-            assertTrue(perms.contains(java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE));
-            assertFalse(perms.contains(java.nio.file.attribute.PosixFilePermission.GROUP_EXECUTE));
-            assertFalse(perms.contains(java.nio.file.attribute.PosixFilePermission.OTHERS_READ));
-            assertFalse(perms.contains(java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE));
+            org.junit.jupiter.api.Assertions.assertEquals(
+                    java.util.EnumSet.of(
+                            java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+                            java.nio.file.attribute.PosixFilePermission.OWNER_WRITE,
+                            java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE),
+                    perms);
         }
     }
 

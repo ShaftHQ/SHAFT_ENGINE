@@ -270,11 +270,12 @@ final class ManagedLocalAiActivationHistory {
     }
 
     private static void write(Path target, byte[] value) throws IOException {
-        Path parent = target.getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-        Path stage = target.resolveSibling(target.getFileName() + ".stage-" + UUID.randomUUID());
+        Path parent = java.util.Objects.requireNonNull(
+                target.getParent(), "Managed-local activation history path must have a parent directory.");
+        Path fileName = java.util.Objects.requireNonNull(
+                target.getFileName(), "Managed-local activation history path must have a file name.");
+        Files.createDirectories(parent);
+        Path stage = target.resolveSibling(fileName + ".stage-" + UUID.randomUUID());
         try {
             Files.write(stage, value, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             try (FileChannel channel = FileChannel.open(stage, StandardOpenOption.WRITE)) {
