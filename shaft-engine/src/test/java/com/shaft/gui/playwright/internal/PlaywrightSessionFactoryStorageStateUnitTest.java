@@ -99,4 +99,25 @@ public class PlaywrightSessionFactoryStorageStateUnitTest {
         verify(page, never()).navigate(org.mockito.ArgumentMatchers.anyString());
         Assert.assertTrue(true, "loadInitialStorageState swallowed the failure as expected.");
     }
+
+    @Test
+    public void standardPlaywrightStorageStateShouldNavigateToFirstRecordedOrigin() throws Exception {
+        storageStateFile = Files.createTempFile("shaft-pw-init-native-storage-state", ".json");
+        Files.writeString(storageStateFile, "{\"cookies\":[],\"origins\":[{\"origin\":\"https://pw.example.com\","
+                + "\"localStorage\":[{\"name\":\"k\",\"value\":\"v\"}]}]}");
+        SHAFT.Properties.web.set().storageStatePath(storageStateFile.toString());
+
+        BrowserContext context = mock(BrowserContext.class);
+        Page page = mock(Page.class);
+        when(page.url()).thenReturn("https://pw.example.com");
+
+        invokeLoadInitialStorageState(context, page);
+
+        Assert.assertEquals(
+                com.shaft.gui.browser.internal.BrowserStorageStateManager.peekOrigin(storageStateFile.toString()),
+                "https://pw.example.com");
+        verify(page).navigate("https://pw.example.com");
+        verify(context).clearCookies();
+        verify(page).evaluate(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
+    }
 }

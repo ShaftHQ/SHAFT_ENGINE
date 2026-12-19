@@ -32,12 +32,10 @@ import org.openqa.selenium.devtools.HasDevTools;
 import org.openqa.selenium.remote.Augmenter;
 import org.openqa.selenium.remote.RemoteWebDriver;
 import org.openqa.selenium.remote.http.ClientConfig;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -387,13 +385,6 @@ final class DriverFactoryHelperSupport {
     }
 
     static String peekStorageStateOrigin(String filePath) {
-        try {
-            var mapper = JsonMapper.builder().build();
-            BrowserStorageStateManager.StorageState state = mapper.readValue(
-                    Path.of(filePath).toFile(), BrowserStorageStateManager.StorageState.class);
-            return state.origin == null ? "" : state.origin;
-        } catch (RuntimeException exception) {
-            return "";
-        }
+        return BrowserStorageStateManager.peekOrigin(filePath);
     }
 }

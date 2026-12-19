@@ -1,8 +1,11 @@
 package com.shaft.mcp;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -14,6 +17,18 @@ final class McpRuntimePaths {
     static final String WORKSPACE_SYSTEM_PROPERTY = "shaft.mcp.workspaceRoot";
     static final String FALLBACK_WORKSPACE_ENVIRONMENT_VARIABLE = "SHAFT_MCP_FALLBACK_WORKSPACE_ROOT";
     static final String FALLBACK_WORKSPACE_SYSTEM_PROPERTY = "shaft.mcp.fallbackWorkspaceRoot";
+    static final String STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE = "SHAFT_MCP_STORAGE_STATE_ROOT";
+    static final String STORAGE_STATE_ROOT_SYSTEM_PROPERTY = "shaft.mcp.storageStateRoot";
+
+    private static final List<String> PROJECT_FILE_MARKERS = List.of(
+            "pom.xml",
+            "build.gradle",
+            "build.gradle.kts",
+            "settings.gradle",
+            "settings.gradle.kts",
+            "package.json",
+            "pyproject.toml",
+            "shaft.properties");
 
     private McpRuntimePaths() {
         throw new IllegalStateException("Utility class");
@@ -63,11 +78,12 @@ final class McpRuntimePaths {
 
         // The launch directory is the best available signal for "the project the user is working
         // in": agent clients such as Claude Code and Codex start stdio MCP servers from the open
-        // project. It is skipped when it cannot be a real project: protected system locations,
-        // unwritable directories, and the bare user home (clients with no project launch there).
+        // project. Skip directories without project markers so standalone CLI/MCP calls from
+        // arbitrary or sensitive folders (e.g., auth directories) never drop scaffold/report dirs.
         Path normalizedCurrentDirectory = currentDirectory.toAbsolutePath().normalize();
         if (!isProtectedWindowsDirectory(normalizedCurrentDirectory, environment, operatingSystemName)
                 && !normalizedCurrentDirectory.equals(userHome.toAbsolutePath().normalize())
+                && isProjectDirectory(normalizedCurrentDirectory)
                 && isWritableDirectory(normalizedCurrentDirectory)) {
             return normalizedCurrentDirectory;
         }
@@ -80,6 +96,69 @@ final class McpRuntimePaths {
 
         return ensureWritableDirectory(applicationDataRoot(environment, operatingSystemName, userHome)
                 .resolve("work"));
+    }
+
+    static Path resolveArtifactRoot(Path workspaceRoot) {
+        return resolveArtifactRoot(
+                workspaceRoot,
+                System.getProperty(FALLBACK_WORKSPACE_SYSTEM_PROPERTY),
+                System.getenv(),
+                System.getProperty("os.name", ""),
+                Path.of(System.getProperty("user.home")).toAbsolutePath().normalize());
+    }
+
+    static Path resolveArtifactRoot(
+            Path workspaceRoot,
+            Map<String, String> environment,
+            String operatingSystemName,
+            Path userHome) {
+        return resolveArtifactRoot(workspaceRoot, null, environment, operatingSystemName, userHome);
+    }
+
+    static Path resolveArtifactRoot(
+            Path workspaceRoot,
+            @Nullable String configuredFallbackWorkspace,
+            Map<String, String> environment,
+            String operatingSystemName,
+            Path userHome) {
+        Path normalizedWorkspace = workspaceRoot.toAbsolutePath().normalize();
+        if (isProjectDirectory(normalizedWorkspace)) {
+            return normalizedWorkspace;
+        }
+        String fallbackWorkspace = firstNonBlank(
+                configuredFallbackWorkspace, environment.get(FALLBACK_WORKSPACE_ENVIRONMENT_VARIABLE));
+        if (fallbackWorkspace != null && !fallbackWorkspace.isBlank()) {
+            return ensureWritableDirectory(Path.of(fallbackWorkspace));
+        }
+        return ensureWritableDirectory(applicationDataRoot(environment, operatingSystemName, userHome)
+                .resolve("work"));
+    }
+
+    static @Nullable Path configuredStorageStateRoot() {
+        return resolveStorageStateRoot(System.getProperty(STORAGE_STATE_ROOT_SYSTEM_PROPERTY), System.getenv());
+    }
+
+    static @Nullable Path resolveStorageStateRoot(@Nullable String configuredProperty, Map<String, String> environment) {
+        String configured = firstNonBlank(configuredProperty, environment.get(STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE));
+        if (configured == null || configured.isBlank()) {
+            return null;
+        }
+        return Path.of(configured).toAbsolutePath().normalize();
+    }
+
+    static boolean isProjectDirectory(Path directory) {
+        if (directory == null || !Files.isDirectory(directory)) {
+            return false;
+        }
+        if (Files.isDirectory(directory.resolve("src")) || Files.exists(directory.resolve(".git"))) {
+            return true;
+        }
+        for (String marker : PROJECT_FILE_MARKERS) {
+            if (Files.isRegularFile(directory.resolve(marker))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Path applicationDataRoot(
@@ -120,7 +199,7 @@ final class McpRuntimePaths {
         return directory.startsWith(Path.of(windowsRoot).toAbsolutePath().normalize());
     }
 
-    private static String firstNonBlank(String first, String second) {
+    private static @Nullable String firstNonBlank(@Nullable String first, @Nullable String second) {
         if (first != null && !first.isBlank()) {
             return first;
         }

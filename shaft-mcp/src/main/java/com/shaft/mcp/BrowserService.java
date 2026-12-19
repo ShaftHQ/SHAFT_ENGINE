@@ -525,18 +525,14 @@ public class BrowserService {
      * @param filePath workspace-contained source JSON file path
      * @return a short confirmation including the resolved path and restored cookie count
      */
-    @Tool(name = "browser_storage_state_load",
-            description = "loads cookies, localStorage, and sessionStorage from JSON into the active browser; open the target origin first")
-    /**
-     * Loads browser storage state from a file.
-     */
+    @Tool(name = "browser_storage_state_load", description = "loads cookies, localStorage, and sessionStorage from JSON into the active browser; open the target origin first")
     public String loadStorageState(String filePath) {
         if (McpEngineSessionState.activeEngine() == ActiveEngine.PLAYWRIGHT) {
             return playwrightService.loadStorageState(filePath);
         }
         try {
             SHAFT.GUI.WebDriver driver = getDriver();
-            Path resolved = workspacePolicy.existing(filePath, "Storage state input path");
+            Path resolved = workspacePolicy.existingStorageState(filePath, "Storage state input path");
             driver.browser().loadStorageState(resolved.toString());
             int cookieCount = driver.browser().getAllCookies().size();
             logger.info("Browser storage state loaded (path length: {}, cookies: {}).",

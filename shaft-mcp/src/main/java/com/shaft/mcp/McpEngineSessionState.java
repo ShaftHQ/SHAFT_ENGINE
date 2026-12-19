@@ -135,21 +135,24 @@ class McpEngineSessionState {
     }
 
     static Path configureRuntimePaths() {
-        return configureRuntimePaths(McpRuntimePaths.currentRoot());
+        Path workspaceRoot = McpRuntimePaths.currentRoot();
+        return configureRuntimePaths(McpRuntimePaths.resolveArtifactRoot(workspaceRoot));
     }
 
-    static Path configureRuntimePaths(Path runtimeRoot) {
-        Path root = runtimeRoot.toAbsolutePath().normalize();
-        createDirectory(root.toString(), "MCP runtime root");
-        System.setProperty("user.dir", root.toString());
-        setPathProperty("aiAgentWorkspaceRoot", root, root.toString());
+    static Path configureRuntimePaths(Path artifactRoot) {
+        Path artifacts = artifactRoot.toAbsolutePath().normalize();
+        createDirectory(artifacts.toString(), "MCP runtime root");
+        System.setProperty("user.dir", artifacts.toString());
+        // PropertiesHelper.resolveAiAgentPath resolves relative properties/temp dirs against
+        // aiAgentWorkspaceRoot, so keep it on artifacts to avoid writing into non-project roots.
+        setPathProperty("aiAgentWorkspaceRoot", artifacts, artifacts.toString());
         for (String[] pathProperty : MCP_PATH_PROPERTIES) {
-            setPathProperty(pathProperty[0], root, pathProperty[1]);
+            setPathProperty(pathProperty[0], artifacts, pathProperty[1]);
         }
         for (String[] pathProperty : MCP_PATH_PROPERTIES) {
             createDirectory(System.getProperty(pathProperty[0]), pathProperty[0]);
         }
-        return root;
+        return artifacts;
     }
 
     private static void setPathProperty(String key, Path root, String defaultValue) {

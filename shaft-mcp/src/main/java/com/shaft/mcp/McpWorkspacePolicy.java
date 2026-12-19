@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -11,9 +13,11 @@ import java.util.List;
  */
 final class McpWorkspacePolicy {
     private final Path root;
+    private final @Nullable Path storageStateRoot;
 
-    private McpWorkspacePolicy(Path root) {
-        this.root = realDirectory(root);
+    private McpWorkspacePolicy(Path root, @Nullable Path storageStateRoot) {
+        this.root = realDirectory(root, "MCP workspace root");
+        this.storageStateRoot = storageStateRoot == null ? null : storageStateRoot.toAbsolutePath().normalize();
     }
 
     /**
@@ -22,7 +26,7 @@ final class McpWorkspacePolicy {
      * @return effective workspace policy
      */
     static McpWorkspacePolicy current() {
-        return new McpWorkspacePolicy(McpRuntimePaths.currentRoot());
+        return new McpWorkspacePolicy(McpRuntimePaths.currentRoot(), McpRuntimePaths.configuredStorageStateRoot());
     }
 
     /**
@@ -32,7 +36,18 @@ final class McpWorkspacePolicy {
      * @return policy for the supplied root
      */
     static McpWorkspacePolicy of(Path root) {
-        return new McpWorkspacePolicy(root);
+        return new McpWorkspacePolicy(root, null);
+    }
+
+    /**
+     * Creates a policy with an explicit read-only root scoped to browser storage-state inputs.
+     *
+     * @param root workspace root
+     * @param storageStateRoot optional root permitted for storage-state reads
+     * @return policy for the supplied roots
+     */
+    static McpWorkspacePolicy of(Path root, @Nullable Path storageStateRoot) {
+        return new McpWorkspacePolicy(root, storageStateRoot);
     }
 
     /**
@@ -61,6 +76,81 @@ final class McpWorkspacePolicy {
             return real;
         } catch (IOException exception) {
             throw new IllegalArgumentException(notFoundMessage(label), exception);
+        }
+    }
+
+    /**
+     * Resolves an existing regular storage-state JSON file inside either the workspace root or
+     * the explicitly configured storage-state root ({@code SHAFT_MCP_STORAGE_STATE_ROOT} /
+     * {@code -Dshaft.mcp.storageStateRoot}). The storage-state root is resolved lazily so a
+     * misconfigured value never prevents unrelated MCP services from starting.
+     */
+    Path existingStorageState(String value, String label) {
+        String normalized = requireNonBlankPath(value, label);
+        if (storageStateRoot == null) {
+            return requireRegularFile(existing(normalized, label), label);
+        }
+        Path path = Path.of(normalized);
+        Path candidateInWorkspace = resolveUnder(root, path);
+        if (candidateInWorkspace.startsWith(root)
+                && Files.exists(candidateInWorkspace, LinkOption.NOFOLLOW_LINKS)) {
+            return resolveRegularUnder(candidateInWorkspace, root, label);
+        }
+        Path realStorageRoot = realDirectory(storageStateRoot, "MCP storage-state root");
+        Path candidateInStorageRoot = resolveUnder(realStorageRoot, path);
+        if (candidateInStorageRoot.startsWith(realStorageRoot)) {
+            return resolveRegularUnder(candidateInStorageRoot, realStorageRoot, label);
+        }
+        throw storageStateOutside(label, candidateInWorkspace);
+    }
+
+    private static String requireNonBlankPath(String value, String label) {
+        String normalized = value == null ? "" : value.trim();
+        if (normalized.isBlank()) {
+            throw new IllegalArgumentException(label + " is required.");
+        }
+        return normalized;
+    }
+
+    private static Path resolveUnder(Path base, Path path) {
+        return (path.isAbsolute() ? path : base.resolve(path)).toAbsolutePath().normalize();
+    }
+
+    private static Path requireRegularFile(Path resolved, String label) {
+        if (!Files.isRegularFile(resolved)) {
+            throw new IllegalArgumentException(label + " must be a regular file.");
+        }
+        return resolved;
+    }
+
+    private IllegalArgumentException storageStateOutside(String label, Path candidate) {
+        return new IllegalArgumentException(label + " is outside the MCP workspace and configured storage-state root. "
+                + "Requested path: " + candidate + ". Current workspace root: " + root
+                + ". Configured storage-state root: " + storageStateRoot + ". Set "
+                + McpRuntimePaths.STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE + " (or -D"
+                + McpRuntimePaths.STORAGE_STATE_ROOT_SYSTEM_PROPERTY + ") or "
+                + McpRuntimePaths.WORKSPACE_ENVIRONMENT_VARIABLE + " (or -D"
+                + McpRuntimePaths.WORKSPACE_SYSTEM_PROPERTY + ") to allow that directory.");
+    }
+
+    private Path resolveRegularUnder(Path candidate, Path allowedRoot, String label) {
+        try {
+            Path real = candidate.toRealPath();
+            if (!real.startsWith(allowedRoot)) {
+                if (allowedRoot.equals(root)) {
+                    throw outside(label, real);
+                }
+                throw new IllegalArgumentException(label + " escapes the configured storage-state root.");
+            }
+            if (!Files.isRegularFile(real)) {
+                throw new IllegalArgumentException(label + " must be a regular file.");
+            }
+            return real;
+        } catch (IOException exception) {
+            String message = allowedRoot.equals(root)
+                    ? notFoundMessage(label)
+                    : label + " was not found under " + allowedRoot + ".";
+            throw new IllegalArgumentException(message, exception);
         }
     }
 
@@ -122,7 +212,7 @@ final class McpWorkspacePolicy {
         if (values == null) {
             return List.of();
         }
-        Path realRepository = realDirectory(repository);
+        Path realRepository = realDirectory(repository, "Repository root");
         if (!realRepository.startsWith(root)) {
             throw outside("Repository root", realRepository);
         }
@@ -161,15 +251,15 @@ final class McpWorkspacePolicy {
         return resolved;
     }
 
-    private static Path realDirectory(Path path) {
+    private static Path realDirectory(Path path, String label) {
         try {
             Path real = path.toAbsolutePath().normalize().toRealPath();
             if (!Files.isDirectory(real)) {
-                throw new IllegalArgumentException("MCP workspace root must be a directory.");
+                throw new IllegalArgumentException(label + " must be a directory.");
             }
             return real;
         } catch (IOException exception) {
-            throw new IllegalArgumentException("MCP workspace root cannot be resolved.", exception);
+            throw new IllegalArgumentException(label + " cannot be resolved.", exception);
         }
     }
 

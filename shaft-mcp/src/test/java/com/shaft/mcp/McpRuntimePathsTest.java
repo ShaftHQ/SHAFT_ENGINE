@@ -50,8 +50,28 @@ class McpRuntimePathsTest {
     }
 
     @Test
-    void writableNonProtectedCurrentDirectoryShouldBeUsed() throws Exception {
+    void nonProjectCurrentDirectoryShouldFallBackInsteadOfScaffoldingInCwd() throws Exception {
+        Path currentDirectory = Files.createDirectories(temp.resolve("auth-directory"));
+        Files.writeString(currentDirectory.resolve("storage-state.json"), "{}");
+        Path localData = temp.resolve("xdg-data");
+        Map<String, String> environment = Map.of("XDG_DATA_HOME", localData.toString());
+
+        Path resolvedRoot = McpRuntimePaths.resolveRoot(
+                environment,
+                currentDirectory,
+                "Linux",
+                temp.resolve("home"));
+
+        Path expectedRoot = localData.resolve("shafthq").resolve("shaft-mcp").resolve("work")
+                .toAbsolutePath().normalize();
+        assertEquals(expectedRoot, resolvedRoot);
+        assertEquals(1L, Files.list(currentDirectory).count());
+    }
+
+    @Test
+    void writableProjectDirectoryShouldBeUsed() throws Exception {
         Path currentDirectory = Files.createDirectories(temp.resolve("current-directory"));
+        Files.writeString(currentDirectory.resolve("pom.xml"), "<project/>");
 
         Path resolvedRoot = McpRuntimePaths.resolveRoot(
                 Map.of(),
@@ -60,6 +80,50 @@ class McpRuntimePathsTest {
                 temp.resolve("home"));
 
         assertEquals(currentDirectory.toAbsolutePath().normalize(), resolvedRoot);
+    }
+
+    @Test
+    void resolveArtifactRootShouldRedirectNonProjectExplicitWorkspaceRoot() throws Exception {
+        Path authDirectory = Files.createDirectories(temp.resolve("explicit-auth-dir"));
+        Path projectDirectory = Files.createDirectories(temp.resolve("real-project"));
+        Files.createDirectories(projectDirectory.resolve("src"));
+        Path localData = temp.resolve("xdg-data");
+        Map<String, String> environment = Map.of("XDG_DATA_HOME", localData.toString());
+
+        Path authArtifacts = McpRuntimePaths.resolveArtifactRoot(
+                authDirectory, environment, "Linux", temp.resolve("home"));
+        Path projectArtifacts = McpRuntimePaths.resolveArtifactRoot(
+                projectDirectory, environment, "Linux", temp.resolve("home"));
+
+        Path expectedFallback = localData.resolve("shafthq").resolve("shaft-mcp").resolve("work")
+                .toAbsolutePath().normalize();
+        assertEquals(expectedFallback, authArtifacts);
+        assertEquals(projectDirectory.toAbsolutePath().normalize(), projectArtifacts);
+        assertEquals(0L, Files.list(authDirectory).count());
+    }
+
+    @Test
+    void storageStateRootPrecedenceAndStrictProjectMarkers() throws Exception {
+        Path propDir = temp.resolve("prop-auth");
+        Path envDir = temp.resolve("env-auth");
+        assertEquals(propDir.toAbsolutePath().normalize(),
+                McpRuntimePaths.resolveStorageStateRoot(propDir.toString(),
+                        Map.of(McpRuntimePaths.STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE, envDir.toString())));
+        assertEquals(envDir.toAbsolutePath().normalize(),
+                McpRuntimePaths.resolveStorageStateRoot(null,
+                        Map.of(McpRuntimePaths.STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE, envDir.toString())));
+        assertEquals(null, McpRuntimePaths.resolveStorageStateRoot(" ", Map.of()));
+
+        Path fakeSrcFile = Files.createDirectories(temp.resolve("fake-src"));
+        Files.writeString(fakeSrcFile.resolve("src"), "not a directory");
+        Path fakePomDir = Files.createDirectories(temp.resolve("fake-pom"));
+        Files.createDirectories(fakePomDir.resolve("pom.xml"));
+        assertTrue(!McpRuntimePaths.isProjectDirectory(fakeSrcFile));
+        assertTrue(!McpRuntimePaths.isProjectDirectory(fakePomDir));
+
+        Path realFallback = temp.resolve("fallback-artifacts");
+        assertEquals(realFallback.toAbsolutePath().normalize(),
+                McpRuntimePaths.resolveArtifactRoot(fakeSrcFile, realFallback.toString(), Map.of(), "Linux", temp.resolve("home")));
     }
 
     @Test
@@ -84,6 +148,7 @@ class McpRuntimePathsTest {
     @Test
     void projectCurrentDirectoryShouldBeatTheInstallerFallback() throws Exception {
         Path projectDirectory = Files.createDirectories(temp.resolve("user-project"));
+        Files.writeString(projectDirectory.resolve("package.json"), "{}");
 
         Path resolvedRoot = McpRuntimePaths.resolveRoot(
                 null,
