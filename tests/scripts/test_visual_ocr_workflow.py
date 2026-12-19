@@ -25,14 +25,18 @@ class VisualOcrWorkflowTest(unittest.TestCase):
     def test_regular_android_nightly_excludes_dedicated_visual_ocr_acceptance(self):
         workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         steps = workflow["jobs"]["Android_Native_BrowserStack"]["steps"]
-        test_command = next(step["run"] for step in steps if "-Dtest=" in step.get("run", ""))
+        test_step = next(step for step in steps if "-Dtest=" in step.get("run", ""))
+        test_command = test_step["run"]
+        test_selector = test_step.get("env", {}).get("TEST_SELECTOR", "")
         excluded_groups = [argument for argument in shlex.split(test_command)
                            if argument.startswith("-Dsurefire.excludedGroups=")]
 
         self.assertEqual(len(excluded_groups), 1)
         self.assertIn("visual-ocr-mobile-acceptance",
                       excluded_groups[0].removeprefix("-Dsurefire.excludedGroups=").split(","))
-        self.assertNotIn("%regex[.*FlutterTest.*]", test_command)
+        self.assertIn('"-Dtest=${TEST_SELECTOR}"', test_command)
+        self.assertNotIn("github.event.inputs.tests", test_command)
+        self.assertNotIn("%regex[.*FlutterTest.*]", test_selector)
         self.assertNotIn("-Dshaft.enableFlutterE2E=true", test_command)
 
         android_tests = ANDROID_TESTS.read_text(encoding="utf-8")
@@ -108,7 +112,9 @@ class VisualOcrWorkflowTest(unittest.TestCase):
         flutter_step = next(step for step in flutter["steps"] if "-Dtest=" in step.get("run", ""))
         flutter_run = flutter_step["run"]
         flutter_selector = flutter_step.get("env", {}).get("TEST_SELECTOR", "")
-        native_run = next(step["run"] for step in native["steps"] if "-Dtest=" in step.get("run", ""))
+        native_step = next(step for step in native["steps"] if "-Dtest=" in step.get("run", ""))
+        native_run = native_step["run"]
+        native_selector = native_step.get("env", {}).get("TEST_SELECTOR", "")
         self.assertIn("-Dshaft.enableFlutterE2E=true", flutter_run)
         self.assertIn("-DexecutionAddress=browserstack", flutter_run)
         self.assertIn("-Dmobile_automationName=FlutterIntegration", flutter_run)
@@ -122,7 +128,9 @@ class VisualOcrWorkflowTest(unittest.TestCase):
         self.assertNotIn("github.event.inputs.tests", flutter_run)
         self.assertIn("github.event.inputs.tests", flutter_selector)
         self.assertNotIn("-Dshaft.enableFlutterE2E=true", native_run)
-        self.assertNotIn("%regex[.*FlutterTest.*]", native_run)
+        self.assertIn('"-Dtest=${TEST_SELECTOR}"', native_run)
+        self.assertNotIn("github.event.inputs.tests", native_run)
+        self.assertNotIn("%regex[.*FlutterTest.*]", native_selector)
         self.assertIn("Flutter_Demo_App_Build", workflow["jobs"]["Workflow_Summary"]["needs"])
         self.assertIn("Flutter_Demo_App_Build", workflow["jobs"]["notify_e2e_tests_failure"]["needs"])
         self.assertNotIn("continue-on-error", workflow["jobs"]["Flutter_Demo_App_Build"])
@@ -164,16 +172,40 @@ class VisualOcrWorkflowTest(unittest.TestCase):
             self.assertEqual("true", setup_step["with"]["mobile-apps"])
 
     def test_no_inline_test_input_interpolation_in_e2e_or_epic_autoclose_run_blocks(self):
-        for path in (WORKFLOW, ROOT / ".github" / "workflows" / "epic-autoclose.yml"):
-            workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
-            for job_name, job in workflow.get("jobs", {}).items():
-                for step in job.get("steps", []):
-                    run = step.get("run", "")
-                    if not run:
-                        continue
-                    self.assertNotIn("github.event.inputs.", run, f"{path.name}:{job_name}")
-                    self.assertNotIn("inputs.", run, f"{path.name}:{job_name}")
-                    self.assertNotIn("github.event.issue.", run, f"{path.name}:{job_name}")
+        epic_path = ROOT / ".github" / "workflows" / "epic-autoclose.yml"
+        epic = yaml.safe_load(epic_path.read_text(encoding="utf-8"))
+        for job_name, job in epic.get("jobs", {}).items():
+            for step in job.get("steps", []):
+                run = step.get("run", "")
+                self.assertNotIn("${{", run, f"{epic_path.name}:{job_name}")
+
+        e2e = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+        for job_name, job in e2e.get("jobs", {}).items():
+            for step in job.get("steps", []):
+                run = step.get("run", "")
+                if not run:
+                    continue
+                expressions = re.findall(r"\$\{\{.*?\}\}", run, flags=re.S)
+                disallowed = [expr for expr in expressions if expr.strip() != "${{ runner.temp }}"]
+                self.assertEqual([], disallowed, f"{WORKFLOW.name}:{job_name}: {disallowed}")
+
+        for grid_job in ("Ubuntu_Firefox_Grid", "Ubuntu_Chrome_Grid", "Ubuntu_MicrosoftEdge_Grid"):
+            test_step = next(step for step in e2e["jobs"][grid_job]["steps"] if "-Dtest=" in step.get("run", ""))
+            self.assertEqual("${{ github.event.inputs.tests }}", test_step.get("env", {}).get("INPUT_TESTS"))
+            self.assertIn('"-Dtest=${INPUT_TESTS:-${GLOBAL_TESTING_SCOPE}}"', test_step["run"])
+
+        local_e2e = yaml.safe_load(LOCAL_WORKFLOW.read_text(encoding="utf-8"))
+        for job_name, job in local_e2e.get("jobs", {}).items():
+            for step in job.get("steps", []):
+                run = step.get("run", "")
+                if "-Dtest=" in run:
+                    expressions = re.findall(r"\$\{\{.*?\}\}", run, flags=re.S)
+                    disallowed = [expr for expr in expressions if expr.strip() != "${{ runner.temp }}"]
+                    self.assertEqual([], disallowed, f"{LOCAL_WORKFLOW.name}:{job_name}: {disallowed}")
+
+        javadocs_text = (ROOT / ".github" / "workflows" / "publishJavaDocs.yml").read_text(encoding="utf-8")
+        self.assertNotIn("RELEASE_VERSION", javadocs_text)
+        self.assertNotIn("GITHUB_ENV", javadocs_text)
 
     def test_global_testing_scope_has_no_duplicate_entries(self):
         for workflow_path in (WORKFLOW, LOCAL_WORKFLOW):
