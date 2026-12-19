@@ -196,7 +196,11 @@ final class ManagedLocalAiLogHelper {
             throw new IllegalArgumentException("Log byte ceiling must be positive.");
         }
         requireContainedLog(cache, log);
-        Files.createDirectories(log.toAbsolutePath().normalize().getParent());
+        Path logParent = log.toAbsolutePath().normalize().getParent();
+        if (logParent == null) {
+            throw new IllegalArgumentException("Log path must have a parent directory.");
+        }
+        Files.createDirectories(logParent);
         requireContainedLog(cache, log);
         if (!Files.exists(log, LinkOption.NOFOLLOW_LINKS)) {
             reserveLog(log);

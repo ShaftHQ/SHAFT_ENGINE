@@ -36,7 +36,10 @@ import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * Root command for shaft-cli: a command-line client over the shaft-mcp capability set.
@@ -85,10 +88,29 @@ public final class ShaftCli {
      * @param args CLI arguments
      */
     public static void main(String[] args) {
+        configureDefaultLog4j();
         PrintWriter out = utf8Writer(FileDescriptor.out);
         PrintWriter err = utf8Writer(FileDescriptor.err);
         CommandLine commandLine = new CommandLine(new ShaftCli()).setOut(out).setErr(err);
         System.exit(commandLine.execute(args));
+    }
+
+    /**
+     * Points Log4j2 at {@code shaft-cli}'s ReportPortal-free default config unless the caller
+     * already supplied {@code -Dlog4j.configurationFile} or a project-local override exists.
+     */
+    static void configureDefaultLog4j() {
+        String existing = System.getProperty("log4j.configurationFile");
+        if (existing != null && !existing.isBlank()) {
+            return;
+        }
+        if (Files.isRegularFile(Path.of("src/main/resources/properties/log4j2.properties"))) {
+            return;
+        }
+        URL resource = ShaftCli.class.getResource("/META-INF/shaft-cli/log4j2.properties");
+        if (resource != null) {
+            System.setProperty("log4j.configurationFile", resource.toExternalForm());
+        }
     }
 
     private static PrintWriter utf8Writer(FileDescriptor descriptor) {

@@ -152,7 +152,10 @@ public class PropertiesHelper {
         System.setProperty("rp.properties.path", propertiesPath);
         ThreadLocalPropertiesManager.setGlobalProperty("webdriver.http.factory", "jdk-http-client");
         System.setProperty("webdriver.http.factory", "jdk-http-client");
-        String log4jConfigPath = PropertyFileManager.getLog4jConfigPath();
+        String configuredLog4jPath = System.getProperty("log4j.configurationFile");
+        String log4jConfigPath = (configuredLog4jPath != null && !configuredLog4jPath.isBlank())
+                ? configuredLog4jPath
+                : PropertyFileManager.getLog4jConfigPath();
         ThreadLocalPropertiesManager.setGlobalProperty("log4j.configurationFile", log4jConfigPath);
         System.setProperty("log4j.configurationFile", log4jConfigPath);
         ThreadLocalPropertiesManager.setGlobalProperty("allure.testng.hide.configuration.failures", "true");

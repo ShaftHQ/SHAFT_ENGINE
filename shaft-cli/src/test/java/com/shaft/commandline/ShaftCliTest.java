@@ -53,4 +53,33 @@ class ShaftCliTest {
         assertEquals("héllo wörld 日本語", written);
         assertArrayEquals(Files.readAllBytes(file), "héllo wörld 日本語".getBytes(StandardCharsets.UTF_8));
     }
+
+    @Test
+    void configureDefaultLog4jUsesReportPortalFreeCliConfigAndPreservesOverride() throws Exception {
+        String key = "log4j.configurationFile";
+        String previous = System.getProperty(key);
+        try {
+            System.clearProperty(key);
+            ShaftCli.configureDefaultLog4j();
+            String configured = System.getProperty(key);
+            org.junit.jupiter.api.Assertions.assertNotNull(configured);
+            org.junit.jupiter.api.Assertions.assertTrue(configured.endsWith("/META-INF/shaft-cli/log4j2.properties"), configured);
+            try (var in = ShaftCli.class.getResourceAsStream("/META-INF/shaft-cli/log4j2.properties")) {
+                org.junit.jupiter.api.Assertions.assertNotNull(in);
+                String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                org.junit.jupiter.api.Assertions.assertFalse(text.contains("ReportPortalLog4j2Appender"));
+                org.junit.jupiter.api.Assertions.assertFalse(text.contains("ASYNC_REPORT_PORTAL"));
+            }
+
+            System.setProperty(key, "/custom/log4j2.properties");
+            ShaftCli.configureDefaultLog4j();
+            assertEquals("/custom/log4j2.properties", System.getProperty(key));
+        } finally {
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
 }

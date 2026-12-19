@@ -73,6 +73,20 @@ public class PropertiesHelperCoverageUnitTest {
         Assert.assertNotNull(System.getProperty("log4j.configurationFile"));
         Assert.assertEquals(System.getProperty("allure.testng.hide.configuration.failures"), "true");
         Assert.assertEquals(System.getProperty("allure.testng.hide.disabled.tests"), "true");
+
+        String previousLog4j = System.getProperty("log4j.configurationFile");
+        try {
+            String customLog4j = "jar:file:/custom/shaft-cli.jar!/properties/default/log4j2.properties";
+            System.setProperty("log4j.configurationFile", customLog4j);
+            PropertiesHelper.setKeySystemProperties();
+            Assert.assertEquals(System.getProperty("log4j.configurationFile"), customLog4j);
+        } finally {
+            if (previousLog4j == null) {
+                System.clearProperty("log4j.configurationFile");
+            } else {
+                System.setProperty("log4j.configurationFile", previousLog4j);
+            }
+        }
     }
 
     @Test

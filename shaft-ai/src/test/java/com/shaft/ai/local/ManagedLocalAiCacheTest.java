@@ -418,4 +418,18 @@ class ManagedLocalAiCacheTest {
             }
         }
     }
+
+    @Test
+    void rejectsFilesystemRootAsStageOrTransactionPath() throws Exception {
+        Path cache = temp.resolve("cache");
+        Path fsRoot = cache.toAbsolutePath().getRoot();
+        assertThrows(IllegalArgumentException.class, () -> ManagedLocalAiCache.withLock(cache,
+                Duration.ofSeconds(1), () -> ManagedLocalAiCache.adopt(cache, "runtime-b10400-linux-x86_64", fsRoot)));
+
+        // assert-justified: direct package-private IllegalStateException check replaces reflection wrapper assertions
+        IllegalStateException txFailure = assertThrows(IllegalStateException.class,
+                () -> ManagedLocalAiCache.requireTransactionPath(cache, fsRoot, "staging", ".extract-"));
+        String msg = txFailure.getMessage();
+        assertTrue(msg != null && msg.contains("not valid"));
+    }
 }
