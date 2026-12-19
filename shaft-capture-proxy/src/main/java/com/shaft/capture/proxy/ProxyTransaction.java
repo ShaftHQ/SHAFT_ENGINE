@@ -1,5 +1,7 @@
 package com.shaft.capture.proxy;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -26,4 +28,27 @@ public record ProxyTransaction(
         int statusCode,
         Map<String, String> responseHeaders,
         byte[] responseBody) {
+    /**
+     * Defensively copies mutable header maps (preserving wire order) and body arrays.
+     */
+    public ProxyTransaction {
+        requestHeaders = requestHeaders == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(requestHeaders));
+        requestBody = requestBody == null ? new byte[0] : requestBody.clone();
+        responseHeaders = responseHeaders == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(responseHeaders));
+        responseBody = responseBody == null ? new byte[0] : responseBody.clone();
+    }
+
+    @Override
+    public byte[] requestBody() {
+        return requestBody.clone();
+    }
+
+    @Override
+    public byte[] responseBody() {
+        return responseBody.clone();
+    }
 }

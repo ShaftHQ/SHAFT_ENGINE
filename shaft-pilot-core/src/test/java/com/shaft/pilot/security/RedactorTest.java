@@ -6,6 +6,8 @@ import com.shaft.pilot.ai.ApprovalPolicy;
 import com.shaft.pilot.ai.EvidenceCategory;
 import com.shaft.pilot.ai.EvidenceReference;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 import java.util.List;
 import java.util.Set;
@@ -56,5 +58,19 @@ class RedactorTest {
         assertFalse(result.redactedText().contains(secret));
         assertTrue(result.appliedRules().contains("invalid-custom-pattern"));
         assertTrue(result.appliedRules().contains("secret-assignment"));
+    }
+
+    @Test
+    @ResourceLock(Resources.LOCALE)
+    void lowercasesSensitiveAttributesUsingLocaleRoot() {
+        java.util.Locale previous = java.util.Locale.getDefault();
+        java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"));
+        try {
+            RedactionPolicy policy = new RedactionPolicy(Set.of("API-ID"), List.of(), List.of());
+            assertTrue(policy.sensitiveAttributes().contains("api-id"));
+            assertTrue(new RedactionPolicy(null, null, null).sensitiveAttributes().isEmpty());
+        } finally {
+            java.util.Locale.setDefault(previous);
+        }
     }
 }

@@ -466,15 +466,19 @@ final class HealingHistoryStore {
     private static void quarantine(Path path) {
         try {
             Path parent = path.getParent();
-            if (parent == null || !Files.exists(path)) {
+            Path fileName = path.getFileName();
+            if (parent == null || fileName == null || !Files.exists(path)) {
                 return;
             }
-            Path target = parent.resolve(path.getFileName() + ".corrupt-" + System.currentTimeMillis());
+            String corruptPrefix = fileName + ".corrupt-";
+            Path target = parent.resolve(corruptPrefix + System.currentTimeMillis());
             Files.move(path, target, StandardCopyOption.REPLACE_EXISTING);
             try (var candidates = Files.list(parent)) {
                 List<Path> old = candidates
-                        .filter(value -> value.getFileName().toString()
-                                .startsWith(path.getFileName() + ".corrupt-"))
+                        .filter(value -> {
+                            Path candidateName = value.getFileName();
+                            return candidateName != null && candidateName.toString().startsWith(corruptPrefix);
+                        })
                         .sorted(Comparator.comparingLong(HealingHistoryStore::lastModified).reversed())
                         .skip(3)
                         .toList();

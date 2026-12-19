@@ -32,6 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * identity -- only the client-facing (device -&gt; proxy) side is impersonated.
  */
 public final class ImpersonatingMitmManager implements MitmManager {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private final CaptureCertificateAuthority certificateAuthority;
     private final KeyPair leafKeyPair;
     private final char[] inMemoryKeystorePassword;
@@ -72,7 +73,7 @@ public final class ImpersonatingMitmManager implements MitmManager {
             // Passing null trust managers makes the JVM install its own default trust manager,
             // which validates the real upstream server's certificate chain normally -- this proxy
             // impersonates hosts to the DEVICE, not to the real server it forwards to.
-            context.init(null, null, new SecureRandom());
+            context.init(null, null, SECURE_RANDOM);
             SSLEngine engine = context.createSSLEngine();
             engine.setUseClientMode(true);
             return engine;
@@ -97,7 +98,7 @@ public final class ImpersonatingMitmManager implements MitmManager {
             keyManagerFactory.init(keyStore, inMemoryKeystorePassword);
 
             SSLContext context = SSLContext.getInstance("TLS");
-            context.init(keyManagerFactory.getKeyManagers(), null, new SecureRandom());
+            context.init(keyManagerFactory.getKeyManagers(), null, SECURE_RANDOM);
             return context;
         } catch (GeneralSecurityException | java.io.IOException failure) {
             throw new CaptureProxyException("Impersonation certificate for \"" + host + "\" could not be prepared.", failure);
@@ -107,7 +108,7 @@ public final class ImpersonatingMitmManager implements MitmManager {
     private static KeyPair generateLeafKeyPair() {
         try {
             KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-            generator.initialize(2048, new SecureRandom());
+            generator.initialize(2048, SECURE_RANDOM);
             return generator.generateKeyPair();
         } catch (GeneralSecurityException failure) {
             throw new CaptureProxyException("MITM leaf key pair could not be generated.", failure);
@@ -118,7 +119,7 @@ public final class ImpersonatingMitmManager implements MitmManager {
         // In-memory-only keystore; never persisted, so the password only needs to be
         // unpredictable within this process, not memorable or externally shared.
         byte[] randomBytes = new byte[24];
-        new SecureRandom().nextBytes(randomBytes);
+        SECURE_RANDOM.nextBytes(randomBytes);
         return java.util.Base64.getEncoder().encodeToString(randomBytes).toCharArray();
     }
 }

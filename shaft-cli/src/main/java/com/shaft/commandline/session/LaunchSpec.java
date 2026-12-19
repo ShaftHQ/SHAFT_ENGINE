@@ -14,4 +14,10 @@ import java.util.List;
  * @param jarPath     the resolved shaft-mcp jar path (for diagnostics / session metadata)
  */
 public record LaunchSpec(List<String> baseCommand, String jarPath) {
+    /**
+     * Defensively copies the launch command list.
+     */
+    public LaunchSpec {
+        baseCommand = baseCommand == null ? List.of() : List.copyOf(baseCommand);
+    }
 }

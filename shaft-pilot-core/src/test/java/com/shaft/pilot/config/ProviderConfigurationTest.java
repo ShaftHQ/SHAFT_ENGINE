@@ -99,4 +99,30 @@ class ProviderConfigurationTest {
         assertEquals("", managed.apiKeyEnvironmentVariable());
         SHAFT.Properties.clearForCurrentThread();
     }
+
+    @Test
+    void pilotConfigurationDefensivelyCopiesProvidersAndNormalizesNull() {
+        ProviderConfiguration first = new ProviderConfiguration(
+                "z-first", URI.create("https://example.test/z"), "m1", "", Map.of());
+        ProviderConfiguration second = new ProviderConfiguration(
+                "a-second", URI.create("https://example.test/a"), "m2", "", Map.of());
+        Map<String, ProviderConfiguration> mutable = new java.util.LinkedHashMap<>();
+        mutable.put("z-first", first);
+        mutable.put("a-second", second);
+
+        PilotConfiguration copy = new PilotConfiguration(
+                true, "z-first", null, false, java.time.Duration.ofSeconds(5),
+                1024, 100, 100, java.math.BigDecimal.ONE, 1, 1, 1,
+                java.time.Duration.ofSeconds(5), null, mutable);
+        mutable.put("mutated", first);
+
+        assertEquals(java.util.List.of("z-first", "a-second"), java.util.List.copyOf(copy.providers().keySet()));
+        assertThrows(UnsupportedOperationException.class, () -> copy.providers().clear());
+
+        PilotConfiguration empty = new PilotConfiguration(
+                false, "", null, false, java.time.Duration.ofSeconds(5),
+                1024, 100, 100, java.math.BigDecimal.ONE, 1, 1, 1,
+                java.time.Duration.ofSeconds(5), null, null);
+        assertTrue(empty.providers().isEmpty());
+    }
 }
