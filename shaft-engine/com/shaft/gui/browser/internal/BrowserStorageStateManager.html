@@ -51,6 +51,10 @@
 <ol class="toc-list">
 <li><a href="#save(org.openqa.selenium.WebDriver,java.lang.String)" tabindex="0">save(WebDriver, String)</a></li>
 <li><a href="#load(org.openqa.selenium.WebDriver,java.lang.String)" tabindex="0">load(WebDriver, String)</a></li>
+<li><a href="#readState(java.nio.file.Path)" tabindex="0">readState(Path)</a></li>
+<li><a href="#peekOrigin(java.lang.String)" tabindex="0">peekOrigin(String)</a></li>
+<li><a href="#selectOriginStorage(com.shaft.gui.browser.internal.BrowserStorageStateManager.StorageState,java.lang.String)" tabindex="0">selectOriginStorage(BrowserStorageStateManager.StorageState, String)</a></li>
+<li><a href="#extractOrigin(java.lang.String)" tabindex="0">extractOrigin(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -105,17 +109,42 @@
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#load(org.openqa.selenium.WebDriver,java.lang.String)" class="member-name-link">load</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;filePath)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#extractOrigin(java.lang.String)" class="member-name-link">extractOrigin</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rawUrl)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Loads cookies, localStorage, and sessionStorage from a JSON file.</div>
+<div class="block">Extracts a normalized <code>scheme://host[:port]</code> origin from a URL, returning <code>""</code>
+for blank, malformed, or non-hierarchical URLs such as <code>about:blank</code>.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#save(org.openqa.selenium.WebDriver,java.lang.String)" class="member-name-link">save</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#load(org.openqa.selenium.WebDriver,java.lang.String)" class="member-name-link">load</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;filePath)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Loads cookies, localStorage, and sessionStorage from a JSON file.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#peekOrigin(java.lang.String)" class="member-name-link">peekOrigin</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;filePath)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns the origin recorded in a SHAFT v1.0 (<code>origin</code>) or standard Playwright
+(<code>origins[0].origin</code>) storage-state file, or an empty string if absent/unreadable.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="BrowserStorageStateManager.StorageState.html" title="class in com.shaft.gui.browser.internal">BrowserStorageStateManager.StorageState</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#readState(java.nio.file.Path)" class="member-name-link">readState</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;path)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Reads either SHAFT v1.0 storage-state JSON (<code>localStorage</code> map, <code>expiry</code> ms) or
+standard Playwright storage-state JSON (<code>localStorage</code> <code>{name,value}</code> array,
+<code>expires</code> epoch seconds) without leaking raw cookie/token content in exceptions.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#save(org.openqa.selenium.WebDriver,java.lang.String)" class="member-name-link">save</a><wbr>(org.openqa.selenium.WebDriver&nbsp;driver,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;filePath)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Saves cookies, localStorage, and sessionStorage to a JSON file.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="BrowserStorageStateManager.OriginStorage.html" title="class in com.shaft.gui.browser.internal">BrowserStorageStateManager.OriginStorage</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#selectOriginStorage(com.shaft.gui.browser.internal.BrowserStorageStateManager.StorageState,java.lang.String)" class="member-name-link">selectOriginStorage</a><wbr>(@Nullable <a href="BrowserStorageStateManager.StorageState.html" title="class in com.shaft.gui.browser.internal">BrowserStorageStateManager.StorageState</a>&nbsp;state,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;currentUrl)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Selects the <a href="BrowserStorageStateManager.OriginStorage.html" title="class in com.shaft.gui.browser.internal"><code>BrowserStorageStateManager.OriginStorage</code></a> matching <code>currentUrl</code>'s normalized origin.</div>
 </div>
 </div>
 </div>
@@ -161,6 +190,50 @@
 <dd><code>driver</code> - active WebDriver</dd>
 <dd><code>filePath</code> - source JSON file</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="readState(java.nio.file.Path)">
+<h3>readState</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="BrowserStorageStateManager.StorageState.html" title="class in com.shaft.gui.browser.internal">BrowserStorageStateManager.StorageState</a></span>&nbsp;<span class="element-name">readState</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html" title="class or interface in java.nio.file" class="external-link">Path</a>&nbsp;path)</span></div>
+<div class="block">Reads either SHAFT v1.0 storage-state JSON (<code>localStorage</code> map, <code>expiry</code> ms) or
+standard Playwright storage-state JSON (<code>localStorage</code> <code>{name,value}</code> array,
+<code>expires</code> epoch seconds) without leaking raw cookie/token content in exceptions.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="peekOrigin(java.lang.String)">
+<h3>peekOrigin</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">peekOrigin</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;filePath)</span></div>
+<div class="block">Returns the origin recorded in a SHAFT v1.0 (<code>origin</code>) or standard Playwright
+(<code>origins[0].origin</code>) storage-state file, or an empty string if absent/unreadable.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="selectOriginStorage(com.shaft.gui.browser.internal.BrowserStorageStateManager.StorageState,java.lang.String)">
+<h3>selectOriginStorage</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="BrowserStorageStateManager.OriginStorage.html" title="class in com.shaft.gui.browser.internal">BrowserStorageStateManager.OriginStorage</a></span>&nbsp;<span class="element-name">selectOriginStorage</span><wbr><span class="parameters">(@Nullable <a href="BrowserStorageStateManager.StorageState.html" title="class in com.shaft.gui.browser.internal">BrowserStorageStateManager.StorageState</a>&nbsp;state,
+ @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;currentUrl)</span></div>
+<div class="block">Selects the <a href="BrowserStorageStateManager.OriginStorage.html" title="class in com.shaft.gui.browser.internal"><code>BrowserStorageStateManager.OriginStorage</code></a> matching <code>currentUrl</code>'s normalized origin.
+Falls back to the single recorded origin only when <code>currentUrl</code> has no hierarchical
+origin (e.g., <code>about:blank</code> or unstubbed test mocks) or when the single entry itself
+has no origin; never cross-loads a different origin's storage.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="extractOrigin(java.lang.String)">
+<h3>extractOrigin</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">extractOrigin</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;rawUrl)</span></div>
+<div class="block">Extracts a normalized <code>scheme://host[:port]</code> origin from a URL, returning <code>""</code>
+for blank, malformed, or non-hierarchical URLs such as <code>about:blank</code>.</div>
 </div>
 </section>
 </li>
