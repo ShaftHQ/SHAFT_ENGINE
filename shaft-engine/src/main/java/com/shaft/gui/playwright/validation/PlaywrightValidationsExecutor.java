@@ -136,7 +136,7 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
         this.validationMethod = spec.pageLevel() ? "pageMatchesScreenshot" : "elementMatchesScreenshot";
         this.validationType = ValidationEnums.ValidationType.POSITIVE;
         this.visualValidationEngine = null;
-        this.validationComparisonType = ValidationEnums.ValidationComparisonType.EQUALS;
+        this.validationComparisonType = null;
         this.expectedValue = null;
         this.elementAttribute = null;
         this.elementCssProperty = null;
@@ -762,9 +762,6 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
     }
 
     private LinkedHashMap<String, String> commonParameters(Object expected, Object actual) {
-        String comparisonType = validationType == ValidationEnums.ValidationType.NEGATIVE && !reportsAdjustedExpected(expected)
-                ? "not " + validationComparisonType.name()
-                : validationComparisonType.name();
         LinkedHashMap<String, String> parameters = new LinkedHashMap<>();
         if (locator != null) {
             parameters.put("Locator", String.valueOf(locator));
@@ -805,6 +802,9 @@ final class PlaywrightValidationsExecutor extends ValidationsExecutor {
             default -> {
             }
         }
+        String comparisonType = validationType == ValidationEnums.ValidationType.NEGATIVE && !reportsAdjustedExpected(expected)
+                ? "not " + validationComparisonType.name()
+                : validationComparisonType.name();
         parameters.put("Expected value", String.valueOf(expected));
         parameters.put("Comparison type", JavaHelper.convertToSentenceCase(comparisonType));
         parameters.put("Actual value", String.valueOf(actual));

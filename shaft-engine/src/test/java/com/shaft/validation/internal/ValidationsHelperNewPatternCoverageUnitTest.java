@@ -768,13 +768,50 @@ public class ValidationsHelperNewPatternCoverageUnitTest {
         when(original.getMessage()).thenReturn(null);
         when(driver.findElement(locator)).thenReturn(element);
         when(element.getScreenshotAs(OutputType.BYTES)).thenThrow(original);
+        String previousBrowser = SHAFT.Properties.web.targetBrowserName();
+        SHAFT.Properties.web.set().targetBrowserName("chrome");
         SHAFT.Properties.timeouts.set().defaultElementIdentificationTimeout(0.01);
+        try {
+            org.openqa.selenium.WebDriverException thrown = Assert.expectThrows(
+                    org.openqa.selenium.WebDriverException.class,
+                    () -> helper.validateMatchesScreenshot(driver, locator, false, List.of(),
+                            null, null, ValidationEnums.ValidationType.POSITIVE));
+            Assert.assertSame(thrown, original);
+        } finally {
+            SHAFT.Properties.web.set().targetBrowserName(previousBrowser);
+        }
+    }
 
-        org.openqa.selenium.WebDriverException thrown = Assert.expectThrows(
-                org.openqa.selenium.WebDriverException.class,
-                () -> helper.validateMatchesScreenshot(driver, locator, false, List.of(),
-                        null, null, ValidationEnums.ValidationType.POSITIVE));
-        Assert.assertSame(thrown, original);
+    @Test(description = "Null baselineImage in validateMatchesScreenshot must not attach visual comparison")
+    public void validateMatchesScreenshotShouldSkipVisualComparisonWhenBaselineImageIsNull() {
+        // assert-justified: Mockito verify enforces null baselineImage skips Allure image-diff attachment
+        ValidationsHelper helper = new ValidationsHelper(ValidationEnums.ValidationCategory.SOFT_ASSERT);
+        By locator = By.id("null-baseline-image");
+        WebDriver driver = mock(WebDriver.class, Mockito.withSettings().extraInterfaces(TakesScreenshot.class));
+        WebElement element = mock(WebElement.class);
+        byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 4};
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
+        when(driver.findElement(any(By.class))).thenReturn(element);
+        when(element.getScreenshotAs(any())).thenReturn(actualScreenshot);
+        when(((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES)).thenReturn(actualScreenshot);
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingMocked = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class)) {
+            imageProcessingMocked.when(() -> ImageProcessingActions.getReferenceImage(any(By.class)))
+                    .thenReturn(null);
+            imageProcessingMocked.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            eq(locator), eq(actualScreenshot), any(), any(), any()))
+                    .thenReturn(new com.shaft.gui.internal.image.VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, new byte[0], 0L, 0.0));
+
+            helper.validateMatchesScreenshot(driver, locator, false, List.of(),
+                    null, null, ValidationEnums.ValidationType.POSITIVE);
+
+            allureMocked.verify(() -> AllureAttachments.add(anyString(),
+                    eq("application/vnd.allure.image.diff"), anyString()), Mockito.never());
+        }
     }
 
     @Test(description = "Non-empty baselineImage in validateMatchesScreenshot must attach visual comparison")
@@ -787,6 +824,7 @@ public class ValidationsHelperNewPatternCoverageUnitTest {
         byte[] baselineScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47};
         byte[] actualScreenshot = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 3};
         SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
         when(driver.findElement(any(By.class))).thenReturn(element);
         when(element.getScreenshotAs(any())).thenReturn(actualScreenshot);
 

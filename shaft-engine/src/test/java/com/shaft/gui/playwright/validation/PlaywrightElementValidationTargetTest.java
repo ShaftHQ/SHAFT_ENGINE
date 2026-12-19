@@ -234,7 +234,9 @@ public class PlaywrightElementValidationTargetTest {
                             anyString(), any(byte[].class), any(), any(), any()))
                     .thenReturn(new VisualProcessingProvider.ScreenshotComparisonResult(
                             true, new byte[0], 0, 0.0));
-            Assert.expectThrows(NullPointerException.class, assertions::matchesScreenshot);
+            assertions.matchesScreenshot();
+            images.verify(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                    anyString(), any(byte[].class), any(), any(), any()));
         }
         verify(currentPage).locator(any(String.class));
         verify(currentLocator).screenshot();

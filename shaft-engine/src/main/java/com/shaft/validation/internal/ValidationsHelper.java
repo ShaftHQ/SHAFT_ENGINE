@@ -773,7 +773,7 @@ public class ValidationsHelper {
                     shutterbugDifferencesImage = ImageProcessingActions.getShutterbugDifferencesImage(locator);
                 }
 
-                if (hasImageBytes(referenceImage)) {
+                if (referenceImage != null && referenceImage.length > 0) {
                     visualComparisonAttached.set(attachVisualComparison(referenceImage, elementScreenshot, shutterbugDifferencesImage));
                 }
 
@@ -895,7 +895,7 @@ public class ValidationsHelper {
                 VisualProcessingProvider.ScreenshotComparisonResult comparisonResult =
                         compareAgainstScreenshotBaseline(pageBaselineKey, locator, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio);
 
-                if (hasImageBytes(baselineImage)) {
+                if (baselineImage != null && baselineImage.length > 0) {
                     visualComparisonAttached.set(attachVisualComparison(baselineImage, actualScreenshot, comparisonResult.diffImage()));
                 }
                 diffPixelsRef.set(comparisonResult.diffPixels());
@@ -913,10 +913,6 @@ public class ValidationsHelper {
         reportScreenshotComparison(driver, locator, pageLevel, validationState.get(), expected, actual,
                 attachments, visualComparisonAttached.get(), diffPixelsRef.get(), maxDiffPixels,
                 diffRatioRef.get(), maxDiffPixelRatio);
-    }
-
-    private static boolean hasImageBytes(@Nullable byte[] image) {
-        return image != null && image.length > 0;
     }
 
     @Nullable
