@@ -773,7 +773,7 @@ public class ValidationsHelper {
                     shutterbugDifferencesImage = ImageProcessingActions.getShutterbugDifferencesImage(locator);
                 }
 
-                if (referenceImage != null) {
+                if (referenceImage != null && referenceImage.length > 0) {
                     visualComparisonAttached.set(attachVisualComparison(referenceImage, elementScreenshot, shutterbugDifferencesImage));
                 }
 
@@ -886,39 +886,16 @@ public class ValidationsHelper {
 
         try {
             new SynchronizationManager(driver).fluentWait(true).until(f -> {
-                byte[] actualScreenshot;
-                if (pageLevel) {
-                    try {
-                        actualScreenshot = ScreenshotHelper.makeFullScreenshot(driver);
-                    } catch (IOException ioException) {
-                        ReportManagerHelper.logDiscrete(ioException);
-                        return false; // force the wait block to try again
-                    }
-                } else {
-                    try {
-                        actualScreenshot = driver.findElement(locator).getScreenshotAs(OutputType.BYTES);
-                    } catch (WebDriverException webDriverException) {
-                        if (Objects.requireNonNull(webDriverException.getMessage()).contains("Cannot take screenshot with 0 width.")) {
-                            throw new NoSuchElementException("Cannot take screenshot with 0 width.");
-                        } else if (Objects.requireNonNull(webDriverException.getMessage()).contains("NS_ERROR_FAILURE")) {
-                            return false; // force the wait block to try again in case of unknown error with firefox
-                        } else {
-                            throw webDriverException;
-                        }
-                    }
+                byte[] actualScreenshot = captureScreenshotForComparison(driver, locator, pageLevel);
+                if (actualScreenshot == null) {
+                    return false;
                 }
-
                 List<int[]> maskRects = resolveMaskRects(driver, maskLocators);
+                byte[] baselineImage = fetchScreenshotBaseline(pageBaselineKey, locator);
+                VisualProcessingProvider.ScreenshotComparisonResult comparisonResult =
+                        compareAgainstScreenshotBaseline(pageBaselineKey, locator, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio);
 
-                byte[] baselineImage = pageBaselineKey != null
-                        ? ImageProcessingActions.getReferenceImage(pageBaselineKey)
-                        : ImageProcessingActions.getReferenceImage(locator);
-
-                VisualProcessingProvider.ScreenshotComparisonResult comparisonResult = pageBaselineKey != null
-                        ? ImageProcessingActions.compareScreenshotAgainstBaseline(pageBaselineKey, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio)
-                        : ImageProcessingActions.compareScreenshotAgainstBaseline(locator, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio);
-
-                if (baselineImage != null) {
+                if (baselineImage != null && baselineImage.length > 0) {
                     visualComparisonAttached.set(attachVisualComparison(baselineImage, actualScreenshot, comparisonResult.diffImage()));
                 }
                 diffPixelsRef.set(comparisonResult.diffPixels());
@@ -933,7 +910,54 @@ public class ValidationsHelper {
         } catch (TimeoutException timeoutException) {
             //timeout was exhausted and the validation failed
         }
-        //reporting block
+        reportScreenshotComparison(driver, locator, pageLevel, validationState.get(), expected, actual,
+                attachments, visualComparisonAttached.get(), diffPixelsRef.get(), maxDiffPixels,
+                diffRatioRef.get(), maxDiffPixelRatio);
+    }
+
+    @Nullable
+    private static byte[] captureScreenshotForComparison(WebDriver driver, By locator, boolean pageLevel) {
+        if (pageLevel) {
+            try {
+                return ScreenshotHelper.makeFullScreenshot(driver);
+            } catch (IOException ioException) {
+                ReportManagerHelper.logDiscrete(ioException);
+                return null; // force the wait block to try again
+            }
+        }
+        try {
+            return driver.findElement(locator).getScreenshotAs(OutputType.BYTES);
+        } catch (WebDriverException webDriverException) {
+            String message = String.valueOf(webDriverException.getMessage());
+            if (message.contains("Cannot take screenshot with 0 width.")) {
+                throw new NoSuchElementException("Cannot take screenshot with 0 width.");
+            }
+            if (message.contains("NS_ERROR_FAILURE")) {
+                return null; // force the wait block to try again in case of unknown error with firefox
+            }
+            throw webDriverException;
+        }
+    }
+
+    @Nullable
+    private static byte[] fetchScreenshotBaseline(@Nullable String pageBaselineKey, By locator) {
+        return pageBaselineKey != null
+                ? ImageProcessingActions.getReferenceImage(pageBaselineKey)
+                : ImageProcessingActions.getReferenceImage(locator);
+    }
+
+    private static VisualProcessingProvider.ScreenshotComparisonResult compareAgainstScreenshotBaseline(
+            @Nullable String pageBaselineKey, By locator, byte[] actualScreenshot, List<int[]> maskRects,
+            @Nullable Integer maxDiffPixels, @Nullable Double maxDiffPixelRatio) {
+        return pageBaselineKey != null
+                ? ImageProcessingActions.compareScreenshotAgainstBaseline(pageBaselineKey, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio)
+                : ImageProcessingActions.compareScreenshotAgainstBaseline(locator, actualScreenshot, maskRects, maxDiffPixels, maxDiffPixelRatio);
+    }
+
+    private void reportScreenshotComparison(WebDriver driver, By locator, boolean pageLevel, boolean validationPassed,
+                                            AtomicBoolean expected, AtomicBoolean actual, List<List<Object>> attachments,
+                                            boolean visualComparisonAttached, long diffPixels, @Nullable Integer maxDiffPixels,
+                                            double diffRatio, @Nullable Double maxDiffPixelRatio) {
         var parameters = new LinkedHashMap<String, String>();
         parameters.put(pageLevel ? "Page" : "Locator", pageLevel ? "current page" : String.valueOf(locator));
         parameters.put("Should match", String.valueOf(expected.get()));
@@ -941,15 +965,15 @@ public class ValidationsHelper {
         updateAllureParameters(parameters);
         // Prepend a domain-consistent visual evidence card (diff pixels/ratio vs budget + pointer to
         // the attached image diff) whenever an actual baseline comparison happened (#3532 E).
-        if (visualComparisonAttached.get()) {
-            String visualCard = AssertionEvidenceReporter.renderVisualCard(validationState.get(),
-                    diffPixelsRef.get(), maxDiffPixels, diffRatioRef.get(), maxDiffPixelRatio);
+        if (visualComparisonAttached) {
+            String visualCard = AssertionEvidenceReporter.renderVisualCard(validationPassed,
+                    diffPixels, maxDiffPixels, diffRatio, maxDiffPixelRatio);
             if (!visualCard.isBlank()) {
                 attachments.add(0, Arrays.asList("Visual evidence", "visual-evidence.html", visualCard));
             }
         }
         // force take page screenshot, (rather than element highlighted screenshot)
-        reportValidationState(validationState.get(), expected, actual, driver, pageLevel ? null : locator, attachments, visualComparisonAttached.get());
+        reportValidationState(validationPassed, expected, actual, driver, pageLevel ? null : locator, attachments, visualComparisonAttached);
     }
 
     @Nullable

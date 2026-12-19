@@ -114,4 +114,61 @@ public class PlaywrightElementVisualValidationTest {
                     eq("application/vnd.allure.image.diff"), anyString()));
         }
     }
+
+    @Test
+    public void matchesScreenshotShouldSkipVisualComparisonWhenBaselineImageIsEmpty() {
+        // assert-justified: Mockito verify enforces empty baselineImage skips Allure image-diff attachment
+        PlaywrightSession session = mock(PlaywrightSession.class);
+        Locator locator = mock(Locator.class);
+        byte[] actualScreenshot = new byte[]{1, 2, 4};
+        when(locator.screenshot()).thenReturn(actualScreenshot);
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingActions = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class)) {
+            imageProcessingActions.when(() -> ImageProcessingActions.getReferenceImage("CSS:#empty"))
+                    .thenReturn(new byte[0]);
+            imageProcessingActions.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            eq("CSS:#empty"), eq(actualScreenshot), any(), any(), any()))
+                    .thenReturn(new com.shaft.gui.internal.image.VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, new byte[0], 0L, 0.0));
+
+            new PlaywrightElementValidationsBuilder(ValidationEnums.ValidationCategory.HARD_ASSERT,
+                    session, locator, "CSS:#empty").matchesScreenshot();
+
+            allureMocked.verify(() -> AllureAttachments.add(anyString(),
+                    eq("application/vnd.allure.image.diff"), anyString()), Mockito.never());
+        }
+    }
+
+    @Test
+    public void matchesScreenshotShouldAttachVisualComparisonWhenBaselineImageIsNonEmpty() {
+        // assert-justified: Mockito verify enforces non-empty baselineImage attaches Allure image-diff
+        PlaywrightSession session = mock(PlaywrightSession.class);
+        Locator locator = mock(Locator.class);
+        byte[] baselineScreenshot = new byte[]{1, 2, 3};
+        byte[] actualScreenshot = new byte[]{1, 2, 4};
+        when(locator.screenshot()).thenReturn(actualScreenshot);
+        SHAFT.Properties.visuals.set().screenshotParamsWhenToTakeAScreenshot("Never");
+        SHAFT.Properties.visuals.set().whenToTakePageSourceSnapshot("Never");
+
+        try (MockedStatic<ImageProcessingActions> imageProcessingActions = Mockito.mockStatic(ImageProcessingActions.class);
+             MockedStatic<AllureAttachments> allureMocked = Mockito.mockStatic(AllureAttachments.class);
+             MockedStatic<ReportManagerHelper> reportManagerHelperMocked = Mockito.mockStatic(ReportManagerHelper.class)) {
+            imageProcessingActions.when(() -> ImageProcessingActions.getReferenceImage("CSS:#ok"))
+                    .thenReturn(baselineScreenshot);
+            imageProcessingActions.when(() -> ImageProcessingActions.compareScreenshotAgainstBaseline(
+                            eq("CSS:#ok"), eq(actualScreenshot), any(), any(), any()))
+                    .thenReturn(new com.shaft.gui.internal.image.VisualProcessingProvider.ScreenshotComparisonResult(
+                            true, new byte[0], 0L, 0.0));
+
+            new PlaywrightElementValidationsBuilder(ValidationEnums.ValidationCategory.HARD_ASSERT,
+                    session, locator, "CSS:#ok").matchesScreenshot();
+
+            allureMocked.verify(() -> AllureAttachments.add(eq("Visual Comparison"),
+                    eq("application/vnd.allure.image.diff"), anyString()));
+        }
+    }
 }
