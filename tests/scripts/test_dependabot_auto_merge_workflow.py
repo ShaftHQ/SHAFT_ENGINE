@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -147,7 +148,7 @@ class DependabotAutoMergeWorkflowTest(unittest.TestCase):
             diagnose["concurrency"],
         )
         self.assertEqual(
-            {"group": "dependabot-queue-diagnostic", "cancel-in-progress": False},
+            {"group": "dependabot-queue-heal-zero-checks", "cancel-in-progress": False},
             heal["concurrency"],
         )
         self.assertEqual(
@@ -161,8 +162,42 @@ class DependabotAutoMergeWorkflowTest(unittest.TestCase):
     def test_diagnose_paginates_and_slurps_check_runs(self) -> None:
         data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         run_script = data["jobs"]["diagnose"]["steps"][1]["run"]
-        self.assertIn("gh api --paginate --slurp", run_script)
-        self.assertIn(".[].check_runs[]?", run_script)
+        slurp_match = re.search(r"gh api[^\n]*--slurp[^\n]*", run_script)
+        self.assertIsNotNone(slurp_match)
+        slurp_cmd = slurp_match.group(0)
+        self.assertIn("--paginate", slurp_cmd)
+        for forbidden in ("--jq", " -q ", "--template", " -t "):
+            self.assertNotIn(forbidden, slurp_cmd, f"gh api --slurp cannot be combined with {forbidden.strip()}")
+        jq_match = re.search(r"jq --arg sha \"\$\{queue_sha\}\" '([^']+)'", run_script)
+        self.assertIsNotNone(jq_match, "slurped check-runs must be piped to standalone jq")
+        jq_filter = jq_match.group(1)
+        self.assertIn(".[].check_runs[]?", jq_filter)
+        jq_bin = shutil.which("jq")
+        if jq_bin is not None:
+            sha = "b" * 40
+            pages = json.dumps([
+                {"total_count": 2, "check_runs": [{"name": "PR Gate Summary", "conclusion": "success"}]},
+                {"total_count": 2, "check_runs": [{"name": "Release-note governance", "conclusion": "success"}]},
+            ])
+            ran = subprocess.run(  # nosec B603 - executing repository workflow jq filter
+                [jq_bin, "--arg", "sha", sha, jq_filter],
+                input=pages,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(0, ran.returncode, ran.stderr)
+            parsed = json.loads(ran.stdout)
+            self.assertEqual(
+                {
+                    "sha": sha,
+                    "runs": [
+                        {"name": "PR Gate Summary", "sha": sha, "conclusion": "success"},
+                        {"name": "Release-note governance", "sha": sha, "conclusion": "success"},
+                    ],
+                },
+                parsed,
+            )
 
     def test_enqueue_embedded_python_guards_enforce_pr_and_post_merge_invariants(self) -> None:
         data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))

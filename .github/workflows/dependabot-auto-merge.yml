@@ -73,7 +73,7 @@ jobs:
             esac
             echo "queue sha ${queue_sha} (not the pull request head)"
             GH_REPO="$repo" gh api --paginate --slurp "repos/${repo}/commits/${queue_sha}/check-runs?per_page=100" \
-              --jq "{sha: \"${queue_sha}\", runs: [.[].check_runs[]? | {name: .name, sha: \"${queue_sha}\", conclusion: .conclusion}]}" \
+              | jq --arg sha "${queue_sha}" '{sha: $sha, runs: [.[].check_runs[]? | {name: .name, sha: $sha, conclusion: .conclusion}]}' \
               >"$tmp/checks/${queue_sha}.json" || exit 1
           done <"$tmp/shas.txt"
           python3 scripts/ci/merge_queue_awaiting_checks_heal.py diagnose \
@@ -266,7 +266,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     concurrency:
-      group: dependabot-queue-diagnostic
+      group: dependabot-queue-heal-zero-checks
       cancel-in-progress: false
     steps:
       - name: Checkout default branch for selection filter
