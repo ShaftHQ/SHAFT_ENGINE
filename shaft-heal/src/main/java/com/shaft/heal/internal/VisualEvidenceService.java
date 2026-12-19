@@ -28,7 +28,11 @@ final class VisualEvidenceService {
             return "";
         }
         try {
-            Path directory = configuration.historyPath().getParent().resolve("visual");
+            Path parent = configuration.historyPath().toAbsolutePath().normalize().getParent();
+            if (parent == null) {
+                return "";
+            }
+            Path directory = parent.resolve("visual");
             Files.createDirectories(directory);
             Path target = directory.resolve(historyKey + ".png");
             Files.write(target, element.getScreenshotAs(OutputType.BYTES));

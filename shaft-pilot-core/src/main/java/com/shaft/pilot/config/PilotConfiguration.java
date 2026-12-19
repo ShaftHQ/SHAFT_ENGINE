@@ -10,7 +10,9 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -52,6 +54,14 @@ public record PilotConfiguration(
         Duration circuitBreakerCooldown,
         RedactionPolicy redactionPolicy,
         Map<String, ProviderConfiguration> providers) {
+    /**
+     * Defensively copies the provider configuration map (preserving insertion order).
+     */
+    public PilotConfiguration {
+        providers = providers == null
+                ? Map.of()
+                : Collections.unmodifiableMap(new LinkedHashMap<>(providers));
+    }
     /**
      * Reads a current-thread configuration snapshot through {@link SHAFT.Properties}.
      *

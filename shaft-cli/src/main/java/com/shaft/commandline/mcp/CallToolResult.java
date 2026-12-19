@@ -10,6 +10,12 @@ import java.util.List;
  * @param isError whether the tool reported a tool-level error
  */
 public record CallToolResult(List<Content> content, boolean isError) {
+    /**
+     * Defensively copies the content list.
+     */
+    public CallToolResult {
+        content = content == null ? List.of() : List.copyOf(content);
+    }
 
     /**
      * Concatenates every text content block, newline-separated.

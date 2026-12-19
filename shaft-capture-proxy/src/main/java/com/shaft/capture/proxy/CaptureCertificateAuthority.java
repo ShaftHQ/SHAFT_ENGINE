@@ -248,7 +248,11 @@ public final class CaptureCertificateAuthority {
 
     private static void writeAtomicallyThenRestrict(Path destination, String content) throws IOException {
         Path absolute = destination.toAbsolutePath().normalize();
-        Path temporary = Files.createTempFile(absolute.getParent(), "." + absolute.getFileName(), ".tmp");
+        Path parent = absolute.getParent();
+        if (parent == null) {
+            throw new IOException("Capture CA destination has no parent directory: " + absolute);
+        }
+        Path temporary = Files.createTempFile(parent, "." + absolute.getFileName(), ".tmp");
         try {
             Files.writeString(temporary, content, StandardCharsets.UTF_8);
             OwnerOnlyFilePermissions.restrictToOwner(temporary);
