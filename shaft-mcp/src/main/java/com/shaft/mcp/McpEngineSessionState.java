@@ -136,15 +136,10 @@ class McpEngineSessionState {
 
     static Path configureRuntimePaths() {
         Path workspaceRoot = McpRuntimePaths.currentRoot();
-        Path artifactRoot = McpRuntimePaths.resolveArtifactRoot(workspaceRoot);
-        return configureRuntimePaths(workspaceRoot, artifactRoot);
+        return configureRuntimePaths(McpRuntimePaths.resolveArtifactRoot(workspaceRoot));
     }
 
-    static Path configureRuntimePaths(Path runtimeRoot) {
-        return configureRuntimePaths(runtimeRoot, runtimeRoot);
-    }
-
-    static Path configureRuntimePaths(Path workspaceRoot, Path artifactRoot) {
+    static Path configureRuntimePaths(Path artifactRoot) {
         Path artifacts = artifactRoot.toAbsolutePath().normalize();
         createDirectory(artifacts.toString(), "MCP runtime root");
         System.setProperty("user.dir", artifacts.toString());

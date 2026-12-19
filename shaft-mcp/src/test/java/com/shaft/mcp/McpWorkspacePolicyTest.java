@@ -123,5 +123,20 @@ class McpWorkspacePolicyTest {
         McpWorkspacePolicy lazyPolicy = McpWorkspacePolicy.of(workspace, missingStorageRoot);
         assertThrows(IllegalArgumentException.class,
                 () -> lazyPolicy.existingStorageState("ok.json", "Storage state input path"));
+
+        Path regularFileRoot = Files.writeString(temp.resolve("not-a-dir"), "x");
+        McpWorkspacePolicy fileRootPolicy = McpWorkspacePolicy.of(workspace, regularFileRoot);
+        assertThrows(IllegalArgumentException.class,
+                () -> fileRootPolicy.existingStorageState("ok.json", "Storage state input path"));
+
+        Path workspaceFile = Files.writeString(workspace.resolve("ws.json"), "{}");
+        assertTrue(Files.isSameFile(workspaceFile,
+                scoped.existingStorageState("ws.json", "Storage state input path")));
+        assertThrows(IllegalArgumentException.class,
+                () -> scoped.existingStorageState("   ", "Storage state input path"));
+        assertThrows(IllegalArgumentException.class,
+                () -> scoped.existingStorageState("missing-in-storage.json", "Storage state input path"));
+        assertThrows(IllegalArgumentException.class,
+                () -> McpWorkspacePolicy.of(workspace).existingStorageState(workspace.toString(), "Storage state input path"));
     }
 }

@@ -199,7 +199,7 @@ final class McpRuntimePaths {
         return directory.startsWith(Path.of(windowsRoot).toAbsolutePath().normalize());
     }
 
-    private static String firstNonBlank(String first, String second) {
+    private static @Nullable String firstNonBlank(@Nullable String first, @Nullable String second) {
         if (first != null && !first.isBlank()) {
             return first;
         }

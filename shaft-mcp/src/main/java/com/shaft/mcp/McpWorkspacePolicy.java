@@ -82,11 +82,6 @@ final class McpWorkspacePolicy {
     /**
      * Resolves an existing regular storage-state JSON file inside either the workspace root or
      * the explicitly configured storage-state root ({@code SHAFT_MCP_STORAGE_STATE_ROOT} /
-     * {@code -Dshaft.mcp.storageStateRoot}). Fails closed against traversal and symlink escapes.
-     */
-    /**
-     * Resolves an existing regular storage-state JSON file inside either the workspace root or
-     * the explicitly configured storage-state root ({@code SHAFT_MCP_STORAGE_STATE_ROOT} /
      * {@code -Dshaft.mcp.storageStateRoot}). The storage-state root is resolved lazily so a
      * misconfigured value never prevents unrelated MCP services from starting.
      */

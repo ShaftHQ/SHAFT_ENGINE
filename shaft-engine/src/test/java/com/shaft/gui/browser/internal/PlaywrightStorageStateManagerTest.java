@@ -309,4 +309,36 @@ public class PlaywrightStorageStateManagerTest {
         Assert.assertEquals(state.origin, "");
         Assert.assertEquals(state.origins.getFirst().origin, "");
     }
+
+    @Test
+    public void shouldTrimSameSiteAndRedactRuntimeApplyFailures() throws Exception {
+        BrowserContext context = mock(BrowserContext.class);
+        Page page = mock(Page.class);
+        when(page.url()).thenReturn("https://app.example.com");
+        String secret = "PW_RUNTIME_SECRET_777";
+
+        storageStateFile = Files.createTempFile("shaft-pw-runtime-edges", ".json");
+        Files.writeString(storageStateFile, """
+                {
+                  "cookies": [ { "name": "c", "value": "v", "domain": "app.example.com", "sameSite": " Lax " } ],
+                  "origins": []
+                }
+                """);
+
+        PlaywrightStorageStateManager.load(context, page, storageStateFile.toString());
+        var captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(context, times(1)).addCookies(captor.capture());
+        @SuppressWarnings("unchecked")
+        List<Cookie> cookies = (List<Cookie>) captor.getValue();
+        Assert.assertEquals(cookies.getFirst().sameSite, SameSiteAttribute.LAX);
+
+        org.mockito.Mockito.doThrow(new RuntimeException("failed adding cookie " + secret))
+                .when(context).addCookies(any());
+        IllegalStateException thrown = Assert.expectThrows(IllegalStateException.class,
+                () -> PlaywrightStorageStateManager.load(context, page, storageStateFile.toString()));
+        String msg = thrown.getMessage();
+        Assert.assertNotNull(msg);
+        Assert.assertFalse(msg.contains(secret));
+        Assert.assertNull(thrown.getCause());
+    }
 }

@@ -499,33 +499,33 @@ public final class BrowserStorageStateManager {
         return values == null ? List.of() : values;
     }
 
-    private static String value(String value) {
+    private static String value(@Nullable String value) {
         return value == null ? "" : value;
     }
 
     @SuppressWarnings("java:S1104")
     public static class StorageState {
-        public String schemaVersion;
-        public String origin;
+        public @Nullable String schemaVersion;
+        public @Nullable String origin;
         public List<CookieState> cookies = List.of();
         public List<OriginStorage> origins = List.of();
     }
 
     @SuppressWarnings("java:S1104")
     public static class CookieState {
-        public String name;
-        public String value;
-        public String domain;
-        public String path;
-        public Long expiry;
+        public @Nullable String name;
+        public @Nullable String value;
+        public @Nullable String domain;
+        public @Nullable String path;
+        public @Nullable Long expiry;
         public boolean secure;
         public boolean httpOnly;
-        public String sameSite;
+        public @Nullable String sameSite;
     }
 
     @SuppressWarnings("java:S1104")
     public static class OriginStorage {
-        public String origin;
+        public @Nullable String origin;
         public Map<String, String> localStorage = Map.of();
         public Map<String, String> sessionStorage = Map.of();
     }

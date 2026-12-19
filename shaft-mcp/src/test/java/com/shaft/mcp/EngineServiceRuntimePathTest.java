@@ -119,7 +119,7 @@ class EngineServiceRuntimePathTest {
         Path workspaceRoot = Files.createDirectories(temp.resolve("auth-workspace"));
         Path artifactRoot = temp.resolve("isolated-artifacts");
 
-        Path resolvedArtifacts = McpEngineSessionState.configureRuntimePaths(workspaceRoot, artifactRoot);
+        Path resolvedArtifacts = McpEngineSessionState.configureRuntimePaths(artifactRoot);
 
         assertEquals(artifactRoot.toAbsolutePath().normalize(), resolvedArtifacts);
         assertEquals(artifactRoot.toAbsolutePath().normalize().toString(),

@@ -185,7 +185,7 @@ public final class PlaywrightStorageStateManager {
         if (value == null || value.isBlank()) {
             return null;
         }
-        return switch (value.toUpperCase(Locale.ROOT)) {
+        return switch (value.trim().toUpperCase(Locale.ROOT)) {
             case "STRICT" -> SameSiteAttribute.STRICT;
             case "LAX" -> SameSiteAttribute.LAX;
             case "NONE" -> SameSiteAttribute.NONE;

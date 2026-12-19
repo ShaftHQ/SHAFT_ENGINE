@@ -221,8 +221,6 @@ public class BrowserStorageStateManagerTest {
 
         Assert.assertEquals(BrowserStorageStateManager.readState(storageStateFile.get()).cookies.getFirst().expiry,
                 Long.valueOf(1790000000500L));
-        Assert.assertEquals(BrowserStorageStateManager.readState(storageStateFile.get()).cookies.getFirst().expiry,
-                Long.valueOf(1790000000500L));
         var cookieCaptor = org.mockito.ArgumentCaptor.forClass(Cookie.class);
         verify(options, times(2)).addCookie(cookieCaptor.capture());
         Cookie first = cookieCaptor.getAllValues().get(0);
@@ -310,6 +308,42 @@ public class BrowserStorageStateManagerTest {
                 """);
         Assert.assertThrows(IllegalStateException.class,
                 () -> BrowserStorageStateManager.load(driver, storageStateFile.get().toString()));
+
+        for (String badJson : new String[]{
+                "[]",
+                "{\"cookies\":{}}",
+                "{\"origins\":{}}",
+                "{\"origins\":[null]}",
+                "{\"cookies\":[{\"name\":\"a\",\"expiry\":\"bad\"}]}",
+                "{\"cookies\":[{\"name\":\"a\",\"expires\":\"bad\"}]}",
+                "{\"cookies\":[{\"name\":\"a\",\"expires\":1e30}]}",
+                "{\"origins\":[{\"origin\":\"https://a.example\",\"localStorage\":\"bad\"}]}",
+                "{\"origins\":[{\"origin\":\"https://a.example\",\"localStorage\":[null]}]}",
+                "{\"origins\":[{\"origin\":\"https://a.example\",\"localStorage\":[{\"name\":\"k\",\"value\":{}}]}]}",
+                "{\"origin\":123}",
+                "{\"cookies\":[{\"name\":\"a\",\"secure\":\"yes\"}]}"
+        }) {
+            Files.writeString(storageStateFile.get(), badJson);
+            IllegalStateException ex = Assert.expectThrows(IllegalStateException.class,
+                    () -> BrowserStorageStateManager.load(driver, storageStateFile.get().toString()));
+            Assert.assertNull(ex.getCause());
+        }
+
+        Assert.assertEquals(BrowserStorageStateManager.peekOrigin(""), "");
+        Assert.assertEquals(BrowserStorageStateManager.peekOrigin(null), "");
+        Assert.assertEquals(BrowserStorageStateManager.peekOrigin(storageStateFile.get().resolveSibling("missing.json").toString()), "");
+        Assert.assertEquals(BrowserStorageStateManager.extractOrigin("http://exa mple.com"), "");
+        Assert.assertEquals(BrowserStorageStateManager.extractOrigin(" "), "");
+        Assert.assertTrue(BrowserStorageStateManager.selectOriginStorage(null, "https://a.example").localStorage.isEmpty());
+        BrowserStorageStateManager.StorageState singleBlank = new BrowserStorageStateManager.StorageState();
+        BrowserStorageStateManager.OriginStorage blankOriginEntry = new BrowserStorageStateManager.OriginStorage();
+        blankOriginEntry.localStorage = Map.of("only", "one");
+        singleBlank.origins = java.util.List.of(blankOriginEntry);
+        Assert.assertEquals(BrowserStorageStateManager.selectOriginStorage(singleBlank, "https://a.example").localStorage,
+                Map.of("only", "one"));
+        BrowserStorageStateManager.StorageState twoOrigins = new BrowserStorageStateManager.StorageState();
+        twoOrigins.origins = java.util.List.of(blankOriginEntry, new BrowserStorageStateManager.OriginStorage());
+        Assert.assertTrue(BrowserStorageStateManager.selectOriginStorage(twoOrigins, "about:blank").localStorage.isEmpty());
     }
 
     @Test
@@ -324,22 +358,26 @@ public class BrowserStorageStateManagerTest {
                 {
                   "cookies": [
                     { "name": "c1", "value": "v1", "domain": "app.example.com", "expires": 0, "sameSite": "lax" },
-                    { "name": "c1", "value": "v2", "domain": "app.example.com", "expires": -0.0, "sameSite": "unknown" }
+                    { "name": "c1", "value": "v2", "domain": "app.example.com", "expires": -0.0, "sameSite": "unknown" },
+                    { "name": "c2", "value": "v3", "domain": "app.example.com", "expiry": -5 },
+                    { "name": "c3", "value": "v4", "domain": "app.example.com", "expiry": 1790000000000.0 }
                   ],
                   "origins": [
-                    { "origin": "https://app.example.com", "localStorage": [ { "name": "", "value": "empty-key" } ] }
+                    { "origin": "https://app.example.com", "localStorage": [ { "name": "", "value": "empty-key" }, { "name": "n", "value": null } ] }
                   ]
                 }
                 """);
 
         BrowserStorageStateManager.load(driver, storageStateFile.get().toString());
         var captor = org.mockito.ArgumentCaptor.forClass(Cookie.class);
-        verify(options, times(2)).addCookie(captor.capture());
+        verify(options, times(4)).addCookie(captor.capture());
         Assert.assertEquals(captor.getAllValues().get(0).getExpiry().getTime(), 0L);
         Assert.assertEquals(captor.getAllValues().get(0).getSameSite(), "Lax");
         Assert.assertNull(captor.getAllValues().get(1).getExpiry());
         Assert.assertNull(captor.getAllValues().get(1).getSameSite());
-        verify((JavascriptExecutor) driver).executeScript(LOAD_STORAGE_SCRIPT, Map.of("", "empty-key"), Map.of());
+        Assert.assertNull(captor.getAllValues().get(2).getExpiry());
+        Assert.assertEquals(captor.getAllValues().get(3).getExpiry().getTime(), 1790000000000L);
+        verify((JavascriptExecutor) driver).executeScript(LOAD_STORAGE_SCRIPT, Map.of("", "empty-key", "n", ""), Map.of());
 
         String secret = "RUNTIME_COOKIE_SECRET_999";
         org.mockito.Mockito.doThrow(new RuntimeException("rejected cookie " + secret))
