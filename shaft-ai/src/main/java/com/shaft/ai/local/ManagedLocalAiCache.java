@@ -30,6 +30,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -110,8 +111,11 @@ final class ManagedLocalAiCache {
 
     private static Path requireVerifiedStage(Path root, Path stage) {
         Path source = stage.toAbsolutePath().normalize();
-        if (!source.getParent().equals(root.resolve("staging"))
-                || !source.getFileName().toString().contains(".extract-")
+        Path parent = source.getParent();
+        Path fileName = source.getFileName();
+        if (fileName == null
+                || !root.resolve("staging").equals(parent)
+                || !fileName.toString().contains(".extract-")
                 || !Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)
                 || !Files.isRegularFile(source.resolve(".shaft-ready"), LinkOption.NOFOLLOW_LINKS)) {
             throw new IllegalArgumentException("Installation stage is not a verified cache-owned stage.");
@@ -357,11 +361,16 @@ final class ManagedLocalAiCache {
         clearTransaction(root);
     }
 
-    private static void requireTransactionPath(Path cache, Path path, String parentName, String prefix) {
+    static void requireTransactionPath(Path cache, Path path, String parentName, String prefix) {
         Path expectedParent = cache.resolve(parentName);
-        String name = path.getFileName().toString();
+        Path parent = path.getParent();
+        Path fileName = path.getFileName();
+        if (fileName == null || !expectedParent.equals(parent)) {
+            throw new IllegalStateException("Cache transaction path is not valid for its operation.");
+        }
+        String name = fileName.toString();
         boolean expectedName = ".extract-".equals(prefix) ? name.contains(prefix) : name.startsWith(prefix);
-        if (!path.getParent().equals(expectedParent) || !expectedName) {
+        if (!expectedName) {
             throw new IllegalStateException("Cache transaction path is not valid for its operation.");
         }
     }
@@ -416,7 +425,8 @@ final class ManagedLocalAiCache {
             Path cursor = path;
             while (!cursor.equals(root)) {
                 expected.add(root.relativize(cursor).toString().replace('\\', '/'));
-                cursor = cursor.getParent();
+                cursor = Objects.requireNonNull(cursor.getParent(),
+                        "Installation stage contains unknown content.");
             }
         }
         try (Stream<Path> paths = Files.walk(root)) {
@@ -449,7 +459,8 @@ final class ManagedLocalAiCache {
             Path current = path;
             while (!current.equals(root)) {
                 expectedPaths.add(relative(cache, current));
-                current = current.getParent();
+                current = Objects.requireNonNull(current.getParent(),
+                        "Owned file escaped installation root.");
             }
         }
         if (rejectUnknown) {

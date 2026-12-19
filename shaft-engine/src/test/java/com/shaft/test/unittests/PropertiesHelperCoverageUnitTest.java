@@ -3,6 +3,7 @@ package com.shaft.test.unittests;
 import com.shaft.driver.SHAFT;
 import com.shaft.properties.internal.Properties;
 import com.shaft.properties.internal.PropertiesHelper;
+import com.shaft.properties.internal.ThreadLocalPropertiesManager;
 import org.apache.commons.lang3.SystemUtils;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
@@ -73,6 +74,30 @@ public class PropertiesHelperCoverageUnitTest {
         Assert.assertNotNull(System.getProperty("log4j.configurationFile"));
         Assert.assertEquals(System.getProperty("allure.testng.hide.configuration.failures"), "true");
         Assert.assertEquals(System.getProperty("allure.testng.hide.disabled.tests"), "true");
+
+        String previousLog4j = System.getProperty("log4j.configurationFile");
+        try {
+            String customLog4j = "jar:file:/custom/shaft-cli.jar!/META-INF/shaft-cli/log4j2.properties";
+            System.setProperty("log4j.configurationFile", customLog4j);
+            PropertiesHelper.setKeySystemProperties();
+            Assert.assertEquals(System.getProperty("log4j.configurationFile"), customLog4j);
+            Assert.assertEquals(ThreadLocalPropertiesManager.getGlobalOverrides().get("log4j.configurationFile"),
+                    customLog4j);
+
+            System.setProperty("log4j.configurationFile", "   ");
+            PropertiesHelper.setKeySystemProperties();
+            String fallbackLog4j = System.getProperty("log4j.configurationFile");
+            Assert.assertNotNull(fallbackLog4j);
+            Assert.assertTrue(fallbackLog4j.endsWith("log4j2.properties"));
+        } finally {
+            if (previousLog4j == null) {
+                System.clearProperty("log4j.configurationFile");
+                PropertiesHelper.setKeySystemProperties();
+            } else {
+                System.setProperty("log4j.configurationFile", previousLog4j);
+                ThreadLocalPropertiesManager.setGlobalProperty("log4j.configurationFile", previousLog4j);
+            }
+        }
     }
 
     @Test

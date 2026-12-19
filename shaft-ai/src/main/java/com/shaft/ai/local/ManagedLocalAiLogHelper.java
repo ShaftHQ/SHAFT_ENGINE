@@ -196,7 +196,7 @@ final class ManagedLocalAiLogHelper {
             throw new IllegalArgumentException("Log byte ceiling must be positive.");
         }
         requireContainedLog(cache, log);
-        Files.createDirectories(log.toAbsolutePath().normalize().getParent());
+        ensureParentDirectory(log);
         requireContainedLog(cache, log);
         if (!Files.exists(log, LinkOption.NOFOLLOW_LINKS)) {
             reserveLog(log);
@@ -209,6 +209,15 @@ final class ManagedLocalAiLogHelper {
             output.write(ByteBuffer.wrap(sanitized, 0, length));
         }
         input.transferTo(java.io.OutputStream.nullOutputStream());
+    }
+
+    static Path ensureParentDirectory(Path file) throws IOException {
+        Path parent = file.toAbsolutePath().normalize().getParent();
+        if (parent == null) {
+            throw new IllegalArgumentException("Log path must have a parent directory.");
+        }
+        Files.createDirectories(parent);
+        return parent;
     }
 
     private static String redactSecrets(String rawText, Set<String> secrets) {

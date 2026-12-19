@@ -89,6 +89,13 @@
                     <include>tool-index.json</include>
                 </includes>
             </resource>
+            <resource>
+                <directory>src/main/resources/properties/default</directory>
+                <targetPath>META-INF/shaft-cli</targetPath>
+                <includes>
+                    <include>log4j2.properties</include>
+                </includes>
+            </resource>
         </resources>
         <plugins>
             <plugin>
