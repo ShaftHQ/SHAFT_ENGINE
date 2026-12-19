@@ -745,6 +745,7 @@ public class ValidationsHelper {
             if (Properties.web.targetBrowserName().equalsIgnoreCase(Browser.SAFARI.browserName())) {
                 internalVisualEngine = ValidationEnums.VisualValidationEngine.EXACT_OPENCV;
             }
+            ValidationEnums.VisualValidationEngine effectiveVisualEngine = internalVisualEngine;
 
             // get reference image
             byte[] referenceImage = ImageProcessingActions.getReferenceImage(locator);
@@ -759,13 +760,13 @@ public class ValidationsHelper {
                 if (elementScreenshot.length == 0) {
                     return false; // force the wait block to try again in case of unknown error with firefox
                 }
-                actualResult = ImageProcessingActions.compareAgainstBaseline(driver, locator, elementScreenshot, ImageProcessingActions.VisualValidationEngine.valueOf(visualValidationEngine.name()));
+                actualResult = ImageProcessingActions.compareAgainstBaseline(driver, locator, elementScreenshot, ImageProcessingActions.VisualValidationEngine.valueOf(effectiveVisualEngine.name()));
 
                 // prepare content for allure attachment
                 byte[] shutterbugDifferencesImage = new byte[0];
 
                 // compare actual and reference screenshots
-                boolean isDifferencesImageApplicable = visualValidationEngine.equals(ValidationEnums.VisualValidationEngine.EXACT_SHUTTERBUG) && !actualResult;
+                boolean isDifferencesImageApplicable = effectiveVisualEngine.equals(ValidationEnums.VisualValidationEngine.EXACT_SHUTTERBUG) && !actualResult;
                 if (isDifferencesImageApplicable) {
                     //if shutterbug and failed, get differences screenshot
                     shutterbugDifferencesImage = ImageProcessingActions.getShutterbugDifferencesImage(locator);

@@ -1,18 +1,23 @@
 name: Dependabot queue
 
-# Schedule and workflow_dispatch only inventory merge-queue membership.
-# They do not enable auto-merge, dequeue, or re-arm, and this file does not
-# by itself re-enable a workflow GitHub has set to disabled_manually.
-# Dependabot opened, reopened, and synchronize events enable auto-merge with
-# BOT_TOKEN. GITHUB_TOKEN events start no workflows, so a queue entry created
-# that way never runs merge_group checks and times out. Do not fall back to
-# GITHUB_TOKEN. A dependabot-hold label skips enqueue. The enqueue job checks
-# out the default branch only and never runs pull-request code. Required
-# checks on the synthetic SHA are PR Gate Summary and Release-note governance.
+# Schedule and workflow_dispatch inventory merge-queue membership and retrigger
+# conflict-free zero-check Dependabot PRs (#8219). They do not enable
+# auto-merge, dequeue, or re-arm, and this file does not by itself re-enable
+# a workflow GitHub has set to disabled_manually.
+#
+# Enqueue runs on workflow_run after "PR Gate" completes with success on a
+# same-repo Dependabot PR branch (replacing pull_request_target, which hits
+# 0-job startup_failure on GitHub — see #8471; proven pattern from
+# shafthq.github.io#1296). workflow_run always executes from the default branch
+# and never runs pull-request code. Enqueue uses BOT_TOKEN exclusively because
+# GITHUB_TOKEN events start no merge_group workflows and time out. A
+# dependabot-hold label skips enqueue. Required checks on the synthetic SHA
+# are PR Gate Summary and Release-note governance.
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened, reopened, synchronize]
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: ["PR Gate"]
+    types: [completed]
   schedule:
     - cron: '*/20 * * * *'
   workflow_dispatch: {}
@@ -77,9 +82,11 @@ jobs:
   enqueue:
     name: Enqueue Dependabot with BOT_TOKEN
     if: >-
-      github.event_name == 'pull_request_target'
-      && github.event.pull_request.user.login == 'dependabot[bot]'
-      && github.event.pull_request.head.repo.full_name == github.repository
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && startsWith(github.event.workflow_run.head_branch, 'dependabot/')
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
@@ -94,7 +101,9 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_RUN_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number || '' }}
         run: |
           set -euo pipefail
           if [ -z "${BOT_TOKEN}" ]; then
@@ -102,22 +111,40 @@ jobs:
             exit 1
           fi
           repo="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
-          pr="${PR_NUMBER:?PR_NUMBER is required}"
+          head_branch="${HEAD_BRANCH:?HEAD_BRANCH is required}"
+          head_sha="${HEAD_SHA:?HEAD_SHA is required}"
+          pr="${WORKFLOW_RUN_PR_NUMBER:-}"
           tmp="$(mktemp)"
-          trap 'rm -f "$tmp" "${tmp}.queue"' EXIT
-          GH_TOKEN="${BOT_TOKEN}" gh pr view "$pr" -R "$repo" \
-            --json author,isDraft,mergeable,mergeStateStatus,labels,autoMergeRequest \
-            >"$tmp"
-          # gh 2.103.3 rejects mergeQueueEntry on pr view. Read it with GraphQL.
-          # gh --jq prints an empty line for JSON null, which is not a value.
-          queue="${tmp}.queue"
-          GH_TOKEN="${BOT_TOKEN}" GH_REPO="$repo" gh api graphql \
-            -F owner="${repo%%/*}" -F name="${repo#*/}" -F number="$pr" \
-            -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){mergeQueueEntry{state}}}}' \
-            >"$queue"
-          python3 - "$tmp" "$queue" <<'PY'
+          trap 'rm -f "$tmp" "${tmp}.queue" "${tmp}.prs"' EXIT
+          if [ -z "$pr" ]; then
+            GH_TOKEN="${BOT_TOKEN}" gh pr list -R "$repo" --author 'app/dependabot' --state open --head "$head_branch" --limit 5 \
+              --json number,headRefOid >"${tmp}.prs"
+            pr="$(python3 - "${tmp}.prs" "$head_sha" <<'PY'
           import json, sys
-          view_path, queue_path = sys.argv[1], sys.argv[2]
+          prs_path, expected_sha = sys.argv[1], sys.argv[2]
+          with open(prs_path, encoding="utf-8") as handle:
+              prs = json.load(handle)
+          matches = [str(item["number"]) for item in prs if item.get("headRefOid") == expected_sha]
+          print(matches[0] if len(matches) == 1 else "")
+          PY
+          )"
+          fi
+          if [ -z "$pr" ]; then
+            echo "No single open Dependabot PR matches ${head_branch} @ ${head_sha}; skipping enqueue."
+          else
+            GH_TOKEN="${BOT_TOKEN}" gh pr view "$pr" -R "$repo" \
+              --json author,isDraft,mergeable,mergeStateStatus,labels,autoMergeRequest,headRefOid \
+              >"$tmp"
+            # gh 2.103.3 rejects mergeQueueEntry on pr view. Read it with GraphQL.
+            # gh --jq prints an empty line for JSON null, which is not a value.
+            queue="${tmp}.queue"
+            GH_TOKEN="${BOT_TOKEN}" GH_REPO="$repo" gh api graphql \
+              -F owner="${repo%%/*}" -F name="${repo#*/}" -F number="$pr" \
+              -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){mergeQueueEntry{state}}}}' \
+              >"$queue"
+            stale="$(python3 - "$tmp" "$queue" "$head_sha" <<'PY'
+          import json, sys
+          view_path, queue_path, expected_sha = sys.argv[1], sys.argv[2], sys.argv[3]
           with open(view_path, encoding="utf-8") as handle:
               document = json.load(handle)
           with open(queue_path, encoding="utf-8") as handle:
@@ -127,25 +154,36 @@ jobs:
           pull = ((payload.get("data") or {}).get("repository") or {}).get("pullRequest")
           if not isinstance(pull, dict) or "mergeQueueEntry" not in pull:
               raise SystemExit("queue membership query missing mergeQueueEntry")
-          document["mergeQueueEntry"] = pull.get("mergeQueueEntry")
-          with open(view_path, "w", encoding="utf-8") as handle:
-              json.dump(document, handle)
+          actual_sha = str(document.get("headRefOid") or "")
+          if actual_sha != expected_sha:
+              print("stale")
+          else:
+              document["mergeQueueEntry"] = pull.get("mergeQueueEntry")
+              with open(view_path, "w", encoding="utf-8") as handle:
+                  json.dump(document, handle)
+              print("fresh")
           PY
-          decision="$(python3 scripts/ci/merge_queue_awaiting_checks_heal.py enqueue-decision --pr-json "$tmp")"
-          echo "enqueue decision: ${decision}"
-          case "${decision}" in
-            enqueue)
-              GH_TOKEN="${BOT_TOKEN}" gh pr merge "$pr" -R "$repo" --auto
-              GH_TOKEN="${BOT_TOKEN}" gh pr view "$pr" -R "$repo" --json autoMergeRequest,state \
-                --jq 'if (.autoMergeRequest != null) or (.state != "OPEN") then "armed" else error("auto-merge not armed") end'
-              ;;
-            skip:*)
-              ;;
-            *)
-              echo "::error::unknown enqueue decision: ${decision}"
-              exit 1
-              ;;
-          esac
+          )"
+            if [ "$stale" = "stale" ]; then
+              echo "Skipping PR #${pr}: PR head moved past ${head_sha}."
+            else
+              decision="$(python3 scripts/ci/merge_queue_awaiting_checks_heal.py enqueue-decision --pr-json "$tmp")"
+              echo "enqueue decision: ${decision}"
+              case "${decision}" in
+                enqueue)
+                  GH_TOKEN="${BOT_TOKEN}" gh pr merge "$pr" -R "$repo" --auto
+                  GH_TOKEN="${BOT_TOKEN}" gh pr view "$pr" -R "$repo" --json autoMergeRequest,state \
+                    --jq 'if (.autoMergeRequest != null) or (.state != "OPEN") then "armed" else error("auto-merge not armed") end'
+                  ;;
+                skip:*)
+                  ;;
+                *)
+                  echo "::error::unknown enqueue decision: ${decision}"
+                  exit 1
+                  ;;
+              esac
+            fi
+          fi
 
   heal-zero-checks:
     name: Retrigger stuck zero-check Dependabot PRs

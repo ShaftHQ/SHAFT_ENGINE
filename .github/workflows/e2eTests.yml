@@ -733,7 +733,7 @@ jobs:
   # cannot take down native Android coverage. Android_Flutter_BrowserStack
   # consumes the same artifact for FlutterTest on BrowserStack.
   Flutter_Demo_App_Build:
-    if: github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' || github.event.inputs.jobs == 'all' || contains(format(',{0},', github.event.inputs.jobs), ',Android_Native_BrowserStack,') || contains(format(',{0},', github.event.inputs.jobs), ',Android_Flutter_BrowserStack,')
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.jobs == '' || github.event.inputs.jobs == 'all' || contains(format(',{0},', github.event.inputs.jobs), ',Flutter_Demo_App_Build,') || contains(format(',{0},', github.event.inputs.jobs), ',Android_Native_BrowserStack,') || contains(format(',{0},', github.event.inputs.jobs), ',Android_Flutter_BrowserStack,')
     needs: [Prepare_Maven_Cache]
     runs-on: ubuntu-latest
     # 3 build_retry.sh calls (3x15 + two 4x45) can sleep ~13m27s alone; 30m avoids
