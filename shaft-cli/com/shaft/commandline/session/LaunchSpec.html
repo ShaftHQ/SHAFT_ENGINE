@@ -104,7 +104,7 @@ a dev checkout, <code>[java, -cp, &lt;classpath&gt;, com.shaft.mcp.ShaftMcpAppli
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.List,java.lang.String)" class="member-name-link">LaunchSpec</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;baseCommand,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jarPath)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Creates an instance of a <code>LaunchSpec</code> record class.</div>
+<div class="block">Defensively copies the launch command list.</div>
 </div>
 </div>
 </section>
@@ -168,12 +168,7 @@ a dev checkout, <code>[java, -cp, &lt;classpath&gt;, com.shaft.mcp.ShaftMcpAppli
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">LaunchSpec</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;baseCommand,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;jarPath)</span></div>
-<div class="block">Creates an instance of a <code>LaunchSpec</code> record class.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>baseCommand</code> - the value for the <a href="#param-baseCommand"><code>baseCommand</code></a> record component</dd>
-<dd><code>jarPath</code> - the value for the <a href="#param-jarPath"><code>jarPath</code></a> record component</dd>
-</dl>
+<div class="block">Defensively copies the launch command list.</div>
 </div>
 </section>
 </li>

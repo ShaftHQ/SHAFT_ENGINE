@@ -54,16 +54,16 @@
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#requestBody()" tabindex="0">requestBody()</a></li>
+<li><a href="#responseBody()" tabindex="0">responseBody()</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#method()" tabindex="0">method()</a></li>
 <li><a href="#url()" tabindex="0">url()</a></li>
 <li><a href="#requestHeaders()" tabindex="0">requestHeaders()</a></li>
-<li><a href="#requestBody()" tabindex="0">requestBody()</a></li>
 <li><a href="#statusCode()" tabindex="0">statusCode()</a></li>
 <li><a href="#responseHeaders()" tabindex="0">responseHeaders()</a></li>
-<li><a href="#responseBody()" tabindex="0">responseBody()</a></li>
 </ol>
 </li>
 </ol>
@@ -119,7 +119,7 @@ shaft-capture's model, which it does not construct directly.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;responseHeaders,
  byte[]&nbsp;responseBody)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Creates an instance of a <code>ProxyTransaction</code> record class.</div>
+<div class="block">Defensively copies mutable header maps (preserving wire order) and body arrays.</div>
 </div>
 </div>
 </section>
@@ -213,17 +213,7 @@ shaft-capture's model, which it does not construct directly.</div>
  int&nbsp;statusCode,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;responseHeaders,
  byte[]&nbsp;responseBody)</span></div>
-<div class="block">Creates an instance of a <code>ProxyTransaction</code> record class.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>method</code> - the value for the <a href="#param-method"><code>method</code></a> record component</dd>
-<dd><code>url</code> - the value for the <a href="#param-url"><code>url</code></a> record component</dd>
-<dd><code>requestHeaders</code> - the value for the <a href="#param-requestHeaders"><code>requestHeaders</code></a> record component</dd>
-<dd><code>requestBody</code> - the value for the <a href="#param-requestBody"><code>requestBody</code></a> record component</dd>
-<dd><code>statusCode</code> - the value for the <a href="#param-statusCode"><code>statusCode</code></a> record component</dd>
-<dd><code>responseHeaders</code> - the value for the <a href="#param-responseHeaders"><code>responseHeaders</code></a> record component</dd>
-<dd><code>responseBody</code> - the value for the <a href="#param-responseBody"><code>responseBody</code></a> record component</dd>
-</dl>
+<div class="block">Defensively copies mutable header maps (preserving wire order) and body arrays.</div>
 </div>
 </section>
 </li>
@@ -235,6 +225,32 @@ shaft-capture's model, which it does not construct directly.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="requestBody()">
+<h3>requestBody</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">byte[]</span>&nbsp;<span class="element-name">requestBody</span>()</div>
+<div class="block">Returns the value of the <a href="#param-requestBody"><code>requestBody</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-requestBody"><code>requestBody</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="responseBody()">
+<h3>responseBody</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">byte[]</span>&nbsp;<span class="element-name">responseBody</span>()</div>
+<div class="block">Returns the value of the <a href="#param-responseBody"><code>responseBody</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-responseBody"><code>responseBody</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="toString()">
 <h3>toString</h3>
@@ -322,19 +338,6 @@ shaft-capture's model, which it does not construct directly.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="requestBody()">
-<h3>requestBody</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">byte[]</span>&nbsp;<span class="element-name">requestBody</span>()</div>
-<div class="block">Returns the value of the <a href="#param-requestBody"><code>requestBody</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-requestBody"><code>requestBody</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="statusCode()">
 <h3>statusCode</h3>
 <div class="horizontal-scroll">
@@ -356,19 +359,6 @@ shaft-capture's model, which it does not construct directly.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-responseHeaders"><code>responseHeaders</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="responseBody()">
-<h3>responseBody</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">byte[]</span>&nbsp;<span class="element-name">responseBody</span>()</div>
-<div class="block">Returns the value of the <a href="#param-responseBody"><code>responseBody</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-responseBody"><code>responseBody</code></a> record component</dd>
 </dl>
 </div>
 </section>

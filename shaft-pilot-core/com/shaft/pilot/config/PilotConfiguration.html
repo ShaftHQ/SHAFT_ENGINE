@@ -140,7 +140,7 @@
  <a href="../security/RedactionPolicy.html" title="class in com.shaft.pilot.security">RedactionPolicy</a>&nbsp;redactionPolicy,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="ProviderConfiguration.html" title="class in com.shaft.pilot.config">ProviderConfiguration</a>&gt;&nbsp;providers)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Creates an instance of a <code>PilotConfiguration</code> record class.</div>
+<div class="block">Defensively copies the provider configuration map (preserving insertion order).</div>
 </div>
 </div>
 </section>
@@ -292,25 +292,7 @@
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;circuitBreakerCooldown,
  <a href="../security/RedactionPolicy.html" title="class in com.shaft.pilot.security">RedactionPolicy</a>&nbsp;redactionPolicy,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="ProviderConfiguration.html" title="class in com.shaft.pilot.config">ProviderConfiguration</a>&gt;&nbsp;providers)</span></div>
-<div class="block">Creates an instance of a <code>PilotConfiguration</code> record class.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>enabled</code> - the value for the <a href="#param-enabled"><code>enabled</code></a> record component</dd>
-<dd><code>provider</code> - the value for the <a href="#param-provider"><code>provider</code></a> record component</dd>
-<dd><code>approvalPolicy</code> - the value for the <a href="#param-approvalPolicy"><code>approvalPolicy</code></a> record component</dd>
-<dd><code>telemetryEnabled</code> - the value for the <a href="#param-telemetryEnabled"><code>telemetryEnabled</code></a> record component</dd>
-<dd><code>timeout</code> - the value for the <a href="#param-timeout"><code>timeout</code></a> record component</dd>
-<dd><code>maxRequestBytes</code> - the value for the <a href="#param-maxRequestBytes"><code>maxRequestBytes</code></a> record component</dd>
-<dd><code>maxInputTokens</code> - the value for the <a href="#param-maxInputTokens"><code>maxInputTokens</code></a> record component</dd>
-<dd><code>maxOutputTokens</code> - the value for the <a href="#param-maxOutputTokens"><code>maxOutputTokens</code></a> record component</dd>
-<dd><code>maxCostUsd</code> - the value for the <a href="#param-maxCostUsd"><code>maxCostUsd</code></a> record component</dd>
-<dd><code>retryMaxAttempts</code> - the value for the <a href="#param-retryMaxAttempts"><code>retryMaxAttempts</code></a> record component</dd>
-<dd><code>maxConcurrency</code> - the value for the <a href="#param-maxConcurrency"><code>maxConcurrency</code></a> record component</dd>
-<dd><code>circuitBreakerFailureThreshold</code> - the value for the <a href="#param-circuitBreakerFailureThreshold"><code>circuitBreakerFailureThreshold</code></a> record component</dd>
-<dd><code>circuitBreakerCooldown</code> - the value for the <a href="#param-circuitBreakerCooldown"><code>circuitBreakerCooldown</code></a> record component</dd>
-<dd><code>redactionPolicy</code> - the value for the <a href="#param-redactionPolicy"><code>redactionPolicy</code></a> record component</dd>
-<dd><code>providers</code> - the value for the <a href="#param-providers"><code>providers</code></a> record component</dd>
-</dl>
+<div class="block">Defensively copies the provider configuration map (preserving insertion order).</div>
 </div>
 </section>
 </li>
