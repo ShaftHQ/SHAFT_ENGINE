@@ -216,7 +216,7 @@ def may_enqueue(entry: Mapping[str, Any]) -> bool:
 
     A hold wins over opt-in. Synchronize does not clear a hold for that head.
     Already-queued PRs are not re-armed, even when autoMergeRequest is null.
-    The scheduled workflow does not call this. Dependabot pull_request_target
+    The scheduled workflow does not call this. Dependabot workflow_run
     uses dependabot_enqueue_decision and BOT_TOKEN instead.
     """
     if not isinstance(entry, Mapping) or _enqueue_refused(entry):
