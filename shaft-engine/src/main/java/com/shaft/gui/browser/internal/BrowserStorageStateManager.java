@@ -5,6 +5,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
+import org.jspecify.annotations.Nullable;
 import org.openqa.selenium.Cookie;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
@@ -127,18 +128,20 @@ public final class BrowserStorageStateManager {
      * Returns the origin recorded in a SHAFT v1.0 ({@code origin}) or standard Playwright
      * ({@code origins[0].origin}) storage-state file, or an empty string if absent/unreadable.
      */
-    public static String peekOrigin(String filePath) {
+    public static String peekOrigin(@Nullable String filePath) {
         if (filePath == null || filePath.isBlank()) {
             return "";
         }
         try {
             StorageState state = readState(Path.of(filePath).toAbsolutePath().normalize());
-            if (state.origin != null && !state.origin.isBlank()) {
-                return state.origin.trim();
+            String topLevel = extractOrigin(state.origin);
+            if (!topLevel.isBlank()) {
+                return topLevel;
             }
             for (OriginStorage entry : nullSafe(state.origins)) {
-                if (entry.origin != null && !entry.origin.isBlank()) {
-                    return entry.origin.trim();
+                String candidate = extractOrigin(entry.origin);
+                if (!candidate.isBlank()) {
+                    return candidate;
                 }
             }
             return "";
@@ -153,7 +156,7 @@ public final class BrowserStorageStateManager {
      * origin (e.g., {@code about:blank} or unstubbed test mocks) or when the single entry itself
      * has no origin; never cross-loads a different origin's storage.
      */
-    public static OriginStorage selectOriginStorage(StorageState state, String currentUrl) {
+    public static OriginStorage selectOriginStorage(@Nullable StorageState state, @Nullable String currentUrl) {
         List<OriginStorage> origins = nullSafe(state == null ? null : state.origins);
         if (origins.isEmpty()) {
             return new OriginStorage();
@@ -177,30 +180,43 @@ public final class BrowserStorageStateManager {
      * Extracts a normalized {@code scheme://host[:port]} origin from a URL, returning {@code ""}
      * for blank, malformed, or non-hierarchical URLs such as {@code about:blank}.
      */
-    public static String extractOrigin(String rawUrl) {
+    public static String extractOrigin(@Nullable String rawUrl) {
         if (rawUrl == null || rawUrl.isBlank()) {
             return "";
         }
         try {
-            URI uri = URI.create(rawUrl.trim());
-            String scheme = uri.getScheme();
-            String authority = uri.getAuthority();
-            if (scheme == null || scheme.isBlank() || authority == null || authority.isBlank()) {
-                return "";
-            }
-            String lowerScheme = scheme.toLowerCase(Locale.ROOT);
-            String host = uri.getHost();
-            if (host != null && !host.isBlank()) {
-                int port = uri.getPort();
-                boolean defaultPort = (port == 80 && "http".equals(lowerScheme))
-                        || (port == 443 && "https".equals(lowerScheme));
-                return lowerScheme + "://" + host.toLowerCase(Locale.ROOT)
-                        + (port > 0 && !defaultPort ? ":" + port : "");
-            }
-            return lowerScheme + "://" + authority.toLowerCase(Locale.ROOT);
+            return formatOrigin(URI.create(rawUrl.trim()));
         } catch (IllegalArgumentException e) {
             return "";
         }
+    }
+
+    private static String formatOrigin(URI uri) {
+        String scheme = uri.getScheme();
+        String authority = uri.getAuthority();
+        if (scheme == null || scheme.isBlank() || authority == null || authority.isBlank()) {
+            return "";
+        }
+        String lowerScheme = scheme.toLowerCase(Locale.ROOT);
+        if (!"http".equals(lowerScheme) && !"https".equals(lowerScheme)) {
+            return "";
+        }
+        String host = uri.getHost();
+        if (host != null && !host.isBlank()) {
+            int port = uri.getPort();
+            String portSuffix = port > 0 && !isDefaultPort(lowerScheme, port) ? ":" + port : "";
+            return lowerScheme + "://" + host.toLowerCase(Locale.ROOT) + portSuffix;
+        }
+        return lowerScheme + "://" + stripUserInfo(authority).toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isDefaultPort(String scheme, int port) {
+        return (port == 80 && "http".equals(scheme)) || (port == 443 && "https".equals(scheme));
+    }
+
+    private static String stripUserInfo(String authority) {
+        int at = authority.lastIndexOf('@');
+        return at >= 0 ? authority.substring(at + 1) : authority;
     }
 
     private static List<CookieState> parseCookies(JsonNode cookiesNode, Path path) {
@@ -229,27 +245,47 @@ public final class BrowserStorageStateManager {
         return cookies;
     }
 
-    private static Long parseCookieExpiryMillis(JsonNode cookieNode, Path path) {
+    private static @Nullable Long parseCookieExpiryMillis(JsonNode cookieNode, Path path) {
         JsonNode expiryNode = cookieNode.get("expiry");
         if (expiryNode != null && !expiryNode.isNull()) {
-            if (!expiryNode.isNumber()) {
-                throw invalidFormat(path, "cookie expiry must be a number");
+            return parseExpiryNode(expiryNode, path);
+        }
+        JsonNode expiresNode = cookieNode.get("expires");
+        if (expiresNode != null && !expiresNode.isNull()) {
+            return parseExpiresSecondsNode(expiresNode, path);
+        }
+        return null;
+    }
+
+    private static @Nullable Long parseExpiryNode(JsonNode expiryNode, Path path) {
+        if (!expiryNode.isNumber()) {
+            throw invalidFormat(path, "cookie expiry must be a number");
+        }
+        if (expiryNode.isIntegralNumber()) {
+            if (!expiryNode.canConvertToLong()) {
+                throw invalidFormat(path, "cookie expiry value is out of range");
             }
             long ms = expiryNode.asLong();
             return ms < 0 ? null : ms;
         }
-        JsonNode expiresNode = cookieNode.get("expires");
-        if (expiresNode != null && !expiresNode.isNull()) {
-            if (!expiresNode.isNumber()) {
-                throw invalidFormat(path, "cookie expires must be a number");
-            }
-            double seconds = expiresNode.asDouble();
-            if (!Double.isFinite(seconds) || seconds > Long.MAX_VALUE / 1000.0) {
-                throw invalidFormat(path, "cookie expires value is out of range");
-            }
-            return seconds < 0 ? null : Math.round(seconds * 1000.0);
+        return toBoundedMillis(expiryNode.asDouble(), 1.0, path, "cookie expiry");
+    }
+
+    private static @Nullable Long parseExpiresSecondsNode(JsonNode expiresNode, Path path) {
+        if (!expiresNode.isNumber()) {
+            throw invalidFormat(path, "cookie expires must be a number");
         }
-        return null;
+        return toBoundedMillis(expiresNode.asDouble(), 1000.0, path, "cookie expires");
+    }
+
+    private static @Nullable Long toBoundedMillis(double value, double scale, Path path, String fieldName) {
+        if (!Double.isFinite(value) || value > Long.MAX_VALUE / scale) {
+            throw invalidFormat(path, fieldName + " value is out of range");
+        }
+        if (value < 0 || Double.compare(value, -0.0) == 0) {
+            return null;
+        }
+        return Math.round(value * scale);
     }
 
     private static List<OriginStorage> parseOrigins(JsonNode originsNode, Path path) {
@@ -300,7 +336,7 @@ public final class BrowserStorageStateManager {
                 throw invalidFormat(path, fieldName + " array entries must be objects");
             }
             String name = optionalText(item, "name", path);
-            if (name != null && !name.isBlank()) {
+            if (name != null) {
                 values.put(name, scalarText(item.get("value"), fieldName + " value must be scalar", path));
             }
         }
@@ -317,7 +353,7 @@ public final class BrowserStorageStateManager {
         return val.asText();
     }
 
-    private static String optionalText(JsonNode parent, String field, Path path) {
+    private static @Nullable String optionalText(JsonNode parent, String field, Path path) {
         JsonNode node = parent.get(field);
         if (node == null || node.isNull()) {
             return null;
@@ -445,12 +481,21 @@ public final class BrowserStorageStateManager {
     }
 
     private static void addSameSite(Cookie.Builder builder, CookieState state) {
-        if (state.sameSite != null && !state.sameSite.isBlank()) {
-            builder.sameSite(state.sameSite);
+        if (state.sameSite == null || state.sameSite.isBlank()) {
+            return;
+        }
+        String normalized = switch (state.sameSite.trim().toUpperCase(Locale.ROOT)) {
+            case "STRICT" -> "Strict";
+            case "LAX" -> "Lax";
+            case "NONE" -> "None";
+            default -> null;
+        };
+        if (normalized != null) {
+            builder.sameSite(normalized);
         }
     }
 
-    private static <T> List<T> nullSafe(List<T> values) {
+    private static <T> List<T> nullSafe(@Nullable List<T> values) {
         return values == null ? List.of() : values;
     }
 

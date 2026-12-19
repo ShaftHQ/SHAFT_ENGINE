@@ -221,23 +221,37 @@ public class BrowserStorageStateManagerTest {
 
         Assert.assertEquals(BrowserStorageStateManager.readState(storageStateFile.get()).cookies.getFirst().expiry,
                 Long.valueOf(1790000000500L));
+        Assert.assertEquals(BrowserStorageStateManager.readState(storageStateFile.get()).cookies.getFirst().expiry,
+                Long.valueOf(1790000000500L));
         var cookieCaptor = org.mockito.ArgumentCaptor.forClass(Cookie.class);
         verify(options, times(2)).addCookie(cookieCaptor.capture());
+        Cookie first = cookieCaptor.getAllValues().get(0);
+        Assert.assertEquals(first.getName(), "sid");
+        Assert.assertEquals(first.getValue(), "val");
+        Assert.assertEquals(first.getDomain(), "app.example.com");
+        Assert.assertEquals(first.getPath(), "/");
+        Assert.assertTrue(first.isSecure());
+        Assert.assertTrue(first.isHttpOnly());
+        Assert.assertEquals(first.getSameSite(), "Strict");
         // Selenium's Cookie truncates expiry dates to whole seconds.
-        Assert.assertEquals(cookieCaptor.getAllValues().get(0).getExpiry().getTime(), 1790000000000L);
+        Assert.assertEquals(first.getExpiry().getTime(), 1790000000000L);
         Assert.assertNull(cookieCaptor.getAllValues().get(1).getExpiry());
         verify((JavascriptExecutor) driver).executeScript(LOAD_STORAGE_SCRIPT, Map.of("k", "v"), Map.of());
     }
 
     @Test
-    public void peekOriginShouldSupportBothSchemasAndExtractOriginHandlesNonHierarchicalUrls() throws Exception {
+    public void peekOriginShouldSupportBothSchemasAndRejectNonHierarchicalOrLegacyBogusOrigins() throws Exception {
         storageStateFile.set(Files.createTempFile("shaft-origin-peek", ".json"));
         Files.writeString(storageStateFile.get(), """
-                { "cookies": [], "origins": [ { "origin": "https://playwright.example.com", "localStorage": [] } ] }
+                { "origin": "about://null", "cookies": [], "origins": [ { "origin": "https://playwright.example.com", "localStorage": [] } ] }
                 """);
 
         Assert.assertEquals(BrowserStorageStateManager.peekOrigin(storageStateFile.get().toString()),
                 "https://playwright.example.com");
+        Files.writeString(storageStateFile.get(), """
+                { "origin": "about:blank", "cookies": [], "origins": [ { "origin": "javascript:alert(1)" } ] }
+                """);
+        Assert.assertEquals(BrowserStorageStateManager.peekOrigin(storageStateFile.get().toString()), "");
         Assert.assertEquals(BrowserStorageStateManager.extractOrigin("about:blank"), "");
         Assert.assertEquals(BrowserStorageStateManager.extractOrigin("data:text/html,hi"), "");
         Assert.assertEquals(BrowserStorageStateManager.extractOrigin("file:///tmp/index.html"), "");
@@ -245,19 +259,114 @@ public class BrowserStorageStateManagerTest {
                 "https://example.com");
         Assert.assertEquals(BrowserStorageStateManager.extractOrigin("http://example.com:8080/app"),
                 "http://example.com:8080");
+        Assert.assertEquals(BrowserStorageStateManager.extractOrigin("https://user:pass@bad_host:8443/x"),
+                "https://bad_host:8443");
     }
 
     @Test
-    public void shouldFailLoudlyWithoutLeakingSecretsOnMalformedJson() throws Exception {
+    public void shouldFailLoudlyWithoutLeakingSecretsOnMalformedOrInvalidExpiryJson() throws Exception {
         WebDriver driver = mock(WebDriver.class, withSettings().extraInterfaces(JavascriptExecutor.class));
         String secret = "LEAK_CHECK_SECRET_VALUE_42";
 
         storageStateFile.set(Files.createTempFile("shaft-wd-malformed", ".json"));
         Files.writeString(storageStateFile.get(), "{\"cookies\":[\"" + secret);
 
-        IllegalStateException thrown = Assert.expectThrows(IllegalStateException.class,
+        IllegalStateException malformed = Assert.expectThrows(IllegalStateException.class,
                 () -> BrowserStorageStateManager.load(driver, storageStateFile.get().toString()));
-        Assert.assertFalse(thrown.getMessage().contains(secret));
-        Assert.assertNull(thrown.getCause());
+        String malformedMsg = malformed.getMessage();
+        Assert.assertNotNull(malformedMsg);
+        Assert.assertFalse(malformedMsg.contains(secret));
+        Assert.assertNull(malformed.getCause());
+
+        Files.writeString(storageStateFile.get(), """
+                { "cookies": [ { "name": "sid", "value": "SECRET_EXP", "expiry": 99999999999999999999999 } ] }
+                """);
+        IllegalStateException bigExpiry = Assert.expectThrows(IllegalStateException.class,
+                () -> BrowserStorageStateManager.load(driver, storageStateFile.get().toString()));
+        String bigExpiryMsg = bigExpiry.getMessage();
+        Assert.assertNotNull(bigExpiryMsg);
+        Assert.assertTrue(bigExpiryMsg.contains("out of range"));
+        Assert.assertFalse(bigExpiryMsg.contains("99999999999999999999999"));
+        Assert.assertNull(bigExpiry.getCause());
+
+        Files.writeString(storageStateFile.get(), """
+                { "cookies": [ { "name": "sid", "value": "v", "expiry": 1e30 } ] }
+                """);
+        IllegalStateException fpExpiry = Assert.expectThrows(IllegalStateException.class,
+                () -> BrowserStorageStateManager.load(driver, storageStateFile.get().toString()));
+        String fpExpiryMsg = fpExpiry.getMessage();
+        Assert.assertNotNull(fpExpiryMsg);
+        Assert.assertTrue(fpExpiryMsg.contains("out of range"));
+        Assert.assertNull(fpExpiry.getCause());
+
+        Files.writeString(storageStateFile.get(), """
+                { "cookies": [ null ] }
+                """);
+        Assert.assertThrows(IllegalStateException.class,
+                () -> BrowserStorageStateManager.load(driver, storageStateFile.get().toString()));
+
+        Files.writeString(storageStateFile.get(), """
+                { "origins": [ { "origin": "https://a.example", "localStorage": { "bad": { "nested": 1 } } } ] }
+                """);
+        Assert.assertThrows(IllegalStateException.class,
+                () -> BrowserStorageStateManager.load(driver, storageStateFile.get().toString()));
+    }
+
+    @Test
+    public void shouldNormalizeSameSiteExpiresEdgeCasesEmptyKeyAndRedactRuntimeErrors() throws Exception {
+        WebDriver driver = mock(WebDriver.class, withSettings().extraInterfaces(JavascriptExecutor.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        when(driver.manage()).thenReturn(options);
+        when(driver.getCurrentUrl()).thenReturn("https://app.example.com");
+
+        storageStateFile.set(Files.createTempFile("shaft-wd-edges", ".json"));
+        Files.writeString(storageStateFile.get(), """
+                {
+                  "cookies": [
+                    { "name": "c1", "value": "v1", "domain": "app.example.com", "expires": 0, "sameSite": "lax" },
+                    { "name": "c1", "value": "v2", "domain": "app.example.com", "expires": -0.0, "sameSite": "unknown" }
+                  ],
+                  "origins": [
+                    { "origin": "https://app.example.com", "localStorage": [ { "name": "", "value": "empty-key" } ] }
+                  ]
+                }
+                """);
+
+        BrowserStorageStateManager.load(driver, storageStateFile.get().toString());
+        var captor = org.mockito.ArgumentCaptor.forClass(Cookie.class);
+        verify(options, times(2)).addCookie(captor.capture());
+        Assert.assertEquals(captor.getAllValues().get(0).getExpiry().getTime(), 0L);
+        Assert.assertEquals(captor.getAllValues().get(0).getSameSite(), "Lax");
+        Assert.assertNull(captor.getAllValues().get(1).getExpiry());
+        Assert.assertNull(captor.getAllValues().get(1).getSameSite());
+        verify((JavascriptExecutor) driver).executeScript(LOAD_STORAGE_SCRIPT, Map.of("", "empty-key"), Map.of());
+
+        String secret = "RUNTIME_COOKIE_SECRET_999";
+        org.mockito.Mockito.doThrow(new RuntimeException("rejected cookie " + secret))
+                .when(options).addCookie(any(Cookie.class));
+        IllegalStateException runtimeFail = Assert.expectThrows(IllegalStateException.class,
+                () -> BrowserStorageStateManager.load(driver, storageStateFile.get().toString()));
+        String runtimeMsg = runtimeFail.getMessage();
+        Assert.assertNotNull(runtimeMsg);
+        Assert.assertFalse(runtimeMsg.contains(secret));
+        Assert.assertNull(runtimeFail.getCause());
+    }
+
+    @Test
+    public void shouldWriteEmptyOriginOnAboutBlankSave() throws Exception {
+        WebDriver driver = mock(WebDriver.class, withSettings().extraInterfaces(JavascriptExecutor.class));
+        WebDriver.Options options = mock(WebDriver.Options.class);
+        when(driver.manage()).thenReturn(options);
+        when(driver.getCurrentUrl()).thenReturn("about:blank");
+        when(options.getCookies()).thenReturn(Set.of());
+        when(((JavascriptExecutor) driver).executeScript(STORAGE_SNAPSHOT_SCRIPT))
+                .thenReturn(Map.of("localStorage", Map.of(), "sessionStorage", Map.of()));
+
+        storageStateFile.set(Files.createTempFile("shaft-wd-about-blank", ".json"));
+        BrowserStorageStateManager.save(driver, storageStateFile.get().toString());
+        BrowserStorageStateManager.StorageState state =
+                JSON.readValue(storageStateFile.get().toFile(), BrowserStorageStateManager.StorageState.class);
+        Assert.assertEquals(state.origin, "");
+        Assert.assertEquals(state.origins.getFirst().origin, "");
     }
 }

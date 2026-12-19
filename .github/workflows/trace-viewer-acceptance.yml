@@ -103,8 +103,8 @@ jobs:
       - uses: ./.github/actions/setup-test-env
         with:
           node-version: "26"
-      # Both CLIs live under ~/.m2/repository, which setup-test-env restores and saves, so they are
-      # downloaded once per cache and the Allure acceptance tests run instead of skipping (#6752).
+      # Both CLIs live under ~/.m2/repository, which setup-test-env restores from the shared cache
+      # (only Prepare_Maven_Cache saves the canonical key, #8491).
       - name: Install reactor modules locally
         run: >-
           mvn -pl shaft-engine -am install -DskipTests -Dgpg.skip

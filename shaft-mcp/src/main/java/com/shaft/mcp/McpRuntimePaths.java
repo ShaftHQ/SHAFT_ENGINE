@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,7 +20,7 @@ final class McpRuntimePaths {
     static final String STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE = "SHAFT_MCP_STORAGE_STATE_ROOT";
     static final String STORAGE_STATE_ROOT_SYSTEM_PROPERTY = "shaft.mcp.storageStateRoot";
 
-    private static final List<String> PROJECT_FILE_OR_DIR_MARKERS = List.of(
+    private static final List<String> PROJECT_FILE_MARKERS = List.of(
             "pom.xml",
             "build.gradle",
             "build.gradle.kts",
@@ -26,8 +28,7 @@ final class McpRuntimePaths {
             "settings.gradle.kts",
             "package.json",
             "pyproject.toml",
-            "shaft.properties",
-            ".git");
+            "shaft.properties");
 
     private McpRuntimePaths() {
         throw new IllegalStateException("Utility class");
@@ -100,6 +101,7 @@ final class McpRuntimePaths {
     static Path resolveArtifactRoot(Path workspaceRoot) {
         return resolveArtifactRoot(
                 workspaceRoot,
+                System.getProperty(FALLBACK_WORKSPACE_SYSTEM_PROPERTY),
                 System.getenv(),
                 System.getProperty("os.name", ""),
                 Path.of(System.getProperty("user.home")).toAbsolutePath().normalize());
@@ -110,19 +112,33 @@ final class McpRuntimePaths {
             Map<String, String> environment,
             String operatingSystemName,
             Path userHome) {
+        return resolveArtifactRoot(workspaceRoot, null, environment, operatingSystemName, userHome);
+    }
+
+    static Path resolveArtifactRoot(
+            Path workspaceRoot,
+            @Nullable String configuredFallbackWorkspace,
+            Map<String, String> environment,
+            String operatingSystemName,
+            Path userHome) {
         Path normalizedWorkspace = workspaceRoot.toAbsolutePath().normalize();
         if (isProjectDirectory(normalizedWorkspace)) {
             return normalizedWorkspace;
+        }
+        String fallbackWorkspace = firstNonBlank(
+                configuredFallbackWorkspace, environment.get(FALLBACK_WORKSPACE_ENVIRONMENT_VARIABLE));
+        if (fallbackWorkspace != null && !fallbackWorkspace.isBlank()) {
+            return ensureWritableDirectory(Path.of(fallbackWorkspace));
         }
         return ensureWritableDirectory(applicationDataRoot(environment, operatingSystemName, userHome)
                 .resolve("work"));
     }
 
-    static Path configuredStorageStateRoot() {
+    static @Nullable Path configuredStorageStateRoot() {
         return resolveStorageStateRoot(System.getProperty(STORAGE_STATE_ROOT_SYSTEM_PROPERTY), System.getenv());
     }
 
-    static Path resolveStorageStateRoot(String configuredProperty, Map<String, String> environment) {
+    static @Nullable Path resolveStorageStateRoot(@Nullable String configuredProperty, Map<String, String> environment) {
         String configured = firstNonBlank(configuredProperty, environment.get(STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE));
         if (configured == null || configured.isBlank()) {
             return null;
@@ -134,11 +150,11 @@ final class McpRuntimePaths {
         if (directory == null || !Files.isDirectory(directory)) {
             return false;
         }
-        if (Files.isDirectory(directory.resolve("src"))) {
+        if (Files.isDirectory(directory.resolve("src")) || Files.exists(directory.resolve(".git"))) {
             return true;
         }
-        for (String marker : PROJECT_FILE_OR_DIR_MARKERS) {
-            if (Files.exists(directory.resolve(marker))) {
+        for (String marker : PROJECT_FILE_MARKERS) {
+            if (Files.isRegularFile(directory.resolve(marker))) {
                 return true;
             }
         }

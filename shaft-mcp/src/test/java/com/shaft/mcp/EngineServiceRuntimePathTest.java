@@ -122,7 +122,7 @@ class EngineServiceRuntimePathTest {
         Path resolvedArtifacts = McpEngineSessionState.configureRuntimePaths(workspaceRoot, artifactRoot);
 
         assertEquals(artifactRoot.toAbsolutePath().normalize(), resolvedArtifacts);
-        assertEquals(workspaceRoot.toAbsolutePath().normalize().toString(),
+        assertEquals(artifactRoot.toAbsolutePath().normalize().toString(),
                 System.getProperty("aiAgentWorkspaceRoot"));
         assertEquals(artifactRoot.toAbsolutePath().normalize().toString(),
                 System.getProperty("user.dir"));

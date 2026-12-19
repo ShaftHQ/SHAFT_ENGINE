@@ -287,7 +287,9 @@ public class PlaywrightStorageStateManagerTest {
         IllegalStateException thrown = Assert.expectThrows(IllegalStateException.class,
                 () -> PlaywrightStorageStateManager.load(context, page, storageStateFile.toString()));
 
-        Assert.assertFalse(thrown.getMessage().contains(secret), "Exception message must not echo raw JSON content.");
+        String message = thrown.getMessage();
+        Assert.assertNotNull(message);
+        Assert.assertFalse(message.contains(secret), "Exception message must not echo raw JSON content.");
         Assert.assertNull(thrown.getCause(), "Malformed JSON exception must not attach raw parser cause.");
     }
 

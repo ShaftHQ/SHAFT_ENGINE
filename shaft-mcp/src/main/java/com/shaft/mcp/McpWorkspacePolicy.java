@@ -1,5 +1,7 @@
 package com.shaft.mcp;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -11,12 +13,11 @@ import java.util.List;
  */
 final class McpWorkspacePolicy {
     private final Path root;
-    private final Path storageStateRoot;
+    private final @Nullable Path storageStateRoot;
 
-    private McpWorkspacePolicy(Path root, Path storageStateRoot) {
+    private McpWorkspacePolicy(Path root, @Nullable Path storageStateRoot) {
         this.root = realDirectory(root, "MCP workspace root");
-        this.storageStateRoot = storageStateRoot == null
-                ? null : realDirectory(storageStateRoot, "MCP storage-state root");
+        this.storageStateRoot = storageStateRoot == null ? null : storageStateRoot.toAbsolutePath().normalize();
     }
 
     /**
@@ -45,7 +46,7 @@ final class McpWorkspacePolicy {
      * @param storageStateRoot optional root permitted for storage-state reads
      * @return policy for the supplied roots
      */
-    static McpWorkspacePolicy of(Path root, Path storageStateRoot) {
+    static McpWorkspacePolicy of(Path root, @Nullable Path storageStateRoot) {
         return new McpWorkspacePolicy(root, storageStateRoot);
     }
 
@@ -83,6 +84,12 @@ final class McpWorkspacePolicy {
      * the explicitly configured storage-state root ({@code SHAFT_MCP_STORAGE_STATE_ROOT} /
      * {@code -Dshaft.mcp.storageStateRoot}). Fails closed against traversal and symlink escapes.
      */
+    /**
+     * Resolves an existing regular storage-state JSON file inside either the workspace root or
+     * the explicitly configured storage-state root ({@code SHAFT_MCP_STORAGE_STATE_ROOT} /
+     * {@code -Dshaft.mcp.storageStateRoot}). The storage-state root is resolved lazily so a
+     * misconfigured value never prevents unrelated MCP services from starting.
+     */
     Path existingStorageState(String value, String label) {
         String normalized = requireNonBlankPath(value, label);
         if (storageStateRoot == null) {
@@ -90,12 +97,14 @@ final class McpWorkspacePolicy {
         }
         Path path = Path.of(normalized);
         Path candidateInWorkspace = resolveUnder(root, path);
-        if (candidateInWorkspace.startsWith(root) && Files.exists(candidateInWorkspace)) {
+        if (candidateInWorkspace.startsWith(root)
+                && Files.exists(candidateInWorkspace, LinkOption.NOFOLLOW_LINKS)) {
             return resolveRegularUnder(candidateInWorkspace, root, label);
         }
-        Path candidateInStorageRoot = resolveUnder(storageStateRoot, path);
-        if (candidateInStorageRoot.startsWith(storageStateRoot)) {
-            return resolveRegularUnder(candidateInStorageRoot, storageStateRoot, label);
+        Path realStorageRoot = realDirectory(storageStateRoot, "MCP storage-state root");
+        Path candidateInStorageRoot = resolveUnder(realStorageRoot, path);
+        if (candidateInStorageRoot.startsWith(realStorageRoot)) {
+            return resolveRegularUnder(candidateInStorageRoot, realStorageRoot, label);
         }
         throw storageStateOutside(label, candidateInWorkspace);
     }
@@ -133,7 +142,10 @@ final class McpWorkspacePolicy {
         try {
             Path real = candidate.toRealPath();
             if (!real.startsWith(allowedRoot)) {
-                throw outside(label, real);
+                if (allowedRoot.equals(root)) {
+                    throw outside(label, real);
+                }
+                throw new IllegalArgumentException(label + " escapes the configured storage-state root.");
             }
             if (!Files.isRegularFile(real)) {
                 throw new IllegalArgumentException(label + " must be a regular file.");

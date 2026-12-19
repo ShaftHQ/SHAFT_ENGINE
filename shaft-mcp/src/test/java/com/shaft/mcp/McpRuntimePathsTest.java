@@ -103,6 +103,30 @@ class McpRuntimePathsTest {
     }
 
     @Test
+    void storageStateRootPrecedenceAndStrictProjectMarkers() throws Exception {
+        Path propDir = temp.resolve("prop-auth");
+        Path envDir = temp.resolve("env-auth");
+        assertEquals(propDir.toAbsolutePath().normalize(),
+                McpRuntimePaths.resolveStorageStateRoot(propDir.toString(),
+                        Map.of(McpRuntimePaths.STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE, envDir.toString())));
+        assertEquals(envDir.toAbsolutePath().normalize(),
+                McpRuntimePaths.resolveStorageStateRoot(null,
+                        Map.of(McpRuntimePaths.STORAGE_STATE_ROOT_ENVIRONMENT_VARIABLE, envDir.toString())));
+        assertEquals(null, McpRuntimePaths.resolveStorageStateRoot(" ", Map.of()));
+
+        Path fakeSrcFile = Files.createDirectories(temp.resolve("fake-src"));
+        Files.writeString(fakeSrcFile.resolve("src"), "not a directory");
+        Path fakePomDir = Files.createDirectories(temp.resolve("fake-pom"));
+        Files.createDirectories(fakePomDir.resolve("pom.xml"));
+        assertTrue(!McpRuntimePaths.isProjectDirectory(fakeSrcFile));
+        assertTrue(!McpRuntimePaths.isProjectDirectory(fakePomDir));
+
+        Path realFallback = temp.resolve("fallback-artifacts");
+        assertEquals(realFallback.toAbsolutePath().normalize(),
+                McpRuntimePaths.resolveArtifactRoot(fakeSrcFile, realFallback.toString(), Map.of(), "Linux", temp.resolve("home")));
+    }
+
+    @Test
     void fallbackWorkspaceShouldOnlyApplyWhenCurrentDirectoryIsUnusable() throws Exception {
         Path windowsRoot = Files.createDirectories(temp.resolve("Windows"));
         Path protectedDirectory = Files.createDirectories(windowsRoot.resolve("System32"));

@@ -1562,7 +1562,8 @@ jobs:
         run: |
           set -euo pipefail
           start_port_forward() {
-            kubectl -n "${MOON_NAMESPACE}" port-forward "service/${MOON_RELEASE}" "${MOON_PORT}:${MOON_PORT}" > moon-port-forward.log 2>&1 &
+            echo "--- port-forward start ($(date -u +%Y-%m-%dT%H:%M:%SZ)) ---" >> moon-port-forward.log
+            kubectl -n "${MOON_NAMESPACE}" port-forward "service/${MOON_RELEASE}" "${MOON_PORT}:${MOON_PORT}" >> moon-port-forward.log 2>&1 &
             echo "$!" > moon-port-forward.pid
           }
           start_port_forward
@@ -1583,7 +1584,10 @@ jobs:
           done
 
           if [ -f moon-port-forward.pid ]; then
-            kill "$(cat moon-port-forward.pid)" 2>/dev/null || true
+            pf_pid="$(cat moon-port-forward.pid)"
+            kill "${pf_pid}" 2>/dev/null || true
+            wait "${pf_pid}" 2>/dev/null || true
+            rm -f moon-port-forward.pid
           fi
           cat moon-port-forward.log || true
           echo "::error::Timed out waiting for Moon WebDriver status endpoint."
@@ -1644,7 +1648,7 @@ jobs:
         run: |
           kubectl -n "${MOON_NAMESPACE}" get all || true
           kubectl -n "${MOON_NAMESPACE}" describe "deployment/${MOON_RELEASE}" || true
-          kubectl -n "${MOON_NAMESPACE}" describe pods -l "app.kubernetes.io/instance=${MOON_RELEASE}" || kubectl -n "${MOON_NAMESPACE}" describe pods || true
+          kubectl -n "${MOON_NAMESPACE}" describe pods || true
           kubectl -n "${MOON_NAMESPACE}" logs "deployment/${MOON_RELEASE}" -c moon --tail=200 || true
           kubectl -n "${MOON_NAMESPACE}" logs "deployment/${MOON_RELEASE}" -c moon --previous --tail=200 || true
           kubectl -n "${MOON_NAMESPACE}" logs "deployment/${MOON_RELEASE}" -c moon-conf --tail=200 || true
