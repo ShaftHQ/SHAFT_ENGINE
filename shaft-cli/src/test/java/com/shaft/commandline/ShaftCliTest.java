@@ -14,6 +14,10 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@code ShaftCli.main} is not exercised here: it unconditionally calls {@code System.exit},
@@ -55,25 +59,38 @@ class ShaftCliTest {
     }
 
     @Test
-    void configureDefaultLog4jUsesReportPortalFreeCliConfigAndPreservesOverride() throws Exception {
+    void configureDefaultLog4jUsesReportPortalFreeCliConfigAndPreservesOverride(@TempDir Path temp) throws Exception {
         String key = "log4j.configurationFile";
         String previous = System.getProperty(key);
         try {
             System.clearProperty(key);
-            ShaftCli.configureDefaultLog4j();
+            ShaftCli.configureDefaultLog4j(temp);
             String configured = System.getProperty(key);
-            org.junit.jupiter.api.Assertions.assertNotNull(configured);
-            org.junit.jupiter.api.Assertions.assertTrue(configured.endsWith("/META-INF/shaft-cli/log4j2.properties"), configured);
+            assertNotNull(configured);
+            assertTrue(configured.endsWith("/META-INF/shaft-cli/log4j2.properties"), configured);
             try (var in = ShaftCli.class.getResourceAsStream("/META-INF/shaft-cli/log4j2.properties")) {
-                org.junit.jupiter.api.Assertions.assertNotNull(in);
+                assertNotNull(in);
                 String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-                org.junit.jupiter.api.Assertions.assertFalse(text.contains("ReportPortalLog4j2Appender"));
-                org.junit.jupiter.api.Assertions.assertFalse(text.contains("ASYNC_REPORT_PORTAL"));
+                assertFalse(text.contains("ReportPortalLog4j2Appender"));
+                assertFalse(text.contains("ASYNC_REPORT_PORTAL"));
             }
 
+            System.setProperty(key, "   ");
+            ShaftCli.configureDefaultLog4j(temp);
+            String blankFallback = System.getProperty(key);
+            assertNotNull(blankFallback);
+            assertTrue(blankFallback.endsWith("/META-INF/shaft-cli/log4j2.properties"));
+
             System.setProperty(key, "/custom/log4j2.properties");
-            ShaftCli.configureDefaultLog4j();
+            ShaftCli.configureDefaultLog4j(temp);
             assertEquals("/custom/log4j2.properties", System.getProperty(key));
+
+            Path localProps = temp.resolve("src/main/resources/properties/log4j2.properties");
+            Files.createDirectories(localProps.getParent());
+            Files.writeString(localProps, "name=CustomLocal\n", StandardCharsets.UTF_8);
+            System.clearProperty(key);
+            ShaftCli.configureDefaultLog4j(temp);
+            assertNull(System.getProperty(key));
         } finally {
             if (previous == null) {
                 System.clearProperty(key);

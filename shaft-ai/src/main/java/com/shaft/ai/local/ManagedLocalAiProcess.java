@@ -153,11 +153,7 @@ final class ManagedLocalAiProcess {
         Path verifiedExecutable = ManagedLocalAiCache.verifyOwnedFile(files.cache(), files.executable());
         Path verifiedModel = ManagedLocalAiCache.verifyOwnedFile(files.cache(), files.model());
         ManagedLocalAiLogHelper.requireContainedLog(files.cache(), files.log());
-        Path logParent = files.log().toAbsolutePath().normalize().getParent();
-        if (logParent == null) {
-            throw new IllegalArgumentException("Log path must have a parent directory.");
-        }
-        Files.createDirectories(logParent);
+        ManagedLocalAiLogHelper.ensureParentDirectory(files.log());
         ManagedLocalAiLogHelper.requireContainedLog(files.cache(), files.log());
         ManagedLocalAiLogHelper.reserveLog(files.log());
         return new LaunchPlan(request, verifiedExecutable, verifiedModel);

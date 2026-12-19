@@ -423,13 +423,22 @@ class ManagedLocalAiCacheTest {
     void rejectsFilesystemRootAsStageOrTransactionPath() throws Exception {
         Path cache = temp.resolve("cache");
         Path fsRoot = cache.toAbsolutePath().getRoot();
-        assertThrows(IllegalArgumentException.class, () -> ManagedLocalAiCache.withLock(cache,
+        IllegalArgumentException stageFailure = assertThrows(IllegalArgumentException.class, () -> ManagedLocalAiCache.withLock(cache,
                 Duration.ofSeconds(1), () -> ManagedLocalAiCache.adopt(cache, "runtime-b10400-linux-x86_64", fsRoot)));
+        String stageMsg = stageFailure.getMessage();
+        assertTrue(stageMsg != null && stageMsg.contains("verified cache-owned stage"));
 
-        // assert-justified: direct package-private IllegalStateException check replaces reflection wrapper assertions
-        IllegalStateException txFailure = assertThrows(IllegalStateException.class,
-                () -> ManagedLocalAiCache.requireTransactionPath(cache, fsRoot, "staging", ".extract-"));
-        String msg = txFailure.getMessage();
-        assertTrue(msg != null && msg.contains("not valid"));
+        // Direct package-private checks cover null parent/fileName and mismatched parent/name branches.
+        for (Path invalid : List.of(fsRoot, cache.resolve("other/foo.extract-1"), cache.resolve("staging/wrong-name"))) {
+            IllegalStateException txFailure = assertThrows(IllegalStateException.class,
+                    () -> ManagedLocalAiCache.requireTransactionPath(cache, invalid, "staging", ".extract-"));
+            String msg = txFailure.getMessage();
+            assertTrue(msg != null && msg.contains("not valid"));
+        }
+
+        IllegalArgumentException logFailure = assertThrows(IllegalArgumentException.class,
+                () -> ManagedLocalAiLogHelper.ensureParentDirectory(fsRoot));
+        String logMsg = logFailure.getMessage();
+        assertTrue(logMsg != null && logMsg.contains("parent directory"));
     }
 }

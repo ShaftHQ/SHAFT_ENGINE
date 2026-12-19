@@ -100,11 +100,15 @@ public final class ShaftCli {
      * already supplied {@code -Dlog4j.configurationFile} or a project-local override exists.
      */
     static void configureDefaultLog4j() {
+        configureDefaultLog4j(Path.of(""));
+    }
+
+    static void configureDefaultLog4j(Path workingDirectory) {
         String existing = System.getProperty("log4j.configurationFile");
         if (existing != null && !existing.isBlank()) {
             return;
         }
-        if (Files.isRegularFile(Path.of("src/main/resources/properties/log4j2.properties"))) {
+        if (Files.isRegularFile(workingDirectory.resolve("src/main/resources/properties/log4j2.properties"))) {
             return;
         }
         URL resource = ShaftCli.class.getResource("/META-INF/shaft-cli/log4j2.properties");
