@@ -26,7 +26,7 @@ TMP_PREFIX = "ce-review-"
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # nosec B603 B607
-        ["git", "-C", str(repo), *args],
+        ["git", "-c", "core.longpaths=true", "-C", str(repo), *args],
         capture_output=True,
         text=True,
         check=check,
@@ -107,10 +107,12 @@ def create_archive_scratch(repo: Path, sha: str, dest: Path | None = None) -> Pa
         target = Path(tempfile.mkdtemp(prefix=f"{TMP_PREFIX}{short}-"))
     else:
         target = Path(dest)
-        target.mkdir(parents=True, exist_ok=True)
+        if os.path.lexists(target):
+            raise ValueError(f"dest exists: {target}")
+        target.mkdir(parents=True, exist_ok=False)
     try:
         raw = subprocess.run(  # nosec B603 B607
-            ["git", "-C", str(repo), "archive", "--format=tar", resolved],
+            ["git", "-c", "core.longpaths=true", "-C", str(repo), "archive", "--format=tar", resolved],
             capture_output=True, check=True,
         ).stdout
         fd, tar_name = tempfile.mkstemp(suffix=".tar")
@@ -125,8 +127,7 @@ def create_archive_scratch(repo: Path, sha: str, dest: Path | None = None) -> Pa
         finally:
             tar_path.unlink(missing_ok=True)
     except Exception:
-        if dest is None:
-            shutil.rmtree(target, ignore_errors=True)
+        shutil.rmtree(target, ignore_errors=True)
         raise
     receipt = {
         "kind": "archive",
@@ -147,7 +148,7 @@ def create_detached_scratch(repo: Path, sha: str, dest: Path) -> Path:
         raise ValueError(f"sha {sha} is not on origin/*; push first (L78)")
     resolved = _git(repo, "rev-parse", "--verify", sha + "^{commit}").stdout.strip()
     dest = Path(dest)
-    if dest.exists():
+    if os.path.lexists(dest):
         raise ValueError(f"dest exists: {dest}")
     _git(repo, "worktree", "add", "--detach", str(dest), resolved)
     receipt = {
@@ -184,12 +185,61 @@ def _hits_archive_path(path: Path) -> list[str]:
     return hits
 
 
-def _hits_detached_path(path: Path) -> list[str]:
-    """Detached scratch needs a live .git and a clean porcelain tree."""
+def _verify_detached_head(path: Path, expected_sha: str, repo: Path | None = None) -> list[str]:
+    try:
+        sym = subprocess.run(  # nosec B603 B607
+            ["git", "-c", "core.longpaths=true", "-C", str(path), "symbolic-ref", "--quiet", "HEAD"],
+            capture_output=True, text=True, encoding="utf-8", errors="surrogateescape",
+            check=False, timeout=30,
+        )
+        head = subprocess.run(  # nosec B603 B607
+            ["git", "-c", "core.longpaths=true", "-C", str(path), "rev-parse", "--verify", "HEAD^{commit}"],
+            capture_output=True, text=True, encoding="utf-8", errors="surrogateescape",
+            check=False, timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ["detached-scratch-head-failed"]
+    if sym.returncode == 0:
+        return ["detached-scratch-not-detached"]
+    if sym.returncode != 1 or head.returncode != 0:
+        return ["detached-scratch-head-failed"]
+    head_sha = head.stdout.strip().lower()
+    if not head_sha:
+        return ["detached-scratch-head-failed"]
+    target = expected_sha.strip()
+    if repo is not None:
+        try:
+            resolved = subprocess.run(  # nosec B603 B607
+                ["git", "-c", "core.longpaths=true", "-C", str(repo), "rev-parse", "--verify", target + "^{commit}"],
+                capture_output=True, text=True, encoding="utf-8", errors="surrogateescape",
+                check=False, timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return ["detached-scratch-head-failed"]
+        if resolved.returncode != 0 or not resolved.stdout.strip():
+            return ["detached-scratch-head-mismatch"]
+        if head_sha != resolved.stdout.strip().lower():
+            return ["detached-scratch-head-mismatch"]
+        return []
+    target_lower = target.lower()
+    if len(target_lower) < 7 or not head_sha.startswith(target_lower):
+        return ["detached-scratch-head-mismatch"]
+    return []
+
+
+def _hits_detached_path(
+    path: Path,
+    expected_sha: str | None = None,
+    repo: Path | None = None,
+) -> list[str]:
+    """Detached scratch needs a live .git, matching detached HEAD, and clean porcelain."""
     if not path.is_dir():
         return ["detached-scratch-not-dir"]
     if not (path / ".git").exists():
         return ["detached-scratch-missing-git"]
+    hits: list[str] = []
+    if expected_sha:
+        hits.extend(_verify_detached_head(path, expected_sha, repo=repo))
     try:
         status = subprocess.run(  # nosec B603 B607
             [
@@ -200,9 +250,9 @@ def _hits_detached_path(path: Path) -> list[str]:
             check=False, timeout=30,
         )
     except (OSError, subprocess.SubprocessError):
-        return ["detached-scratch-status-failed"]
+        return [*hits, "detached-scratch-status-failed"]
     if status.returncode != 0:
-        return ["detached-scratch-status-failed"]
+        return [*hits, "detached-scratch-status-failed"]
     receipt_path = path / ".ce-review-scratch.json"
     entries = [entry for entry in status.stdout.split("\0") if entry]
     if not entries or (
@@ -210,8 +260,8 @@ def _hits_detached_path(path: Path) -> list[str]:
         and receipt_path.is_file()
         and not receipt_path.is_symlink()
     ):
-        return []
-    return ["detached-scratch-dirty-porcelain"]
+        return hits
+    return [*hits, "detached-scratch-dirty-porcelain"]
 
 
 def _hits_pushed_sha(obs: dict[str, Any]) -> list[str]:
@@ -248,7 +298,15 @@ def evaluate(obs: dict[str, Any] | None) -> dict[str, Any]:
         elif kind == "archive":
             hits.extend(_hits_archive_path(path))
         elif kind == "detached-pushed":
-            hits.extend(_hits_detached_path(path))
+            repo_raw = obs.get("repo")
+            sha_raw = str(obs.get("sha") or "").strip()
+            hits.extend(
+                _hits_detached_path(
+                    path,
+                    expected_sha=sha_raw or None,
+                    repo=Path(str(repo_raw)) if repo_raw else None,
+                )
+            )
 
     if obs.get("unpushed_tip") is True or obs.get("local_only_branch") is True:
         hits.append("unpushed-tip-forbidden")
